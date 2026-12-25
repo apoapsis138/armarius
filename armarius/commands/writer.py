@@ -40,10 +40,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..catalog import Catalog, load_definitive_edition
-from ..records import Record
+from ..records import NOT_PLAYER_IDS, Record
 from ..rules import Check
 from ..rules.dice import DieSource
-from ..seats import DESKTOP, HOST, Role, Viewer, seen
+from ..seats import DESKTOP, Role, Viewer, seen
 from ..store import (
     MissingRecord,
     SagaReads,
@@ -165,8 +165,8 @@ class SingleWriter:
     def admit(self, seat: str, role: Role) -> int:
         """Let `seat` ask for changes as `role` from now on; returns its
         monotonic admission number. ValueError for a seat named as the host
-        is or left empty."""
-        if seat in (HOST, "") or not seat.strip():
+        or the troupe is, or left empty."""
+        if seat in NOT_PLAYER_IDS or not seat.strip():
             raise ValueError(f"A seat can't be called {seat!r}.")
         with self._lock, self._seats_lock:
             now = self._seats.get(seat)
@@ -195,7 +195,7 @@ class SingleWriter:
             self._latest_rolls.clear()
             admitted: dict[str, int] = {}
             for seat, role in live_seats:
-                if seat in (HOST, "") or not seat.strip():
+                if seat in NOT_PLAYER_IDS or not seat.strip():
                     raise ValueError(f"A seat can't be called {seat!r}.")
                 number = next(self._admissions)
                 self._seats[seat] = _Admission(role, number)
@@ -417,7 +417,6 @@ class SingleWriter:
         asked: RollCommand,
         saga: SagaReads,
         *,
-        expected_admission: int | None = None,
         expected_role: Role | None = None,
     ) -> BotchDice | Refused:
         """The botch dice `asked` would have before its adjustment, read from
@@ -426,7 +425,6 @@ class SingleWriter:
         return self._ask(
             asked,
             saga,
-            expected_admission,
             expected_role,
             lambda: botch_dice_for(asked, saga, self._catalog),
         )
@@ -436,7 +434,6 @@ class SingleWriter:
         asked: FinishCreation,
         saga: SagaReads,
         *,
-        expected_admission: int | None = None,
         expected_role: Role | None = None,
     ) -> tuple[Check, ...] | Refused:
         """How each step of creation `asked` would finish stands, read as
@@ -445,7 +442,6 @@ class SingleWriter:
         return self._ask(
             asked,
             saga,
-            expected_admission,
             expected_role,
             lambda: asked.checklist(saga, self._catalog),
         )
@@ -454,12 +450,11 @@ class SingleWriter:
         self,
         asked: Command,
         saga: SagaReads,
-        expected_admission: int | None,
         expected_role: Role | None,
         answer: Callable[[], A],
     ) -> A | Refused:
         now = self._admission(asked)
-        viewer = _viewer(asked, now, now, expected_admission, expected_role)
+        viewer = _viewer(asked, now, now, None, expected_role)
         if isinstance(viewer, Refused):
             return viewer
         return ask(asked, viewer, saga, self._permissions, answer)

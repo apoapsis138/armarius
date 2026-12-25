@@ -48,7 +48,7 @@ def _a_storyguide(viewer: Viewer, _: SagaCommand, __: SagaReads) -> bool:
 
 def _may_create(viewer: Viewer, asked: Create, _: SagaReads) -> bool:
     """A storyguide creates a record they will run (unassigned or theirs);
-    a player creates a character they will play."""
+    a player creates a character they or the whole troupe will play."""
     new = asked.record
     if type(new) not in FIELDS:
         return False
@@ -58,7 +58,7 @@ def _may_create(viewer: Viewer, asked: Create, _: SagaReads) -> bool:
 def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
     """A storyguide puts what they run, and only a record's own storyguide
     hands it on: one nobody runs can be taken, not given. A player puts
-    the character they play, which stays theirs. An id the saga hasn't got
+    a character they play, and who plays it stays the same. An id the saga hasn't got
     or that they can't read is refused alike."""
     new, stored = asked.record, seen(viewer, saga, asked.record.id)
     if (
@@ -70,7 +70,9 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
     held = stored.record
     if viewer.runs(held):
         return held.storyguide_id == viewer.id or viewer.runs(new)
-    return viewer.plays(held) and viewer.plays(new)
+    if not isinstance(held, Character) or not isinstance(new, Character):
+        return False
+    return viewer.plays(held) and new.owner == held.owner
 
 
 def _may_act_for(

@@ -169,8 +169,8 @@ FIELDS: Table = {
     Reputation: _open("content", "type", "bad", "xp"),
     Character: Shape(
         {
-            # A player names the id and owner of a character they make; the
-            # rule for `Put` holds the owner to themself.
+            # A player names the owner of a character they make, themself or
+            # the troupe; the rule for `Put` keeps it from changing after.
             "id": Field("anyone", change="player"),
             "name": Field("anyone", change="player"),
             "covenant_id": Field("anyone", change="player", link=True),

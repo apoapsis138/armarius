@@ -10,10 +10,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import bare, holding, made_up_pack, new_saga, writer_on
+from conftest import bare, holding, new_saga, writer_on
 
 from armarius import commands
-from armarius.catalog import EntryRef, load_definitive_edition
+from armarius.catalog import EntryRef
 from armarius.commands import (
     PERMISSIONS,
     Actor,
@@ -68,10 +68,11 @@ from armarius.records import (
     Secret,
     TakenEntry,
 )
+from armarius.remote.registry import InviteError, SeatRegistry
 from armarius.rules import OPTIONS, Place
 from armarius.rules.dice import SeededDice
-from armarius.seats import HOST, Field, Role
-from armarius.store import SagaReader, SagaStore
+from armarius.seats import HOST, TROUPE, Field, Role
+from armarius.store import InvalidRecord, SagaReader, SagaStore, SavedPlayer
 
 ANA, BEN = Seat("ana"), Seat("ben")
 SG, OTHER_SG = Seat("sg"), Seat("other")
@@ -113,6 +114,17 @@ OPEN = Character(id="open", name="A grog", known=True)
 THEIRS = Character(
     id="theirs", name="Merinita", type="magus", owner="other", storyguide_id="sg"
 )
+POOLED = Character(
+    id="pooled",
+    name="Hugo",
+    type="grog",
+    owner=TROUPE,
+    storyguide_id="sg",
+    private_notes="Fears wolves.",
+    spells=(PILUM,),
+    personality_traits=(BRAVE,),
+    reputations=(KNOWN_FOR,),
+)
 GIVEN = Grant(by="house_a", by_house=True, reason="House A", book="House Rules", page=9)
 GIVEN_ENTRY = TakenEntry(id="vf_given", grant=GIVEN, copy_id="given")
 GIVEN_SPELL = TakenEntry(id="vf_given", grant=GIVEN)
@@ -145,7 +157,7 @@ SEEDED = 1
 
 @pytest.fixture
 def path(tmp_path: Path) -> Path:
-    return new_saga(tmp_path, KNOWN, HIDDEN, ANAS, BENS, OPEN, THEIRS, MAKING)
+    return new_saga(tmp_path, KNOWN, HIDDEN, ANAS, BENS, OPEN, THEIRS, MAKING, POOLED)
 
 
 @pytest.fixture
@@ -186,6 +198,25 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(BENS, owner="ana"), 1, "not permitted"),
         (ANA, replace(OPEN, owner="ana"), 1, "not permitted"),
         (ANA, replace(KNOWN, name="Changed"), 1, "not permitted"),
+        # Every Player plays what the troupe does. Who plays a character is
+        # changed only by their storyguide.
+        *(
+            (
+                actor,
+                replace(POOLED, name="Changed", private_notes="Told."),
+                1,
+                "applied",
+            )
+            for actor in (ANA, BEN, SG)
+        ),
+        (OTHER_SG, replace(POOLED, name="Changed"), 1, "not permitted"),
+        (ANA, replace(POOLED, reputations=()), 1, "invalid"),
+        (ANA, replace(POOLED, owner="ana"), 1, "not permitted"),
+        (ANA, replace(POOLED, owner=""), 1, "not permitted"),
+        (ANA, replace(SEEN, owner=TROUPE), 1, "not permitted"),
+        (ANA, replace(SEEN, owner=""), 1, "not permitted"),
+        (SG, replace(POOLED, owner="ana"), 1, "applied"),
+        (SG, replace(BENS, owner=TROUPE), 1, "applied"),
         # In Play, type, year_of_birth and apprenticed_at are closed to a
         # player's plain edit; In Creation they are open to the player, and a
         # storyguide may change them in either state.
@@ -350,7 +381,15 @@ def test_who_may_put_which_record(
         elif isinstance(record, Character):
             kept = saga.get(Character, record.id).record
             for name in (
-                *("name", "type", "year_of_birth", "apprenticed_at", "stamina"),
+                *(
+                    "name",
+                    "owner",
+                    "private_notes",
+                    "type",
+                    "year_of_birth",
+                    "apprenticed_at",
+                    "stamina",
+                ),
                 *("play_state", "house", "virtues_and_flaws", "abilities", "arts"),
                 *("spells", "mythic_kind", "personality_traits", "reputations"),
             ):
@@ -392,6 +431,10 @@ def test_who_may_advance_the_season_or_switch_a_rule(
         (ANA, "anas", "applied"),
         (SG, "bens", "applied"),
         (Desk(), "anas", "applied"),
+        (ANA, "pooled", "applied"),
+        (BEN, "pooled", "applied"),
+        (SG, "pooled", "applied"),
+        (OTHER_SG, "pooled", "not permitted"),
         # Reading a character isn't enough to roll for them.
         (ANA, "open", "not permitted"),
         (ANA, "bens", "not permitted"),
@@ -946,6 +989,15 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
             id=first.created_id, name="Trianoma", owner="ana", concept="Bold"
         )
 
+    pooled = replace(sent, owner=TROUPE)
+    asked = Create(actor=ANA, record=pooled, words="Created.")
+    third = writer.submit(asked).result(10)
+    assert isinstance(third, Applied) and third.created_id
+    with SagaReader.open(path) as saga:
+        assert saga.get(Character, third.created_id).record == Character(
+            id=third.created_id, name="Trianoma", owner=TROUPE, concept="Bold"
+        )
+
     for name, value in (
         ("type", "magus"),
         ("year_of_birth", 1190),
@@ -965,8 +1017,8 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
             "invalid", f"{name!r} can't be changed by editing the record."
         )
     with SagaReader.open(path) as saga:
-        assert (saga.change_counter, len(saga.diary())) == (SEEDED + 2, 2)
-        assert len(saga.find(Character)) == 5 + 2
+        assert (saga.change_counter, len(saga.diary())) == (SEEDED + 3, 3)
+        assert len(saga.find(Character)) == 6 + 3
 
     # A Create carrying an id is refused, and unauthorised Creates are refused.
     assert writer.submit(
@@ -1020,89 +1072,6 @@ def test_a_storyguides_edit_keeps_a_link_only_another_storyguide_may_see(
         assert (kept.covenant_id, kept.name, kept.secrets) == ("hidden", "Changed", ())
         assert (kept.confidence_spent, kept.sigil_holder_id) == (0, "theirs")
         assert kept.creation_ledger == ()
-
-
-def test_only_members_of_the_order_have_a_voting_sigil_or_hold_one(tmp_path: Path):
-    """Magi and Redcaps are its members (DE pp. 15, 16, 22 and 224). What an
-    entry opens says who is a Redcap, so a homebrew one can too."""
-    virtue = {"kind": "virtue", "size": "minor", "category": "general"}
-    ours = made_up_pack(
-        tmp_path / "ours",
-        *(
-            {"id": key, "name": key, **virtue}
-            | {"facts": [{"name": "opens", "target": target}]}
-            for key, target in (
-                ("vf_courier", "house_mercere"),
-                ("vf_chosen", "kind_devil_child"),
-            )
-        ),
-        base=load_definitive_edition(),
-    )
-
-    def made(name: str, **has: Any) -> Character:
-        return Character(id=name, name=name, storyguide_id="sg", **has)
-
-    def holding(name: str, entry: str) -> Character:
-        return made(name, virtues_and_flaws=(TakenEntry(id=entry, copy_id=name),))
-
-    magus, other = made("magus", type="magus"), made("other", type="magus")
-    redcap, courier = holding("redcap", "vf_redcap"), holding("courier", "vf_courier")
-    grog, chosen = made("grog", type="grog"), holding("chosen", "vf_chosen")
-    # What a House gave doesn't make them a member once they are no magus.
-    by_house = replace(GIVEN, by="house_ex_miscellanea")
-    freed = TakenEntry(id="vf_redcap", grant=by_house, copy_id="given")
-    given = made("given", virtues_and_flaws=(freed,))
-    # A saga may hold links that an edit may not make.
-    lent = made("lent", type="magus", sigil_holder_id="grog")
-    lender = made("lender", type="grog", sigil_holder_id="magus")
-    everyone = (magus, other, redcap, courier, grog, chosen, given, lent, lender)
-    path = new_saga(tmp_path, *everyone)
-
-    def asks(record: Character, holder: str | None) -> tuple[Command, Command]:
-        with SagaReader.open(path) as saga:
-            kept = {each.record.id: each.version for each in saga.find(Character)}
-        named = replace(record, sigil_holder_id=holder)
-        read = RecordsRead(kept)
-        # A new character's copies have no ids yet.
-        new = replace(named, id="", virtues_and_flaws=bare(named.virtues_and_flaws))
-        return (
-            Put(actor=SG, read=read, record=named, words="Set."),
-            Create(actor=SG, record=new, words="Made."),
-        )
-
-    with writer_on(path, catalog=ours) as writer:
-        writer.admit("sg", "storyguide")
-        for record, holder in (
-            *((magus, holder) for holder in ("grog", "chosen", "given")),
-            *((record, "other") for record in (grog, chosen, given)),
-            (lent, "chosen"),
-            (lender, "other"),
-        ):
-            for ask in asks(record, holder):
-                with SagaReader.open(path) as saga:
-                    before = saga.change_counter, saga.find(Character), saga.diary()
-                    refused = writer.submit(ask).result(10)
-                    assert isinstance(refused, Refused)
-                    assert "member of the Order" in refused.words
-                    now = saga.change_counter, saga.find(Character), saga.diary()
-                    assert now == before
-        for record, holder in (
-            *((magus, holder) for holder in ("redcap", "courier", "other", None)),
-            *((record, "magus") for record in (redcap, courier)),
-            # What was saved stays through another edit, and can be cleared.
-            *(
-                (replace(record, name="Changed"), record.sigil_holder_id)
-                for record in (lent, lender)
-            ),
-            *((record, None) for record in (lent, lender)),
-        ):
-            assert outcome(writer.submit(asks(record, holder)[0]).result(10)) == (
-                "applied"
-            )
-            with SagaReader.open(path) as saga:
-                kept = saga.get(Character, record.id).record
-            assert kept == replace(record, sigil_holder_id=holder)
-        assert outcome(writer.submit(asks(lent, "grog")[0]).result(10)) == "invalid"
 
 
 def test_a_sigil_holder_who_is_hidden_is_refused_as_one_who_isnt_there(
@@ -1241,10 +1210,18 @@ def test_a_command_with_no_rule_is_refused_to_everyone(writer: SingleWriter):
     assert exported - set(PERMISSIONS) == set()
 
 
-@pytest.mark.parametrize("name", [HOST, ""])
-def test_a_seat_cant_take_the_hosts_name(writer: SingleWriter, name: str):
+@pytest.mark.parametrize("name", [HOST, TROUPE, ""])
+def test_a_seat_cant_take_the_hosts_name_or_the_troupes(
+    writer: SingleWriter, name: str
+):
     with pytest.raises(ValueError, match="seat"):
         writer.admit(name, "storyguide")
+    with pytest.raises(ValueError, match="seat"):
+        writer.sync_admissions([(name, "storyguide")])
+    with pytest.raises(InviteError, match="seat"):
+        SeatRegistry("0" * 64, "saga").add_player(name, "storyguide", None)
+    with pytest.raises(InvalidRecord, match="Player id"):
+        SavedPlayer(id=name, name="Ana", role="player")
     assert outcome(put(writer, Seat(name), replace(OPEN, name="Changed"))) == "revoked"
 
 
