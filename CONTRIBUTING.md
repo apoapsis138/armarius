@@ -142,8 +142,10 @@ invent a list or a figure to fill a gap.
   cutover.
 - **The Checks workflow** (`.github/workflows/checks.yml`) runs on Windows
   and Linux for every pull request to either branch: formatting, lint,
-  pyright, and plain `pytest`. Its last job, `checks`, is the one status
-  branch protection requires.
+  pyright, and the tests, in parallel on every core of the runner (`pytest
+  -n auto --dist worksteal`), so no test may depend on running alone or in
+  order. Its last job, `checks`, is the one status branch protection
+  requires.
 - **Merging and releases are the maintainer's.** Never push to `main` or
   `summer`, force-push, push a tag or delete a remote branch.
 - Dependabot (`.github/dependabot.yml`) opens the week's dependency updates
