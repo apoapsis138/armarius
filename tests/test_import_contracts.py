@@ -48,7 +48,7 @@ _UNPORTED_GUI = """
     church closing conflicts covenant diary_list direct_edits drawn_die editing
     familiar figures filter_bar finder form_tiles forms/cards_dialog
     forms/choose_dialog forms/fields forms/fields_dialog forms/menu_drop forms/steps
-    forms/window gild_charges hall help heraldry hosting join joined laboratory
+    forms/window gild_charges hall help heraldry hosting laboratory
     ledger_rows manage mark_charges mark_charges_books mark_shapes marks menus
     mystery_cults note overview pages players_section polemic print_sheet
     record_sections region research ruled_entry saga_content saga_settings

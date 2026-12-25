@@ -35,11 +35,12 @@ from .. import paths
 from ..catalog import Catalog, load_definitive_edition
 from ..paths import APP_NAME
 from ..port import Act, FormRequest, SheetView, character_sheet
-from ..records import Character, Covenant
+from ..records import Character, Covenant, SagaInfo
 from ..saga_list import SAGA_SUFFIX, listed_sagas
 from ..seats import DESKTOP, readable
+from ..settings import listed_joined_sagas
 from ..store import StoreError
-from . import pictures, settings_window, widgets
+from . import joined, pictures, settings_window, widgets
 from .dress import dress_application
 from .form_window import FormWindow
 from .icon import app_icon
@@ -65,28 +66,19 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(app_icon())
         # The window draws its own title bar (frame.py).
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
-        #: The theme the desktop is drawn in (liveries.THEMES), and whether
-        #: in its dark palette: one switch for every theme.
+        #: The theme and dark-mode switch (liveries.THEMES).
         self.theme, self.dark = saved_choice()
-        #: The saga on show; None on the Saga list.
         self.saga: OpenSaga | None = None
-        #: The character whose sheet is on show, by id; None on any other page.
+        self.joined: joined.JoinedSession | None = None
+        self.in_joined = False
+        self.remote = joined.RemoteHooks()
         self._character: str | None = None
-        #: The feature's page on show, by its `SHELL_PAGES` key; None on any
-        #: other page.
         self._slot: str | None = None
-        #: The rules' entries a sheet is read against: the Definitive
-        #: Edition's, as the saga's writer has, once a sheet first needs them.
         self.catalog: Catalog | None = None
-        #: The Settings window, once opened.
         self._settings: SettingsWindow | None = None
-        #: Shows a step as a window and waits for it (a test answers it).
         self.ask: Callable[[QDialog], int] = self._present
-        #: The steps open now, each over the one before.
         self._steps: list[QDialog] = []
-        #: The chapter each character was last left on in this sitting.
         self._chapters: dict[str, str] = {}
-        #: The window is short (under COMPACT_BELOW): the rail draws short rows.
         self.compact = False
         self._page: QWidget = QScrollArea()
 
@@ -165,6 +157,7 @@ class MainWindow(QMainWindow):
         self._character = self._slot = None
         if level == 0:
             self._close_saga()
+            self.in_joined = False
         self._redraw_in_place(keep_place=False)
 
     def open_character(self, character_id: str) -> None:
@@ -224,14 +217,14 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:
         self._cancel_steps()
         self._close_saga()
+        joined.close_session(self)
         super().closeEvent(event)
-
-    # The saga
 
     def open_saga(self, path: Path) -> None:
         """Open the saga at `path` and show its page; if it can't be opened
         or its page can't be read, say why over the Saga list."""
         self._close_saga()
+        joined.close_session(self)
         try:
             self.saga = OpenSaga(path, self)
             self.saga.changed.connect(self._saga_changed)
@@ -373,7 +366,13 @@ class MainWindow(QMainWindow):
         self._draw_trail()
         self.headpiece.update()
 
+    def set_joined_chrome(self, info: SagaInfo) -> None:
+        self._trail = ["Sagas", info.name]
+        self.headpiece.saga = info
+
     def _build(self) -> QWidget:
+        if self.in_joined and self.joined is not None:
+            return joined.build_page(self)
         if self.saga is not None:
             reader = self.saga.reader
             with reader.snapshot():
@@ -404,6 +403,8 @@ class MainWindow(QMainWindow):
             self.palette_,
             self.open_saga,
             self.choose_file,
+            listed_joined_sagas(),
+            joined.shelf_actions(self),
         )
 
     def _sheet(self) -> SheetView | None:

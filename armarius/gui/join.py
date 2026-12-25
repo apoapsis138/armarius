@@ -1,19 +1,14 @@
-"""Joining a hosted saga from the desktop: the first join, step by step,
-and signing in again to a Joined game.
+"""Joining a hosted saga from the desktop (first-time join wizard) and shared
+helpers for player Remote-seat dialogs.
 
-The first join, each step a page of one window:
+Pattern: plain window steps (`QStackedWidget` pages, not the State pattern):
 
-1. Paste the invite line the storyguide sent.
-2. The host's six words, as the app worked them out from the invite: they
-   must match what the storyguide reads out on the call. If they don't,
-   the invite may have been changed on its way: nothing is sent.
-3. A name for this device (the computer's own, to start with).
-4. The device's three words, to read back to the storyguide, while the
-   app waits for them to approve (it asks again every few seconds).
-5. The passcode.
-
-Each step asks the host one short question at a time (seat_session.py),
-so the window is never held for longer than one round trip.
+0. Paste (or clipboard-filled) v6 Invite line (`armarius6:…`).
+1. Combined six host words (compared by voice before anything is sent) and
+   this computer's name.
+2. Three host-picked verification words, polling every few seconds until the
+   storyguide approves.
+3. Passcode sign-in (derived key kept in memory only).
 """
 
 from __future__ import annotations
@@ -21,10 +16,11 @@ from __future__ import annotations
 import socket
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices, QGuiApplication, QShowEvent
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QGuiApplication, QShowEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QPlainTextEdit,
     QPushButton,
@@ -33,97 +29,111 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import updates
-from ..players import MIN_PASSCODE, passcode_problem
 from ..remote.client import (
-    ChangeNotSaved,
-    NoCredential,
-    SignInError,
+    HostKeyMismatchError,
+    HostUnreachableError,
+    InviteRefusedError,
+    LockedOutError,
+    OtherSagaError,
+    RefusalError,
+    SeatClient,
+    SeatClientError,
+    SeatEndedError,
+    SignedIn,
+    SignedOutError,
+    StillWaitingError,
     UnreadableReply,
-    VersionMismatch,
+    VersionMismatchError,
 )
 from ..remote.identity import NoKeychainError
-from ..remote.invites import decode_invite
-from ..remote.seat_session import InviteRefused, SeatEnded, SeatSession
-from ..remote.secure import ChannelError
-from .forms.window import FormWindow
+from ..remote.invites import (
+    INVITE_PREFIX,
+    InviteError,
+    InviteToken,
+    decode_invite,
+    pin_words,
+)
+from ..settings import (
+    JoinedSaga,
+    forget_joined_saga,
+    normalize_host_url,
+    remember_joined_saga,
+)
 from .style.pieces import serif, text
-from .style.tokens import HEADING, VALUE
+from .style.tokens import HEADING, MEDIUM, VALUE, WIDE, S
+from .style.window_frame import Window
 from .themes import Palette
 
-#: What signing in can end with, each told in words (sign_in_problem).
-SIGN_IN_ERRORS = (
-    SignInError,
-    SeatEnded,
-    NoCredential,
-    NoKeychainError,
-    ChannelError,
-    ConnectionError,
-    TimeoutError,
-)
-
-#: How often the waiting step asks whether the storyguide has approved (ms).
+#: How often the waiting step polls the host for approval (ms).
 ASK_EVERY = 2000
-NARROWEST = 560
+
+
+def plain_label(label: QLabel) -> QLabel:
+    """Display `label` strictly as plain text, never parsed as HTML."""
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    return label
+
+
+def format_six_words(pin: str) -> str:
+    """Format the six host fingerprint words across two lines of three."""
+    words = pin_words(pin).split()
+    return f"{' · '.join(words[:3])}\n{' · '.join(words[3:6])}"
+
+
+def format_three_words(words: tuple[str, ...]) -> str:
+    """Format the three host-picked verification words for reading aloud."""
+    return " · ".join(words)
+
+
+def _read_system_clipboard() -> str:
+    return QGuiApplication.clipboard().text()
 
 
 def sign_in_problem(error: Exception) -> str:
-    """What to tell the Player when signing in didn't work."""
-    if isinstance(error, SignInError):
-        if error.kind == "denied":
-            return "That passcode isn't right."
-        if error.kind == "locked":
-            return f"Too many wrong passcodes: try again in {error.seconds} seconds."
-        if error.kind == "short_passcode":
+    """Plain-language refusal message for any seat client error."""
+    if isinstance(error, LockedOutError):
+        return f"Too many wrong passcodes: try again in {error.wait_seconds} seconds."
+    if isinstance(error, VersionMismatchError):
+        if error.older == "seat":
             return (
-                "Your passcode is too short for joining over the internet. Ask "
-                "your storyguide to give you one of at least 14 characters."
+                "This copy of Armarius is older than the host's. "
+                "Update Armarius to join this saga."
             )
-    if isinstance(error, SeatEnded | NoCredential):
         return (
-            "Your seat for this game has ended. Ask your storyguide for a new invite."
+            "The storyguide's Armarius is older than yours. "
+            "Ask your storyguide to update Armarius."
         )
-    return reach_problem(error)
-
-
-def reach_problem(error: Exception) -> str:
-    if isinstance(error, VersionMismatch):
-        copy = updates.this_copy()
-        if error.older and not copy.download and copy.how_to_update:
-            return f"{error} {copy.how_to_update}"
+    if isinstance(error, OtherSagaError):
+        return (
+            "Another saga is hosted at that address. "
+            "Check with your storyguide that they opened the right saga."
+        )
+    if isinstance(error, HostKeyMismatchError):
+        return (
+            "The host at that address has a different key. "
+            "Check the address your storyguide sent you, or ask for a new invite."
+        )
+    if isinstance(error, StillWaitingError):
         return str(error)
-    if isinstance(error, NoKeychainError | UnreadableReply):
+    if isinstance(error, SeatEndedError):
+        return (
+            "Your seat for this saga has ended. Ask your storyguide for a new invite."
+        )
+    if isinstance(error, SignedOutError):
+        return "Your passcode changed on the host. Sign in with the new one."
+    if isinstance(error, NoKeychainError | UnreadableReply | InviteRefusedError):
         return str(error)
-    if isinstance(error, ChannelError | ConnectionError | TimeoutError):
+    if isinstance(error, HostUnreachableError):
         return (
             "The host can't be reached. Check the storyguide is hosting, and try again."
         )
+    if isinstance(error, RefusalError):
+        return error.message
     return str(error)
 
 
-def offers_update(error: Exception) -> bool:
-    """Whether a refusal offers Update: the host runs a newer major
-    version, and this copy is updated from the Download page."""
-    return (
-        isinstance(error, VersionMismatch)
-        and error.older
-        and bool(updates.this_copy().download)
-    )
-
-
-def update_button(window: FormWindow) -> QPushButton:
-    """Update, under a refusal that offers it (offers_update): it opens the
-    app's Releases page. Hidden until then."""
-    button = QPushButton("Update")
-    button.setToolTip("Open the app's Releases page, to download the host's version")
-    button.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(updates.RELEASES_URL)))
-    button.hide()
-    window.column.addWidget(button, 0, Qt.AlignmentFlag.AlignLeft)
-    return button
-
-
-def _busy[T](work: Callable[[], T]) -> T:
-    """Run one short call with the wait cursor on."""
+def run_busy[T](work: Callable[[], T]) -> T:
+    """Run one short network step with the wait cursor visible."""
     QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
     try:
         return work()
@@ -131,92 +141,141 @@ def _busy[T](work: Callable[[], T]) -> T:
         QGuiApplication.restoreOverrideCursor()
 
 
-class JoinWindow(FormWindow):
-    """The first join (see the module's docstring). Accepted means the
-    Player is signed in: `session` holds the conversation."""
+class StepWindow(Window):
+    """Shared skeleton for player Remote-seat dialogs: heading, body, plain-text
+    error line, and Cancel + primary action footer."""
+
+    def __init__(
+        self,
+        title: str,
+        action: str,
+        p: Palette,
+        parent: QWidget | None,
+        *,
+        as_written: bool = False,
+    ) -> None:
+        super().__init__(title, p, parent, as_written=as_written)
+        self.add_heading(title)
+        self.error = plain_label(
+            text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
+        )
+        self.error.hide()
+        self.cancel = QPushButton("Cancel")
+        self.cancel.clicked.connect(self.reject)
+        self.save = QPushButton(action)
+        self.save.setDefault(True)
+
+    def finish_footer(self) -> None:
+        self.column.addWidget(self.error)
+        row = QHBoxLayout()
+        row.addStretch(1)
+        row.addWidget(self.cancel)
+        row.addWidget(self.save)
+        self.column.addLayout(row)
+
+    def refuse(self, words: str) -> None:
+        self.error.setText(words)
+        self.error.show()
+
+
+class JoinWindow(StepWindow):
+    """First-time join flow: Invite -> six words + computer name -> waiting
+    three words -> passcode sign-in. Accepted means `signed_in` is set and
+    `client` holds the active signed-in session."""
 
     def __init__(
         self,
         p: Palette,
         parent: QWidget | None = None,
         *,
-        make_session: Callable[[str, str], SeatSession] = SeatSession,
+        make_client: Callable[[], SeatClient] = SeatClient,
+        read_clipboard: Callable[[], str] | None = None,
+        poll_interval_ms: int = ASK_EVERY,
     ) -> None:
-        super().__init__("Join a Saga", p, "Continue", parent)
-        self.p = p
-        self.make_session = make_session
-        self.session: SeatSession | None = None
-        self.code = ""
-        self.secret = ""
+        super().__init__("Join a Saga", "Continue", p, parent)
+        self._make_client = make_client
+        self.client: SeatClient | None = None
+        self.signed_in: SignedIn | None = None
+        self._invite: InviteToken | None = None
+        self._raw_invite = ""
+
         self.steps = QStackedWidget()
         self.column.addWidget(self.steps, 1)
-        self._paste_page()
-        self._words_page()
-        self._device_page()
-        self._waiting_page()
-        self._passcode_page()
-        self.update_offer = update_button(self)
+        self._build_paste_page(read_clipboard)
+        self._build_combined_page()
+        self._build_waiting_page()
+        self._build_passcode_page()
+        self.finish_footer()
+
         self.timer = QTimer(self)
-        self.timer.setInterval(ASK_EVERY)
-        self.timer.timeout.connect(self._ask)
+        self.timer.setInterval(poll_interval_ms)
+        self.timer.timeout.connect(self._poll)
         self.save.clicked.connect(self._next)
-        self.finish()
-        self.setMinimumWidth(NARROWEST)
-        self.resize(640, 460)
-
-    def field(self) -> QWidget | None:
-        """The field to type in at the step on show, if it has one."""
-        return {0: self.invite, 2: self.device, 4: self.passcode}.get(
-            self.steps.currentIndex()
-        )
-
-    def _focus_field(self) -> None:
-        """The cursor in the step's field, so nothing needs clicking first."""
-        found = self.field()
-        if found is not None:
-            found.setFocus()
-            if isinstance(found, QLineEdit):
-                found.selectAll()
-
-    def showEvent(self, event: QShowEvent) -> None:
-        super().showEvent(event)
-        QTimer.singleShot(0, self._focus_field)
-
-    # -- the pages ---------------------------------------------------------------
+        self.setMinimumWidth(MEDIUM)
+        self.resize(WIDE - 80, 440)
 
     def _page(self, *widgets: QWidget) -> QWidget:
         page = QWidget()
         column = QVBoxLayout(page)
         column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(S)
         for widget in widgets:
             column.addWidget(widget)
         column.addStretch(1)
         self.steps.addWidget(page)
         return page
 
-    def _say(self, words: str) -> QWidget:
-        return text(words, self.p["foreground"], serif(VALUE), wrap=True)
+    def _say(self, words: str) -> QLabel:
+        return plain_label(text(words, self.p["foreground"], serif(VALUE), wrap=True))
 
-    def _paste_page(self) -> None:
+    def _build_paste_page(self, read_clipboard: Callable[[], str] | None) -> None:
         self.invite = QPlainTextEdit()
-        self.invite.setPlaceholderText("ARM1.…")
-        self.invite.setFixedHeight(90)
+        self.invite.setPlaceholderText(f"{INVITE_PREFIX}…")
+        self.invite.setFixedHeight(96)
+        self.clipboard_note = plain_label(
+            text("", self.p["label"], serif(VALUE, italic=True), wrap=True)
+        )
+        self.clipboard_note.hide()
+
+        # Read clipboard once on open; keep only if it parses as a fresh v6 Invite.
+        reader = (
+            read_clipboard if read_clipboard is not None else _read_system_clipboard
+        )
+        candidate = reader().strip()
+        if candidate:
+            try:
+                decode_invite(candidate)
+            except InviteError:
+                candidate = ""
+        if candidate:
+            self.invite.setPlainText(candidate)
+            self.clipboard_note.setText("Filled in from your clipboard.")
+            self.clipboard_note.show()
+
         self._page(
             self._say(
-                "Paste the invite line your storyguide sent you. It begins with "
-                "ARM1 and works once, on this computer."
+                f"Paste the invite line your storyguide sent you. It begins with "
+                f"{INVITE_PREFIX} and works once, on this computer."
             ),
             self.invite,
+            self.clipboard_note,
         )
 
-    def _words_page(self) -> None:
-        self.words = text("", self.p["heading"], serif(HEADING, bold=True))
+    def _build_combined_page(self) -> None:
+        self.words = plain_label(text("", self.p["heading"], serif(HEADING, bold=True)))
         self.words.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.match = QPushButton("They match")
-        self.match.clicked.connect(self._words_match)
+        self.device_label = self._say(
+            "This computer's name, so your storyguide knows which one is asking."
+        )
+        self.device = QLineEdit(socket.gethostname()[:60])
+        self.device.setMaxLength(60)
+        self.device_label.setBuddy(self.device)
+        self.match = QPushButton("They match, ask for a seat")
+        self.match.clicked.connect(self._ask_for_seat)
         self.mismatch = QPushButton("They don't match")
         self.mismatch.clicked.connect(self._words_differ)
         row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.match)
         row.addWidget(self.mismatch)
         row.addStretch(1)
@@ -224,27 +283,24 @@ class JoinWindow(FormWindow):
         buttons.setLayout(row)
         self._page(
             self._say(
-                "Your storyguide will read six words out on your call. Do they "
-                "match these?"
+                "Do these match the six words your storyguide reads out on your call?"
             ),
             self.words,
+            self.device_label,
+            self.device,
             buttons,
         )
 
-    def _device_page(self) -> None:
-        self.device = QLineEdit(socket.gethostname()[:40])
-        self.device.setMaxLength(40)
-        self._page(
-            self._say(
-                "A name for this computer, so your storyguide knows which "
-                "device is asking (you can join from more than one)."
-            ),
-            self.device,
+    def _build_waiting_page(self) -> None:
+        self.device_words = plain_label(
+            text("", self.p["heading"], serif(HEADING, bold=True))
         )
-
-    def _waiting_page(self) -> None:
-        self.device_words = text("", self.p["heading"], serif(HEADING, bold=True))
-        self.waiting = text("", self.p["label"], serif(VALUE, italic=True), wrap=True)
+        self.device_words.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        self.waiting = plain_label(
+            text("", self.p["label"], serif(VALUE, italic=True), wrap=True)
+        )
         self._page(
             self._say(
                 "Read these three words to your storyguide. When they match "
@@ -254,17 +310,27 @@ class JoinWindow(FormWindow):
             self.waiting,
         )
 
-    def _passcode_page(self) -> None:
+    def _build_passcode_page(self) -> None:
+        prompt = self._say(
+            "You're in. Now your passcode, the one your storyguide gave you."
+        )
         self.passcode = QLineEdit()
         self.passcode.setEchoMode(QLineEdit.EchoMode.Password)
-        self._page(
-            self._say(
-                "You're in. Now your passcode, the one your storyguide gave you."
-            ),
-            self.passcode,
-        )
+        prompt.setBuddy(self.passcode)
+        self._page(prompt, self.passcode)
 
-    # -- moving on ---------------------------------------------------------------
+    def _focus_field(self) -> None:
+        field = {0: self.invite, 1: self.device, 3: self.passcode}.get(
+            self.steps.currentIndex()
+        )
+        if field is not None:
+            field.setFocus()
+            if isinstance(field, QLineEdit):
+                field.selectAll()
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        QTimer.singleShot(0, self._focus_field)
 
     def _step(self, index: int, button: str | None) -> None:
         self.steps.setCurrentIndex(index)
@@ -275,41 +341,27 @@ class JoinWindow(FormWindow):
         self._focus_field()
 
     def _next(self) -> None:
-        handlers = {
-            0: self._read_invite,
-            2: self._ask_for_seat,
-            4: self._sign_in,
-        }
-        handler = handlers.get(self.steps.currentIndex())
-        if handler is not None:
-            handler()
+        if self.steps.currentIndex() == 0:
+            self._read_invite()
+        elif self.steps.currentIndex() == 3:
+            self._sign_in()
 
     def _read_invite(self) -> None:
+        raw = self.invite.toPlainText().strip()
         try:
-            invite = decode_invite(self.invite.toPlainText())
-        except ValueError as problem:
-            self.refuse(str(problem))
+            parsed = decode_invite(raw)
+            normalize_host_url(parsed.address)
+        except (InviteError, ValueError) as exc:
+            self.refuse(str(exc))
             return
-        session = self.make_session(invite.url, invite.pin)
-        try:
-            _busy(session.connect)
-        except (ChannelError, ConnectionError, TimeoutError) as problem:
-            session.close()
-            self.refuse(reach_problem(problem))
-            self.update_offer.setVisible(offers_update(problem))
-            return
-        self.update_offer.hide()
-        self.session, self.code = session, invite.code
-        self.words.setText(session.host_words())
+        self._invite = parsed
+        self._raw_invite = raw
+        self.words.setText(format_six_words(parsed.pin))
         self._step(1, None)
 
-    def _words_match(self) -> None:
-        self._step(2, "Ask for a Seat")
-
     def _words_differ(self) -> None:
-        if self.session is not None:
-            self.session.close()
-            self.session = None
+        self._invite = None
+        self._raw_invite = ""
         self._step(0, "Continue")
         self.refuse(
             "Then don't go on: the invite may have been changed on its way to "
@@ -317,202 +369,100 @@ class JoinWindow(FormWindow):
             "different way if you can."
         )
 
+    def _ensure_client(self) -> SeatClient:
+        if self.client is None:
+            self.client = self._make_client()
+        return self.client
+
     def _ask_for_seat(self) -> None:
-        session = self.session
+        invite = self._invite
         name = " ".join(self.device.text().split())
-        if session is None or not name:
+        if invite is None or not name:
             self.refuse("Give this computer a name.")
             return
+        client = self._ensure_client()
         try:
-            self.secret, words = _busy(lambda: session.redeem(self.code, name))
-        except (InviteRefused, NoKeychainError) as problem:
-            self.refuse(
-                str(problem)
-                if isinstance(problem, NoKeychainError)
-                else "The host didn't take that invite: it may be used or out of "
-                "date. Ask your storyguide for a new one."
+            result = run_busy(lambda: client.redeem(self._raw_invite, name))
+        except (SeatClientError, NoKeychainError) as exc:
+            self.refuse(sign_in_problem(exc))
+            return
+        try:
+            remember_joined_saga(
+                JoinedSaga(invite.saga_id, "", invite.address, invite.pin)
             )
-            return
-        except (ChannelError, ConnectionError, TimeoutError) as problem:
-            self.refuse(reach_problem(problem))
-            return
-        self.device_words.setText(words)
+        except OSError:
+            pass  # keychain holds the pending seat; sign-in retries saving settings
+        self.device_words.setText(format_three_words(result.words))
         self.waiting.setText("Waiting for your storyguide…")
-        self._step(3, None)
+        self._step(2, None)
         self.timer.start()
 
-    def _ask(self) -> None:
-        session = self.session
-        if session is None:
+    def _poll(self) -> None:
+        invite = self._invite
+        if invite is None or self.client is None:
             return
         try:
-            state = session.request_state(self.secret)
-        except ChannelError, ConnectionError, TimeoutError:
+            result = self.client.poll_join_status(
+                invite.address, invite.pin, invite.saga_id
+            )
+        except HostUnreachableError:
             self.waiting.setText("Lost the host for a moment; still waiting…")
             return
-        if state == "approved":
+        except (SeatClientError, NoKeychainError) as exc:
             self.timer.stop()
-            self._step(4, "Sign In")
-        elif state in ("rejected", "gone"):
+            self.refuse(sign_in_problem(exc))
+            return
+        if result.status == "approved":
             self.timer.stop()
+            self._step(3, "Sign In")
+        elif result.status == "rejected":
+            self.timer.stop()
+            self._forget_waiting_entry(invite)
+            self.waiting.setText("Your storyguide turned this computer away.")
+        elif result.status == "lapsed":
+            self.timer.stop()
+            self._forget_waiting_entry(invite)
             self.waiting.setText(
-                "Your storyguide turned this device away."
-                if state == "rejected"
-                else "The request lapsed. Ask your storyguide for a new invite."
+                "The request lapsed. Ask your storyguide for a new invite."
             )
 
-    def _sign_in(self) -> None:
-        session = self.session
-        if session is None:
-            return
+    def _forget_waiting_entry(self, invite: InviteToken) -> None:
         try:
-            _busy(lambda: session.sign_in(self.passcode.text()))
-        except SIGN_IN_ERRORS as problem:
-            self.refuse(sign_in_problem(problem))
+            forget_joined_saga(invite.saga_id, invite.pin)
+        except OSError:
+            pass
+
+    def _sign_in(self) -> None:
+        invite = self._invite
+        if invite is None or self.client is None:
             return
+        client = self.client
+        try:
+            signed = run_busy(
+                lambda: client.sign_in(
+                    invite.address,
+                    invite.pin,
+                    invite.saga_id,
+                    self.passcode.text(),
+                )
+            )
+        except (SeatClientError, NoKeychainError) as exc:
+            self.refuse(sign_in_problem(exc))
+            return
+        self.signed_in = signed
+        try:
+            remember_joined_saga(
+                JoinedSaga(
+                    invite.saga_id, signed.view.info.name, invite.address, invite.pin
+                )
+            )
+        except OSError:
+            pass
         self.accept()
 
     def reject(self) -> None:
         self.timer.stop()
-        if self.session is not None:
-            self.session.close()
-            self.session = None
+        if self.client is not None:
+            self.client.close()
+            self.client = None
         super().reject()
-
-
-class PasscodeWindow(FormWindow):
-    """Signing in again to a Joined game: the passcode only."""
-
-    def __init__(
-        self,
-        game_name: str,
-        session: SeatSession,
-        p: Palette,
-        parent: QWidget | None = None,
-    ) -> None:
-        super().__init__(f"Rejoin {game_name}", p, "Sign In", parent)
-        self.session = session
-        self.column.addWidget(
-            text(
-                "Your passcode for this saga.", p["foreground"], serif(VALUE), wrap=True
-            )
-        )
-        self.passcode = QLineEdit()
-        self.passcode.setEchoMode(QLineEdit.EchoMode.Password)
-        self.column.addWidget(self.passcode)
-        self.forgot = QPushButton("I've forgotten my passcode")
-        self.forgot.setFlat(True)
-        self.forgot.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.forgot.clicked.connect(self._ask_reset)
-        self.column.addWidget(self.forgot, 0, Qt.AlignmentFlag.AlignLeft)
-        self.asked = text("", p["label"], serif(VALUE, italic=True), wrap=True)
-        self.asked.hide()
-        self.column.addWidget(self.asked)
-        self.update_offer = update_button(self)
-        self.save.clicked.connect(self._sign_in)
-        self.finish()
-        self.setMinimumWidth(NARROWEST)
-
-    def showEvent(self, event: QShowEvent) -> None:
-        super().showEvent(event)
-        # The cursor in the passcode, so nothing needs clicking first.
-        QTimer.singleShot(0, self.passcode.setFocus)
-
-    def _sign_in(self) -> None:
-        try:
-            _busy(self.session.connect)
-            _busy(lambda: self.session.sign_in(self.passcode.text()))
-        except SIGN_IN_ERRORS as problem:
-            self.refuse(sign_in_problem(problem))
-            self.update_offer.setVisible(offers_update(problem))
-            return
-        self.accept()
-
-    def _ask_reset(self) -> None:
-        """Ask the storyguide for a new passcode, from this device's seat."""
-        try:
-            _busy(self.session.ask_reset)
-        except SIGN_IN_ERRORS as problem:
-            self.refuse(sign_in_problem(problem))
-            return
-        self.error.hide()
-        self.forgot.hide()
-        self.asked.setText(
-            "Your storyguide has been asked. They'll check it's really you, "
-            "then give you a new passcode: type it here when they do."
-        )
-        self.asked.show()
-        self.adjustSize()  # room for the note's lines
-
-
-class ChangePasscodeWindow(FormWindow):
-    """Change Passcode: the current one, then the new one twice. The new
-    one is checked here and only its scrambled form is sent (ADR 0013)."""
-
-    def __init__(
-        self,
-        game_name: str,
-        session: SeatSession,
-        p: Palette,
-        parent: QWidget | None = None,
-    ) -> None:
-        super().__init__(f"Change Passcode for {game_name}", p, "Change", parent)
-        self.session = session
-        self.current = self._field(p, "Your passcode now")
-        self.new = self._field(p, "The new passcode")
-        self.column.addWidget(
-            text(
-                f"At least {MIN_PASSCODE} characters: a few words you'll "
-                'remember, such as "grey owl over the mill".',
-                p["label"],
-                serif(VALUE, italic=True),
-                wrap=True,
-            )
-        )
-        self.again = self._field(p, "The new one again")
-        self.save.clicked.connect(self._change)
-        self.finish()
-        self.setMinimumWidth(NARROWEST)
-
-    def _field(self, p: Palette, label: str) -> QLineEdit:
-        self.column.addWidget(text(label, p["foreground"], serif(VALUE)))
-        field = QLineEdit()
-        field.setEchoMode(QLineEdit.EchoMode.Password)
-        self.column.addWidget(field)
-        return field
-
-    def showEvent(self, event: QShowEvent) -> None:
-        super().showEvent(event)
-        QTimer.singleShot(0, self.current.setFocus)
-
-    def problem(self) -> str | None:
-        """What's wrong before anything is sent, or None."""
-        if not self.current.text():
-            return "Type your passcode now first."
-        weak = passcode_problem(self.new.text())
-        if weak is not None:
-            return weak
-        if self.new.text() != self.again.text():
-            return "The two new passcodes differ: type them again."
-        if self.new.text() == self.current.text():
-            return "That's the passcode you have now."
-        return None
-
-    def _change(self) -> None:
-        problem = self.problem()
-        if problem is not None:
-            self.refuse(problem)
-            return
-        try:
-            _busy(
-                lambda: self.session.change_passcode(
-                    self.current.text(), self.new.text()
-                )
-            )
-        except ChangeNotSaved:
-            self.refuse("The host didn't take the new passcode. Try again.")
-            return
-        except SIGN_IN_ERRORS as problem:
-            self.refuse(sign_in_problem(problem))
-            return
-        self.accept()
