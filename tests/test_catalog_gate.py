@@ -907,6 +907,14 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
             "pack.json: entry 'vf_house_which' grants.abilities gives 'ab_area_lore' "
             "and doesn't say which.",
         ),
+        (  # Nothing fills a blank in a House's name.
+            {
+                **_house(abilities=[{"id": "ab_area_lore"}]),
+                "name": "House of {place}",
+            },
+            "pack.json: entry 'house_sample' grants.abilities gives 'ab_area_lore' "
+            "and doesn't say which.",
+        ),
         (  # The kinds are those it could have been.
             {"id": "vf_house_odd", "facts": [{**GIFTED, "when": {"kind": "C:/leak"}}]},
             "pack.json: entries.1.virtue.facts.0.when: kind should be one of "
@@ -932,7 +940,7 @@ def test_a_pack_with_one_bad_entry_is_refused_whole(
     shipped = load_definitive_edition()
     before = dict(shipped.entries)
     good = _valid_entry(id="vf_house_first", book="House Rules", verified=False)
-    entry = {**good, **second, "name": "Second"}
+    entry = {**good, "name": "Second", **second}
     entry = {key: value for key, value in entry.items() if value is not None}
     _write_entries(tmp_path / "pack.json", [good, entry])
 

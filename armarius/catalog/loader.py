@@ -222,6 +222,8 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             given = {"free": entry.free, "required": entry.required}
         case _:
             return
+    # Only a Virtue or Flaw is taken with a detail, which then fills this.
+    fills_blanks = isinstance(entry, VirtueOrFlaw) and entry.has_blank
     for where, grants in given.items():
         flaws = [flaw.entry for flaw in grants.flaws]
         for name, refs, expected in (
@@ -237,8 +239,7 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     detail=ref.detail,
                     may_await=True,
                     virtue_kind="flaw" if name == "flaws" else None,
-                    # A Virtue or Flaw's own detail is what fills it otherwise.
-                    needs_detail=name == "abilities" and not entry.has_blank,
+                    needs_detail=name == "abilities" and not fills_blanks,
                 )
 
 
