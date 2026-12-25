@@ -236,28 +236,65 @@ def test_a_sagas_words_are_shown_as_they_were_written(window: MainWindow, sagas:
     assert "&lt;b&gt;Alex" in cut.toolTip()
 
 
+def described(window: MainWindow, sagas: Path, name: str, told: str) -> FewLines:
+    """What the open page of a saga about `told` shows of it."""
+    window.open_saga(saga(sagas, replace(LED, name=name, description=told)))
+    QApplication.processEvents()
+    box = window.page().findChild(FewLines)
+    assert box is not None
+    return box
+
+
 def test_a_long_description_scrolls_within_four_lines(window: MainWindow, sagas: Path):
     window.resize(1280, 720)
     window.show()
-    for name, times, scrolls in (("Brief", 1, False), ("Long", 90, True)):
-        told = replace(LED, name=name, description="A young covenant.\n" * times)
-        window.open_saga(saga(sagas, told))
-        QApplication.processEvents()
-        [about] = [
-            label
-            for label in window.page().findChildren(QLabel)
-            if label.text() == told.description
-        ]
-        box = window.page().findChild(FewLines)
-        assert box is not None and box.isAncestorOf(about)
+    for name, told, scrolls in (
+        ("One", "A line.", False),
+        ("Four", "A line.\n" * 3 + "A line.", False),
+        ("Runes", "\u16a0\u16a2\u16a6\n" * 3 + "\u16a8", False),
+        ("Five", "A line.\n" * 4 + "A line.", True),
+        ("Unbroken", "W" * 2000, True),
+    ):
+        box = described(window, sagas, name, told)
         assert window.height() == 720
-        line = about.fontMetrics().lineSpacing()
-        assert box.height() == (4 * line if scrolls else about.height())
-        # Only one with more to show is a stop for Tab, and its keys scroll it.
+        assert box.words.width() <= box.viewport().width()
+        line = box.words.fontMetrics().lineSpacing()
+        assert box.height() == (4 * line if scrolls else box.words.height())
+        assert box.verticalScrollBar().isVisible() is scrolls
         assert (box in stops(window, [])) is scrolls
         QTest.keyClick(box, Qt.Key.Key_Down)
+        assert (box.verticalScrollBar().value() > 0) is scrolls
+
+
+def test_a_description_is_all_in_reach_at_every_width(window: MainWindow, sagas: Path):
+    window.show()
+    window.activateWindow()
+    box = described(window, sagas, "Wide", "A young covenant in the forest. " * 20)
+    seen: set[bool] = set()
+    for width in (*range(1070, 1500, 10), 2200, *range(1500, 1070, -30)):
+        window.resize(width, 820)
+        QApplication.processEvents()
+        scrolls = box in stops(window, [])
+        seen.add(scrolls)
         bar = box.verticalScrollBar()
-        assert (bar.value() > 0) is bar.isVisible() is scrolls
+        assert (bar.isVisible(), bar.maximum() > 0) == (scrolls, scrolls), width
+        if scrolls:
+            box.setFocus()
+        assert box.hasFocus() is scrolls
+    assert seen == {True, False}
+
+
+def test_a_short_description_lets_the_window_be_as_low_as_its_words_do(
+    window: MainWindow, sagas: Path
+):
+    window.show()
+    box = described(window, sagas, "Low", "A line.")
+    line, least = box.height(), window.minimumSizeHint().height()
+    window.open_saga(saga(sagas, replace(LED, name="Bare", description="")))
+    QApplication.processEvents()
+    layout = window.page().layout()
+    assert layout is not None
+    assert least - window.minimumSizeHint().height() == line + layout.spacing()
 
 
 def test_only_the_left_button_clicks_a_card(window: MainWindow, sagas: Path):
