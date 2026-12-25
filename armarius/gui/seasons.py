@@ -32,7 +32,7 @@ from ..sections import ATTENTION_SECTION, WORLD_TURNS_SECTION
 from .ahead import ahead_section, undertakings_section
 from .editing import Run
 from .medallions import Medallion, beside
-from .pages import page_header
+from .pages import record_header
 from .record_sections import table_section
 from .sheet_parts import TextBlock
 from .style.pieces import scrolling_page, serif, text
@@ -70,13 +70,12 @@ class SeasonsPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
-        self.header = page_header(
+        self.header = record_header(
             "Seasons",
             f"It is {saga.current_season} {saga.current_year} · "
             f"{len(records)} season(s) recorded",
             p,
-            "season",
-            emblem=Medallion(
+            Medallion(
                 saga, saga.current_season, saga.current_year, p, radius=24, now=True
             ),
         )

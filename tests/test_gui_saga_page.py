@@ -1,0 +1,358 @@
+"""A saga's own page on the desktop, offscreen: its chapters list what the port
+hands over, and a card opens what it can."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from conftest import INFO
+from gui_kit import (
+    RECORDS,
+    app_fixture,  # noqa: F401
+    click_rail,
+    pick,
+    press,
+    rows,
+    saga,
+    sagas_fixture,  # noqa: F401
+    typed,
+    window_fixture,  # noqa: F401
+    words,
+)
+from PySide6.QtCore import QBuffer, QIODevice, Qt
+from PySide6.QtGui import QColor, QImage, QImageWriter, QPixmap
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLabel, QWidget
+
+from armarius.catalog import load_definitive_edition
+from armarius.commands import Desk
+from armarius.gui.cards import ClickableCard, NewCard
+from armarius.gui.form_window import FormWindow
+from armarius.gui.saga_page import SagaPage
+from armarius.gui.style.pieces import Card, EndLine, serif
+from armarius.gui.style.tokens import VALUE
+from armarius.gui.widgets import Codex
+from armarius.gui.window import MainWindow
+from armarius.port import saga_view, switch_rule
+from armarius.records import Character, Covenant
+from armarius.seats import Viewer
+from armarius.store import SagaReader, SagaStore
+from armarius.store.pictures import file_of
+
+LED = replace(INFO, storyguide="Alex", description="A young covenant.")
+LEANDRO = Character(
+    id="ch-leandro",
+    name="Leandro",
+    type="magus",
+    house="house_criamon",
+    covenant_id="cov-1",
+    year_of_birth=1170,
+)
+RED, BLUE = QColor("#ff0000"), QColor("#0000ff")
+
+
+def codex(page: QWidget) -> Codex:
+    found = page.findChild(Codex)
+    assert found is not None
+    return found
+
+
+def chapter(window: MainWindow) -> QWidget:
+    """The chapter on show."""
+    shown = codex(window.page()).pages.currentWidget()
+    assert shown is not None
+    return shown
+
+
+def cards(page: QWidget) -> dict[str, ClickableCard]:
+    return {card.accessibleName(): card for card in page.findChildren(ClickableCard)}
+
+
+def new_card(window: MainWindow) -> NewCard:
+    [found] = chapter(window).findChildren(NewCard)
+    return found
+
+
+def answered(window: MainWindow, drive: Callable[[FormWindow], None]) -> None:
+    """Press New Character on the page and let `drive` use the box it opens."""
+
+    def answer(box: QDialog) -> int:
+        assert isinstance(box, FormWindow)
+        box.show()
+        drive(box)
+        box.close()
+        return box.result()
+
+    window.ask = answer
+    new_card(window).setFocus()
+    QTest.keyClick(new_card(window), Qt.Key.Key_Return)
+
+
+def characters(path: Path) -> list[Character]:
+    with SagaReader.open(path) as reader:
+        return [each.record for each in reader.find(Character)]
+
+
+def drawn_on(card: QWidget) -> QPixmap:
+    """The picture at the head of `card`."""
+    return next(
+        label.pixmap()
+        for label in card.findChildren(QLabel)
+        if not label.pixmap().isNull()
+    )
+
+
+def wide_portrait() -> bytes:
+    """A PNG three times as wide as it is high, red but for its blue middle."""
+    image = QImage(90, 30, QImage.Format.Format_RGB32)
+    image.fill(RED)
+    for x in range(30, 60):
+        for y in range(30):
+            image.setPixelColor(x, y, BLUE)
+    buffer = QBuffer()
+    buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+    QImageWriter(buffer, b"png").write(image)
+    return bytes(buffer.data().data())
+
+
+@pytest.mark.shows("page/saga")
+@pytest.mark.shows("tab/saga/The Troupe")
+@pytest.mark.shows("page/saga | Side rail of chapters")
+@pytest.mark.shows("page/saga | Inspector panel")
+@pytest.mark.shows("page/saga | Inspector fold grip")
+@pytest.mark.shows("page/saga | Season panel at the rail's foot: medallion and date")
+@pytest.mark.shows("page/saga | Saga header: storyguide and description")
+@pytest.mark.shows("page/saga | Saga summary in the Inspector")
+@pytest.mark.shows("page/saga | Inspector: storyguide name")
+def test_the_troupe_lists_every_character_and_a_card_opens_their_sheet(
+    window: MainWindow, sagas: Path
+):
+    path = saga(sagas, LED, (*RECORDS, LEANDRO))
+    window.open_saga(path)
+
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+    assert codex(window.page()).chapters() == ["The Troupe", "The Covenants"]
+    shown = words(window.page())
+    assert {"Storyguide Alex  ·  Spring 1220", "A young covenant."} <= set(shown)
+    listed = words(chapter(window))
+    assert "Characters (3)" in listed
+    assert {"Magus of House Criamon", "Age 50"} <= set(listed)
+    # The Inspector sums the saga up until something is chosen.
+    beside = codex(window.page()).inspector
+    assert beside.title.text() == "Durenmar"
+    assert "Storyguide Alex  ·  Spring 1220" in words(beside)
+    QApplication.processEvents()  # a page just put in its layout is shown by it
+    assert codex(window.page()).inspector_pane.fold_button.isVisible()
+    foot = codex(window.page()).foot
+    assert foot is not None and foot.accessibleName() == "Spring 1220"
+
+    people = cards(chapter(window))
+    assert list(people) == ["Aodhan", "Brigit", "Leandro"]
+    people["Leandro"].setFocus()
+    QTest.keyClick(people["Leandro"], Qt.Key.Key_Return)
+    assert window.crumb_names() == ["Sagas", "Durenmar", "Leandro"]
+
+
+@pytest.mark.shows("tab/saga/The Covenants")
+@pytest.mark.shows("tab/saga/The Covenants | Covenant cards (listed only)")
+@pytest.mark.shows("tab/saga/The Covenants | Unassigned Characters")
+def test_the_covenants_lists_who_is_in_none_and_is_come_back_to(
+    window: MainWindow, sagas: Path
+):
+    window.open_saga(saga(sagas, LED, (*RECORDS, LEANDRO)))
+    click_rail(codex(window.page()), "The Covenants")
+    listed = words(chapter(window))
+    assert {"Covenants (1)", "Durenmar", "Unassigned Characters (2)"} <= set(listed)
+
+    # A covenant has no page yet, so its card is no button.
+    [held] = [
+        card
+        for card in chapter(window).findChildren(Card)
+        if not isinstance(card, ClickableCard)
+    ]
+    QTest.mouseClick(held, Qt.MouseButton.LeftButton)
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+
+    people = cards(chapter(window))
+    assert list(people) == ["Aodhan", "Brigit"]
+    QTest.mouseClick(people["Brigit"], Qt.MouseButton.LeftButton)
+    assert window.crumb_names() == ["Sagas", "Durenmar", "Brigit"]
+    window.back()
+    assert codex(window.page()).rail.currentItem().text() == "The Covenants"
+
+
+@pytest.mark.shows("tab/saga/The Troupe | Character cards: portrait and detail line")
+def test_a_portrait_is_cropped_to_its_middle_and_one_that_wont_draw_is_done_without(
+    window: MainWindow, sagas: Path
+):
+    path = saga(sagas, LED)
+    with SagaStore.open(path) as store, store.write() as tx:
+        good = tx.keep_picture("portraits", wide_portrait())
+        cut_short = tx.keep_picture("portraits", wide_portrait()[:40])
+        tx.put(Character(id="ch-good", name="Good", portrait=good))
+        tx.put(Character(id="ch-cut", name="Cut Short", portrait=cut_short))
+        unread = tx.keep_picture("portraits", wide_portrait() + b"unread")
+        tx.put(Character(id="ch-unread", name="Unread", portrait=unread))
+    file = file_of(path, "portraits", unread)
+    file.unlink()
+    file.mkdir()  # there, but no file to read
+    window.open_saga(path)
+
+    people = cards(chapter(window))
+    middle = drawn_on(people["Good"]).toImage()
+    assert middle.width() == middle.height()
+    assert {middle.pixelColor(x, 5).name() for x in (5, middle.width() - 5)} == {
+        BLUE.name()
+    }
+    figure = drawn_on(people["Aodhan"]).toImage()
+    assert drawn_on(people["Cut Short"]).toImage() == figure
+    assert drawn_on(people["Unread"]).toImage() == figure
+
+
+def test_a_sagas_words_are_shown_as_they_were_written(window: MainWindow, sagas: Path):
+    marked = replace(LED, storyguide="<b>Alex</b>", description="<u>Old.</u>")
+    window.open_saga(
+        saga(sagas, marked, (replace(LEANDRO, name="<s>Leo</s>", covenant_id=None),))
+    )
+    page = window.page()
+    by = "Storyguide <b>Alex</b>  ·  Spring 1220"
+    shown = [
+        label.text()
+        for label in page.findChildren(QLabel)
+        if label.textFormat() == Qt.TextFormat.PlainText
+    ]
+    assert shown.count(by) == 2  # the header and the Inspector
+    assert {"<u>Old.</u>", "<s>Leo</s>"} <= set(shown)
+
+    # A line cut short is whole in its tooltip, which Qt reads as HTML too.
+    cut = EndLine("<b>Alex</b>", "#000000", serif(VALUE))
+    cut.resize(20, 20)
+    cut.set_cut(True)
+    assert "&lt;b&gt;Alex" in cut.toolTip()
+
+
+def test_only_the_left_button_clicks_a_card(window: MainWindow, sagas: Path):
+    window.open_saga(saga(sagas, LED))
+    window.ask = lambda box: pytest.fail(f"{box.windowTitle()} was asked")
+    for button in (Qt.MouseButton.RightButton, Qt.MouseButton.MiddleButton):
+        QTest.mouseClick(new_card(window), button)
+        QTest.mouseClick(cards(chapter(window))["Brigit"], button)
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+
+
+def test_a_box_with_no_line_to_wrap_is_as_high_as_what_it_asks(window: MainWindow):
+    request = switch_rule(INFO, "magical_focus", Desk())
+    box = FormWindow(
+        request,
+        lambda: request,
+        lambda _command: pytest.fail("nothing was agreed to"),
+        window.palette_,
+        window,
+    )
+    assert box.height() == box.sizeHint().height()
+
+
+@pytest.mark.shows("tab/saga/The Covenants | New Character under Unassigned Characters")
+@pytest.mark.shows("tab/saga/The Troupe | New Character: Covenant choice")
+def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas: Path):
+    path = saga(sagas, LED)
+    window.open_saga(path)
+    click_rail(codex(window.page()), "The Covenants")
+
+    def drive(box: FormWindow) -> None:
+        assert list(rows(box)) == ["Name", "Type", "Covenant", "Year of Birth"]
+        covenants = rows(box)["Covenant"]
+        assert isinstance(covenants, QComboBox)
+        offered = [covenants.itemText(at) for at in range(covenants.count())]
+        assert offered == ["(no covenant)", "Durenmar"]
+        assert "Magi come with a later version." in words(box)
+        typed(box, "Name", "Gunnar")
+        pick(box, "Type", "grog")
+        pick(box, "Covenant", "in:cov-1")
+        typed(box, "Year of Birth", "1195")
+        press(box, "Create")
+        assert not box.isVisible()
+
+    held = characters(path)
+    answered(window, drive)
+
+    assert window.crumb_names() == ["Sagas", "Durenmar", "Gunnar"]
+    [made] = [each for each in characters(path) if each not in held]
+    assert made == Character(
+        id=made.id,
+        name="Gunnar",
+        type="grog",
+        covenant_id="cov-1",
+        year_of_birth=1195,
+        play_state="In Creation",
+    )
+    with SagaReader.open(path) as reader:
+        assert reader.change_counter == 2
+        assert [each.words for each in reader.diary()] == ["Gunnar was made."]
+    window.back()
+    assert codex(window.page()).rail.currentItem().text() == "The Covenants"
+
+
+@pytest.mark.shows(
+    "page/saga | create_character (More action, now the New Character card)"
+)
+@pytest.mark.shows("tab/saga/The Troupe | New Character")
+def test_new_character_says_what_is_wrong_and_makes_no_one_when_cancelled(
+    window: MainWindow, sagas: Path
+):
+    path = saga(sagas, LED, ())
+    window.open_saga(path)
+    empty = "No characters yet. New Character makes the first one."
+    assert empty in words(chapter(window))
+
+    def drive(box: FormWindow) -> None:
+        assert not box.says.text()
+        press(box, "Create")
+        assert box.isVisible() and box.says.text() == "Name: give them one."
+        typed(box, "Name", "Gunnar")
+        typed(box, "Year of Birth", "1221")
+        press(box, "Create")
+        late = "Year of Birth: the saga has only reached 1220."
+        assert box.isVisible() and box.says.text() == late
+        press(box, "Cancel")
+
+    answered(window, drive)
+
+    assert characters(path) == []
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+
+
+def test_a_players_page_lists_who_they_know_and_offers_new_character(
+    window: MainWindow, sagas: Path
+):
+    ana = Viewer("ana", "player")
+    known = replace(LEANDRO, known=True, covenant_id=None)
+    home = Covenant(id="cov-known", name="Known", known=True)
+    path = saga(sagas, LED, (*RECORDS, known, home))
+    opened: list[str] = []
+    asked: list[str] = []
+    with SagaReader.open(path) as reader:
+        page = SagaPage(
+            saga_view(reader, ana, load_definitive_edition()),
+            LED,
+            window.palette_,
+            opened.append,
+            lambda act: asked.append(act.label),
+            lambda _name: None,
+        )
+    found = codex(page)
+    for name, title in (
+        ("The Troupe", "Characters (1)"),
+        ("The Covenants", "Unassigned Characters (1)"),
+    ):
+        assert found.open_chapter(name)
+        shown = found.pages.currentWidget()
+        assert shown is not None and title in words(shown)
+        for card in [*shown.findChildren(Card), *shown.findChildren(NewCard)]:
+            QTest.mouseClick(card, Qt.MouseButton.LeftButton)
+    # Theirs on each chapter; the covenant's card does nothing.
+    assert "Known" in words(page) and opened == ["ch-leandro"] * 2
+    assert asked == ["New Character"] * 2

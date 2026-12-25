@@ -10,7 +10,16 @@ from __future__ import annotations
 from typing import NamedTuple
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QAbstractItemView, QApplication, QLineEdit, QWidget
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QAbstractSpinBox,
+    QApplication,
+    QComboBox,
+    QLineEdit,
+    QPlainTextEdit,
+    QTextEdit,
+    QWidget,
+)
 
 _PLACE = "place"
 
@@ -34,6 +43,17 @@ def has_focus(page: QWidget) -> bool:
     """Whether the keyboard is anywhere on `page`."""
     widget = QApplication.focusWidget()
     return widget is not None and (widget is page or page.isAncestorOf(widget))
+
+
+def typing_in_a_field() -> bool:
+    """Whether the keyboard is in a field that takes typing."""
+    focus = QApplication.focusWidget()
+    if isinstance(focus, QComboBox):
+        return focus.isEditable()
+    return (
+        isinstance(focus, QLineEdit | QTextEdit | QPlainTextEdit | QAbstractSpinBox)
+        and not focus.isReadOnly()
+    )
 
 
 def focused(page: QWidget) -> Place:

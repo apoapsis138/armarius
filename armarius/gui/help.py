@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
 
 from .. import help_text as ht
 from . import pictures
-from .pages import page_header
+from .cards import PageHeader
 from .style.pieces import data_font, own_sheet, serif
 from .style.tokens import DATA, VALUE, L, M, S
 from .themes import Palette
@@ -113,7 +113,7 @@ class HelpPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
-        self.header = page_header(
+        self.header = PageHeader(
             "Help", f"Opened on {where}" if where else "", p, "help"
         )
         outer.addWidget(self.header)

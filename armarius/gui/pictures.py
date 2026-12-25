@@ -8,6 +8,7 @@ putting the wanted colour in its place before Qt reads it.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from PySide6.QtCore import QByteArray, QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QColor,
     QIcon,
+    QImage,
     QPainter,
     QPainterPath,
     QPen,
@@ -24,7 +26,7 @@ from PySide6.QtSvg import QSvgRenderer
 
 from .. import artwork
 from ..style.fonts import DISPLAY, SERIF, TITLE, UI
-from .image_cache import cached_image
+from .image_cache import IMAGES, cached_image
 from .style.fonts import register_fonts
 
 #: What the app's other modules take from style through here.
@@ -57,6 +59,57 @@ def pixmap(path: Path, colour: str, size: int, ratio: float = 1.0) -> QPixmap:
     painter.end()
     picture.setDevicePixelRatio(ratio)
     return picture
+
+
+#: Reads a portrait's bytes by its kept name; None for one that is gone.
+PortraitSource = Callable[[str], bytes | None]
+
+
+class _WontDraw(Exception):
+    """A portrait's file can't be read, or isn't a picture Qt can draw."""
+
+
+def _portrait(data: bytes | None, side: int) -> QPixmap:
+    """The square at the middle of a portrait, `side` pixels across."""
+    picture = QImage() if data is None else QImage.fromData(data)
+    if picture.isNull():
+        raise _WontDraw
+    square = min(picture.width(), picture.height())
+    left, top = (picture.width() - square) // 2, (picture.height() - square) // 2
+    return QPixmap.fromImage(
+        picture.copy(left, top, square, square).scaled(
+            side,
+            side,
+            Qt.AspectRatioMode.IgnoreAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+    )
+
+
+def person_picture(
+    portrait: str,
+    house: str,
+    colour: str,
+    size: int,
+    read: PortraitSource,
+    ratio: float = 2.0,
+) -> QPixmap:
+    """What a person is shown by, `size` pixels square: their portrait, else
+    their House's symbol, else the figure of a person, in `colour`."""
+    if portrait:
+        side = round(size * ratio)
+        try:
+            shown = IMAGES.kept(
+                (person_picture, portrait, side),
+                lambda: _portrait(read(portrait), side),
+            )
+        except _WontDraw, OSError:
+            pass
+        else:
+            shown.setDevicePixelRatio(ratio)
+            return shown
+    symbol = artwork.HOUSE_SYMBOLS.get(house) or artwork.icon("character")
+    return pixmap(symbol, colour, size, ratio)
 
 
 #: How opaque an icon is drawn on a disabled button: faded with its words.

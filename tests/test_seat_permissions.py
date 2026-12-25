@@ -999,7 +999,6 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
         ("year_of_birth", 1190),
         ("apprenticed_at", 10),
         ("stamina", 1),
-        ("play_state", "In Creation"),
         ("house", "house_a"),
         ("mythic_kind", "kind_a"),
         ("virtues_and_flaws", (OWN_ENTRY,)),

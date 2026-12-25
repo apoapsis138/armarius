@@ -216,6 +216,11 @@ class SagaInfo(Kept):
     name: str
     year: int
     season: Season
+    #: Who runs it, by name; empty when no one has said. It gives no one a
+    #: storyguide's rights, which a Remote seat's role does.
+    storyguide: str = ""
+    #: What it is about, in the storyguide's own words, for all to read.
+    description: str = ""
     #: Only the rules someone chose about; the others are as the list has them.
     rule_choices: tuple[RuleChoice, ...] = ()
 

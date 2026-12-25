@@ -40,8 +40,9 @@ from ..port import (
     WorksheetView,
 )
 from ..rules import Check, Mark
-from .cards import as_written, edit_button, page_header
+from .cards import PageHeader, as_written, edit_button
 from .picks import Pick, Picks, Shown
+from .places import at
 from .sections import fact_grid, link_line, section
 from .sheet_parts import TextBlock
 from .step_abilities import AbilitiesTable, Drafts, xp_entries
@@ -51,7 +52,6 @@ from .themes import Palette
 from .widgets import Codex
 from .widgets.inspector import Manner
 from .widgets.ledgers import mark_key, rows_model, rows_view
-from .widgets.places import at
 
 #: The colour each mark is drawn in.
 _MARK_COLOURS: dict[Mark, str] = {
@@ -76,7 +76,7 @@ class WorksheetPage(QWidget):
     ) -> None:
         super().__init__()
         self.sheet, self.p, self.ask, self.drafts = sheet, p, ask, drafts
-        self.header = page_header(sheet.name, sheet.subtitle, p, "character")
+        self.header = PageHeader(sheet.name, sheet.subtitle, p, "character")
         self.codex = Codex(p, sheet.summary)
         entries: dict[Pick, Entry] = {}
         shown: dict[str, Shown] = {}
@@ -178,6 +178,7 @@ class WorksheetPage(QWidget):
 
     def set_compact(self, compact: bool) -> None:
         """Take less height, for a short window."""
+        self.header.set_compact(compact)
         self.codex.set_compact(compact)
 
 

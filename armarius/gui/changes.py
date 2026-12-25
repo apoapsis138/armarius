@@ -38,52 +38,53 @@ class Changes:
         #: What was typed on each character's Worksheet and not saved, by step.
         self.typed: dict[str, dict[str, Typed]] = {}
 
-    def ask_act(self, act: Act) -> bool:
+    def ask_act(self, act: Act) -> Applied | None:
         """Make the change an act a page was handed is for, asking what it
-        needs in a pop-up box; whether it was made."""
+        needs in a pop-up box: what came of it, or None if it wasn't made."""
         if self.window.saga is None:
-            return False
+            return None
         saga, catalog = self.window.saga.reader, self.window.loaded_catalog()
         return self.ask_form(lambda: act.form.request(saga, DESKTOP, catalog))
 
-    def ask_form(self, make: Callable[[], FormRequest | None]) -> bool:
-        """Show the pop-up box for a change to the open saga, and say whether
-        it was made. `make` asks the form from the saga as it is, and None
-        shows nothing. A form with nothing to ask or say is made at once."""
+    def ask_new(self, act: Act) -> None:
+        """Ask what an act that makes someone asks, then show their sheet."""
+        opened, done = self.window.saga, self.ask_act(act)
+        if done is not None and done.created_id and self.window.saga is opened:
+            self.window.open_character(done.created_id)
+
+    def ask_form(self, make: Callable[[], FormRequest | None]) -> Applied | None:
+        """Show the pop-up box for a change to the open saga: what came of it,
+        or None if none was made. `make` asks the form from the saga as it is,
+        and None shows nothing. A form with nothing to ask or say is made at
+        once."""
         if self.window.saga is None or (request := self.window.reading(make)) is None:
-            return False
+            return None
         asked = request.asked()
         if not (asked.questions or asked.says or asked.problem):
             return self._make_now(request)
-
-        def send(command: Command) -> str:
-            stopped = self._submit(command)
-            return stopped.words if stopped else ""
-
         again = partial(self.window.reading, make)
-        return bool(
-            self.window.ask(
-                FormWindow(request, again, send, self.window.palette_, self.window)
-            )
+        box = FormWindow(
+            request, again, self._submit, self.window.palette_, self.window
         )
+        self.window.ask(box)
+        return box.outcome
 
-    def _make_now(self, request: FormRequest) -> bool:
+    def _make_now(self, request: FormRequest) -> Applied | None:
         """Make the change of a form that asks nothing, or tell why not."""
-        stopped = self._submit(request.command({}))
-        if stopped is None:
-            return True
-        told = request.refused(stopped) if isinstance(stopped, Refused) else None
+        result = self._submit(request.command({}))
+        if isinstance(result, Applied):
+            return result
+        told = request.refused(result) if isinstance(result, Refused) else None
         if told is not None:
             self.window.tell(told.title, told.words)
         else:
-            self.window.tell(request.title, stopped.words)
-        return False
+            self.window.tell(request.title, result.words)
+        return None
 
-    def _submit(self, command: Command) -> Refused | NeedsConfirmation | None:
-        """Have a Command applied to the open saga; None once it was."""
+    def _submit(self, command: Command) -> Applied | NeedsConfirmation | Refused:
+        """Have a Command applied to the open saga."""
         assert self.window.saga is not None  # a page of it asked
-        result = self.window.saga.writer.submit(command).result()
-        return None if isinstance(result, Applied) else result
+        return self.window.saga.writer.submit(command).result()
 
     def switch_mode(self, sheet: SheetView) -> None:
         """Move them between In Creation and In Play. Back in creation, the
@@ -107,22 +108,17 @@ class Changes:
         """What was typed on their Worksheet, and what its tables ask."""
 
         def pick(make: Callable[[], FormRequest[Picked]]) -> Picked | None:
-            picked: list[Picked] = []
-
-            def take(chosen: Picked) -> str:
-                picked.append(chosen)
-                return ""
-
-            self.window.ask(
-                FormWindow(make(), make, take, self.window.palette_, self.window)
+            box = FormWindow[Picked, Picked](
+                make(), make, lambda each: each, self.window.palette_, self.window
             )
-            return picked[-1] if picked else None
+            self.window.ask(box)
+            return box.outcome
 
         def save(command: Command) -> bool:
-            stopped = self._submit(command)
-            if stopped is not None:
-                self.window.tell("These Changes Weren't Saved", stopped.words)
-            return stopped is None
+            result = self._submit(command)
+            if not isinstance(result, Applied):
+                self.window.tell("These Changes Weren't Saved", result.words)
+            return isinstance(result, Applied)
 
         return Drafts(
             typed=self.typed.setdefault(character_id, {}),

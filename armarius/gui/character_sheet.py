@@ -28,6 +28,7 @@ from .characteristic_cards import (
     layout_switch,
 )
 from .picks import Pick, Picks, Shown, mark_among
+from .places import at
 from .season_panel import SeasonPanel
 from .style.pieces import chapter_title, scrolling_page, serif, text
 from .style.tokens import HEADING, L, M, S
@@ -35,7 +36,6 @@ from .themes import Palette
 from .widgets import Codex, Symbol
 from .widgets.inspector import Manner
 from .widgets.ledgers import mark_key
-from .widgets.places import at
 from .xp_table import ability_mark, ability_view
 
 

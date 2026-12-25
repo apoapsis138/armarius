@@ -278,18 +278,11 @@ class LaboratoryPage(QWidget):
         if magus is not None and self.open_owner is not None:
             self.owner_button = edit_button(magus.name, p, self.open_owner, "character")
             # The magus's portrait, House or tradition, as their cards show.
-            self.owner_button.setIcon(
-                QIcon(
-                    pictures.person_picture(
-                        magus,
-                        p["label"],
-                        14,
-                        self.controls.picture
-                        if self.controls
-                        else picture_files.local_picture,
-                    )
-                )
-            )
+            local = picture_files.local_picture
+            read = self.controls.picture if self.controls else local
+            portrait, house = magus.portrait or "", magus.house or ""
+            symbol = pictures.person_picture(portrait, house, p["label"], 14, read)
+            self.owner_button.setIcon(QIcon(symbol))
             self.owner_button.setToolTip(f"Open {magus.name}'s sheet")
             row.addWidget(self.owner_button, 0, Qt.AlignmentFlag.AlignTop)
         self.identity_button = changing_button(

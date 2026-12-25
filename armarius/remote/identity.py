@@ -52,13 +52,13 @@ class KeychainStore:
     def get(self, name: str) -> str | None:
         try:
             return keyring.get_password(KEYCHAIN_SERVICE, name)
-        except keyring.errors.NoKeyringError as exc:
+        except keyring.errors.KeyringError as exc:
             raise NoKeychainError(_NO_KEYCHAIN) from exc
 
     def set(self, name: str, value: str) -> None:
         try:
             keyring.set_password(KEYCHAIN_SERVICE, name, value)
-        except keyring.errors.NoKeyringError as exc:
+        except keyring.errors.KeyringError as exc:
             raise NoKeychainError(_NO_KEYCHAIN) from exc
 
     def delete(self, name: str) -> None:
@@ -66,7 +66,7 @@ class KeychainStore:
             keyring.delete_password(KEYCHAIN_SERVICE, name)
         except keyring.errors.PasswordDeleteError:
             pass  # nothing was stored
-        except keyring.errors.NoKeyringError as exc:
+        except keyring.errors.KeyringError as exc:
             raise NoKeychainError(_NO_KEYCHAIN) from exc
 
 

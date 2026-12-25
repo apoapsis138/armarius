@@ -27,11 +27,11 @@ from ..artwork import Concept
 from ..port import SHORT_NAMES, SectionView, SheetView
 from . import pictures
 from .cards import ClickableCard, stat_box
+from .places import at
 from .style.pieces import PAGE_MARGIN, NameTitle, own_sheet, serif
 from .style.tokens import LABEL, XS, S
 from .themes import Palette
 from .widgets import Codex, choice_chips, relight_chips
-from .widgets.places import at
 
 #: The app setting holding how the cards sit, and its two values.
 CHARACTERISTICS_LAYOUT = "characteristics_layout"

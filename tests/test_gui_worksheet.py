@@ -19,12 +19,12 @@ from gui_kit import (
     app_fixture,  # noqa: F401
     click_rail,
     click_row,
-    form_rows,
-    pick_in,
-    press_in,
+    pick,
+    press,
+    rows,
     saga,
     sagas_fixture,  # noqa: F401
-    type_in,
+    typed,
     window_fixture,  # noqa: F401
     words,
 )
@@ -222,16 +222,16 @@ def test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed(
 
     def strengthen(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
-        type_in(box, "Strength (Str)", "4")
-        press_in(box, "Save")
+        typed(box, "Strength (Str)", "4")
+        press(box, "Save")
         assert "from -3 to +3" in box.says.text() and box.isVisible()
-        type_in(box, "Strength (Str)", "2")
-        press_in(box, "Save")
+        typed(box, "Strength (Str)", "2")
+        press(box, "Save")
 
     def renamed(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
-        type_in(box, "Language", "Occitan")
-        press_in(box, "Save")
+        typed(box, "Language", "Occitan")
+        press(box, "Save")
 
     asked = _answers(window, strengthen, renamed)
     _press(_step(window), "Edit Characteristics")
@@ -280,9 +280,9 @@ def test_a_steps_table_is_typed_in_undone_and_saved_at_once(
     def add(which: str) -> Callable[[QDialog], None]:
         def drive(box: QDialog) -> None:
             assert isinstance(box, FormWindow)
-            assert "Ability" in form_rows(box)
-            pick_in(box, "Ability", which)
-            press_in(box, "Add")
+            assert "Ability" in rows(box)
+            pick(box, "Ability", which)
+            press(box, "Add")
 
         return drive
 
@@ -382,7 +382,7 @@ def test_they_move_to_in_play_unless_the_saga_holds_them_and_back_when_agreed(
 
     def agree(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
-        press_in(box, "Yes")
+        press(box, "Yes")
 
     asked = _answers(window, refused, stray, agree)
     window.open_worksheet("ch-nova")

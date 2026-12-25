@@ -15,7 +15,8 @@ including imports inside functions and under TYPE_CHECKING):
 - Only one module (armarius.store.writer) may open a writable
   SQLite connection.
 - The ported desktop (gui/ outside QUARANTINED) imports no module that isn't
-  in the package or isn't ported yet, so it starts without the 5.x core.
+  in the package or isn't ported yet, so it starts without the 5.x core. It
+  is started once in a process of its own, where a loop among them shows.
 - pyproject.toml [tool.pyright] checks everything it includes in strict mode,
   leaves out exactly QUARANTINED, and turns no rule down; no file does either.
 - ruff takes in every tracked Python file.
@@ -25,6 +26,7 @@ from __future__ import annotations
 
 import ast
 import io
+import os
 import re
 import subprocess
 import symtable
@@ -47,7 +49,7 @@ _UNPORTED_GUI = """
     character_paths character_supplements charter church closing conflicts covenant
     diary_list direct_edits drawn_die editing familiar figures finder form_tiles
     forms/cards_dialog forms/choose_dialog forms/fields forms/fields_dialog
-    forms/menu_drop forms/steps forms/window hall help heraldry hosting join joined
+    forms/menu_drop forms/steps forms/window hall help heraldry hosting
     laboratory ledger_rows manage menus mystery_cults note overview pages
     players_section polemic print_sheet record_sections region research ruled_entry
     saga_content saga_settings season_dial season_weather seasons seat_chip
@@ -678,3 +680,24 @@ def test_guard_catches_anything_checked_less_than_strictly(tmp_path: Path):
     ]
     assert stale.startswith("stale QUARANTINED entry") and "gui/hall.py" in stale
     assert gone_from_quarantine(tmp_path) == sorted(QUARANTINED)
+
+
+def test_the_app_starts_in_a_process_of_its_own():
+    """The tests load the desktop's modules in an order of their own, which
+    hides a loop among them that stops `main`."""
+    started = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from PySide6.QtWidgets import QApplication\n"
+            "from armarius.gui.app import main\n"
+            "QApplication.exec = lambda _app: 0\n"
+            "raise SystemExit(main())",
+        ],
+        check=False,
+        capture_output=True,
+        encoding="utf-8",
+        timeout=60,
+        env=os.environ | {"QT_QPA_PLATFORM": "offscreen"},
+    )
+    assert started.returncode == 0, started.stderr

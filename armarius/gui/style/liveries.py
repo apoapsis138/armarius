@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from ...artwork import DRAWN, SIGIL, SYMBOLS
+from ...artwork import DRAWN, HOUSE_SYMBOLS, SIGIL
 from ...style.palettes import (
     BJORNAER,
     BONISAGUS,
@@ -97,9 +97,8 @@ class Theme:
 
 
 def house_mark(house: str) -> Path:
-    """The SVG of `house`'s symbol (Guernicus's is the Quaesitor's)."""
-    name = "quaesitor" if house == "guernicus" else house
-    return SYMBOLS / "houses" / f"{name}.svg"
+    """The SVG of `house`'s symbol."""
+    return HOUSE_SYMBOLS[f"house_{house}"]
 
 
 #: Scriptorum's look, shared by its two themes and a printed page: no

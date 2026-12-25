@@ -1,0 +1,1 @@
+**Join a Saga, auto-reconnect, and player passcode management.** Players can join a hosted saga from the Sagas page with a clipboard-filled Invite, six-word and three-word checks, Hosted elsewhere cards, forgotten-passcode requests, Change Passcode, Leave Saga, changed host addresses, and automatic reconnection across host restarts.

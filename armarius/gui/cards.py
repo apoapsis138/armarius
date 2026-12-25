@@ -13,11 +13,19 @@ from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .. import artwork
 from ..port import Entry, Group, SectionView
 from . import pictures
+from .places import at
 from .sheet_parts import side_by_side
 from .style import focus_ring
 from .style.ornaments import corner_flourishes
@@ -30,9 +38,9 @@ from .style.pieces import (
     text,
     tier_badge,
 )
+from .style.sheet import styled
 from .style.tokens import HEADING, HINT, LABEL, VALUE, L, M, S
 from .themes import Palette
-from .widgets.places import at
 
 
 def edit_button(
@@ -75,6 +83,12 @@ def card_key(card: QWidget, event: QKeyEvent, click: Callable[[], None]) -> bool
     return True
 
 
+def card_clicked(event: QMouseEvent, click: Callable[[], None]) -> None:
+    """Do what a click on a card does if it is the left button's."""
+    if event.button() == Qt.MouseButton.LeftButton:
+        click()
+
+
 class ClickableCard(Card):
     """A card that calls `clicked` when clicked, or when Enter or Space is
     pressed on it, and lights its border under the mouse. Tab stops at it,
@@ -105,7 +119,7 @@ class ClickableCard(Card):
         )
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        self.clicked()
+        card_clicked(event, self.clicked)
         super().mousePressEvent(event)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
@@ -133,6 +147,53 @@ class ClickableCard(Card):
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setPen(QPen(QColor(self.p["heading"]), 2))
             painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 6, 6)
+
+
+class NewCard(QFrame):
+    """A blank card at the end of a list of cards, which makes one more:
+    a dashed gilt outline with the kind's icon, faint, and what it makes
+    in italics. Tab stops at it, as at any card, and Enter or Space
+    click it."""
+
+    PRESS_KEYS = CARD_KEYS
+
+    def __init__(
+        self,
+        words: str,
+        concept: artwork.Concept,
+        p: Palette,
+        on_click: Callable[[], None],
+        hint: str = "",
+    ) -> None:
+        super().__init__()
+        self.on_click = on_click
+        self.setAccessibleName(words)
+        styled(self, p, "newCard")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setProperty(focus_ring.OUTSIDE, True)
+        self.setToolTip(hint or words)
+        self.setMinimumHeight(64)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(M, S, M, S)
+        row.setSpacing(S)
+        symbol = QLabel()
+        symbol.setPixmap(pictures.pixmap(artwork.icon(concept), p["dim"], 28, 2.0))
+        row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignVCenter)
+        column = QVBoxLayout()
+        column.setSpacing(0)
+        column.addWidget(text(words, p["label"], serif(VALUE, italic=True)))
+        if hint:
+            column.addWidget(text(hint, p["dim"], serif(HINT, italic=True), wrap=True))
+        row.addLayout(column, 1)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        card_clicked(event, self.on_click)
+        super().mousePressEvent(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if not card_key(self, event, self.on_click):
+            super().keyPressEvent(event)
 
 
 def vf_card(
@@ -241,6 +302,27 @@ def card_title(
     card.column.addLayout(top)
 
 
+def record_card(
+    title: str,
+    subtitle: str,
+    p: Palette,
+    symbol: QLabel,
+    on_click: Callable[[], None] | None = None,
+    *,
+    pad: int = 16,
+) -> Card:
+    """A record as a card, its `symbol` beside its name, which does `on_click`
+    if it is given anything to do."""
+    if on_click is None:
+        card = Card(p, pad=pad)
+    else:
+        card = ClickableCard(p, pad=pad)
+        card.setAccessibleName(title)
+        card.clicked = on_click
+    card_title(card, title, subtitle, p, symbol)
+    return card
+
+
 def card_facts(card: Card, facts: list[tuple[str, str]], p: Palette) -> None:
     """A row of facts at the foot of `card`, each its label in small
     capitals, then its value."""
@@ -256,16 +338,19 @@ def card_facts(card: Card, facts: list[tuple[str, str]], p: Palette) -> None:
     card.column.addLayout(row)
 
 
-def page_header(
-    title: str, subtitle: str, p: Palette, concept: artwork.Concept
-) -> QWidget:
+class PageHeader(QWidget):
     """A page's title: its concept's icon, the name with a rubricated
-    initial, and the line under it."""
-    box = QWidget()
-    row = QHBoxLayout(box)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(M)
-    symbol = symbol_label(artwork.icon(concept), p, COMPACT_PICTURE)
-    row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
-    row.addWidget(NameTitle(title, subtitle, p, cut_subtitle=True), 1)
-    return box
+    initial, and the line under it, or beside it when compact."""
+
+    def __init__(
+        self, title: str, subtitle: str, p: Palette, concept: artwork.Concept
+    ) -> None:
+        super().__init__()
+        self.title = NameTitle(title, subtitle, p, cut_subtitle=True)
+        self.set_compact = self.title.set_compact
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(M)
+        symbol = symbol_label(artwork.icon(concept), p, COMPACT_PICTURE)
+        row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
+        row.addWidget(self.title, 1, Qt.AlignmentFlag.AlignTop)

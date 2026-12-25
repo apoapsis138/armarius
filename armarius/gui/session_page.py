@@ -24,11 +24,11 @@ from ..sections import (
     SESSION_SCENES_SECTION,
 )
 from ..sheets import session as session_sheet
+from .cards import PageHeader
 from .chronicle_pane import margin_mark
 from .conflicts import buttons
 from .editing import section
 from .figures import fact_grid
-from .pages import page_header
 from .scenes_section import session_scenes_section
 from .sessions_section import PRINT, print_cast
 from .style.pieces import scrolling_page, serif, text
@@ -98,7 +98,7 @@ class SessionPage(QWidget):
         column = QVBoxLayout(self)
         column.setContentsMargins(L, M, M, S)
         column.setSpacing(S)
-        header = self.header = page_header(
+        header = self.header = PageHeader(
             session_sheet.title(session), session_sheet.subtitle(session), p, "season"
         )
         parts = [

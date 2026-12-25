@@ -23,6 +23,9 @@ from .forms import (
     Told,
     switch_rule,
 )
+from .new_character import NewCharacterForm
+from .new_saga import new_saga_form
+from .saga import NamedView, PersonView, SagaView, byline, saga_view
 from .views import (
     SECTIONS,
     Entry,
@@ -56,11 +59,15 @@ __all__ = [
     "Meter",
     "MoveToCreationForm",
     "MoveToPlayForm",
+    "NamedView",
+    "NewCharacterForm",
     "OneAbilityForm",
     "Passage",
+    "PersonView",
     "Phrase",
     "Picked",
     "Question",
+    "SagaView",
     "Section",
     "SectionSlot",
     "SectionView",
@@ -74,7 +81,10 @@ __all__ = [
     "XpRow",
     "XpRows",
     "XpTable",
+    "byline",
     "character_sheet",
     "character_worksheet",
+    "new_saga_form",
+    "saga_view",
     "switch_rule",
 ]

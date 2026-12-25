@@ -65,7 +65,7 @@ from ..sections import (
 )
 from ..sheets import region as region_sheet
 from .bookmark import with_bookmark
-from .cards import edit_button
+from .cards import PageHeader, edit_button
 from .editing import (
     Chooser,
     RowVerb,
@@ -79,7 +79,6 @@ from .editing import (
 from .figures import fact_grid, prose
 from .manage import RecordControls
 from .overview import PageParts, overview_chapter
-from .pages import page_header
 from .record_sections import relations, secrets_chapter
 from .ruled_entry import RuledEntry
 from .sheet_parts import TextBlock, is_aligned, label_values, side_by_side
@@ -130,7 +129,7 @@ class NeighbourPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
-        header = self.header = page_header(
+        header = self.header = PageHeader(
             neighbour.name,
             region_sheet.card_subtitle(neighbour),
             p,

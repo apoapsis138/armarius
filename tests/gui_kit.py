@@ -145,7 +145,7 @@ def click_rail(codex: Codex, name: str) -> None:
     )
 
 
-def form_rows(box: FormWindow) -> dict[str, QWidget]:
+def rows(box: FormWindow) -> dict[str, QWidget]:
     """The box's fields, by what their labels say."""
     found: dict[str, QWidget] = {}
     for at in range(box.grid.rowCount()):
@@ -156,21 +156,21 @@ def form_rows(box: FormWindow) -> dict[str, QWidget]:
     return found
 
 
-def pick_in(box: FormWindow, label: str, value: str) -> None:
-    field = form_rows(box)[label]
+def pick(box: FormWindow, label: str, value: str) -> None:
+    field = rows(box)[label]
     assert isinstance(field, QComboBox)
     at = field.findData(value)
     assert at >= 0, value
     field.setCurrentIndex(at)
 
 
-def type_in(box: FormWindow, label: str, words: str) -> None:
-    field = form_rows(box)[label]
+def typed(box: FormWindow, label: str, words: str) -> None:
+    field = rows(box)[label]
     assert isinstance(field, QLineEdit)
     field.selectAll()
     QTest.keyClicks(field, words)
 
 
-def press_in(box: FormWindow, button: str) -> None:
+def press(box: FormWindow, button: str) -> None:
     found = [b for b in box.findChildren(QPushButton) if b.text() == button]
     QTest.mouseClick(found[0], Qt.MouseButton.LeftButton)

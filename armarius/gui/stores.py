@@ -21,11 +21,10 @@ from ..commands import Choice
 from ..forms import library as library_forms
 from ..forms import stores as store_forms
 from ..models import Saga
-from .cards import edit_button
+from .cards import PageHeader, edit_button
 from .editing import Chooser, Run, follower, give_verb, section, verb_buttons
 from .figures import fact_grid
 from .filter_bar import page_list_bar
-from .pages import page_header
 from .style.pieces import scrolling_page, serif, text
 from .style.tokens import VALUE, L, M, S
 from .themes import Palette
@@ -58,7 +57,7 @@ class StorePage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
-        self.header = page_header(store.title, store.subtitle, p, store.icon)
+        self.header = PageHeader(store.title, store.subtitle, p, store.icon)
         outer.addWidget(self.header)
         self.codex = Codex(p, page_summary.store(saga, store))
         self.codex.add(store.heading, store.icon, self._chapter)

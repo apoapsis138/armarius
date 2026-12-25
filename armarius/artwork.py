@@ -14,12 +14,19 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 SYMBOLS = ASSETS / "symbols"
 #: Icons the app draws itself, after a Phosphor one.
 DRAWN = ASSETS / "drawn"
+#: Each House's symbol, by the House's catalog id. Guernicus's is the
+#: Quaesitor's.
+HOUSE_SYMBOLS = {
+    f"house_{'guernicus' if path.stem == 'quaesitor' else path.stem}": path
+    for path in (SYMBOLS / "houses").glob("*.svg")
+}
 #: The Order of Hermes sigil as a picture.
 SIGIL = ASSETS / "app" / "sigil.png"
 
 #: What the app has an icon for.
 Concept = Literal[
     "saga",
+    "troupe",
     "covenant",
     "character",
     "in_creation",
@@ -29,11 +36,15 @@ Concept = Literal[
     "virtues_and_flaws",
     "spells",
     "manage",
+    "add",
+    "join",
     "edit",
+    "delete",
 ]
 #: Each app concept's Phosphor icon (assets/icons/<name>.svg).
 ICON_NAMES: dict[Concept, str] = {
     "saga": "book-bookmark",
+    "troupe": "star",
     "covenant": "castle-turret",
     "character": "person",
     "in_creation": "feather",
@@ -43,7 +54,10 @@ ICON_NAMES: dict[Concept, str] = {
     "virtues_and_flaws": "sparkle",
     "spells": "magic-wand",
     "manage": "archive",
+    "add": "plus",
+    "join": "door-open",
     "edit": "pencil-simple",
+    "delete": "trash",
 }
 
 

@@ -11,7 +11,7 @@ question its field).
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from PySide6.QtCore import (
@@ -35,9 +35,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..port import Answer, AnswerKind, Asked, FormRequest, Question
+from ..commands import Applied, Command, NeedsConfirmation, Refused
+from ..port import Answer, AnswerKind, FormRequest, Question
 from .style.pieces import data_font, serif, text
-from .style.tokens import DATA, LABEL, NARROW, VALUE, WIDE, L, M, S
+from .style.tokens import DATA, HINT, LABEL, NARROW, VALUE, WIDE, L, M, S
 from .style.window_frame import Window
 from .themes import Palette
 
@@ -145,6 +146,16 @@ class _Field:
     show: Callable[[Question], None]
 
 
+@dataclass(frozen=True, slots=True)
+class _Row:
+    label: QLabel
+    field: _Field
+    note: QLabel
+
+    def widgets(self) -> tuple[QWidget, ...]:
+        return self.label, self.field.widget, self.note
+
+
 #: Told of an answer the person gave.
 _Said = Callable[[Answer], None]
 
@@ -227,40 +238,28 @@ _FIELDS: dict[AnswerKind, Callable[[Question, _Said], _Field]] = {
 }
 
 
-class FormWindow(Window):
+class FormWindow[Built = Command, Done = Applied](Window):
     """One `FormRequest` as a window. It accepts once the change is made."""
 
-    def __init__[T](
+    def __init__(
         self,
-        request: FormRequest[T],
-        again: Callable[[], FormRequest[T] | None],
-        send: Callable[[T], str],
+        request: FormRequest[Built],
+        again: Callable[[], FormRequest[Built] | None],
+        send: Callable[[Built], Done | NeedsConfirmation | Refused],
         p: Palette,
         parent: QWidget | None,
     ) -> None:
         """`again` asks the form from the saga as it now is, for after a
-        refusal; `send` has what the answers make done, and says why it
-        wasn't, or nothing if it was."""
+        refusal; `send` has what the answers became done, and answers what
+        came of it or why nothing did."""
         super().__init__(request.title, p, parent)
-
-        def take(request: FormRequest[T]) -> None:
-            self._ask = request.asked
-            self._send = lambda answers: send(request.command(answers))
-
-        def renew() -> bool:
-            if (newer := again()) is not None:
-                take(newer)
-            return newer is not None
-
-        self._ask: Callable[[Mapping[str, Answer]], Asked]
-        self._send: Callable[[Mapping[str, Answer]], str]
-        take(request)
-        #: Asks the form again; False once there is none to ask.
-        self._renew = renew
+        self.request, self.again, self.send = request, again, send
         #: What the person has answered themselves, by the question's key.
         self.given: dict[str, Answer] = {}
-        #: The label and field of each question on show, by its key.
-        self._rows: dict[str, tuple[QLabel, _Field]] = {}
+        #: What came of agreeing to it; None until it is done.
+        self.outcome: Done | None = None
+        #: Each question on show, by its key.
+        self._rows: dict[str, _Row] = {}
         self.add_heading(request.title)
         self.grid = QGridLayout()
         self.grid.setHorizontalSpacing(L)
@@ -291,8 +290,7 @@ class FormWindow(Window):
         self.column.addLayout(buttons)
         self._draw()
         width = NARROW if confirming else WIDE
-        # As tall as its words are once they wrap at that width.
-        self.resize(width, max(self.sizeHint().height(), self.heightForWidth(width)))
+        self.resize(width, self._height(width))
 
     def _answered(self, key: str, answer: Answer) -> None:
         self.given[key] = answer
@@ -303,11 +301,10 @@ class FormWindow(Window):
     def _draw(self) -> None:
         """Draw what the form asks of someone who has answered so far. A
         question still asked keeps its field, and so the focus in it."""
-        asked = self._ask(self.given)
+        asked = self.request.asked(self.given)
         keys = [question.key for question in asked.questions]
         for key in [key for key in self._rows if key not in keys]:
-            label, field = self._rows.pop(key)
-            for widget in (label, field.widget):
+            for widget in self._rows.pop(key).widgets():
                 self.grid.removeWidget(widget)
                 widget.hide()
                 widget.deleteLater()
@@ -315,44 +312,70 @@ class FormWindow(Window):
         for at, (question, words) in enumerate(
             zip(asked.questions, labels, strict=True)
         ):
-            label, field = self._rows.get(question.key) or self._row(question)
-            label.setText(words)
-            field.show(question)
-            for column, widget in enumerate((label, field.widget)):
+            row = self._rows.get(question.key) or self._row(question)
+            row.label.setText(words)
+            row.field.show(question)
+            row.note.setText(question.note)
+            for widget in row.widgets():
                 self.grid.removeWidget(widget)
-                self.grid.addWidget(widget, at, column)
-                # A layout shows a new widget only at the next event.
-                widget.show()
-        order = [self._rows[key][1].widget for key in keys]
+            self.grid.addWidget(row.label, 2 * at, 0)
+            self.grid.addWidget(row.field.widget, 2 * at, 1)
+            self.grid.addWidget(row.note, 2 * at + 1, 1)
+            # A layout shows a new widget only at the next event.
+            row.label.show()
+            row.field.widget.show()
+            row.note.setVisible(bool(question.note))
+        order = [self._rows[key].field.widget for key in keys]
         order += [self.cancel, self.confirm]
         for first, then in itertools.pairwise(order):
             QWidget.setTabOrder(first, then)
-        self.says.setText(asked.problem or asked.says)
+        words = asked.problem or asked.says
+        self.says.setText(words)
+        self.says.setVisible(bool(words))
         if self.isVisible() and not self.isMaximized():
             self.page.updateGeometry()
             QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
-            self.resize(self.width(), self.sizeHint().height())
+            self.resize(self.width(), self._height(self.width()))
 
-    def _row(self, question: Question) -> tuple[QLabel, _Field]:
+    def _height(self, width: int) -> int:
+        """How high it is at `width`: Qt says so only while a line on it
+        wraps."""
+        wraps = self.hasHeightForWidth()
+        return self.heightForWidth(width) if wraps else self.sizeHint().height()
+
+    def _row(self, question: Question) -> _Row:
         key = question.key
         field = _FIELDS[question.kind](
             question, lambda answer: self._answered(key, answer)
         )
         label = text("", self.p["label"], serif(LABEL))
         label.setBuddy(field.widget)
-        self._rows[key] = label, field
-        return label, field
+        note = text("", self.p["label"], serif(HINT, italic=True), wrap=True)
+        note.setTextFormat(Qt.TextFormat.PlainText)
+        row = self._rows[key] = _Row(label, field, note)
+        return row
 
     def _agree(self) -> None:
-        asked = self._ask(self.given)
+        asked = self.request.asked(self.given)
         if asked.problem:  # the line over the buttons already says it
             return
         answers = {question.key: question.now for question in asked.questions}
-        refused = self._send(answers)
-        if not refused:
+        if self.request.asked(answers).problem:
+            # A question left alone counts as answered from here on, so what
+            # is wrong with how it started is said.
+            self.given |= answers
+            self._draw()
+            return
+        result = self.send(self.request.command(answers))
+        if not isinstance(result, (NeedsConfirmation, Refused)):
+            self.outcome = result
             self.accept()
             return
-        self.confirm.setEnabled(self._renew())
-        self.error.setText(refused)
+        newer = self.again()
+        if newer is None:
+            self.confirm.setEnabled(False)
+        else:
+            self.request = newer
+        self.error.setText(result.words)
         self.error.show()
         self._draw()

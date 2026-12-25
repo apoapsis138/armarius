@@ -15,12 +15,10 @@ from ..commands import (
     Actor,
     BuyCharacteristics,
     Command,
-    Desk,
     FinishCreation,
     Put,
     RecordsRead,
     Refused,
-    Seat,
     SetCreationXp,
 )
 from ..records import (
@@ -44,9 +42,9 @@ from ..rules import (
     experience_left,
     spends_from,
 )
-from ..seats import DESKTOP, Standing, Viewer, as_seen, seen
+from ..seats import Standing, Viewer, as_seen, seen
 from ..store import SagaReads
-from .forms import Answer, Asked, Choice, FormRequest, Question, Told
+from .forms import Answer, Asked, Choice, FormRequest, Question, Told, actor_for
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -151,7 +149,7 @@ def subject(
     return Subject(
         context=context,
         read=RecordsRead({character_id: version}),
-        actor=Desk() if viewer == DESKTOP else Seat(viewer.id),
+        actor=actor_for(viewer),
         standing=standing,
     )
 

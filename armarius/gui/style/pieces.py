@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
 from ...style import fonts
 from ...style import palettes as pal
 from ...style.palettes import Palette
+from ..markup_html import plain_tip
 from . import gilding, liveries
 from .ornaments import FleuronRule, Tailpiece, corner_flourishes
 from .paper import lift, translucent
@@ -178,8 +179,7 @@ class GiltName(QLabel):
 
     def __init__(self, name: str, p: Palette, size: float) -> None:
         super().__init__()
-        self.name, self.p = name, p
-        self.cut = False
+        self.name, self.p, self.cut = name, p, False
         self.initial = QFont(fonts.DISPLAY)
         self.setObjectName("sheetName")
         self.setTextFormat(Qt.TextFormat.RichText)
@@ -200,7 +200,7 @@ class GiltName(QLabel):
         )
 
     def _fit(self) -> None:
-        self.setToolTip(self.name if self.shown() != self.name else "")
+        self.setToolTip(plain_tip(self.name) if self.shown() != self.name else "")
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -335,8 +335,8 @@ class EndLine(QLabel):
 
     def __init__(self, words: str, colour: str, font: QFont) -> None:
         super().__init__(words)
-        self.words = words
-        self.cut = False
+        self.words, self.cut = words, False
+        self.setTextFormat(Qt.TextFormat.PlainText)
         self.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
         self.setFont(font)
 
@@ -370,7 +370,7 @@ class EndLine(QLabel):
             )
         if shown != self.text():
             self.setText(shown)
-        self.setToolTip(self.words if shown != self.words else "")
+        self.setToolTip(plain_tip(self.words) if shown != self.words else "")
 
 
 class NameTitle(QWidget):

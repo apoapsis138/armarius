@@ -15,18 +15,13 @@ from pathlib import Path
 from PySide6.QtCore import QByteArray, QEvent, Qt
 from PySide6.QtGui import QCloseEvent, QKeySequence, QResizeEvent, QShortcut, QShowEvent
 from PySide6.QtWidgets import (
-    QAbstractSpinBox,
     QApplication,
-    QComboBox,
     QDialog,
     QFileDialog,
     QHBoxLayout,
-    QLineEdit,
     QMainWindow,
-    QPlainTextEdit,
     QPushButton,
     QScrollArea,
-    QTextEdit,
     QVBoxLayout,
     QWidget,
 )
@@ -39,12 +34,12 @@ from ..port import (
     WorksheetView,
     character_sheet,
     character_worksheet,
+    saga_view,
 )
-from ..records import Character, Covenant
-from ..saga_list import SAGA_SUFFIX, listed_sagas
-from ..seats import DESKTOP, readable
+from ..saga_list import SAGA_SUFFIX
+from ..seats import DESKTOP
 from ..store import StoreError
-from . import pictures, settings_window, widgets
+from . import joined, pictures, settings_window, widgets
 from .changes import Changes
 from .character_sheet import CharacterSheet
 from .dress import dress_application
@@ -52,7 +47,7 @@ from .icon import app_icon
 from .medallions import SeasonHeadpiece
 from .notice import Notice, reason
 from .open_saga import OpenSaga
-from .saga_pages import saga_list_page, saga_page
+from .saga_page import SagaPage
 from .settings_window import SettingsWindow
 from .slots import SHELL_PAGES
 from .steps import Steps
@@ -77,6 +72,10 @@ class MainWindow(QMainWindow):
         self.theme, self.dark = saved_choice()
         #: The saga on show; None on the Saga list.
         self.saga: OpenSaga | None = None
+        #: The active joined Remote-seat session and whether it is on show.
+        self.joined: joined.JoinedSession | None = None
+        self.in_joined = False
+        self.remote = joined.RemoteHooks()
         #: The character whose sheet is on show, by id; None on any other page.
         self._character: str | None = None
         #: Their Creation Worksheet is on show in place of the sheet.
@@ -89,12 +88,12 @@ class MainWindow(QMainWindow):
         self.catalog: Catalog | None = None
         #: The Settings window, once opened.
         self._settings: SettingsWindow | None = None
-        #: Shows a step as a window and waits for it (a test answers it).
         self.steps = Steps(self)
+        #: Shows a step as a window and waits for it (a test answers it).
         self.ask: Callable[[QDialog], int] = self.steps.present
-        #: The chapter each character's sheet, and Worksheet, was last left on
-        #: in this sitting.
-        self._chapters: dict[tuple[str, bool], str] = {}
+        #: The chapter each page was last left on in this sitting, by `_shown`;
+        #: the saga's own page is on show with nothing else named.
+        self._chapters: dict[tuple[str | None, str | None, bool], str] = {}
         #: Asks for each change to the open saga, and has it made.
         self.changes = Changes(self)
         #: The window is short (under COMPACT_BELOW): the rail draws short rows.
@@ -146,18 +145,8 @@ class MainWindow(QMainWindow):
 
     def _quit_key(self) -> None:
         """Quit, unless q was meant for a field or a step is open."""
-        if not self._typing() and not self.steps.open():
+        if not widgets.typing_in_a_field() and not self.steps.open():
             self.close()
-
-    def _typing(self) -> bool:
-        """Whether the focus is in a field that takes typing."""
-        focus = QApplication.focusWidget()
-        if isinstance(focus, QComboBox):
-            return focus.isEditable()
-        return (
-            isinstance(focus, QLineEdit | QTextEdit | QPlainTextEdit | QAbstractSpinBox)
-            and not focus.isReadOnly()
-        )
 
     def back(self) -> None:
         """Esc: cancel the step on top, else go up to the page above."""
@@ -176,6 +165,7 @@ class MainWindow(QMainWindow):
             self._character = None
         if level == 0:
             self._close_saga()
+            self.in_joined = False
         self.redraw_in_place(keep_place=False)
 
     def open_character(self, character_id: str) -> None:
@@ -242,6 +232,7 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:
         self.steps.cancel()
         self._close_saga()
+        joined.close_session(self)
         super().closeEvent(event)
 
     # The saga
@@ -250,6 +241,7 @@ class MainWindow(QMainWindow):
         """Open the saga at `path` and show its page; if it can't be opened
         or its page can't be read, say why over the Saga list."""
         self._close_saga()
+        self.in_joined = False
         try:
             self.saga = OpenSaga(path, self)
             self.saga.changed.connect(self._saga_changed)
@@ -318,8 +310,8 @@ class MainWindow(QMainWindow):
         return self._page
 
     def _remember_chapter(self) -> None:
-        if self._character is not None and (chapter := widgets.chapter_of(self._page)):
-            self._chapters[self._character, self._making] = chapter
+        if chapter := widgets.chapter_of(self._page):
+            self._chapters[self._shown()] = chapter
 
     def redraw(self, *, keep_place: bool = False) -> None:
         """Draw the trail and the page on show, from the saga as it is now:
@@ -332,7 +324,7 @@ class MainWindow(QMainWindow):
         wanted = (
             chapter
             if keep_place and self._shown() == shown
-            else self._chapters.get((self._character or "", self._making))
+            else self._chapters.get(self._shown())
         )
         widgets.prepare_codex(built, wanted, compact=self.compact)
         self._show(built, turned=not keep_place)
@@ -354,6 +346,10 @@ class MainWindow(QMainWindow):
     def _build(self, before: QWidget | None) -> QWidget:
         """The page to show, drawn from what is saved now; `before` is the one it
         is drawn again in place of."""
+        if self.in_joined and self.joined is not None:
+            name, page = joined.build_page(self)
+            self._trail = ["Sagas", name]
+            return page
         if self.saga is not None:
             reader = self.saga.reader
             with reader.snapshot():
@@ -366,32 +362,30 @@ class MainWindow(QMainWindow):
                 self._slot = None
                 made = self._worksheet()
                 sheet = self._sheet() if made is None else None
-                listed = made is None and sheet is None
-                covenants = readable(reader, Covenant, DESKTOP) if listed else []
-                characters = readable(reader, Character, DESKTOP) if listed else []
-            self._trail = ["Sagas", info.name]
-            self.headpiece.saga = info
-            p, changes = self.palette_, self.changes
+                self._trail = ["Sagas", info.name]
+                self.headpiece.saga = info
+                p, changes = self.palette_, self.changes
+                if made is None and sheet is None:
+                    return SagaPage(
+                        saga_view(reader, DESKTOP, self.loaded_catalog()),
+                        info,
+                        p,
+                        self.open_character,
+                        changes.ask_new,
+                        lambda name: reader.picture(name, "portraits"),
+                    )
             if made is not None:
                 self._trail += [made.name, "Creation Worksheet"]
                 ask = partial(changes.ask_making, made)
                 return WorksheetPage(made, p, ask, changes.drafts(made.id), before)
-            if sheet is not None:
-                self._trail.append(sheet.name)
-                return CharacterSheet(
-                    sheet, info, p, changes.switch_mode, self.open_worksheet, before
-                )
-            return saga_page(info, covenants, characters, p, self.open_character)
+            assert sheet is not None
+            self._trail.append(sheet.name)
+            return CharacterSheet(
+                sheet, info, p, changes.switch_mode, self.open_worksheet, before
+            )
         self._trail = ["Sagas"]
         self.headpiece.saga = None
-        folder = paths.sagas_dir()
-        return saga_list_page(
-            listed_sagas(folder),
-            folder,
-            self.palette_,
-            self.open_saga,
-            self.choose_file,
-        )
+        return joined.shelf_page(self, paths.sagas_dir())
 
     def _worksheet(self) -> WorksheetView | None:
         """The Worksheet on show as the host may have it now. None on any other

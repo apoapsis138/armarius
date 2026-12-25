@@ -36,13 +36,13 @@ from ..port import (
 )
 from .markup_html import to_html
 from .picks import Pick, Picks
+from .places import at
 from .sections import hint_line
 from .sheet_parts import TextBlock
 from .style.pieces import serif, text
 from .style.tokens import LABEL, XS, S
 from .themes import Palette
 from .widgets.ledgers import mark_key, rows_model, rows_view
-from .widgets.places import at
 
 #: The most xp one box takes.
 MOST_XP = 999

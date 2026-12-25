@@ -36,12 +36,12 @@ from ..port.filters import (
     from_saved,
     offered,
 )
+from .places import at
 from .style.pieces import serif, text
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
 from .widgets import FlowLayout, choice_chips, relight_chips
 from .widgets.combos import filter_choice, level_box
-from .widgets.places import at
 
 #: How narrow the search box may be squeezed (pixels).
 SHRINK_TO = 48

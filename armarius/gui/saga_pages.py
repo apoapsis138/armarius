@@ -1,29 +1,34 @@
-"""The Saga list, and an open saga's covenants and characters. Each draws
-what it is given and calls back to the window."""
+"""The Saga list: every saga in the save folder and every joined one, with ways
+to start, open or join another; and the page of a joined one."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtWidgets import QScrollArea
+from PySide6.QtWidgets import QHBoxLayout, QScrollArea
 
 from .. import artwork
 from ..records import Character, Covenant, SagaInfo
 from ..saga_list import ListedSaga
-from .cards import (
-    ClickableCard,
-    card_facts,
-    card_title,
-    edit_button,
-    page_header,
-    symbol_label,
-)
+from ..settings import JoinedSaga
+from .cards import PageHeader, card_facts, edit_button, record_card, symbol_label
 from .style.pieces import Card, card_grid, chapter_title, scrolling_page, serif, text
-from .style.tokens import VALUE
+from .style.tokens import VALUE, S
 from .themes import Palette
 from .widgets import button_row
+
+
+@dataclass(frozen=True, slots=True)
+class HostedShelfActions:
+    """Callbacks for Join a Saga and Hosted elsewhere cards on the Sagas page."""
+
+    join_saga: Callable[[], None]
+    rejoin: Callable[[JoinedSaga], None]
+    change_passcode: Callable[[JoinedSaga], None]
+    leave_saga: Callable[[JoinedSaga], None]
 
 
 def saga_list_page(
@@ -31,68 +36,99 @@ def saga_list_page(
     folder: Path,
     p: Palette,
     open_saga: Callable[[Path], None],
+    new_saga: Callable[[], None],
     choose_file: Callable[[], None],
+    hosted: Sequence[JoinedSaga] = (),
+    hosted_actions: HostedShelfActions | None = None,
 ) -> QScrollArea:
-    """The Saga list: a card for each saga in `folder`, which opens it, and
-    a button that opens a saga saved elsewhere."""
-    header = page_header(
+    """The Saga list: a card for each saga in `folder`, Hosted elsewhere
+    cards for joined sagas, and buttons to start one, open a file or join a hosted saga."""
+    header = PageHeader(
         "Sagas", f"Choose a saga to open · the saves are in {folder}", p, "saga"
     )
-    buttons = button_row(edit_button("Open a Saga File", p, choose_file, "saga"))
-    if sagas:
-        found = card_grid([_saga_card(saga, p, open_saga) for saga in sagas])
+    row_buttons = [
+        edit_button("New Saga", p, new_saga, "add"),
+        edit_button("Open a Saga File", p, choose_file, "saga"),
+    ]
+    if hosted_actions is not None:
+        row_buttons.append(
+            edit_button("Join a Saga", p, hosted_actions.join_saga, "join")
+        )
+    buttons = button_row(*row_buttons)
+    cards: list[Card] = [_saga_card(saga, p, open_saga) for saga in sagas]
+    if hosted_actions is not None:
+        cards += [_hosted_card(item, p, hosted_actions) for item in hosted]
+    if cards:
+        found = card_grid(cards)
     else:
         found = text(
-            "No sagas here yet. Open a Saga File opens one saved elsewhere.",
+            "No sagas here yet. New Saga starts one; Open a Saga File opens one "
+            "saved elsewhere; Join a Saga joins a hosted one.",
             p["dim"],
             serif(VALUE, italic=True),
         )
     return scrolling_page(p, header, buttons, found)
 
 
-def _saga_card(
-    saga: ListedSaga, p: Palette, open_saga: Callable[[Path], None]
-) -> ClickableCard:
-    card = ClickableCard(p, pad=16)
-    card.setAccessibleName(saga.name)
-    card_title(card, saga.name, saga.season, p, symbol_label(artwork.icon("saga"), p))
+def _hosted_card(saga: JoinedSaga, p: Palette, actions: HostedShelfActions) -> Card:
+    card = record_card(
+        saga.display_name,
+        "Hosted elsewhere · join with your passcode",
+        p,
+        symbol_label(artwork.icon("saga"), p),
+        partial(actions.rejoin, saga),
+    )
+    row = QHBoxLayout()
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(S)
+    row.addStretch(1)
+    changing = partial(actions.change_passcode, saga)
+    row.addWidget(edit_button("Change Passcode", p, changing, "edit"))
+    leaving = partial(actions.leave_saga, saga)
+    row.addWidget(edit_button("Leave Saga", p, leaving, "delete"))
+    card.column.addLayout(row)
+    return card
+
+
+def _saga_card(saga: ListedSaga, p: Palette, open_saga: Callable[[Path], None]) -> Card:
+    symbol = symbol_label(artwork.icon("saga"), p)
+    opens = partial(open_saga, saga.path)
+    card = record_card(saga.name, saga.byline, p, symbol, opens)
     if saga.counts is not None:
         covenants, characters = saga.counts
         facts = [("Covenants", str(covenants)), ("Characters", str(characters))]
         card_facts(card, facts, p)
-    card.clicked = lambda: open_saga(saga.path)
     return card
 
 
-def saga_page(
+def joined_page(
     info: SagaInfo,
     covenants: Sequence[Covenant],
     characters: Sequence[Character],
     p: Palette,
-    open_character: Callable[[str], None],
 ) -> QScrollArea:
-    """An open saga's covenants and characters, by name; a character's card
-    opens their sheet."""
-    held: list[Card] = []
-    for covenant in sorted(covenants, key=lambda c: c.name):
-        held.append(_record_card(Card(p, pad=16), covenant.name, "", "covenant", p))
-    played: list[Card] = []
-    for character in sorted(characters, key=lambda c: (c.name, c.concept)):
-        card = ClickableCard(p, pad=16)
-        card.setAccessibleName(character.name)
-        card.clicked = partial(open_character, character.id)
-        played.append(
-            _record_card(card, character.name, character.concept, "character", p)
-        )
-    parts = [page_header(info.name, f"{info.season} {info.year}", p, "saga")]
-    for heading, cards in (("Covenants", held), ("Characters", played)):
-        parts.append(chapter_title(f"{heading} ({len(cards)})", p))
-        parts.append(card_grid(cards))
-    return scrolling_page(p, *parts)
+    """A joined saga's covenants and characters, by name. Nothing opens from
+    it, since a seat can't read a sheet yet."""
 
+    def cards(
+        records: Sequence[Covenant | Character], concept: artwork.Concept
+    ) -> list[Card]:
+        return [
+            record_card(
+                each.name,
+                each.concept if isinstance(each, Character) else "",
+                p,
+                symbol_label(artwork.icon(concept), p),
+            )
+            for each in sorted(records, key=lambda each: each.name)
+        ]
 
-def _record_card(
-    card: Card, name: str, subtitle: str, concept: artwork.Concept, p: Palette
-) -> Card:
-    card_title(card, name, subtitle, p, symbol_label(artwork.icon(concept), p))
-    return card
+    held, played = cards(covenants, "covenant"), cards(characters, "character")
+    return scrolling_page(
+        p,
+        PageHeader(info.name, f"{info.season} {info.year}", p, "saga"),
+        chapter_title(f"Covenants ({len(held)})", p),
+        card_grid(held),
+        chapter_title(f"Characters ({len(played)})", p),
+        card_grid(played),
+    )
