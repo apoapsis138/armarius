@@ -1,4 +1,4 @@
-"""Import contracts, single-writer SQLite guard, and strict pyright ratchet.
+"""Import contracts, single-writer SQLite guard, and strict pyright by default.
 
 Enforces the Ports and Adapters boundary structurally (AST scan over source,
 including imports inside functions and under TYPE_CHECKING):
@@ -16,17 +16,19 @@ including imports inside functions and under TYPE_CHECKING):
   SQLite connection.
 - The ported desktop (gui/ outside QUARANTINED) imports no module that isn't
   in the package or isn't ported yet, so it starts without the 5.x core.
-- pyproject.toml [tool.pyright] strict list covers every live (non-quarantined)
-  core package/module and only grows.
+- pyproject.toml [tool.pyright] checks everything it includes in strict mode,
+  leaves out exactly QUARANTINED, and turns no rule down.
+- pyproject.toml [tool.ruff] includes every tracked Python file.
 """
 
 from __future__ import annotations
 
 import ast
 import re
+import subprocess
 import symtable
 import tomllib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import parse_qs, urlparse
 
 PACKAGE = "armarius"
@@ -61,27 +63,8 @@ QUARANTINED = frozenset(
     }
 )
 
-#: Strict pyright floor: entries may only be added, never removed.
-STRICT_FLOOR = frozenset(
-    {
-        "armarius/artwork.py",
-        "armarius/catalog",
-        "armarius/commands",
-        "armarius/gui",
-        "armarius/markup.py",
-        "armarius/paths.py",
-        "armarius/pdf_outline.py",
-        "armarius/port",
-        "armarius/records.py",
-        "armarius/remote",
-        "armarius/rules",
-        "armarius/saga_list.py",
-        "armarius/seats",
-        "armarius/settings.py",
-        "armarius/store",
-        "armarius/style",
-    }
-)
+#: What pyright checks: everything here not in QUARANTINED is checked strictly.
+PYRIGHT_INCLUDE = frozenset({PACKAGE, "tools"})
 
 #: The single module allowed to open a writable SQLite connection.
 SQLITE_WRITER_MODULE = f"{PACKAGE}.store.writer"
@@ -313,40 +296,53 @@ def ported_gui_violations(root: Path = ROOT) -> list[str]:
 
 def pyright_strict_violations(
     pyproject_path: Path = REPO / "pyproject.toml",
-    root: Path = ROOT,
 ) -> list[str]:
-    """Verify strict pyright covers every live core module, exclude stays
-    within QUARANTINED, and strict never shrinks."""
+    """Ways [tool.pyright] checks a module that isn't quarantined less than
+    strictly, or leaves it out."""
     data = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
     pyright = data.get("tool", {}).get("pyright", {})
-    strict = set(pyright.get("strict", []))
-    excluded = set(pyright.get("exclude", []))
     bad: list[str] = []
-    dropped = sorted(STRICT_FLOOR - strict)
-    if dropped:
-        bad.append(f"strict pyright floor shrunk (missing: {', '.join(dropped)})")
-    unquarantined_excludes = sorted(excluded - QUARANTINED)
-    if unquarantined_excludes:
+    mode = pyright.get("typeCheckingMode")
+    if mode != "strict":
+        bad.append(f'[tool.pyright].typeCheckingMode is {mode!r}, not "strict"')
+    if missing := sorted(PYRIGHT_INCLUDE - set(pyright.get("include", []))):
+        bad.append(f"[tool.pyright].include leaves out {', '.join(missing)}")
+    bad += [
+        f"remove [tool.pyright].{key}: everything included is checked strictly"
+        for key in ("strict", "ignore")
+        if key in pyright
+    ]
+    for table in (pyright, *pyright.get("executionEnvironments", [])):
+        bad += [
+            f"[tool.pyright] turns {key} down to {value!r}"
+            for key, value in table.items()
+            if key.startswith("report") and value not in ("error", True)
+        ]
+    excluded = set(pyright.get("exclude", []))
+    if unquarantined := sorted(excluded - QUARANTINED):
         bad.append(
             "unexpected [tool.pyright].exclude entry outside QUARANTINED: "
-            + ", ".join(unquarantined_excludes)
+            + ", ".join(unquarantined)
         )
-    stale_quarantine = sorted(QUARANTINED - excluded)
-    if stale_quarantine:
+    if stale := sorted(QUARANTINED - excluded):
         bad.append(
             "stale QUARANTINED entry removed from [tool.pyright].exclude "
-            "(remove from QUARANTINED): " + ", ".join(stale_quarantine)
+            "(remove from QUARANTINED): " + ", ".join(stale)
         )
-    for path in sorted(root.rglob("*.py")):
-        rel = path.relative_to(root.parent).as_posix()
-        if rel == f"{PACKAGE}/__init__.py":
-            continue
-        if any(rel == q or rel.startswith(f"{q}/") for q in excluded):
-            continue
-        covered = any(rel == s or rel.startswith(f"{s}/") for s in strict)
-        if not covered:
-            bad.append(f"{rel} is not covered by [tool.pyright].strict")
     return bad
+
+
+def ruff_include_violations(
+    tracked: list[str], pyproject_path: Path = REPO / "pyproject.toml"
+) -> list[str]:
+    """Tracked Python files no [tool.ruff].include pattern takes in."""
+    data = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
+    patterns = data.get("tool", {}).get("ruff", {}).get("include", [])
+    return [
+        name
+        for name in tracked
+        if not any(PurePosixPath(name).full_match(pattern) for pattern in patterns)
+    ]
 
 
 def test_no_core_module_imports_qt_or_gui():
@@ -422,9 +418,30 @@ def test_the_ported_desktop_imports_nothing_unported(tmp_path: Path):
         ), line
 
 
-def test_pyright_strict_ratchet_covers_all_live_core_modules():
+def test_pyright_checks_every_live_module_strictly():
     bad = pyright_strict_violations()
     assert not bad, "\n".join(bad)
+
+
+def test_ruff_checks_every_tracked_python_file(tmp_path: Path):
+    listed = subprocess.run(
+        ["git", "ls-files", "*.py"],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+    bad = ruff_include_violations(listed)
+    assert listed and not bad, (
+        "Tracked, but in no [tool.ruff].include pattern:\n" + "\n".join(bad)
+    )
+
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text(
+        '[tool.ruff]\ninclude = ["armarius/**/*.py"]\n', encoding="utf-8"
+    )
+    names = ["armarius/a.py", "armarius/gui/b.py", "armarius.py", "other/armarius/a.py"]
+    assert ruff_include_violations(names, pyproject) == names[2:]
 
 
 def test_guard_catches_core_importing_qt_or_gui(tmp_path: Path):
@@ -511,25 +528,28 @@ def test_guard_catches_second_sqlite_writer_and_allows_readonly(tmp_path: Path):
     ]
 
 
-def test_guard_catches_unstrict_core_module_or_shrunk_floor(tmp_path: Path):
-    pkg = tmp_path / PACKAGE
-    (pkg / "remote").mkdir(parents=True)
-    (pkg / "remote" / "secure.py").write_text("x = 1\n", encoding="utf-8")
-    (pkg / "new_core").mkdir(parents=True)
-    (pkg / "new_core" / "mod.py").write_text("x = 1\n", encoding="utf-8")
+def test_guard_catches_anything_checked_less_than_strictly(tmp_path: Path):
     pyproject = tmp_path / "pyproject.toml"
     pyproject.write_text(
         "[tool.pyright]\n"
+        'typeCheckingMode = "basic"\n'
+        'include = ["tools"]\n'
         'strict = ["armarius/remote"]\n'
-        'exclude = ["armarius/new_core"]\n',
+        'ignore = ["armarius/store"]\n'
+        'exclude = ["armarius/new_core"]\n'
+        "reportUnknownMemberType = false\n"
+        'reportMissingParameterType = "error"\n'
+        'executionEnvironments = [{ root = "tools", reportUnusedImport = "warning" }]\n',
         encoding="utf-8",
     )
-    bad = pyright_strict_violations(pyproject, pkg)
-    assert any("strict pyright floor shrunk" in msg for msg in bad)
-    assert any("unexpected [tool.pyright].exclude" in msg for msg in bad)
-    assert any("stale QUARANTINED entry" in msg for msg in bad)
-    # new_core/mod.py is excluded, so check an un-excluded module too
-    (pkg / "other_core").mkdir(parents=True)
-    (pkg / "other_core" / "mod.py").write_text("x = 1\n", encoding="utf-8")
-    bad2 = pyright_strict_violations(pyproject, pkg)
-    assert any("armarius/other_core/mod.py" in msg for msg in bad2)
+    *found, stale = pyright_strict_violations(pyproject)
+    assert found == [
+        "[tool.pyright].typeCheckingMode is 'basic', not \"strict\"",
+        "[tool.pyright].include leaves out armarius",
+        "remove [tool.pyright].strict: everything included is checked strictly",
+        "remove [tool.pyright].ignore: everything included is checked strictly",
+        "[tool.pyright] turns reportUnknownMemberType down to False",
+        "[tool.pyright] turns reportUnusedImport down to 'warning'",
+        "unexpected [tool.pyright].exclude entry outside QUARANTINED: armarius/new_core",
+    ]
+    assert stale.startswith("stale QUARANTINED entry") and "gui/hall.py" in stale

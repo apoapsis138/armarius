@@ -53,9 +53,9 @@ feature adds its own.
 `tests/test_import_contracts.py` holds the boundaries: no Qt in the core,
 no `aiohttp` outside `remote/`, no `sqlite3` outside the store, the frozen
 5.x reader imported by the converter alone, and one module opening a write
-connection. It also holds the strict type-check ratchet: a core package
-joins pyright's `strict` list in `pyproject.toml` when it is built, and the
-list only grows.
+connection. It also holds the type check to strict for everything in
+`armarius/` and `tools/` that isn't quarantined: a new module is checked
+strictly from the start.
 
 | Package | What lives there |
 | --- | --- |

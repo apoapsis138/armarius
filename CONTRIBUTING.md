@@ -18,9 +18,12 @@ can hold yet are listed at the end with what will hold them.
   --full` runs the same checks on a clean commit and records HEAD in
   `.git/story-check-passed/`. A single test runs on its own with
   `uv run python -m pytest -p no:xdist tests/<file>.py::<test>`.
-- **pyright reports 0 errors**, every parameter annotated. A core package
-  joins the `strict` list in `pyproject.toml` when it is built, and
-  `tests/test_import_contracts.py` refuses a core module left out of it.
+- **pyright reports 0 errors in strict mode**, for every module in
+  `armarius/` and `tools/` but the unported ones on `pyproject.toml`'s
+  `exclude` list. `tests/test_import_contracts.py` refuses a rule turned
+  down or a module left out.
+- **ruff checks every tracked Python file**, by the `include` patterns in
+  `pyproject.toml` (the same test).
 - **Every test can fail, and none is skipped** outside `ALLOWED_SKIPS`
   (`tests/test_tests_can_fail.py`).
 - **Tests drive public seams.** No test imports a `_private` name from the
