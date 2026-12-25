@@ -11,6 +11,8 @@
       "flaw_points": 3,
       "virtue_points_per_flaw_point": 1,
       "virtue_points": 3,
+      "tainted_flaw_points": 1,
+      "tainted_virtue_points": 1,
       "barred_sizes": [
         "major"
       ],
@@ -79,6 +81,8 @@
       "minor_flaws": 5,
       "virtue_points_per_flaw_point": 1,
       "virtue_points": 10,
+      "tainted_flaw_points": 5,
+      "tainted_virtue_points": 5,
       "requires": [
         {
           "name": "Social Status",
@@ -176,6 +180,8 @@
       "minor_flaws": 5,
       "virtue_points_per_flaw_point": 2,
       "virtue_points": 20,
+      "tainted_flaw_points": 5,
+      "tainted_virtue_points": 10,
       "requires": [
         {
           "name": "Social Status",
@@ -266,6 +272,8 @@
       "minor_flaws": 5,
       "virtue_points_per_flaw_point": 1,
       "virtue_points": 10,
+      "tainted_flaw_points": 5,
+      "tainted_virtue_points": 5,
       "requires": [
         {
           "name": "Social Status",

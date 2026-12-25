@@ -5,8 +5,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from fractions import Fraction
 
+from ..records import Realm
 from .breakdown import Line
-from .context import Realm, RuleContext
+from .context import RuleContext
 from .options import REALM_INTERACTION_CITATION, is_on
 from .scores import round_down
 

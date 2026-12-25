@@ -160,7 +160,7 @@ FIELDS: Table = {
         "book",
         "page",
     ),
-    TakenEntry: _open("id", "detail", "grant", "copy_id"),
+    TakenEntry: _open("id", "detail", "grant", "copy_id", "realm"),
     ArtXp: _open("art", "xp"),
     AbilityXp: _open("id", "detail", "xp", "specialty", "granted_xp", "grants"),
     CreationSpend: _open("budget", "buys", "target", "detail", "amount", "age", "note"),

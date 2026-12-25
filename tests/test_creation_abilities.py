@@ -111,7 +111,12 @@ def test_each_step_buys_only_the_types_of_ability_the_book_allows(
     broken = {check.step for check in finished.checks if check.mark == "✘"}
     names = {NATIVE: "Native Language", CHILDHOOD: "Early Childhood"}
     names |= {LATER: "Later Life", APPRENTICE: "Apprenticeship"}
-    assert broken == (set() if allowed else {names[stage]})
+    wrong = set() if allowed else {names[stage]}
+    if kind == "supernatural" and not opened:
+        # What they may have needs no saying twice, and a step's list does.
+        wrong = {names[stage]} if not TYPES[stage] else set[str]()
+        wrong.add("Supernatural Abilities")
+    assert broken == wrong
     assert isinstance(finished, Refused if strict and not allowed else Applied)
 
 

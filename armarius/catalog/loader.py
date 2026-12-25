@@ -36,6 +36,7 @@ from ..records import (
     CharacterType,
     Form,
     Purchase,
+    SupernaturalRealm,
     Technique,
     check_catalog_id,
     check_int,
@@ -51,16 +52,17 @@ from .models import (
     Ability,
     AbilityType,
     AnyOf,
+    Asked,
     Catalog,
     CatalogEntry,
     CharacteristicEntry,
     Citation,
     CitedTable,
     ColumnType,
-    Condition,
     CreationStage,
     EntryRef,
     Fact,
+    FactName,
     GivenReputation,
     Grants,
     HandlerName,
@@ -70,6 +72,7 @@ from .models import (
     HoldsKindVirtue,
     House,
     InCircumstance,
+    IsOfHouse,
     IsOfType,
     KindPoints,
     LabWork,
@@ -86,6 +89,7 @@ from .models import (
     ScoreOf,
     Spell,
     StageAdvice,
+    StatusClass,
     Strength,
     TableMeasure,
     TableRow,
@@ -101,9 +105,15 @@ from .models import (
     check_given,
     check_modifier_aim,
     check_modifier_amount,
+    check_realm,
+    check_status,
     check_steps,
     check_target,
     check_trimmed,
+    entries_named,
+    houses_named,
+    leaves,
+    states_named,
     validate_row_bounds,
     validate_row_values,
     validate_specialties,
@@ -151,6 +161,8 @@ class EntryReference:
     may_await: bool = False
     #: Which of the two a Virtue or Flaw must be, if only one will do.
     virtue_kind: VirtueKind | None = None
+    #: Whether nothing else can fill the referenced entry's blank.
+    needs_detail: bool = False
 
 
 ReferenceExtractor = Callable[[CatalogEntry], Iterable[EntryReference]]
@@ -210,6 +222,8 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             given = {"free": entry.free, "required": entry.required}
         case _:
             return
+    # Only a Virtue or Flaw is taken with a detail, which then fills this.
+    fills_blanks = isinstance(entry, VirtueOrFlaw) and entry.has_blank
     for where, grants in given.items():
         flaws = [flaw.entry for flaw in grants.flaws]
         for name, refs, expected in (
@@ -225,6 +239,7 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     detail=ref.detail,
                     may_await=True,
                     virtue_kind="flaw" if name == "flaws" else None,
+                    needs_detail=name == "abilities" and not fills_blanks,
                 )
 
 
@@ -252,15 +267,24 @@ def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     )
 
 
-def _requirement_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    asked: list[tuple[str, Asked]] = []
     if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
-        for index, need in enumerate(entry.requires):
-            for named in need.names:
+        asked += ((f"requires.{i}", n.condition) for i, n in enumerate(entry.requires))
+    if isinstance(entry, VirtueOrFlaw):
+        asked += (
+            (f"facts.{i}.when", fact.when)
+            for i, fact in enumerate(entry.facts)
+            if fact.when
+        )
+    for where, condition in asked:
+        for ids, expected in (
+            (entries_named(condition), VirtueOrFlaw),
+            (houses_named(condition), House),
+        ):
+            for named in ids:
                 yield EntryReference(
-                    where=f"requires.{index}",
-                    target_id=named,
-                    expected_kind=VirtueOrFlaw,
-                    may_await=True,
+                    where=where, target_id=named, expected_kind=expected, may_await=True
                 )
 
 
@@ -271,7 +295,7 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _stage_references,
     _grant_references,
     _kind_references,
-    _requirement_references,
+    _condition_references,
 )
 
 
@@ -310,6 +334,11 @@ def _check_references(
                     raise CatalogError(
                         f"{where_source}: entry {entry.id!r} {ref.where} names a "
                         f"detail for {found.id!r}, which has no blank."
+                    )
+                if ref.needs_detail and found.has_blank and not ref.detail:
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} gives "
+                        f"{found.id!r} and doesn't say which."
                     )
 
 
@@ -350,6 +379,9 @@ class _HasStateData(_Strict):
     def _plain_state(cls, value: str) -> str:
         return check_plain_id(value, "state")
 
+    def build(self) -> HasState:
+        return HasState(state=self.state)
+
 
 class _InCircumstanceData(_Strict):
     kind: Literal["circumstance"]
@@ -359,6 +391,9 @@ class _InCircumstanceData(_Strict):
     @classmethod
     def _plain_circumstance(cls, value: str) -> str:
         return check_plain_id(value, "circumstance")
+
+    def build(self) -> InCircumstance:
+        return InCircumstance(circumstance=self.circumstance)
 
 
 _ConditionData = Annotated[
@@ -374,12 +409,33 @@ class _IsOfTypeData(_Strict):
         return IsOfType(type=self.type)
 
 
+class _NamedFactData(_Strict):
+    name: FactName
+    target: str | None = None
+
+    @model_validator(mode="after")
+    def _can_be_built(self) -> _NamedFactData:
+        self.build()
+        return self
+
+    def build(self) -> Fact:
+        return Fact(name=self.name, target=self.target)
+
+
 class _HasFactData(_Strict):
     kind: Literal["fact"]
-    fact: Fact
+    fact: _NamedFactData
 
     def build(self) -> HasFact:
-        return HasFact(fact=self.fact)
+        return HasFact(fact=self.fact.build())
+
+
+class _IsOfHouseData(_Strict):
+    kind: Literal["house"]
+    house: str
+
+    def build(self) -> IsOfHouse:
+        return IsOfHouse(house=self.house)
 
 
 class _HoldsData(_Strict):
@@ -388,6 +444,8 @@ class _HoldsData(_Strict):
     of_kind: VirtueKind | None = None
     size: VirtueSize | None = None
     category: VirtueCategory | None = None
+    status_class: StatusClass | None = None
+    changes: TotalKind | None = None
     least: int = 0
     most: int | None = None
 
@@ -402,7 +460,14 @@ class _HoldsKindVirtueData(_Strict):
         return HoldsKindVirtue()
 
 
-_LeafData = _IsOfTypeData | _HasFactData | _HoldsData | _HoldsKindVirtueData
+_LeafData = (
+    _HasStateData
+    | _IsOfTypeData
+    | _IsOfHouseData
+    | _HasFactData
+    | _HoldsData
+    | _HoldsKindVirtueData
+)
 
 
 class _NotData(_Strict):
@@ -421,8 +486,23 @@ class _AnyOfData(_Strict):
         return AnyOf(conditions=tuple(each.build() for each in self.conditions))
 
 
+_AskedData = Annotated[_LeafData | _NotData | _AnyOfData, Field(discriminator="kind")]
+
+
+class _FactData(_NamedFactData):
+    when: _AskedData | None = None
+
+    def build(self) -> Fact:
+        when = self.when and self.when.build()
+        return Fact(name=self.name, target=self.target, when=when)
+
+
+#: For building a requirement to see whether it can be.
+ANY_PAGE = Citation(book="Any", page=1, verified=False)
+
+
 class _RequirementData(_Strict):
-    condition: Annotated[_LeafData | _NotData | _AnyOfData, Field(discriminator="kind")]
+    condition: _AskedData
     strength: Strength = "must"
     words: str = ""
     name: str = ""
@@ -431,7 +511,7 @@ class _RequirementData(_Strict):
 
     @model_validator(mode="after")
     def _can_be_built(self) -> _RequirementData:
-        self.build(Citation(book="Any", page=1, verified=False))
+        self.build(ANY_PAGE)
         return self
 
     def build(self, citation: Citation) -> Requirement:
@@ -516,6 +596,8 @@ class _AllowanceData(_EntryData):
     minor_flaws: int | None = Field(default=None, ge=0)
     virtue_points_per_flaw_point: int = Field(ge=0)
     virtue_points: int = Field(ge=0)
+    tainted_flaw_points: int | None = Field(default=None, ge=0)
+    tainted_virtue_points: int | None = Field(default=None, ge=0)
     barred_sizes: tuple[VirtueSize, ...] = ()
     barred_categories: tuple[VirtueCategory, ...] = ()
     requires: tuple[_RequirementData, ...] = ()
@@ -526,6 +608,7 @@ class _AllowanceData(_EntryData):
         cls, value: tuple[_RequirementData, ...]
     ) -> tuple[_RequirementData, ...]:
         check_steps([need.name for need in value])
+        check_status(None, None, [need.build(ANY_PAGE) for need in value])
         return value
 
 
@@ -675,11 +758,14 @@ class _VirtueOrFlawData(_EntryData):
     kind: VirtueKind
     size: VirtueSize
     category: VirtueCategory
+    status_class: StatusClass | None = None
     most_copies: int | None = 1
     most_alike: int | None = 1
+    realm: SupernaturalRealm | None = None
+    tainted: bool = False
     modifiers: tuple[_ModifierData, ...] = ()
     grants: _GrantsData = _GrantsData()
-    facts: tuple[Fact, ...] = ()
+    facts: tuple[_FactData, ...] = ()
     requires: tuple[_RequirementData, ...] = ()
     handler: HandlerName | None = None
 
@@ -692,14 +778,25 @@ class _VirtueOrFlawData(_EntryData):
 
     @field_validator("facts")
     @classmethod
-    def _each_fact_once(cls, value: tuple[Fact, ...]) -> tuple[Fact, ...]:
-        check_facts(value)
+    def _each_fact_once(cls, value: tuple[_FactData, ...]) -> tuple[_FactData, ...]:
+        check_facts([fact.build() for fact in value])
         return value
 
     @model_validator(mode="after")
     def _possible_copies(self) -> _VirtueOrFlawData:
         blank = NAME_BLANK.search(self.name) is not None
         check_copies(self.most_copies, self.most_alike, blank=blank)
+        return self
+
+    @model_validator(mode="after")
+    def _only_a_status_says_so(self) -> _VirtueOrFlawData:
+        asks = [need.build(ANY_PAGE) for need in self.requires]
+        check_status(self.category, self.status_class, asks)
+        return self
+
+    @model_validator(mode="after")
+    def _of_one_realm(self) -> _VirtueOrFlawData:
+        check_realm(self.realm, tainted=self.tainted)
         return self
 
 
@@ -918,29 +1015,12 @@ def _problem(error: ValidationError) -> str:
     loc, words = first["loc"], first["msg"]
     if first["type"] in ("extra_forbidden", "unexpected_keyword_argument") and loc:
         loc = loc[:-1]
-    if first["type"] in ("union_tag_invalid", "union_tag_not_found"):
-        words = {
-            "when": "kind should be 'character_state' or 'circumstance'",
-            "condition": "kind should be 'any_of', 'character_type', 'fact', "
-            "'holds', 'kind_virtue' or 'not'",
-        }.get(
-            str(loc[-1]) if loc else "",
-            "kind should be 'ability', 'allowance', 'characteristic', "
-            "'creation_stage', 'flaw', 'house', 'mythic_companion_kind', "
-            "'spell', 'table' or 'virtue'",
-        )
+    if first["type"] == "union_tag_invalid":
+        words = f"kind should be one of {first.get('ctx', {}).get('expected_tags')}"
+    elif first["type"] == "union_tag_not_found":
+        words = "it needs a kind"
     where = ".".join(str(part) for part in loc) or "file"
     return f"{where}: {words}"
-
-
-def _to_condition(raw: _ConditionData | None) -> Condition | None:
-    match raw:
-        case None:
-            return None
-        case _HasStateData():
-            return HasState(state=raw.state)
-        case _InCircumstanceData():
-            return InCircumstance(circumstance=raw.circumstance)
 
 
 def _to_entry(
@@ -978,6 +1058,8 @@ def _to_entry(
             minor_flaws=raw.minor_flaws,
             virtue_points_per_flaw_point=raw.virtue_points_per_flaw_point,
             virtue_points=raw.virtue_points,
+            tainted_flaw_points=raw.tainted_flaw_points,
+            tainted_virtue_points=raw.tainted_virtue_points,
             barred_sizes=raw.barred_sizes,
             barred_categories=raw.barred_categories,
             requires=tuple(each.build(citation) for each in raw.requires),
@@ -1030,12 +1112,15 @@ def _to_entry(
         name=raw.name,
         size=raw.size,
         category=raw.category,
+        status_class=raw.status_class,
         citation=citation,
         most_copies=raw.most_copies,
         most_alike=raw.most_alike,
+        realm=raw.realm,
+        tainted=raw.tainted,
         handler=raw.handler,
         grants=raw.grants.build(),
-        facts=raw.facts,
+        facts=tuple(fact.build() for fact in raw.facts),
         requires=tuple(each.build(citation) for each in raw.requires),
         modifiers=tuple(
             Modifier(
@@ -1044,7 +1129,7 @@ def _to_entry(
                 detail=mod.detail,
                 affects=mod.affects,
                 amount=mod.amount,
-                when=_to_condition(mod.when),
+                when=mod.when and mod.when.build(),
             )
             for mod in raw.modifiers
         ),
@@ -1071,13 +1156,16 @@ def _check_virtues_and_flaws(
                     f"{rel}: entry {entry.id!r} gives a Reputation of a type "
                     f"no table has, {given.type!r}."
                 )
-        for index, modifier in enumerate(entry.modifiers):
-            when = modifier.when
-            if isinstance(when, HasState) and when.state not in offered:
-                raise CatalogError(
-                    f"{rel}: entry {entry.id!r} modifiers.{index}.when names a "
-                    "state nothing offers."
-                )
+        for what, items in (("modifiers", entry.modifiers), ("facts", entry.facts)):
+            for index, item in enumerate(items):
+                when = item.when
+                if when is None or isinstance(when, InCircumstance):
+                    continue
+                if not offered.issuperset(states_named(leaves(when))):
+                    raise CatalogError(
+                        f"{rel}: entry {entry.id!r} {what}.{index}.when names a "
+                        "state nothing offers."
+                    )
 
 
 def _os_error(where: str, error: OSError) -> CatalogError:

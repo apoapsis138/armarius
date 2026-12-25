@@ -31,14 +31,13 @@ from armarius.catalog import (
     VirtueOrFlaw,
     load_definitive_edition,
 )
-from armarius.records import AbilityXp, Character, SagaInfo, TakenEntry
+from armarius.records import AbilityXp, Character, Realm, SagaInfo, TakenEntry
 from armarius.rules import (
     AbilityStanding,
     Breakdown,
     DieMode,
     Line,
     Place,
-    Realm,
     RuleContext,
     ability_score_total,
     ability_standing,

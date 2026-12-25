@@ -29,6 +29,7 @@ from armarius.catalog import (
     MOST_BOTCH_MODIFIER,
     STAGE_TOTALS,
     Ability,
+    Asked,
     Catalog,
     CatalogError,
     CharacteristicEntry,
@@ -46,6 +47,8 @@ from armarius.catalog import (
     TotalKind,
     VirtueFlawAllowance,
     VirtueOrFlaw,
+    entries_named,
+    houses_named,
     load_catalog,
     load_definitive_edition,
 )
@@ -81,32 +84,26 @@ AWAITING = {
     "ab_dowsing",
     "ab_faerie_magic",
     "ab_heartbeast",
-    "ab_second_sight",
     "ab_sense_holiness_and_unholiness",
     "vf_blood_of_the_nephilim",
     "vf_curse_throwing",
     "vf_demonic_blood",
     "vf_demonic_might",
     "vf_demonic_powers",
-    "vf_devil_child",
     "vf_dowsing",
     "vf_dutybound",
-    "vf_faerie_doctor",
     "vf_faerie_friend",
     "vf_faerie_magic",
     "vf_great_characteristic",
     "vf_greater_immunity",
     "vf_heartbeast",
-    "vf_hermetic_prestige",
     "vf_improved_characteristics",
-    "vf_nephilim",
+    "vf_life_boost",
     "vf_pagan",
     "vf_puissant_ability",
     "vf_puissant_art",
-    "vf_second_sight",
     "vf_self_confident",
     "vf_sense_holiness_and_unholiness",
-    "vf_spirit_votary",
     "vf_spiritual_pact",
     "vf_strong_angelic_heritage",
     "vf_the_enigma",
@@ -114,6 +111,13 @@ AWAITING = {
     "vf_verditius_magic",
     "vf_wise_one",
 }
+
+
+def ids_in(condition: Asked | None) -> set[str]:
+    """Every id a condition names."""
+    if condition is None:
+        return set()
+    return {*entries_named(condition), *houses_named(condition)}
 
 
 def ids_named(catalog: Catalog) -> set[str]:
@@ -128,9 +132,10 @@ def ids_named(catalog: Catalog) -> set[str]:
 
     for entry in catalog.entries.values():
         if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
-            named.update(key for need in entry.requires for key in need.names)
+            named.update(*(ids_in(need.condition) for need in entry.requires))
         if isinstance(entry, VirtueOrFlaw):
             give(entry.grants)
+            named.update(*(ids_in(fact.when) for fact in entry.facts))
             opened = entry.facts_named("opens")
             named.update(fact.target for fact in opened if fact.target)
             named.update(
@@ -304,7 +309,9 @@ def _allowance(**overrides: Any) -> dict[str, Any]:
 
 HELD: dict[str, Any] = {"entry": "vf_a", "least": 1}
 HOLDS = {"kind": "holds", **HELD}
+BESIDE = {"condition": HOLDS, "strength": "may_be_held_with"}
 ANY_OF = {"kind": "any_of", "conditions": [HOLDS, {"kind": "kind_virtue"}]}
+GIFTED = {"name": "has_the_gift"}
 YEARLY = {"xp": 0, "yearly_xp": 30}
 LAB = {"page": 51, "season_points": 10, "vis_per_score": 5}
 
@@ -372,6 +379,19 @@ FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
         ("a fact no rule reads", _says("flies", "sky")),
         ("a target on a fact that has none", _says("removes_confidence", "sky")),
         ("one fact twice", {"facts": [{"name": "opens", "target": "ab_a"}] * 2}),
+        *(
+            (name, {"facts": [{"name": "may_enter", "target": "a", "when": when}]})
+            for name, when in (
+                ("a fact while another is so", {"kind": "fact", "fact": GIFTED}),
+                ("a fact a roll claims", {"kind": "circumstance", "circumstance": "a"}),
+                ("a way into a state from a state", RAGING),
+                ("a way into one from no state", {"kind": "not", "condition": RAGING}),
+            )
+        ),
+        (
+            "a fact asked for only at times",
+            {"requires": [_asks("fact", fact={**GIFTED, "when": HOLDS})]},
+        ),
         ("a requirement of no kind", {"requires": [{"condition": {}}]}),
         *(
             (name, {"requires": [need]})
@@ -386,8 +406,28 @@ FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
                 ("any of one", _asks("any_of", conditions=[HOLDS])),
                 ("any of any of", _asks("any_of", conditions=[HOLDS, ANY_OF])),
                 ("not any of", _asks("not", condition=ANY_OF)),
+                ("not at most", _asks("not", condition={**HOLDS, "most": 2})),
+                ("being of a House not named by id", _asks("house", house="A!")),
+                ("being of a House that is none", _asks("house", house="vf_sample")),
+                ("holding a class of no one", _asks("holds", status_class="odd")),
+                ("changing no total", _asks("holds", changes="luck", least=1)),
+                ("a state nobody starts in", _asks("character_state", state="a")),
+                ("a state nobody starts out of", _asks("not", condition=RAGING)),
+                ("what a roll claims", _asks("circumstance", circumstance="a")),
+                ("a Virtue held with another status", BESIDE),
             )
         ),
+        *(
+            (name, {"category": "social_status", "requires": [{**BESIDE, **need}]})
+            for name, need in (
+                ("held with two of one", _asks("holds", **HELD, most=2)),
+                ("held with none of one", _asks("not", condition=HOLDS)),
+            )
+        ),
+        ("a class on what is no Social Status", {"status_class": "rights_of_men"}),
+        ("a Tainted one of another realm", {"tainted": True, "realm": "magic"}),
+        ("a realm no power is of", {"realm": "mundane"}),
+        ("a type held with a status", _allowance(requires=[{**BESIDE, "name": "A"}])),
         ("what a type needs unnamed", _allowance(requires=[_asks("kind_virtue")])),
         (
             "two needs of one name",
@@ -850,6 +890,38 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
             "Unexpected keyword argument",
         ),
         (
+            {"id": "vf_house_wild", "facts": [{**GIFTED, "when": RAGING}]},
+            "pack.json: entry 'vf_house_wild' facts.0.when names a state "
+            "nothing offers.",
+        ),
+        (
+            {
+                "id": "vf_house_wild",
+                "facts": [{**GIFTED, "when": {"kind": "not", "condition": RAGING}}],
+            },
+            "pack.json: entry 'vf_house_wild' facts.0.when names a state "
+            "nothing offers.",
+        ),
+        (
+            {"id": "vf_house_which", "grants": {"abilities": [{"id": "ab_area_lore"}]}},
+            "pack.json: entry 'vf_house_which' grants.abilities gives 'ab_area_lore' "
+            "and doesn't say which.",
+        ),
+        (  # Nothing fills a blank in a House's name.
+            {
+                **_house(abilities=[{"id": "ab_area_lore"}]),
+                "name": "House of {place}",
+            },
+            "pack.json: entry 'house_sample' grants.abilities gives 'ab_area_lore' "
+            "and doesn't say which.",
+        ),
+        (  # The kinds are those it could have been.
+            {"id": "vf_house_odd", "facts": [{**GIFTED, "when": {"kind": "C:/leak"}}]},
+            "pack.json: entries.1.virtue.facts.0.when: kind should be one of "
+            "'character_state', 'character_type', 'house', 'fact', 'holds', "
+            "'kind_virtue', 'not', 'any_of'",
+        ),
+        (
             {"id": "vf_house_wild", **_when(RAGING)},
             "pack.json: entry 'vf_house_wild' modifiers.0.when names a state "
             "nothing offers.",
@@ -868,7 +940,7 @@ def test_a_pack_with_one_bad_entry_is_refused_whole(
     shipped = load_definitive_edition()
     before = dict(shipped.entries)
     good = _valid_entry(id="vf_house_first", book="House Rules", verified=False)
-    entry = {**good, **second, "name": "Second"}
+    entry = {**good, "name": "Second", **second}
     entry = {key: value for key, value in entry.items() if value is not None}
     _write_entries(tmp_path / "pack.json", [good, entry])
 
@@ -965,7 +1037,7 @@ def test_every_fact_has_a_rule_that_reads_it_and_more_than_one_entry() -> None:
         for path in RULES_DIR.rglob("*.py")
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
         if isinstance(node, ast.Call)
-        and ast.unparse(node.func).split(".")[-1] in ("facts_named", "fact_targets")
+        and ast.unparse(node.func).split(".")[-1] in ("facts_in_force", "fact_targets")
         for named in node.args
         if isinstance(named, ast.Constant)
     }
@@ -1890,7 +1962,6 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
             "Magic Sensitivity",
             "Persona",
             "Premonitions",
-            "Second Sight",
             "Sense Holiness and Unholiness",
             "Sense Passions",
             "Shapeshifter",
