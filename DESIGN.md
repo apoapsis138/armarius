@@ -61,7 +61,7 @@ strictly from the start.
 | --- | --- |
 | `artwork.py` | The app's artwork by what it stands for, so no screen names an image file |
 | `assets/` | Marks, heraldry, icons, sounds and the word list, each with its licence |
-| `catalog/` | Authored catalog data loader and pydantic boundary schema (`data/de/`), producing immutable entries with book and page citations |
+| `catalog/` | Authored catalog data shapes and the loader that checks files against them (`data/de/`), producing immutable entries with book and page citations |
 | `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell, using an Ability, rolling a Personality Trait or a Reputation, Confidence, a character's creation, taking or dropping a Virtue or Flaw and switching a rule |
 | `gui/` | The desktop, ported in place from 5.x |
 | `help/` | The Help topics, Markdown keyed by topic id |
@@ -236,7 +236,8 @@ literals). A
 structural rule that data can't express, such as a Magical Focus adding the
 lowest applicable Art again, is a function with its book and page in
 `armarius/rules/structural.py`: the entry names its `handler`, a plain dict
-finds the function, and the same test holds the dict to one. Every total
+finds the function, and the same test holds the dict to a list of approved
+names, each with its reason. Every total
 returns a `Breakdown` of `Line`s citing source id, book, printed page and
 verification status (ADR 0003), and says in its `notes` what couldn't be
 counted, such as a child's modifier while their age is unknown. A saved
@@ -278,9 +279,9 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
 - **Catalogs and packs are authored data** (ADR 0049): JSON files under
   `data/de/` (shipped books, loaded unprefixed via `load_catalog`) and
   homebrew pack folders (loaded via `load_pack`) are validated whole at the
-  boundary by `armarius/catalog/` against one strict pydantic schema
-  (non-blank `book`, printed `page >= 1`, boolean `verified`, no duplicates
-  across loaded folders or subfolders). A homebrew pack folder carries one
+  boundary by `armarius/catalog/`, which reads each shape strictly into the
+  one dataclass that defines it (non-blank `book`, printed `page >= 1`,
+  boolean `verified`, no duplicates across loaded folders or subfolders). A homebrew pack folder carries one
   root `pack.json` (`name`, a plain id up to 64 characters, and
   `format_version`, a whole number starting at 1; newer versions are refused
   with `NewerPack` and a message to update) plus lowercase `.json` entry
