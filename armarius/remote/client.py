@@ -13,23 +13,23 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
-import ipaddress
 import json
 import logging
 import re
 import secrets
 import threading
+from collections import deque
 from collections.abc import Awaitable, Callable, Coroutine, Mapping
 from concurrent.futures import Future
 from dataclasses import dataclass, field
 from typing import Any, Self, cast
-from urllib.parse import urlsplit, urlunsplit
 
 import aiohttp
 from pydantic import TypeAdapter, ValidationError
 
 from ..records import Character, Covenant, SagaInfo, Season, check_plain_id
 from ..seats import Role
+from ..settings import normalize_host_url
 from ..store import InvalidRecord
 from ..store.boundary import validate
 from ..store.kinds import BY_NAME, SAGA
@@ -53,6 +53,7 @@ from .protocol import (
     ResetRequestedMsg,
     ServerMessage,
     Side,
+    ViewMsg,
     ViewUpdateMsg,
     WelcomeMsg,
 )
@@ -72,8 +73,10 @@ log = logging.getLogger(__name__)
 MAX_ASSEMBLED_BYTES = 8 * 1024 * 1024
 MAX_CHUNKS = 300
 MAX_OPEN_CHUNKS = 4
-#: Default heartbeat so dropped connections are detected within seconds.
+#: Default heartbeat so dropped networks are detected within seconds.
 WEBSOCKET_HEARTBEAT = 10.0
+#: Application-level keep-alive well inside the host's 120s idle timeout.
+DEFAULT_KEEPALIVE_SECONDS = 45.0
 
 _HEX16 = re.compile(r"^[0-9a-f]{32}$")
 _SEASONS: frozenset[str] = frozenset({"Spring", "Summer", "Autumn", "Winter"})
@@ -94,8 +97,12 @@ class HostUnreachableError(SeatClientError):
     """The host could not be reached over the network."""
 
 
+class HostKeyMismatchError(SeatClientError):
+    """The host reached at this address has a different public key pin."""
+
+
 class SeatEndedError(SeatClientError):
-    """This computer's seat has ended (revoked, rotated key or missing)."""
+    """This computer's seat has ended (revoked, rejected, lapsed or missing)."""
 
 
 class StillWaitingError(SeatClientError):
@@ -177,12 +184,43 @@ class StoredCredential:
         check_plain_id(self.seat_id, "seat_id")
 
 
+def _encode_stored(cred: StoredCredential) -> str:
+    return json.dumps(
+        {"credential": cred.credential, "seat_id": cred.seat_id},
+        separators=(",", ":"),
+    )
+
+
+def _decode_stored(raw: str | None) -> StoredCredential | None:
+    if raw is None:
+        return None
+    try:
+        data: object = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    obj = cast("dict[str, object]", data)
+    cred, seat_id = obj.get("credential"), obj.get("seat_id")
+    if not isinstance(cred, str) or not isinstance(seat_id, str):
+        return None
+    try:
+        return StoredCredential(credential=cred, seat_id=seat_id)
+    except ValueError:
+        return None
+
+
 class DeviceVault:
     """Player Device credentials kept only in the OS keychain, keyed per
     `(host_pin, saga_id)` so one storyguide hosting multiple sagas never
-    collides and v6 entries stay apart from 5.x."""
+    collides and v6 entries stay apart from 5.x.
+
+    Waiting requests are stored under `PENDING_PREFIX` and promoted to
+    `KEY_PREFIX` only on approval, so redeeming a fresh Invite never destroys
+    an existing working seat until approved."""
 
     KEY_PREFIX = "v6-credential:"
+    PENDING_PREFIX = "v6-pending:"
     _PROBE = "v6-probe"
 
     def __init__(self, store: KeyStore | None = None) -> None:
@@ -194,78 +232,60 @@ class DeviceVault:
             f"{cls.KEY_PREFIX}{normalise_pin(pin)}:{check_plain_id(saga_id, 'saga_id')}"
         )
 
+    @classmethod
+    def pending_name(cls, pin: str, saga_id: str) -> str:
+        return f"{cls.PENDING_PREFIX}{normalise_pin(pin)}:{check_plain_id(saga_id, 'saga_id')}"
+
     def ensure_available(self) -> None:
         """Raise `NoKeychainError` now if this computer has no OS keychain."""
         self._store.get(self._PROBE)
 
     def save(self, pin: str, saga_id: str, credential: StoredCredential) -> None:
-        payload = json.dumps(
-            {"credential": credential.credential, "seat_id": credential.seat_id},
-            separators=(",", ":"),
-        )
-        self._store.set(self.entry_name(pin, saga_id), payload)
+        self._store.set(self.entry_name(pin, saga_id), _encode_stored(credential))
 
     def load(self, pin: str, saga_id: str) -> StoredCredential | None:
-        raw = self._store.get(self.entry_name(pin, saga_id))
-        if raw is None:
+        return _decode_stored(self._store.get(self.entry_name(pin, saga_id)))
+
+    def save_pending(
+        self, pin: str, saga_id: str, credential: StoredCredential
+    ) -> None:
+        self._store.set(self.pending_name(pin, saga_id), _encode_stored(credential))
+
+    def load_pending(self, pin: str, saga_id: str) -> StoredCredential | None:
+        return _decode_stored(self._store.get(self.pending_name(pin, saga_id)))
+
+    def promote_pending(
+        self, pin: str, saga_id: str, expected_credential: str
+    ) -> StoredCredential | None:
+        """Promote a matching pending credential to active and clear pending."""
+        pending = self.load_pending(pin, saga_id)
+        if pending is None or not secrets.compare_digest(
+            pending.credential, expected_credential
+        ):
             return None
-        try:
-            data: object = json.loads(raw)
-        except ValueError:
-            return None
-        if not isinstance(data, dict):
-            return None
-        obj = cast("dict[str, object]", data)
-        cred, seat_id = obj.get("credential"), obj.get("seat_id")
-        if not isinstance(cred, str) or not isinstance(seat_id, str):
-            return None
-        try:
-            return StoredCredential(credential=cred, seat_id=seat_id)
-        except ValueError:
-            return None
+        self.save(pin, saga_id, pending)
+        self._store.delete(self.pending_name(pin, saga_id))
+        return pending
+
+    def forget_pending_if_matches(
+        self, pin: str, saga_id: str, expected_credential: str
+    ) -> None:
+        """Delete the pending credential only if it still matches what was polled."""
+        pending = self.load_pending(pin, saga_id)
+        if pending is not None and secrets.compare_digest(
+            pending.credential, expected_credential
+        ):
+            self._store.delete(self.pending_name(pin, saga_id))
+
+    def has_any(self, pin: str, saga_id: str) -> bool:
+        return (
+            self.load(pin, saga_id) is not None
+            or self.load_pending(pin, saga_id) is not None
+        )
 
     def forget(self, pin: str, saga_id: str) -> None:
         self._store.delete(self.entry_name(pin, saga_id))
-
-
-def _is_loopback_host(hostname: str) -> bool:
-    if hostname.lower() == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(hostname).is_loopback
-    except ValueError:
-        return False
-
-
-def normalize_host_url(address: str) -> str:
-    """Turn a pasted or Invite host address into its WebSocket `/ws` URL.
-    Accepts `https://` and `wss://` anywhere, and `http://`/`ws://` only on
-    loopback; refuses userinfo, query strings and fragments so nothing secret
-    ever reaches tunnel logs."""
-    cleaned = address.strip()
-    if not cleaned:
-        raise ValueError("Host address must not be empty.")
-    parts = urlsplit(cleaned)
-    if parts.username is not None or parts.password is not None:
-        raise ValueError("Host address must not contain credentials.")
-    if parts.query or parts.fragment:
-        raise ValueError("Host address must not contain a query or fragment.")
-    hostname = parts.hostname
-    if not hostname:
-        raise ValueError("Host address must name a host.")
-    scheme = parts.scheme.lower()
-    if scheme in ("https", "wss"):
-        ws_scheme = "wss"
-    elif scheme in ("http", "ws"):
-        if not _is_loopback_host(hostname):
-            raise ValueError("Host address must use https:// or wss://.")
-        ws_scheme = "ws"
-    else:
-        raise ValueError("Host address must use https:// or wss://.")
-    path = parts.path.rstrip("/")
-    if not path.endswith("/ws"):
-        path = f"{path}/ws"
-    return urlunsplit((ws_scheme, parts.netloc, path, "", ""))
+        self._store.delete(self.pending_name(pin, saga_id))
 
 
 @dataclass
@@ -538,6 +558,26 @@ class _ClientWebSocketWire:
             await self._session.close()
 
 
+async def _close_wire(wire: Wire | None) -> None:
+    if wire is None:
+        return
+    aclose = getattr(wire, "aclose", None)
+    if callable(aclose):
+        try:
+            await cast("Awaitable[None]", aclose())
+        except aiohttp.ClientError, OSError, ChannelError:
+            pass
+
+
+async def _close_channel_pair(channel: SecureChannel | None, wire: Wire | None) -> None:
+    if channel is not None:
+        try:
+            await channel.close()
+        except ChannelError:
+            pass
+    await _close_wire(wire)
+
+
 async def _open_websocket(url: str) -> Wire:
     session = aiohttp.ClientSession()
     try:
@@ -546,7 +586,7 @@ async def _open_websocket(url: str) -> Wire:
             max_msg_size=MAX_FRAME,
             heartbeat=WEBSOCKET_HEARTBEAT,
         )
-    except Exception:
+    except BaseException:
         await session.close()
         raise
     return _ClientWebSocketWire(session, ws)
@@ -573,7 +613,7 @@ def _error_from_server(msg: ErrorServerMsg) -> SeatClientError:
 
 
 def _validate_challenge(msg: ChallengeMsg) -> tuple[str, str]:
-    if not _HEX16.fullmatch(msg.salt) or not msg.nonce or len(msg.nonce) > 128:
+    if not _HEX16.fullmatch(msg.salt) or not _HEX16.fullmatch(msg.nonce):
         raise UnreadableReply("Host sent an invalid sign-in challenge.")
     return msg.salt, msg.nonce
 
@@ -585,13 +625,21 @@ def _check_computer_name(name: str) -> str:
     return cleaned
 
 
+def _validated_url(address: str) -> str:
+    try:
+        return normalize_host_url(address)
+    except ValueError as exc:
+        raise RefusalError("malformed", str(exc)) from exc
+
+
 class SeatClient:
     """Player-side Remote seat client on a dedicated asyncio thread.
 
-    Handles redeeming an Invite, polling for approval, signing in with the
-    derived key kept only in memory, automatic reconnection with capped
-    exponential back-off on lost connections, forgotten-passcode requests,
-    and changing the passcode.
+    Pre-sign-in exchanges (`redeem`, `poll_join_status`, `request_reset`,
+    `change_passcode_with_sign_in`) each open and close their own pinned TLS
+    channel. Once signed in, only the background reader owns the session
+    channel, maintaining application-level keep-alives and auto-reconnecting
+    with capped exponential back-off on lost connections alone.
     """
 
     def __init__(
@@ -603,6 +651,7 @@ class SeatClient:
         timeout: float = 15.0,
         backoff_base: float = 1.0,
         backoff_max: float = 30.0,
+        keepalive_interval: float = DEFAULT_KEEPALIVE_SECONDS,
     ) -> None:
         self._vault = vault if vault is not None else DeviceVault()
         self._opener: WireOpener = opener if opener is not None else _open_websocket
@@ -610,8 +659,10 @@ class SeatClient:
         self._timeout = timeout
         self._backoff_base = backoff_base
         self._backoff_max = backoff_max
+        self._keepalive_interval = keepalive_interval
 
         self._state_lock = threading.Lock()
+        self._generation = 0
         self._signed_in = False
         self._view: RemoteView | None = None
         self._role: Role | None = None
@@ -622,13 +673,14 @@ class SeatClient:
         self._derived_key: _DerivedKey | None = None
         self._closed = False
 
-        # Loop-owned state.
+        # Loop-owned session state (owned exclusively by `_reader_loop` once signed in).
         self._channel: SecureChannel | None = None
         self._wire: Wire | None = None
-        self._channel_target: tuple[str, str] | None = None
         self._assembler = ChunkAssembler()
         self._send_lock: asyncio.Lock | None = None
         self._pending: dict[str, asyncio.Future[ServerMessage]] = {}
+        self._keepalive_ids: set[str] = set()
+        self._timed_out: deque[str] = deque(maxlen=64)
         self._reader_task: asyncio.Task[None] | None = None
 
         ready: Future[asyncio.AbstractEventLoop] = Future()
@@ -716,9 +768,10 @@ class SeatClient:
     # -- Public synchronous operations -----------------------------------------
 
     def redeem(self, invite_token: str, computer_name: str) -> JoinPollResult:
-        """Redeem a fresh v6 Invite after generating and storing a Device
-        credential in the OS keychain. Refuses before spending if no OS
-        keychain is available."""
+        """Redeem a fresh v6 Invite after generating and storing a pending
+        Device credential in the OS keychain. Refuses before spending if no OS
+        keychain is available, and leaves any existing approved seat untouched
+        until the new request is approved."""
         try:
             invite = decode_invite(invite_token.strip())
         except InviteError as exc:
@@ -729,11 +782,12 @@ class SeatClient:
         except ValueError as exc:
             raise InviteRefusedError(str(exc)) from exc
         self._vault.ensure_available()
-        previous = self._vault.load(invite.pin, invite.saga_id)
+        previous_pending = self._vault.load_pending(invite.pin, invite.saga_id)
         credential = StoredCredential(
             credential=secrets.token_urlsafe(32), seat_id=invite.seat_id
         )
-        self._vault.save(invite.pin, invite.saga_id, credential)
+        self._vault.save_pending(invite.pin, invite.saga_id, credential)
+        sent_flag = [False]
         try:
             return self._submit(
                 self._redeem_async(
@@ -744,29 +798,47 @@ class SeatClient:
                     invite_token.strip(),
                     hash_credential(credential.credential),
                     clean_name,
+                    sent_flag,
                 )
             )
-        except BaseException:
-            if previous is None:
-                self._vault.forget(invite.pin, invite.saga_id)
-            else:
-                self._vault.save(invite.pin, invite.saga_id, previous)
+        except BaseException as exc:
+            # Roll back only if nothing was sent or the host explicitly refused;
+            # on a post-send drop keep the pending credential so polling settles it.
+            explicit_refusal = isinstance(
+                exc, (RefusalError, SeatEndedError, HostKeyMismatchError)
+            )
+            if not sent_flag[0] or explicit_refusal:
+                if previous_pending is None:
+                    self._vault.forget_pending_if_matches(
+                        invite.pin, invite.saga_id, credential.credential
+                    )
+                else:
+                    self._vault.save_pending(
+                        invite.pin, invite.saga_id, previous_pending
+                    )
             raise
 
     def poll_join_status(self, address: str, pin: str, saga_id: str) -> JoinPollResult:
         """Ask the host how this computer's redeemed Invite stands."""
         clean_pin = normalise_pin(pin)
         clean_saga = check_plain_id(saga_id, "saga_id")
-        stored = self._vault.load(clean_pin, clean_saga)
+        _validated_url(address)
+        pending = self._vault.load_pending(clean_pin, clean_saga)
+        active = self._vault.load(clean_pin, clean_saga)
+        stored = pending if pending is not None else active
         if stored is None:
             return JoinPollResult(
                 status="lapsed", saga_id=clean_saga, pin=clean_pin, address=address
             )
         result = self._submit(
-            self._poll_status_async(address, clean_pin, clean_saga, stored.credential)
+            self._poll_status_async(address, clean_pin, clean_saga, stored)
         )
-        if result.status in ("rejected", "lapsed"):
-            self._vault.forget(clean_pin, clean_saga)
+        if result.status == "approved" and pending is not None:
+            self._vault.promote_pending(clean_pin, clean_saga, pending.credential)
+        elif result.status in ("rejected", "lapsed") and pending is not None:
+            self._vault.forget_pending_if_matches(
+                clean_pin, clean_saga, pending.credential
+            )
         return result
 
     def sign_in(self, address: str, pin: str, saga_id: str, passcode: str) -> SignedIn:
@@ -774,26 +846,44 @@ class SeatClient:
         memory for auto-reconnection, and start receiving live view updates."""
         clean_pin = normalise_pin(pin)
         clean_saga = check_plain_id(saga_id, "saga_id")
-        stored = self._vault.load(clean_pin, clean_saga)
-        if stored is None:
+        _validated_url(address)
+        stored = self._resolve_credential_for_sign_in(address, clean_pin, clean_saga)
+        return self._submit(
+            self._sign_in_async(address, clean_pin, clean_saga, stored, passcode)
+        )
+
+    def _resolve_credential_for_sign_in(
+        self, address: str, pin: str, saga_id: str
+    ) -> StoredCredential:
+        """Return the approved credential, promoting a pending one if the
+        storyguide approved it while the app was closed."""
+        active = self._vault.load(pin, saga_id)
+        if active is not None:
+            return active
+        pending = self._vault.load_pending(pin, saga_id)
+        if pending is None:
             raise SeatEndedError(
                 "This computer has no saved seat for that saga. "
                 "Ask your storyguide for a new invite."
             )
-        return self._submit(
-            self._sign_in_async(address, clean_pin, clean_saga, stored, passcode)
+        status = self._submit(self._poll_status_async(address, pin, saga_id, pending))
+        if status.status == "approved":
+            promoted = self._vault.promote_pending(pin, saga_id, pending.credential)
+            return promoted if promoted is not None else pending
+        if status.status == "waiting":
+            raise StillWaitingError(status.words)
+        self._vault.forget_pending_if_matches(pin, saga_id, pending.credential)
+        raise SeatEndedError(
+            "Your join request was rejected or lapsed. "
+            "Ask your storyguide for a new invite."
         )
 
     def request_reset(self, address: str, pin: str, saga_id: str) -> None:
         """Tell the host that this player has forgotten their passcode."""
         clean_pin = normalise_pin(pin)
         clean_saga = check_plain_id(saga_id, "saga_id")
-        stored = self._vault.load(clean_pin, clean_saga)
-        if stored is None:
-            raise SeatEndedError(
-                "This computer has no saved seat for that saga. "
-                "Ask your storyguide for a new invite."
-            )
+        _validated_url(address)
+        stored = self._resolve_credential_for_sign_in(address, clean_pin, clean_saga)
         self._submit(self._request_reset_async(address, clean_pin, clean_saga, stored))
 
     def change_passcode(self, old_passcode: str, new_passcode: str) -> None:
@@ -820,12 +910,8 @@ class SeatClient:
             raise RefusalError("malformed", str(exc)) from exc
         clean_pin = normalise_pin(pin)
         clean_saga = check_plain_id(saga_id, "saga_id")
-        stored = self._vault.load(clean_pin, clean_saga)
-        if stored is None:
-            raise SeatEndedError(
-                "This computer has no saved seat for that saga. "
-                "Ask your storyguide for a new invite."
-            )
+        _validated_url(address)
+        stored = self._resolve_credential_for_sign_in(address, clean_pin, clean_saga)
         self._submit(
             self._change_passcode_offline_async(
                 address, clean_pin, clean_saga, stored, old_passcode, new_hashed
@@ -838,6 +924,7 @@ class SeatClient:
             if self._closed:
                 return
             self._closed = True
+            self._generation += 1
             self._signed_in = False
             self._derived_key = None
             self._view = None
@@ -864,40 +951,27 @@ class SeatClient:
                 pass
             self._reader_task = None
         self._fail_pending(SeatClientError("The seat client closed."))
-        await self._close_channel()
+        await self._close_session_channel()
+        self._clear_session_state()
 
-    async def _close_channel(self) -> None:
+    async def _close_session_channel(self) -> None:
         channel, self._channel = self._channel, None
         wire, self._wire = self._wire, None
-        self._channel_target = None
         self._assembler.clear()
-        if channel is not None:
-            try:
-                await channel.close()
-            except ChannelError:
-                pass
-        if isinstance(wire, _ClientWebSocketWire):
-            try:
-                await wire.aclose()
-            except aiohttp.ClientError, OSError:
-                pass
+        self._keepalive_ids.clear()
+        await _close_channel_pair(channel, wire)
 
-    async def _ensure_channel(self, address: str, pin: str) -> SecureChannel:
-        url = normalize_host_url(address)
-        if self._channel is not None and self._channel_target == (url, pin):
-            return self._channel
-        await self._close_channel()
+    async def _open_channel(self, address: str, pin: str) -> tuple[SecureChannel, Wire]:
+        url = _validated_url(address)
+        wire: Wire | None = None
         try:
             async with asyncio.timeout(self._timeout):
                 wire = await self._opener(url)
-                try:
-                    channel = await SecureChannel.connect(wire, pin)
-                except Exception:
-                    if isinstance(wire, _ClientWebSocketWire):
-                        await wire.aclose()
-                    raise
+                channel = await SecureChannel.connect(wire, pin)
+                return channel, wire
         except HostKeyMismatch as exc:
-            raise SeatEndedError(str(exc)) from exc
+            await _close_wire(wire)
+            raise HostKeyMismatchError(str(exc)) from exc
         except (
             ChannelError,
             ConnectionError,
@@ -905,31 +979,48 @@ class SeatClient:
             OSError,
             aiohttp.ClientError,
         ) as exc:
+            await _close_wire(wire)
             raise HostUnreachableError(
                 "The host can't be reached. Check the storyguide is hosting, "
                 "and try again."
             ) from exc
-        self._channel = channel
-        self._wire = wire
-        self._channel_target = (url, pin)
-        self._assembler.clear()
-        return channel
+        except BaseException:
+            await _close_wire(wire)
+            raise
 
-    async def _send_raw(self, channel: SecureChannel, payload: dict[str, Any]) -> None:
+    async def _send_on(
+        self,
+        channel: SecureChannel,
+        payload: dict[str, Any],
+        *,
+        use_lock: bool = False,
+        sent_flag: list[bool] | None = None,
+    ) -> None:
         encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode(
             "utf-8"
         )
-        assert self._send_lock is not None
         try:
-            async with self._send_lock:
+            if use_lock:
+                assert self._send_lock is not None
+                async with self._send_lock:
+                    if sent_flag is not None:
+                        sent_flag[0] = True
+                    async with asyncio.timeout(self._timeout):
+                        await channel.send(encoded)
+            else:
+                if sent_flag is not None:
+                    sent_flag[0] = True
                 async with asyncio.timeout(self._timeout):
                     await channel.send(encoded)
         except (ChannelError, ConnectionError, TimeoutError, OSError) as exc:
-            await self._close_channel()
             raise HostUnreachableError("The connection to the host was lost.") from exc
 
-    async def _recv_message(
-        self, channel: SecureChannel, *, timeout: float | None = None
+    async def _recv_on(
+        self,
+        channel: SecureChannel,
+        assembler: ChunkAssembler,
+        *,
+        timeout: float | None = None,
     ) -> ServerMessage:
         while True:
             try:
@@ -950,7 +1041,7 @@ class SeatClient:
                 ) from exc
             msg = decode_server_message(raw)
             if isinstance(msg, ChunkMsg):
-                assembled = self._assembler.feed(msg)
+                assembled = assembler.feed(msg)
                 if assembled is None:
                     continue
                 inner = decode_server_message(assembled)
@@ -959,18 +1050,7 @@ class SeatClient:
                 return inner
             return msg
 
-    async def _exchange_pre_auth(
-        self, address: str, pin: str, payload: dict[str, Any]
-    ) -> ServerMessage:
-        channel = await self._ensure_channel(address, pin)
-        try:
-            await self._send_raw(channel, payload)
-            return await self._recv_message(channel, timeout=self._timeout)
-        except UnreadableReply, HostUnreachableError:
-            await self._close_channel()
-            raise
-
-    # -- Protocol flows --------------------------------------------------------
+    # -- Protocol flows (each pre-auth call owns its own short-lived channel) --
 
     async def _redeem_async(
         self,
@@ -981,34 +1061,40 @@ class SeatClient:
         invite_token: str,
         credential_hash: str,
         computer: str,
+        sent_flag: list[bool],
     ) -> JoinPollResult:
-        reply = await self._exchange_pre_auth(
-            address,
-            pin,
-            {
-                "type": "redeem_invite",
-                "protocol": PROTOCOL_VERSION,
-                "invite": invite_token,
-                "credential_hash": credential_hash,
-                "computer": computer,
-            },
-        )
+        channel, wire = await self._open_channel(address, pin)
+        assembler = ChunkAssembler()
+        try:
+            await self._send_on(
+                channel,
+                {
+                    "type": "redeem_invite",
+                    "protocol": PROTOCOL_VERSION,
+                    "invite": invite_token,
+                    "credential_hash": credential_hash,
+                    "computer": computer,
+                },
+                sent_flag=sent_flag,
+            )
+            reply = await self._recv_on(channel, assembler, timeout=self._timeout)
+        finally:
+            await _close_channel_pair(channel, wire)
         if isinstance(reply, ErrorServerMsg):
-            await self._close_channel()
             raise _error_from_server(reply)
         if not isinstance(reply, JoinStatusMsg) or reply.status != "waiting":
-            await self._close_channel()
             raise UnreadableReply("Host sent an unexpected reply to the Invite.")
+        if reply.seat_id != seat_id:
+            raise UnreadableReply("Host answered for a different seat than the Invite.")
         if (
             not reply.words
             or len(reply.words) != 3
             or not all(word.strip() for word in reply.words)
         ):
-            await self._close_channel()
             raise UnreadableReply("Host did not send three verification words.")
         return JoinPollResult(
             status="waiting",
-            seat_id=reply.seat_id or seat_id,
+            seat_id=seat_id,
             words=tuple(reply.words),
             saga_id=saga_id,
             pin=pin,
@@ -1016,24 +1102,31 @@ class SeatClient:
         )
 
     async def _poll_status_async(
-        self, address: str, pin: str, saga_id: str, credential: str
+        self, address: str, pin: str, saga_id: str, stored: StoredCredential
     ) -> JoinPollResult:
-        reply = await self._exchange_pre_auth(
-            address,
-            pin,
-            {
-                "type": "get_join_status",
-                "protocol": PROTOCOL_VERSION,
-                "saga_id": saga_id,
-                "credential": credential,
-            },
-        )
+        channel, wire = await self._open_channel(address, pin)
+        assembler = ChunkAssembler()
+        try:
+            await self._send_on(
+                channel,
+                {
+                    "type": "get_join_status",
+                    "protocol": PROTOCOL_VERSION,
+                    "saga_id": saga_id,
+                    "credential": stored.credential,
+                },
+            )
+            reply = await self._recv_on(channel, assembler, timeout=self._timeout)
+        finally:
+            await _close_channel_pair(channel, wire)
         if isinstance(reply, ErrorServerMsg):
-            await self._close_channel()
             raise _error_from_server(reply)
         if not isinstance(reply, JoinStatusMsg):
-            await self._close_channel()
             raise UnreadableReply("Host sent an unexpected reply while waiting.")
+        if reply.status in ("waiting", "approved") and reply.seat_id != stored.seat_id:
+            raise UnreadableReply("Host answered for a different seat than asked for.")
+        if reply.seat_id is not None and reply.seat_id != stored.seat_id:
+            raise UnreadableReply("Host answered for a different seat than asked for.")
         words = tuple(reply.words) if reply.words else ()
         return JoinPollResult(
             status=reply.status,
@@ -1044,7 +1137,7 @@ class SeatClient:
             address=address,
         )
 
-    async def _authenticate(
+    async def _authenticate_on_fresh_channel(
         self,
         address: str,
         pin: str,
@@ -1053,24 +1146,50 @@ class SeatClient:
         *,
         passcode: str | None = None,
         derived: _DerivedKey | None = None,
+    ) -> tuple[SecureChannel, Wire, WelcomeMsg, RemoteView, _DerivedKey]:
+        channel, wire = await self._open_channel(address, pin)
+        assembler = ChunkAssembler()
+        try:
+            welcome, view, key = await self._run_auth_handshake(
+                channel,
+                assembler,
+                pin,
+                saga_id,
+                stored,
+                passcode=passcode,
+                derived=derived,
+            )
+            return channel, wire, welcome, view, key
+        except BaseException:
+            await _close_channel_pair(channel, wire)
+            raise
+
+    async def _run_auth_handshake(
+        self,
+        channel: SecureChannel,
+        assembler: ChunkAssembler,
+        pin: str,
+        saga_id: str,
+        stored: StoredCredential,
+        *,
+        passcode: str | None,
+        derived: _DerivedKey | None,
     ) -> tuple[WelcomeMsg, RemoteView, _DerivedKey]:
-        channel = await self._ensure_channel(address, pin)
-        await self._send_raw(
-            channel,
-            {
-                "type": "hello",
-                "protocol": PROTOCOL_VERSION,
-                "saga_id": saga_id,
-                "seat_id": stored.seat_id,
-                "credential": stored.credential,
-            },
-        )
-        first = await self._recv_message(channel, timeout=self._timeout)
+        first = await self._send_hello(channel, assembler, saga_id, stored)
+        if isinstance(first, ErrorServerMsg) and first.code == "unauthenticated":
+            status = await self._check_join_status_on(
+                channel, assembler, saga_id, stored
+            )
+            if status.status == "approved":
+                # Approval landed between hello and status: retry hello once.
+                first = await self._send_hello(channel, assembler, saga_id, stored)
+            elif status.status == "waiting":
+                raise StillWaitingError(status.words)
+            else:
+                raise SeatEndedError(first.message)
         if isinstance(first, ErrorServerMsg):
             if first.code == "unauthenticated":
-                await self._classify_unauthenticated(
-                    channel, saga_id, stored.credential, first.message
-                )
+                raise SeatEndedError(first.message)
             raise _error_from_server(first)
         if not isinstance(first, ChallengeMsg):
             raise UnreadableReply("Host did not send a sign-in challenge.")
@@ -1087,8 +1206,8 @@ class SeatClient:
                 raise RefusalError("unauthenticated", str(exc)) from exc
             key = _DerivedKey(salt=salt, digest=digest)
         proof = passcode_proof(key.digest, nonce, pin)
-        await self._send_raw(channel, {"type": "prove", "proof": proof})
-        second = await self._recv_message(channel, timeout=self._timeout)
+        await self._send_on(channel, {"type": "prove", "proof": proof})
+        second = await self._recv_on(channel, assembler, timeout=self._timeout)
         if isinstance(second, ErrorServerMsg):
             raise _error_from_server(second)
         if not isinstance(second, WelcomeMsg):
@@ -1098,30 +1217,55 @@ class SeatClient:
         view = parse_remote_view(second.view)
         return second, view, key
 
-    async def _classify_unauthenticated(
-        self, channel: SecureChannel, saga_id: str, credential: str, message: str
-    ) -> None:
-        """Distinguish a still-waiting join request from a revoked/ended seat."""
-        try:
-            await self._send_raw(
-                channel,
-                {
-                    "type": "get_join_status",
-                    "protocol": PROTOCOL_VERSION,
-                    "saga_id": saga_id,
-                    "credential": credential,
-                },
-            )
-            status_msg = await self._recv_message(channel, timeout=self._timeout)
-        except SeatClientError:
-            raise SeatEndedError(message) from None
-        if (
-            isinstance(status_msg, JoinStatusMsg)
-            and status_msg.status == "waiting"
-            and status_msg.words
-        ):
-            raise StillWaitingError(tuple(status_msg.words))
-        raise SeatEndedError(message)
+    async def _send_hello(
+        self,
+        channel: SecureChannel,
+        assembler: ChunkAssembler,
+        saga_id: str,
+        stored: StoredCredential,
+    ) -> ServerMessage:
+        await self._send_on(
+            channel,
+            {
+                "type": "hello",
+                "protocol": PROTOCOL_VERSION,
+                "saga_id": saga_id,
+                "seat_id": stored.seat_id,
+                "credential": stored.credential,
+            },
+        )
+        return await self._recv_on(channel, assembler, timeout=self._timeout)
+
+    async def _check_join_status_on(
+        self,
+        channel: SecureChannel,
+        assembler: ChunkAssembler,
+        saga_id: str,
+        stored: StoredCredential,
+    ) -> JoinPollResult:
+        """Check join status on the open channel after an `unauthenticated`
+        reply, letting `HostUnreachableError` propagate so reconnect retries."""
+        await self._send_on(
+            channel,
+            {
+                "type": "get_join_status",
+                "protocol": PROTOCOL_VERSION,
+                "saga_id": saga_id,
+                "credential": stored.credential,
+            },
+        )
+        reply = await self._recv_on(channel, assembler, timeout=self._timeout)
+        if isinstance(reply, ErrorServerMsg):
+            raise _error_from_server(reply)
+        if not isinstance(reply, JoinStatusMsg):
+            raise UnreadableReply("Host sent an unexpected join status reply.")
+        if reply.seat_id is not None and reply.seat_id != stored.seat_id:
+            raise UnreadableReply("Host answered for a different seat.")
+        return JoinPollResult(
+            status=reply.status,
+            seat_id=reply.seat_id,
+            words=tuple(reply.words) if reply.words else (),
+        )
 
     async def _sign_in_async(
         self,
@@ -1131,6 +1275,7 @@ class SeatClient:
         stored: StoredCredential,
         passcode: str,
     ) -> SignedIn:
+        # Stop any prior session and clear its key/view before attempting a new sign-in.
         if self._reader_task is not None:
             self._reader_task.cancel()
             try:
@@ -1138,43 +1283,53 @@ class SeatClient:
             except asyncio.CancelledError:
                 pass
             self._reader_task = None
-        try:
-            welcome, view, key = await self._authenticate(
-                address, pin, saga_id, stored, passcode=passcode
-            )
-        except LockedOutError:
-            # Keep connection open on lockout; the host keeps it open too.
-            raise
-        except SeatClientError:
-            await self._close_channel()
-            raise
+        await self._close_session_channel()
+        gen = self._clear_session_state()
+
+        channel, wire, welcome, view, key = await self._authenticate_on_fresh_channel(
+            address, pin, saga_id, stored, passcode=passcode
+        )
         with self._state_lock:
-            self._signed_in = True
-            self._view = view
-            self._role = welcome.role
-            self._seat_id = welcome.seat_id
-            self._saga_id = saga_id
-            self._pin = pin
-            self._address = address
-            self._derived_key = key
-        self._reader_task = self._loop.create_task(self._reader_loop())
+            if self._closed or self._generation != gen:
+                stale = True
+            else:
+                stale = False
+                self._signed_in = True
+                self._view = view
+                self._role = welcome.role
+                self._seat_id = welcome.seat_id
+                self._saga_id = saga_id
+                self._pin = pin
+                self._address = address
+                self._derived_key = key
+        if stale:
+            await _close_channel_pair(channel, wire)
+            raise SeatClientError("The seat client was closed during sign-in.")
+        self._channel = channel
+        self._wire = wire
+        self._assembler.clear()
+        self._reader_task = self._loop.create_task(self._reader_loop(gen))
         return SignedIn(seat_id=welcome.seat_id, role=welcome.role, view=view)
 
     async def _request_reset_async(
         self, address: str, pin: str, saga_id: str, stored: StoredCredential
     ) -> None:
-        reply = await self._exchange_pre_auth(
-            address,
-            pin,
-            {
-                "type": "request_reset",
-                "protocol": PROTOCOL_VERSION,
-                "saga_id": saga_id,
-                "seat_id": stored.seat_id,
-                "credential": stored.credential,
-            },
-        )
-        await self._close_channel()
+        channel, wire = await self._open_channel(address, pin)
+        assembler = ChunkAssembler()
+        try:
+            await self._send_on(
+                channel,
+                {
+                    "type": "request_reset",
+                    "protocol": PROTOCOL_VERSION,
+                    "saga_id": saga_id,
+                    "seat_id": stored.seat_id,
+                    "credential": stored.credential,
+                },
+            )
+            reply = await self._recv_on(channel, assembler, timeout=self._timeout)
+        finally:
+            await _close_channel_pair(channel, wire)
         if isinstance(reply, ErrorServerMsg):
             if reply.code == "unauthenticated":
                 raise SeatEndedError(reply.message)
@@ -1182,19 +1337,24 @@ class SeatClient:
         if not isinstance(reply, ResetRequestedMsg):
             raise UnreadableReply("Host sent an unexpected reply to reset request.")
 
-    async def _send_signed_in_request(self, payload: dict[str, Any]) -> ServerMessage:
+    async def _send_signed_in_request(
+        self, payload: dict[str, Any], expected_gen: int
+    ) -> ServerMessage:
+        with self._state_lock:
+            live = self._signed_in and self._generation == expected_gen
         channel = self._channel
-        if channel is None or not self.signed_in:
+        if channel is None or not live:
             raise HostUnreachableError("Not connected to the host.")
         req_id = f"req-{secrets.token_hex(8)}"
-        payload = {**payload, "request_id": req_id}
+        full_payload = {**payload, "request_id": req_id}
         waiter: asyncio.Future[ServerMessage] = self._loop.create_future()
         self._pending[req_id] = waiter
         try:
-            await self._send_raw(channel, payload)
+            await self._send_on(channel, full_payload, use_lock=True)
             async with asyncio.timeout(self._timeout):
                 return await waiter
         except TimeoutError as exc:
+            self._timed_out.append(req_id)
             raise HostUnreachableError("The host did not answer in time.") from exc
         finally:
             self._pending.pop(req_id, None)
@@ -1204,10 +1364,12 @@ class SeatClient:
     ) -> None:
         with self._state_lock:
             pin = self._pin
-        if pin is None or not self.signed_in:
+            gen = self._generation
+            live = self._signed_in
+        if pin is None or not live:
             raise HostUnreachableError("Not connected to the host.")
         start_reply = await self._send_signed_in_request(
-            {"type": "start_passcode_change"}
+            {"type": "start_passcode_change"}, gen
         )
         if isinstance(start_reply, ErrorServerMsg):
             raise _error_from_server(start_reply)
@@ -1225,16 +1387,18 @@ class SeatClient:
                 "proof": proof,
                 "salt": new_hashed.salt,
                 "digest": new_hashed.digest,
-            }
+            },
+            gen,
         )
         if isinstance(finish_reply, ErrorServerMsg):
             raise _error_from_server(finish_reply)
         if not isinstance(finish_reply, PasscodeChangedMsg):
             raise UnreadableReply("Host did not confirm the passcode change.")
         with self._state_lock:
-            self._derived_key = _DerivedKey(
-                salt=new_hashed.salt, digest=new_hashed.digest
-            )
+            if not self._closed and self._generation == gen:
+                self._derived_key = _DerivedKey(
+                    salt=new_hashed.salt, digest=new_hashed.digest
+                )
 
     async def _change_passcode_offline_async(
         self,
@@ -1245,19 +1409,20 @@ class SeatClient:
         old_passcode: str,
         new_hashed: Passcode,
     ) -> None:
+        channel, wire, _, _, _ = await self._authenticate_on_fresh_channel(
+            address, pin, saga_id, stored, passcode=old_passcode
+        )
+        assembler = ChunkAssembler()
         try:
-            await self._authenticate(
-                address, pin, saga_id, stored, passcode=old_passcode
-            )
-            channel = self._channel
-            assert channel is not None
             req_start = f"req-{secrets.token_hex(8)}"
-            await self._send_raw(
+            await self._send_on(
                 channel, {"type": "start_passcode_change", "request_id": req_start}
             )
-            start_reply = await self._recv_message(channel, timeout=self._timeout)
+            start_reply = await self._recv_on(channel, assembler, timeout=self._timeout)
             while isinstance(start_reply, ViewUpdateMsg):
-                start_reply = await self._recv_message(channel, timeout=self._timeout)
+                start_reply = await self._recv_on(
+                    channel, assembler, timeout=self._timeout
+                )
             if isinstance(start_reply, ErrorServerMsg):
                 raise _error_from_server(start_reply)
             if (
@@ -1269,7 +1434,7 @@ class SeatClient:
             old_digest = hash_passcode(old_passcode, bytes.fromhex(salt))
             proof = passcode_proof(old_digest, nonce, pin)
             req_change = f"req-{secrets.token_hex(8)}"
-            await self._send_raw(
+            await self._send_on(
                 channel,
                 {
                     "type": "change_passcode",
@@ -1279,9 +1444,13 @@ class SeatClient:
                     "digest": new_hashed.digest,
                 },
             )
-            finish_reply = await self._recv_message(channel, timeout=self._timeout)
+            finish_reply = await self._recv_on(
+                channel, assembler, timeout=self._timeout
+            )
             while isinstance(finish_reply, ViewUpdateMsg):
-                finish_reply = await self._recv_message(channel, timeout=self._timeout)
+                finish_reply = await self._recv_on(
+                    channel, assembler, timeout=self._timeout
+                )
             if isinstance(finish_reply, ErrorServerMsg):
                 raise _error_from_server(finish_reply)
             if (
@@ -1290,9 +1459,9 @@ class SeatClient:
             ):
                 raise UnreadableReply("Host did not confirm the passcode change.")
         finally:
-            await self._close_channel()
+            await _close_channel_pair(channel, wire)
 
-    # -- Background reader and auto-reconnect ----------------------------------
+    # -- Background reader, keep-alive and auto-reconnect ----------------------
 
     def _fail_pending(self, error: Exception) -> None:
         pending, self._pending = self._pending, {}
@@ -1300,12 +1469,14 @@ class SeatClient:
             if not waiter.done():
                 waiter.set_exception(error)
 
-    def _clear_session_state(self) -> None:
+    def _clear_session_state(self) -> int:
         with self._state_lock:
+            self._generation += 1
             self._signed_in = False
             self._view = None
             self._role = None
             self._derived_key = None
+            return self._generation
 
     def _notify[T](self, fn: Callable[[T], None] | None, arg: T) -> None:
         if fn is None:
@@ -1328,26 +1499,35 @@ class SeatClient:
         except Exception:
             log.exception("Seat client view callback raised an error.")
 
-    async def _reader_loop(self) -> None:
+    async def _send_keepalive(self, channel: SecureChannel) -> None:
+        """Send a lightweight `get_view` so the host's idle timeout never
+        closes a quiet connection while the player reads a page."""
+        req_id = f"req-{secrets.token_hex(8)}"
+        self._keepalive_ids.add(req_id)
+        await self._send_on(
+            channel, {"type": "get_view", "request_id": req_id}, use_lock=True
+        )
+
+    async def _reader_loop(self, gen: int) -> None:
         try:
             while not self._closed:
                 channel = self._channel
                 if channel is None:
                     return
                 try:
-                    msg = await self._recv_message(channel)
+                    msg = await self._recv_with_keepalive(channel)
                 except HostUnreachableError as exc:
                     self._fail_pending(exc)
-                    await self._close_channel()
+                    await self._close_session_channel()
                     if self._closed:
                         return
-                    if not await self._reconnect_loop():
+                    if not await self._reconnect_loop(gen):
                         return
                     continue
                 except UnreadableReply as exc:
                     await self._stop_with_error(exc)
                     return
-                if not await self._handle_message(msg):
+                if not await self._handle_message(msg, gen):
                     return
         except asyncio.CancelledError:
             raise
@@ -1355,53 +1535,112 @@ class SeatClient:
             log.exception("Unexpected error in seat client reader loop.")
             await self._stop_with_error(UnreadableReply(str(exc)))
 
-    async def _handle_message(self, msg: ServerMessage) -> bool:
+    async def _recv_with_keepalive(self, channel: SecureChannel) -> ServerMessage:
+        """Receive the next message, sending a keep-alive `get_view` when the
+        connection stays quiet for `self._keepalive_interval` seconds."""
+        while True:
+            try:
+                raw = await asyncio.wait_for(
+                    channel.receive(), timeout=self._keepalive_interval
+                )
+            except TimeoutError:
+                await self._send_keepalive(channel)
+                continue
+            except (ChannelClosed, ChannelError, ConnectionError, OSError) as exc:
+                raise HostUnreachableError(
+                    "The connection to the host was lost."
+                ) from exc
+            msg = decode_server_message(raw)
+            if isinstance(msg, ChunkMsg):
+                assembled = self._assembler.feed(msg)
+                if assembled is None:
+                    continue
+                inner = decode_server_message(assembled)
+                if isinstance(inner, ChunkMsg):
+                    raise UnreadableReply("Host sent nested chunked replies.")
+                return inner
+            return msg
+
+    async def _handle_message(self, msg: ServerMessage, gen: int) -> bool:
         """Process one message on a signed-in channel. Returns False when the
         session has ended and retries must stop."""
         req_id = getattr(msg, "request_id", None)
-        if isinstance(req_id, str) and req_id in self._pending:
-            waiter = self._pending.pop(req_id)
-            if not waiter.done():
-                waiter.set_result(msg)
-            return True
-        if isinstance(msg, ViewUpdateMsg):
-            try:
-                view = parse_remote_view(msg.view)
-            except UnreadableReply as exc:
-                await self._stop_with_error(exc)
-                return False
-            with self._state_lock:
-                role = msg.role if msg.role is not None else self._role
-                if role is None:
-                    await self._stop_with_error(
-                        UnreadableReply("Host sent a view update without a role.")
-                    )
+        if isinstance(req_id, str):
+            if req_id in self._pending:
+                waiter = self._pending.pop(req_id)
+                if not waiter.done():
+                    waiter.set_result(msg)
+                return True
+            if req_id in self._keepalive_ids:
+                self._keepalive_ids.discard(req_id)
+                if isinstance(msg, ViewMsg):
+                    return await self._apply_view(msg.view, None, gen)
+                if isinstance(msg, ErrorServerMsg):
+                    await self._stop_with_error(_error_from_server(msg))
                     return False
-                self._view = view
-                self._role = role
-            self._notify_view(self._callbacks.on_view, view, role)
-            return True
+                return True
+            if req_id in self._timed_out:
+                return True
+        if isinstance(msg, ViewUpdateMsg):
+            return await self._apply_view(msg.view, msg.role, gen)
         if isinstance(msg, ErrorServerMsg):
             await self._stop_with_error(_error_from_server(msg))
             return False
         await self._stop_with_error(UnreadableReply("Host sent an unexpected message."))
         return False
 
+    async def _apply_view(
+        self, raw_view: dict[str, Any], new_role: Role | None, gen: int
+    ) -> bool:
+        try:
+            view = parse_remote_view(raw_view)
+        except UnreadableReply as exc:
+            await self._stop_with_error(exc)
+            return False
+        missing_role = False
+        stale = False
+        changed = False
+        role: Role | None = None
+        with self._state_lock:
+            if self._closed or self._generation != gen:
+                stale = True
+            else:
+                role = new_role if new_role is not None else self._role
+                if role is None:
+                    missing_role = True
+                else:
+                    changed = self._view != view or self._role != role
+                    self._view = view
+                    self._role = role
+        if stale:
+            return False
+        if missing_role or role is None:
+            await self._stop_with_error(
+                UnreadableReply("Host sent a view update without a role.")
+            )
+            return False
+        if changed:
+            self._notify_view(self._callbacks.on_view, view, role)
+        return True
+
     async def _stop_with_error(self, error: SeatClientError) -> None:
         self._fail_pending(error)
         self._clear_session_state()
-        await self._close_channel()
-        if isinstance(error, SeatEndedError):
+        await self._close_session_channel()
+        if isinstance(error, (SeatEndedError, HostKeyMismatchError)):
             self._notify(self._callbacks.on_ended, str(error))
         elif isinstance(error, SignedOutError):
             self._notify(self._callbacks.on_signed_out, str(error))
         else:
             self._notify(self._callbacks.on_error, error)
 
-    async def _reconnect_loop(self) -> bool:
+    async def _reconnect_loop(self, gen: int) -> bool:
         """Retry connecting with capped exponential back-off on lost
         connections only. Every refusal stops retries immediately."""
         with self._state_lock:
+            if self._closed or self._generation != gen:
+                return False
+            self._signed_in = False
             address, pin, saga_id = self._address, self._pin, self._saga_id
             key = self._derived_key
         if address is None or pin is None or saga_id is None or key is None:
@@ -1421,23 +1660,72 @@ class SeatClient:
         delay = self._backoff_base
         while not self._closed:
             await asyncio.sleep(delay)
-            if self._closed:
-                return False
+            with self._state_lock:
+                if self._closed or self._generation != gen:
+                    return False
             try:
-                welcome, view, _ = await self._authenticate(
+                (
+                    channel,
+                    wire,
+                    welcome,
+                    view,
+                    _,
+                ) = await self._authenticate_on_fresh_channel(
                     address, pin, saga_id, stored, derived=key
                 )
             except HostUnreachableError:
-                await self._close_channel()
                 delay = min(delay * 2, self._backoff_max)
                 continue
             except SeatClientError as exc:
                 await self._stop_with_error(exc)
                 return False
             with self._state_lock:
-                self._signed_in = True
-                self._view = view
-                self._role = welcome.role
+                if self._closed or self._generation != gen:
+                    stale = True
+                else:
+                    stale = False
+                    self._signed_in = True
+                    self._view = view
+                    self._role = welcome.role
+            if stale:
+                await _close_channel_pair(channel, wire)
+                return False
+            self._channel = channel
+            self._wire = wire
+            self._assembler.clear()
             self._notify_view(self._callbacks.on_reconnected, view, welcome.role)
             return True
         return False
+
+
+__all__ = [
+    "DEFAULT_KEEPALIVE_SECONDS",
+    "MAX_ASSEMBLED_BYTES",
+    "MAX_CHUNKS",
+    "MAX_OPEN_CHUNKS",
+    "ChunkAssembler",
+    "ClientCallbacks",
+    "DeviceVault",
+    "HostKeyMismatchError",
+    "HostUnreachableError",
+    "InviteRefusedError",
+    "JoinPollResult",
+    "LockedOutError",
+    "OtherSagaError",
+    "RefusalError",
+    "RemoteDiaryEntry",
+    "RemoteView",
+    "SeatClient",
+    "SeatClientError",
+    "SeatEndedError",
+    "SignedIn",
+    "SignedOutError",
+    "StillWaitingError",
+    "StoredCredential",
+    "UnreadableReply",
+    "VersionMismatchError",
+    "WireOpener",
+    "decode_server_message",
+    "normalize_host_url",
+    "parse_remote_view",
+]

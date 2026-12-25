@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import re
 import tempfile
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import cast
+from urllib.parse import urlsplit, urlunsplit
 
 from . import paths
 from .records import check_plain_id
@@ -23,10 +26,51 @@ JOINED_SAGAS_KEY = "joined_sagas"
 _PIN = re.compile(r"^[0-9a-f]{64}$")
 
 
+def _is_loopback_host(hostname: str) -> bool:
+    if hostname.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(hostname).is_loopback
+    except ValueError:
+        return False
+
+
+def normalize_host_url(address: str) -> str:
+    """Turn a pasted or Invite host address into its WebSocket `/ws` URL.
+    Accepts `https://` and `wss://` anywhere, and `http://`/`ws://` only on
+    loopback; refuses userinfo, query strings and fragments so nothing secret
+    ever reaches tunnel logs."""
+    cleaned = address.strip()
+    if not cleaned:
+        raise ValueError("Host address must not be empty.")
+    parts = urlsplit(cleaned)
+    if parts.username is not None or parts.password is not None:
+        raise ValueError("Host address must not contain credentials.")
+    if parts.query or parts.fragment:
+        raise ValueError("Host address must not contain a query or fragment.")
+    hostname = parts.hostname
+    if not hostname:
+        raise ValueError("Host address must name a host.")
+    scheme = parts.scheme.lower()
+    if scheme in ("https", "wss"):
+        ws_scheme = "wss"
+    elif scheme in ("http", "ws"):
+        if not _is_loopback_host(hostname):
+            raise ValueError("Host address must use https:// or wss://.")
+        ws_scheme = "ws"
+    else:
+        raise ValueError("Host address must use https:// or wss://.")
+    path = parts.path.rstrip("/")
+    if not path.endswith("/ws"):
+        path = f"{path}/ws"
+    return urlunsplit((ws_scheme, parts.netloc, path, "", ""))
+
+
 @dataclass(frozen=True, slots=True)
 class JoinedSaga:
     """A hosted saga remembered on this computer in `app_settings.json`.
-    Holds only public fields; Device credentials stay in the OS keychain."""
+    Holds only public fields; Device credentials stay in the OS keychain.
+    `name` may be empty while waiting for approval before first sign-in."""
 
     saga_id: str
     name: str
@@ -35,12 +79,37 @@ class JoinedSaga:
 
     def __post_init__(self) -> None:
         check_plain_id(self.saga_id, "saga_id")
-        if not self.name.strip():
-            raise ValueError("Joined saga name must not be empty.")
-        if not self.address.strip():
-            raise ValueError("Joined saga address must not be empty.")
+        normalize_host_url(self.address)
         if not _PIN.fullmatch(self.pin):
             raise ValueError("Joined saga pin must be 64 lowercase hex digits.")
+
+    @property
+    def display_name(self) -> str:
+        return self.name.strip() or "Hosted Saga"
+
+
+def _parse_joined_entry(entry: object) -> JoinedSaga | None:
+    if not isinstance(entry, dict):
+        return None
+    item = cast("dict[str, object]", entry)
+    saga_id, name = item.get("saga_id"), item.get("name")
+    address, pin = item.get("address"), item.get("pin")
+    if not (
+        isinstance(saga_id, str)
+        and isinstance(name, str)
+        and isinstance(address, str)
+        and isinstance(pin, str)
+    ):
+        return None
+    try:
+        return JoinedSaga(
+            saga_id=saga_id,
+            name=name.strip(),
+            address=address.strip(),
+            pin=pin.lower(),
+        )
+    except ValueError:
+        return None
 
 
 def listed_joined_sagas() -> list[JoinedSaga]:
@@ -52,26 +121,8 @@ def listed_joined_sagas() -> list[JoinedSaga]:
     found: list[JoinedSaga] = []
     seen: set[tuple[str, str]] = set()
     for entry in cast("list[object]", kept):
-        if not isinstance(entry, dict):
-            continue
-        item = cast("dict[str, object]", entry)
-        saga_id, name = item.get("saga_id"), item.get("name")
-        address, pin = item.get("address"), item.get("pin")
-        if not (
-            isinstance(saga_id, str)
-            and isinstance(name, str)
-            and isinstance(address, str)
-            and isinstance(pin, str)
-        ):
-            continue
-        try:
-            joined = JoinedSaga(
-                saga_id=saga_id,
-                name=name.strip(),
-                address=address.strip(),
-                pin=pin.lower(),
-            )
-        except ValueError:
+        joined = _parse_joined_entry(entry)
+        if joined is None:
             continue
         key = (joined.pin, joined.saga_id)
         if key not in seen:
@@ -80,54 +131,90 @@ def listed_joined_sagas() -> list[JoinedSaga]:
     return found
 
 
+def _update_joined_raw(
+    transform: Callable[[list[object]], list[object]],
+) -> None:
+    """Strict read-modify-write of `joined_sagas` under one `_read()` call so
+    a transient `OSError` aborts instead of erasing other entries, and raw
+    unrecognized entries are preserved."""
+    path = paths.settings_file()
+    try:
+        saved = _read()
+    except ValueError:
+        path.replace(path.with_suffix(".damaged.json"))
+        saved = {}
+    raw_list = saved.get(JOINED_SAGAS_KEY)
+    current = list(cast("list[object]", raw_list)) if isinstance(raw_list, list) else []
+    updated = transform(current)
+    _write_atomic(path, json.dumps(saved | {JOINED_SAGAS_KEY: updated}, indent=2))
+
+
 def remember_joined_saga(saga: JoinedSaga) -> None:
     """Remember `saga`, replacing any existing entry with the same host pin
     and saga id."""
-    kept = listed_joined_sagas()
     key = (saga.pin, saga.saga_id)
-    replaced = False
-    updated: list[JoinedSaga] = []
-    for existing in kept:
-        if (existing.pin, existing.saga_id) == key:
-            updated.append(saga)
-            replaced = True
-        else:
-            updated.append(existing)
-    if not replaced:
-        updated.append(saga)
-    update_settings(**{JOINED_SAGAS_KEY: [asdict(item) for item in updated]})
+
+    def _apply(raw_items: list[object]) -> list[object]:
+        replaced = False
+        out: list[object] = []
+        for raw in raw_items:
+            parsed = _parse_joined_entry(raw)
+            if parsed is not None and (parsed.pin, parsed.saga_id) == key:
+                if not replaced:
+                    out.append(asdict(saga))
+                    replaced = True
+            else:
+                out.append(raw)
+        if not replaced:
+            out.append(asdict(saga))
+        return out
+
+    _update_joined_raw(_apply)
 
 
 def forget_joined_saga(saga_id: str, pin: str) -> None:
     """Remove the remembered hosted saga for `(saga_id, pin)` if present."""
     target = (pin.lower(), saga_id)
-    remaining = [
-        item for item in listed_joined_sagas() if (item.pin, item.saga_id) != target
-    ]
-    update_settings(**{JOINED_SAGAS_KEY: [asdict(item) for item in remaining]})
+
+    def _apply(raw_items: list[object]) -> list[object]:
+        out: list[object] = []
+        for raw in raw_items:
+            parsed = _parse_joined_entry(raw)
+            if parsed is not None and (parsed.pin, parsed.saga_id) == target:
+                continue
+            out.append(raw)
+        return out
+
+    _update_joined_raw(_apply)
 
 
 def update_joined_address(saga_id: str, pin: str, address: str) -> JoinedSaga | None:
     """Update the saved host address for `(saga_id, pin)` while keeping its
     seat, returning the updated entry or None if not found."""
+    clean_address = address.strip()
+    normalize_host_url(clean_address)
     target = (pin.lower(), saga_id)
-    updated_item: JoinedSaga | None = None
-    updated: list[JoinedSaga] = []
-    for item in listed_joined_sagas():
-        if (item.pin, item.saga_id) == target:
-            updated_item = JoinedSaga(
-                saga_id=item.saga_id,
-                name=item.name,
-                address=address.strip(),
-                pin=item.pin,
-            )
-            updated.append(updated_item)
-        else:
-            updated.append(item)
-    if updated_item is None:
-        return None
-    update_settings(**{JOINED_SAGAS_KEY: [asdict(item) for item in updated]})
-    return updated_item
+    result: list[JoinedSaga] = []
+
+    def _apply(raw_items: list[object]) -> list[object]:
+        out: list[object] = []
+        for raw in raw_items:
+            parsed = _parse_joined_entry(raw)
+            if parsed is not None and (parsed.pin, parsed.saga_id) == target:
+                updated_item = JoinedSaga(
+                    saga_id=parsed.saga_id,
+                    name=parsed.name,
+                    address=clean_address,
+                    pin=parsed.pin,
+                )
+                result.append(updated_item)
+                out.append(asdict(updated_item))
+            else:
+                out.append(raw)
+        return out
+
+    _update_joined_raw(_apply)
+    return result[0] if result else None
 
 
 def load_settings() -> dict[str, object]:
