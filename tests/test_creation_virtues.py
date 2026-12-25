@@ -513,7 +513,7 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
     # another, and nor does one that goes in the same edit.
     chooser.close()
     stray = from_copy("lost")
-    lost = TakenEntry(id="vf_quiet", copy_id="kept", grant=stray)
+    lost = TakenEntry(id="vf_quiet", detail="x", copy_id="kept", grant=stray)
     lore = AbilityXp(
         id="ab_area_lore", detail="Normandy", xp=5, granted_xp=5, grants=(stray,)
     )
@@ -550,7 +550,7 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
             result = writer.submit(asked).result(10)
             assert isinstance(result, Refused) and result.reason == "invalid"
             assert everything(path) == before
-        edit(writer, path, virtues_and_flaws=(first, second, replace(lost, detail="x")))
+        edit(writer, path, virtues_and_flaws=(first, second, replace(lost, detail="")))
 
 
 def test_a_state_is_entered_only_while_something_they_go_on_holding_offers_it(

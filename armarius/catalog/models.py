@@ -2109,6 +2109,20 @@ class Catalog:
                 f"That Virtue or Flaw needs its {' and its '.join(missing)} chosen."
             )
 
+    def aimed_at(self, entry: VirtueOrFlaw, held: Held, blank: str) -> Chosen | None:
+        """What `held` chose for that blank, for a `Modifier` to change. None if
+        it chose nothing, or what the blank may no longer be filled with."""
+        chosen = entry.answer(held, blank)
+        if chosen is None:
+            return None
+        try:
+            for each in entry.asks:
+                if each.name == blank:
+                    self._check_choice(each, chosen)
+        except ValueError:
+            return None
+        return chosen
+
     def _check_choice(self, blank: Blank, chosen: Chosen) -> None:
         ability = self.get(chosen.value) if blank.kind == "ability" else None
         if isinstance(ability, Ability):

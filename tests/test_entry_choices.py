@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from conftest import INFO, made_up_pack, ref, taken_as, writer_on
@@ -31,7 +32,7 @@ from creation_kit import (  # noqa: F401 - pytest finds the fixtures by name
     strict_fixture,
 )
 
-from armarius.catalog import Ability, EntryRef, load_definitive_edition
+from armarius.catalog import Ability, Catalog, EntryRef, load_definitive_edition
 from armarius.commands import (
     Applied,
     BuyCharacteristics,
@@ -240,14 +241,19 @@ def test_what_was_saved_before_choices_were_reads_as_it_did(path: Path):
         edit(writer, path, stamina=2)
         kept, read = held(path)
         assert kept == replace(saved, stamina=2)
-        more = (*kept.virtues_and_flaws, replace(focus, copy_id=""))
-        added = Put(
-            actor=Desk(),
-            read=read,
-            record=replace(kept, virtues_and_flaws=more),
-            words="Set.",
-        )
-        assert isinstance(writer.submit(added).result(10), Refused)
+        before = everything(path)
+        again = replace(focus, copy_id="")
+        # The second takes the saved copy's place and leaves it another answer.
+        moved = (again, taken_as("vf_minor_magical_focus", "x", copy_id="a"))
+        for more in ((*kept.virtues_and_flaws, again), (*moved, art, lost)):
+            added = Put(
+                actor=Desk(),
+                read=read,
+                record=replace(kept, virtues_and_flaws=more),
+                words="Set.",
+            )
+            assert isinstance(writer.submit(added).result(10), Refused)
+        assert everything(path) == before
 
 
 def the_house(writer: SingleWriter, path: Path) -> Check:
@@ -399,7 +405,7 @@ def test_a_house_knows_what_it_gave_before_choices_were_saved(
 
 #: An entry a pack has changed since it was taken, with one blank fewer and the
 #: Ability that filled another gone.
-CHANGED: dict[str, object] = {
+CHANGED: dict[str, Any] = {
     "id": "vf_marked",
     "name": "Marked by {foe}",
     "kind": "flaw",
@@ -410,9 +416,18 @@ CHANGED: dict[str, object] = {
         {"name": "foe", "kind": "words"},
         {"name": "ability", "kind": "ability"},
     ],
+    "modifiers": [{"total": "ability", "chosen": "ability", "amount": 1}],
     "most_copies": None,
     "most_alike": 1,
 }
+
+
+def put_in(writer: SingleWriter, path: Path, taken: TakenEntry) -> Result:
+    """An edit that leaves them that one Virtue or Flaw."""
+    now, read = held(path)
+    edited = replace(now, virtues_and_flaws=(taken,))
+    asked = Put(actor=Desk(), read=read, record=edited, words="Set.")
+    return writer.submit(asked).result(10)
 
 
 def test_a_copy_a_pack_has_changed_under_is_still_edited_and_counted(
@@ -432,14 +447,16 @@ def test_a_copy_a_pack_has_changed_under_is_still_edited_and_counted(
     copy = TakenEntry(id="vf_marked", copy_id="a", choices=lost, realm="faerie")
     seed(path, replace(held(path)[0], virtues_and_flaws=(copy,)))
     assert "x" not in pack.label(copy)
+
+    def guile_of(catalog: Catalog) -> int:
+        now = replace(now_of(path), catalog=catalog)
+        return len(from_entries(_ability(now, AbilityXp(id="ab_guile", xp=5))))
+
     with writer_on(path, catalog=pack) as writer:
         writer.admit("ana", "player")
 
         def put(taken: TakenEntry) -> Result:
-            now, read = held(path)
-            edited = replace(now, virtues_and_flaws=(taken,))
-            asked = Put(actor=Desk(), read=read, record=edited, words="Set.")
-            return writer.submit(asked).result(10)
+            return put_in(writer, path, taken)
 
         bears = (*marked(ability="pack:ab_lost", foe="bears"), *gone)
         # No longer Supernatural, it can keep no realm.
@@ -453,7 +470,27 @@ def test_a_copy_a_pack_has_changed_under_is_still_edited_and_counted(
             put(replace(copy, choices=(*guile, *marked(gone="y")), realm=None)), Refused
         )
         assert isinstance(put(replace(copy, choices=guile, realm=None)), Applied)
+        assert guile_of(pack) == 1
         for kind in ("general", "supernatural"):
             entry = EntryRef(id="vf_marked", choices=(*guile, *marked(type=kind)))
             again = send(writer, path, TakeVirtueOrFlaw, entry=entry)
             assert isinstance(again, Refused) and "only once for each" in again.words
+
+    # What no longer fits its blank is kept, and adds nothing.
+    [blank] = [each for each in CHANGED["blanks"] if each["name"] == "ability"]
+    stricter = {
+        **CHANGED,
+        "blanks": [CHANGED["blanks"][0], {**blank, "types": ["arcane"]}],
+    }
+    assert guile_of(made_up_pack(tmp_path / "strict", stricter, base=SHIPPED)) == 0
+    # Once the pack itself is gone nothing new can be chosen, as nothing can say
+    # whether it fits, and all that was saved may stay.
+    with writer_on(path) as writer:
+        before, now = everything(path), held(path)[0]
+        [saved] = now.virtues_and_flaws
+        for wrong in (marked(foe="cats"), (*saved.choices, *marked(more="z"))):
+            refused = put_in(writer, path, replace(saved, choices=wrong))
+            assert isinstance(refused, Refused) and refused.reason == "invalid"
+        assert everything(path) == before
+        fewer = replace(saved, choices=saved.choices[:1])
+        assert isinstance(put_in(writer, path, fewer), Applied)

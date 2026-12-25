@@ -235,7 +235,8 @@ def collect_modifiers(
     lines: list[Line] = []
     for entry, taken in held:
         for modifier in entry.modifiers:
-            chosen = entry.answer(taken, modifier.chosen) if modifier.chosen else None
+            aim = modifier.chosen
+            chosen = context.catalog.aimed_at(entry, taken, aim) if aim else None
             if (
                 modifier.affects != affects
                 or not _matches_target(modifier, total_kind, target, detail, chosen)
