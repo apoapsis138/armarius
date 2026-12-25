@@ -15,29 +15,39 @@ from gui_kit import (
     WAIT,
     app_fixture,  # noqa: F401
     click_rail,
+    click_row,
     saga,
     sagas_fixture,  # noqa: F401
     window_fixture,  # noqa: F401
     words,
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QDialog,
     QFrame,
     QLabel,
+    QLineEdit,
     QPushButton,
     QScrollArea,
+    QSpinBox,
+    QTableView,
+    QTreeView,
     QWidget,
 )
 
+from armarius.catalog import Catalog, Citation, Spell, load_definitive_edition
 from armarius.commands import (
     Applied,
     Desk,
     Put,
     RecordsRead,
+    Seat,
 )
+from armarius.gui.cards import ClickableCard
+from armarius.gui.characteristic_cards import CharacterHeader
 from armarius.gui.markup_html import to_html
 from armarius.gui.themes import liveries
 from armarius.gui.widgets import Codex, offer_rows
@@ -50,6 +60,7 @@ from armarius.port import (
 from armarius.records import (
     AbilityXp,
     Character,
+    TakenEntry,
 )
 
 
@@ -243,10 +254,10 @@ def test_sheet_rail_clicks_compact_window_and_single_chapter(
     """Clicking rail chapters turns the sheet, resizing a short window draws
     compact rail rows, finishing Creation resets scroll on Abilities, and a
     single-chapter page renders without other tabs."""
-    from armarius.gui import sheet_page as sheet_page_mod
+    from armarius.gui.character_sheet import CHAPTERS
     from armarius.port import SECTIONS
 
-    assert set(SECTIONS) <= set(sheet_page_mod._SECTION_ICONS)
+    assert set(SECTIONS) == {key for c in CHAPTERS.values() for key in c.sections}
     creating = replace(
         FLAMMA,
         id="ch-creating",
@@ -276,14 +287,14 @@ def test_sheet_rail_clicks_compact_window_and_single_chapter(
     window.open_character("ch-flamma")
     codex = window.page().findChild(Codex)
     assert codex is not None and not codex.short_rows()
-    assert codex.chapters() == ["Abilities", "Virtues and Flaws", "Spells"]
+    assert codex.chapters() == list(CHAPTERS)
     assert "Spring 1220" in words(codex.side)
 
-    click_rail(codex, "Spells")
+    click_rail(codex, "Hermetic Magic")
     assert "Pilum of Fire" in words(codex.pages.currentWidget())
     codex.rail.setFocus()
     QTest.keyClick(codex.rail, Qt.Key.Key_Up)
-    assert codex.rail.currentItem().text() == "Virtues and Flaws"
+    assert codex.rail.currentItem().text() == "Virtues & Flaws"
     assert "Tough" in words(codex.pages.currentWidget())
 
     window.resize(1100, 700)
@@ -339,9 +350,8 @@ def _assert_read_in_full_survives_redraw_and_cleans_up(
     # Opening and closing Read in full repeatedly leaves no hidden dialogs behind.
     redrawn = window.page().findChild(Codex)
     assert redrawn is not None
-    row = redrawn.pages.currentWidget().findChild(QFrame, "sheetRow")
-    assert row is not None
-    QTest.mouseClick(row, Qt.MouseButton.LeftButton)
+    assert redrawn is not codex  # and what was chosen still is
+    assert redrawn.inspector.title.text() == "Artes Liberales"
     again_button = next(
         b
         for b in redrawn.inspector.findChildren(QPushButton)
@@ -357,6 +367,9 @@ def _assert_read_in_full_survives_redraw_and_cleans_up(
     assert not window.findChildren(QDialog)
 
 
+@pytest.mark.shows(
+    "tab/character/Abilities | Inspector: Read in full for a long Ability"
+)
 def test_sheet_inspector_rules_totals_fold_memory_and_themes(
     window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ):
@@ -380,19 +393,15 @@ def test_sheet_inspector_rules_totals_fold_memory_and_themes(
     assert codex.inspector.title.text() == "Leandro"
     assert "Age:" in codex.inspector.body.text() and "50" in codex.inspector.body.text()
 
-    row = codex.pages.currentWidget().findChild(QFrame, "sheetRow")
-    assert row is not None
-    QTest.mouseClick(row, Qt.MouseButton.LeftButton)
+    click_row(codex.pages.currentWidget(), "Artes Liberales")
     assert codex.inspector.title.text() == "Artes Liberales"
     assert "Read in full" in codex.inspector.body.text()
     _assert_read_in_full_survives_redraw_and_cleans_up(window, codex)
     codex = window.page().findChild(Codex)
     assert codex is not None
 
-    click_rail(codex, "Spells")
-    spell_row = codex.pages.currentWidget().findChild(QFrame, "sheetRow")
-    assert spell_row is not None
-    QTest.mouseClick(spell_row, Qt.MouseButton.LeftButton)
+    click_rail(codex, "Hermetic Magic")
+    click_row(codex.pages.currentWidget(), "Pilum of Fire")
     assert codex.inspector.title.text() == "Pilum of Fire"
     assert (
         "Creo:" in codex.inspector.body.text()
@@ -410,7 +419,7 @@ def test_sheet_inspector_rules_totals_fold_memory_and_themes(
         window.choose_theme(theme_name, dark)
         reopened = window.page().findChild(Codex)
         assert reopened is not None and reopened.inspector_pane.collapsed
-        assert reopened.rail.currentItem().text() == "Spells"
+        assert reopened.rail.currentItem().text() == "Hermetic Magic"
 
     # Reset motion's cached player afterwards so animation stays off for later tests.
     monkeypatch.setattr(motion, "_player", None)
@@ -425,6 +434,252 @@ def test_sheet_inspector_rules_totals_fold_memory_and_themes(
     assert not reopened.inspector_pane.collapsed
 
 
+def _renamed(window: MainWindow, name: str, read: int) -> Codex:
+    """The Codex drawn once another change has renamed Flamma."""
+    assert window.saga is not None
+    change = Put(
+        actor=Desk(),
+        read=RecordsRead({FLAMMA.id: read}),
+        record=replace(FLAMMA, name=name, spells=LISTED),
+        words=f"Renamed {name}.",
+    )
+    assert isinstance(window.saga.writer.submit(change).result(WAIT), Applied)
+    QApplication.processEvents()
+    assert window.crumb_names()[-1] == name
+    return _codex(window)
+
+
+def _codex(window: MainWindow) -> Codex:
+    codex = window.page().findChild(Codex)
+    assert codex is not None
+    return codex
+
+
+def _spell_table(codex: Codex) -> QTableView:
+    (found,) = (
+        view
+        for view in codex.findChildren(QTableView)
+        if view.accessibleName() == "Known Spells"
+    )
+    return found
+
+
+def _spells(codex: Codex) -> list[str]:
+    """The names in the list of spells, in the order they are in."""
+    rows = _spell_table(codex).model()
+    return [str(rows.index(row, 0).data()) for row in range(rows.rowCount())]
+
+
+def _press_button(widget: QWidget, words_: str) -> None:
+    (button,) = (b for b in widget.findChildren(QPushButton) if b.text() == words_)
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+
+
+#: A spell for each of five Forms, with two Techniques among them.
+MADE = tuple(
+    Spell(
+        id=f"spell_made_{form}",
+        name=f"The {form.capitalize()} Spell",
+        citation=Citation(book="The Troupe's Pack", page=7, verified=False),
+        technique=technique,
+        form=form,
+        level=level,
+    )
+    for technique, form, level in (
+        ("rego", "corpus", 5),
+        ("rego", "herbam", 10),
+        ("creo", "terram", 15),
+        ("creo", "vim", 40),
+    )
+)
+LISTED = (
+    TakenEntry(id="spell_pilum_of_fire"),
+    *(TakenEntry(id=spell.id) for spell in MADE),
+)
+
+
+#: Each of them by a word of its name, in the order they are first listed:
+#: the highest level first.
+NAMES = {
+    "Vim": "The Vim Spell",
+    "Pilum": "Pilum of Fire",
+    "Terram": "The Terram Spell",
+    "Herbam": "The Herbam Spell",
+    "Corpus": "The Corpus Spell",
+}
+
+
+def _open_spells(window: MainWindow, sagas: Path) -> Codex:
+    entries = {spell.id: spell for spell in MADE}
+    window.catalog = Catalog({**load_definitive_edition().entries, **entries})
+    window.open_saga(saga(sagas, records=(*RECORDS, replace(FLAMMA, spells=LISTED))))
+    window.open_character(FLAMMA.id)
+    codex = _codex(window)
+    codex.open_chapter("Hermetic Magic")
+    assert _spells(codex) == list(NAMES.values())
+    return codex
+
+
+@pytest.mark.shows("tab/character/Hermetic Magic | Known Spells: column sorting")
+def test_a_sheet_drawn_again_keeps_the_keyboard_and_the_spells_as_they_were(
+    window: MainWindow, sagas: Path
+):
+    """Another seat's change draws the sheet again under someone reading it:
+    the keyboard, the spell chosen, the words searched for and the order all
+    stay."""
+    codex = _open_spells(window, sagas)
+    header = _spell_table(codex).horizontalHeader().viewport()
+    QTest.mouseClick(header, Qt.MouseButton.LeftButton, pos=QPoint(20, 8))
+    by_name = [NAMES[each] for each in ("Pilum", "Corpus", "Herbam", "Terram", "Vim")]
+    assert _spells(codex) == by_name
+    page = codex.pages.currentWidget()
+    click_row(page, NAMES["Herbam"])
+    (search,) = (box for box in page.findChildren(QLineEdit) if box.placeholderText())
+    search.setFocus()
+    QTest.keyClicks(search, "spell the")
+    assert _spells(codex) == by_name[1:] and "4 of 5" in words(page)
+
+    codex = _renamed(window, "Flamma the Bold", 1)
+    search = QApplication.focusWidget()
+    assert isinstance(search, QLineEdit) and search.text() == "spell the"
+    assert _spells(codex) == by_name[1:]
+    told = codex.inspector.title
+    assert told.text() == NAMES["Herbam"]
+    QTest.keyClicks(search, " v")  # typed on, from where the reader was
+    assert _spells(codex) == [NAMES["Vim"]] and told.text() == NAMES["Vim"]
+    QTest.keyClicks(search, "x")
+    assert {"Nothing matches.", "0 of 5"} <= set(words(codex)) and not told.text()
+    search.clear()
+    click_row(codex.pages.currentWidget(), NAMES["Terram"])
+
+    _renamed(window, "Flamma the Bolder", 2)
+    listed = QApplication.focusWidget()
+    assert isinstance(listed, QTableView)
+    assert listed.currentIndex().siblingAtColumn(0).data() == NAMES["Terram"]
+
+
+@pytest.mark.shows(
+    "tab/character/Hermetic Magic | Known Spells: spell filter bar and search"
+)
+def test_the_filters_on_spells_are_kept_for_the_next_sheet(
+    window: MainWindow, sagas: Path
+):
+    codex = _open_spells(window, sagas)
+    page = codex.pages.currentWidget()
+    _press_button(page, "Rego")
+    assert _spells(codex) == [NAMES["Herbam"], NAMES["Corpus"]]
+    form = next(b for b in page.findChildren(QComboBox) if b.accessibleName() == "Form")
+    form.setCurrentText("Corpus")
+    assert _spells(codex) == [NAMES["Corpus"]]
+    form.setCurrentIndex(0)
+    lowest, highest = page.findChildren(QSpinBox)
+    lowest.setValue(10)
+    assert _spells(codex) == [NAMES["Herbam"]]
+    highest.setValue(5)
+    assert "The lowest level is above the highest." in words(page)
+    highest.setValue(20)
+
+    window.back()
+    window.open_character(FLAMMA.id)
+    codex = _codex(window)
+    assert _spells(codex) == [NAMES["Herbam"]]
+    _press_button(codex.pages.currentWidget(), "Clear filters")
+    assert _spells(codex) == list(NAMES.values())
+
+
+@pytest.mark.shows("page/character | Characteristics")
+@pytest.mark.shows("tab/character/Manage | Characteristics: one row / two rows switch")
+@pytest.mark.shows("tab/character/Manage")
+def test_characteristics_are_chosen_from_their_cards_and_sit_in_one_row_or_two(
+    window: MainWindow, sagas: Path
+):
+    window.resize(1280, 860)
+    window.open_saga(saga(sagas, records=(*RECORDS, FLAMMA)))
+    window.open_character(FLAMMA.id)
+
+    def cards() -> dict[str, ClickableCard]:
+        header = window.page().findChild(CharacterHeader)
+        assert header is not None and header.cards is not None
+        QApplication.processEvents()
+        return header.cards.cards
+
+    def rows() -> int:
+        return len({card.y() for card in cards().values()})
+
+    codex = _codex(window)
+    click_row(codex.pages.currentWidget(), "Awareness")
+    assert (len(cards()), rows()) == (8, 2)
+    cards()["stamina"].setFocus()
+    QTest.keyClick(cards()["stamina"], Qt.Key.Key_Return)
+    told = codex.inspector
+    assert told.title.text() == "Stamina" and "DE p. 27" in told.body.text()
+    # One thing is chosen on the page at a time.
+    assert [key for key, card in cards().items() if card.chosen] == ["stamina"]
+    assert not any(v.selectedIndexes() for v in codex.findChildren(QTreeView))
+
+    window.choose_theme("Bonisagus", True)
+    assert QApplication.focusWidget() is cards()["stamina"]
+    assert cards()["stamina"].chosen
+
+    codex = _codex(window)
+    codex.open_chapter("Manage")
+    _press_button(codex.pages.currentWidget(), "One row")
+    assert rows() == 1
+    window.back()
+    window.open_character(FLAMMA.id)
+    assert rows() == 1
+    _press_button(_codex(window).pages.currentWidget(), "Two rows")
+    assert rows() == 2
+    window.resize(1280, 700)  # a short window has room for one
+    assert rows() == 1
+
+
+def test_a_sheet_is_drawn_again_when_its_character_changes(
+    window: MainWindow, sagas: Path
+):
+    window.open_saga(saga(sagas, records=(*RECORDS, FLAMMA)))
+    opened = window.saga
+    assert opened is not None
+    window.open_character("ch-flamma")
+    codex = window.page().findChild(Codex)
+    assert codex is not None
+    codex.open_chapter("Virtues & Flaws")
+    assert "Tough" in words(window.page())
+    codex.open_chapter("Hermetic Magic")
+    assert "Pilum of Fire" in words(window.page())
+
+    learnt = replace(
+        FLAMMA, name="Flamma the Bold", spells=(TakenEntry(id="spell_palm_of_flame"),)
+    )
+    change = Put(
+        actor=Desk(),
+        read=RecordsRead({"ch-flamma": 1}),
+        record=learnt,
+        words="Flamma learnt a spell.",
+    )
+    assert isinstance(opened.writer.submit(change).result(WAIT), Applied)
+    QApplication.processEvents()
+    assert window.crumb_names() == ["Sagas", "Durenmar", "Flamma the Bold"]
+    redrawn = window.page().findChild(Codex)
+    assert redrawn is not None
+    assert redrawn.rail.currentItem().text() == "Hermetic Magic"
+    assert {"Known Spells (1)", "Palm of Flame"} <= set(words(window.page()))
+
+    # Once another storyguide hides them, the host is back on the saga's page.
+    opened.writer.admit("seat-beta", "storyguide")
+    hidden = replace(learnt, known=False, storyguide_id="seat-beta")
+    change = replace(
+        change,
+        actor=Seat("seat-beta"),
+        read=RecordsRead({"ch-flamma": 2}),
+        record=hidden,
+    )
+    assert isinstance(opened.writer.submit(change).result(WAIT), Applied)
+    QApplication.processEvents()
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+    assert "Flamma the Bold" not in words(window.page())
+
+
 def test_picture_script_saves_light_and_dark_pictures_of_fixture_pages(
     app: QApplication,
     tmp_path: Path,
@@ -432,8 +687,7 @@ def test_picture_script_saves_light_and_dark_pictures_of_fixture_pages(
     capsys: pytest.CaptureFixture[str],
 ):
     """tools/page_pictures.py renders distinct light and dark pictures of
-    fixture-saga pages offscreen, rejects unknown pages/themes, and maps
-    renamed 5.4.0 chapters cleanly."""
+    fixture-saga pages offscreen, and rejects unknown pages/themes."""
     import subprocess
 
     import page_pictures
@@ -443,18 +697,6 @@ def test_picture_script_saves_light_and_dark_pictures_of_fixture_pages(
     assert (
         page_pictures.main(["--out", str(out), "--theme", "NoSuchTheme", "saga"]) == 1
     )
-    assert (
-        page_pictures.resolve_v5_chapter(
-            "Virtues and Flaws", ["Abilities", "Virtues & Flaws"]
-        )
-        == "Virtues & Flaws"
-    )
-    assert (
-        page_pictures.resolve_v5_chapter("Spells", ["Abilities", "Hermetic Magic"])
-        == "Hermetic Magic"
-    )
-    with pytest.raises(ValueError, match="no chapter"):
-        page_pictures.resolve_v5_chapter("Missing", ["Abilities"])
 
     def fail_before(*_args: object, **_kwargs: object) -> list[Path]:
         raise subprocess.CalledProcessError(

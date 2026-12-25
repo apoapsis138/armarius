@@ -25,8 +25,8 @@ KINDS = {"page": 18, "tab": 219, "dialog": 169}
 #: Waiting places for each moment. A port lowers its moment's number; no new
 #: place may start waiting, so the sum never rises.
 WAITING = {
-    "1": 22,
-    "2": 19,
+    "1": 18,
+    "2": 18,
     "3": 34,
     "4": 17,
     "5": 21,
@@ -42,19 +42,19 @@ WAITING = {
 PART_KINDS = {
     "section": 651,
     "action": 251,
-    "control": 734,
+    "control": 741,
     "dialog-part": 95,
     "inspector": 99,
 }
 
 #: How many of 5.x's add, edit, remove and restore buttons the sections carry.
 #: One moved to a part of its own lowers this and raises "control".
-VERBS = 1550
+VERBS = 1535
 
 #: Waiting parts for each moment, lowered as WAITING is.
 WAITING_PARTS = {
-    "1": 119,
-    "2": 85,
+    "1": 112,
+    "2": 84,
     "3": 90,
     "4": 55,
     "5": 146,

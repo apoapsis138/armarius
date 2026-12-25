@@ -7,6 +7,7 @@ from .frame import (
     COMPACT_BELOW,
     chapter_of,
     codex_of,
+    focus_rail,
     prepare_codex,
     scroll_area_of,
     set_page_compact,
@@ -30,6 +31,7 @@ from .layouts import (
     relight_chips,
     rule,
 )
+from .places import focused, has_focus, refocus
 from .rows import RowChooser, offer_rows, row_chooser
 
 __all__ = [
@@ -49,9 +51,13 @@ __all__ = [
     "clear_layout",
     "codex_of",
     "discard",
+    "focus_rail",
+    "focused",
+    "has_focus",
     "offer_rows",
     "prepare_codex",
     "printed_citation",
+    "refocus",
     "relight_chips",
     "row_chooser",
     "rule",

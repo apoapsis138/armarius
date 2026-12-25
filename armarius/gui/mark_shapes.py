@@ -41,7 +41,7 @@ def rough(path: QPainterPath, seed: int, amount: float) -> QPainterPath:
     out = QPainterPath()
     out.setFillRule(Qt.FillRule.OddEvenFill)
     for polygon in path.simplified().toSubpathPolygons():
-        points = []
+        points: list[QPointF] = []
         n = polygon.count()
         for i in range(n):
             a, b = polygon.at(i), polygon.at((i + 1) % n)
@@ -167,7 +167,7 @@ def star(
     cy: float = 50,
     turn: float = -90,
 ) -> QPainterPath:
-    corners = []
+    corners: list[tuple[float, float]] = []
     for i in range(points * 2):
         r = r_out if i % 2 == 0 else r_in
         a = math.radians(turn + i * 180 / points)
@@ -247,7 +247,7 @@ def _crossings(
 ) -> list[tuple[int, float, int, float, Point]]:
     """Where the polylines cross: (line, place along it, other line, place
     along that, point), a place being a segment index plus its fraction."""
-    found = []
+    found: list[tuple[int, float, int, float, Point]] = []
     segments = [
         (i, k, line[k], line[k + 1])
         for i, line in enumerate(lines)

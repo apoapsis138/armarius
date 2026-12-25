@@ -4,37 +4,31 @@ ledger's rows, and choosing the row a Find Spot names.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 
-from PySide6.QtCore import QModelIndex, QSize, Qt
+from PySide6.QtCore import QModelIndex, Qt
 from PySide6.QtGui import QBrush, QColor, QIcon, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHeaderView,
-    QListView,
-    QStyledItemDelegate,
     QTableView,
     QTableWidget,
     QTableWidgetItem,
     QWidget,
 )
 
-from ... import artwork
-from ...arts import ART_ABBREVIATIONS, ARTS, FORMS, TECHNIQUES, Technique
-from ...arts import Form as ArtForm
-from ...style.palettes import words_on
+from ...arts import ARTS
 from ...tables import Table
 from ...tribunal_packages.rhine import gild_tree
-from .. import marks, pictures
+from .. import marks
 from ..markup_html import cell_style, struck
-from ..style.pieces import data_font, mix, serif
-from ..style.tokens import DATA, LABEL, VALUE
+from ..style.pieces import data_font, serif
+from ..style.tokens import DATA, VALUE
 from ..themes import Palette
+from .ledgers import art_icon, arts_heat_grid, table_style
 from .rows import (
     FOOT_ROLE,
     ROW_HEIGHT,
-    RuledRows,
-    Spread,
     offer_rows,
 )
 
@@ -49,116 +43,6 @@ __all__ = [
 
 #: The widest a table's column (but its stretching one) grows, in pixels.
 WIDEST_COLUMN = 320
-
-
-def table_style(view: QAbstractItemView, p: Palette) -> None:
-    """Rule `view` as a ledger: no box, fill or stripes; the column titles
-    in small capitals over a gilt double rule; and its delegates wrapped
-    in RuledRows, so the rows are ruled and the chosen one washed in gold.
-    Called after the view's own delegates are set."""
-    view.setAlternatingRowColors(False)
-    view.setMouseTracking(True)
-    # Its own sheet, not the app's: Qt keeps the column titles' font and the
-    # rows' height only when the rules are on the table itself.
-    view.setStyleSheet(
-        "QAbstractItemView { background:transparent; border:none; outline:0;"
-        f" selection-background-color:transparent; selection-color:{p['foreground']}; }}"
-        " QHeaderView { background:transparent; border:none; }"
-        f" QHeaderView::section {{ background:transparent; color:{p['label']};"
-        " border:none; padding:4px 6px; }"
-        f" QHeaderView::section:horizontal {{ border-bottom:3px double {p['accent']}; }}"
-        " QHeaderView::section:vertical { font-weight:600; }"
-        " QTableCornerButton::section { background:transparent; border:none; }"
-    )
-    for header in (
-        getattr(view, "horizontalHeader", None),
-        getattr(view, "header", None),
-    ):
-        if header is not None:
-            header().setFont(serif(LABEL, caps=True))
-    # A table chosen by the row keeps a margin for the chosen row's leaf.
-    margin = view.selectionBehavior() == QAbstractItemView.SelectionBehavior.SelectRows
-    inner = view.itemDelegate()
-    assert isinstance(inner, QStyledItemDelegate)
-    spread = Spread(view)
-    view.setItemDelegate(RuledRows(inner, p, view, margin=margin, spread=spread))
-    model = view.model()
-    # A list has one column, and no delegates of its own to wrap.
-    wrapped = model is not None and not isinstance(view, QListView)
-    for column in range(model.columnCount() if wrapped else 0):
-        own = view.itemDelegateForColumn(column)
-        if isinstance(own, QStyledItemDelegate) and not isinstance(own, RuledRows):
-            view.setItemDelegateForColumn(
-                column, RuledRows(own, p, view, margin=margin, spread=spread)
-            )
-
-
-#: The heat (0 coolest, 1 hottest) above which an arts matrix total is
-#: set in bold.
-HOT = 0.55
-
-
-def arts_heat_grid(
-    totals: dict[tuple[str, str], int],
-    p: Palette,
-    on_choose: Callable[[Technique, ArtForm], None],
-    marks: Mapping[tuple[str, str], str] | None = None,
-) -> QTableView:
-    """A total for every Technique (down) and Form (across) as a heat map,
-    the higher the deeper its colour; choosing a cell calls `on_choose`
-    with its Technique and Form. A cell's mark in `marks` (a Casting
-    Score's "½") follows its total. The Casting Scores and the Lab Totals."""
-    marked = marks or {}
-    values = list(totals.values())
-    low, high = min(values), max(values)
-    model = QStandardItemModel(len(TECHNIQUES), len(FORMS))
-    for column, form in enumerate(FORMS):
-        head = QStandardItem(ART_ABBREVIATIONS[form])
-        head.setIcon(
-            QIcon(pictures.pixmap(artwork.art_symbol(form), p["foreground"], 20, 2.0))
-        )
-        head.setToolTip(form)
-        model.setHorizontalHeaderItem(column, head)
-    for row, technique in enumerate(TECHNIQUES):
-        head = QStandardItem(technique)
-        head.setIcon(
-            QIcon(
-                pictures.pixmap(artwork.art_symbol(technique), p["foreground"], 20, 2.0)
-            )
-        )
-        model.setVerticalHeaderItem(row, head)
-        for column, form in enumerate(FORMS):
-            total = totals[technique, form]
-            heat = (total - low) / max(high - low, 1)
-            mark = marked.get((technique, form), "")
-            cell = QStandardItem(f"{total}{mark}")
-            cell.setEditable(False)
-            cell.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            fill = mix(p["surface"], p["primary"], 0.08 + 0.62 * heat)
-            cell.setBackground(QBrush(fill))
-            cell.setForeground(QBrush(QColor(words_on(fill.name(), p))))
-            font = data_font(DATA)
-            font.setBold(heat > HOT)
-            cell.setFont(font)
-            cell.setToolTip(f"{technique} {form}: {total}{mark}")
-            model.setItem(row, column, cell)
-    view = QTableView()
-    view.setModel(model)
-    view.setIconSize(QSize(20, 20))
-    view.setShowGrid(False)
-    view.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-    view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-    view.verticalHeader().setDefaultSectionSize(34)
-    view.verticalHeader().setFont(serif(VALUE, italic=True))
-    table_style(view, p)
-    view.setFixedHeight(
-        34 * len(TECHNIQUES) + view.horizontalHeader().sizeHint().height() + 4
-    )
-    view.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    view.clicked.connect(
-        lambda index: on_choose(TECHNIQUES[index.row()], FORMS[index.column()])
-    )
-    return view
 
 
 def cells_table(
@@ -222,7 +106,7 @@ def _table_model(table: Table, p: Palette) -> QStandardItemModel:
                 # too; its first cell, which may span the row, stays left.
                 cell.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             elif not heading and columns[c] == "Art" and shown.title() in ARTS:
-                cell.setIcon(art_icon(shown.title(), p))
+                cell.setIcon(art_icon(shown, p, 18))
             elif (
                 not heading
                 and columns[c] == "Gild"
@@ -231,11 +115,6 @@ def _table_model(table: Table, p: Palette) -> QStandardItemModel:
                 cell.setIcon(QIcon(marks.gild_pixmap(tree, p["foreground"], 18)))
             model.setItem(r, c, cell)
     return model
-
-
-def art_icon(art: str, p: Palette) -> QIcon:
-    """An Art's symbol, the size of a table's text."""
-    return QIcon(pictures.pixmap(artwork.art_symbol(art), p["foreground"], 18, 2.0))
 
 
 def table_view(

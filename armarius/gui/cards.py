@@ -15,10 +15,11 @@ from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent,
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from .. import artwork
+from ..port import Entry
 from . import pictures
 from .style import focus_ring
 from .style.ornaments import corner_flourishes
-from .style.pieces import COMPACT_PICTURE, Card, NameTitle, serif, text
+from .style.pieces import COMPACT_PICTURE, Card, NameTitle, serif, text, tier_badge
 from .style.tokens import HEADING, HINT, LABEL, VALUE, L, M, S
 from .themes import Palette
 
@@ -121,6 +122,27 @@ class ClickableCard(Card):
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setPen(QPen(QColor(self.p["heading"]), 2))
             painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 6, 6)
+
+
+def vf_card(
+    entry: Entry, colour: str, p: Palette, on_click: Callable[[], None]
+) -> ClickableCard:
+    """A Virtue or Flaw as a card edged in `colour`: its name, tier and
+    category, or what is said of one with neither."""
+    name, tier, category = (*entry.cells, "", "")[:3]
+    card = ClickableCard(p, edge=colour, pad=10)
+    card.setAccessibleName(name)
+    top = QHBoxLayout()
+    title = text(name, p["foreground"], serif(HEADING, bold=True), wrap=True)
+    top.addWidget(as_written(title), 1)
+    if tier:
+        top.addWidget(tier_badge(tier, colour, p), 0, Qt.AlignmentFlag.AlignTop)
+    card.column.addLayout(top)
+    card.column.addWidget(
+        text(category or entry.note, p["dim"], serif(LABEL, caps=True))
+    )
+    card.clicked = on_click
+    return card
 
 
 def symbol_label(path: Path, p: Palette, size: int = 36) -> QLabel:

@@ -128,8 +128,6 @@ class Entry:
     citation: Citation | None = None
     #: A total among its cells as the rules work it out, term by term.
     breakdown: Breakdown | None = None
-    #: True when `breakdown` should also appear inline under the entry's row.
-    inline_breakdown: bool = False
     #: What the entry says in full when chosen.
     details: Summary | None = None
 
@@ -303,7 +301,7 @@ def characteristics(context: RuleContext) -> tuple[Entry, ...]:
                 breakdown=checked if len(checked.lines) > 1 else None,
                 details=Summary(
                     title=saved.label,
-                    subtitle=f"Characteristic · {score}",
+                    subtitle=f"Characteristic  ·  {score}",
                     facts=_used_at(checked),
                     description=found.description if described else "",
                 ),
@@ -317,7 +315,7 @@ def abilities(context: RuleContext) -> tuple[Entry, ...]:
         label = ability.label(held.detail)
         score, next_xp = ability_score(held), next_ability_score_xp(held)
         kind_line = f"{ability.type.capitalize()} Ability"
-        subtitle = f"{kind_line} · {held.specialty}" if held.specialty else kind_line
+        subtitle = f"{kind_line}  ·  {held.specialty}" if held.specialty else kind_line
         facts = _bought(score, held.xp, next_xp)
         made: Breakdown | None = None
         if not (held.detail and not ability.has_blank) and (
@@ -380,7 +378,7 @@ def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
             citation=entry.citation,
             details=Summary(
                 title=label,
-                subtitle=f"{size} · {category}",
+                subtitle=f"{size}  ·  {category}",
                 facts=facts,
             ),
         )
@@ -394,7 +392,7 @@ def _virtue_and_flaw_groups(context: RuleContext) -> tuple[Group, ...]:
     return tuple(
         Group(
             key=kind,
-            title=f"{kind.capitalize()}s · {in_points(points_held(context, kind))}",
+            title=f"{kind.capitalize()}s  ·  {in_points(points_held(context, kind))}",
             empty=f"No {kind.capitalize()}s.",
         )
         for kind in kinds
@@ -421,7 +419,7 @@ def arts(context: RuleContext) -> tuple[Entry, ...]:
                 breakdown=checked if len(checked.lines) > 1 else None,
                 details=Summary(
                     title=name,
-                    subtitle=f"{kind.capitalize()} · {name[:2]}",
+                    subtitle=f"{kind.capitalize()}  ·  {name[:2]}",
                     facts=(*_bought(score, xp, next_xp), *_used_at(checked)),
                 ),
             )
@@ -470,7 +468,6 @@ def spells(context: RuleContext) -> tuple[Entry, ...]:
             ),
             citation=spell.citation,
             breakdown=made,
-            inline_breakdown=True,
             details=Summary(
                 title=label,
                 subtitle=arts,
@@ -508,7 +505,7 @@ def _who_where_and_when(context: RuleContext, saga: SagaReads, viewer: Viewer) -
     if home and isinstance(home.record, Covenant):
         read = FIELDS[Covenant].fields["name"].read
         named = home.record.name if reaches(viewer.standing(home.record), read) else ""
-    return f"{kind} · {named or 'no covenant'} · {info.season} {info.year}"
+    return f"{kind}  ·  {named or 'no covenant'}  ·  {info.season} {info.year}"
 
 
 #: What decides which modifiers a character's totals have: their Virtues and

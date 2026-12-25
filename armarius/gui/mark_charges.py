@@ -14,7 +14,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QPainterPath, QPainterPathStroker, QTransform
 
 from .. import artwork
-from ..models.common import AbilityCategory
 from .mark_charges_books import BOOK_MARKS
 from .mark_shapes import (
     bar,
@@ -171,7 +170,7 @@ def guile() -> QPainterPath:
 
 def hunt() -> QPainterPath:
     """A hunting horn, mouthpiece to flared bell, on its baldric."""
-    upper, lower = [], []
+    upper, lower = list[tuple[float, float]](), list[tuple[float, float]]()
     steps = 40
     for i in range(steps + 1):
         t = math.radians(170 - 160 * i / steps)
@@ -293,7 +292,7 @@ def profession() -> QPainterPath:
 
 def ride() -> QPainterPath:
     """A horseshoe with its nail holes."""
-    outer, inner = [], []
+    outer, inner = list[tuple[float, float]](), list[tuple[float, float]]()
     for i in range(61):
         ang = math.radians(130 + i * 280 / 60)
         outer.append((50 + 30 * math.cos(ang), 48 - 30 * math.sin(ang)))
@@ -769,7 +768,7 @@ def enchanting() -> QPainterPath:
 
 def entrancement() -> QPainterPath:
     """A spiral."""
-    points = []
+    points: list[tuple[float, float]] = []
     for i in range(160):
         t = i / 160 * 3.2 * 2 * math.pi
         r = 4 + 30 * i / 160
@@ -1481,7 +1480,7 @@ def jotnar() -> QPainterPath:
         (8, 74), (24, 40), (32, 50), (50, 14), (62, 38), (70, 30), (92, 74),
     )  # fmt: skip
     snow = poly((50, 14), (58, 30), (52, 26), (46, 32), (42, 28))
-    strands = []
+    strands: list[QPainterPath] = []
     for sign in (1, -1):
         strands.append(
             _open(*((8 + 2 * i, 82 + sign * 4 * math.sin(i * 0.52)) for i in range(43)))
@@ -1981,7 +1980,7 @@ MARKS: dict[str, Charge] = {
 }
 
 #: The mark of each category, for an ability without its own.
-CATEGORIES: dict[AbilityCategory, Charge] = {
+CATEGORIES: dict[str, Charge] = {
     "General": general,
     "Academic": academic,
     "Martial": martial,

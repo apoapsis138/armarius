@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QPainter, QPaintEvent, QPixmap, QResizeEvent
@@ -33,6 +34,7 @@ from ..style.pieces import serif, text
 from ..style.tokens import HEADING, HINT, VALUE, XL
 from ..themes import Palette
 from .layouts import button_row, discard, rule
+from .places import at
 
 #: What the inspector shows beside a title: an SVG symbol, or a picture.
 Symbol = Path | QPixmap | None
@@ -45,6 +47,21 @@ READ_IN_FULL = "Read in full"
 
 #: Under an abridged description: how to see the rest.
 LONG_ENTRY_HINT = f"A long entry: {READ_IN_FULL} shows all of it."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Manner:
+    """How a `Summary` is set out under its title."""
+
+    #: Whether the facts' names are in bold.
+    bold: bool = False
+    #: How many of the facts share the first line.
+    together: int = 1
+    #: Whether a total comes in bold after its terms, not before them.
+    total_last: bool = False
+    #: Where it is printed: on a line of its own, beside the description, or
+    #: left out.
+    source: Literal["line", "aside", "none"] = "line"
 
 
 class Inspect(Protocol):
@@ -61,6 +78,9 @@ class Inspect(Protocol):
     ) -> None: ...
 
 
+PLAIN = Manner()
+
+
 def printed_citation(cited: Citation) -> str:
     """Where an entry is printed, the core book by its short name."""
     book = "DE" if cited.book == DE_BOOK else f"{cited.book},"
@@ -72,45 +92,44 @@ def summary_markup(
     *,
     breakdown: Breakdown | None = None,
     citation: Citation | None = None,
+    manner: Manner = PLAIN,
     idle: bool = False,
 ) -> str:
     """Format a port `Summary` (with optional `Breakdown` and `Citation`) into
-    the app's markup for the Inspector."""
-    lines = [
-        f"[$label]{escape(fact.label)}:[/] {escape(fact.value) if fact.value else '—'}"
+    the app's markup for the Inspector, `manner` saying how it is set out."""
+    label = "b" if manner.bold else "$label"
+    facts = [
+        f"[{label}]{escape(fact.label)}:[/] {escape(fact.value) if fact.value else '—'}"
         for fact in summary.facts
     ]
+    if manner.total_last:
+        facts = [
+            f"[b]{escape(f'{each.label} {each.value}')}[/]" for each in summary.facts
+        ]
+    facts[: manner.together] = [" ".join(facts[: manner.together])] if facts else []
+    terms: list[str] = []
     if breakdown is not None:
-        if lines:
-            lines.append("")
         for term in breakdown.lines:
-            sign = f"+{term.amount}" if term.amount >= 0 else str(term.amount)
-            where = printed_citation(term.citation)
-            lines.append(
-                f"[$label]{escape(term.label)}:[/] {sign} [dim]({escape(where)})[/]"
+            where = escape(printed_citation(term.citation))
+            terms.append(
+                f"[$label]{escape(term.label)}:[/] {term.amount:+d} [dim]({where})[/]"
             )
-        for note in breakdown.notes:
-            lines.append(f"[dim]{escape(note)}[/]")
-    if summary.description:
-        if lines:
-            lines.append("")
-        lines.append(markdown_text(summary.description))
-        if summary.abridged:
-            lines.append("")
-            lines.append(f"[dim]{LONG_ENTRY_HINT}[/]")
-    if summary.note:
-        if lines:
-            lines.append("")
-        lines.append(escape(summary.note))
-    if citation is not None:
-        if lines:
-            lines.append("")
-        lines.append(f"[$label]Source:[/] [i]{escape(printed_citation(citation))}[/i]")
+        terms += [f"[dim]{escape(note)}[/]" for note in breakdown.notes]
+    printed = escape(printed_citation(citation)) if citation is not None else ""
+    description = [markdown_text(summary.description)] if summary.description else []
+    if printed and manner.source == "aside":
+        description.append(f"[dim]({printed})[/]")
+    parts = [
+        *((terms, facts) if manner.total_last else (facts, terms)),
+        description,
+        [f"[dim]{LONG_ENTRY_HINT}[/]"] if description and summary.abridged else [],
+        [escape(summary.note)] if summary.note else [],
+    ]
+    if printed and manner.source == "line":
+        parts.append([f"[$label]Source:[/] [i]{printed}[/i]"])
     if idle:
-        if lines:
-            lines.append("")
-        lines.append(f"[dim]{IDLE_HINT}[/]")
-    return "\n".join(lines)
+        parts.append([f"[dim]{IDLE_HINT}[/]"])
+    return "\n\n".join("\n".join(part) for part in parts if part)
 
 
 class InkingIn(QWidget):
@@ -319,12 +338,13 @@ class Inspector(QFrame):
         symbol: Symbol = None,
         action: QWidget | None = None,
         extra: QWidget | None = None,
+        manner: Manner = PLAIN,
         idle: bool = False,
     ) -> None:
         """Show a port `Summary` (and optional `Breakdown` and `Citation`)."""
         shown_extra = extra
         if summary.abridged and summary.full_description:
-            read_button = QPushButton(READ_IN_FULL)
+            read_button = at(QPushButton(READ_IN_FULL), "Inspector", READ_IN_FULL)
             read_button.setObjectName("edit")
             read_button.clicked.connect(
                 lambda _checked=False, s=summary, c=citation: self._open_reading(s, c)
@@ -342,7 +362,13 @@ class Inspector(QFrame):
         self.show_item(
             summary.title,
             summary.subtitle,
-            summary_markup(summary, breakdown=breakdown, citation=citation, idle=idle),
+            summary_markup(
+                summary,
+                breakdown=breakdown,
+                citation=citation,
+                manner=manner,
+                idle=idle,
+            ),
             symbol=symbol,
             action=action,
             extra=shown_extra,

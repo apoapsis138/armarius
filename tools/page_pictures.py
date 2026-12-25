@@ -57,11 +57,6 @@ DEFAULT_CHARACTER = "mag1"
 BEFORE_TAG = "v5.4.0"
 #: Default output size in pixels.
 DEFAULT_SIZE = (1280, 720)
-#: Current-sheet chapter titles that map to differently named 5.4.0 chapters.
-V5_CHAPTER_ALIASES: dict[str, str] = {
-    "virtues and flaws": "Virtues & Flaws",
-    "spells": "Hermetic Magic",
-}
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,23 +105,6 @@ def parse_size(text: str) -> tuple[int, int]:
     if width < 320 or height < 240:
         raise ValueError(f"size {text!r} is too small")
     return width, height
-
-
-def resolve_v5_chapter(chapter: str, chapters: Sequence[str]) -> str:
-    """Match a requested chapter name against 5.4.0's `chapters`, resolving
-    known renames (`V5_CHAPTER_ALIASES`), or raise ValueError."""
-    if chapter in chapters:
-        return chapter
-    folded = chapter.casefold()
-    alias = V5_CHAPTER_ALIASES.get(folded)
-    if alias is not None and alias in chapters:
-        return alias
-    for candidate in chapters:
-        if candidate.casefold() == folded:
-            return candidate
-    raise ValueError(
-        f"5.4.0 has no chapter {chapter!r} (available: {', '.join(chapters)})"
-    )
 
 
 def _open_page(
@@ -224,7 +202,6 @@ width, height = int(sys.argv[4]), int(sys.argv[5])
 folded = sys.argv[6] == "1"
 fmt = sys.argv[7]
 specs = json.loads(sys.argv[8])
-aliases = json.loads(sys.argv[9])
 
 sys.path.insert(0, str(repo))
 sys.path.insert(0, str(repo / "tests"))
@@ -240,9 +217,6 @@ def resolve_chapter(wanted, available):
     if wanted in available:
         return wanted
     folded_name = wanted.casefold()
-    mapped = aliases.get(folded_name)
-    if mapped is not None and mapped in available:
-        return mapped
     for candidate in available:
         if candidate.casefold() == folded_name:
             return candidate
@@ -361,7 +335,6 @@ def shoot_before(
         with tarfile.open(archive) as tar:
             tar.extractall(extracted, filter="data")
         payload = json.dumps([[p.kind, p.record_id, p.chapter, p.slug] for p in pages])
-        aliases = json.dumps(V5_CHAPTER_ALIASES)
         result = subprocess.run(
             [
                 sys.executable,
@@ -375,7 +348,6 @@ def shoot_before(
                 "1" if folded else "0",
                 fmt,
                 payload,
-                aliases,
             ],
             check=True,
             capture_output=True,

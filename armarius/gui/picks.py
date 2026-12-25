@@ -1,0 +1,101 @@
+"""What is chosen on a sheet: one entry at a time, whichever list it is in,
+shown in the Inspector and marked where it is listed.
+
+Pattern: Mediator. The lists know nothing of each other or of the Inspector;
+each says what was chosen in it and marks what it is told to.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from functools import partial
+from typing import NamedTuple
+
+from ..port import Entry, Summary
+from .widgets import Codex, Symbol
+from .widgets.inspector import PLAIN, Manner
+
+
+class Pick(NamedTuple):
+    """An entry by its section's key and its own."""
+
+    section: str
+    key: str
+
+
+#: Marks the entry with that key in one list, or none of them if it has none.
+type Mark = Callable[[str], None]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Shown:
+    """How the Inspector shows a section's entries."""
+
+    manner: Manner = PLAIN
+    symbol: Callable[[Entry], Symbol] = lambda _entry: None
+    #: Whether an entry's total is shown term by term.
+    worked: bool = False
+
+
+class Picks:
+    def __init__(
+        self, codex: Codex, entries: Mapping[Pick, Entry], shown: Mapping[str, Shown]
+    ) -> None:
+        self.codex = codex
+        self.entries, self.shown = entries, shown
+        #: What is chosen; None while the Inspector shows anything else.
+        self.chosen: Pick | None = None
+        self._marks: dict[str, list[Mark]] = {}
+        self._showing = False
+        codex.inspector.shown.connect(self._else_shown)
+
+    def listed(self, section: str, mark: Mark) -> None:
+        """Have `mark` mark the entries of `section` listed there, now and as
+        the choice changes. A section may be listed in parts."""
+        self._marks.setdefault(section, []).append(mark)
+        if self.chosen is not None and self.chosen.section == section:
+            mark(self.chosen.key)
+
+    def chooser(self, section: str) -> Callable[[str], None]:
+        """What a list of `section` calls with the key chosen in it."""
+        return partial(self.choose, section)
+
+    def choose(self, section: str, key: str, *, quietly: bool = False) -> None:
+        """Show an entry, unless it is shown already; `quietly` for one chosen
+        before the page was drawn again."""
+        pick, before = Pick(section, key), self.chosen
+        if pick == before or pick not in self.entries:
+            return
+        entry, shown = self.entries[pick], self.shown.get(section, Shown())
+        codex = self.codex
+        inspect = codex.inspector.show_summary if quietly else codex.inspect_summary
+        self._showing = True
+        try:
+            inspect(
+                entry.details or Summary(title=entry.cells[0], note=entry.note),
+                breakdown=entry.breakdown if shown.worked else None,
+                citation=entry.citation,
+                symbol=shown.symbol(entry),
+                manner=shown.manner,
+            )
+        finally:
+            self._showing = False
+        self.chosen = pick
+        if before is not None and before.section != section:
+            self._mark(before.section, "")
+        self._mark(section, key)
+
+    def forget(self) -> None:
+        """Nothing is chosen."""
+        before, self.chosen = self.chosen, None
+        if before is not None:
+            self._mark(before.section, "")
+
+    def _else_shown(self) -> None:
+        if not self._showing:
+            self.forget()
+
+    def _mark(self, section: str, key: str) -> None:
+        for mark in self._marks.get(section, []):
+            mark(key)

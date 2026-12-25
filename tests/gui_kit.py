@@ -13,16 +13,19 @@ from conftest import INFO, new_saga
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QLabel,
+    QTableView,
+    QTreeView,
     QWidget,
 )
 
 from armarius.gui import pictures
 from armarius.gui.widgets import Codex
+from armarius.gui.widgets.rows import XP_BAR
 from armarius.gui.window import MainWindow
 from armarius.records import (
     AbilityXp,
@@ -45,6 +48,7 @@ WAIT = 5
 FLAMMA = Character(
     id="ch-flamma",
     name="Flamma",
+    type="magus",
     concept="Fire maga",
     stamina=1,
     arts=(ArtXp(art="creo", xp=15), ArtXp(art="ignem", xp=55)),
@@ -87,9 +91,46 @@ def saga(
 
 
 def words(widget: QWidget | None) -> list[str]:
-    """What each of `widget`'s labels says, empty ones left out."""
+    """What each of `widget`'s labels, then each cell of its tables, says, empty
+    ones left out."""
     assert widget is not None
-    return [label.text() for label in widget.findChildren(QLabel) if label.text()]
+    said = [label.text() for label in widget.findChildren(QLabel)]
+    for view in tables(widget):
+        model = view.model()
+        across = Qt.Orientation.Horizontal
+        said += [
+            str(model.headerData(column, across) or "")
+            for column in range(model.columnCount())
+        ]
+        for cell in _cells(model, QModelIndex()):
+            bar = cell.data(XP_BAR)
+            said.append(bar[1] if isinstance(bar, tuple) else str(cell.data() or ""))
+    return [each for each in said if each]
+
+
+def tables(widget: QWidget) -> list[QTableView | QTreeView]:
+    return [*widget.findChildren(QTableView), *widget.findChildren(QTreeView)]
+
+
+def _cells(model: QAbstractItemModel, parent: QModelIndex) -> Iterator[QModelIndex]:
+    """Every cell under `parent`, row by row."""
+    for row in range(model.rowCount(parent)):
+        for column in range(model.columnCount(parent)):
+            yield model.index(row, column, parent)
+        yield from _cells(model, model.index(row, 0, parent))
+
+
+def click_row(widget: QWidget | None, name: str) -> None:
+    """Click the cell saying `name` in one of `widget`'s tables."""
+    assert widget is not None
+    for view in tables(widget):
+        for cell in _cells(view.model(), QModelIndex()):
+            if cell.data() == name:
+                view.scrollTo(cell)
+                place = view.visualRect(cell).center()
+                QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=place)
+                return
+    raise AssertionError(f"no row says {name!r}")
 
 
 def click_rail(codex: Codex, name: str) -> None:

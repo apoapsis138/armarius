@@ -7,9 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QHBoxLayout,
     QPushButton,
     QWidget,
 )
@@ -41,9 +39,8 @@ from ..rules import enchantment
 from ..sections import (
     SECRETS_SECTION,
 )
-from ..sheets import character as cs
 from ..tables import Table
-from .cards import ClickableCard, edit_button
+from .cards import edit_button
 from .editing import (
     Chooser,
     RowVerb,
@@ -64,9 +61,8 @@ from .style.pieces import (
     scrolling_page,
     serif,
     text,
-    tier_badge,
 )
-from .style.tokens import HEADING, LABEL, VALUE
+from .style.tokens import VALUE
 from .themes import Palette
 from .widgets.tables import choose_key, offer_rows, table_view
 
@@ -257,28 +253,6 @@ def read_in_full_button(
         lambda: run(read_forms.read_in_full(record, section, index)),
         "lab_text",
     )
-
-
-def vf_card(
-    card: cs.VirtueFlawCard, colour: str, p: Palette, on_click: Callable[[], None]
-) -> ClickableCard:
-    """A Virtue or Flaw as a card edged in `colour`: its name, tier, summary,
-    what's wrong with it (✘) and category."""
-    frame = ClickableCard(p, edge=colour, pad=10)
-    top = QHBoxLayout()
-    top.addWidget(text(card.name, p["foreground"], serif(HEADING, bold=True)))
-    top.addStretch(1)
-    top.addWidget(tier_badge(card.tier, colour, p), 0, Qt.AlignmentFlag.AlignTop)
-    frame.column.addLayout(top)
-    if card.summary:
-        frame.column.addWidget(text(card.summary, p["label"], wrap=True))
-    if card.problem:
-        problem = text(card.problem, p["text-error"], wrap=True)
-        problem.setTextFormat(Qt.TextFormat.PlainText)
-        frame.column.addWidget(problem)
-    frame.column.addWidget(text(card.category, p["dim"], serif(LABEL, caps=True)))
-    frame.clicked = on_click
-    return frame
 
 
 def table_section(

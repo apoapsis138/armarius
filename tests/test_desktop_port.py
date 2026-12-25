@@ -196,7 +196,7 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     assert sheet is not None
     assert (sheet.name, sheet.subtitle) == (
         "Flamma",
-        "Magus of House Flambeau · Durenmar · Spring 1220",
+        "Magus of House Flambeau  ·  Durenmar  ·  Spring 1220",
     )
     assert sheet.summary == Summary(
         title="Flamma", facts=(Fact(label="Age", value="35"),)
@@ -221,7 +221,7 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     assert awareness.details is not None
     assert (awareness.details.title, awareness.details.subtitle) == (
         "Awareness",
-        "General Ability · searching",
+        "General Ability  ·  searching",
     )
     assert (
         not awareness.details.abridged
@@ -234,7 +234,6 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
         and len(artes.details.full_description) > 750
         and "seven liberal arts" in artes.details.description
     )
-    assert not awareness.inline_breakdown
     assert rhine == Entry(
         key="ab_pack_lore Rhine",
         cells=("ab_pack_lore (Rhine)",),
@@ -251,20 +250,20 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     assert virtues.columns == ("Virtue or Flaw", "Tier", "Category")
     # One their House gave costs them nothing (DE p. 63).
     assert virtues.groups == (
-        Group(key="virtue", title="Virtues · 3 points", empty="No Virtues."),
-        Group(key="flaw", title="Flaws · 0 points", empty="No Flaws."),
+        Group(key="virtue", title="Virtues  ·  3 points", empty="No Virtues."),
+        Group(key="flaw", title="Flaws  ·  0 points", empty="No Flaws."),
     )
     focus, tough = virtues.entries
     assert focus.cells == ("Major Magical Focus (fire)", "Major", "Hermetic")
     assert focus.citation == _cited(94)
     assert focus.details is not None
-    assert focus.details.subtitle == "Major · Hermetic"
+    assert focus.details.subtitle == "Major  ·  Hermetic"
     assert (tough.key, tough.group) == ("#c-tough", "virtue")
     assert tough.cells == ("Tough", "Free", "General")
     assert tough.citation == _cited(113)
     assert tough.details == Summary(
         title="Tough",
-        subtitle="Free · General",
+        subtitle="Free  ·  General",
         facts=(
             Fact(label="Category", value="General"),
             Fact(label="Tier", value="Free Virtue"),
@@ -282,7 +281,7 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
         Fact(label="Book", value=DE_BOOK),
     )
     assert pilum.citation == _cited(344)
-    assert pilum.breakdown is not None and pilum.inline_breakdown
+    assert pilum.breakdown is not None
     assert pilum.breakdown.total == 16
     assert pilum.breakdown.lines == (
         _line("creo", "Creo", 5, 213),
@@ -328,7 +327,7 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     stamina = characteristics[3]
     assert (stamina.cells, stamina.citation) == (("Stamina", "+1"), _cited(27))
     assert stamina.breakdown is None and stamina.details is not None
-    assert stamina.details.subtitle == "Characteristic · +1"
+    assert stamina.details.subtitle == "Characteristic  ·  +1"
     assert "Spellcasting relies on Stamina" in stamina.details.description
 
     arts = _section(sheet, "arts")
@@ -339,7 +338,7 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     assert creo.cells == ("Creo", "5", "15 / 21 xp")
     assert creo.details == Summary(
         title="Creo",
-        subtitle="Technique · Cr",
+        subtitle="Technique  ·  Cr",
         facts=(
             Fact(label="Score", value="5"),
             Fact(label="XP", value="15 (score 6 at 21 xp)"),
@@ -382,7 +381,7 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     assert theirs is not None and odos is not None
     (awareness,) = _section(odos, "abilities").entries
     assert awareness.cells[0] == "Awareness" and awareness.breakdown is None
-    assert theirs.subtitle == "Companion · no covenant · Spring 1220"
+    assert theirs.subtitle == "Companion  ·  no covenant  ·  Spring 1220"
     assert [section.key for section in theirs.sections] == [
         "characteristics",
         "abilities",

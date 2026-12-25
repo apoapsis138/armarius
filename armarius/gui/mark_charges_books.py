@@ -61,7 +61,7 @@ def circle_path(cx: float, cy: float, r: float) -> QPainterPath:
 
 def _bez(points: Sequence[tuple[float, float]], t: float) -> tuple[float, float]:
     """A point along the smooth curve the points outline (de Casteljau)."""
-    pts = list(points)
+    pts: list[tuple[float, float]] = list(points)
     while len(pts) > 1:
         pts = [
             (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
@@ -121,7 +121,7 @@ def empathy():
 
 def _spiral(cx: float, cy: float, r: float):
     """A spiral of 1.3 turns winding out from its centre."""
-    pts = []
+    pts: list[tuple[float, float]] = []
     for i in range(80):
         t = i / 79 * 2.6 * 2 * math.pi
         rr = 3 + (r - 3) * i / 79
@@ -1083,7 +1083,7 @@ def geomancy():
     stylus that marked them."""
     tray = rrect(14, 18, 62, 70, 6).subtracted(rrect(20, 24, 50, 58, 3))
     figure = [(1, 2), (2, 2), (3, 1), (4, 1)]  # Fortuna Major, read top down
-    dots = []
+    dots: list[QPainterPath] = []
     for row, count in figure:
         y = 24 + row * 11.6
         xs = (45,) if count == 1 else (37, 53)
@@ -1250,7 +1250,7 @@ def amazonia_lore():
 def _wreath(sign: QPainterPath):
     """A laurel wreath round the school's sign, as a Roman watch-post's
     standard bore it."""
-    leaves = []
+    leaves: list[QPainterPath] = []
     for side in (-1, 1):
         for i in range(7):
             a = 100 + i * 22
@@ -1723,7 +1723,7 @@ def scry():
 
 def ban():
     """A ring of hawthorn stakes driven round the quarry."""
-    stakes = []
+    stakes: list[tuple[float, QPainterPath]] = []
     for i in range(10):
         a = math.radians(-90 + i * 36)
         x, y = 50 + 34 * math.cos(a), 62 + 16 * math.sin(a)
