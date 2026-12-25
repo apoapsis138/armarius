@@ -422,12 +422,12 @@ class SagaShelf(QWidget):
 def person_card(
     saga: Saga, character: Character, p: Palette, open_: Open, read: PictureSource
 ) -> QWidget:
-    """A person as a card, with their portrait (or their House's or
-    tradition's symbol, or a figure: pictures.person_picture), that opens
-    their sheet."""
+    """A person as a card, with what they are shown by
+    (pictures.person_picture), that opens their sheet."""
     figures = ov.person_card(saga, character)
+    portrait, house = character.portrait or "", character.house or ""
     picture = QLabel()
-    picture.setPixmap(pictures.person_picture(character, p["heading"], 40, read))
+    picture.setPixmap(pictures.person_picture(portrait, house, p["heading"], 40, read))
     card = ClickableCard(p, pad=12)
     card_title(card, figures.name, figures.subtitle, p, picture)
     if figures.detail:
