@@ -22,7 +22,7 @@ from ..records import (
     Purchase,
     check_int,
 )
-from .abilities import ability_held, ability_key, ability_score
+from .abilities import ability_held, ability_row, ability_score
 from .access import (
     ability_access,
     check_access,
@@ -128,14 +128,14 @@ def set_xp(
     less than none, and for a specialty with no experience left under it."""
     check_int(amount, "Experience", minimum=0)
     held = ability_held(character, ability.id, ability.detail)
-    key = ability_key(held.id, held.detail)
+    row = ability_row(character, held.id, held.detail)
     ledger: list[CreationSpend | LabSeasons] = []
     paid, at = 0, None
     for line in character.creation_ledger:
         if (
             isinstance(line, CreationSpend)
             and (line.budget, line.buys) == (budget, "abilities")
-            and ability_key(line.target, line.detail) == key
+            and ability_row(character, line.target, line.detail) == row
         ):
             at = len(ledger) if at is None else at
             paid += line.amount
@@ -223,13 +223,15 @@ def check_experience(context: RuleContext) -> tuple[Check, ...]:
     Supernatural one needs a Virtue, and what no budget accounts for."""
     checks: list[Check | None] = []
     for stage in creation_stages(context):
+        about: list[Check] = []
         lines = (*spends_from(context, stage.id), *lab_seasons(context, stage.id))
         if is_open_to(context, stage) or lines:
-            checks.append(_check_stage(context, stage))
-            checks.extend(check_years(context, stage))
-            checks.extend(check_starting_spells(context, stage))
+            about.append(_check_stage(context, stage))
+            about.extend(check_years(context, stage))
+            about.extend(check_starting_spells(context, stage))
         if is_open_to(context, stage):
-            checks.extend(check_stage_abilities(context, stage))
+            about.extend(check_stage_abilities(context, stage))
+        checks.extend(replace(check, stage=stage.id) for check in about)
     checks += check_access(context, creation_stages(context))
     checks += check_languages_known(context)
     checks += (check_specializations(context),)

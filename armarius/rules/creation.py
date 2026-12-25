@@ -54,6 +54,9 @@ class Check:
     mark: Mark
     words: str
     citation: Citation
+    #: The id of the creation budget it is about; empty if it is about none, or
+    #: about more than one.
+    stage: str = ""
     #: The step's points, its total being what is left, if it has any.
     budget: Breakdown | None = None
     #: The most the step allows, if it is a limit and not points to spend.

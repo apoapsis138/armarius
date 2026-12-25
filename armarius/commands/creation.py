@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
+from types import MappingProxyType
 from typing import ClassVar
 
 from ..catalog import Catalog, House, MythicCompanionKind
@@ -139,6 +140,9 @@ class BuyCharacteristics(CreationCommand):
     marked."""
 
     scores: Mapping[Characteristic, int]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "scores", MappingProxyType(dict(self.scores)))
 
     def apply(self, change: Change) -> str:
         if not self.scores or not set(self.scores) <= set(CHARACTERISTICS):

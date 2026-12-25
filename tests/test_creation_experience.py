@@ -57,6 +57,7 @@ from armarius.commands import (
     Desk,
     FinishCreation,
     Put,
+    RecordsRead,
     RefundCreationXp,
     Refused,
     Result,
@@ -656,6 +657,7 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
         (CHILDHOOD, row("creo", 5), "can't be spent on that."),
         (CHILDHOOD, row("ab_elsewhere", 5), "no such Art or Ability"),
         (NATIVE, row("ab_dead_language", 75, "Latin"), "can't be spent on that."),
+        (NATIVE, row("ab_dead_language", 0, "Latin"), "can't be spent on that."),
         ("stage_after_apprenticeship", row("ab_guile", 5), "opens"),
         ("stage_elsewhere", row("ab_guile", 5), "no such creation budget"),
     ):
@@ -663,6 +665,17 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
         assert isinstance(refused, Refused) and refused.reason == "invalid"
         assert words in refused.words and "elsewhere" not in refused.words
         assert everything(path) == before
+    nothing = ask(CHILDHOOD)
+    assert nothing == Refused("invalid", "No Ability was named.")
+
+    # One the storyguide added by hand in another case has a row of its own,
+    # and none of what paid for the first.
+    by_hand = AbilityXp(id=tongue, detail="greek", xp=10)
+    edit(writer, path, abilities=(*now.abilities, by_hand))
+    ask(NATIVE, row(tongue, 0, "greek"))
+    assert held(path)[0].abilities == (*now.abilities, by_hand)
+    ask(NATIVE, row(tongue, 0, "Greek"), row(tongue, 5, "greek"))
+    assert held(path)[0].abilities == (*now.abilities[1:], replace(by_hand, xp=15))
 
 
 @pytest.mark.parametrize(
@@ -929,6 +942,11 @@ def test_no_characteristic_is_kept_past_three_by_anyone(
     storyguide's own included, can hold one to be saved."""
     ends = {"presence": -3, "stamina": 3}
     assert isinstance(send(writer, path, BuyCharacteristics, scores=ends), Applied)
+    waiting = BuyCharacteristics(
+        actor=ANA, read=RecordsRead({}), character_id="", scores=ends
+    )
+    ends["stamina"] = 0
+    assert waiting.scores == {"presence": -3, "stamina": 3}
     now, before = held(path)[0], everything(path)
     for actor, score in itertools.product((ANA, Desk()), (-4, 4)):
         asked = {"presence": 0, "stamina": score}

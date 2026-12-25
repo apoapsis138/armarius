@@ -10,7 +10,7 @@ from ..catalog import Ability, Catalog, CreationStage, Spell
 from ..records import AbilityXp, Character, CreationSpend, LabSeasons, Purchase
 from ..rules import (
     RuleContext,
-    ability_key,
+    ability_row,
     as_art,
     bought_label,
     check_experience,
@@ -106,16 +106,24 @@ class SetCreationXp(CreationCommand):
         stage = _stage(context, self.budget)
         if stage.follows:
             raise Refusal(f"{stage.label()} is spent year by year.")
+        if not self.spends:
+            raise Refusal("No Ability was named.")
         character, said = context.character, list[str]()
+        paid = {
+            ability_row(character, line.target, line.detail)
+            for line in spends_of(character)
+            if (line.budget, line.buys) == (self.budget, "abilities")
+        }
         named: set[tuple[str, str]] = set()
         for spend in self.spends:
             buys = _purchase(change.catalog, spend.target, spend.detail)
             if buys != "abilities" or buys not in stage.buys:
                 raise Refusal(f"{stage.label()} can't be spent on that.")
             label = label_of(context, buys, spend.target, spend.detail)
-            if spend.amount and stage.refuses(spend.detail):
+            key = ability_row(context.character, spend.target, spend.detail)
+            # What it already pays for can still be taken back.
+            if stage.refuses(spend.detail) and (spend.amount or key not in paid):
                 raise Refusal(f"{stage.label()} can't be spent on that.")
-            key = ability_key(spend.target, spend.detail)
             if key in named:
                 raise Refusal(f"{label} is there twice.")
             named.add(key)
