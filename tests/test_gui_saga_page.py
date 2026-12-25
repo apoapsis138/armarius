@@ -28,6 +28,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLabel, QWidget
 
 from armarius.catalog import load_definitive_edition
+from armarius.commands import Desk
 from armarius.gui.cards import ClickableCard, NewCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.saga_page import SagaPage
@@ -35,7 +36,7 @@ from armarius.gui.style.pieces import Card, EndLine, serif
 from armarius.gui.style.tokens import VALUE
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.port import saga_view
+from armarius.port import saga_view, switch_rule
 from armarius.records import Character
 from armarius.seats import Viewer
 from armarius.store import SagaReader, SagaStore
@@ -231,6 +232,18 @@ def test_a_sagas_words_are_shown_as_they_were_written(window: MainWindow, sagas:
     cut.resize(20, 20)
     cut.set_cut(True)
     assert "&lt;b&gt;Alex" in cut.toolTip()
+
+
+def test_a_box_with_no_line_to_wrap_is_as_high_as_what_it_asks(window: MainWindow):
+    request = switch_rule(INFO, "magical_focus", Desk())
+    box = FormWindow(
+        request,
+        lambda: request,
+        lambda _command: pytest.fail("nothing was agreed to"),
+        window.palette_,
+        window,
+    )
+    assert box.height() == box.sizeHint().height()
 
 
 @pytest.mark.shows("tab/saga/The Covenants | New Character under Unassigned Characters")

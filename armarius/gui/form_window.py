@@ -288,7 +288,7 @@ class FormWindow(Window):
         self.column.addLayout(buttons)
         self._draw()
         width = NARROW if confirming else WIDE
-        self.resize(width, self.heightForWidth(width))
+        self.resize(width, self._height(width))
 
     def _answered(self, key: str, answer: Answer) -> None:
         self.given[key] = answer
@@ -333,7 +333,13 @@ class FormWindow(Window):
         if self.isVisible() and not self.isMaximized():
             self.page.updateGeometry()
             QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
-            self.resize(self.width(), self.heightForWidth(self.width()))
+            self.resize(self.width(), self._height(self.width()))
+
+    def _height(self, width: int) -> int:
+        """How high it is at `width`: Qt says so only while a line on it
+        wraps."""
+        wraps = self.hasHeightForWidth()
+        return self.heightForWidth(width) if wraps else self.sizeHint().height()
 
     def _row(self, question: Question) -> _Row:
         key = question.key
@@ -353,7 +359,8 @@ class FormWindow(Window):
             return
         answers = {question.key: question.now for question in asked.questions}
         if self.request.asked(answers).problem:
-            # One of them was left as it started, and that won't do.
+            # A question left alone counts as answered from here on, so what
+            # is wrong with how it started is said.
             self.given |= answers
             self._draw()
             return
