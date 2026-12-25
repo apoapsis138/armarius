@@ -25,13 +25,10 @@ HERBAM = "He"  # the Art's abbreviation, not a pronoun
 ALLOWED_TEXT: dict[tuple[str, str], str] = {}
 
 
-def _allowed(where: str, text: str) -> bool:
-    return any(path == where and piece in text for path, piece in ALLOWED_TEXT)
-
-
-def _code_hits() -> Iterator[str]:
-    for path in sorted(ROOT.rglob("*.py")):
-        where = path.relative_to(ROOT).as_posix()
+def _said(root: Path = ROOT) -> Iterator[tuple[str, int, str]]:
+    """Each text for a screen that says he or she: its file, line and words."""
+    for path in sorted(root.rglob("*.py")):
+        where = path.relative_to(root).as_posix()
         tree = ast.parse(path.read_text(encoding="utf-8"))
         shown_nowhere = {
             node.value for node in ast.walk(tree) if isinstance(node, ast.Expr)
@@ -41,60 +38,59 @@ def _code_hits() -> Iterator[str]:
                 continue
             if node in shown_nowhere or node.value == HERBAM:
                 continue
-            if PRONOUN.search(node.value) and not _allowed(where, node.value):
-                yield f"{where}:{node.lineno} {node.value[:70]!r}"
+            if PRONOUN.search(node.value):
+                yield where, node.lineno, node.value
+    for path in sorted((root / "help").rglob("*.md")):
+        where = path.relative_to(root).as_posix()
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if PRONOUN.search(line):
+                yield where, number, line.strip()
 
 
-def _page_hits(where: str, text: str) -> Iterator[str]:
-    for number, line in enumerate(text.splitlines(), 1):
-        if PRONOUN.search(line) and not _allowed(where, line):
-            yield f"{where}:{number} {line.strip()[:70]!r}"
-
-
-def _help_hits() -> Iterator[str]:
-    for path in sorted((ROOT / "help").glob("*.md")):
-        yield from _page_hits(
-            path.relative_to(ROOT).as_posix(), path.read_text(encoding="utf-8")
-        )
-
-
-def stale_allowances(
+def pronoun_violations(
     allowed: Mapping[tuple[str, str], str], root: Path = ROOT
 ) -> list[str]:
-    """Entries of `ALLOWED_TEXT` whose file is gone or no longer says it."""
+    """Texts that say he or she and aren't `allowed`, then the entries of
+    `allowed` that no text needs."""
+    unused = set(allowed)
     bad: list[str] = []
-    for where, piece in sorted(allowed):
-        path = root / where
-        if not path.is_file():
-            bad.append(f"{where} doesn't exist: remove ({where!r}, {piece!r})")
-        elif piece not in path.read_text(encoding="utf-8"):
-            bad.append(f"{where} no longer says it: remove ({where!r}, {piece!r})")
-    return bad
-
-
-def test_a_help_heading_is_checked_too():
-    assert list(_page_hits("help/character.md", "## Raise his Bond\nText.\n"))
+    for where, line, text in _said(root):
+        needed = {entry for entry in allowed if entry[0] == where and entry[1] in text}
+        unused -= needed
+        if not needed:
+            bad.append(f"{where}:{line} {text[:70]!r}")
+    return bad + [
+        f"remove ALLOWED_TEXT[{entry!r}]: "
+        + ("nothing there says it" if (root / entry[0]).is_file() else "no such file")
+        for entry in sorted(unused)
+    ]
 
 
 def test_screen_text_uses_they_not_he_or_she():
-    found = [*_code_hits(), *_help_hits()]
-    assert not found, (
-        f"{len(found)} screen strings say he or she; write they/their (or list a "
-        "deliberate use in ALLOWED_TEXT):\n" + "\n".join(found)
+    bad = pronoun_violations(ALLOWED_TEXT)
+    assert not bad, (
+        "Screen text says they/their, never he or she (or list a deliberate use "
+        "in ALLOWED_TEXT, and take it out once nothing needs it):\n" + "\n".join(bad)
     )
 
 
-def test_every_allowed_use_is_still_there(tmp_path: Path):
-    bad = stale_allowances(ALLOWED_TEXT)
-    assert not bad, "ALLOWED_TEXT is out of date:\n" + "\n".join(bad)
-
-    (tmp_path / "ships.py").write_text('NOTE = "She sails."\n', encoding="utf-8")
-    listed = {
+def test_an_allowed_use_must_still_be_there(tmp_path: Path):
+    (tmp_path / "help").mkdir()
+    (tmp_path / "help" / "bonds.md").write_text(
+        "## Raise his Bond\nText.\n", encoding="utf-8"
+    )
+    (tmp_path / "ships.py").write_text(
+        '"""She sinks."""\n# She sinks\nNOTE = "She " "sails."\nHINT = "Ask him."\n',
+        encoding="utf-8",
+    )
+    allowed = {
         ("ships.py", "She sails"): "a ship",
         ("ships.py", "She sinks"): "a ship",
         ("tombs.py", "her tomb"): "a named person",
     }
-    assert stale_allowances(listed, tmp_path) == [
-        "ships.py no longer says it: remove ('ships.py', 'She sinks')",
-        "tombs.py doesn't exist: remove ('tombs.py', 'her tomb')",
+    assert pronoun_violations(allowed, tmp_path) == [
+        "ships.py:4 'Ask him.'",
+        "help/bonds.md:1 '## Raise his Bond'",
+        "remove ALLOWED_TEXT[('ships.py', 'She sinks')]: nothing there says it",
+        "remove ALLOWED_TEXT[('tombs.py', 'her tomb')]: no such file",
     ]
