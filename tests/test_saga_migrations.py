@@ -339,3 +339,38 @@ def test_a_saga_from_before_voting_sigils_opens_with_every_holder_empty(
             tx.put(filius)
             tx.delete(Character, "parens")
         assert [stored.record for stored in saga.find(Character)] == [filius]
+
+
+def test_a_v6_saga_gains_empty_saved_seat_tables_without_altering_game_state(
+    tmp_path: Path,
+):
+    path = tmp_path / "Durenmar.armarius"
+
+    def seed(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "INSERT INTO saga (id, year, season, change_counter, body, saga_id) "
+            "VALUES (1, 1220, 'Spring', 1, '{\"name\": \"Durenmar\"}', 'saga-v6')"
+        )
+        connection.execute(
+            "INSERT INTO record (id, kind, version, changed_at) "
+            "VALUES ('cov-1', 'covenant', 1, 1)"
+        )
+        connection.execute(
+            "INSERT INTO covenant (id, body) VALUES ('cov-1', '{\"name\": \"Durenmar\"}')"
+        )
+
+    writer.create(path, seed, MIGRATIONS[:6]).close()
+    assert _user_version(path) == 6
+
+    with SagaStore.open(path) as saga:
+        assert _user_version(path) == len(MIGRATIONS) == 7
+        assert saga.change_counter == 1
+        assert saga.get(Covenant, "cov-1").record == Covenant(
+            id="cov-1", name="Durenmar"
+        )
+        saved = saga.saved_seats()
+        assert saved.players == ()
+        assert saved.devices == ()
+        assert saved.invites == ()
+        assert saved.join_requests == ()
+        assert saved.passcode_requests == ()
