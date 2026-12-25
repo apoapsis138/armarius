@@ -1,0 +1,1 @@
+**A citation now reads the book's short code.** Before, only the Definitive Edition was shortened, and other books showed their full title. Now a citation from a published book reads its code and page, such as HoH:TL p. 123. A book with no code still shows its full title.

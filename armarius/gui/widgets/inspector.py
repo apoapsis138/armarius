@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
-from ...catalog import DE_BOOK, Citation
+from ...catalog import BOOK_CODES, Citation
 from ...markup import escape, markdown_text
 from ...port import Summary
 from ...rules import Breakdown
@@ -62,8 +62,8 @@ class Inspect(Protocol):
 
 
 def printed_citation(cited: Citation) -> str:
-    """Where an entry is printed, the core book by its short name."""
-    book = "DE" if cited.book == DE_BOOK else f"{cited.book},"
+    """Where an entry is printed, a published book by its code."""
+    book = BOOK_CODES.get(cited.book) or f"{cited.book},"
     return f"{book} p. {cited.page}"
 
 

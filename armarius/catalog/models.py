@@ -31,6 +31,62 @@ from ..records import (
 
 DE_BOOK: Final[str] = "Ars Magica Fifth Edition: Definitive Edition"
 
+#: The short code each published book is cited by, keyed by its title as a
+#: pack writes it. A book with none is cited by the title.
+BOOK_CODES: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        DE_BOOK: "DE",
+        "Art & Academe": "A&A",
+        "Ancient Magic": "AM",
+        "Antagonists": "Ant",
+        "Apprentices": "App",
+        "Against the Dark: The Transylvanian Tribunal": "AtD",
+        "Blood and Sand: The Levant Tribunal": "B&S",
+        "Between Sand and Sea: Mythic Africa": "BS&S",
+        "City & Guild": "C&G",
+        "Calebais: The Broken Covenant": "Cal",
+        "Covenants": "Covenants",
+        "The Dragon and the Bear: The Novgorod Tribunal": "D&B",
+        "Dies Irae": "DI",
+        "Faith & Flame: The Provençal Tribunal": "F&F",
+        "The Grand Grimoire of Hermetic Spells": "GGHS",
+        "Guardians of the Forests: The Rhine Tribunal": "GotF",
+        "Grogs": "Grogs",
+        "Hedge Magic, Revised Edition": "HMRE",
+        "Houses of Hermes: Mystery Cults": "HoH:MC",
+        "Houses of Hermes: Societates": "HoH:S",
+        "Houses of Hermes: True Lineages": "HoH:TL",
+        "Hooks": "Hooks",
+        "Hermetic Projects": "HP",
+        "Heirs to Merlin: The Stonehenge Tribunal": "HtM",
+        "The Lion and the Lily: The Normandy Tribunal": "L&L",
+        "Legends of Hermes": "LoH",
+        "Land of Fire and Ice": "LFI",
+        "Lands of the Nile": "LotN",
+        "Lords of Men": "LoM",
+        "Mythic Locations": "ML",
+        "Mythic Christianity": "MC",
+        "Magi of Hermes": "MoH",
+        "Rival Magic": "RM",
+        "Realms of Power: The Divine": "RoP:D",
+        "Realms of Power: Faerie": "RoP:F",
+        "Realms of Power: The Infernal": "RoP:I",
+        "Realms of Power: Magic": "RoP:M",
+        "Secrets in Sand": "SiS",
+        "Sanctuary of Ice: The Greater Alps Tribunal": "SoI",
+        "The Church": "TC",
+        "The Cradle and the Crescent": "TC&TC",
+        "The Contested Isle: The Hibernian Tribunal": "TCI",
+        "Transforming Mythic Europe": "TME",
+        "The Mysteries, Revised Edition": "TMRE",
+        "Tales of Mythic Europe": "ToME",
+        "Tales of Power": "ToP",
+        "The Sundered Eagle: The Theban Tribunal": "TSE",
+        "Through the Aegis": "TtA",
+        "Thrice-Told Tales": "TTT",
+    }
+)
+
 #: The furthest an Ease Factor may be from 0. The book has no limit; this keeps
 #: a mistyped number from being used.
 MOST_EASE_FACTOR: Final = 1000
