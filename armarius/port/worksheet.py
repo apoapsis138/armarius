@@ -1,0 +1,328 @@
+"""The Creation Worksheet of a character still being made: the book's steps,
+how each stands, what it has spent and what may be done there.
+
+Pattern: Read Model, as a sheet's view is.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, replace
+
+from ..catalog import Catalog, House
+from ..rules import (
+    CHARACTERISTIC_COSTS,
+    CHECKS_BY_PART,
+    SIZE_POINTS,
+    Check,
+    CreationPart,
+    Mark,
+    RuleContext,
+    age,
+    confidence_points,
+    confidence_score,
+    count,
+    flaw_points,
+    held_reputations,
+    minor_flaws,
+    virtue_points,
+    worst,
+)
+from ..seats import Viewer
+from ..store import SagaReads
+from .creation import (
+    EditCharacteristicsForm,
+    Meter,
+    MoveToPlayForm,
+    OneAbilityForm,
+    Subject,
+    characteristics_meter,
+    meter,
+    signed,
+    subject,
+)
+from .forms import Act
+from .views import (
+    PAIRED,
+    Entry,
+    Fact,
+    SectionView,
+    Summary,
+    virtues_and_flaws,
+)
+from .xp_table import Phrase, XpTable, budget_of, xp_steps, xp_table
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Passage:
+    """Lines of plain words under a title of their own."""
+
+    title: str
+    lines: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StepView:
+    """One step of making a character."""
+
+    key: str
+    title: str
+    checks: tuple[Check, ...]
+    meters: tuple[Meter, ...] = ()
+    facts: tuple[Fact, ...] = ()
+    phrases: tuple[Phrase, ...] = ()
+    #: What the other steps still have to say, before the last is taken.
+    review: Passage | None = None
+    sections: tuple[SectionView, ...] = ()
+    passages: tuple[Passage, ...] = ()
+    #: What the step's points are typed in, if they are.
+    table: XpTable | None = None
+    acts: tuple[Act, ...] = ()
+
+    @property
+    def mark(self) -> Mark:
+        """How it stands: the worst of its checks."""
+        return worst(("✔", *(check.mark for check in self.checks)))
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WorksheetView:
+    """The Worksheet as one who runs or plays the character may have it."""
+
+    id: str
+    name: str
+    subtitle: str
+    summary: Summary
+    steps: tuple[StepView, ...]
+
+
+def character_worksheet(
+    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
+) -> WorksheetView | None:
+    """None if `viewer` neither runs nor plays such a character, or their
+    creation is over."""
+    found = subject(saga, viewer, character_id, catalog)
+    if found is None:
+        return None
+    steps = (*_steps(found),)
+    steps = (*steps, _finishing(found, steps))
+    done = sum(step.mark in ("✔", "☞") for step in steps)
+    name = found.character.name
+    return WorksheetView(
+        id=character_id,
+        name=name,
+        subtitle=" · ".join(
+            (
+                "Creation Worksheet",
+                found.character.play_state,
+                f"{done} of {count(len(steps), 'step')} done",
+                _tally(check for step in steps for check in step.checks),
+            )
+        ),
+        summary=Summary(
+            title=name or "(unnamed)",
+            facts=(Fact(label="Next step", value=_next_step(steps)),),
+        ),
+        steps=steps,
+    )
+
+
+def _next_step(steps: tuple[StepView, ...]) -> str:
+    for mark in ("✘", "○"):
+        for step in steps:
+            if step.mark == mark:
+                return step.title
+    return "Move to In Play"
+
+
+def _tally(checks: Iterable[Check]) -> str:
+    marks = [check.mark for check in checks]
+    broken, undone, advice = (marks.count(mark) for mark in ("✘", "○", "☞"))
+    said = (
+        f"{count(broken, 'rule')} broken" if broken else "",
+        f"{undone} not done yet" if undone else "",
+        f"{advice} advice" if advice else "",
+    )
+    return ", ".join(filter(None, said)) or "every check passes"
+
+
+def _checks(context: RuleContext, part: CreationPart) -> tuple[Check, ...]:
+    made: list[Check] = []
+    for check in CHECKS_BY_PART[part]:
+        said = check(context)
+        made.extend((said,) if isinstance(said, Check) else said or ())
+    return tuple(made)
+
+
+def _steps(found: Subject) -> Iterator[StepView]:
+    """Every step but the last."""
+    context, character = found.context, found.character
+    yield StepView(
+        key="concept",
+        title="Concept",
+        checks=_checks(context, "concept"),
+        facts=(*_concept(context),),
+    )
+    yield StepView(
+        key="virtues",
+        title="Virtues and Flaws",
+        checks=_checks(context, "virtues"),
+        facts=(*_points(context),),
+        sections=(*_virtues_and_flaws(context),),
+    )
+    points = characteristics_meter(context)
+    scores = {name: getattr(character, name) for name in PAIRED}
+    yield StepView(
+        key="characteristics",
+        title="Characteristics",
+        checks=_checks(context, "characteristics"),
+        meters=(points,),
+        facts=(
+            *(
+                Fact(
+                    label=name.capitalize(),
+                    value=f"{score:+d} (bought {score:+d}, "
+                    f"cost {CHARACTERISTIC_COSTS[score]:+d})",
+                )
+                for name, score in scores.items()
+            ),
+            Fact(label="Points", value=f"{points.spent} of {points.total}"),
+        ),
+        acts=(
+            Act(
+                label="Edit Characteristics",
+                form=EditCharacteristicsForm(character_id=character.id),
+            ),
+        ),
+    )
+    yield from _experience(found)
+
+
+def _experience(found: Subject) -> Iterator[StepView]:
+    """A step for each budget of experience, the checks about no one of them
+    on the last."""
+    context = found.context
+    checks, steps = _checks(context, "experience"), xp_steps(context)
+    for step in steps:
+        ids = {stage.id for stage in step.stages}
+        if step == steps[-1]:
+            ids.add("")
+        budget, beside = budget_of(context, step), step.beside
+        yield StepView(
+            key=step.stage.id,
+            title=step.stage.label(),
+            checks=tuple(check for check in checks if check.stage in ids),
+            meters=budget.meters,
+            facts=budget.facts,
+            phrases=budget.phrases,
+            table=xp_table(found, step) if step.is_typed else None,
+            acts=(
+                Act(
+                    label=beside.label(),
+                    form=OneAbilityForm(
+                        character_id=found.character.id, stage=beside.id
+                    ),
+                ),
+            )
+            if beside
+            else (),
+        )
+
+
+def _concept(context: RuleContext) -> Iterator[Fact]:
+    character = context.character
+    kind = character.type
+    yield Fact(label="Type", value=f"{kind[:1].upper()}{kind[1:]}")
+    if kind == "magus":
+        house = context.catalog.get(character.house or "")
+        named = house.label() if isinstance(house, House) else "(none)"
+        yield Fact(label="House", value=named)
+    years, born = age(context), character.year_of_birth
+    known = years is not None
+    yield Fact(
+        label="Age", value=f"{years} (born {born})" if known else "(set Year Born)"
+    )
+
+
+def _points(context: RuleContext) -> Iterator[Fact]:
+    virtues, flaws = virtue_points(context), flaw_points(context)
+    if virtues is None or flaws is None:
+        return
+    spent, taken = meter("", virtues), meter("", flaws)
+    yield Fact(label="Virtue points", value=f"{spent.spent} (allowed {spent.total})")
+    minor, most = minor_flaws(context)
+    limit = "" if most is None else f", {minor} of {most} Minor Flaws"
+    yield Fact(label="Flaw points", value=f"{taken.spent} of {taken.total}{limit}")
+    house = context.catalog.get(context.character.house or "")
+    given = [
+        entry.label(held.detail)
+        for held in context.character.virtues_and_flaws
+        if held.grant
+        and held.grant.by_house
+        and (entry := context.catalog.get(held.id))
+    ]
+    if house and given:
+        yield Fact(label="Free from the House", value=", ".join(given))
+
+
+def _virtues_and_flaws(context: RuleContext) -> Iterator[SectionView]:
+    entries = virtues_and_flaws(context)
+    for kind, title in (("virtue", "Virtues"), ("flaw", "Flaws"), ("", "Others")):
+        listed = tuple(_priced(entry) for entry in entries if entry.group == kind)
+        if kind or listed:
+            yield SectionView(
+                key=kind or "others",
+                title=title,
+                columns=("Name", "Tier", "Type", "Points"),
+                entries=listed,
+            )
+
+
+def _priced(entry: Entry) -> Entry:
+    if not entry.group:
+        return entry
+    size = entry.cells[1]
+    points = {each.capitalize(): points for each, points in SIZE_POINTS.items()}[size]
+    cells = (*entry.cells, str(points) if points else "free")
+    return replace(entry, group="", cells=cells)
+
+
+def _finishing(found: Subject, steps: tuple[StepView, ...]) -> StepView:
+    context, character = found.context, found.character
+    review = tuple(
+        f"{step.title}: {_tally(step.checks)}"
+        for step in steps
+        if any(check.mark != "✔" for check in step.checks)
+    )
+    traits = tuple(f"{t.name}: {signed(t.score)}" for t in character.personality_traits)
+    reputations = tuple(
+        f"{held.content}: {signed(held.line.amount)}"
+        for held in held_reputations(context)
+    )
+    score, points = confidence_score(context), confidence_points(context)
+    return StepView(
+        key="finishing",
+        title="Finishing Touches",
+        checks=_checks(context, "finishing"),
+        facts=(
+            Fact(
+                label="Confidence",
+                value=f"{score.total}, {count(points.total, 'point')}",
+            ),
+        ),
+        review=Passage(title="Review", lines=review or ("every check passes",)),
+        passages=tuple(
+            Passage(title=title, lines=lines)
+            for title, lines in (
+                ("Personality Traits", traits),
+                ("Reputations", reputations),
+            )
+            if lines
+        ),
+        acts=(
+            Act(
+                label="Move to In Play",
+                form=MoveToPlayForm(character_id=character.id),
+            ),
+        ),
+    )

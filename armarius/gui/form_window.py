@@ -11,7 +11,7 @@ question its field).
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from PySide6.QtCore import (
@@ -35,8 +35,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..commands import Applied, Command, Result
-from ..port import Answer, AnswerKind, FormRequest, Question
+from ..port import Answer, AnswerKind, Asked, FormRequest, Question
 from .style.pieces import data_font, serif, text
 from .style.tokens import DATA, LABEL, NARROW, VALUE, WIDE, L, M, S
 from .style.window_frame import Window
@@ -178,7 +177,8 @@ def _number_field(question: Question, said: _Said) -> _Field:
     line.textEdited.connect(edited)
 
     def show(now: Question) -> None:
-        if number() != now.now:
+        emptied = not line.text() and not line.hasFocus()  # not to type in again
+        if number() != now.now or emptied:
             line.setText(str(now.now))
 
     return _Field(line, show)
@@ -230,18 +230,33 @@ _FIELDS: dict[AnswerKind, Callable[[Question, _Said], _Field]] = {
 class FormWindow(Window):
     """One `FormRequest` as a window. It accepts once the change is made."""
 
-    def __init__(
+    def __init__[T](
         self,
-        request: FormRequest,
-        again: Callable[[], FormRequest | None],
-        send: Callable[[Command], Result],
+        request: FormRequest[T],
+        again: Callable[[], FormRequest[T] | None],
+        send: Callable[[T], str],
         p: Palette,
         parent: QWidget | None,
     ) -> None:
         """`again` asks the form from the saga as it now is, for after a
-        refusal; `send` has the Command applied and answers how that went."""
+        refusal; `send` has what the answers make done, and says why it
+        wasn't, or nothing if it was."""
         super().__init__(request.title, p, parent)
-        self.request, self.again, self.send = request, again, send
+
+        def take(request: FormRequest[T]) -> None:
+            self._ask = request.asked
+            self._send = lambda answers: send(request.command(answers))
+
+        def renew() -> bool:
+            if (newer := again()) is not None:
+                take(newer)
+            return newer is not None
+
+        self._ask: Callable[[Mapping[str, Answer]], Asked]
+        self._send: Callable[[Mapping[str, Answer]], str]
+        take(request)
+        #: Asks the form again; False once there is none to ask.
+        self._renew = renew
         #: What the person has answered themselves, by the question's key.
         self.given: dict[str, Answer] = {}
         #: The label and field of each question on show, by its key.
@@ -256,7 +271,7 @@ class FormWindow(Window):
         confirming = not request.asked().questions
         if not confirming:
             self.column.addSpacing(M)
-        face = serif(VALUE) if confirming else data_font(DATA)
+        face = serif(VALUE, symbols=True) if confirming else data_font(DATA)
         self.says = text("", p["foreground"], face, wrap=True)
         self.error = text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
         for line in (self.says, self.error):
@@ -276,7 +291,8 @@ class FormWindow(Window):
         self.column.addLayout(buttons)
         self._draw()
         width = NARROW if confirming else WIDE
-        self.resize(width, self.sizeHint().height())
+        # As tall as its words are once they wrap at that width.
+        self.resize(width, max(self.sizeHint().height(), self.heightForWidth(width)))
 
     def _answered(self, key: str, answer: Answer) -> None:
         self.given[key] = answer
@@ -287,7 +303,7 @@ class FormWindow(Window):
     def _draw(self) -> None:
         """Draw what the form asks of someone who has answered so far. A
         question still asked keeps its field, and so the focus in it."""
-        asked = self.request.asked(self.given)
+        asked = self._ask(self.given)
         keys = [question.key for question in asked.questions]
         for key in [key for key in self._rows if key not in keys]:
             label, field = self._rows.pop(key)
@@ -328,19 +344,15 @@ class FormWindow(Window):
         return label, field
 
     def _agree(self) -> None:
-        asked = self.request.asked(self.given)
+        asked = self._ask(self.given)
         if asked.problem:  # the line over the buttons already says it
             return
         answers = {question.key: question.now for question in asked.questions}
-        result = self.send(self.request.command(answers))
-        if isinstance(result, Applied):
+        refused = self._send(answers)
+        if not refused:
             self.accept()
             return
-        newer = self.again()
-        if newer is None:
-            self.confirm.setEnabled(False)
-        else:
-            self.request = newer
-        self.error.setText(result.words)
+        self.confirm.setEnabled(self._renew())
+        self.error.setText(refused)
         self.error.show()
         self._draw()

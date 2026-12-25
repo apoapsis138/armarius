@@ -52,8 +52,8 @@ _UNPORTED_GUI = """
     players_section polemic print_sheet record_sections region research ruled_entry
     saga_content saga_settings season_dial season_weather seasons seat_chip
     session_page sessions_section sheet_header shields ships sounds state_banner
-    step_abilities stores timeline title tribunal troupe_print troupe_row updates
-    widgets/buttons widgets/decks widgets/tables worksheet
+    stores timeline title tribunal troupe_print troupe_row updates
+    widgets/buttons widgets/decks widgets/tables
 """
 
 #: Unported v5 files quarantined from strict pyright until their port lands.

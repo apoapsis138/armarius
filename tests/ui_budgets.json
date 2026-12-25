@@ -78,11 +78,9 @@
     "saga_content.py": 1200,
     "season_weather.py": 669,
     "sheet_header.py": 1059,
-    "step_abilities.py": 720,
     "style/illumination.py": 588,
     "style/pieces.py": 698,
-    "tribunal.py": 1197,
-    "worksheet.py": 610
+    "tribunal.py": 1197
   },
   "unbounded_image_caches": []
 }

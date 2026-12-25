@@ -19,13 +19,13 @@ from .virtue_points import VIRTUE_AND_FLAW_CHECKS
 
 #: A part of making a character that is gone through on its own.
 CreationPart = Literal[
-    "concept", "virtues_and_flaws", "characteristics", "experience", "finishing"
+    "concept", "virtues", "characteristics", "experience", "finishing"
 ]
 
 #: The checks of each part, in the book's order.
 CHECKS_BY_PART: Final[Mapping[CreationPart, tuple[CreationCheck, ...]]] = {
     "concept": (check_house, check_mythic_kind),
-    "virtues_and_flaws": VIRTUE_AND_FLAW_CHECKS,
+    "virtues": VIRTUE_AND_FLAW_CHECKS,
     "characteristics": (check_characteristics,),
     "experience": (check_experience,),
     "finishing": (check_aging_rolls, check_personality_traits, check_reputations),

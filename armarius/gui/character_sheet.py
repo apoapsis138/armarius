@@ -17,12 +17,16 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ..artwork import Concept, art_symbol
-from ..port import Act, Entry, SectionView, SheetView
+from ..port import Entry, SectionView, SheetView
 from ..records import SagaInfo
 from .cards import vf_columns
 from .character_magic import SpellsListing, magic_parts
-from .characteristic_cards import CharacterHeader, CharacteristicCards, layout_switch
-from .creation_chapter import creation_entries, creation_parts
+from .characteristic_cards import (
+    CharacterHeader,
+    CharacteristicCards,
+    ModeToggle,
+    layout_switch,
+)
 from .picks import Pick, Picks, Shown, mark_among
 from .season_panel import SeasonPanel
 from .style.pieces import chapter_title, scrolling_page, serif, text
@@ -45,9 +49,12 @@ class CharacterSheet(QWidget):
         sheet: SheetView,
         info: SagaInfo,
         p: Palette,
-        ask: Callable[[Act], None],
+        move: Callable[[SheetView], None],
+        make: Callable[[str], None],
         before: QWidget | None = None,
     ) -> None:
+        """`move` has them moved between In Creation and In Play, and `make`
+        opens the Creation Worksheet of the character with that id."""
         super().__init__()
         self.sheet, self.p = sheet, p
         self.sections = {section.key: section for section in sheet.sections}
@@ -58,8 +65,6 @@ class CharacterSheet(QWidget):
             for section in sheet.sections
             for entry in section.entries
         }
-        if sheet.creation is not None:
-            entries |= creation_entries(sheet.creation)
         self.picks = Picks(self.codex, entries, _shown(self.sections, p))
         self.spells = SpellsListing()
         if isinstance(before, CharacterSheet) and before.sheet.id == sheet.id:
@@ -67,18 +72,17 @@ class CharacterSheet(QWidget):
             if (chosen := before.picks.chosen) is not None:
                 self.picks.choose(*chosen, quietly=True)
 
-        if (creation := sheet.creation) is not None:
-            self._add(
-                "Creation",
-                "creation",
-                lambda: creation_parts(creation, p, ask, self.picks),
-            )
         for title, chapter in CHAPTERS.items():
             if any(key in self.sections for key in chapter.sections):
                 self._add(title, chapter.icon, partial(chapter.parts, self))
 
         self.header = CharacterHeader(
-            sheet.name, sheet.subtitle, p, self._cards(), self.codex
+            sheet.name,
+            sheet.subtitle,
+            p,
+            ModeToggle(sheet, p, move, make),
+            self._cards(),
+            self.codex,
         )
         column = QVBoxLayout(self)
         column.setContentsMargins(L, M, M, S)

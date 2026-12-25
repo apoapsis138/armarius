@@ -17,7 +17,7 @@ from .arts import art_total, next_art_score_xp
 from .breakdown import Breakdown, Line
 from .casting import bare_casting_score, casting_score, short_arts
 from .characteristics import age, characteristic_roll, characteristic_total, size_total
-from .checklist import CHARACTER_CHECKS
+from .checklist import CHARACTER_CHECKS, CHECKS_BY_PART, CreationPart
 from .confidence import (
     award_confidence,
     confidence_points,
@@ -28,12 +28,14 @@ from .confidence import (
 from .context import MOST_CLAIMED, NO_AURA, Place, RuleContext, check_claimed
 from .creation import (
     CHARACTERISTIC_COSTS,
+    UNMET,
     Check,
     Mark,
     characteristic_points,
     check_characteristics,
     in_points,
     is_unmet,
+    worst,
 )
 from .dice import DieSource, SeededDice, SystemDice
 from .experience import (
@@ -48,7 +50,15 @@ from .experience import (
 )
 from .grants import Pick, grant_ability, take_with_gifts
 from .houses import check_house, is_of_the_order, join_house
-from .ledger import as_art, bought_label, count, is_lost, label_of, spends_of
+from .ledger import (
+    as_art,
+    bought_label,
+    count,
+    is_lost,
+    label_of,
+    spends_from,
+    spends_of,
+)
 from .modifiers import (
     collect_modifiers,
     declared_circumstances,
@@ -86,6 +96,7 @@ from .rolls import (
 from .scores import ART_STEP, art_score, round_down, round_up, score_progress
 from .stage_years import (
     declare_lab_seasons,
+    how_many,
     is_open_to,
     year_left,
     yearly_vis,
@@ -106,9 +117,11 @@ from .taking import (
 )
 from .totals import soak_total
 from .virtue_points import (
+    SIZE_POINTS,
     VIRTUE_AND_FLAW_CHECKS,
     flaw_points,
     is_given_free,
+    minor_flaws,
     points_held,
     virtue_points,
 )
@@ -118,18 +131,22 @@ __all__ = [
     "ART_STEP",
     "CHARACTERISTIC_COSTS",
     "CHARACTER_CHECKS",
+    "CHECKS_BY_PART",
     "MOST_BOTCH_ADJUSTMENT",
     "MOST_BOTCH_DICE",
     "MOST_CLAIMED",
     "MOST_EASE_FACTOR",
     "NO_AURA",
     "OPTIONS",
+    "SIZE_POINTS",
+    "UNMET",
     "VIRTUE_AND_FLAW_CHECKS",
     "AbilityStanding",
     "Access",
     "AccessReason",
     "Breakdown",
     "Check",
+    "CreationPart",
     "Die",
     "DieMode",
     "DieSource",
@@ -194,6 +211,7 @@ __all__ = [
     "has_the_gift",
     "held_copy",
     "held_reputations",
+    "how_many",
     "in_points",
     "is_from_creation",
     "is_given_free",
@@ -204,6 +222,7 @@ __all__ = [
     "is_unmet",
     "join_house",
     "label_of",
+    "minor_flaws",
     "mode_thrown",
     "next_ability_score_xp",
     "next_art_score_xp",
@@ -226,6 +245,7 @@ __all__ = [
     "social_statuses",
     "spend_confidence",
     "spend_xp",
+    "spends_from",
     "spends_of",
     "starting_spell_limit",
     "switched",
@@ -235,6 +255,7 @@ __all__ = [
     "virtue_points",
     "with_copy_ids",
     "with_realms",
+    "worst",
     "year_left",
     "yearly_vis",
     "yearly_xp",

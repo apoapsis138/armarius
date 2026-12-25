@@ -19,7 +19,7 @@ HAND_BUILT_WRITERS = {
     "test_creation_houses.py": 1,
     "test_creation_mythic.py": 1,
     "test_creation_virtues.py": 6,
-    "test_desktop_port.py": 3,
+    "test_desktop_port.py": 1,
     "test_gui_shell.py": 1,
     "test_personality.py": 1,
     "test_remote_host.py": 3,
@@ -38,8 +38,8 @@ MAX_TEST_FILE_LINES = 1000
 LONG_TEST_FILES = {
     "test_catalog_gate.py": 2046,
     "test_creation_requirements.py": 1083,
-    "test_gui_shell.py": 1069,
-    "test_homebrew_packs.py": 1696,
+    "test_gui_shell.py": 1019,
+    "test_homebrew_packs.py": 1680,
     "test_remote_host.py": 1493,
     "test_seat_permissions.py": 1233,
 }

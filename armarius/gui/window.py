@@ -9,9 +9,9 @@ saga's page is under that, and a character's sheet or a feature's page
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
-import shiboken6
 from PySide6.QtCore import QByteArray, QEvent, Qt
 from PySide6.QtGui import QCloseEvent, QKeySequence, QResizeEvent, QShortcut, QShowEvent
 from PySide6.QtWidgets import (
@@ -34,15 +34,20 @@ from PySide6.QtWidgets import (
 from .. import paths
 from ..catalog import Catalog, load_definitive_edition
 from ..paths import APP_NAME
-from ..port import Act, FormRequest, SheetView, character_sheet
+from ..port import (
+    SheetView,
+    WorksheetView,
+    character_sheet,
+    character_worksheet,
+)
 from ..records import Character, Covenant
 from ..saga_list import SAGA_SUFFIX, listed_sagas
 from ..seats import DESKTOP, readable
 from ..store import StoreError
 from . import pictures, settings_window, widgets
+from .changes import Changes
 from .character_sheet import CharacterSheet
 from .dress import dress_application
-from .form_window import FormWindow
 from .icon import app_icon
 from .medallions import SeasonHeadpiece
 from .notice import Notice, reason
@@ -50,12 +55,14 @@ from .open_saga import OpenSaga
 from .saga_pages import saga_list_page, saga_page
 from .settings_window import SettingsWindow
 from .slots import SHELL_PAGES
+from .steps import Steps
 from .style import snapping, tab_order
 from .style.frame import MAXIMISE, DragStrip, Grips, WindowButtons, native_frame_event
 from .style.paper import Paper
 from .style.pieces import text
 from .style.tokens import XS, M, S
 from .themes import Palette, liveries, remember_theme, saved_choice
+from .worksheet import WorksheetPage
 
 
 class MainWindow(QMainWindow):
@@ -72,6 +79,8 @@ class MainWindow(QMainWindow):
         self.saga: OpenSaga | None = None
         #: The character whose sheet is on show, by id; None on any other page.
         self._character: str | None = None
+        #: Their Creation Worksheet is on show in place of the sheet.
+        self._making = False
         #: The feature's page on show, by its `SHELL_PAGES` key; None on any
         #: other page.
         self._slot: str | None = None
@@ -81,11 +90,13 @@ class MainWindow(QMainWindow):
         #: The Settings window, once opened.
         self._settings: SettingsWindow | None = None
         #: Shows a step as a window and waits for it (a test answers it).
-        self.ask: Callable[[QDialog], int] = self._present
-        #: The steps open now, each over the one before.
-        self._steps: list[QDialog] = []
-        #: The chapter each character was last left on in this sitting.
-        self._chapters: dict[str, str] = {}
+        self.steps = Steps(self)
+        self.ask: Callable[[QDialog], int] = self.steps.present
+        #: The chapter each character's sheet, and Worksheet, was last left on
+        #: in this sitting.
+        self._chapters: dict[tuple[str, bool], str] = {}
+        #: Asks for each change to the open saga, and has it made.
+        self.changes = Changes(self)
         #: The window is short (under COMPACT_BELOW): the rail draws short rows.
         self.compact = False
         self._page: QWidget = QScrollArea()
@@ -135,7 +146,7 @@ class MainWindow(QMainWindow):
 
     def _quit_key(self) -> None:
         """Quit, unless q was meant for a field or a step is open."""
-        if not self._typing() and not self._steps_open():
+        if not self._typing() and not self.steps.open():
             self.close()
 
     def _typing(self) -> bool:
@@ -148,37 +159,44 @@ class MainWindow(QMainWindow):
             and not focus.isReadOnly()
         )
 
-    def _steps_open(self) -> list[QDialog]:
-        return [step for step in self._steps if shiboken6.isValid(step)]
-
     def back(self) -> None:
         """Esc: cancel the step on top, else go up to the page above."""
-        if steps := self._steps_open():
+        if steps := self.steps.open():
             steps[-1].reject()
         elif len(self._trail) > 1:
             self._up_to(len(self._trail) - 2)
 
     def _up_to(self, level: int) -> None:
         """Show the page `level` crumbs along the trail: the Saga list is 0,
-        which closes the saga, and the saga's own page 1."""
+        which closes the saga, the saga's own page 1, and a character's sheet
+        2, under their Worksheet."""
         self._remember_chapter()
-        self._character = self._slot = None
+        self._slot, self._making = None, False
+        if level < 2:
+            self._character = None
         if level == 0:
             self._close_saga()
-        self._redraw_in_place(keep_place=False)
+        self.redraw_in_place(keep_place=False)
 
     def open_character(self, character_id: str) -> None:
         """Show the sheet of the open saga's character with that id."""
         self._remember_chapter()
-        self._character, self._slot = character_id, None
-        self._redraw_in_place(keep_place=False)
+        self._character, self._slot, self._making = character_id, None, False
+        self.redraw_in_place(keep_place=False)
+
+    def open_worksheet(self, character_id: str) -> None:
+        """Show the Creation Worksheet of the open saga's character with that
+        id; their sheet if they have none."""
+        self._remember_chapter()
+        self._character, self._slot, self._making = character_id, None, True
+        self.redraw_in_place(keep_place=False)
 
     def open_page(self, key: str) -> None:
         """Show the page a feature added to `SHELL_PAGES` under `key`, over
         the open saga; the saga's own page if there is none."""
         self._remember_chapter()
-        self._character, self._slot = None, key
-        self._redraw_in_place(keep_place=False)
+        self._character, self._slot, self._making = None, key, False
+        self.redraw_in_place(keep_place=False)
 
     def focusNextPrevChild(self, next: bool) -> bool:
         """Tab and Shift+Tab go through the page before the window's own
@@ -222,7 +240,7 @@ class MainWindow(QMainWindow):
         super().changeEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        self._cancel_steps()
+        self.steps.cancel()
         self._close_saga()
         super().closeEvent(event)
 
@@ -244,7 +262,7 @@ class MainWindow(QMainWindow):
         over the Saga list. The saga goes first: a step may do anything as
         it is cancelled, and mustn't read it again."""
         self._close_saga()
-        self._cancel_steps()
+        self.steps.cancel()
         self.redraw()
         self.tell("This Saga Can't Be Opened", reason(error, path))
 
@@ -262,14 +280,14 @@ class MainWindow(QMainWindow):
     def _saga_changed(self) -> None:
         """Draw the page again. A step open over it is a window of its own,
         so it keeps what is typed in it."""
-        self._redraw_in_place()
+        self.redraw_in_place()
 
-    def _redraw_in_place(self, *, keep_place: bool = True) -> None:
+    def redraw_in_place(self, *, keep_place: bool = True) -> None:
         """Draw the page on show again, as far down as it was with
         `keep_place`; a saga that can no longer be read is closed."""
-        self._reading(lambda: self.redraw(keep_place=keep_place))
+        self.reading(lambda: self.redraw(keep_place=keep_place))
 
-    def _reading[T](self, read: Callable[[], T]) -> T | None:
+    def reading[T](self, read: Callable[[], T]) -> T | None:
         """What `read` gives from the open saga. One that can no longer be
         read is closed, and gives None."""
         try:
@@ -281,57 +299,13 @@ class MainWindow(QMainWindow):
             return None
 
     def _close_saga(self) -> None:
-        self._character = self._slot = None
+        self._character, self._slot, self._making = None, None, False
         self._chapters.clear()
+        self.changes.typed.clear()
         if self.saga is not None:
             self.saga.close()
             self.saga.deleteLater()
             self.saga = None
-
-    # Steps
-
-    def _present(self, dialog: QDialog) -> int:
-        """Show a step as a window over the page and wait for it. A change
-        draws the page again and deletes what it held, so a step opened from
-        a widget on it belongs to the window instead."""
-        parent = dialog.parentWidget()
-        if parent is not self and (parent is None or parent.window() is self):
-            dialog.setParent(self, dialog.windowFlags())
-        self._steps.append(dialog)
-        try:
-            return dialog.exec()
-        finally:
-            if dialog in self._steps:
-                self._steps.remove(dialog)
-
-    def _cancel_steps(self) -> None:
-        """Cancel every open step, the top one first. Each is forgotten at
-        once, as its `exec` may not return until a later notice closes."""
-        steps, self._steps = self._steps_open(), []
-        for step in reversed(steps):
-            step.reject()
-
-    def ask_act(self, act: Act) -> None:
-        """Show the pop-up box for an act a page was handed."""
-        if self.saga is not None:
-            saga, catalog = self.saga.reader, self._loaded_catalog()
-            self.ask_form(lambda: act.form.request(saga, DESKTOP, catalog))
-
-    def ask_form(self, make: Callable[[], FormRequest | None]) -> None:
-        """Show the pop-up box for a change to the open saga. `make` asks the
-        form from the saga as it is, and None shows nothing."""
-        if self.saga is None or (request := self._reading(make)) is None:
-            return
-        writer = self.saga.writer
-        self.ask(
-            FormWindow(
-                request,
-                lambda: self._reading(make),
-                lambda command: writer.submit(command).result(),
-                self.palette_,
-                self,
-            )
-        )
 
     def tell(self, title: str, words: str) -> None:
         """Show a notice and wait for its OK."""
@@ -345,7 +319,7 @@ class MainWindow(QMainWindow):
 
     def _remember_chapter(self) -> None:
         if self._character is not None and (chapter := widgets.chapter_of(self._page)):
-            self._chapters[self._character] = chapter
+            self._chapters[self._character, self._making] = chapter
 
     def redraw(self, *, keep_place: bool = False) -> None:
         """Draw the trail and the page on show, from the saga as it is now:
@@ -353,18 +327,18 @@ class MainWindow(QMainWindow):
         chapter = widgets.chapter_of(self._page) if keep_place else None
         area = widgets.scroll_area_of(self._page) if keep_place else None
         scrolled = area.verticalScrollBar().value() if area is not None else 0
-        shown = self._character, self._slot
+        shown = self._shown()
         built = self._build(self._page if keep_place else None)
         wanted = (
             chapter
-            if keep_place and (self._character, self._slot) == shown
-            else self._chapters.get(self._character or "")
+            if keep_place and self._shown() == shown
+            else self._chapters.get((self._character or "", self._making))
         )
         widgets.prepare_codex(built, wanted, compact=self.compact)
         self._show(built, turned=not keep_place)
         if (
             scrolled
-            and (self._character, self._slot) == shown
+            and self._shown() == shown
             and widgets.chapter_of(self._page) == chapter
             and (new_area := widgets.scroll_area_of(self._page)) is not None
         ):
@@ -372,6 +346,10 @@ class MainWindow(QMainWindow):
             new_area.verticalScrollBar().setValue(scrolled)
         self._draw_trail()
         self.headpiece.update()
+
+    def _shown(self) -> tuple[str | None, str | None, bool]:
+        """Which page is on show."""
+        return self._character, self._slot, self._making
 
     def _build(self, before: QWidget | None) -> QWidget:
         """The page to show, drawn from what is saved now; `before` is the one it
@@ -386,17 +364,24 @@ class MainWindow(QMainWindow):
                     self.headpiece.saga = info
                     return added.build(self.saga, DESKTOP, self.palette_)
                 self._slot = None
-                sheet = self._sheet()
-                covenants = readable(reader, Covenant, DESKTOP) if not sheet else []
-                characters = readable(reader, Character, DESKTOP) if not sheet else []
+                made = self._worksheet()
+                sheet = self._sheet() if made is None else None
+                listed = made is None and sheet is None
+                covenants = readable(reader, Covenant, DESKTOP) if listed else []
+                characters = readable(reader, Character, DESKTOP) if listed else []
             self._trail = ["Sagas", info.name]
             self.headpiece.saga = info
+            p, changes = self.palette_, self.changes
+            if made is not None:
+                self._trail += [made.name, "Creation Worksheet"]
+                ask = partial(changes.ask_making, made)
+                return WorksheetPage(made, p, ask, changes.drafts(made.id), before)
             if sheet is not None:
                 self._trail.append(sheet.name)
-                return CharacterSheet(sheet, info, self.palette_, self.ask_act, before)
-            return saga_page(
-                info, covenants, characters, self.palette_, self.open_character
-            )
+                return CharacterSheet(
+                    sheet, info, p, changes.switch_mode, self.open_worksheet, before
+                )
+            return saga_page(info, covenants, characters, p, self.open_character)
         self._trail = ["Sagas"]
         self.headpiece.saga = None
         folder = paths.sagas_dir()
@@ -408,6 +393,17 @@ class MainWindow(QMainWindow):
             self.choose_file,
         )
 
+    def _worksheet(self) -> WorksheetView | None:
+        """The Worksheet on show as the host may have it now. None on any other
+        page, and once its character is made, which shows their sheet."""
+        if self.saga is None or self._character is None or not self._making:
+            return None
+        made = character_worksheet(
+            self.saga.reader, DESKTOP, self._character, self.loaded_catalog()
+        )
+        self._making = made is not None
+        return made
+
     def _sheet(self) -> SheetView | None:
         """The sheet on show as the host may have it now. None on any other
         page, and once its character is gone or hidden, which shows the
@@ -415,13 +411,13 @@ class MainWindow(QMainWindow):
         if self.saga is None or self._character is None:
             return None
         sheet = character_sheet(
-            self.saga.reader, DESKTOP, self._character, self._loaded_catalog()
+            self.saga.reader, DESKTOP, self._character, self.loaded_catalog()
         )
         if sheet is None:
             self._character = None
         return sheet
 
-    def _loaded_catalog(self) -> Catalog:
+    def loaded_catalog(self) -> Catalog:
         if self.catalog is None:
             self.catalog = load_definitive_edition()
         return self.catalog
@@ -469,7 +465,7 @@ class MainWindow(QMainWindow):
             return
         self.theme, self.dark = theme, dark
         self._apply_theme()
-        self._redraw_in_place()
+        self.redraw_in_place()
         # Last, so a theme that can't be saved is still drawn.
         try:
             remember_theme(theme, dark)

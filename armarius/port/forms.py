@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from typing import Final, Literal, Protocol
 
 from ..catalog import Catalog
-from ..commands import Actor, Command, SwitchRule
+from ..commands import Actor, Command, Refused, SwitchRule
 from ..records import SagaInfo
 from ..rules import OPTIONS, RuleKey, is_on
 from ..seats import Viewer
@@ -76,21 +76,37 @@ class Asked:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class FormRequest:
+class Told:
+    """Something said to whoever asked, which they can only agree to."""
+
+    title: str
+    words: str
+
+
+def _nothing_more(_: Refused) -> Told | None:
+    return None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FormRequest[T = Command]:
     """A change waiting on its answers. Its questions may be stale by the
     time they are answered: a Command that names what it read is refused by
     the writer then, and one that reads nothing, as `SwitchRule` does, is
     applied as asked. Who is asking, and under which admission, is said when
-    the Command is submitted."""
+    the Command is submitted. One with no question and nothing to say is a
+    change to make at once. A form may also gather something other than a
+    Command, for a page that keeps it until its own change is submitted."""
 
     title: str
     #: Which questions there are and what each is picked from, which may
     #: hang on the answers given to earlier ones.
     asks: Callable[[Mapping[str, Answer]], Asked]
     #: The Command for answers `command` has checked.
-    build: Callable[[Mapping[str, Answer]], Command]
+    build: Callable[[Mapping[str, Answer]], T]
     #: What agreeing to it is called.
     confirm: str = "OK"
+    #: What to say of a refusal in place of its own words; None to leave them.
+    refused: Callable[[Refused], Told | None] = _nothing_more
 
     def asked(self, given: Mapping[str, Answer] | None = None) -> Asked:
         """What the form asks of someone who has answered `given`, each
@@ -117,7 +133,7 @@ class FormRequest:
         )
         return replace(asked, questions=questions, problem=asked.problem or unmade)
 
-    def command(self, answers: Mapping[str, Answer]) -> Command:
+    def command(self, answers: Mapping[str, Answer]) -> T:
         """The Command for `answers`; ValueError unless there is one for
         each question and no other, each fits its question, and nothing is
         wrong with them together."""

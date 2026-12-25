@@ -12,13 +12,23 @@ from functools import partial
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QFontMetrics, QResizeEvent
-from PySide6.QtWidgets import QGridLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QBoxLayout,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .. import settings
-from ..port import SectionView
+from ..artwork import Concept
+from ..port import SHORT_NAMES, SectionView, SheetView
+from . import pictures
 from .cards import ClickableCard, stat_box
 from .style.pieces import PAGE_MARGIN, NameTitle, own_sheet, serif
-from .style.tokens import LABEL, S
+from .style.tokens import LABEL, XS, S
 from .themes import Palette
 from .widgets import Codex, choice_chips, relight_chips
 from .widgets.places import at
@@ -88,9 +98,7 @@ class CharacteristicCards(QWidget):
         fellows: list[Caption] = []
         for entry in section.entries:
             name, score = entry.cells
-            # The books write Quickness "Qik", and cut the rest short.
-            short = "Qik" if entry.key == "quickness" else name[:3]
-            caption = Caption(name, short, p["label"], fellows)
+            caption = Caption(name, SHORT_NAMES[entry.key], p["label"], fellows)
             card = stat_box(score, caption, p, partial(choose, entry.key))
             card.setAccessibleName(f"{name} {score}")
             card.setFixedHeight(CARD_HEIGHT)
@@ -139,26 +147,77 @@ def layout_switch(p: Palette, chosen: Callable[[str], None]) -> QWidget:
     return row
 
 
+class ModeToggle(QWidget):
+    """Whether they are still being made, quietly, in their header: a quill In
+    Creation, a seal In Play. Clicking it moves them to the other, for a viewer
+    who may. Their Creation Worksheet, if the viewer has it, is a click away
+    under it."""
+
+    def __init__(
+        self,
+        sheet: SheetView,
+        p: Palette,
+        move: Callable[[SheetView], None],
+        make: Callable[[str], None],
+    ) -> None:
+        super().__init__()
+        self.box = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(XS)
+        creating = sheet.play_state == "In Creation"
+        switch = self._add(
+            sheet.play_state, "in_creation" if creating else "in_play", p
+        )
+        switch.clicked.connect(lambda _checked=False: move(sheet))
+        switch.setEnabled(sheet.move is not None)
+        if sheet.move is not None:
+            switch.setToolTip(sheet.move.label)
+        if sheet.has_worksheet:
+            opens = self._add("Worksheet", "worksheet", p)
+            opens.clicked.connect(lambda _checked=False: make(sheet.id))
+            opens.setToolTip("Open the Creation Worksheet")
+
+    def _add(self, words: str, icon: Concept, p: Palette) -> QPushButton:
+        drawn = pictures.icon(icon, p["label"], 16)
+        button = at(QPushButton(drawn, f" {words}"), "mode", icon)
+        button.setObjectName("crumb")
+        button.setFlat(True)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.box.addWidget(button, 0, Qt.AlignmentFlag.AlignRight)
+        return button
+
+    def set_compact(self, compact: bool) -> None:
+        """Take one row, for a short window."""
+        ways = QBoxLayout.Direction
+        self.box.setDirection(ways.LeftToRight if compact else ways.TopToBottom)
+
+
 class CharacterHeader(QWidget):
-    """The name and its line over the Characteristic `cards`, if there are
-    any, from the left edge of the Codex's chapter to the page's right edge.
-    Compact, for a short window, the name takes one line and so do the cards."""
+    """The name and its line, their `mode` at its right, over the Characteristic
+    `cards`, if there are any, from the left edge of the Codex's chapter to the
+    page's right edge. Compact, for a short window, the name takes one line and
+    so do the cards."""
 
     def __init__(
         self,
         name: str,
         subtitle: str,
         p: Palette,
+        mode: ModeToggle,
         cards: CharacteristicCards | None,
         codex: Codex,
     ) -> None:
         super().__init__()
         self.title = NameTitle(name, subtitle, p, cuts=True)
+        self.mode = mode
         self.cards, self.codex, self.compact = cards, codex, False
         self.layout_name = characteristics_layout()
         self.column = QVBoxLayout(self)
         self.column.setSpacing(S)
-        self.column.addWidget(self.title)
+        named = QHBoxLayout()
+        named.addWidget(self.title, 1)
+        named.addWidget(mode, 0, Qt.AlignmentFlag.AlignTop)
+        self.column.addLayout(named)
         if cards is not None:
             self.column.addWidget(cards)
         self.lay(self.layout_name)
@@ -176,6 +235,7 @@ class CharacterHeader(QWidget):
         if compact != self.compact:
             self.compact = compact
             self.title.set_compact(compact)
+            self.mode.set_compact(compact)
             self.lay(self.layout_name)
 
     def fit(self, *_moved: int) -> None:

@@ -1,0 +1,287 @@
+"""The Creation Worksheet at the port: what a front-end is given to draw, and
+the Commands its forms and its table of experience make.
+
+Books cited:
+- The experience a character starts with, and the highest Ability it buys:
+  Ars Magica Fifth Edition: Definitive Edition, pp. 48 and 49
+- Buying Characteristics: the same, p. 48
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from pathlib import Path
+
+import pytest
+from conftest import new_saga, writer_on
+
+from armarius.catalog import load_definitive_edition
+from armarius.commands import Actor, Applied, Command, Desk, Refused, SwitchRule
+from armarius.port import (
+    EditCharacteristicsForm,
+    FormRequest,
+    MoveToCreationForm,
+    MoveToPlayForm,
+    OneAbilityForm,
+    StepView,
+    Told,
+    Typed,
+    WorksheetView,
+    character_sheet,
+    character_worksheet,
+)
+from armarius.port.forms import ActForm, Answer
+from armarius.records import AbilityXp, Character, CreationSpend
+from armarius.seats import DESKTOP, Viewer
+from armarius.store import SagaReader
+
+CATALOG = load_definitive_edition()
+
+ANA, BEN = Viewer("ana", "player"), Viewer("ben", "player")
+
+NATIVE, CHILDHOOD, LATER = (
+    "stage_native_language",
+    "stage_childhood",
+    "stage_later_life",
+)
+
+
+def _spent(budget: str, target: str, amount: int, detail: str = "") -> CreationSpend:
+    return CreationSpend(budget=budget, target=target, detail=detail, amount=amount)
+
+
+#: Twenty in 1220, so Later Life gives 15 years of 15 points, 225, and buys an
+#: Ability no higher than 5 (DE p. 49). 5 points are a score of 1, 15 a 2, 30 a
+#: 3 and 75 a 5. Two of her Area Lores differ only in case.
+NOVA = Character(
+    id="ch-nova",
+    name="Nova",
+    owner="ana",
+    known=True,
+    play_state="In Creation",
+    year_of_birth=1200,
+    intelligence=1,
+    abilities=(
+        AbilityXp(id="ab_living_language", detail="German", xp=75, specialty="slang"),
+        AbilityXp(id="ab_awareness", xp=15),
+        AbilityXp(id="ab_area_lore", detail="Rhine", xp=5, specialty="towns"),
+        AbilityXp(id="ab_area_lore", detail="rhine", xp=5),
+        AbilityXp(id="ab_lost", xp=5),
+    ),
+    creation_ledger=(
+        _spent(NATIVE, "ab_living_language", 75, "German"),
+        _spent(CHILDHOOD, "ab_awareness", 10),
+        _spent(LATER, "ab_awareness", 5),
+        _spent(LATER, "ab_area_lore", 5, "Rhine"),
+    ),
+)
+
+
+def _worksheet(path: Path, viewer: Viewer) -> WorksheetView | None:
+    with SagaReader.open(path) as saga:
+        return character_worksheet(saga, viewer, "ch-nova", CATALOG)
+
+
+def _step(path: Path, viewer: Viewer, key: str) -> StepView:
+    made = _worksheet(path, viewer)
+    assert made is not None
+    (step,) = (step for step in made.steps if step.key == key)
+    return step
+
+
+def _asked(path: Path, viewer: Viewer, form: ActForm) -> FormRequest | None:
+    with SagaReader.open(path) as saga:
+        return form.request(saga, viewer, CATALOG)
+
+
+def _nova(path: Path) -> Character:
+    with SagaReader.open(path) as saga:
+        return saga.get(Character, "ch-nova").record
+
+
+def _answers(request: FormRequest, **given: Answer) -> Mapping[str, Answer]:
+    now = {each.key: each.now for each in request.asked(given).questions}
+    return {**now, **given}
+
+
+def _shows(path: Path, viewer: Viewer) -> None:
+    """How creation stands, step by step."""
+    made = _worksheet(path, viewer)
+    assert made is not None
+    assert [step.title for step in made.steps] == [
+        "Concept",
+        "Virtues and Flaws",
+        "Characteristics",
+        "Early Childhood",
+        "Later Life",
+        "Finishing Touches",
+    ]
+    # The book's checks all have a step: none is lost between them.
+    assert made.subtitle.startswith("Creation Worksheet · In Creation · ")
+    # Only who runs or plays them has it, or is asked anything.
+    assert _worksheet(path, BEN) is None
+    for form in (
+        MoveToPlayForm(character_id="ch-nova"),
+        MoveToCreationForm(character_id="ch-nova"),
+        EditCharacteristicsForm(character_id="ch-nova"),
+        OneAbilityForm(character_id="ch-nova", stage=NATIVE),
+    ):
+        assert _asked(path, BEN, form) is None
+
+    childhood, later = (_step(path, viewer, key) for key in (CHILDHOOD, LATER))
+    assert [meter.words for meter in childhood.meters] == [
+        "75 of 75 xp, 0 left",
+        "10 of 45 xp, 35 left",
+    ]
+    assert childhood.facts[0].value == "German (75 xp)"
+    years = later.phrases[0]
+    assert (years.words, years.stressed) == (
+        "Later Life: age 5 to 20 (now), 15 years at 15 xp = 225 xp, ",
+        "10 spent, 215 left",
+    )
+    assert later.phrases[1].words == "Ability cap at this age: 5"
+
+    table = later.table
+    assert table is not None
+    assert [column.short for column in table.columns] == ["Child.", "Later"]
+    rows = {row.key: row for row in table.rows(Typed()).rows}
+    language = rows["ab_living_language German"]
+    assert (language.earlier, language.xp, language.score) == ((75,), 0, 5)
+    lore, twin = rows["ab_area_lore Rhine"], rows["ab_area_lore rhine"]
+    assert (lore.xp, twin.xp, lore.total, twin.total) == (5, 0, 5, 5)
+    # What the catalog has nothing for is listed, and can't be bought.
+    assert not rows["ab_lost"].is_open and not rows["ab_lost"].is_known
+    assert table.command(Typed()) is None
+
+
+def _offers(path: Path, viewer: Viewer) -> None:
+    """A step's table offers only what its points may buy."""
+    table = _step(path, viewer, CHILDHOOD).table
+    assert table is not None
+    # The Native Language is seen to by its own points.
+    rows = {row.key: row for row in table.rows(Typed()).rows}
+    assert not rows["ab_living_language German"].is_open
+    assert rows["ab_awareness"].is_open
+    adding = table.add(Typed())
+    (which,) = adding.asked().questions
+    offered = {choice.value for choice in which.choices}
+    assert "ab_area_lore" in offered and "ab_awareness" not in offered
+    assert "ab_single_weapon" not in offered
+    asked = adding.asked({"ability": "ab_area_lore"})
+    assert asked.problem == "Say which region."
+    answers = {"ability": "ab_area_lore", "detail:ab_area_lore": " Alps "}
+    assert adding.command(answers) == ("ab_area_lore", "Alps")
+
+
+def _saves(path: Path, viewer: Viewer) -> None:
+    """What the table and the forms make is what the writer keeps."""
+    table = _step(path, viewer, LATER).table
+    assert table is not None
+    # What is typed shows what saving it would make of it.
+    typed = Typed(
+        xp={"ab_area_lore rhine": 25, "ab_awareness": 0, "ab_swim": 5},
+        specialties={"ab_swim": " diving "},
+        added=(("ab_swim", ""),),
+    )
+    then = table.rows(typed)
+    shown = {row.key: row for row in then.rows}
+    changed = shown["ab_area_lore rhine"]
+    assert (changed.was, changed.score, changed.total) == (1, 3, 30)
+    assert then.budget.meters[0].words == "35 of 225 xp, 190 left"
+    facts = {fact.label: fact.value for fact in shown["ab_awareness"].details.facts}
+    assert facts["Creation cap"] == "5"
+    # Its details are what is saved, whatever is typed.
+    assert facts["Spent on it"] == "Early Childhood 10, Later Life 5"
+
+    save = table.command(typed)
+    language_form = OneAbilityForm(character_id="ch-nova", stage=NATIVE)
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+
+        def apply(command: Command | None) -> None:
+            assert command is not None
+            result = writer.submit(command).result(10)
+            assert isinstance(result, Applied), result
+
+        apply(save)
+        assert save is not None
+        again = writer.submit(save).result(10)
+        assert isinstance(again, Refused) and again.reason == "stale"
+        held = {(a.id, a.detail): a for a in _nova(path).abilities}
+        assert held["ab_area_lore", "rhine"].xp == 30
+        assert held["ab_area_lore", "Rhine"] == NOVA.abilities[2]
+        assert held["ab_awareness", ""].xp == 10
+        assert (held["ab_swim", ""].xp, held["ab_swim", ""].specialty) == (5, "diving")
+
+        native = _asked(path, viewer, language_form)
+        assert native is not None
+        assert _answers(native) == {"detail": "German", "specialty": "slang"}
+        assert native.asked({"detail": " "}).problem == "Say which language."
+        latin = native.asked({"detail": "Latin"})
+        assert latin.problem == "Latin cannot be the Native Language."
+        apply(native.command(_answers(native, detail="Occitan")))
+        native_spends = [
+            line for line in _nova(path).creation_ledger if line.budget == NATIVE
+        ]
+        assert native_spends == [_spent(NATIVE, "ab_living_language", 75, "Occitan")]
+
+        scores = _asked(path, viewer, EditCharacteristicsForm(character_id="ch-nova"))
+        assert scores is not None
+        assert scores.asked().says.startswith("Points: 1 of 7 spent, 6 left\n")
+        beyond = scores.asked({"strength": 4}).problem
+        assert beyond == "Strength must be from -3 to +3."
+        apply(scores.command(_answers(scores, strength=3, stamina=-1)))
+        assert (_nova(path).strength, _nova(path).stamina) == (3, -1)
+
+    points = _step(path, viewer, "characteristics").meters[0]
+    assert points.words == "6 of 7 points, 1 left"
+
+
+@pytest.mark.parametrize("viewer", [DESKTOP, ANA], ids=["desk", "seat"])
+def test_a_worksheet_shows_how_creation_stands_and_makes_its_changes(
+    tmp_path: Path, viewer: Viewer
+) -> None:
+    path = new_saga(tmp_path, NOVA)
+    _shows(path, viewer)
+    _offers(path, viewer)
+    _saves(path, viewer)
+
+
+@pytest.mark.parametrize("strict", [False, True], ids=["plain", "strict"])
+def test_moving_to_play_is_held_only_by_a_saga_that_enforces_the_rules(
+    tmp_path: Path, strict: bool
+) -> None:
+    path = new_saga(tmp_path, NOVA)
+    desk: Actor = Desk()
+    with writer_on(path) as writer:
+        switch = SwitchRule(actor=desk, key="strict_creation", on=strict)
+        assert isinstance(writer.submit(switch).result(10), Applied)
+        with SagaReader.open(path) as saga:
+            sheet = character_sheet(saga, DESKTOP, "ch-nova", CATALOG)
+        assert sheet is not None and sheet.move is not None and sheet.has_worksheet
+        assert sheet.move.label == "Move to In Play"
+        request = _asked(path, DESKTOP, sheet.move.form)
+        assert request is not None
+        # Nothing to ask and nothing to say: it is done at once.
+        asked = request.asked()
+        assert (asked.questions, asked.says) == ((), "")
+        result = writer.submit(request.command({})).result(10)
+        if strict:
+            assert isinstance(result, Refused)
+            told = request.refused(result)
+            assert isinstance(told, Told)
+            assert told.title == "Nova can't move to In Play yet"
+            why, blank, *unmet = told.words.split("\n")
+            assert why.startswith("Nova stays In Creation.") and blank == ""
+            assert unmet and all(line[0] in "○✘" for line in unmet)
+            assert _nova(path).play_state == "In Creation"
+            return
+        assert isinstance(result, Applied)
+        assert _worksheet(path, DESKTOP) is None
+        # Only a storyguide may take them back.
+        back = MoveToCreationForm(character_id="ch-nova")
+        assert _asked(path, ANA, back) is None
+        asking = _asked(path, DESKTOP, back)
+        assert asking is not None and asking.asked().says
+        assert isinstance(writer.submit(asking.command({})).result(10), Applied)
+    assert _nova(path).play_state == "In Creation"

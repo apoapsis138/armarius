@@ -38,6 +38,7 @@ from ..records import (
     Character,
     Characteristic,
     Covenant,
+    PlayState,
     TakenEntry,
 )
 from ..rules import (
@@ -61,10 +62,11 @@ from ..rules import (
     score_progress,
     short_arts,
 )
-from ..seats import FIELDS, Viewer, seen
+from ..seats import FIELDS, Standing, Viewer, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
-from .creation import CreationView, character_read, creation_view
+from .creation import MoveToCreationForm, MoveToPlayForm, character_read, signed
+from .forms import Act
 
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
@@ -176,8 +178,11 @@ class SheetView:
     subtitle: str
     summary: Summary
     sections: tuple[SectionView, ...]
-    #: For a character still being made, to one who runs or plays them.
-    creation: CreationView | None = None
+    play_state: PlayState
+    #: What moves them to the other state, for whoever may.
+    move: Act | None = None
+    #: Whether the viewer may open their Creation Worksheet.
+    has_worksheet: bool = False
 
 
 class SectionSlot(Protocol):
@@ -244,13 +249,8 @@ def _abridged(text: str, short: str) -> tuple[str, bool, str]:
     return text, False, ""
 
 
-def _plain_label(key: str) -> str:
+def plain_label(key: str) -> str:
     return key.replace("_", " ").title()
-
-
-def _signed(amount: int) -> str:
-    """As the book writes a Characteristic: +2, 0, -1."""
-    return f"{amount:+d}" if amount else "0"
 
 
 def _changed(checked: Breakdown) -> Breakdown | None:
@@ -285,7 +285,7 @@ def _bought(
 
 
 #: In pairs, each beside the one it goes with.
-_PAIRED: tuple[Characteristic, ...] = (
+PAIRED: tuple[Characteristic, ...] = (
     "intelligence",
     "perception",
     "strength",
@@ -299,10 +299,10 @@ _PAIRED: tuple[Characteristic, ...] = (
 
 def characteristics(context: RuleContext) -> tuple[Entry, ...]:
     entries: list[Entry] = []
-    for name in _PAIRED:
+    for name in PAIRED:
         checked = characteristic_total(context, name)
         saved, made = checked.lines[0], _changed(checked)
-        score = _signed(saved.amount)
+        score = signed(saved.amount)
         found = context.catalog.get(name)
         described = isinstance(found, CharacteristicEntry)
         entries.append(
@@ -322,42 +322,44 @@ def characteristics(context: RuleContext) -> tuple[Entry, ...]:
     return tuple(entries)
 
 
+def ability_entry(context: RuleContext, ability: Ability, held: AbilityXp) -> Entry:
+    """An Ability at the experience `held` has in it."""
+    label = ability.label(held.detail)
+    score, next_xp = ability_score(held), next_ability_score_xp(held)
+    kind_line = f"{plain_label(ability.type)} Ability"
+    subtitle = f"{kind_line}  ·  {held.specialty}" if held.specialty else kind_line
+    made: Breakdown | None = None
+    if not (held.detail and not ability.has_blank) and (
+        held.xp > 0 or (not ability.needs_experience and ability.type != "supernatural")
+    ):
+        made = _changed(ability_score_total(context, ability, detail=held.detail))
+    description, abridged, full_description = _abridged(ability.text, ability.summary)
+    return Entry(
+        key=ability.id,
+        cells=(
+            label,
+            held.specialty,
+            _score_cell(score, made),
+            f"{held.xp} / {next_xp} xp",
+        ),
+        group=ability.type,
+        progress=score_progress(held.xp, ABILITY_STEP),
+        citation=ability.citation,
+        breakdown=made,
+        details=Summary(
+            title=label,
+            subtitle=subtitle,
+            facts=_bought(score, held.xp, next_xp, made),
+            description=description,
+            abridged=abridged,
+            full_description=full_description,
+        ),
+    )
+
+
 def abilities(context: RuleContext) -> tuple[Entry, ...]:
     def shown(ability: Ability, held: AbilityXp) -> Entry:
-        label = ability.label(held.detail)
-        score, next_xp = ability_score(held), next_ability_score_xp(held)
-        kind_line = f"{_plain_label(ability.type)} Ability"
-        subtitle = f"{kind_line}  ·  {held.specialty}" if held.specialty else kind_line
-        made: Breakdown | None = None
-        if not (held.detail and not ability.has_blank) and (
-            held.xp > 0
-            or (not ability.needs_experience and ability.type != "supernatural")
-        ):
-            made = _changed(ability_score_total(context, ability, detail=held.detail))
-        description, abridged, full_description = _abridged(
-            ability.text, ability.summary
-        )
-        return Entry(
-            key=ability.id,
-            cells=(
-                label,
-                held.specialty,
-                _score_cell(score, made),
-                f"{held.xp} / {next_xp} xp",
-            ),
-            group=ability.type,
-            progress=score_progress(held.xp, ABILITY_STEP),
-            citation=ability.citation,
-            breakdown=made,
-            details=Summary(
-                title=label,
-                subtitle=subtitle,
-                facts=_bought(score, held.xp, next_xp, made),
-                description=description,
-                abridged=abridged,
-                full_description=full_description,
-            ),
-        )
+        return ability_entry(context, ability, held)
 
     listed = _listed(context, context.character.abilities, Ability, shown)
     order = (*ABILITY_TYPES, "")
@@ -369,7 +371,7 @@ def _ability_groups(context: RuleContext) -> tuple[Group, ...]:
     held = (context.catalog.get(held.id) for held in context.character.abilities)
     types = {entry.type for entry in held if isinstance(entry, Ability)}
     return tuple(
-        Group(key=each, title=_plain_label(each))
+        Group(key=each, title=plain_label(each))
         for each in ABILITY_TYPES
         if each in types
     )
@@ -378,7 +380,7 @@ def _ability_groups(context: RuleContext) -> tuple[Group, ...]:
 def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
     def shown(entry: VirtueOrFlaw, held: TakenEntry) -> Entry:
         label = entry.label(held.detail)
-        category = _plain_label(entry.category)
+        category = plain_label(entry.category)
         size = "Free" if is_given_free(context, held) else entry.size.capitalize()
         facts = (
             Fact(label="Category", value=category),
@@ -576,6 +578,21 @@ SECTIONS: dict[str, Section] = {
 }
 
 
+def has_worksheet(character: Character, standing: Standing) -> bool:
+    """Whether they are still being made, before one who runs or plays them."""
+    return standing != "anyone" and character.play_state == "In Creation"
+
+
+def _move(character: Character, standing: Standing) -> Act | None:
+    if has_worksheet(character, standing):
+        form = MoveToPlayForm(character_id=character.id)
+        return Act(label="Move to In Play", form=form)
+    if standing == "storyguide":
+        back = MoveToCreationForm(character_id=character.id)
+        return Act(label="Move back to In Creation", form=back)
+    return None
+
+
 def character_sheet(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
 ) -> SheetView | None:
@@ -585,13 +602,15 @@ def character_sheet(
         found = character_read(saga, viewer, character_id, catalog)
         if found is None:
             return None
-        context, standing, version = found
+        context, standing, _ = found
         subtitle = _who_where_and_when(context, saga, viewer)
     character = context.character
     may_read = FIELDS[Character].fields
     return SheetView(
         id=character.id,
-        creation=creation_view(context, standing, version),
+        play_state=character.play_state,
+        move=_move(character, standing),
+        has_worksheet=has_worksheet(character, standing),
         name=character.name,
         subtitle=subtitle,
         summary=_character_summary(context),
