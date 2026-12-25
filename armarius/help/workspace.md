@@ -1,0 +1,16 @@
+# Moving around a page
+<!-- help: workspace-moving -->
+
+Armarius shows one page at a time, like a book: the Saga list, an open saga, or a character's sheet.
+
+- **The trail** names the pages above the one on show, such as "Sagas › Matrix › Leandro". Click a crumb to go back to it, or press `Esc` to step back one page.
+- **The chapter rail** lists the chapters of a record's page. Click a chapter, or use **Up** and **Down** while the rail has focus, to turn to it. A chapter longer than the window scrolls. Leave a record's page and come back, and it reopens on the chapter you left it at while the app stays open. The season card shows the saga's current season and year.
+- **Choosing an item.** Click a row or card, or press **Enter** or **Space** on it, to choose it. A card for a saga or a character opens its page; a row on a character's sheet shows its rule or worked total in the Inspector.
+- **The Inspector** shows a brief summary of the page when nothing is chosen, and shows the chosen entry's details, worked total and page citation once you choose one. Use the Inspector's fold grip to collapse it into a narrow strip and give the chapter more room; click the strip to open it again. Whether the Inspector is folded is remembered on this computer across pages, never in the saga. Choosing an entry while the Inspector is folded pulses the strip once (unless motion is reduced) without unfolding it.
+- **Keyboard.** **Tab** moves through the chapter rail, the chapter on show, the Inspector (or its folded strip), the page header, the trail and Settings, and the window controls last. **Shift+Tab** goes back. Whatever Tab lands on wears a focus ring in the theme's heading ink. **Esc** cancels an open form or goes back a page; `q` quits when no form is open and focus is not in a text field.
+- **Moving and sizing.** Drag the app's name in the title bar to move the window, double-click it to maximise or restore, and drag any edge or corner to resize.
+
+### On a short screen
+<!-- help: workspace-compact -->
+
+When the window is under 800 pixels tall, or when the chapters would crowd the season card, the chapter rail draws shorter rows so every chapter stays reachable alongside the season card. A chapter name too long for the rail ends in "…", and pointing at it shows the full name.

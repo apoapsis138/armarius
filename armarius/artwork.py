@@ -18,12 +18,24 @@ DRAWN = ASSETS / "drawn"
 SIGIL = ASSETS / "app" / "sigil.png"
 
 #: What the app has an icon for.
-Concept = Literal["saga", "covenant", "character"]
+Concept = Literal[
+    "saga",
+    "covenant",
+    "character",
+    "creation",
+    "abilities",
+    "virtues_and_flaws",
+    "spells",
+]
 #: Each app concept's Phosphor icon (assets/icons/<name>.svg).
 ICON_NAMES: dict[Concept, str] = {
     "saga": "book-bookmark",
     "covenant": "castle-turret",
     "character": "person",
+    "creation": "person",
+    "abilities": "book-open",
+    "virtues_and_flaws": "sparkle",
+    "spells": "magic-wand",
 }
 
 

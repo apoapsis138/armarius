@@ -13,7 +13,7 @@ from pathlib import Path
 
 import shiboken6
 from PySide6.QtCore import QByteArray, QEvent, Qt
-from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut, QShowEvent
+from PySide6.QtGui import QCloseEvent, QKeySequence, QResizeEvent, QShortcut, QShowEvent
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
     QHBoxLayout,
-    QLabel,
     QLineEdit,
     QMainWindow,
     QPlainTextEdit,
@@ -40,7 +39,7 @@ from ..records import Character, Covenant
 from ..saga_list import SAGA_SUFFIX, listed_sagas
 from ..seats import DESKTOP, readable
 from ..store import StoreError
-from . import pictures
+from . import pictures, settings_window, widgets
 from .dress import dress_application
 from .form_window import FormWindow
 from .icon import app_icon
@@ -54,7 +53,7 @@ from .slots import SHELL_PAGES
 from .style import snapping, tab_order
 from .style.frame import MAXIMISE, DragStrip, Grips, WindowButtons, native_frame_event
 from .style.paper import Paper
-from .style.pieces import own_sheet
+from .style.pieces import text
 from .style.tokens import XS, M, S
 from .themes import Palette, liveries, remember_theme, saved_choice
 
@@ -85,6 +84,11 @@ class MainWindow(QMainWindow):
         self.ask: Callable[[QDialog], int] = self._present
         #: The steps open now, each over the one before.
         self._steps: list[QDialog] = []
+        #: The chapter each character was last left on in this sitting.
+        self._chapters: dict[str, str] = {}
+        #: The window is short (under COMPACT_BELOW): the rail draws short rows.
+        self.compact = False
+        self._page: QWidget = QScrollArea()
 
         self.body = Paper(self.palette_)
         layout = QVBoxLayout(self.body)
@@ -157,6 +161,7 @@ class MainWindow(QMainWindow):
     def _up_to(self, level: int) -> None:
         """Show the page `level` crumbs along the trail: the Saga list is 0,
         which closes the saga, and the saga's own page 1."""
+        self._remember_chapter()
         self._character = self._slot = None
         if level == 0:
             self._close_saga()
@@ -164,19 +169,31 @@ class MainWindow(QMainWindow):
 
     def open_character(self, character_id: str) -> None:
         """Show the sheet of the open saga's character with that id."""
+        self._remember_chapter()
         self._character, self._slot = character_id, None
         self._redraw_in_place(keep_place=False)
 
     def open_page(self, key: str) -> None:
         """Show the page a feature added to `SHELL_PAGES` under `key`, over
         the open saga; the saga's own page if there is none."""
+        self._remember_chapter()
         self._character, self._slot = None, key
         self._redraw_in_place(keep_place=False)
 
     def focusNextPrevChild(self, next: bool) -> bool:
         """Tab and Shift+Tab go through the page before the window's own
-        buttons, though the bar was built first (tab_order.py)."""
-        return tab_order.move(self, next, [self.page()], [self.controls])
+        buttons: rail, chapter and Inspector first (tab_order.py)."""
+        page = self.page()
+        codex = widgets.codex_of(page)
+        parts = codex.tab_parts() if codex is not None else []
+        return tab_order.move(self, next, [*parts, page], [self.controls])
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        compact = self.height() < widgets.COMPACT_BELOW
+        if compact != self.compact:
+            self.compact = compact
+            widgets.set_page_compact(self._page, compact)
 
     # The window's frame
 
@@ -265,6 +282,7 @@ class MainWindow(QMainWindow):
 
     def _close_saga(self) -> None:
         self._character = self._slot = None
+        self._chapters.clear()
         if self.saga is not None:
             self.saga.close()
             self.saga.deleteLater()
@@ -321,24 +339,41 @@ class MainWindow(QMainWindow):
 
     # Drawing
 
-    def page(self) -> QScrollArea:
+    def page(self) -> QWidget:
         """The page on show."""
         return self._page
 
+    def _remember_chapter(self) -> None:
+        if self._character is not None and (chapter := widgets.chapter_of(self._page)):
+            self._chapters[self._character] = chapter
+
     def redraw(self, *, keep_place: bool = False) -> None:
         """Draw the trail and the page on show, from the saga as it is now:
-        at the top, or as far down as it was with `keep_place`."""
-        scrolled = self._page.verticalScrollBar().value() if keep_place else 0
+        at the top, or at the same chapter and scroll place with `keep_place`."""
+        chapter = widgets.chapter_of(self._page) if keep_place else None
+        area = widgets.scroll_area_of(self._page) if keep_place else None
+        scrolled = area.verticalScrollBar().value() if area is not None else 0
         shown = self._character, self._slot
-        self._show(self._build())
-        if scrolled and (self._character, self._slot) == shown:  # still the same page
-            # Its scroll bar has no reach until the page is laid out.
-            QApplication.sendPostedEvents(self._page, QEvent.Type.LayoutRequest)
-            self._page.verticalScrollBar().setValue(scrolled)
+        built = self._build()
+        wanted = (
+            chapter
+            if keep_place and (self._character, self._slot) == shown
+            else self._chapters.get(self._character or "")
+        )
+        widgets.prepare_codex(built, wanted, compact=self.compact)
+        self._show(built, turned=not keep_place)
+        if (
+            scrolled
+            and (self._character, self._slot) == shown
+            and widgets.chapter_of(self._page) == chapter
+            and (new_area := widgets.scroll_area_of(self._page)) is not None
+        ):
+            QApplication.sendPostedEvents(new_area, QEvent.Type.LayoutRequest)
+            new_area.verticalScrollBar().setValue(scrolled)
         self._draw_trail()
         self.headpiece.update()
 
-    def _build(self) -> QScrollArea:
+    def _build(self) -> QWidget:
         if self.saga is not None:
             reader = self.saga.reader
             with reader.snapshot():
@@ -356,7 +391,7 @@ class MainWindow(QMainWindow):
             self.headpiece.saga = info
             if sheet is not None:
                 self._trail.append(sheet.name)
-                return sheet_page(sheet, self.palette_, "character", self.ask_act)
+                return sheet_page(sheet, info, self.palette_, "character", self.ask_act)
             return saga_page(
                 info, covenants, characters, self.palette_, self.open_character
             )
@@ -389,32 +424,27 @@ class MainWindow(QMainWindow):
             self.catalog = load_definitive_edition()
         return self.catalog
 
-    def _show(self, page: QScrollArea) -> None:
-        self._clear(self.sheet_layout)
+    def _show(self, page: QWidget, *, turned: bool = False) -> None:
+        focus = QApplication.focusWidget()
+        lost = focus is not None and (
+            focus is self._page or self._page.isAncestorOf(focus)
+        )
+        widgets.clear_layout(self.sheet_layout)
         self._page = page
         self.sheet_layout.addWidget(page)
-
-    @staticmethod
-    def _clear(layout: QHBoxLayout | QVBoxLayout) -> None:
-        while (item := layout.takeAt(0)) is not None:
-            if (old := item.widget()) is not None:
-                old.hide()
-                old.deleteLater()
+        if (codex := widgets.codex_of(page)) is not None and (turned or lost):
+            codex.rail.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def crumb_names(self) -> list[str]:
         """The trail's pages, the one on show last."""
         return self._trail
 
     def _draw_trail(self) -> None:
-        self._clear(self.crumbs)
+        widgets.clear_layout(self.crumbs)
         names = self.crumb_names()
         for at, name in enumerate(names):
             if at:
-                arrow = QLabel("›")
-                arrow.setStyleSheet(
-                    own_sheet(f"color:{self.palette_['label']}; background:transparent")
-                )
-                self.crumbs.addWidget(arrow)
+                self.crumbs.addWidget(text("›", self.palette_["label"]))
             crumb = QPushButton(name)
             crumb.setObjectName("crumb")
             crumb.setFlat(True)
@@ -446,9 +476,8 @@ class MainWindow(QMainWindow):
 
     def _apply_theme(self) -> None:
         p = self.palette_
-        self.body.p = p
+        self.body.p = self.headpiece.p = p
         self.body.update()
-        self.headpiece.p = p
         self.headpiece.update()
         self.drag.set_palette(p)
         self.controls.set_palette(p)
@@ -456,39 +485,10 @@ class MainWindow(QMainWindow):
         app = QApplication.instance()
         if isinstance(app, QApplication):
             dress_application(app, p)
-        self._redraw_settings()
+        args = (self.palette_, self.theme, self.dark, self.choose_theme, self)
+        self._settings = settings_window.redraw_settings_window(self._settings, *args)
 
     def open_settings(self) -> None:
-        """Open the Settings window beside the page (or bring it forward):
-        it stays open while the app is used."""
-        old = self._settings
-        if old is not None and shiboken6.isValid(old) and old.isVisible():
-            old.raise_()
-            old.activateWindow()
-            return
-        self._show_settings(None)
-
-    def _show_settings(self, where: QWidget | None) -> None:
-        """The Settings window, drawn in the theme on show, where `where`
-        was (a window it replaces) or beside the page."""
-        shown = self._settings = SettingsWindow(
-            self.palette_, self.theme, self.choose_theme, self, dark=self.dark
-        )
-        if where is not None:
-            shown.setGeometry(where.geometry())
-        shown.show()
-        shown.raise_()
-        shown.activateWindow()
-
-    def _redraw_settings(self) -> None:
-        """An open Settings window drawn again where it was, in the theme
-        and brightness now chosen, and after a flip the keyboard still on
-        the switch."""
-        shown = self._settings
-        if shown is None or not shiboken6.isValid(shown) or not shown.isVisible():
-            return
-        flipped = shown.dark != self.dark
-        shown.close()
-        self._show_settings(shown)
-        if flipped and self._settings is not None:
-            self._settings.brightness.focus_chosen()
+        """Open the Settings window beside the page (or bring it forward)."""
+        args = (self.palette_, self.theme, self.dark, self.choose_theme, self)
+        self._settings = settings_window.open_settings_window(self._settings, *args)

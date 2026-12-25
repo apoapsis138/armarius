@@ -4,7 +4,6 @@ ledger's rows, and choosing the row a Find Spot names.
 
 from __future__ import annotations
 
-import weakref
 from collections.abc import Callable, Mapping
 
 from PySide6.QtCore import QModelIndex, QSize, Qt
@@ -31,7 +30,22 @@ from ..markup_html import cell_style, struck
 from ..style.pieces import data_font, mix, serif
 from ..style.tokens import DATA, LABEL, VALUE
 from ..themes import Palette
-from .rows import FOOT_ROLE, ROW_HEIGHT, RuledRows, Spread
+from .rows import (
+    FOOT_ROLE,
+    ROW_HEIGHT,
+    RuledRows,
+    Spread,
+    offer_rows,
+)
+
+__all__ = [
+    "WIDEST_COLUMN",
+    "arts_heat_grid",
+    "choose_key",
+    "offer_rows",
+    "table_style",
+    "table_view",
+]
 
 #: The widest a table's column (but its stretching one) grows, in pixels.
 WIDEST_COLUMN = 320
@@ -347,24 +361,6 @@ def ledger_choice(table: QTableWidget) -> str | None:
     row = table.currentRow()
     item = table.item(row, 0) if row >= 0 else None
     return None if item is None else str(item.data(Qt.ItemDataRole.UserRole))
-
-
-#: A widget that shows a list a Find Spot names, and how to choose a
-#: record's row in it (offer_rows).
-ROW_CHOOSERS: weakref.WeakKeyDictionary[
-    QWidget, tuple[str, Callable[[str], QWidget | None]]
-] = weakref.WeakKeyDictionary()
-
-
-def offer_rows[W: QWidget](
-    widget: W, listed: str, choose: Callable[[str], QWidget | None]
-) -> W:
-    """Let Codex.choose_row choose a row of `widget`, which shows the
-    `listed` list (saga_index.BOOKS, DEVICES, SPELLS): `choose` takes a
-    record's id, chooses its row as a click would, and returns what to
-    bring into view, or None when the record isn't there."""
-    ROW_CHOOSERS[widget] = (listed, choose)
-    return widget
 
 
 def choose_key(view: QTableView, table: Table, key: int | None) -> QWidget | None:

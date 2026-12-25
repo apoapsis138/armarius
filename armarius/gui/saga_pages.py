@@ -7,7 +7,7 @@ from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtWidgets import QHBoxLayout, QScrollArea, QWidget
+from PySide6.QtWidgets import QScrollArea
 
 from .. import artwork
 from ..records import Character, Covenant, SagaInfo
@@ -23,6 +23,7 @@ from .cards import (
 from .style.pieces import Card, card_grid, chapter_title, scrolling_page, serif, text
 from .style.tokens import VALUE
 from .themes import Palette
+from .widgets import button_row
 
 
 def saga_list_page(
@@ -37,11 +38,7 @@ def saga_list_page(
     header = page_header(
         "Sagas", f"Choose a saga to open · the saves are in {folder}", p, "saga"
     )
-    buttons = QWidget()
-    row = QHBoxLayout(buttons)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.addWidget(edit_button("Open a Saga File", p, choose_file, "saga"))
-    row.addStretch(1)
+    buttons = button_row(edit_button("Open a Saga File", p, choose_file, "saga"))
     if sagas:
         found = card_grid([_saga_card(saga, p, open_saga) for saga in sagas])
     else:

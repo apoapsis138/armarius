@@ -1,57 +1,223 @@
-"""A record's sheet, drawn from what the core's port says of it (ADR 0051).
+"""A record's sheet inside the Codex frame, drawn from what the core's port
+says of it (ADR 0051).
 
-Every section is drawn the same way whatever it lists: its columns' names,
-then a ruled line for each entry with a cell under each column and the page
-it is printed on, and under an entry with a total, the terms that make it.
-So an entry added to the catalog, or a section a feature adds to the port,
-needs nothing here.
+Each section the port hands over becomes one chapter on the side rail (with a
+Creation chapter first while the character is still being made). Clicking or
+pressing Enter/Space on any entry row shows its full details, breakdown and
+citation in the Inspector.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from functools import partial
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import (
     QFrame,
-    QGridLayout,
     QHBoxLayout,
+    QLabel,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
+    QVBoxLayout,
     QWidget,
 )
 
 from ..artwork import Concept
-from ..catalog import DE_BOOK, Citation
-from ..port import Act, CreationView, SectionView, SheetView
+from ..catalog import Citation
+from ..port import Act, CreationView, Entry, Fact, SectionView, SheetView, Summary
+from ..records import SagaInfo
 from ..rules import Breakdown
-from .cards import as_written, page_header
-from .style.pieces import chapter_title, scrolling_page, serif, text
-from .style.tokens import HINT, LABEL, VALUE, L, S
+from .cards import CARD_KEYS, as_written, card_key, page_header
+from .season_panel import SeasonPanel
+from .style.pieces import (
+    NameTitle,
+    chapter_title,
+    scrolling_page,
+    serif,
+    text,
+)
+from .style.sheet import styled
+from .style.tokens import HINT, LABEL, VALUE, L, M, S
 from .themes import Palette
+from .widgets import Codex, button_row, printed_citation, rule
 
 #: How much of the width the first column, each other and the page get.
-NAME, CELL, PAGE = 3, 2, 4
+NAME, CELL, PAGE = 4, 2, 2
+
+#: Callback invoked when a sheet row is chosen to populate the Inspector.
+type PickRow = Callable[[_EntryRow, Summary, Breakdown | None, Citation | None], None]
+
+#: Each known section key's rail icon; unknown keys fall back to "abilities".
+_SECTION_ICONS: dict[str, Concept] = {
+    "abilities": "abilities",
+    "virtues_and_flaws": "virtues_and_flaws",
+    "spells": "spells",
+}
+
+
+class SheetPage(QWidget):
+    """A record's page: its header above a Codex of chapters and Inspector."""
+
+    def __init__(self, header: QWidget, codex: Codex) -> None:
+        super().__init__()
+        self.header = header
+        self.codex = codex
+        column = QVBoxLayout(self)
+        column.setContentsMargins(L, M, M, S)
+        column.setSpacing(S)
+        column.addWidget(header)
+        column.addWidget(codex, 1)
+
+    def set_compact(self, compact: bool) -> None:
+        """Compact both the page header and the chapter rail on short windows."""
+        title = self.header.findChild(NameTitle)
+        if title is not None:
+            title.set_compact(compact)
+        self.codex.set_compact(compact)
+
+
+class _EntryRow(QFrame):
+    """One clickable, keyboard-focusable row in a section table."""
+
+    PRESS_KEYS = CARD_KEYS
+
+    def __init__(self, p: Palette, on_choose: Callable[[_EntryRow], None]) -> None:
+        super().__init__()
+        self._on_choose = on_choose
+        self._chosen = False
+        styled(self, p, "sheetRow")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.column = QVBoxLayout(self)
+        self.column.setContentsMargins(0, S, 0, S)
+        self.column.setSpacing(S)
+
+    def set_chosen(self, chosen: bool) -> None:
+        if chosen == self._chosen:
+            return
+        self._chosen = chosen
+        self.setProperty("chosen", chosen)
+        self.style().unpolish(self)
+        self.style().polish(self)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        self._on_choose(self)
+        super().mousePressEvent(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if not card_key(self, event, lambda: self._on_choose(self)):
+            super().keyPressEvent(event)
 
 
 def sheet_page(
-    sheet: SheetView, p: Palette, concept: Concept, ask: Callable[[Act], None]
-) -> QScrollArea:
-    """The sheet's sections one under another, each under its title and the
-    number it lists, with how its creation stands above them; `concept` picks
-    the icon beside the sheet's name. Each act the sheet holds is a button
-    that has `ask` ask its form."""
-    parts = [page_header(sheet.name, sheet.subtitle, p, concept)]
+    sheet: SheetView,
+    info: SagaInfo,
+    p: Palette,
+    concept: Concept,
+    ask: Callable[[Act], None],
+) -> SheetPage:
+    """Build `sheet` inside a Codex frame: one chapter on the rail per section
+    (plus Creation first when In Creation), the read-only season card at the
+    rail's foot, and the port's Summary in the Inspector."""
+    header = page_header(sheet.name, sheet.subtitle, p, concept)
+    codex = Codex(p, sheet.summary)
+    codex.set_foot(SeasonPanel(info, p))
+    chosen: list[_EntryRow] = []
+
+    def clear_chosen() -> None:
+        for row in chosen:
+            row.set_chosen(False)
+        chosen.clear()
+
+    codex.inspector.shown.connect(clear_chosen)
+
+    def pick_row(
+        row: _EntryRow,
+        summary: Summary,
+        breakdown: Breakdown | None = None,
+        citation: Citation | None = None,
+    ) -> None:
+        codex.inspect_summary(summary, breakdown=breakdown, citation=citation)
+        row.set_chosen(True)
+        chosen.append(row)
+
     if sheet.creation is not None:
-        parts += _creation(sheet.creation, p, ask)
+        creation = sheet.creation
+        codex.add(
+            "Creation",
+            "creation",
+            lambda c=creation: scrolling_page(p, *_creation(c, p, ask, pick_row)),
+        )
     for section in sheet.sections:
-        parts.append(chapter_title(f"{section.title} ({len(section.entries)})", p))
-        parts.append(_section(section, p))
-    return scrolling_page(p, *parts)
+        icon = _SECTION_ICONS.get(section.key, "abilities")
+        codex.add(
+            section.title,
+            icon,
+            partial(_section_chapter, section, p, pick_row),
+        )
+    return SheetPage(header, codex)
+
+
+def _section_chapter(
+    section: SectionView,
+    p: Palette,
+    pick_row: PickRow,
+) -> QScrollArea:
+    return scrolling_page(
+        p,
+        chapter_title(f"{section.title} ({len(section.entries)})", p),
+        _section(section, p, pick_row),
+    )
+
+
+def _aligned(widget: QWidget) -> QWidget:
+    """Ignore horizontal sizeHint so stretch factors align every row's columns."""
+    widget.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+    return widget
+
+
+def _column_row(
+    widgets: Sequence[tuple[QWidget, int, Qt.AlignmentFlag | None]],
+) -> QHBoxLayout:
+    row = QHBoxLayout()
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(L)
+    for widget, stretch, align in widgets:
+        if align is None:
+            row.addWidget(_aligned(widget), stretch)
+        else:
+            row.addWidget(_aligned(widget), stretch, align)
+    return row
+
+
+def _header_row(
+    p: Palette,
+    columns: Sequence[str],
+    stretches: Sequence[int],
+    *,
+    right_last: bool = False,
+) -> QWidget:
+    box = QWidget()
+    items: list[tuple[QWidget, int, Qt.AlignmentFlag | None]] = []
+    for at, (name, stretch) in enumerate(zip(columns, stretches, strict=True)):
+        label = text(name, p["label"], serif(LABEL, caps=True))
+        if right_last and at == len(columns) - 1:
+            label.setAlignment(
+                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+            )
+        items.append((label, stretch, None))
+    box.setLayout(_column_row(items))
+    return box
 
 
 def _creation(
-    creation: CreationView, p: Palette, ask: Callable[[Act], None]
+    creation: CreationView,
+    p: Palette,
+    ask: Callable[[Act], None],
+    pick_row: PickRow,
 ) -> list[QWidget]:
     """How each creation step stands, then the ledger of what was bought."""
     heading = chapter_title("Creation", p)
@@ -59,39 +225,74 @@ def _creation(
         heading = _beside(
             heading, *(_act(each, ask, main=True) for each in creation.acts)
         )
-    steps, table = _table(p, ("Step", "How It Stands", "Page"), (3, 9, 2))
+    steps, steps_col = _table_box(
+        p, ("Step", "How It Stands", "Page"), (3, 9, 2), right_last=True
+    )
     for check in creation.steps:
-        row = _next_row(table, 3)
-        ink = p["text-error"] if check.mark == "✘" else p["foreground"]
-        stands = text(
-            f"{check.mark} {check.words}",
-            ink,
-            serif(VALUE, symbols=True),
-            wrap=True,
+        steps_col.addWidget(rule(p))
+        summary = Summary(
+            title=check.step,
+            note=f"{check.mark} {check.words}",
         )
-        table.addWidget(_value(check.step, p, bold=True), row, 0)
-        table.addWidget(as_written(stands), row, 1)
-        page = text(_printed(check.citation), p["label"], serif(HINT, italic=True))
-        table.addWidget(page, row, 2)
-    ledger, lines = _table(p, ("Bought", "From", "Experience", ""), (4, 3, 3, 3))
+        row = _EntryRow(
+            p,
+            lambda r, s=summary, c=check.citation: pick_row(r, s, None, c),
+        )
+        ink = p["text-error"] if check.mark == "✘" else p["foreground"]
+        stands = as_written(
+            text(
+                f"{check.mark} {check.words}",
+                ink,
+                serif(VALUE, symbols=True),
+                wrap=True,
+            )
+        )
+        page = as_written(
+            text(printed_citation(check.citation), p["label"], serif(HINT, italic=True))
+        )
+        page.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        row.column.addLayout(
+            _column_row(
+                [
+                    (_value(check.step, p, bold=True), 3, None),
+                    (stands, 9, None),
+                    (page, 2, None),
+                ]
+            )
+        )
+        steps_col.addWidget(row)
+
+    ledger, ledger_col = _table_box(
+        p, ("Bought", "From", "Experience", ""), (4, 3, 3, 3)
+    )
     for line in creation.ledger:
-        row = _next_row(lines, 4)
-        lines.addWidget(_value(line.bought, p, bold=True), row, 0)
-        lines.addWidget(_value(line.source, p), row, 1)
-        lines.addWidget(_value(line.amount, p), row, 2)
-        if line.acts:
-            buttons = _in_a_row(*(_act(each, ask) for each in line.acts))
-            lines.addWidget(buttons, row, 3, Qt.AlignmentFlag.AlignRight)
+        ledger_col.addWidget(rule(p))
+        summary = Summary(
+            title=line.bought,
+            subtitle=line.source,
+            facts=(Fact(label="Experience", value=line.amount),),
+        )
+        row = _EntryRow(p, lambda r, s=summary: pick_row(r, s, None, None))
+        action_box = (
+            button_row(*(_act(each, ask) for each in line.acts), align_right=True)
+            if line.acts
+            else QWidget()
+        )
+        row.column.addLayout(
+            _column_row(
+                [
+                    (_value(line.bought, p, bold=True), 4, None),
+                    (_value(line.source, p), 3, None),
+                    (_value(line.amount, p), 3, None),
+                    (action_box, 3, None),
+                ]
+            )
+        )
+        ledger_col.addWidget(row)
     if not creation.ledger:
-        lines.addWidget(_none(p), lines.rowCount(), 0, 1, 4)
+        ledger_col.addWidget(_none(p))
     bought = chapter_title(f"Creation Ledger ({len(creation.ledger)})", p)
     return [heading, steps, bought, ledger]
-
-
-def _printed(cited: Citation) -> str:
-    """Where a step is printed, the core book's by its short name."""
-    book = "DE" if cited.book == DE_BOOK else f"{cited.book},"
-    return f"{book} p. {cited.page}"
 
 
 def _beside(heading: QWidget, *buttons: QPushButton) -> QWidget:
@@ -99,17 +300,9 @@ def _beside(heading: QWidget, *buttons: QPushButton) -> QWidget:
     row = QHBoxLayout(box)
     row.setContentsMargins(0, 0, 0, 0)
     row.addWidget(heading, 1)
-    for button in buttons:
-        row.addWidget(button, 0, Qt.AlignmentFlag.AlignBottom)
-    return box
-
-
-def _in_a_row(*buttons: QPushButton) -> QWidget:
-    box = QWidget()
-    row = QHBoxLayout(box)
-    row.setContentsMargins(0, 0, 0, 0)
-    for button in buttons:
-        row.addWidget(button)
+    row.addWidget(
+        button_row(*buttons, align_right=True), 0, Qt.AlignmentFlag.AlignBottom
+    )
     return box
 
 
@@ -123,71 +316,80 @@ def _act(act: Act, ask: Callable[[Act], None], *, main: bool = False) -> QPushBu
     return button
 
 
-def _table(
-    p: Palette, columns: Sequence[str], stretches: Sequence[int]
-) -> tuple[QWidget, QGridLayout]:
-    """A table with its columns' names, its rows yet to come."""
+def _table_box(
+    p: Palette,
+    columns: Sequence[str],
+    stretches: Sequence[int],
+    *,
+    right_last: bool = False,
+) -> tuple[QWidget, QVBoxLayout]:
     box = QWidget()
-    grid = QGridLayout(box)
-    grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(L)
-    grid.setVerticalSpacing(S)
-    for at, (name, stretch) in enumerate(zip(columns, stretches, strict=True)):
-        grid.addWidget(text(name, p["label"], serif(LABEL, caps=True)), 0, at)
-        grid.setColumnStretch(at, stretch)
-    return box, grid
+    column = QVBoxLayout(box)
+    column.setContentsMargins(0, 0, 0, 0)
+    column.setSpacing(0)
+    column.addWidget(_header_row(p, columns, stretches, right_last=right_last))
+    return box, column
 
 
-def _next_row(grid: QGridLayout, across: int) -> int:
-    """Rule a line under what is there; the row after it."""
-    grid.addWidget(_rule(), grid.rowCount(), 0, 1, across)
-    return grid.rowCount()
-
-
-def _value(words: str, p: Palette, *, bold: bool = False) -> QWidget:
-    label = text(words, p["foreground"], serif(VALUE, bold=bold), wrap=True)
-    return as_written(label)
+def _value(words: str, p: Palette, *, bold: bool = False) -> QLabel:
+    return as_written(text(words, p["foreground"], serif(VALUE, bold=bold), wrap=True))
 
 
 def _none(p: Palette) -> QWidget:
     return text("None yet.", p["dim"], serif(VALUE, italic=True))
 
 
-def _section(section: SectionView, p: Palette) -> QWidget:
+def _entry_summary(entry: Entry, section: SectionView) -> Summary:
+    if entry.details is not None:
+        return entry.details
+    title = entry.cells[0] if entry.cells else section.title
+    facts = tuple(
+        Fact(label=col, value=val)
+        for col, val in zip(section.columns[1:], entry.cells[1:], strict=False)
+        if val
+    )
+    return Summary(title=title, facts=facts, note=entry.note)
+
+
+def _section(
+    section: SectionView,
+    p: Palette,
+    pick_row: PickRow,
+) -> QWidget:
     last = len(section.columns)
-    right = Qt.AlignmentFlag.AlignRight
     stretches = (NAME, *(CELL,) * (last - 1), PAGE)
-    box, grid = _table(p, (*section.columns, "Page"), stretches)
-    head = grid.itemAtPosition(0, last)
-    assert head is not None
-    head.setAlignment(right)
+    box, column = _table_box(p, (*section.columns, "Page"), stretches, right_last=True)
     for entry in section.entries:
-        row = _next_row(grid, last + 1)
+        column.addWidget(rule(p))
+        summary = _entry_summary(entry, section)
+        row = _EntryRow(
+            p,
+            lambda r, s=summary, b=entry.breakdown, c=entry.citation: pick_row(
+                r, s, b, c
+            ),
+        )
+        items: list[tuple[QWidget, int, Qt.AlignmentFlag | None]] = []
         for at, cell in enumerate(entry.cells):
-            words = text(cell, p["foreground"], serif(VALUE, bold=at == 0))
-            grid.addWidget(as_written(words), row, at)
+            items.append((_value(cell, p, bold=at == 0), stretches[at], None))
         if entry.note:
-            note = as_written(text(entry.note, p["foreground"], serif(VALUE)))
             at = len(entry.cells)
-            grid.addWidget(note, row, at, 1, last - at)
+            span = sum(stretches[at:last])
+            items.append((_value(entry.note, p), span, None))
+        elif len(entry.cells) < last:
+            for at in range(len(entry.cells), last):
+                items.append((QWidget(), stretches[at], None))
         cited = entry.citation
-        page = f"{cited.book}, p. {cited.page}" if cited is not None else ""
-        where = as_written(text(page, p["label"], serif(HINT, italic=True)))
-        grid.addWidget(where, row, last, right)
-        if (made := entry.breakdown) is not None:
-            grid.addWidget(_worked(made, p), grid.rowCount(), 0, 1, last + 1)
+        page_text = printed_citation(cited) if cited is not None else ""
+        where = as_written(text(page_text, p["label"], serif(HINT, italic=True)))
+        where.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        items.append((where, PAGE, None))
+        row.column.addLayout(_column_row(items))
+        if (made := entry.breakdown) is not None and entry.inline_breakdown:
+            row.column.addWidget(_worked(made, p))
+        column.addWidget(row)
     if not section.entries:
-        grid.addWidget(_none(p), grid.rowCount(), 0, 1, last + 1)
+        column.addWidget(_none(p))
     return box
-
-
-def _rule() -> QFrame:
-    """A line across the section, between one entry and the next, in the
-    theme's rule colour (style/sheet.py)."""
-    line = QFrame()
-    line.setObjectName("rowRule")
-    line.setFixedHeight(1)
-    return line
 
 
 def _worked(made: Breakdown, p: Palette) -> QWidget:

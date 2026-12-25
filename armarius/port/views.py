@@ -15,12 +15,21 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Protocol
 
-from ..catalog import Ability, Catalog, CatalogEntry, Citation, Spell, VirtueOrFlaw
+from ..catalog import (
+    Ability,
+    Catalog,
+    CatalogEntry,
+    Citation,
+    Spell,
+    VirtueOrFlaw,
+)
 from ..records import AbilityXp, Character, TakenEntry
 from ..rules import (
     Breakdown,
     RuleContext,
     ability_score,
+    ability_score_total,
+    age,
     casting_score,
     next_ability_score_xp,
     short_arts,
@@ -32,6 +41,33 @@ from .creation import CreationView, character_read, creation_view
 
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
+
+#: Above this length, a book description shows its short summary first.
+LONG_TEXT = 750
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Fact:
+    """One named fact of a record or entry, in plain words."""
+
+    label: str
+    value: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Summary:
+    """A record or entry in brief: its title, line under it, named facts,
+    description (if any) and note."""
+
+    title: str
+    subtitle: str = ""
+    facts: tuple[Fact, ...] = ()
+    description: str = ""
+    #: True when `description` is the short summary of a longer book entry.
+    abridged: bool = False
+    #: The unabridged book entry text when `abridged` is True.
+    full_description: str = ""
+    note: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -47,6 +83,10 @@ class Entry:
     citation: Citation | None = None
     #: A total among its cells as the rules work it out, term by term.
     breakdown: Breakdown | None = None
+    #: True when `breakdown` should also appear inline under the entry's row.
+    inline_breakdown: bool = False
+    #: What the entry says in full when chosen.
+    details: Summary | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -72,6 +112,7 @@ class SheetView:
     id: str
     name: str
     subtitle: str
+    summary: Summary
     sections: tuple[SectionView, ...]
     #: For a character still being made, to one who runs or plays them.
     creation: CreationView | None = None
@@ -115,21 +156,69 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
             entries.append(shown(found, held))
         else:
             name = f"{held.id} ({held.detail})" if held.detail else held.id
-            entries.append(Entry(cells=(name,), note=UNKNOWN))
+            entries.append(
+                Entry(
+                    cells=(name,),
+                    note=UNKNOWN,
+                    details=Summary(title=name, note=UNKNOWN),
+                )
+            )
     return tuple(entries)
+
+
+def _abridged(text: str, short: str) -> tuple[str, bool, str]:
+    if len(text) > LONG_TEXT and short:
+        return short, True, text
+    return text, False, ""
+
+
+def _plain_label(key: str) -> str:
+    return key.replace("_", " ").title()
 
 
 def abilities(context: RuleContext) -> tuple[Entry, ...]:
     def shown(ability: Ability, held: AbilityXp) -> Entry:
-        experience = f"{held.xp} / {next_ability_score_xp(held)} xp"
+        label = ability.label(held.detail)
+        score, next_xp = ability_score(held), next_ability_score_xp(held)
+        experience = f"{held.xp} / {next_xp} xp"
+        kind_line = f"{ability.type.capitalize()} Ability"
+        subtitle = f"{kind_line} · {held.specialty}" if held.specialty else kind_line
+        facts = [
+            Fact(label="Score", value=str(score)),
+            Fact(label="XP", value=f"{held.xp} (score {score + 1} at {next_xp} xp)"),
+        ]
+        made: Breakdown | None = None
+        if not (held.detail and not ability.has_blank) and (
+            held.xp > 0
+            or (not ability.needs_experience and ability.type != "supernatural")
+        ):
+            checked = ability_score_total(context, ability, detail=held.detail)
+            if len(checked.lines) > 1:
+                made = checked
+                bonus = checked.total - score
+                sign = f"+{bonus}" if bonus >= 0 else str(bonus)
+                sources = ", ".join(line.label for line in checked.lines[1:])
+                facts.append(
+                    Fact(
+                        label="Used at",
+                        value=f"{checked.total} ({sign} from {sources})",
+                    )
+                )
+        description, abridged, full_description = _abridged(
+            ability.text, ability.summary
+        )
         return Entry(
-            cells=(
-                ability.label(held.detail),
-                held.specialty,
-                str(ability_score(held)),
-                experience,
-            ),
+            cells=(label, held.specialty, str(score), experience),
             citation=ability.citation,
+            breakdown=made,
+            details=Summary(
+                title=label,
+                subtitle=subtitle,
+                facts=tuple(facts),
+                description=description,
+                abridged=abridged,
+                full_description=full_description,
+            ),
         )
 
     return _listed(context, context.character.abilities, Ability, shown)
@@ -137,13 +226,21 @@ def abilities(context: RuleContext) -> tuple[Entry, ...]:
 
 def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
     def shown(entry: VirtueOrFlaw, held: TakenEntry) -> Entry:
+        label = entry.label(held.detail)
+        category = _plain_label(entry.category)
+        size, kind = entry.size.capitalize(), entry.kind.capitalize()
+        facts = (
+            Fact(label="Category", value=category),
+            Fact(label="Tier", value=f"{size} {kind}"),
+        )
         return Entry(
-            cells=(
-                entry.label(held.detail),
-                entry.kind.capitalize(),
-                entry.size.capitalize(),
-            ),
+            cells=(label, kind, size),
             citation=entry.citation,
+            details=Summary(
+                title=label,
+                subtitle=f"{size} · {category}",
+                facts=facts,
+            ),
         )
 
     held = context.character.virtues_and_flaws
@@ -152,15 +249,37 @@ def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
 
 def spells(context: RuleContext) -> tuple[Entry, ...]:
     def shown(spell: Spell, held: TakenEntry) -> Entry:
+        label = spell.label(held.detail)
         arts = short_arts(spell.technique, spell.form, spell.requisites)
         made = casting_score(context, spell, within_focus=False)
         return Entry(
-            cells=(spell.label(held.detail), arts, str(spell.level), str(made.total)),
+            cells=(label, arts, str(spell.level), str(made.total)),
             citation=spell.citation,
             breakdown=made,
+            inline_breakdown=True,
+            details=Summary(
+                title=label,
+                subtitle=arts,
+                facts=(
+                    Fact(label="Arts", value=arts),
+                    Fact(label="Level", value=str(spell.level)),
+                    Fact(label="Casting Score", value=str(made.total)),
+                ),
+            ),
         )
 
     return _listed(context, context.character.spells, Spell, shown)
+
+
+def _character_summary(context: RuleContext) -> Summary:
+    """What the page's brief shows while nothing on the sheet is chosen."""
+    character = context.character
+    years = age(context)
+    return Summary(
+        title=character.name or "(unnamed)",
+        subtitle=character.concept,
+        facts=(Fact(label="Age", value="—" if years is None else str(years)),),
+    )
 
 
 #: A character sheet's sections by key, in the order they are shown.
@@ -202,6 +321,7 @@ def character_sheet(
         creation=creation_view(context, standing, version),
         name=character.name,
         subtitle=character.concept,
+        summary=_character_summary(context),
         sections=tuple(
             SectionView(
                 key=key,
