@@ -433,6 +433,11 @@ def _assert_rejoin_after_revoke_at_new_address(
         )
     assert wait_again.value.words == rejoin_polled.words
     remote.approve_computer(only_request(remote).computer_id)
+    # Promoting via request_reset then signing in via stale old URL still reaches new URL.
+    with SeatClient(vault=vault, opener=only_new_url) as reset_client:
+        reset_client.request_reset(
+            "https://saga.example.org", identity.pin, rejoin_polled.saga_id
+        )
     with SeatClient(vault=vault, opener=only_new_url) as after_rev:
         assert (
             after_rev.sign_in(
@@ -444,6 +449,27 @@ def _assert_rejoin_after_revoke_at_new_address(
             == "ana"
         )
         assert after_rev.address == "https://new-host.example.org"
+
+    # Pasted replacement address works even while a pending credential holds an older dead URL.
+    vault_moved = DeviceVault(MemoryStore())
+    moved_invite = remote.issue_invite("ana", "https://dead-a.example.org")
+    with SeatClient(vault=vault_moved, opener=wire_opener(lambda: remote)) as c_a:
+        p_moved = c_a.redeem(moved_invite, "Moved")
+    remote.approve_computer(only_request(remote).computer_id)
+
+    async def only_b_url(url: str) -> Wire:
+        if "live-b.example.org" not in url:
+            raise ConnectionRefusedError("A is dead.")
+        return await base_open(url)
+
+    with SeatClient(vault=vault_moved, opener=only_b_url) as c_b:
+        assert (
+            c_b.sign_in(
+                "https://live-b.example.org", identity.pin, p_moved.saga_id, PASSCODE
+            ).seat_id
+            == "ana"
+        )
+        assert c_b.address == "https://live-b.example.org"
 
 
 def test_client_approval_while_closed_and_rejected_or_lapsed_requests(

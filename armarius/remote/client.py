@@ -294,7 +294,12 @@ class DeviceVault:
         return _decode_stored(self._get(self.pending_name(pin, saga_id)))
 
     def promote_pending(
-        self, pin: str, saga_id: str, expected_credential: str
+        self,
+        pin: str,
+        saga_id: str,
+        expected_credential: str,
+        *,
+        address: str | None = None,
     ) -> StoredCredential | None:
         """Promote a matching pending credential to active and clear pending."""
         pending = self.load_pending(pin, saga_id)
@@ -302,9 +307,14 @@ class DeviceVault:
             pending.credential, expected_credential
         ):
             return None
-        self.save(pin, saga_id, pending)
+        promoted = StoredCredential(
+            credential=pending.credential,
+            seat_id=pending.seat_id,
+            address=address if address is not None else pending.address,
+        )
+        self.save(pin, saga_id, promoted)
         self._delete(self.pending_name(pin, saga_id))
-        return pending
+        return promoted
 
     def forget_pending_if_matches(
         self, pin: str, saga_id: str, expected_credential: str
@@ -960,12 +970,47 @@ class SeatClient:
             )
         )
         if result.status == "approved" and pending is not None:
-            self._vault.promote_pending(clean_pin, clean_saga, pending.credential)
+            self._vault.promote_pending(
+                clean_pin, clean_saga, pending.credential, address=address
+            )
         elif result.status in ("rejected", "lapsed") and pending is not None:
             self._vault.forget_pending_if_matches(
                 clean_pin, clean_saga, pending.credential
             )
         return result
+
+    def _run_with_address_fallback[T](
+        self,
+        primary: str,
+        fallback: str,
+        action: Callable[[str], T],
+    ) -> tuple[T, str]:
+        """Run `action(primary)`; if `primary` fails with unreachable or key
+        mismatch and `fallback` is a distinct saved address, try `fallback`,
+        re-raising the original error if `fallback` also fails."""
+        try:
+            return action(primary), primary
+        except (HostUnreachableError, HostKeyMismatchError) as primary_err:
+            if not fallback or fallback == primary:
+                raise
+            try:
+                return action(fallback), fallback
+            except HostUnreachableError, HostKeyMismatchError:
+                raise primary_err from None
+
+    def _remember_working_address(
+        self, pin: str, saga_id: str, stored: StoredCredential, working: str
+    ) -> None:
+        if stored.address != working:
+            self._vault.save(
+                pin,
+                saga_id,
+                StoredCredential(
+                    credential=stored.credential,
+                    seat_id=stored.seat_id,
+                    address=working,
+                ),
+            )
 
     def sign_in(self, address: str, pin: str, saga_id: str, passcode: str) -> SignedIn:
         """Sign in with `passcode`, keeping only the derived scrypt key in
@@ -973,45 +1018,61 @@ class SeatClient:
         clean_pin = normalise_pin(pin)
         clean_saga = check_plain_id(saga_id, "saga_id")
         _validated_url(address)
-        stored, waiting_words, resolved_addr = self._resolve_credential_for_sign_in(
+        stored, waiting_words, primary, fallback = self._resolve_credential_for_sign_in(
             address, clean_pin, clean_saga
         )
         try:
-            return self._submit(
-                self._sign_in_async(
-                    resolved_addr, clean_pin, clean_saga, stored, passcode
-                )
+            signed, used_addr = self._run_with_address_fallback(
+                primary,
+                fallback,
+                lambda addr: self._submit(
+                    self._sign_in_async(addr, clean_pin, clean_saga, stored, passcode)
+                ),
             )
         except SeatEndedError, HostUnreachableError:
             if waiting_words is not None:
                 raise StillWaitingError(waiting_words) from None
             raise
+        self._remember_working_address(clean_pin, clean_saga, stored, used_addr)
+        return signed
 
     def _resolve_credential_for_sign_in(
         self, address: str, pin: str, saga_id: str
-    ) -> tuple[StoredCredential, tuple[str, ...] | None, str]:
-        """Return `(credential, waiting_words, target_address)`, checking any
-        pending request first (at its own Invite address if saved) so a rejoin
-        approved while closed promotes cleanly without needing the old address."""
+    ) -> tuple[StoredCredential, tuple[str, ...] | None, str, str]:
+        """Return `(credential, waiting_words, primary_address, fallback_address)`.
+        Tries the caller-supplied `address` first (so a pasted replacement
+        address is never overridden), falling back to a pending or active
+        credential's saved Invite address when `address` is stale."""
         active = self._vault.load(pin, saga_id)
         pending = self._vault.load_pending(pin, saga_id)
         if pending is not None:
-            poll_addr = pending.address or address
-            status = self._submit(
-                self._poll_status_async(
-                    poll_addr, pin, saga_id, pending, reuse_waiting=False
+            try:
+                status, poll_addr = self._run_with_address_fallback(
+                    address,
+                    pending.address,
+                    lambda addr: self._submit(
+                        self._poll_status_async(
+                            addr, pin, saga_id, pending, reuse_waiting=False
+                        )
+                    ),
                 )
-            )
+            except HostUnreachableError:
+                if active is not None:
+                    return active, None, address, active.address
+                raise
             if status.status == "approved":
-                promoted = self._vault.promote_pending(pin, saga_id, pending.credential)
-                return (promoted if promoted is not None else pending), None, poll_addr
+                promoted = self._vault.promote_pending(
+                    pin, saga_id, pending.credential, address=poll_addr
+                )
+                chosen = promoted if promoted is not None else pending
+                return chosen, None, poll_addr, ""
             if status.status == "waiting":
                 if active is not None:
-                    return active, status.words, address
+                    return active, status.words, address, active.address
                 raise StillWaitingError(status.words)
             self._vault.forget_pending_if_matches(pin, saga_id, pending.credential)
         if active is not None:
-            return active, None, address
+            return active, None, address, active.address
         raise SeatEndedError(
             "This computer has no saved seat for that saga. "
             "Ask your storyguide for a new invite."
@@ -1022,17 +1083,22 @@ class SeatClient:
         clean_pin = normalise_pin(pin)
         clean_saga = check_plain_id(saga_id, "saga_id")
         _validated_url(address)
-        stored, waiting_words, resolved_addr = self._resolve_credential_for_sign_in(
+        stored, waiting_words, primary, fallback = self._resolve_credential_for_sign_in(
             address, clean_pin, clean_saga
         )
         try:
-            self._submit(
-                self._request_reset_async(resolved_addr, clean_pin, clean_saga, stored)
+            _, used_addr = self._run_with_address_fallback(
+                primary,
+                fallback,
+                lambda addr: self._submit(
+                    self._request_reset_async(addr, clean_pin, clean_saga, stored)
+                ),
             )
         except SeatEndedError, HostUnreachableError:
             if waiting_words is not None:
                 raise StillWaitingError(waiting_words) from None
             raise
+        self._remember_working_address(clean_pin, clean_saga, stored, used_addr)
 
     def change_passcode(self, old_passcode: str, new_passcode: str) -> None:
         """Change the player's passcode on an already signed-in connection,
@@ -1059,24 +1125,29 @@ class SeatClient:
         clean_pin = normalise_pin(pin)
         clean_saga = check_plain_id(saga_id, "saga_id")
         _validated_url(address)
-        stored, waiting_words, resolved_addr = self._resolve_credential_for_sign_in(
+        stored, waiting_words, primary, fallback = self._resolve_credential_for_sign_in(
             address, clean_pin, clean_saga
         )
         try:
-            self._submit(
-                self._change_passcode_offline_async(
-                    resolved_addr,
-                    clean_pin,
-                    clean_saga,
-                    stored,
-                    old_passcode,
-                    new_hashed,
-                )
+            _, used_addr = self._run_with_address_fallback(
+                primary,
+                fallback,
+                lambda addr: self._submit(
+                    self._change_passcode_offline_async(
+                        addr,
+                        clean_pin,
+                        clean_saga,
+                        stored,
+                        old_passcode,
+                        new_hashed,
+                    )
+                ),
             )
         except SeatEndedError, HostUnreachableError:
             if waiting_words is not None:
                 raise StillWaitingError(waiting_words) from None
             raise
+        self._remember_working_address(clean_pin, clean_saga, stored, used_addr)
 
     def close(self) -> None:
         """Stop auto-reconnect, close the connection, and wipe the derived key."""
