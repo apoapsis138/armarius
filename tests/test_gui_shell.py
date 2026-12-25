@@ -10,6 +10,7 @@ import weakref
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 import fixture_saga
 import pytest
@@ -60,6 +61,7 @@ from armarius.gui.markup_html import to_html
 from armarius.gui.open_saga import OpenSaga
 from armarius.gui.settings_window import SettingsWindow
 from armarius.gui.slots import SHELL_PAGES, ShellPage
+from armarius.gui.style.frame import CLOSE, MAXIMISE, MINIMISE
 from armarius.gui.style.sheet import style_sheet, styled
 from armarius.gui.style.tokens import RAIL_ROW, SHORT_RAIL_ROW
 from armarius.gui.themes import Palette, for_mode, liveries, saved_choice
@@ -181,6 +183,8 @@ def words(widget: QWidget | None) -> list[str]:
     return [label.text() for label in widget.findChildren(QLabel) if label.text()]
 
 
+@pytest.mark.shows("page/shelf | Saga cards: name and season")
+@pytest.mark.shows("page/shelf")
 def test_the_desktop_starts_on_the_saga_list(app: QApplication, sagas: Path):
     saga(sagas)
     window = MainWindow()
@@ -200,6 +204,7 @@ def damage(path: Path, sql: str) -> None:
     raw.close()
 
 
+@pytest.mark.shows("page/shelf | A Saga Can't Be Opened notice")
 @pytest.mark.parametrize(
     ("harm", "reason"),
     [
@@ -303,6 +308,8 @@ def test_a_saga_saved_elsewhere_opens_from_its_file(
     assert press() == ["Sagas", "Durenmar"]
 
 
+@pytest.mark.shows("page/shelf | Esc: back or cancel")
+@pytest.mark.shows("tab/saga/The Covenants | Covenant cards (listed only)")
 def test_a_saga_opens_from_its_card_and_escape_closes_it(
     window: MainWindow, sagas: Path
 ):
@@ -325,6 +332,7 @@ def test_a_saga_opens_from_its_card_and_escape_closes_it(
     SingleWriter(sagas / "Durenmar.armarius", dice=SeededDice(1)).close()
 
 
+@pytest.mark.shows("page/shelf | Saga cards: Covenants and Characters counts")
 def test_the_host_is_shown_no_sign_of_what_another_storyguide_hides(
     window: MainWindow, sagas: Path
 ):
@@ -373,6 +381,8 @@ def test_a_change_draws_the_page_again_on_qts_thread(window: MainWindow, sagas: 
     assert window.crumb_names() == ["Sagas"]
 
 
+@pytest.mark.shows("page/shelf | Settings window: Theme and House livery")
+@pytest.mark.shows("page/shelf | Settings window: Light and Dark switch")
 def test_a_theme_chosen_over_an_open_saga_is_kept(window: MainWindow, sagas: Path):
     window.open_saga(saga(sagas))
     for _ in range(2):  # opened and closed, no Settings window is left behind
@@ -518,6 +528,8 @@ def crumb(window: MainWindow, name: str) -> QPushButton:
     return found
 
 
+@pytest.mark.shows("page/shelf | Trail (click a name to go back up)")
+@pytest.mark.shows("tab/saga/The Troupe | Character cards (open the sheet)")
 def test_a_characters_card_opens_their_sheet_and_the_trail_leads_back(
     window: MainWindow, sagas: Path
 ):
@@ -1091,6 +1103,50 @@ def test_the_style_sheet_draws_a_rule_in_its_pages_colours_and_a_rail_short(
     for line, p in rules:
         drawn = line.grab().toImage().pixelColor(2, 2)
         assert drawn.name() == QColor(p["rule"]).name()
+
+
+@pytest.mark.shows("page/shelf | Settings gear")
+def test_the_gear_opens_settings(window: MainWindow):
+    QTest.mouseClick(window.settings, Qt.MouseButton.LeftButton)
+
+    assert any(w.isVisible() for w in window.findChildren(SettingsWindow))
+
+
+@pytest.mark.shows("page/shelf | q: quit")
+def test_q_closes_the_window(window: MainWindow):
+    QTest.keyClick(window, Qt.Key.Key_Q)
+
+    assert not window.isVisible()
+
+
+@pytest.mark.shows("page/shelf | Window buttons and dragging the title bar")
+def test_the_title_bar_drags_maximises_minimises_and_closes(window: MainWindow):
+    with patch.object(window.windowHandle(), "startSystemMove") as moved:
+        QTest.mousePress(window.drag, Qt.MouseButton.LeftButton)
+    moved.assert_called_once()
+
+    QTest.mouseDClick(window.drag, Qt.MouseButton.LeftButton)
+    assert window.isMaximized()
+    buttons = window.controls.buttons
+    QTest.mouseClick(buttons[MAXIMISE], Qt.MouseButton.LeftButton)
+    assert not window.isMaximized()
+    QTest.mouseClick(buttons[MINIMISE], Qt.MouseButton.LeftButton)
+    assert window.isMinimized()
+    QTest.mouseClick(buttons[CLOSE], Qt.MouseButton.LeftButton)
+    assert not window.isVisible()
+
+
+@pytest.mark.shows("page/shelf | Season headpiece under the title bar")
+def test_the_headpiece_shows_the_open_sagas_season(window: MainWindow, sagas: Path):
+    path = saga(sagas)
+    plain = window.headpiece.grab().toImage()
+
+    window.open_saga(path)
+
+    assert window.headpiece.saga == INFO
+    assert window.headpiece.grab().toImage() != plain
+    window.back()
+    assert window.headpiece.saga is None
 
 
 def _assert_codex_retries_and_cleans_rows(

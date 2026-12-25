@@ -133,6 +133,8 @@ asyncio_mode = "auto"
 # of holding the run (a deadlock between two threads shows where each waits).
 timeout = 300
 timeout_method = "thread"
+# What a test sees of the Screen Registry: tests/test_screen_registry.py.
+markers = ["shows(name): a place or part of the Screen Registry that the test sees"]
 
 # The changelog is built from fragments (docs/adr/0026): each change adds a
 # file to changelog.d/ named <slug>.<feature>.md, one entry each, and a

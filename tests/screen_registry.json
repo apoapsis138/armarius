@@ -1,6 +1,6 @@
 [
 {"screen": "page/help", "help": "workspace", "moment": 1, "card": "STORY-4105"},
-{"screen": "page/shelf", "help": "saga-picker", "on_screen": true},
+{"screen": "page/shelf", "help": "saga-picker", "on_screen": true, "test": "tests/test_gui_shell.py::test_the_desktop_starts_on_the_saga_list"},
 {"screen": "page/saga", "help": "saga", "moment": 1, "card": "STORY-4100"},
 {"screen": "page/armarium", "help": "armarium", "moment": 5},
 {"screen": "page/character", "help": "character", "moment": 1, "card": "STORY-4076"},
