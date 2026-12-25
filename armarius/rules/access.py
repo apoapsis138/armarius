@@ -17,6 +17,7 @@ from ..catalog import (
     AbilityTypeEntry,
     Citation,
     CreationStage,
+    GivenStage,
     House,
     folded,
 )
@@ -95,7 +96,7 @@ def ability_access(
     if detail is None:
         each = [
             ability_access(context, ability, at, kind, leaving_out=leaving_out)
-            for kind in _kinds(context, ability)
+            for kind in _kinds(context, ability, at)
         ]
         return next((access for access in each if access.allowed), each[0])
     access = _access(context, ability, at, detail, leaving_out)
@@ -214,12 +215,14 @@ def _language_advice(
     )
 
 
-def _kinds(context: RuleContext, ability: Ability) -> tuple[str, ...]:
+def _kinds(context: RuleContext, ability: Ability, at: TimeOfLife) -> tuple[str, ...]:
     """One kind nothing they hold names, then each that something does: the
     only kinds that the rules may answer differently for."""
     if not ability.has_blank:
         return ("",)
     held = {a.detail for a in context.character.abilities if a.id == ability.id}
+    if isinstance(at, GivenStage):
+        held |= at.kinds(ability)
     return "", *sorted((held | kinds_named(context, ability)) - {""})
 
 
@@ -262,7 +265,7 @@ def _off_stage(
             words=f"{stage.name} isn't open to them.",
             citation=stage.citation,
         )
-    if not _is_past_list(stage, ability):
+    if stage.lists(ability, detail):
         return None
     if opener(context, ability, detail, stage.id, only_at_stage=True):
         return None
@@ -273,12 +276,6 @@ def _off_stage(
     )
 
 
-def _is_past_list(at: TimeOfLife, ability: Ability) -> bool:
-    if at == "in_play" or not at.abilities:
-        return False
-    return ability.id not in at.abilities
-
-
 def _open_to_them(
     context: RuleContext,
     ability: Ability,
@@ -286,8 +283,9 @@ def _open_to_them(
     detail: str,
     name: str,
 ) -> Access | None:
-    """Yes if something they hold gave them the Ability or opens it to them, or
-    gave them a Supernatural one that opens this (DE p. 158)."""
+    """Yes if something they hold gave them the Ability, opens it to them or
+    gives this experience for it, or gave them a Supernatural one that opens it
+    (DE p. 158)."""
     held = [
         (each, entry)
         for each in context.character.abilities
@@ -300,7 +298,13 @@ def _open_to_them(
             citation=ability.citation,
         )
     stage = None if at == "in_play" else at.id
-    past = _is_past_list(at, ability)
+    past = at != "in_play" and not at.lists(ability, detail)
+    if isinstance(at, GivenStage) and not past:
+        return Access(
+            reason="opened",
+            words=f"{at.name} opens {name} to them.",
+            citation=at.citation,
+        )
     if found := opener(context, ability, detail, stage, only_at_stage=past):
         return Access(
             reason="opened",

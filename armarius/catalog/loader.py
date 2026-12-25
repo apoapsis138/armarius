@@ -269,6 +269,18 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             )
 
 
+def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, VirtueOrFlaw) or entry.creation_xp is None:
+        return
+    for index, ref in enumerate(entry.creation_xp.abilities):
+        yield EntryReference(
+            where=f"creation_xp.abilities.{index}",
+            target_id=ref.id,
+            expected_kind=Ability,
+            detail=ref.detail,
+        )
+
+
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
 #: that reference another catalog entry add their extractor here.
 REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
@@ -279,6 +291,7 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _condition_references,
     _house_references,
     _opening_references,
+    _creation_xp_references,
 )
 
 

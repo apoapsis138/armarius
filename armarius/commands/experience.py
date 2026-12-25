@@ -228,11 +228,10 @@ class RefundCreationXp(CreationCommand):
                 f"The lab seasons of {character.name} at age {spend.age} "
                 "were taken back."
             )
-        stage = change.catalog.get(spend.budget)
+        stage = change.catalog.budget(spend.budget)
         lost = is_lost(context, spend)
         bought = "" if lost else f" spent on {bought_label(context, spend)}"
-        found = isinstance(stage, CreationStage)
-        budget, unit = (stage.label(), stage.unit) if found else ("their step", "point")
+        budget, unit = (stage.label(), stage.unit) if stage else ("their step", "point")
         return (
             f"{_points(spend.amount, unit)}{bought} went back to {budget} "
             f"for {character.name}."
@@ -240,10 +239,10 @@ class RefundCreationXp(CreationCommand):
 
 
 def _stage(context: RuleContext, budget: str) -> CreationStage:
-    """The creation stage with that id. Refusal if there is none, or it isn't
-    open to the character."""
-    stage = context.catalog.get(budget)
-    if not isinstance(stage, CreationStage):
+    """The creation stage with that id, or what the Virtue or Flaw with it gives
+    to spend. Refusal if there is neither, or it isn't open to the character."""
+    stage = context.catalog.budget(budget)
+    if stage is None:
         raise Refusal("The catalog has no such creation budget.")
     if not is_open_to(context, stage):
         name = context.character.name

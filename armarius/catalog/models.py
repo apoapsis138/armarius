@@ -1299,6 +1299,43 @@ class NotApplied(Authored):
             raise ValueError("say what will apply it, or why it stays at the table")
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreationXp(Authored):
+    """The experience a Virtue or Flaw gives its holder to spend as they are
+    made, over what the years of their life give (DE pp. 71-116)."""
+
+    #: Points whatever they have done, and more for each of up to so many years.
+    xp: int = 0
+    yearly_xp: int = 0
+    years: int = 0
+    #: The blank that says how many of those years there were: a list, from none
+    #: of them to all. Empty if there were always as many.
+    years_chosen: str = ""
+    #: What it may be spent on: the Abilities named, each of the one kind it
+    #: says if it says one, and any of these types.
+    abilities: tuple[EntryRef, ...] = ()
+    ability_types: tuple[AbilityType, ...] = ()
+
+    def __post_init__(self) -> None:
+        check_counts(self, "xp", "yearly_xp", "years")
+        if bool(self.yearly_xp) != bool(self.years):
+            raise ValueError("yearly_xp and years go together")
+        if self.years_chosen and not self.years:
+            raise BadField("it gives nothing for a year", "years_chosen")
+        if not self.most:
+            raise ValueError("it needs xp or yearly_xp")
+        if not self.abilities and not self.ability_types:
+            raise ValueError("it needs an Ability or a type to be spent on")
+        for name in ("abilities", "ability_types"):
+            if len(set(named := getattr(self, name))) != len(named):
+                raise BadField("each is named once", name)
+
+    @property
+    def most(self) -> int:
+        """All it can give."""
+        return self.xp + self.yearly_xp * self.years
+
+
 def folded_choice(chosen: Chosen) -> tuple[str, str, str]:
     """`chosen` as it compares, whatever its spaces and case."""
     return chosen.blank, folded(chosen.value), folded(chosen.detail)
@@ -1343,6 +1380,7 @@ class VirtueOrFlaw(CatalogEntry):
     facts: tuple[Fact, ...] = ()
     #: What must or should be so of whoever holds it, all of it.
     requires: tuple[Requirement, ...] = ()
+    creation_xp: CreationXp | None = None
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
@@ -1360,6 +1398,14 @@ class VirtueOrFlaw(CatalogEntry):
         check_copies(self.most_copies, self.most_alike, blank=told)
         check_status(self._all_categories, self.status_class, self.requires)
         check_realm(self.realm, tainted=self.tainted)
+        if self.creation_xp and (named := self.creation_xp.years_chosen):
+            years = next((b.options for b in self.blanks if b.name == named), ())
+            if len(years) != self.creation_xp.years + 1:
+                raise BadField(
+                    "that blank isn't a list from no years to all",
+                    "creation_xp",
+                    "years_chosen",
+                )
 
     def _check_categories(self) -> None:
         if self.and_categories and self.or_categories:
@@ -1430,6 +1476,17 @@ class VirtueOrFlaw(CatalogEntry):
         return tuple(
             each for each in self._all_categories if chosen and each == chosen.value
         ) or (self.category,)
+
+    def years_of(self, held: Held) -> int:
+        """The years its experience counts, as `held` has it; none while that
+        isn't chosen."""
+        gives = self.creation_xp
+        if gives is None or not gives.years_chosen:
+            return gives.years if gives else 0
+        chosen = self.answer(held, gives.years_chosen)
+        blank = next(b for b in self.blanks if b.name == gives.years_chosen)
+        ids = [option.id for option in blank.options]
+        return ids.index(chosen.value) if chosen and chosen.value in ids else 0
 
     def are_alike(self, one: Held, other: Held) -> bool:
         """Whether two copies of it count as the same choice."""
@@ -1700,6 +1757,33 @@ class CreationStage(CatalogEntry):
 
     def refuses(self, detail: str) -> bool:
         return folded(detail) in {folded(each) for each in self.refused_details}
+
+    def lists(self, ability: Ability, detail: str) -> bool:
+        """Whether that kind of the Ability is among those it may be spent on,
+        as every one is of a stage that names none."""
+        return not self.abilities or ability.id in self.abilities
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GivenStage(CreationStage):
+    """What a Virtue or Flaw gives its holders to spend, as a stage that only
+    they have. Its id is the entry's, and no author writes one."""
+
+    gives: CreationXp
+
+    def lists(self, ability: Ability, detail: str) -> bool:
+        return ability.type in self.gives.ability_types or any(
+            ref.id == ability.id and folded(ref.detail) in ("", folded(detail))
+            for ref in self.gives.abilities
+        )
+
+    def kinds(self, ability: Ability) -> set[str]:
+        """Each kind of the Ability it names."""
+        return {
+            ref.detail
+            for ref in self.gives.abilities
+            if ref.id == ability.id and ref.detail
+        }
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -2003,6 +2087,20 @@ class Catalog:
 
     def get(self, entry_id: str) -> CatalogEntry | None:
         return self.entries.get(entry_id)
+
+    def budget(self, entry_id: str) -> CreationStage | None:
+        """The creation budget with that id: a stage, or what the Virtue or Flaw
+        gives its holders to spend. None if it is neither."""
+        entry = self.get(entry_id)
+        if isinstance(entry, VirtueOrFlaw) and (gives := entry.creation_xp):
+            return GivenStage(
+                id=entry.id,
+                name=NAME_BLANK.sub(r"\1", entry.name),
+                citation=entry.citation,
+                xp=gives.most,
+                gives=gives,
+            )
+        return entry if isinstance(entry, CreationStage) else None
 
     def label(self, held: Held | AbilityXp) -> str:
         """What a held thing is called, each of its blanks filled by what was

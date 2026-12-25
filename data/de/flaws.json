@@ -772,6 +772,29 @@
           "at_table": "It makes stories, which the storyguide tells."
         }
       ]
+    },
+    {
+      "id": "vf_companion_animal",
+      "kind": "flaw",
+      "name": "Companion Animal",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "The character is the Animal Companion of another character (either a player character or a storyguide character) and therefore has little control over his own life. He is largely dependent on his master for food and shelter, and has an additional Personality Trait of \"Loyal to Master\" which represents this bond. Among people who know his master, the character is treated better than he would be, perhaps as that person's pet or bodyguard. Others most likely treat him as a brute or a dumb beast.",
+      "not_applied": [
+        {
+          "effect": "Only for an animal",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "The Personality Trait Loyal to Master",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        }
+      ]
     }
   ]
 }

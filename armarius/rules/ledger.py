@@ -115,9 +115,7 @@ def lost_step(context: RuleContext, spends: Iterable[CreationSpend], unit: str) 
     """What to say of the points that came from steps the catalog has lost;
     empty for none."""
     lost = sum(
-        spend.amount
-        for spend in spends
-        if not isinstance(context.catalog.get(spend.budget), CreationStage)
+        spend.amount for spend in spends if context.catalog.budget(spend.budget) is None
     )
     if not lost:
         return ""

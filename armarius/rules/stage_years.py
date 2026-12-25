@@ -6,21 +6,23 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import replace
 
-from ..catalog import Ability, CreationStage
+from ..catalog import Ability, CreationStage, GivenStage
 from ..records import Character, LabSeasons, check_int
 from .breakdown import Breakdown, Line
 from .characteristics import age
 from .context import RuleContext
 from .creation import Check, Mark
 from .ledger import count, lab_seasons, spend_lines, spends_from
-from .modifiers import collect_modifiers, is_opened
+from .modifiers import collect_modifiers, held_entries, is_opened
 from .options import is_on
 from .starting_spells import score_in_use
 
 
 def is_open_to(context: RuleContext, stage: CreationStage) -> bool:
     """Whether the stage is for the character's type, or something they hold
-    opens it to them."""
+    gives it or opens it to them."""
+    if isinstance(stage, GivenStage):
+        return any(entry.id == stage.id for entry, _ in held_entries(context)[0])
     types = stage.character_types
     return not types or context.character.type in types or is_opened(context, stage.id)
 

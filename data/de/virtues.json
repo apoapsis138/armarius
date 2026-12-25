@@ -1353,6 +1353,208 @@
           "at_table": "They are in another book."
         }
       ]
+    },
+    {
+      "id": "vf_baccalaureus",
+      "kind": "virtue",
+      "name": "Baccalaureus",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 71,
+      "verified": true,
+      "text": "The character has completed a three-year program at a university to receive a baccalaureus artium (Bachelor of Arts degree). He is typically between 16 and 19 years old, and has 90 experience points that he may spend on Latin and Artes Liberales — 30 experience points per finished year of studies. His future decisions are varied once he gains his degree: he can extend his university career, teaching extraordinary lectures as he works toward his Magister in Artibus Degree; teach in a cathedral or secular school; become a private tutor for a noble family; or find work in ecclesiastical or secular circles. The character has an Academic Reputation of 1.\n\nThis Virtue is compatible with the Hermetic Magus, Mendicant Friar, and Priest Virtues, and can be taken by a female character, but only if she is (or was) studying to be a physician at Salerno.",
+      "summary": "A Bachelor of Arts, who has completed three years at a university and is typically between 16 and 19 years old. They have 90 experience points to spend on Latin and Artes Liberales, 30 for each finished year, and an Academic Reputation of 1. They may go on to lecture while working toward the Magister in Artibus, teach in a cathedral or secular school, tutor a noble family, or find work in ecclesiastical or secular circles. It may be held with the Hermetic Magus, Mendicant Friar and Priest Virtues. A female character may take it only if she studies, or studied, to be a physician at Salerno.",
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_hermetic_magus",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_mendicant_friar",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_priest",
+            "least": 1
+          }
+        }
+      ],
+      "creation_xp": {
+        "yearly_xp": 30,
+        "years": 3,
+        "abilities": [
+          {
+            "id": "ab_dead_language",
+            "detail": "Latin"
+          },
+          {
+            "id": "ab_artes_liberales"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "An Academic Reputation of 1",
+          "at_table": "The book gives this kind of Reputation no Ease Factors."
+        },
+        {
+          "effect": "For a female character, only if she studies or studied medicine at Salerno",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_falconer",
+      "kind": "virtue",
+      "name": "Falconer",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 80,
+      "verified": true,
+      "text": "The character trains hawks and falcons for a noble patron, and is responsible for the training, breeding, and health of the animals. He often has a personal servant to assist, and is an important member of the noble household, treated with great respect. He should possess the Ability Profession: Falconer, which governs the care of the birds, treatment of their diseases, and acquisition and breeding of hawks and falcons. The Ability Animal Handling is used for the training of the hawks. A specialist in non-falcons, such as the hawks, is called an austringer.\n\nA falconer receives 50 extra experience points at character generation to spend on the Abilities: Animal Handling, Area Lore, Etiquette, Hunt, Latin, Profession: Falconer, and Ride. Many falconers are also Educated.",
+      "summary": "Trains, breeds and keeps healthy the hawks and falcons of a noble patron, and is an important and respected member of the household, often with a personal servant. They should have the Ability Profession: Falconer, for the care, diseases, acquisition and breeding of the birds, and use Animal Handling to train them. They have 50 extra experience points to spend on Animal Handling, Area Lore, Etiquette, Hunt, Latin, Profession: Falconer and Ride. Many falconers are also Educated. A specialist in hawks and other birds that aren't falcons is called an austringer.",
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_animal_handling"
+          },
+          {
+            "id": "ab_area_lore"
+          },
+          {
+            "id": "ab_etiquette"
+          },
+          {
+            "id": "ab_hunt"
+          },
+          {
+            "id": "ab_dead_language",
+            "detail": "Latin"
+          },
+          {
+            "id": "ab_profession",
+            "detail": "Falconer"
+          },
+          {
+            "id": "ab_ride"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "They should have Profession: Falconer",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        }
+      ]
+    },
+    {
+      "id": "vf_magister_in_artibus",
+      "kind": "virtue",
+      "name": "Magister in Artibus",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 93,
+      "verified": true,
+      "text": "You have incepted Master of Arts in one of the universities of Europe (Paris, Bologna, Oxford, Cambridge, Montpellier, Arezzo or Salamanca) and completed your two years' regency of compulsory teaching. You are entitled to be addressed as Magister, are subject only to canon law, and may teach anywhere in Europe.\n\nYou are at least (25 – Int) years old, and must have scores of at least 5 in Latin and Artes Liberales. You have, however, spent eight years in a university, and gain an additional 30 experience points in each of those years, for a total of 240 additional experience points over and above your allowance based on age. You may buy Academic Abilities during character generation, and must spend your additional experience points on Academic Abilities or Teaching. You have an Academic Reputation of 2.\n\nYou must spend two seasons teaching to maintain yourself and your reputation as a dependable instructor. These two seasons are spread between September and June, so you are genuinely free in the summer. If you take the Poor Flaw, you are still genuinely free in the summer. If you take the Wealthy Virtue, you can maintain your reputation with a single season's teaching.\n\nThis Virtue is only available to male characters, and is compatible with the Hermetic Magus, Mendicant Friar, and Priest Virtues.",
+      "summary": "A Master of Arts of a university, addressed as Magister, subject only to canon law and free to teach anywhere in Europe. They must be at least (25 – Int) years old, with at least 5 in Latin and Artes Liberales. They have 240 extra experience points, 30 for each of eight years of study, to spend on Academic Abilities or Teaching, may buy Academic Abilities at creation, and have an Academic Reputation of 2. They must teach for two seasons a year, between September and June, or one if Wealthy. Poor still leaves the summer free. Only for male characters. It may be held with the Hermetic Magus, Mendicant Friar and Priest Virtues.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_hermetic_magus",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_mendicant_friar",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_priest",
+            "least": 1
+          }
+        }
+      ],
+      "creation_xp": {
+        "yearly_xp": 30,
+        "years": 8,
+        "abilities": [
+          {
+            "id": "ab_teaching"
+          }
+        ],
+        "ability_types": [
+          "academic"
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "At least (25 – Int) years old, with at least 5 in Latin and Artes Liberales",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "An Academic Reputation of 2",
+          "at_table": "The book gives this kind of Reputation no Ease Factors."
+        },
+        {
+          "effect": "Two seasons a year spent teaching, or one if Wealthy",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_domestic_animal",
+      "kind": "virtue",
+      "name": "Domestic Animal",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 77,
+      "verified": true,
+      "text": "The character is an animal who is the property of a covenant or character, and is supplied with food and shelter. He is expected to serve his master in return for this provender, as a mount, beast of burden, hunter, or so forth.",
+      "not_applied": [
+        {
+          "effect": "Only for an animal",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        }
+      ]
     }
   ]
 }
