@@ -16,7 +16,8 @@ from ..seats import Viewer, readable
 from ..store import SagaReads
 from .forms import Act
 from .new_character import NewCharacterForm
-from .views import UNNAMED, Fact, Summary, by_name, what_they_are
+from .sheet import Fact, Summary
+from .views import UNNAMED, by_name, what_they_are
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

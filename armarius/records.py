@@ -7,6 +7,7 @@ of the wrong type), as a plain dict so the core never imports pydantic.
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Sequence
 from dataclasses import Field, dataclass
@@ -31,6 +32,7 @@ CHARACTERISTICS: tuple[Characteristic, ...] = get_args(Characteristic)
 CharacterType = Literal["magus", "companion", "Mythic Companion", "grog"]
 #: Whether a character is still being made by the book's steps.
 PlayState = Literal["In Creation", "In Play"]
+Handedness = Literal["right", "left", "ambidextrous"]
 
 Technique = Literal["creo", "intellego", "muto", "perdo", "rego"]
 TECHNIQUES: tuple[Technique, ...] = get_args(Technique)
@@ -163,6 +165,11 @@ def _check_words(value: object, what: str) -> None:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{what} must not be empty.")
     _check_trimmed(value, what)
+
+
+def _check_measure(value: float | None, what: str) -> None:
+    if value is not None and not (math.isfinite(value) and value >= 0):
+        raise ValueError(f"{what} must be a number that is not negative.")
 
 
 def _check_distinct(keys: Sequence[object], what: str) -> None:
@@ -516,8 +523,37 @@ class Character(Record):
     secrets: tuple[Secret, ...] = ()
     #: For the character's player and storyguide alone.
     private_notes: str = ""
+    #: Who plays them, as the troupe writes it. It gives nobody a right to the
+    #: character: `owner` does.
+    player_name: str = ""
+    birth_name: str = ""
+    race_nationality: str = ""
+    place_of_origin: str = ""
+    religion: str = ""
+    title_profession: str = ""
+    #: In whatever units the troupe uses; None while it isn't known.
+    height: float | None = None
+    weight: float | None = None
+    hair: str = ""
+    eyes: str = ""
+    handedness: Handedness = "right"
+    appearance: str = ""
+    biography: str = ""
 
     def __post_init__(self) -> None:
+        for name in (
+            "player_name",
+            "birth_name",
+            "race_nationality",
+            "place_of_origin",
+            "religion",
+            "title_profession",
+            "hair",
+            "eyes",
+        ):
+            _check_trimmed(getattr(self, name), name)
+        _check_measure(self.height, "height")
+        _check_measure(self.weight, "weight")
         for name in CHARACTERISTICS:
             if abs(check_int(getattr(self, name), name)) > MOST_CHARACTERISTIC:
                 raise ValueError(

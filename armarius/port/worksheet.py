@@ -44,14 +44,8 @@ from .creation import (
     subject,
 )
 from .forms import Act
-from .views import (
-    PAIRED,
-    Entry,
-    Fact,
-    SectionView,
-    Summary,
-    virtues_and_flaws,
-)
+from .sheet import Entry, Fact, SectionView, Summary
+from .views import PAIRED, virtues_and_flaws
 from .xp_table import Phrase, XpTable, budget_of, xp_steps, xp_table
 
 

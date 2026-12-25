@@ -22,6 +22,7 @@ from .confidence import (
     award_confidence,
     confidence_points,
     confidence_score,
+    no_confidence,
     raise_confidence_score,
     spend_confidence,
 )
@@ -72,6 +73,7 @@ from .personality import personality_roll
 from .reputations import (
     HeldReputation,
     held_reputations,
+    next_reputation_xp,
     reputation_at,
     reputation_roll,
     reputation_score,
@@ -228,6 +230,8 @@ __all__ = [
     "mode_thrown",
     "next_ability_score_xp",
     "next_art_score_xp",
+    "next_reputation_xp",
+    "no_confidence",
     "personality_roll",
     "points_held",
     "raise_confidence_score",

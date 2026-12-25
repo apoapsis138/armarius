@@ -23,6 +23,11 @@ def reputation_score(held: Reputation) -> int:
     return score_from_xp(held.xp, REPUTATION_STEP)
 
 
+def next_reputation_xp(held: Reputation) -> int:
+    """The experience points its next score costs in all (DE p. 386)."""
+    return xp_for_score(reputation_score(held) + 1, REPUTATION_STEP)
+
+
 def reputation_at(score: int, *, content: str, type: str, bad: bool) -> Reputation:
     """A Reputation entered as a score, kept as the experience points it
     costs. ValueError for a score below 1, which nobody gains."""

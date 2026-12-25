@@ -1,0 +1,225 @@
+"""What a character's sheet says of who they are, apart from their powers:
+what the troupe has written of them, and their Secrets.
+
+Pattern: Strategy, as every section of a sheet is (`port/views.py`): each
+`Section` says what it reads and who is given it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from itertools import zip_longest
+
+from ..catalog import House
+from ..records import Character, Secret
+from ..rules import RuleContext, held_reputations, next_reputation_xp
+from ..seats import Standing
+from .creation import signed
+from .sheet import Entry, Fact, Group, Section, Summary, for_magi
+
+NOTHING = "Nothing recorded yet."
+NONE = "None recorded."
+
+
+def _told(facts: Iterable[Fact]) -> tuple[Entry, ...]:
+    """Facts as entries, each known by its label; one nobody has recorded has
+    an empty value."""
+    return tuple(Entry(key=f.label, cells=(f.label, f.value)) for f in facts)
+
+
+def hermetic_background(context: RuleContext) -> tuple[Entry, ...]:
+    character = context.character
+    house = context.catalog.get(character.house or "")
+    age = character.apprenticed_at
+    return _told(
+        (
+            Fact(
+                label="House",
+                value=house.name if isinstance(house, House) else character.house or "",
+            ),
+            Fact(label="Age of Apprenticeship", value="" if age is None else str(age)),
+        )
+    )
+
+
+def personality_traits(context: RuleContext) -> tuple[Entry, ...]:
+    return tuple(
+        Entry(
+            key=trait.name, cells=(trait.name, signed(trait.score)), score=trait.score
+        )
+        for trait in context.character.personality_traits
+    )
+
+
+def reputations(context: RuleContext) -> tuple[Entry, ...]:
+    """Those kept, with the experience in them, then those their Virtues and
+    Flaws give, which no experience buys."""
+    entries: dict[str, Entry] = {}
+    kept = context.character.reputations
+    for held, saved in zip_longest(held_reputations(context), kept):
+        name = f"{held.content} (bad)" if held.bad else held.content
+        score = held.line.amount
+        bought = f"{saved.xp}/{next_reputation_xp(saved)}" if saved else ""
+        key = f"{held.type} {held.content}"
+        while key in entries:
+            key += "#"
+        entries[key] = Entry(
+            key=key,
+            cells=(name, signed(score), bought),
+            score=score,
+        )
+    return tuple(entries.values())
+
+
+def notes(context: RuleContext) -> tuple[Entry, ...]:
+    words = context.character.private_notes
+    return (Entry(key="notes", cells=(words,)),) if words.strip() else ()
+
+
+def _measured(value: float | None) -> str:
+    return "" if value is None else f"{value:g}"
+
+
+def biographical_detail(context: RuleContext) -> tuple[Entry, ...]:
+    """The short facts, then what is written at length, each of those in a
+    group of its own if there is any."""
+    who = context.character
+    born = who.year_of_birth
+    at_length = {"Appearance": who.appearance, "Biography": who.biography}
+    return (
+        *_told(
+            Fact(label=label, value=value)
+            for label, value in (
+                ("Player", who.player_name),
+                ("Birth Name", who.birth_name),
+                ("Year Born", "" if born is None else str(born)),
+                ("Race/Nationality", who.race_nationality),
+                ("Place of Origin", who.place_of_origin),
+                ("Religion", who.religion),
+                ("Title/Profession", who.title_profession),
+                ("Height", _measured(who.height)),
+                ("Weight", _measured(who.weight)),
+                ("Hair", who.hair),
+                ("Eyes", who.eyes),
+                ("Handedness", who.handedness.capitalize()),
+            )
+        ),
+        *(
+            Entry(key=title, cells=(title, words), group=title)
+            for title, words in at_length.items()
+            if words.strip()
+        ),
+    )
+
+
+def _state(secret: Secret) -> str:
+    if secret.revealed_year is None:
+        return "Not revealed"
+    return " ".join(
+        str(each)
+        for each in ("Revealed", secret.revealed_season, secret.revealed_year)
+        if each
+    )
+
+
+def secrets(context: RuleContext) -> tuple[Entry, ...]:
+    """The Secrets the sheet's viewer may read."""
+    return tuple(
+        Entry(
+            key=secret.id,
+            cells=(secret.title, _state(secret)),
+            details=Summary(
+                title=secret.title,
+                subtitle=_state(secret),
+                description=secret.text,
+            ),
+        )
+        for secret in context.character.secrets
+    )
+
+
+def _runs_them(_character: Character, standing: Standing) -> bool:
+    return standing == "storyguide"
+
+
+def _knows_some(character: Character, standing: Standing) -> bool:
+    """`character` holds only the Secrets that whoever stands so to them may
+    read. With none, a player isn't told that there might be."""
+    return standing != "storyguide" and bool(character.secrets)
+
+
+DESCRIPTION: dict[str, Section] = {
+    "hermetic_background": Section(
+        title="Hermetic Background",
+        columns=("Fact", "Value"),
+        reads=("type", "house", "apprenticed_at"),
+        entries=hermetic_background,
+        given=for_magi,
+    ),
+    "personality_traits": Section(
+        title="Personality Traits",
+        columns=("Personality Trait", "Score"),
+        reads=("personality_traits",),
+        entries=personality_traits,
+        empty=NONE,
+    ),
+    "reputations": Section(
+        title="Reputations",
+        columns=("Reputation", "Score", "Experience"),
+        reads=("reputations", "virtues_and_flaws"),
+        entries=reputations,
+        empty=NONE,
+    ),
+    "notes": Section(
+        title="Notes",
+        columns=("Notes",),
+        reads=("private_notes",),
+        entries=notes,
+        empty=NOTHING,
+    ),
+    "biographical_detail": Section(
+        title="Biographical Detail",
+        columns=("Fact", "Value"),
+        reads=(
+            "player_name",
+            "birth_name",
+            "year_of_birth",
+            "race_nationality",
+            "place_of_origin",
+            "religion",
+            "title_profession",
+            "height",
+            "weight",
+            "hair",
+            "eyes",
+            "handedness",
+            "appearance",
+            "biography",
+        ),
+        entries=biographical_detail,
+        groups=lambda _: (
+            Group(key="Appearance", title="Appearance", empty=NOTHING),
+            Group(key="Biography", title="Biography", empty=NOTHING),
+        ),
+    ),
+}
+
+#: One set of Secrets under two names: all of them for whoever runs the
+#: character, and what has been revealed for everyone else.
+SECRETS: dict[str, Section] = {
+    "secrets": Section(
+        title="Secrets",
+        columns=("Secret", "Revealed"),
+        reads=("secrets",),
+        entries=secrets,
+        empty="No Secrets yet.",
+        given=_runs_them,
+    ),
+    "known_secrets": Section(
+        title="Known",
+        columns=("Secret", "Revealed"),
+        reads=("secrets",),
+        entries=secrets,
+        given=_knows_some,
+    ),
+}
