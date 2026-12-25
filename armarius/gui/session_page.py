@@ -24,9 +24,9 @@ from ..sections import (
     SESSION_SCENES_SECTION,
 )
 from ..sheets import session as session_sheet
-from .character_sheet import section
 from .chronicle_pane import margin_mark
 from .conflicts import buttons
+from .editing import section
 from .figures import fact_grid
 from .pages import page_header
 from .scenes_section import session_scenes_section

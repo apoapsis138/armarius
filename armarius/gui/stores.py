@@ -22,8 +22,7 @@ from ..forms import library as library_forms
 from ..forms import stores as store_forms
 from ..models import Saga
 from .cards import edit_button
-from .character_sheet import section
-from .editing import Chooser, Run, follower, give_verb, verb_buttons
+from .editing import Chooser, Run, follower, give_verb, section, verb_buttons
 from .figures import fact_grid
 from .filter_bar import page_list_bar
 from .pages import page_header

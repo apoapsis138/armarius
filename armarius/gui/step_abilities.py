@@ -40,9 +40,9 @@ from ..models import Character, Saga, Spell
 from ..rules import creation_access as access
 from ..rules import creation_magus as magus
 from ..tables import Table
-from .character_sheet import TextBlock
 from .editing import Run, hint_line
 from .markup_html import to_html
+from .sheet_parts import TextBlock
 from .style.pieces import serif, text
 from .style.tokens import LABEL, XS, S
 from .themes import Palette

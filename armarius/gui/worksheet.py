@@ -44,11 +44,11 @@ from ..references import Fact
 from ..rules import creation as rules
 from ..tables import Table
 from .cards import edit_button
-from .character_sheet import TextBlock, aligned_parts, is_aligned
 from .editing import Chooser, Run, hint_line, section, verb_buttons
 from .figures import fact_grid
 from .markup_html import plain, to_html
 from .pages import page_header
+from .sheet_parts import TextBlock, aligned_parts, is_aligned
 from .step_abilities import AbilitiesTable, Drafts, Pick
 from .style.pieces import scrolling_page, serif
 from .style.tokens import LABEL, VALUE, XS, L, M, S

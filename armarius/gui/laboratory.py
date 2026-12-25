@@ -62,15 +62,6 @@ from ..sheets import laboratory as ls
 from . import pictures
 from .bookmark import with_bookmark
 from .cards import ClickableCard, edit_button
-from .character_sheet import (
-    TextBlock,
-    columns_text,
-    connections_section,
-    device_section,
-    section,
-    side_by_side,
-    trait_section,
-)
 from .diary_list import diary_list
 from .editing import (
     Chooser,
@@ -79,6 +70,7 @@ from .editing import (
     empty_line,
     give_verb,
     listed_ops,
+    section,
     verb_buttons,
 )
 from .figures import CompassRose, aura_seal, bar_list, fact_grid, trait_list
@@ -88,7 +80,9 @@ from .manage import RecordControls
 from .markup_html import plain
 from .menus import Placer
 from .pages import HeaderSymbol, RecordHeader, action_rows, card_grid, record_header
+from .record_sections import connections_section, device_section, trait_section
 from .research import research_chapter
+from .sheet_parts import TextBlock, columns_text, side_by_side
 from .style.pieces import (
     Card,
     chapter_title,

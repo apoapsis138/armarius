@@ -183,9 +183,9 @@ def verb_buttons(
     more: Sequence[RowVerb] = (),
     part: str = "",
 ) -> list[QPushButton]:
-    """The section's buttons, for character_sheet.section(buttons=...):
-    none on a page whoever sits here may not change (seat.read_only, asked
-    for the section `part`).
+    """The section's buttons, for section(buttons=...): none on a
+    page whoever sits here may not change (seat.read_only, asked for the
+    section `part`).
     one per verb `ops` has, named `nouns` (Add, Edit, Delete), then the
     `more` that act on the chosen row. A verb with no row it could act on
     (an empty list, or Give with nobody to take any of it) isn't shown;

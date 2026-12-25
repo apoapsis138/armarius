@@ -35,15 +35,6 @@ from ..sections import (
 )
 from ..sheets import creature as crs
 from .cards import edit_button
-from .character_sheet import (
-    ability_mark,
-    ability_view,
-    relations,
-    secrets_chapter,
-    section,
-    table_section,
-    trait_section,
-)
 from .direct_edits import fatigue_ladder, wound_track
 from .editing import (
     Chooser,
@@ -51,11 +42,13 @@ from .editing import (
     empty_line,
     follower,
     run_nothing,
+    section,
     verb_buttons,
 )
 from .figures import fact_grid, prose
 from .manage import RecordControls
 from .pages import page_header
+from .record_sections import relations, secrets_chapter, table_section, trait_section
 from .sheet_header import (
     Frame,
     SheetHeader,
@@ -68,6 +61,7 @@ from .style.tokens import LABEL, VALUE, L, M, S
 from .themes import Palette
 from .widgets.codex import Codex
 from .widgets.tables import table_view
+from .xp_table import ability_mark, ability_view
 
 CHAPTERS = (
     ("Traits", "character"),

@@ -66,15 +66,6 @@ from ..sections import (
 from ..sheets import region as region_sheet
 from .bookmark import with_bookmark
 from .cards import edit_button
-from .character_sheet import (
-    TextBlock,
-    is_aligned,
-    label_values,
-    relations,
-    secrets_chapter,
-    section,
-    side_by_side,
-)
 from .editing import (
     Chooser,
     RowVerb,
@@ -82,13 +73,16 @@ from .editing import (
     follower,
     hint_line,
     opening,
+    section,
     verb_buttons,
 )
 from .figures import fact_grid, prose
 from .manage import RecordControls
 from .overview import PageParts, overview_chapter
 from .pages import page_header
+from .record_sections import relations, secrets_chapter
 from .ruled_entry import RuledEntry
+from .sheet_parts import TextBlock, is_aligned, label_values, side_by_side
 from .style.ornaments import InspectorFrame
 from .style.pieces import badge, scrolling_page, serif, text
 from .style.tokens import HEADING, HINT, VALUE, XS, L, M, S

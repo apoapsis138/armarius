@@ -100,19 +100,6 @@ from ..tables import Table
 from .ahead import ahead_section, undertakings_section
 from .bookmark import with_bookmark
 from .cards import ClickableCard, edit_button
-from .character_sheet import (
-    TextBlock,
-    columns_text,
-    connections_section,
-    device_section,
-    read_in_full_button,
-    relations,
-    secrets_chapter,
-    section,
-    side_by_side,
-    table_section,
-    trait_section,
-)
 from .charter import charter_section, clauses_section
 from .diary_list import diary_list
 from .editing import (
@@ -124,6 +111,7 @@ from .editing import (
     give_verb,
     opening,
     record_at,
+    section,
     verb_buttons,
 )
 from .figures import (
@@ -154,7 +142,17 @@ from .pages import (
     with_new,
 )
 from .polemic import charter_strength_verbs
+from .record_sections import (
+    connections_section,
+    device_section,
+    read_in_full_button,
+    relations,
+    secrets_chapter,
+    table_section,
+    trait_section,
+)
 from .region import KindChapters
+from .sheet_parts import TextBlock, columns_text, side_by_side
 from .ships import ships_section
 from .style.pieces import (
     Card,

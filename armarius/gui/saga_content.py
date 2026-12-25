@@ -5,8 +5,7 @@ every spell (sorted and filtered) and its players,
 with the inspector beside them, and each section's Add, Edit and Delete.
 
 What it says comes from the shared core (sheets/saga_content.py and the
-modules behind it), and what its buttons do from forms/saga_content.py.
-"""
+modules behind it), and what its buttons do from forms/saga_content.py."""
 
 from __future__ import annotations
 
@@ -59,13 +58,13 @@ from ..sections import (
 from ..sheets import saga_content as scs
 from . import pictures
 from .cards import ClickableCard, edit_button
-from .character_sheet import TextBlock, section
 from .editing import (
     Chooser,
     Run,
     choose_cards,
     choose_rows,
     empty_line,
+    section,
     verb_buttons,
 )
 from .figures import fact_grid
@@ -73,6 +72,7 @@ from .filter_bar import page_list_bar
 from .handouts_section import handouts_section
 from .mystery_cults import CultsChapter
 from .pages import card_grid, page_header
+from .sheet_parts import TextBlock
 from .style.pieces import STATUS, badge, pill, scrolling_page, serif, text, tier_badge
 from .style.pieces import heading as heading_font
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, L, M, S
