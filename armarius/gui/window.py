@@ -36,10 +36,10 @@ from ..catalog import Catalog, load_definitive_edition
 from ..paths import APP_NAME
 from ..port import Act, FormRequest, SheetView, character_sheet
 from ..records import Character, Covenant
-from ..saga_list import SAGA_SUFFIX, listed_sagas
+from ..saga_list import SAGA_SUFFIX
 from ..seats import DESKTOP, readable
 from ..store import StoreError
-from . import pictures, settings_window, widgets
+from . import joined, pictures, settings_window, widgets
 from .character_sheet import CharacterSheet
 from .dress import dress_application
 from .form_window import FormWindow
@@ -47,7 +47,7 @@ from .icon import app_icon
 from .medallions import SeasonHeadpiece
 from .notice import Notice, reason
 from .open_saga import OpenSaga
-from .saga_pages import saga_list_page, saga_page
+from .saga_pages import saga_page
 from .settings_window import SettingsWindow
 from .slots import SHELL_PAGES
 from .style import snapping, tab_order
@@ -70,6 +70,10 @@ class MainWindow(QMainWindow):
         self.theme, self.dark = saved_choice()
         #: The saga on show; None on the Saga list.
         self.saga: OpenSaga | None = None
+        #: The active joined Remote-seat session and whether it is on show.
+        self.joined: joined.JoinedSession | None = None
+        self.in_joined = False
+        self.remote = joined.RemoteHooks()
         #: The character whose sheet is on show, by id; None on any other page.
         self._character: str | None = None
         #: The feature's page on show, by its `SHELL_PAGES` key; None on any
@@ -165,6 +169,7 @@ class MainWindow(QMainWindow):
         self._character = self._slot = None
         if level == 0:
             self._close_saga()
+            self.in_joined = False
         self._redraw_in_place(keep_place=False)
 
     def open_character(self, character_id: str) -> None:
@@ -224,6 +229,7 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:
         self._cancel_steps()
         self._close_saga()
+        joined.close_session(self)
         super().closeEvent(event)
 
     # The saga
@@ -232,6 +238,7 @@ class MainWindow(QMainWindow):
         """Open the saga at `path` and show its page; if it can't be opened
         or its page can't be read, say why over the Saga list."""
         self._close_saga()
+        self.in_joined = False
         try:
             self.saga = OpenSaga(path, self)
             self.saga.changed.connect(self._saga_changed)
@@ -376,6 +383,10 @@ class MainWindow(QMainWindow):
     def _build(self, before: QWidget | None) -> QWidget:
         """The page to show, drawn from what is saved now; `before` is the one it
         is drawn again in place of."""
+        if self.in_joined and self.joined is not None:
+            name, page = joined.build_page(self)
+            self._trail = ["Sagas", name]
+            return page
         if self.saga is not None:
             reader = self.saga.reader
             with reader.snapshot():
@@ -399,14 +410,7 @@ class MainWindow(QMainWindow):
             )
         self._trail = ["Sagas"]
         self.headpiece.saga = None
-        folder = paths.sagas_dir()
-        return saga_list_page(
-            listed_sagas(folder),
-            folder,
-            self.palette_,
-            self.open_saga,
-            self.choose_file,
-        )
+        return joined.shelf_page(self, paths.sagas_dir())
 
     def _sheet(self) -> SheetView | None:
         """The sheet on show as the host may have it now. None on any other

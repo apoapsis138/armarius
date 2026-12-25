@@ -27,6 +27,9 @@ Concept = Literal[
     "virtues_and_flaws",
     "spells",
     "manage",
+    "join",
+    "edit",
+    "delete",
 ]
 #: Each app concept's Phosphor icon (assets/icons/<name>.svg).
 ICON_NAMES: dict[Concept, str] = {
@@ -38,6 +41,9 @@ ICON_NAMES: dict[Concept, str] = {
     "virtues_and_flaws": "sparkle",
     "spells": "magic-wand",
     "manage": "archive",
+    "join": "door-open",
+    "edit": "pencil-simple",
+    "delete": "trash",
 }
 
 

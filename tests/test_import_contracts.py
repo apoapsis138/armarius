@@ -47,7 +47,7 @@ _UNPORTED_GUI = """
     character_paths character_supplements charter church closing conflicts covenant
     diary_list direct_edits drawn_die editing familiar figures finder form_tiles
     forms/cards_dialog forms/choose_dialog forms/fields forms/fields_dialog
-    forms/menu_drop forms/steps forms/window hall help heraldry hosting join joined
+    forms/menu_drop forms/steps forms/window hall help heraldry hosting
     laboratory ledger_rows manage menus mystery_cults note overview pages
     players_section polemic print_sheet record_sections region research ruled_entry
     saga_content saga_settings season_dial season_weather seasons seat_chip
