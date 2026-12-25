@@ -64,7 +64,12 @@ class Changes:
             return self._make_now(request)
         again = partial(self.window.reading, make)
         box = FormWindow(
-            request, again, self._submit, self.window.palette_, self.window
+            request,
+            again,
+            self._submit,
+            self.window.palette_,
+            self.window,
+            self.window.ask,
         )
         self.window.ask(box)
         return box.outcome
@@ -109,7 +114,12 @@ class Changes:
 
         def pick(make: Callable[[], FormRequest[Picked]]) -> Picked | None:
             box = FormWindow[Picked, Picked](
-                make(), make, lambda each: each, self.window.palette_, self.window
+                make(),
+                make,
+                lambda each: each,
+                self.window.palette_,
+                self.window,
+                self.window.ask,
             )
             self.window.ask(box)
             return box.outcome

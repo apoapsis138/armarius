@@ -25,6 +25,7 @@ from armarius.commands import (
     BuyCharacteristics,
     CastSpell,
     Change,
+    ChangeVirtuesAndFlaws,
     ChooseHouse,
     ChooseMythicKind,
     Command,
@@ -51,6 +52,7 @@ from armarius.commands import (
     SpendConfidence,
     SpendCreationXp,
     SwitchRule,
+    Take,
     TakeStartingSpell,
     TakeVirtueOrFlaw,
     UndoSeason,
@@ -870,10 +872,18 @@ def test_who_may_take_or_drop_a_virtue_or_flaw(
     drop = DropVirtueOrFlaw(
         actor=actor, read=take.read, character_id=character_id, copy_id="given"
     )
+    both = ChangeVirtuesAndFlaws(
+        actor=actor,
+        read=take.read,
+        character_id=character_id,
+        drops=("given",),
+        takes=(Take(entry=tough),),
+    )
     if expected != "applied":
         refused = writer.submit(take).result(10)
         assert outcome(refused) == expected
         assert writer.submit(drop).result(10) == refused
+        assert writer.submit(both).result(10) == refused
         if expected == "not permitted":
             role = "player" if actor in (ANA, BEN) else "storyguide"
             words = f"A {role} may not make that change."
@@ -886,7 +896,7 @@ def test_who_may_take_or_drop_a_virtue_or_flaw(
         assert outcome(writer.submit(take).result(10)) == "applied"
         taken = saga.get(Character, character_id).record.virtues_and_flaws
         now = saga.change_counter, saga.diary()
-        for stale in (take, drop):
+        for stale in (take, drop, both):
             assert outcome(writer.submit(stale).result(10)) == "stale"
         assert (saga.change_counter, saga.diary()) == now
         again = replace(
@@ -899,28 +909,6 @@ def test_who_may_take_or_drop_a_virtue_or_flaw(
     assert [entry.id for entry in taken[len(before.virtues_and_flaws) :]] == [
         "vf_tough"
     ]
-
-
-@pytest.mark.parametrize(
-    ("name", "value"),
-    [
-        ("type", "creature"),
-        ("type", "mythic companion"),
-        ("type", None),
-        ("year_of_birth", "1190"),
-        ("year_of_birth", True),
-    ],
-)
-def test_a_type_or_year_of_birth_the_saga_cant_hold_is_refused(
-    path: Path, writer: SingleWriter, name: str, value: Any
-):
-    """The book's four types and no other (DE pp. 25-26)."""
-    asked = replace(MAKING, **{name: value})
-
-    assert outcome(put(writer, ANA, asked)) == "invalid"
-    with SagaReader.open(path) as saga:
-        assert saga.get(Character, "making").record == MAKING
-        assert (saga.change_counter, saga.diary()) == (SEEDED, [])
 
 
 def test_an_edit_keeps_what_its_player_couldnt_see_or_change(

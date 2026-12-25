@@ -37,7 +37,7 @@ from .personality import RollPersonality, RollReputation
 from .rolling import LatestRoll, RollCommand
 from .season import AdvanceSeason, UndoSeason
 from .switches import SwitchRule
-from .taking import DropVirtueOrFlaw, TakeVirtueOrFlaw
+from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw, TakeVirtueOrFlaw
 
 #: Whether the viewer may ask for the Command, on the saga as it stands.
 Rule = Callable[[Viewer, Any, SagaReads], bool]
@@ -99,7 +99,9 @@ def _runs_the_character(
 
 
 def _may_take(
-    viewer: Viewer, asked: TakeVirtueOrFlaw | DropVirtueOrFlaw, saga: SagaReads
+    viewer: Viewer,
+    asked: TakeVirtueOrFlaw | DropVirtueOrFlaw | ChangeVirtuesAndFlaws,
+    saga: SagaReads,
 ) -> bool:
     """Whoever runs or plays a character In Creation, and only their
     storyguide once they are In Play."""
@@ -128,6 +130,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     FinishCreation: _may_act_for,
     TakeVirtueOrFlaw: _may_take,
     DropVirtueOrFlaw: _may_take,
+    ChangeVirtuesAndFlaws: _may_take,
     CastSpell: _may_act_for,
     RollAbility: _may_act_for,
     RollPersonality: _may_act_for,

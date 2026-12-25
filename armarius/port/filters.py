@@ -49,11 +49,12 @@ class Narrowing:
         """Whether `entry` has every word typed, in any order, and all that is
         chosen. What says nothing of a facet passes only while it may be any."""
         said = " ".join(entry.cells).lower()
-        facets = {fact.label: fact.value for fact in entry.facets}
+        facets = {(fact.label, fact.value) for fact in entry.facets}
+        level = next((value for name, value in facets if name == LEVEL), "")
         return (
             all(word in said for word in self.words.lower().split())
-            and all(facets.get(name) == value for name, value in self.chosen.items())
-            and self._in_levels(facets.get(LEVEL, ""))
+            and facets.issuperset(self.chosen.items())
+            and self._in_levels(level)
         )
 
     def _in_levels(self, level: str) -> bool:
@@ -68,16 +69,16 @@ class Narrowing:
 
 
 def offered(entries: Iterable[Entry]) -> dict[str, tuple[str, ...]]:
-    """Each facet the `entries` have, with its values: Arts in the book's
-    order, anything else by name. A facet of one value would narrow nothing."""
+    """Each facet the `entries` have, with its values: Arts and tiers in the
+    book's order, anything else by name. A facet of one value would narrow nothing."""
     found: dict[str, set[str]] = {}
     for entry in entries:
         for fact in entry.facets:
             found.setdefault(fact.label, set()).add(fact.value)
-    arts = [art.capitalize() for art in ARTS]
+    ordered = [*(art.capitalize() for art in ARTS), "Minor", "Major", "Free"]
 
     def place(value: str) -> tuple[int, str]:
-        return (arts.index(value) if value in arts else len(arts), value)
+        return (ordered.index(value) if value in ordered else len(ordered), value)
 
     return {
         name: tuple(sorted(values, key=place))

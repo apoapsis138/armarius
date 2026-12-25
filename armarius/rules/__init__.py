@@ -49,7 +49,13 @@ from .experience import (
     set_xp,
     spend_xp,
 )
-from .grants import Pick, grant_ability, take_with_gifts
+from .grants import (
+    Pick,
+    fits_slot,
+    grant_ability,
+    retake_with_gifts,
+    take_with_gifts,
+)
 from .houses import check_house, is_of_the_order, join_house
 from .ledger import (
     as_art,
@@ -112,6 +118,7 @@ from .taking import (
     drop_entry,
     held_copy,
     is_from_creation,
+    limit_reached,
     remove_grants,
     take_entry,
     take_starting_spell,
@@ -211,6 +218,7 @@ __all__ = [
     "ease_factor",
     "experience_left",
     "fact_targets",
+    "fits_slot",
     "flaw_points",
     "grant_ability",
     "has_the_gift",
@@ -227,6 +235,7 @@ __all__ = [
     "is_unmet",
     "join_house",
     "label_of",
+    "limit_reached",
     "minor_flaws",
     "mode_thrown",
     "next_ability_score_xp",
@@ -241,6 +250,7 @@ __all__ = [
     "reputation_at",
     "reputation_roll",
     "reputation_score",
+    "retake_with_gifts",
     "roll",
     "round_down",
     "round_up",

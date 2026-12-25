@@ -186,6 +186,14 @@ def drop_entry(character: Character, copy_id: str) -> Character:
     return remove_grants(character, copy_ids={copy_id})
 
 
+def moved_up(character: Character, count: int, place: int) -> Character:
+    """The character with every copy past the first `count` they hold moved up
+    to `place`, in the same order."""
+    held = character.virtues_and_flaws
+    order = (*held[:place], *held[count:], *held[place:count])
+    return replace(character, virtues_and_flaws=order)
+
+
 def paid_copies(
     catalog: Catalog, character: Character, entry: EntryRef
 ) -> tuple[TakenEntry, ...]:

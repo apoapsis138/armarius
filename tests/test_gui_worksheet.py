@@ -37,6 +37,8 @@ from PySide6.QtWidgets import (
     QDialog,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QPushButton,
     QScrollArea,
     QSpinBox,
@@ -62,6 +64,7 @@ from armarius.gui.worksheet import WorksheetPage
 from armarius.records import (
     AbilityXp,
     Character,
+    Chosen,
     CreationSpend,
     PersonalityTrait,
     TakenEntry,
@@ -98,8 +101,8 @@ NOVA = Character(
 )
 
 
-def _sheet_of(window: MainWindow, sagas: Path) -> Path:
-    path = saga(sagas, records=(NOVA,))
+def _sheet_of(window: MainWindow, sagas: Path, nova: Character = NOVA) -> Path:
+    path = saga(sagas, records=(nova,))
     window.open_saga(path)
     window.open_character("ch-nova")
     return path
@@ -135,12 +138,17 @@ def _type_xp(window: MainWindow, row: str, xp: str) -> None:
     QTest.keyClicks(box, xp)
 
 
-def _press(within: QWidget, label: str) -> None:
+def _button(within: QWidget, label: str) -> QPushButton:
     (button,) = [
         each
         for each in within.findChildren(QPushButton)
         if each.text().strip() == label
     ]
+    return button
+
+
+def _press(within: QWidget, label: str) -> None:
+    button = _button(within, label)
     assert button.isEnabled()
     button.click()
     QApplication.processEvents()  # the page is drawn again once it is saved
@@ -379,6 +387,112 @@ def test_a_steps_table_is_typed_in_undone_and_saved_at_once(
     assert not any("→" in said for said in words(_step(window)))
 
     _gives_way(window, path, key)
+
+
+def _listed(box: QDialog) -> dict[str, QListWidgetItem]:
+    """What a picker lists now, by its name alone."""
+    listed = box.findChild(QListWidget, "chooseList")
+    assert listed is not None
+    items = [listed.item(row) for row in range(listed.count())]
+    return {item.text().split("  [")[0]: item for item in items}
+
+
+@pytest.mark.shows("tab/worksheet/Virtues and Flaws | Add Virtues…")
+def test_virtues_are_ticked_together_and_added_at_once(window: MainWindow, sagas: Path):
+    path = _sheet_of(window, sagas)
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Virtues and Flaws")
+
+    def tick(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        # One they have, and may have only once, isn't offered.
+        assert "Tough" not in _listed(box)
+        assert not box.confirm.isEnabled() and box.confirm.text() == "Add 0"
+        search = box.findChild(QLineEdit)
+        assert search is not None and search.placeholderText() == "Search Virtues…"
+        QTest.keyClicks(search, "puissant ability")
+        assert [*_listed(box)] == ["Puissant Ability"]
+        # Cancelled, what it asks leaves it unticked.
+        for ticked in (Qt.CheckState.Unchecked, Qt.CheckState.Checked):
+            _listed(box)["Puissant Ability"].setCheckState(Qt.CheckState.Checked)
+            assert _listed(box)["Puissant Ability"].checkState() == ticked
+        search.clear()
+        _listed(box)["Large"].setCheckState(Qt.CheckState.Checked)
+        assert box.confirm.text() == "Add 2"
+        said = unescape(box.says.text())
+        assert "Puissant Awareness, Large" in said and "3 in Virtues" in said
+        assert "✘" in said
+        assert _saved(path) == NOVA
+        press(box, "Add 2")
+
+    def which(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        press(box, "Tick it")
+        assert box.isVisible()
+        pick(box, "Ability", "ab_awareness")
+        press(box, "Tick it")
+
+    asked = _answers(window, tick, lambda box: box.reject(), which)
+    _press(_step(window), "Add Virtues…")
+    assert asked == ["Add Virtues", "Puissant Ability", "Puissant Ability"]
+    assert [held.id for held in _saved(path).virtues_and_flaws] == [
+        "vf_tough",
+        "vf_puissant_ability",
+        "vf_large",
+    ]
+    with SagaReader.open(path) as reader:
+        assert len(reader.diary()) == 1
+
+
+@pytest.mark.shows("tab/worksheet/Virtues and Flaws | Add Flaws…")
+@pytest.mark.shows("tab/worksheet/Virtues and Flaws | Edit…")
+@pytest.mark.shows("tab/worksheet/Virtues and Flaws | Remove (×)")
+def test_a_virtue_is_chosen_differently_and_one_taken_off(
+    window: MainWindow, sagas: Path
+):
+    ability = Chosen(blank="ability", value="ab_awareness")
+    taken = (
+        TakenEntry(id="vf_tough", copy_id="a"),
+        TakenEntry(id="vf_puissant_ability", copy_id="b", choices=(ability,)),
+        TakenEntry(id="vf_large", copy_id="c"),
+    )
+    path = _sheet_of(window, sagas, replace(NOVA, virtues_and_flaws=taken))
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Virtues and Flaws")
+
+    def another(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Ability", "ab_swim")
+        press(box, "OK")
+
+    def flaw(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        _listed(box)["Visions"].setCheckState(Qt.CheckState.Checked)
+        press(box, "Add 1")
+
+    asked = _answers(window, another, lambda box: press(box, "Delete"), flaw)
+    edit = _button(_step(window), "Edit…")
+    assert not edit.isEnabled() and edit.toolTip() == "Choose a row first."
+    click_row(_step(window), "Tough")
+    assert not edit.isEnabled() and edit.toolTip() == "Not for Tough."
+    click_row(_step(window), "Puissant Awareness")
+    _press(_step(window), "Edit…")
+    (remove,) = [
+        each
+        for each in _step(window).findChildren(QPushButton)
+        if each.accessibleName() == "Remove Tough"
+    ]
+    remove.click()
+    QApplication.processEvents()
+    _press(_step(window), "Add Flaws…")
+    assert asked == ["Change Puissant Awareness", "Delete Tough?", "Add Flaws"]
+    held = _saved(path).virtues_and_flaws
+    assert [each.id for each in held] == [
+        "vf_puissant_ability",
+        "vf_large",
+        "vf_visions",
+    ]
+    assert {"Puissant Swim", "Large", "Visions"} <= {*words(_step(window))}
 
 
 @pytest.mark.shows("page/character | toggle_mode (More action)")

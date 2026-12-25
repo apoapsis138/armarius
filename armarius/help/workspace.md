@@ -147,7 +147,14 @@ The rail lists the steps: Concept, Virtues and Flaws, Characteristics, Early Chi
 
 **Rules broken** names each step with a rule broken. Click a name to go to that step. While nothing is chosen, the Inspector names the **Next step**. Choose a Virtue, a Flaw or an Ability to read its details there.
 
-Changing the type, the Year of Birth, the House, Virtues, Flaws, Personality Traits and Reputations comes with later versions, as do the steps of a magus's training.
+Changing the type, the Year of Birth, the House, Personality Traits and Reputations comes with later versions, as do the steps of a magus's training.
+
+### Virtues and Flaws on the Worksheet
+<!-- help: creation-worksheet-virtues -->
+
+**Add Virtues…** and **Add Flaws…** list what the character can still take. Search the list or narrow it, then tick as many as you want: they are added together. One that needs a choice, such as which Ability is Puissant, asks for it as you tick it. One that may be taken more than once has **Tick another copy**. Under the list are the points they would come to, and any rule that would be broken. A broken rule is saved all the same, and marked.
+
+**Edit…** changes the choice of the row you have chosen, and the **×** at the end of a row takes that one off. What a House or another Virtue or Flaw gave for free has neither, as it goes when its giver does.
 
 ### Characteristics and the Native Language
 <!-- help: creation-worksheet-forms -->

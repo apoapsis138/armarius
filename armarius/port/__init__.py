@@ -20,6 +20,7 @@ from .forms import (
     Choice,
     FormRequest,
     Question,
+    Ticked,
     Told,
     switch_rule,
 )
@@ -37,6 +38,7 @@ from .sheet import (
     SheetView,
     Summary,
 )
+from .taking import DeleteVirtueForm
 from .views import SECTIONS, character_sheet
 from .worksheet import Passage, StepView, WorksheetView, character_worksheet
 from .xp_table import Budget, Phrase, Typed, XpColumn, XpRow, XpRows, XpTable
@@ -52,6 +54,7 @@ __all__ = [
     "Budget",
     "Choice",
     "Confidence",
+    "DeleteVirtueForm",
     "EditCharacteristicsForm",
     "Entry",
     "Fact",
@@ -75,6 +78,7 @@ __all__ = [
     "SheetView",
     "StepView",
     "Summary",
+    "Ticked",
     "Told",
     "Typed",
     "WorksheetView",

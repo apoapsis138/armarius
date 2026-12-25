@@ -1,4 +1,4 @@
-"""Taking and dropping one Virtue or Flaw, as Commands (DE pp. 61-63)."""
+"""Taking and dropping Virtues and Flaws, as Commands (DE pp. 61-63)."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from ..rules import (
     check_supernatural_abilities,
     drop_entry,
     held_copy,
+    retake_with_gifts,
     take_with_gifts,
 )
 from .command import Change, Command, RecordsRead, Refusal
@@ -23,6 +24,13 @@ from .creation import FinishSteps, as_player_sees, read_character
 _STEPS: FinishSteps[RuleContext] = FinishSteps(
     checks=(*VIRTUE_AND_FLAW_CHECKS, check_supernatural_abilities)
 )
+
+
+def _write(change: Change, then: RuleContext) -> None:
+    """Save the character, and say how one In Creation then stands."""
+    change.write.put(then.character)
+    if then.character.play_state == "In Creation":
+        change.checks.extend(_STEPS.check(as_player_sees(then, change.saga)))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -58,10 +66,7 @@ class _EntryCommand(Command):
             character = self.changed(context)
         except ValueError as error:
             raise Refusal(str(error)) from error
-        change.write.put(character)
-        if character.play_state == "In Creation":
-            shown = as_player_sees(replace(context, character=character), change.saga)
-            change.checks.extend(_STEPS.check(shown))
+        _write(change, replace(context, character=character))
         label = change.catalog.label(named)
         return f"{label} was {self.done} {character.name}."
 
@@ -102,3 +107,86 @@ class DropVirtueOrFlaw(_EntryCommand):
 
     def changed(self, context: RuleContext) -> Character:
         return drop_entry(context.character, self.copy_id)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Take:
+    """One to be taken, as `TakeVirtueOrFlaw` takes it."""
+
+    entry: EntryRef
+    picks: tuple[Pick, ...] = ()
+    realm: SupernaturalRealm | None = None
+    #: The copy it takes the place of, by its id: chosen differently, it was
+    #: gained no later than that one was. Empty for one more.
+    instead_of: str = ""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ChangeVirtuesAndFlaws(Command):
+    """Drop some, then take others, all in one change or none of it. Only the
+    host's own app asks for it: a seat takes and drops one at a time."""
+
+    discloses: ClassVar[bool] = True
+    read: RecordsRead
+    character_id: str
+    #: The ids of the copies to drop.
+    drops: tuple[str, ...] = ()
+    takes: tuple[Take, ...] = ()
+
+    def changed(self, context: RuleContext) -> Character:
+        """The character after it. ValueError if any of it can't be done."""
+        character = context.character
+        for copy_id in self.drops:
+            _known_copy(context, character, copy_id)
+            character = drop_entry(character, copy_id)
+        for take in self.takes:
+            now = replace(context, character=character)
+            if take.instead_of:
+                _known_copy(context, character, take.instead_of)
+                character = retake_with_gifts(
+                    now, take.instead_of, take.entry, take.picks, take.realm
+                )
+            else:
+                character = take_with_gifts(
+                    now, take.entry, take.picks, realm=take.realm
+                )
+        return character
+
+    def apply(self, change: Change) -> str:
+        context = read_character(
+            change.saga, change.catalog, self.read, self.character_id
+        )
+        if not (self.drops or self.takes):
+            raise Refusal("There is nothing to take or drop.")
+        try:
+            character = self.changed(context)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        _write(change, replace(context, character=character))
+        return self._said(context)
+
+    def _said(self, context: RuleContext) -> str:
+        label, name = context.catalog.label, context.character.name
+
+        def lost(copy_id: str) -> str:
+            held = held_copy(context.character, copy_id)
+            return label(held) if held else ""
+
+        said = [f"{lost(each)} was dropped from {name}." for each in self.drops]
+        for take in self.takes:
+            before = lost(take.instead_of) if take.instead_of else ""
+            said.append(
+                f"{before} became {label(take.entry)} for {name}."
+                if before
+                else f"{label(take.entry)} was taken for {name}."
+            )
+        return " ".join(said)
+
+
+def _known_copy(context: RuleContext, character: Character, copy_id: str) -> None:
+    """ValueError unless they hold a copy with that id that the catalog knows."""
+    held = held_copy(character, copy_id)
+    if held is None:
+        raise ValueError("They don't have that Virtue or Flaw.")
+    if not isinstance(context.catalog.get(held.id), VirtueOrFlaw):
+        raise ValueError("The catalog has no such Virtue or Flaw.")

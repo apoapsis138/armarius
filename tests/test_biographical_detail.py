@@ -84,6 +84,36 @@ def test_whoever_plays_a_character_saves_all_of_their_biographical_detail(
         assert saga.get(Character, "alys").record == TOLD
 
 
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("type", "creature"),
+        ("type", "mythic companion"),
+        ("type", None),
+        ("year_of_birth", "1190"),
+        ("year_of_birth", True),
+    ],
+)
+def test_a_type_or_year_of_birth_the_saga_cant_hold_is_refused(
+    tmp_path: Path, name: str, value: object
+) -> None:
+    """The book's four types and no other (DE pp. 25-26)."""
+    path = new_saga(tmp_path, ALYS)
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        asked = Put(
+            actor=Seat("ana"),
+            read=RecordsRead({"alys": 1}),
+            record=replace(ALYS, **{name: value}),
+            words="Changed.",
+        )
+        refused = writer.submit(asked).result(10)
+    assert isinstance(refused, Refused) and refused.reason == "invalid"
+    with SagaReader.open(path) as saga:
+        assert saga.get(Character, "alys").record == ALYS
+        assert (saga.change_counter, saga.diary()) == (1, [])
+
+
 def test_a_character_saved_before_the_detail_was_kept_opens_without_any(
     tmp_path: Path,
 ) -> None:

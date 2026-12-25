@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from typing import Final, Literal, Protocol
+from typing import TYPE_CHECKING, Final, Literal, Protocol
 
 from ..catalog import Catalog
 from ..commands import Actor, Command, Desk, Refused, Seat, SwitchRule
@@ -17,14 +17,30 @@ from ..rules import OPTIONS, RuleKey, is_on
 from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
 
-Answer = str | int | bool
-AnswerKind = Literal["text", "number", "yes_no", "pick"]
+if TYPE_CHECKING:
+    from .sheet import SectionView
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Ticked:
+    """One thing ticked in a list, with what was answered as it was."""
+
+    value: str
+    answers: tuple[tuple[str, Answer], ...] = ()
+
+
+Answer = str | int | bool | tuple[Ticked, ...]
+AnswerKind = Literal["text", "number", "yes_no", "pick", "several"]
 _TYPES: Final[Mapping[AnswerKind, type]] = {
     "text": str,
     "number": int,
     "yes_no": bool,
     "pick": str,
+    "several": tuple,
 }
+#: What an answer is while nothing is picked or ticked, which leaves the
+#: question open.
+_UNMADE: Final[Mapping[AnswerKind, Answer]] = {"pick": "", "several": ()}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -49,21 +65,52 @@ class Question:
     now: Answer
     #: What a pick is made from. None is picked while `now` is empty.
     choices: tuple[Choice, ...] = ()
+    #: What it is made from in place of `choices`, for a long list to search:
+    #: each entry's key is the value picked or ticked.
+    listing: SectionView | None = None
+    #: What ticking the entry with that key asks first, beside what is ticked
+    #: already. One with no question and a problem says why it can't be.
+    tick: Callable[[str, tuple[Ticked, ...]], FormRequest[Ticked]] | None = None
+    #: The keys of the entries that may be ticked more than once.
+    again: frozenset[str] = frozenset()
     #: An example of an answer, for one not given yet.
     example: str = ""
     #: What to know before answering it.
     note: str = ""
 
     def __post_init__(self) -> None:
-        if not self.fits(self.now) and not (self.kind == "pick" and self.now == ""):
+        if not self.fits(self.now) and not self.unmade:
             raise ValueError(f"{self.label} starts from an answer of another kind.")
+        if (self.kind == "several") != (self.tick is not None and bool(self.listing)):
+            raise ValueError(f"{self.label} can't be ticked as it stands.")
+
+    @property
+    def unmade(self) -> bool:
+        """Whether nothing is picked or ticked yet."""
+        return self.now == _UNMADE.get(self.kind)
+
+    @property
+    def values(self) -> frozenset[str]:
+        """What may be picked or ticked."""
+        listed = self.listing.entries if self.listing else ()
+        return frozenset(each.value for each in self.choices) | {
+            entry.key for entry in listed
+        }
 
     def fits(self, answer: Answer) -> bool:
-        """Whether `answer` is of the question's kind and, for a pick, one of
-        its choices."""
+        """Whether `answer` is of the question's kind and among what may be
+        picked, or ticked as often as it is."""
         if type(answer) is not _TYPES[self.kind]:
             return False
-        return self.kind != "pick" or any(each.value == answer for each in self.choices)
+        if isinstance(answer, tuple):
+            ticked = [each.value for each in answer]
+            once = [value for value in ticked if value not in self.again]
+            return (
+                self.values.issuperset(ticked)
+                and 0 < len(ticked)
+                and (len(set(once)) == len(once))
+            )
+        return self.kind != "pick" or answer in self.values
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -75,6 +122,8 @@ class Asked:
     says: str = ""
     #: Why they can't be submitted yet; empty once they can.
     problem: str = ""
+    #: What agreeing to these answers is called, in place of the form's own.
+    confirm: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -114,8 +163,8 @@ class FormRequest[Built = Command]:
     def asked(self, given: Mapping[str, Answer] | None = None) -> Asked:
         """What the form asks of someone who has answered `given`, each
         question holding its answer there if that still fits it; a pick whose
-        answer is no longer among its choices is made again. A pick not yet
-        made is a problem even if the form names none."""
+        answer is no longer among its choices is made again, and so is a tick.
+        A pick not yet made is a problem even if the form names none."""
         given = given or {}
         asked = self.asks(given)
         keys = [question.key for question in asked.questions]
@@ -126,7 +175,7 @@ class FormRequest[Built = Command]:
             (
                 f"{each.label}: choose one."
                 for each in questions
-                if each.kind == "pick" and each.now == ""
+                if each.kind == "pick" and each.unmade
             ),
             "",
         )
@@ -150,8 +199,13 @@ class FormRequest[Built = Command]:
 def _answered(question: Question, given: Mapping[str, Answer]) -> Question:
     if question.key not in given:
         return question
-    if question.fits(given[question.key]):
-        return replace(question, now=given[question.key])
+    answer = given[question.key]
+    if question.fits(answer):
+        return replace(question, now=answer)
+    if isinstance(answer, tuple):
+        left = tuple(each for each in answer if each.value in question.values)
+        answer = left if question.fits(left) else ()
+        return replace(question, now=answer) if question.kind == "several" else question
     return replace(question, now="") if question.kind == "pick" else question
 
 

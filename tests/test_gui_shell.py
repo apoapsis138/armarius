@@ -872,10 +872,8 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
 
     # The one still being made is changed on their Worksheet alone, whose last
     # step moves them to In Play without a word.
-    assert asked == [
-        ("Creation Worksheet", "Edit Characteristics"),
-        ("Creation Worksheet", "Native Language"),
-    ]
+    titles = ["Add Virtues", "Add Flaws", "Edit Characteristics", "Native Language"]
+    assert asked == [("Creation Worksheet", title) for title in titles]
     QApplication.processEvents()
     assert window.crumb_names() == ["Sagas", "Matrix", "Jocosa"]
 

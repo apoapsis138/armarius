@@ -69,6 +69,8 @@ class Entry:
     breakdown: Breakdown | None = None
     #: What the entry says in full when chosen.
     details: Summary | None = None
+    #: What the viewer may do with it.
+    acts: tuple[Act, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -93,6 +95,8 @@ class SectionView:
     groups: tuple[Group, ...] = ()
     #: What it says when it lists nothing.
     empty: str = ""
+    #: What the viewer may do there with none of its entries in particular.
+    acts: tuple[Act, ...] = ()
 
     def __post_init__(self) -> None:
         keys = [entry.key for entry in self.entries]

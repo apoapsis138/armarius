@@ -1358,13 +1358,13 @@ class VirtueOrFlaw(CatalogEntry):
         self._check_blanks()
         told = any(blank.tells_apart for blank in self.asks)
         check_copies(self.most_copies, self.most_alike, blank=told)
-        check_status(self._all_categories, self.status_class, self.requires)
+        check_status(self.all_categories, self.status_class, self.requires)
         check_realm(self.realm, tainted=self.tainted)
 
     def _check_categories(self) -> None:
         if self.and_categories and self.or_categories:
             raise BadField("its types are joined one way", "or_categories")
-        every = self._all_categories
+        every = self.all_categories
         if len(set(every)) != len(every):
             joined = "and_categories" if self.and_categories else "or_categories"
             raise BadField("each type is named once", joined)
@@ -1394,7 +1394,8 @@ class VirtueOrFlaw(CatalogEntry):
                     raise ValueError("that blank can't name what this total is of")
 
     @property
-    def _all_categories(self) -> tuple[VirtueCategory, ...]:
+    def all_categories(self) -> tuple[VirtueCategory, ...]:
+        """Each type the book prints for it, whichever it is taken as."""
         return (self.category, *self.and_categories, *self.or_categories)
 
     @property
@@ -1405,7 +1406,7 @@ class VirtueOrFlaw(CatalogEntry):
             return self.blanks
         types = tuple(
             Option(id=each, name=each.replace("_", " ").title())
-            for each in self._all_categories
+            for each in self.all_categories
         )
         chosen = Blank(name=TYPE_BLANK, kind="list", options=types, tells_apart=False)
         return (*self.blanks, chosen)
@@ -1428,7 +1429,7 @@ class VirtueOrFlaw(CatalogEntry):
             return (self.category, *self.and_categories)
         chosen = self.answer(held, TYPE_BLANK)
         return tuple(
-            each for each in self._all_categories if chosen and each == chosen.value
+            each for each in self.all_categories if chosen and each == chosen.value
         ) or (self.category,)
 
     def are_alike(self, one: Held, other: Held) -> bool:

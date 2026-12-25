@@ -18,7 +18,7 @@ def start_saga(window: MainWindow) -> None:
     """Ask what a new saga is, and open it on its page once it is made."""
     form = new_saga_form()
     make = partial(make_saga, paths.sagas_dir())
-    box = FormWindow(form, lambda: form, make, window.palette_, window)
+    box = FormWindow(form, lambda: form, make, window.palette_, window, window.ask)
     window.ask(box)
     if box.outcome is not None:
         window.open_saga(box.outcome)

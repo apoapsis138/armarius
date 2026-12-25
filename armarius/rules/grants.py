@@ -7,7 +7,7 @@ Pattern: Strategy reduced to a catalog entry. Each giver is data in the one
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, replace
 
 from ..catalog import (
@@ -16,10 +16,10 @@ from ..catalog import (
     Choice,
     EntryRef,
     Grants,
+    Held,
     OpenSlot,
     PickOne,
     RequiredFlaw,
-    VirtueCategory,
     VirtueOrFlaw,
 )
 from ..records import AbilityXp, Character, Grant, SupernaturalRealm, TakenEntry
@@ -32,7 +32,10 @@ from .taking import (
     as_created,
     drop_entry,
     free_copy,
+    held_copy,
+    is_from_creation,
     limit_reached,
+    moved_up,
     paid_copies,
     realm_held,
     remove_grants,
@@ -122,6 +125,39 @@ def take_with_gifts(
     check_picks(context.catalog, known.kind.capitalize(), gifts, picks)
     now = replace(context, character=character)
     return give(now, gifts, picks, lambda mark: mark.by_copy == copy.copy_id)
+
+
+def retake_with_gifts(
+    context: RuleContext,
+    copy_id: str,
+    entry: EntryRef,
+    picks: tuple[Pick, ...] = (),
+    realm: SupernaturalRealm | None = None,
+) -> Character:
+    """The character with `entry` where they held that copy, as if it had been
+    chosen so in the first place: gained when that was, and in its place among
+    the rest. What the copy gave goes with it. ValueError where
+    `take_with_gifts` has one, or if they don't hold it or something gave it to
+    them, which only the giver may change."""
+    before = held_copy(context.character, copy_id)
+    if before is None:
+        raise ValueError("They don't have that Virtue or Flaw.")
+    if before.grant and before.grant.by:
+        raise ValueError("They were given that, so it can't be changed here.")
+    ids = [held.copy_id for held in context.character.virtues_and_flaws]
+    without = drop_entry(context.character, copy_id)
+    place = sum(
+        held.copy_id in ids[: ids.index(copy_id)] for held in without.virtues_and_flaws
+    )
+    state = without.play_state
+    if is_from_creation(before):
+        without = replace(without, play_state="In Creation")
+    character = take_with_gifts(
+        replace(context, character=without), entry, picks, before.grant, realm
+    )
+    count = len(without.virtues_and_flaws)
+    character = moved_up(character, count, place)
+    return replace(character, play_state=state)
 
 
 def check_gifts(context: RuleContext) -> tuple[Check, ...]:
@@ -538,15 +574,9 @@ def has_required(flaw: RequiredFlaw, held: list[TakenEntry], catalog: Catalog) -
 
 
 def _slot(slot: OpenSlot, held: list[TakenEntry], catalog: Catalog) -> tuple[Mark, str]:
-    sizes = {slot.size, "minor"} if slot.or_minors else {slot.size}
     known = [(t, entry) for t in held if (entry := catalog.get(t.id)) is not None]
     for taken, entry in known:
-        if (
-            not isinstance(entry, VirtueOrFlaw)
-            or entry.kind != slot.kind
-            or entry.size not in sizes
-            or not _is_among(slot, entry.categories(taken))
-        ):
+        if not isinstance(entry, VirtueOrFlaw) or not fits_slot(slot, entry, taken):
             return "✘", f"{slot.name}: {catalog.label(taken)} isn't one."
     whole = sum(
         isinstance(entry, VirtueOrFlaw) and entry.size == slot.size
@@ -564,11 +594,26 @@ def _slot(slot: OpenSlot, held: list[TakenEntry], catalog: Catalog) -> tuple[Mar
     return "✔", ""
 
 
-def _is_among(slot: OpenSlot, categories: Collection[VirtueCategory]) -> bool:
-    """Whether what is of each of `categories` is of the type `slot` is for."""
-    return (
-        slot.category is None or slot.category in categories
-    ) and slot.outside_category not in categories
+def fits_slot(
+    choice: OpenSlot | RequiredFlaw, entry: VirtueOrFlaw, held: Held | None = None
+) -> bool:
+    """Whether `entry` is of the sort that may answer `choice`: as it is `held`,
+    or in one of the ways it may be taken."""
+    if isinstance(choice, RequiredFlaw):
+        return (entry.kind, entry.size) == ("flaw", choice.size)
+    sizes = {choice.size, "minor"} if choice.or_minors else {choice.size}
+    if entry.kind != choice.kind or entry.size not in sizes:
+        return False
+    if held is not None:
+        types = [entry.categories(held)]
+    elif entry.or_categories:
+        types = [(each,) for each in entry.all_categories]
+    else:
+        types = [entry.all_categories]
+    return any(
+        choice.category in (None, *each) and choice.outside_category not in each
+        for each in types
+    )
 
 
 def _substitute(
@@ -578,10 +623,7 @@ def _substitute(
     if entry is None:
         return "☞", f"{flaw.name}: what they hold isn't in the catalog."
     label = catalog.label(taken)
-    if not isinstance(entry, VirtueOrFlaw) or (entry.kind, entry.size) != (
-        "flaw",
-        flaw.size,
-    ):
+    if not isinstance(entry, VirtueOrFlaw) or not fits_slot(flaw, entry):
         size = flaw.size.capitalize()
         return "✘", f"{flaw.name}: a substitute is a {size} Flaw, and {label} isn't."
     return "☞", f"{flaw.name}: the troupe agrees whether {label} is suitable."
