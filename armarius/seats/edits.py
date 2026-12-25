@@ -64,7 +64,8 @@ def put_back[R: Record](
     viewer: Viewer, saga: SagaReads, new: R, read: Collection[str]
 ) -> R:
     """`new` with every field `viewer` may not change as the saga has it, or
-    at its default in a record the saga hasn't yet. `read` is the ids of the
+    at its default in a record the saga hasn't yet, but for what a player may
+    start one with (`Field.starts`). `read` is the ids of the
     records the edit was based on. InvalidRecord if a record `viewer` can't
     read has the id of `new`, or if a field closed to them, or the fixed part
     of one, is altered."""
@@ -77,6 +78,13 @@ def put_back[R: Record](
     for each in fields(new):
         name = each.name
         field = FIELDS[type(new)].fields.get(name)
+        if (
+            held is None
+            and field is not None
+            and reaches(standing, "player")
+            and getattr(new, name) in field.starts
+        ):
+            continue
         closed = (
             field is not None
             and field.closed is not None

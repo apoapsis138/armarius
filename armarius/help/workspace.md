@@ -30,7 +30,7 @@ While nothing is chosen, the Inspector counts the saga's covenants and character
 
 Every character in the saga as a card, by name. A card shows their portrait, or their House's symbol or a figure if they have none, then what they are and their age. Click it, or press **Enter** or **Space** on it, to open their sheet.
 
-For a storyguide, the last card is **New Character**, which makes one more. The same card ends Unassigned Characters.
+The last card, **New Character**, makes one more. The same card ends Unassigned Characters.
 
 ### New Character
 <!-- help: character-group-new -->
@@ -42,4 +42,4 @@ For a storyguide, the last card is **New Character**, which makes one more. The 
 - **Covenant**: one of the saga's, or none, which lists them under Unassigned Characters.
 - **Year of Birth**, such as 1200. Leave it empty if you haven't decided, and no age is shown. It can't be after the year the saga has reached.
 
-**Create** makes the character and opens their sheet. They start In Creation, to be built there step by step. **Cancel**, or `Esc`, makes no one.
+**Create** makes the character and opens their sheet. They start In Creation, to be built there step by step. One a player makes is theirs to play. **Cancel**, or `Esc`, makes no one.

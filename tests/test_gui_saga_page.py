@@ -325,19 +325,22 @@ def test_new_character_says_what_is_wrong_and_makes_no_one_when_cancelled(
     assert window.crumb_names() == ["Sagas", "Durenmar"]
 
 
-def test_a_players_page_offers_no_new_character(window: MainWindow, sagas: Path):
+def test_a_players_page_lists_who_they_know_and_offers_new_character(
+    window: MainWindow, sagas: Path
+):
     ana = Viewer("ana", "player")
     known = replace(LEANDRO, known=True, covenant_id=None)
     home = Covenant(id="cov-known", name="Known", known=True)
     path = saga(sagas, LED, (*RECORDS, known, home))
     opened: list[str] = []
+    asked: list[str] = []
     with SagaReader.open(path) as reader:
         page = SagaPage(
             saga_view(reader, ana, load_definitive_edition()),
             LED,
             window.palette_,
             opened.append,
-            lambda act: pytest.fail(f"{act.label} was asked"),
+            lambda act: asked.append(act.label),
             lambda _name: None,
         )
     found = codex(page)
@@ -348,8 +351,8 @@ def test_a_players_page_offers_no_new_character(window: MainWindow, sagas: Path)
         assert found.open_chapter(name)
         shown = found.pages.currentWidget()
         assert shown is not None and title in words(shown)
-        for card in shown.findChildren(Card):
+        for card in [*shown.findChildren(Card), *shown.findChildren(NewCard)]:
             QTest.mouseClick(card, Qt.MouseButton.LeftButton)
-        assert not page.findChildren(NewCard)
     # Theirs on each chapter; the covenant's card does nothing.
     assert "Known" in words(page) and opened == ["ch-leandro"] * 2
+    assert asked == ["New Character"] * 2

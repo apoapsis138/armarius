@@ -28,15 +28,10 @@ _NO_COVENANT, _IN = "none", "in:"
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class NewCharacterForm:
-    """Who a new character is. They are made In Creation, with no storyguide
-    or player."""
+    """Who a new character is. They are made In Creation, with no storyguide:
+    a player's is theirs to play, and a storyguide's is no one's yet."""
 
-    def request(
-        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest | None:
-        """None for a player: a character they make goes straight In Play."""
-        if viewer.role != "storyguide":
-            return None
+    def request(self, saga: SagaReads, viewer: Viewer, catalog: Catalog) -> FormRequest:
         with saga.snapshot():
             reached = saga.info().year
             found = readable(saga, Covenant, viewer)
@@ -78,7 +73,7 @@ class NewCharacterForm:
         )
 
         def build(answers: Mapping[str, Answer]) -> Command:
-            made = _character(answers)
+            made = _character(answers, "" if viewer.role == "storyguide" else viewer.id)
             return Create(
                 actor=actor_for(viewer), record=made, words=f"{made.name} was made."
             )
@@ -106,12 +101,13 @@ def _problem(given: Mapping[str, Answer], reached: int) -> str:
     return ""
 
 
-def _character(answers: Mapping[str, Answer]) -> Character:
+def _character(answers: Mapping[str, Answer], owner: str) -> Character:
     covenant, born = str(answers["covenant"]), str(answers["year_of_birth"]).strip()
     return Character(
         id="",
         name=str(answers["name"]).strip(),
         type=_TYPES[str(answers["type"])],
+        owner=owner,
         play_state="In Creation",
         covenant_id=None if covenant == _NO_COVENANT else covenant.removeprefix(_IN),
         year_of_birth=int(born) if born else None,
