@@ -61,4 +61,9 @@ def test_codeql_drops_the_noisy_quality_rules() -> None:
         "py/cyclic-import",
         "py/unsafe-cyclic-import",
         "py/ineffectual-statement",
+        "py/unused-global-variable",
+        "py/implicit-string-concatenation-in-list",
+        "py/unnecessary-lambda",
+        "py/empty-except",
+        "py/uninitialized-local-variable",
     ]

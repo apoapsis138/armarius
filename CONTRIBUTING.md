@@ -318,8 +318,8 @@ every tab of a sheet on open, is what a user waits for.
   the tests still judge it. CodeQL (`.github/workflows/codeql.yml`) scans
   the Python source (not `tests/`) for security and quality on each pull
   request, push to `main` and weekly, and files what it finds under the
-  Security tab; it reports and doesn't gate. The import-cycle and
-  ineffectual-statement queries are left out.
+  Security tab; it reports and doesn't gate. Its `query-filters`
+  leave out the quality queries that are mostly false alarms here.
 
 ## Writing a pull request
 

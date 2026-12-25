@@ -682,7 +682,7 @@ def spend(character: Character, index: int) -> Command:
                 if spent.recruited
                 else "",
             )
-        spent = ag.strengthen(agent, xp)
+        ag.strengthen(agent, xp)
         character.agency_xp -= xp
         return notes(f"{escape(agent.name)}'s Bond is {agent.bond:+d}.")
 

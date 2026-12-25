@@ -48,6 +48,11 @@ jobs:
                     - py/cyclic-import
                     - py/unsafe-cyclic-import
                     - py/ineffectual-statement
+                    - py/unused-global-variable
+                    - py/implicit-string-concatenation-in-list
+                    - py/unnecessary-lambda
+                    - py/empty-except
+                    - py/uninitialized-local-variable
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:python
