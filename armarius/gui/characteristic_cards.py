@@ -17,11 +17,11 @@ from PySide6.QtWidgets import QGridLayout, QLabel, QVBoxLayout, QWidget
 from .. import settings
 from ..port import SectionView
 from .cards import ClickableCard, stat_box
+from .places import at
 from .style.pieces import PAGE_MARGIN, NameTitle, own_sheet, serif
 from .style.tokens import LABEL, S
 from .themes import Palette
 from .widgets import Codex, choice_chips, relight_chips
-from .widgets.places import at
 
 #: The app setting holding how the cards sit, and its two values.
 CHARACTERISTICS_LAYOUT = "characteristics_layout"

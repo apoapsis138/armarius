@@ -77,7 +77,7 @@ from ..sheets import stories as stories_sheet
 from ..sheets import tribunal as tribunal_sheet
 from . import pictures
 from .atlas import AtlasChapter
-from .cards import ClickableCard, card_title, edit_button, symbol_label
+from .cards import ClickableCard, PageHeader, card_title, edit_button, symbol_label
 from .editing import empty_line, empty_list, section
 from .figures import card_facts, compact_figures, fact_grid
 from .filter_bar import FilterBar, page_list_bar
@@ -261,22 +261,6 @@ def record_header(
     return RecordHeader(NameTitle(title, subtitle, p, cut_subtitle=True), symbol)
 
 
-def page_header(
-    title: str,
-    subtitle: str,
-    p: Palette,
-    concept: str | None = None,
-    emblem: QWidget | None = None,
-) -> RecordHeader:
-    """A page's title: an icon (or `emblem` in its place), the name with a
-    rubricated initial and the line under it, as the Character sheet
-    opens."""
-    symbol = emblem
-    if symbol is None and concept is not None:
-        symbol = HeaderSymbol(artwork.icon(concept), p["heading"], COMPACT_PICTURE)
-    return record_header(title, subtitle, p, symbol)
-
-
 def familiar_card(
     figures: fs.FamiliarCard, p: Palette, open_familiar: Open
 ) -> ClickableCard:
@@ -416,7 +400,7 @@ class SagaShelf(QWidget):
         column.addWidget(
             scrolling_page(
                 p,
-                page_header(
+                PageHeader(
                     "Sagas",
                     "Choose a saga to open"
                     + (f" · the saves are in {folder}" if folder else ""),
@@ -438,12 +422,12 @@ class SagaShelf(QWidget):
 def person_card(
     saga: Saga, character: Character, p: Palette, open_: Open, read: PictureSource
 ) -> QWidget:
-    """A person as a card, with their portrait (or their House's or
-    tradition's symbol, or a figure: pictures.person_picture), that opens
-    their sheet."""
+    """A person as a card, with what they are shown by
+    (pictures.person_picture), that opens their sheet."""
     figures = ov.person_card(saga, character)
+    portrait, house = character.portrait or "", character.house or ""
     picture = QLabel()
-    picture.setPixmap(pictures.person_picture(character, p["heading"], 40, read))
+    picture.setPixmap(pictures.person_picture(portrait, house, p["heading"], 40, read))
     card = ClickableCard(p, pad=12)
     card_title(card, figures.name, figures.subtitle, p, picture)
     if figures.detail:
@@ -1439,9 +1423,9 @@ def troupe_chapter(
 
 
 class SagaPage(QWidget):
-    """A saga as a Codex: The Troupe (its player characters, the troupe's
-    covenants and what the reader has bookmarked), The Covenants (its
-    covenants, and the characters and laboratories that belong to none,
+    """What `saga_page.SagaPage` has yet to take: The Troupe (its player
+    characters, the troupe's covenants and what the reader has bookmarked),
+    The Covenants (its covenants, and the laboratories that belong to none,
     each list ending in a New card), The Region (its Tribunals and
     neighbours), Stories (Story due and its tales, threats and
     opportunities), The Atlas (its maps and the records pinned on them),
@@ -1482,12 +1466,6 @@ class SagaPage(QWidget):
         column = QVBoxLayout(self)
         column.setContentsMargins(L, M, M, S)
         column.setSpacing(S)
-        self.header = page_header(saga.name, ov.saga_card(saga).subtitle, p, "saga")
-        column.addWidget(self.header)
-        if saga.description:
-            column.addWidget(
-                text(saga.description, p["foreground"], serif(VALUE), wrap=True)
-            )
         self.codex = Codex(p, page_summary.saga(saga))
         opens: dict[str, Callable[[Any], None]] = {
             "character": open_character,
@@ -1615,15 +1593,10 @@ class SagaPage(QWidget):
         covenants: list[QWidget] = [
             covenant_card(f, p, self.open_covenant) for f in figures
         ]
-        people = [
-            person_card(saga, c, p, self.open_character, self.read)
-            for c in ov.members(saga, None)
-        ]
         labs = [lab_card(f, p, self.open_laboratory) for f in ov.lab_cards(saga, None)]
         parts: list[QWidget] = []
         for title, cards, across in (
             ("Covenants", covenants, 2),
-            ("Unassigned Characters", people, CARDS_ACROSS),
             ("Unassigned Laboratories", labs, 2),
         ):
             listed = with_new(cards, self._new(title))

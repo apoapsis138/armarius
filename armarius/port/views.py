@@ -11,7 +11,7 @@ its own `Section`, and the sheet works without it.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Container, Iterable
 from dataclasses import dataclass, replace
 from typing import Protocol
 
@@ -61,13 +61,15 @@ from ..rules import (
     score_progress,
     short_arts,
 )
-from ..seats import FIELDS, Viewer, seen
+from ..seats import FIELDS, Viewer, as_seen, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
 from .creation import CreationView, character_read, creation_view
 
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
+#: What a record with no name is called.
+UNNAMED = "(unnamed)"
 
 #: Above this length, a book description shows its short summary first.
 LONG_TEXT = 750
@@ -495,12 +497,33 @@ def spells(context: RuleContext) -> tuple[Entry, ...]:
     return _listed(context, context.character.spells, Spell, shown)
 
 
+def by_name[R: (Character, Covenant)](
+    records: Iterable[R], viewer: Viewer, known: Container[str]
+) -> list[R]:
+    """What `viewer` may read of `records`, by name; two of one name go by
+    id, so they keep one order. A link to a record whose id isn't
+    `known` is left out."""
+    read = [
+        as_seen(each, viewer.standing(each), known.__contains__) for each in records
+    ]
+    return sorted(read, key=lambda each: (each.name.casefold(), each.id))
+
+
+def what_they_are(character: Character, catalog: Catalog) -> str:
+    """A character's type, with a magus's House."""
+    kind = character.type[:1].upper() + character.type[1:]
+    house = catalog.get(character.house or "")
+    if character.type == "magus" and isinstance(house, House):
+        return f"{kind} of House {house.name}"
+    return kind
+
+
 def _character_summary(context: RuleContext) -> Summary:
     """What the page's brief shows while nothing on the sheet is chosen."""
     character = context.character
     years = age(context)
     return Summary(
-        title=character.name or "(unnamed)",
+        title=character.name or UNNAMED,
         facts=(Fact(label="Age", value="—" if years is None else str(years)),),
     )
 
@@ -509,10 +532,7 @@ def _who_where_and_when(context: RuleContext, saga: SagaReads, viewer: Viewer) -
     """What the character is, their covenant if `viewer` may know of it, and
     the season the saga has reached."""
     character, info = context.character, context.saga
-    house = context.catalog.get(character.house or "")
-    kind = character.type[:1].upper() + character.type[1:]
-    if character.type == "magus" and isinstance(house, House):
-        kind = f"{kind} of House {house.name}"
+    kind = what_they_are(character, context.catalog)
     home = seen(viewer, saga, character.covenant_id or "")
     named = ""
     if home and isinstance(home.record, Covenant):

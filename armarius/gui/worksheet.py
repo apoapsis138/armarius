@@ -43,11 +43,10 @@ from ..models.holdings import HolderKind
 from ..references import Fact
 from ..rules import creation as rules
 from ..tables import Table
-from .cards import edit_button
+from .cards import PageHeader, edit_button
 from .editing import Chooser, Run, hint_line, section, verb_buttons
 from .figures import fact_grid
 from .markup_html import plain, to_html
-from .pages import page_header
 from .sheet_parts import TextBlock, aligned_parts, is_aligned
 from .step_abilities import AbilitiesTable, Drafts, Pick
 from .style.pieces import scrolling_page, serif
@@ -93,7 +92,7 @@ class WorksheetPage(QWidget):
         progress = ws.progress(saga, record)
         # A record's header, so the window draws it compact on a short
         # screen as it does a record's own page.
-        self.header = page_header(
+        self.header = PageHeader(
             record.name,
             f"Creation Worksheet · {ws.mode(record)} · "
             + plain(ws.progress_text(saga, record, progress)).replace("\n", " · "),

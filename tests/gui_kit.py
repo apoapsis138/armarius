@@ -17,13 +17,17 @@ from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QLabel,
+    QLineEdit,
+    QPushButton,
     QTableView,
     QTreeView,
     QWidget,
 )
 
 from armarius.gui import pictures
+from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import Codex
 from armarius.gui.widgets.rows import XP_BAR
 from armarius.gui.window import MainWindow
@@ -139,3 +143,34 @@ def click_rail(codex: Codex, name: str) -> None:
     QTest.mouseClick(
         codex.rail.viewport(), Qt.MouseButton.LeftButton, pos=rect.center()
     )
+
+
+def rows(box: FormWindow) -> dict[str, QWidget]:
+    """The box's fields, by what their labels say."""
+    found: dict[str, QWidget] = {}
+    for at in range(box.grid.rowCount()):
+        item = box.grid.itemAtPosition(at, 0)
+        label = None if item is None else item.widget()
+        if isinstance(label, QLabel):
+            found[label.text().replace("&", "")] = label.buddy()
+    return found
+
+
+def pick(box: FormWindow, label: str, value: str) -> None:
+    field = rows(box)[label]
+    assert isinstance(field, QComboBox)
+    at = field.findData(value)
+    assert at >= 0, value
+    field.setCurrentIndex(at)
+
+
+def typed(box: FormWindow, label: str, words: str) -> None:
+    field = rows(box)[label]
+    assert isinstance(field, QLineEdit)
+    field.selectAll()
+    QTest.keyClicks(field, words)
+
+
+def press(box: FormWindow, button: str) -> None:
+    found = [b for b in box.findChildren(QPushButton) if b.text() == button]
+    QTest.mouseClick(found[0], Qt.MouseButton.LeftButton)

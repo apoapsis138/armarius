@@ -14,3 +14,32 @@ Armarius shows one page at a time, like a book: the Saga list, an open saga, or 
 <!-- help: workspace-compact -->
 
 When the window is under 800 pixels tall, or when the chapters would crowd the season card, the chapter rail draws shorter rows so every chapter stays reachable alongside the season card. A chapter name too long for the rail ends in "…", and pointing at it shows the full name.
+
+# The saga
+<!-- help: saga -->
+
+The saga's page, opened from its card on the Sagas page. It names its storyguide, if one is named, the season it has reached and what it is about. It opens on The Troupe, or on the chapter you last left if you come back from a character.
+
+- **The Troupe** lists the saga's characters (see [The Troupe](help:saga-troupe)).
+- **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant. A covenant's card only names it for now, since its page comes with a later version.
+
+While nothing is chosen, the Inspector counts the saga's covenants and characters. The rest of the saga's chapters, such as The Region and Stories, come with later versions.
+
+### The Troupe
+<!-- help: saga-troupe -->
+
+Every character in the saga as a card, by name. A card shows their portrait, or their House's symbol or a figure if they have none, then what they are and their age. Click it, or press **Enter** or **Space** on it, to open their sheet.
+
+For a storyguide, the last card is **New Character**, which makes one more. The same card ends Unassigned Characters.
+
+### New Character
+<!-- help: character-group-new -->
+
+**You type:**
+
+- **Name**, which every new character needs. Two characters may share one.
+- **Type**: companion or grog. Magi come with a later version.
+- **Covenant**: one of the saga's, or none, which lists them under Unassigned Characters.
+- **Year of Birth**, such as 1200. Leave it empty if you haven't decided, and no age is shown. It can't be after the year the saga has reached.
+
+**Create** makes the character and opens their sheet. They start In Creation, to be built there step by step. **Cancel**, or `Esc`, makes no one.

@@ -70,9 +70,9 @@
     "mark_charges.py": 2075,
     "mark_charges_books.py": 1905,
     "medallions.py": 944,
-    "pages.py": 1806,
+    "pages.py": 1779,
     "print_sheet.py": 1385,
-    "region.py": 725,
+    "region.py": 724,
     "saga_content.py": 1200,
     "season_weather.py": 669,
     "sheet_header.py": 1059,
@@ -80,7 +80,7 @@
     "style/illumination.py": 588,
     "style/pieces.py": 698,
     "tribunal.py": 1197,
-    "worksheet.py": 610
+    "worksheet.py": 609
   },
   "unbounded_image_caches": []
 }

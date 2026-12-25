@@ -36,7 +36,7 @@ from ..sections import (
     STIGMATA_SECTION,
 )
 from ..sheets import character as cs
-from .cards import ClickableCard, edit_button
+from .cards import ClickableCard, NewCard, edit_button
 from .church import ledger as church_ledger
 from .editing import (
     Chooser,
@@ -60,7 +60,6 @@ from .style.pieces import (
 from .style.tokens import HINT, VALUE
 from .themes import Palette
 from .widgets.buttons import changing_button
-from .widgets.decks import NewCard
 from .widgets.tables import table_view
 from .xp_table import ability_view
 

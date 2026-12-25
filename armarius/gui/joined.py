@@ -25,7 +25,7 @@ from ..settings import (
     listed_joined_sagas,
     remember_joined_saga,
 )
-from .saga_pages import HostedShelfActions, saga_list_page, saga_page
+from .saga_pages import HostedShelfActions, joined_page, saga_list_page
 
 if TYPE_CHECKING:
     from ..remote.client import (
@@ -210,13 +210,8 @@ def build_page(window: MainWindow) -> tuple[str, QScrollArea]:
     assert session is not None
     view = session.view
     window.headpiece.saga = view.info
-    return view.info.name, saga_page(
-        view.info,
-        view.covenants,
-        view.characters,
-        window.palette_,
-        lambda _character_id: None,
-    )
+    page = joined_page(view.info, view.covenants, view.characters, window.palette_)
+    return view.info.name, page
 
 
 def _refresh_if_showing(window: MainWindow, session: JoinedSession) -> None:

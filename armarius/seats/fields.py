@@ -127,7 +127,9 @@ def _open(*names: str) -> Shape:
 
 
 FIELDS: Table = {
-    SagaInfo: _open("name", "year", "season", "rule_choices"),
+    SagaInfo: _open(
+        "name", "year", "season", "storyguide", "description", "rule_choices"
+    ),
     RuleChoice: _open("key", "on"),
     Secret: Shape(
         {

@@ -33,7 +33,13 @@ from armarius.records import (
 from armarius.rules.scores import xp_for_score
 from armarius.store import SagaStore, StoreError
 
-INFO = SagaInfo(name="Matrix", year=1220, season="Spring")
+INFO = SagaInfo(
+    name="Matrix",
+    year=1220,
+    season="Spring",
+    storyguide="Alex",
+    description="A young covenant in the Black Forest, and the people it gathers.",
+)
 
 COVENANTS = (
     Covenant(id="cov1", name="Keep", known=True),

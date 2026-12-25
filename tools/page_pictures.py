@@ -7,7 +7,8 @@
 
 Page specs:
 - `shelf`: the Sagas list.
-- `saga`: the fixture saga's page (`Matrix`).
+- `saga` or `saga:<chapter>`: the fixture saga's page (`Matrix`), optionally
+  turned to a named chapter.
 - `character` or `character:<id>` or `character:<id>:<chapter>`: a character's
   sheet (defaults to `mag1`, Leandro), optionally turned to a named chapter.
 
@@ -78,11 +79,14 @@ class PageSpec:
 
 
 def parse_page(spec: str) -> PageSpec:
-    """Parse one page spec (`shelf`, `saga`, or `character[:id[:chapter]]`)."""
+    """Parse one page spec (`shelf`, `saga[:chapter]`, or
+    `character[:id[:chapter]]`)."""
     parts = spec.split(":", 2)
     kind = parts[0].strip()
-    if kind in ("shelf", "saga") and len(parts) == 1:
+    if kind == "shelf" and len(parts) == 1:
         return PageSpec(kind=kind)
+    if kind == "saga" and len(parts) <= 2:
+        return PageSpec(kind=kind, chapter="".join(parts[1:]).strip())
     if kind == "character":
         record_id = (
             parts[1].strip()
@@ -92,7 +96,7 @@ def parse_page(spec: str) -> PageSpec:
         chapter = parts[2].strip() if len(parts) > 2 else ""
         return PageSpec(kind="character", record_id=record_id, chapter=chapter)
     raise ValueError(
-        f"unknown page {spec!r}; use shelf, saga, or character[:id[:chapter]]"
+        f"unknown page {spec!r}; use shelf, saga[:chapter], or character[:id[:chapter]]"
     )
 
 
@@ -115,17 +119,14 @@ def _open_page(
         window.back()
         return
     window.open_saga(saga_path)
-    if page.kind == "saga":
-        return
-    window.open_character(page.record_id)
-    if window.crumb_names()[-1] == fixture_saga.INFO.name:
-        raise ValueError(f"no fixture character has id {page.record_id!r}")
+    if page.kind == "character":
+        window.open_character(page.record_id)
+        if window.crumb_names()[-1] == fixture_saga.INFO.name:
+            raise ValueError(f"no fixture character has id {page.record_id!r}")
     codex = codex_of(window.page())
     if codex is not None:
         if page.chapter and not codex.open_chapter(page.chapter):
-            raise ValueError(
-                f"character {page.record_id!r} has no chapter {page.chapter!r}"
-            )
+            raise ValueError(f"{page.slug!r} has no chapter {page.chapter!r}")
         codex.inspector_pane.set_collapsed(folded)
 
 
@@ -263,6 +264,12 @@ with tempfile.TemporaryDirectory(prefix="armarius-before-") as tmp:
                         window.go([Place(SHELF)])
                     elif kind == "saga":
                         window.open_saga(built.id)
+                        codex = window.page().codex
+                        if chapter:
+                            codex.open_chapter(
+                                resolve_chapter(chapter, codex.chapters())
+                            )
+                        codex.inspector_pane.set_collapsed(folded)
                     else:
                         if rec_id not in by_id:
                             raise ValueError(
@@ -365,7 +372,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "pages",
         nargs="*",
         default=list(DEFAULT_PAGES),
-        help="shelf, saga, or character[:id[:chapter]]",
+        help="shelf, saga[:chapter], or character[:id[:chapter]]",
     )
     parser.add_argument("--out", type=Path, required=True, help="output folder")
     parser.add_argument("--theme", default="Scriptorum", help="theme name")
