@@ -1,16 +1,27 @@
-"""What the Saga list shows of each saga in the save folder, read without
-opening it for writing."""
+"""The save folder: what the Saga list shows of each saga in it, read without
+opening it for writing, and making a new one there."""
 
 from __future__ import annotations
 
+import ntpath
+import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Final
 
-from .records import Character, Covenant
+from .commands import Refused
+from .records import Character, Covenant, SagaInfo
 from .seats import DESKTOP, readable
-from .store import SagaReader, StoreError
+from .store import SagaReader, SagaStore, StoreError
 
 SAGA_SUFFIX = ".armarius"
+#: What Windows allows in no file name, kept out of every saga's so that it
+#: can be taken to another computer.
+_NOT_IN_A_FILE_NAME: Final = re.compile(r'[<>:"/\\|?*\x00-\x1f\x7f]')
+#: The longest file name a saga is given, in bytes, before its suffix. The
+#: files beside it are named for it too, and Windows allows a path 260
+#: characters.
+_FILE_NAME_BYTES: Final = 80
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,3 +55,44 @@ def _listed(path: Path) -> ListedSaga:
         return ListedSaga(path, path.stem)
     counts = len(covenants), len(characters)
     return ListedSaga(path, info.name, f"{info.season} {info.year}", counts)
+
+
+def make_saga(folder: Path, info: SagaInfo) -> Path | Refused:
+    """The file of a new, empty saga in `folder`, which is made if it isn't
+    there, or why there is none. A file already there is never written over,
+    and one that fails is not left behind."""
+    name = _file_name(info.name)
+    path = folder / f"{name}{SAGA_SUFFIX}"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        return _not_made(folder, error)
+    try:
+        SagaStore.create(path, info).close()
+    except FileExistsError:
+        return Refused(
+            "invalid",
+            f"A saga file named {name} is already in the save folder. "
+            "Give this saga another name.",
+        )
+    except (StoreError, OSError) as error:
+        return _not_made(folder, error)
+    return path
+
+
+def _file_name(name: str) -> str:
+    """The saga `name` as its file's, before the suffix: as it is but for
+    what a file name can't hold, and cut short if it is too long."""
+    kept = _NOT_IN_A_FILE_NAME.sub("-", name).encode(errors="ignore")
+    cut = kept[:_FILE_NAME_BYTES].decode(errors="ignore").strip(" .")
+    if not cut or ntpath.isreserved(cut + SAGA_SUFFIX):
+        return f"Saga {cut}".strip()
+    return cut
+
+
+def _not_made(folder: Path, error: StoreError | OSError) -> Refused:
+    """The system's own words for `error`, where it has any."""
+    cause = error if isinstance(error, OSError) else error.__cause__
+    system = cause.strerror if isinstance(cause, OSError) else None
+    why = (system or str(error)).rstrip(".")
+    return Refused("invalid", f"The saga can't be saved in {folder}: {why}.")

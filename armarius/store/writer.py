@@ -135,13 +135,17 @@ def create(
     path: Path, seed: Seed, migrations: Sequence[Migration] = MIGRATIONS
 ) -> sqlite3.Connection:
     """A new saga at `path`, its tables built and `seed` run in the same
-    transaction. FileExistsError if something is already there."""
-    check_free(path)
-    connection = _connect(path)
+    transaction. FileExistsError if something is already there, however
+    lately it was put there; a failure removes only the file made here."""
+    path.open("xb").close()  # SQLite takes an empty file for a new database
     try:
-        _migrate(connection, migrations, 0, seed)
+        connection = _connect(path)
+        try:
+            _migrate(connection, migrations, 0, seed)
+        except BaseException:
+            connection.close()
+            raise
     except BaseException:
-        connection.close()
         remove_files(path)
         raise
     return connection
