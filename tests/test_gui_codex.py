@@ -235,7 +235,7 @@ def _assert_creation_scroll_resets(
         window.redraw(keep_place=True)
         QApplication.processEvents()
     after_codex = window.page().findChild(Codex)
-    assert after_codex is not None and after_codex.chapters()[0] == "Abilities"
+    assert after_codex is not None and after_codex.chapters()[0] == "Description"
     after_area = after_codex.pages.currentWidget()
     assert isinstance(after_area, QScrollArea)
     assert after_area.verticalScrollBar().maximum() > 0
@@ -247,7 +247,7 @@ def test_sheet_rail_clicks_compact_window_and_single_chapter(
     window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ):
     """Clicking rail chapters turns the sheet, resizing a short window draws
-    compact rail rows, finishing Creation resets scroll on Abilities, and a
+    compact rail rows, finishing Creation resets scroll on the first chapter, and a
     single-chapter page renders without other tabs."""
     from armarius.gui.character_sheet import CHAPTERS
     from armarius.port import SECTIONS
@@ -282,7 +282,8 @@ def test_sheet_rail_clicks_compact_window_and_single_chapter(
     window.open_character("ch-flamma")
     codex = window.page().findChild(Codex)
     assert codex is not None and not codex.short_rows()
-    assert codex.chapters() == list(CHAPTERS)
+    # Whoever runs them has their Secrets, and so no list of those revealed.
+    assert codex.chapters() == [name for name in CHAPTERS if name != "Known"]
     assert "Spring 1220" in words(codex.side)
 
     click_rail(codex, "Hermetic Magic")
@@ -388,6 +389,7 @@ def test_sheet_inspector_rules_totals_fold_memory_and_themes(
     assert codex.inspector.title.text() == "Leandro"
     assert "Age:" in codex.inspector.body.text() and "50" in codex.inspector.body.text()
 
+    click_rail(codex, "Abilities")
     click_row(codex.pages.currentWidget(), "Artes Liberales")
     assert codex.inspector.title.text() == "Artes Liberales"
     assert "Read in full" in codex.inspector.body.text()
@@ -636,6 +638,7 @@ def test_characteristics_are_chosen_from_their_cards_and_sit_in_one_row_or_two(
         return len({card.y() for card in cards().values()})
 
     codex = _codex(window)
+    click_rail(codex, "Abilities")
     click_row(codex.pages.currentWidget(), "Awareness")
     assert (len(cards()), rows()) == (8, 2)
     cards()["stamina"].setFocus()

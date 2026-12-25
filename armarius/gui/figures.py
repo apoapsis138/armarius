@@ -1,8 +1,8 @@
 """Painted figures for the desktop pages: the Warping and Decrepitude
-dials, Personality Trait bars, the wound track and the Fatigue ladder,
+dials, the wound track and the Fatigue ladder,
 a laboratory's Characteristics compass rose, seals (aura, Loyalty),
-Specialization bars, a library's book spines, and labelled facts and prose
-in the Codex's type.
+Specialization bars, a library's book spines, and labelled facts in the
+Codex's type.
 
 Each draws one of the core's plain figures (character_sheet.Dial, Fact,
 WoundBand, laboratory_sheet.Characteristic...), so what it shows comes
@@ -45,19 +45,19 @@ from PySide6.QtWidgets import (
 )
 
 from .. import artwork, health_edits, medallions, references, viewing, world
-from ..markup import a_or_an, markdown_text
+from ..markup import a_or_an
 from ..models import Attitude, Saga, Season
 from ..sheets import character as cs
 from ..sheets import covenant as cs_cov
 from ..sheets import laboratory as cs_lab
 from ..style import palettes as pal
 from . import motion, pictures
-from .markup_html import to_html
 from .medallions import figure_medallion, paint_season
+from .score_bars import ScoreBar
 from .style.flourish import alpha
 from .style.paper import lift, shade
-from .style.pieces import initial_letter, mix, own_sheet, serif, text
-from .style.tokens import HEADING, HINT, LABEL, VALUE, XL, XS, L, M, S
+from .style.pieces import mix, own_sheet, serif, text
+from .style.tokens import HEADING, LABEL, VALUE, XL, XS, L, M, S
 from .themes import Palette
 from .widgets.layouts import FlowLayout
 
@@ -386,142 +386,6 @@ def card_facts(facts: Sequence[cs.Fact], p: Palette) -> QWidget:
     for fact in viewing.facts(facts):
         flow.addWidget(FactPair(fact, p))
     return box
-
-
-#: The shortest text that opens with a drop cap, in characters: a line or
-#: two ("A nice place") reads better plain.
-DROP_CAP_LENGTH = 120
-
-
-def prose(words: str, p: Palette, *, initial: bool = True) -> QWidget:
-    """Free text in the book face, with its formatting (markdown_text),
-    opening with a rubricated initial that hangs beside it, as the
-    character's name does, when it opens with a letter and is
-    DROP_CAP_LENGTH long or more; nothing recorded is a dim italic line."""
-    if not words.strip():
-        return text("Nothing recorded yet.", p["dim"], serif(VALUE, italic=True))
-    initial = initial and words[:1].isalpha() and len(words.strip()) >= DROP_CAP_LENGTH
-    shown = markdown_text(words[1:] if initial else words)
-    body = text(to_html(shown, p), p["foreground"], serif(VALUE), wrap=True)
-    body.setTextFormat(Qt.TextFormat.RichText)
-    body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-    if not initial:
-        return body
-    box = QWidget()
-    row = QHBoxLayout(box)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(XS)
-    row.addWidget(initial_letter(words[0], p, 30), 0, Qt.AlignmentFlag.AlignTop)
-    row.addWidget(body, 1, Qt.AlignmentFlag.AlignTop)
-    return box
-
-
-class TraitBar(QWidget):
-    """A Personality Trait or Reputation's score as a bar out from the
-    middle: right for a positive score, left for a negative."""
-
-    REACH = 6  # the score that fills a side
-
-    def __init__(self, score: int, p: Palette) -> None:
-        super().__init__()
-        self.score, self.p = score, p
-        self.setFixedHeight(14)
-        self.setMinimumWidth(90)
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        p = self.p
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        track = QRectF(0, 4, self.width(), 6)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(p["panel"]))
-        painter.drawRoundedRect(track, 3, 3)
-        middle = track.center().x()
-        share = min(abs(self.score), self.REACH) / self.REACH * track.width() / 2
-        if self.score:
-            colour = p["mark"] if self.score > 0 else p["text-error"]
-            left = middle if self.score > 0 else middle - share
-            painter.setBrush(QColor(colour))
-            painter.drawRoundedRect(QRectF(left, 4, share, 6), 3, 3)
-        painter.setPen(QPen(QColor(p["rule"]), 1.5))
-        painter.drawLine(round(middle), 1, round(middle), 13)
-        painter.end()
-
-
-def trait_list(
-    traits: Sequence[tuple[str, int]],
-    p: Palette,
-    on_choose: Callable[[int], None] | None = None,
-    xp: Sequence[str] = (),
-) -> QWidget:
-    """Traits as name, score and a bar, one under another. With
-    `on_choose`, clicking a row chooses it (its index) and outlines it.
-    `xp`, one per trait ("" for none), is each trait's experience ("18/30"),
-    shown quietly after its bar when any trait has some."""
-    box = QWidget()
-    grid = QGridLayout(box)
-    grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(M)
-    grid.setVerticalSpacing(S)
-    if not traits:
-        grid.addWidget(
-            text("None recorded.", p["dim"], serif(VALUE, italic=True)), 0, 0
-        )
-    with_xp = any(xp)
-    rows: list[_TraitRow] = []
-    for row, (name, score) in enumerate(traits):
-        if on_choose is not None:
-            band = _TraitRow(row, p, lambda index: _chose(rows, index, on_choose))
-            grid.addWidget(band, row, 0, 1, 4 if with_xp else 3)
-            rows.append(band)
-        label = text(name, p["foreground"], serif(VALUE))
-        number = text(f"{score:+d}", p["heading"], serif(HEADING, bold=True))
-        number.setAlignment(Qt.AlignmentFlag.AlignRight)
-        bar = TraitBar(score, p)
-        parts: list[QWidget] = [label, number, bar]
-        if with_xp:
-            shown = text(xp[row], p["dim"], serif(HINT))
-            shown.setAlignment(
-                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-            )
-            parts.append(shown)
-        for column, part in enumerate(parts):
-            # Clicks go through to the row's band beneath.
-            part.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            grid.addWidget(part, row, column)
-    grid.setColumnStretch(2, 1)
-    return box
-
-
-def _chose(rows: Sequence[_TraitRow], index: int, on_choose: Callable[[int], None]):
-    for row in rows:
-        row.chosen = row.index == index
-        row.update()
-    on_choose(index)
-
-
-class _TraitRow(QWidget):
-    """The band behind one trait's row: clicking it chooses the row, and
-    the chosen row is shaded."""
-
-    def __init__(self, index: int, p: Palette, clicked: Callable[[int], None]):
-        super().__init__()
-        self.index, self.p, self.clicked = index, p, clicked
-        self.chosen = False
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        self.clicked(self.index)
-        super().mousePressEvent(event)
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        if not self.chosen:
-            return
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(self.p["selection"]))
-        painter.drawRoundedRect(QRectF(self.rect()).adjusted(-4, -2, 4, 2), 4, 4)
 
 
 class CordFigure(QWidget):
@@ -1186,29 +1050,9 @@ def bar_list(
         )
         number.setAlignment(Qt.AlignmentFlag.AlignRight)
         grid.addWidget(number, row, 1)
-        grid.addWidget(_Bar(score / reach, p, counts), row, 2)
+        grid.addWidget(ScoreBar(score, p, reach=reach, counts=counts), row, 2)
     grid.setColumnStretch(2, 1)
     return box
-
-
-class _Bar(QWidget):
-    def __init__(self, share: float, p: Palette, lit: bool) -> None:
-        super().__init__()
-        self.share, self.p, self.lit = max(0.0, min(share, 1.0)), p, lit
-        self.setFixedHeight(14)
-        self.setMinimumWidth(90)
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        p = self.p
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(p["panel"]))
-        painter.drawRoundedRect(QRectF(0, 4, self.width(), 6), 3, 3)
-        if self.share:
-            painter.setBrush(QColor(p["mark"] if self.lit else p["dim"]))
-            painter.drawRoundedRect(QRectF(0, 4, self.width() * self.share, 6), 3, 3)
-        painter.end()
 
 
 #: The leathers a book can be bound in, as palette keys.

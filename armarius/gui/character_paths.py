@@ -44,12 +44,10 @@ from .editing import (
     section,
     verb_buttons,
 )
-from .figures import (
-    fact_grid,
-    prose,
-)
+from .figures import fact_grid
 from .markup_html import plain
 from .pages import card_grid, card_title
+from .sections import prose
 from .sheet_parts import TextBlock, subheading
 from .state_banner import Filling, StateBanner, TakeShapeBanner
 from .style.pieces import (

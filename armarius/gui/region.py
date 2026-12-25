@@ -76,11 +76,12 @@ from .editing import (
     section,
     verb_buttons,
 )
-from .figures import fact_grid, prose
+from .figures import fact_grid
 from .manage import RecordControls
 from .overview import PageParts, overview_chapter
 from .record_sections import relations, secrets_chapter
 from .ruled_entry import RuledEntry
+from .sections import prose
 from .sheet_parts import TextBlock, is_aligned, label_values, side_by_side
 from .style.ornaments import InspectorFrame
 from .style.pieces import badge, scrolling_page, serif, text

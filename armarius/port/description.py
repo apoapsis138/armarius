@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from itertools import zip_longest
+from textwrap import shorten
 
 from ..catalog import House
 from ..records import Character, Secret
@@ -19,6 +20,8 @@ from .sheet import Entry, Fact, Group, Section, Summary, for_magi
 
 NOTHING = "Nothing recorded yet."
 NONE = "None recorded."
+#: How many letters of its own words an untitled Secret is called by.
+MOST_WORDS = 34
 
 
 def _told(facts: Iterable[Fact]) -> tuple[Entry, ...]:
@@ -61,6 +64,9 @@ def reputations(context: RuleContext) -> tuple[Entry, ...]:
         score = held.line.amount
         bought = f"{saved.xp}/{next_reputation_xp(saved)}" if saved else ""
         key = f"{held.type} {held.content}"
+        if held.given_by is not None:
+            # No type starts with "#", so one given never takes a kept one's key.
+            key = f"#{held.given_copy or held.given_by.id} {key}"
         while key in entries:
             key += "#"
         entries[key] = Entry(
@@ -77,7 +83,7 @@ def notes(context: RuleContext) -> tuple[Entry, ...]:
 
 
 def _measured(value: float | None) -> str:
-    return "" if value is None else f"{value:g}"
+    return "" if value is None else f"{value + 0:g}"
 
 
 def biographical_detail(context: RuleContext) -> tuple[Entry, ...]:
@@ -118,8 +124,14 @@ def _state(secret: Secret) -> str:
     return " ".join(
         str(each)
         for each in ("Revealed", secret.revealed_season, secret.revealed_year)
-        if each
+        if each is not None
     )
+
+
+def _called(secret: Secret) -> str:
+    """Its title, or for an untitled one its first words."""
+    first = shorten(secret.text, MOST_WORDS, placeholder="…")
+    return secret.title.strip() or first or "(untitled)"
 
 
 def secrets(context: RuleContext) -> tuple[Entry, ...]:
@@ -127,9 +139,9 @@ def secrets(context: RuleContext) -> tuple[Entry, ...]:
     return tuple(
         Entry(
             key=secret.id,
-            cells=(secret.title, _state(secret)),
+            cells=(_called(secret), _state(secret)),
             details=Summary(
-                title=secret.title,
+                title=_called(secret),
                 subtitle=_state(secret),
                 description=secret.text,
             ),
@@ -143,9 +155,9 @@ def _runs_them(_character: Character, standing: Standing) -> bool:
 
 
 def _knows_some(character: Character, standing: Standing) -> bool:
-    """`character` holds only the Secrets that whoever stands so to them may
-    read. With none, a player isn't told that there might be."""
-    return standing != "storyguide" and bool(character.secrets)
+    """With none revealed, a player isn't told that there might be any."""
+    told = any(secret.revealed_year is not None for secret in character.secrets)
+    return told and standing != "storyguide"
 
 
 DESCRIPTION: dict[str, Section] = {

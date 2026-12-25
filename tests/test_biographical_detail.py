@@ -13,7 +13,16 @@ from conftest import INFO, new_saga, writer_on
 from armarius.catalog import load_definitive_edition
 from armarius.commands import Applied, Put, RecordsRead, Refused, Seat
 from armarius.port import Confidence, Entry, Fact, SheetView, character_sheet
-from armarius.records import Character, PersonalityTrait, Reputation
+from armarius.port.description import reputations
+from armarius.records import (
+    Character,
+    Covenant,
+    PersonalityTrait,
+    Reputation,
+    Secret,
+    TakenEntry,
+)
+from armarius.rules import NO_AURA, RuleContext
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
@@ -90,11 +99,19 @@ def test_a_record_refuses_a_measure_or_a_line_it_could_not_show() -> None:
     assert set(DETAIL) <= {field.name for field in fields(Character)}
     for name in ("height", "weight"):
         assert getattr(replace(ALYS, **{name: 0}), name) == 0
-        for value in (-1, float("nan"), float("inf")):
+        for value in (-1, float("nan"), float("inf"), True):
             with pytest.raises(ValueError, match=name):
                 replace(ALYS, **{name: value})
     with pytest.raises(ValueError, match="hair"):
         replace(ALYS, hair=" Grey")
+    # A sheet lists each Secret by its id.
+    oath = Secret(id="s-1", title="Oath", text="")
+    with pytest.raises(ValueError, match="Secret id"):
+        replace(oath, id="")
+    covenant = Covenant(id="cov", name="Durenmar")
+    for keeper in (ALYS, covenant):
+        with pytest.raises(ValueError, match="secrets"):
+            replace(keeper, secrets=(oath, replace(oath, title="Debt")))
 
 
 def test_a_sheet_says_who_a_character_is_and_leaves_what_nobody_recorded_empty(
@@ -117,6 +134,10 @@ def test_a_sheet_says_who_a_character_is_and_leaves_what_nobody_recorded_empty(
             PersonalityTrait(name="Patient", score=-1),
         ),
         reputations=(known_for, replace(known_for, content="Poisoner", bad=True, xp=7)),
+        secrets=(
+            Secret(id="s-1", title="", text="Two\nwords.", revealed_year=0),
+            Secret(id="s-2", title="", text=" "),
+        ),
     )
     grog = Character(id="hugo", name="Hugo", type="grog", known=True)
     path = new_saga(tmp_path, TOLD, magus, grog, info=replace(INFO, year=1220))
@@ -143,6 +164,19 @@ def test_a_sheet_says_who_a_character_is_and_leaves_what_nobody_recorded_empty(
         ("Wise", "+2", "17/30"),
         ("Poisoner (bad)", "+1", "7/15"),
     ]
+    # One a Virtue gives is known by the Virtue, whatever else they are known for.
+    gives = TakenEntry(id="vf_hermetic_prestige", copy_id="c1")
+    alike = replace(known_for, content="Hermetic Prestige")
+    known, bare = (
+        reputations(
+            RuleContext(character=each, saga=INFO, catalog=CATALOG, place=NO_AURA)
+        )
+        for each in (
+            replace(magus, virtues_and_flaws=(gives,), reputations=(alike,)),
+            replace(magus, virtues_and_flaws=(gives,), reputations=()),
+        )
+    )
+    assert known[1:] == bare
     assert [each.cells for each in _listed(sheet, "biographical_detail")] == [
         ("Player", "Sam"),
         ("Birth Name", "Leandro Tintore"),
@@ -158,6 +192,11 @@ def test_a_sheet_says_who_a_character_is_and_leaves_what_nobody_recorded_empty(
         ("Handedness", "Left"),
         ("Appearance", "Spare and stooped."),
         ("Biography", "Born above the river."),
+    ]
+    # An untitled Secret goes by its first words.
+    assert [each.cells for each in _listed(sheet, "secrets")] == [
+        ("Two words.", "Revealed 0"),
+        ("(untitled)", "Not revealed"),
     ]
     # A magus's profession is their House's to say, and anyone else's is in
     # their brief.

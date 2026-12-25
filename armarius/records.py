@@ -168,7 +168,9 @@ def _check_words(value: object, what: str) -> None:
 
 
 def _check_measure(value: float | None, what: str) -> None:
-    if value is not None and not (math.isfinite(value) and value >= 0):
+    if value is None:
+        return
+    if isinstance(value, bool) or not (math.isfinite(value) and value >= 0):
         raise ValueError(f"{what} must be a number that is not negative.")
 
 
@@ -247,6 +249,9 @@ class Secret(Kept):
     revealed_year: int | None = None
     revealed_season: Season | None = None
 
+    def __post_init__(self) -> None:
+        check_plain_id(self.id, "Secret id")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Covenant(Record):
@@ -255,6 +260,9 @@ class Covenant(Record):
     known: bool = False
     storyguide_id: str = ""
     secrets: tuple[Secret, ...] = ()
+
+    def __post_init__(self) -> None:
+        _check_distinct([secret.id for secret in self.secrets], "secrets")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -595,5 +603,6 @@ class Character(Record):
         _check_distinct(
             [(held.content, held.type) for held in self.reputations], "reputations"
         )
+        _check_distinct([secret.id for secret in self.secrets], "secrets")
         worked = [x for x in self.creation_ledger if isinstance(x, LabSeasons)]
         _check_distinct([(x.budget, x.age) for x in worked], "years of lab seasons")

@@ -136,11 +136,14 @@ def rows_model(
 
 
 def rows_view(
-    model: QStandardItemModel, p: Palette, choose: Callable[[str], None], stretch: int
+    model: QStandardItemModel,
+    p: Palette,
+    choose: Callable[[str], None] | None,
+    stretch: int,
 ) -> QTableView:
     """A `rows_model` as a table with every row shown, as the chapter scrolls
     and not the table; the `stretch` column takes the spare room. Choosing a
-    row calls `choose` with its key."""
+    row calls `choose` with its key; without one, none can be chosen."""
     view = QTableView()
     view.setModel(model)
     view.verticalHeader().hide()
@@ -169,7 +172,11 @@ def rows_view(
         view.setFixedHeight(height + (bar if most else 0))
 
     view.horizontalScrollBar().rangeChanged.connect(make_room)
-    on_choosing(view, choose)
+    if choose is None:
+        view.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        view.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    else:
+        on_choosing(view, choose)
     return view
 
 

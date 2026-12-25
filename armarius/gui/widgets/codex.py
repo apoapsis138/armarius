@@ -54,13 +54,13 @@ class Codex(QSplitter):
     #: sideways.
     CHAPTER_LEAST = 560
 
-    def __init__(self, p: Palette, summary: Summary) -> None:
+    def __init__(self, p: Palette, summary: Summary, problem: str = "") -> None:
         """`summary` is the page's record as the inspector shows it while
-        nothing is chosen (from the port)."""
+        nothing is chosen (from the port), with any `problem` the page has."""
         super().__init__()
         self.p = p
         self.inspector = Inspector(p)
-        self.inspector.show_summary(summary, idle=True)
+        self.inspector.show_summary(summary, idle=True, problem=problem)
         #: The inspector, folding to a strip via its left-edge grip; as it
         #: was last left on this computer, on every page.
         self.inspector_pane = FoldingPane(p, "Inspector", INSPECTOR_FOLDED)

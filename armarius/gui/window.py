@@ -365,6 +365,10 @@ class MainWindow(QMainWindow):
                 self._trail = ["Sagas", info.name]
                 self.headpiece.saga = info
                 p, changes = self.palette_, self.changes
+
+                def portrait(name: str) -> bytes | None:
+                    return reader.picture(name, "portraits")
+
                 if made is None and sheet is None:
                     return SagaPage(
                         saga_view(reader, DESKTOP, self.loaded_catalog()),
@@ -372,7 +376,7 @@ class MainWindow(QMainWindow):
                         p,
                         self.open_character,
                         changes.ask_new,
-                        lambda name: reader.picture(name, "portraits"),
+                        portrait,
                     )
             if made is not None:
                 self._trail += [made.name, "Creation Worksheet"]
@@ -381,7 +385,13 @@ class MainWindow(QMainWindow):
             assert sheet is not None
             self._trail.append(sheet.name)
             return CharacterSheet(
-                sheet, info, p, changes.switch_mode, self.open_worksheet, before
+                sheet,
+                info,
+                p,
+                changes.switch_mode,
+                self.open_worksheet,
+                portrait,
+                before,
             )
         self._trail = ["Sagas"]
         self.headpiece.saga = None

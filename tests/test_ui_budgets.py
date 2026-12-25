@@ -32,10 +32,10 @@ BUDGETS_FILE = Path(__file__).resolve().parent / "ui_budgets.json"
 MAX_GUI_FILE_LINES = 500
 #: Totals pinned in code: ui_budgets.json can't be raised above these, and one
 #: lowered there is lowered here too.
-PINNED_PAINT_EVENTS = 59
+PINNED_PAINT_EVENTS = 58
 PINNED_STYLESHEETS = 39
 PINNED_LARGE_GUI_FILES = 23
-PINNED_LARGE_GUI_LINES = 25033
+PINNED_LARGE_GUI_LINES = 24728
 PINNED_UNBOUNDED_IMAGE_CACHES = 0
 
 

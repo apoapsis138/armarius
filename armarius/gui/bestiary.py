@@ -45,12 +45,13 @@ from .editing import (
     section,
     verb_buttons,
 )
-from .figures import fact_grid, prose
+from .figures import fact_grid
 from .manage import RecordControls
 from .pages import record_header
+from .portrait_frame import Frame
 from .record_sections import relations, secrets_chapter, table_section, trait_section
+from .sections import prose
 from .sheet_header import (
-    Frame,
     SheetHeader,
     cards_for,
     characteristics_side,

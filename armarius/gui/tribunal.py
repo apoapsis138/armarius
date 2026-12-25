@@ -79,7 +79,7 @@ from .editing import (
     section,
     verb_buttons,
 )
-from .figures import fact_grid, prose
+from .figures import fact_grid
 from .hall import GrandHall, OpeningCard
 from .ledger_rows import ledger_rows
 from .manage import RecordControls
@@ -87,6 +87,7 @@ from .markup_html import to_html
 from .pages import HeaderSymbol, RecordHeader, record_header
 from .polemic import ArgumentsChapter
 from .record_sections import secrets_chapter
+from .sections import prose
 from .sheet_parts import TextBlock
 from .style.pieces import (
     FILTER,

@@ -50,6 +50,8 @@ class HeldReputation:
     #: The held Virtue or Flaw that gives it; None for one kept on the
     #: character.
     given_by: EntryRef | None
+    #: Which copy of that entry it is, as saved; empty for one kept.
+    given_copy: str
     #: What gives it, adding its score to a roll.
     line: Line
 
@@ -65,6 +67,7 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
             bad=held.bad,
             table=catalog.table(held.type, measures="reputation_type"),
             given_by=None,
+            given_copy="",
             line=Line(
                 source_id="reputation",
                 label=f"Reputation: {held.content}",
@@ -81,6 +84,7 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
             bad=reputation.bad,
             table=catalog.table(reputation.type, measures="reputation_type"),
             given_by=EntryRef(id=taken.id, detail=taken.detail),
+            given_copy=taken.copy_id,
             line=entry_line(
                 entry, f"{entry.label(taken.detail)}: {content}", reputation.score
             ),

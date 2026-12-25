@@ -20,9 +20,10 @@ from ..forms import mystery_cults as cf
 from ..models import Saga
 from ..references import Fact
 from .editing import Chooser, Run, section, verb_buttons
-from .figures import fact_grid, prose
+from .figures import fact_grid
 from .markup_html import plain
 from .ruled_entry import RuledEntry
+from .sections import prose
 from .sheet_parts import TextBlock
 from .style.pieces import badge, scrolling_page, serif, text
 from .style.tokens import HEADING, HINT, VALUE, XS, S

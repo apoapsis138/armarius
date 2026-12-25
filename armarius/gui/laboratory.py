@@ -73,7 +73,7 @@ from .editing import (
     section,
     verb_buttons,
 )
-from .figures import CompassRose, aura_seal, bar_list, fact_grid, trait_list
+from .figures import CompassRose, aura_seal, bar_list, fact_grid
 from .filter_bar import page_list_bar
 from .fold import QWIDGETSIZE_MAX
 from .manage import RecordControls
@@ -82,6 +82,7 @@ from .menus import Placer
 from .pages import HeaderSymbol, RecordHeader, action_rows, card_grid, record_header
 from .record_sections import connections_section, device_section, trait_section
 from .research import research_chapter
+from .score_bars import trait_list
 from .sheet_parts import TextBlock, columns_text, side_by_side
 from .style.pieces import (
     Card,

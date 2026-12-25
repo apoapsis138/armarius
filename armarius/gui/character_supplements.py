@@ -39,12 +39,10 @@ from .editing import (
     section,
     verb_buttons,
 )
-from .figures import (
-    fact_grid,
-    prose,
-)
+from .figures import fact_grid
 from .markup_html import plain
 from .pages import action_rows
+from .sections import prose
 from .sheet_parts import TextBlock
 from .style.pieces import (
     scrolling_page,

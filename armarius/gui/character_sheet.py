@@ -1,5 +1,5 @@
-"""The Character sheet: the name and the Characteristics as cards over a
-Codex, whose chapters list what the port hands over and whose Inspector shows
+"""The Character sheet: the portrait, the name and the Characteristics as
+cards over a Codex, whose chapters list what the port hands over and whose Inspector shows
 whatever was last chosen.
 
 The page only draws what it is handed. Its chapters are a Strategy kept as a
@@ -25,10 +25,14 @@ from .characteristic_cards import (
     CharacterHeader,
     CharacteristicCards,
     ModeToggle,
+    confidence_box,
     layout_switch,
 )
+from .description_chapter import PARTS, description_parts, known_parts, secrets_parts
 from .picks import Pick, Picks, Shown, mark_among
+from .pictures import PortraitSource
 from .places import at
+from .portrait_frame import Frame
 from .season_panel import SeasonPanel
 from .style.pieces import chapter_title, scrolling_page, serif, text
 from .style.tokens import HEADING, L, M, S
@@ -51,14 +55,18 @@ class CharacterSheet(QWidget):
         p: Palette,
         move: Callable[[SheetView], None],
         make: Callable[[str], None],
+        read: PortraitSource,
         before: QWidget | None = None,
     ) -> None:
-        """`move` has them moved between In Creation and In Play, and `make`
-        opens the Creation Worksheet of the character with that id."""
+        """`move` has them moved between In Creation and In Play, `make` opens
+        the Creation Worksheet of the character with that id, and `read` reads
+        their portrait."""
         super().__init__()
         self.sheet, self.p = sheet, p
         self.sections = {section.key: section for section in sheet.sections}
-        self.codex = Codex(p, sheet.summary)
+        frame = Frame.of_person(p, sheet.portrait, sheet.house, read)
+        problem = "The portrait can't be drawn." if frame.broken else ""
+        self.codex = Codex(p, sheet.summary, problem)
         self.codex.set_foot(SeasonPanel(info, p))
         entries = {
             Pick(section.key, entry.key): entry
@@ -80,6 +88,8 @@ class CharacterSheet(QWidget):
             sheet.name,
             sheet.subtitle,
             p,
+            frame,
+            confidence_box(sheet.confidence, p) if sheet.confidence else None,
             ModeToggle(sheet, p, move, make),
             self._cards(),
             self.codex,
@@ -132,6 +142,10 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
     }
 
 
+def _description(page: CharacterSheet) -> list[QWidget]:
+    return description_parts(page.sheet, page.sections, page.p)
+
+
 def _abilities(page: CharacterSheet) -> list[QWidget]:
     section, picks = page.sections["abilities"], page.picks
     table = ability_view(
@@ -153,6 +167,14 @@ def _hermetic_magic(page: CharacterSheet) -> list[QWidget]:
     return magic_parts(page.sections, page.p, page.picks, page.sheet.id, page.spells)
 
 
+def _secrets(page: CharacterSheet) -> list[QWidget]:
+    return secrets_parts(page.sections["secrets"], page.p)
+
+
+def _known(page: CharacterSheet) -> list[QWidget]:
+    return known_parts(page.sections["known_secrets"], page.p)
+
+
 def _manage(page: CharacterSheet) -> list[QWidget]:
     p = page.p
     display = text("Display", p["heading"], serif(HEADING, caps=True))
@@ -172,6 +194,7 @@ class Chapter:
 
 #: The chapters by title, in the rail's order.
 CHAPTERS: dict[str, Chapter] = {
+    "Description": Chapter(icon="character", sections=tuple(PARTS), parts=_description),
     "Abilities": Chapter(icon="abilities", sections=("abilities",), parts=_abilities),
     "Virtues & Flaws": Chapter(
         icon="virtues_and_flaws",
@@ -183,5 +206,7 @@ CHAPTERS: dict[str, Chapter] = {
         sections=("arts", "casting_scores", "spells"),
         parts=_hermetic_magic,
     ),
+    "Secrets": Chapter(icon="secrets", sections=("secrets",), parts=_secrets),
+    "Known": Chapter(icon="secrets", sections=("known_secrets",), parts=_known),
     "Manage": Chapter(icon="manage", sections=("characteristics",), parts=_manage),
 }

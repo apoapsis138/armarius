@@ -513,31 +513,34 @@ def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
 
 
 def test_a_hidden_secret_leaves_no_trace_on_a_players_sheet(tmp_path: Path) -> None:
-    """The threat model's "Withholding doesn't show": a player's sheet is the
-    one they would have if the Secret weren't there."""
+    """The threat model's "Withholding doesn't show": a player's sheet, and
+    that of a storyguide who doesn't run the character, is the one they would
+    have if the Secret weren't there."""
     ana, ben = Viewer("ana", "player"), Viewer("ben", "player")
+    sue, sam = Viewer("sue", "storyguide"), Viewer("sam", "storyguide")
+    played = replace(PLAYED, storyguide_id=sue.id)
     sheets: dict[str, dict[Viewer, SheetView]] = {}
     for held, secrets in {"both": (OATH, REVEALED), "told": (REVEALED,)}.items():
         path = new_saga(
             tmp_path,
             LAIR,
-            replace(PLAYED, secrets=secrets),
+            replace(played, secrets=secrets),
             info=replace(INFO, name=held),
         )
         with SagaReader.open(path) as reader:
             read = {
                 v: character_sheet(reader, v, PLAYED.id, CATALOG)
-                for v in (ana, ben, DESKTOP)
+                for v in (ana, ben, sam, sue)
             }
         sheets[held] = {viewer: sheet for viewer, sheet in read.items() if sheet}
-    for viewer in (ana, ben):
+    for viewer in (ana, ben, sam):
         assert sheets["both"][viewer] == sheets["told"][viewer]
         assert "Oath" not in repr(sheets["both"][viewer])
         (debt,) = _section(sheets["both"][viewer], "known_secrets").entries
         assert debt.cells == ("Debt", "Revealed Autumn 1219")
         assert debt.details is not None
         assert debt.details.description == "Owes the miller."
-    assert [e.cells for e in _section(sheets["both"][DESKTOP], "secrets").entries] == [
+    assert [e.cells for e in _section(sheets["both"][sue], "secrets").entries] == [
         ("Oath", "Not revealed"),
         ("Debt", "Revealed Autumn 1219"),
     ]

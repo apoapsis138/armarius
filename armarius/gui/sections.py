@@ -1,5 +1,5 @@
 """The titled parts of a page, and the plain things they are made of: facts,
-a line of help, a line of links. None of them reads a saga."""
+prose, a line of help, a line of links. None of them reads a saga."""
 
 from __future__ import annotations
 
@@ -9,15 +9,18 @@ from collections.abc import Callable, Sequence
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
+from ..markup import markdown_text
 from ..port import Fact
 from .cards import as_written
+from .markup_html import to_html
 from .style.ornaments import FleuronRule
-from .style.pieces import chapter_title, serif, text
+from .style.pieces import chapter_title, initial_letter, serif, text
 from .style.tokens import HINT, LABEL, VALUE, XL, XS, S
 from .themes import Palette
 
-#: Facts to a row of `fact_grid`.
-_ACROSS = 3
+#: The shortest text that opens with a drop cap, in characters: a line or
+#: two ("A nice place") reads better plain.
+DROP_CAP_LENGTH = 120
 
 
 def section(
@@ -52,8 +55,37 @@ def hint_line(words: str, p: Palette) -> QLabel:
     return text(words, p["label"], serif(HINT, italic=True), wrap=True)
 
 
-def fact_grid(facts: Sequence[Fact], p: Palette) -> QWidget:
-    """Facts as small-caps labels over their values in the book face."""
+def dim_line(words: str, p: Palette) -> QLabel:
+    """What is said where there is nothing to show."""
+    return text(words, p["dim"], serif(VALUE, italic=True))
+
+
+def prose(words: str, p: Palette, *, initial: bool = True) -> QWidget:
+    """Free text in the book face, with its formatting (markdown_text),
+    opening with a rubricated initial that hangs beside it, as the
+    character's name does, when it opens with a letter and is
+    DROP_CAP_LENGTH long or more; nothing recorded is a dim italic line."""
+    if not words.strip():
+        return dim_line("Nothing recorded yet.", p)
+    initial = initial and words[:1].isalpha() and len(words.strip()) >= DROP_CAP_LENGTH
+    shown = markdown_text(words[1:] if initial else words)
+    body = text(to_html(shown, p), p["foreground"], serif(VALUE), wrap=True)
+    body.setTextFormat(Qt.TextFormat.RichText)
+    body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+    if not initial:
+        return body
+    box = QWidget()
+    row = QHBoxLayout(box)
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(XS)
+    row.addWidget(initial_letter(words[0], p, 30), 0, Qt.AlignmentFlag.AlignTop)
+    row.addWidget(body, 1, Qt.AlignmentFlag.AlignTop)
+    return box
+
+
+def fact_grid(facts: Sequence[Fact], p: Palette, columns: int = 3) -> QWidget:
+    """Facts as small-caps labels over their values in the book face, a dim
+    dash for one with none, so the ones that have stand out."""
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
@@ -63,11 +95,12 @@ def fact_grid(facts: Sequence[Fact], p: Palette) -> QWidget:
         cell = QVBoxLayout()
         cell.setSpacing(0)
         cell.addWidget(text(fact.label, p["label"], serif(LABEL, caps=True)))
-        value = text(fact.value, p["foreground"], serif(VALUE), wrap=True)
+        ink = p["foreground"] if fact.value else p["dim"]
+        value = text(fact.value or "—", ink, serif(VALUE), wrap=True)
         cell.addWidget(as_written(value))
         cell.addStretch(1)
-        grid.addLayout(cell, *divmod(place, _ACROSS))
-    for column in range(_ACROSS):
+        grid.addLayout(cell, *divmod(place, columns))
+    for column in range(columns):
         grid.setColumnStretch(column, 1)
     return box
 

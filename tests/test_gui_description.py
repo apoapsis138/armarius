@@ -1,0 +1,190 @@
+"""Who a character is and their Secrets, drawn offscreen: the sheet's Description
+and Secrets chapters, its portrait and its Confidence, at the desk and at a
+player's seat."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from html import unescape
+from pathlib import Path
+
+import fixture_saga
+import pytest
+from gui_kit import (
+    app_fixture,  # noqa: F401
+    saga,
+    sagas_fixture,  # noqa: F401
+    window_fixture,  # noqa: F401
+    words,
+)
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QLabel
+
+from armarius.gui.characteristic_cards import CharacterHeader
+from armarius.gui.portrait_frame import Frame
+from armarius.gui.score_bars import Pips, ScoreBar
+from armarius.gui.widgets import Codex
+from armarius.gui.window import MainWindow
+from armarius.records import Character, PersonalityTrait, Secret
+from armarius.seats import Viewer
+from armarius.store import SagaStore
+
+#: Words that would draw a picture or a link if they were taken for markup.
+SLY = '<img src="file:///c:/x.png"><a href="x">Sly</a> [b]bold[/b]'
+MAGUS = replace(fixture_saga.LEANDRO, id="ch-leandro", covenant_id=None, owner="seat-2")
+GROG = Character(id="ch-hound", name="Hound", type="grog", known=True)
+
+
+def _codex(window: MainWindow) -> Codex:
+    found = window.page().findChild(Codex)
+    assert found is not None
+    return found
+
+
+def _open(window: MainWindow, character_id: str, chapter: str) -> list[str]:
+    """What a chapter of the character's sheet says."""
+    window.open_character(character_id)
+    codex = _codex(window)
+    assert codex.open_chapter(chapter)
+    return words(codex.pages.currentWidget())
+
+
+@pytest.mark.shows("tab/character/Description")
+@pytest.mark.shows("tab/character/Description | Description > At a Glance")
+@pytest.mark.shows(
+    "tab/character/Description | "
+    "Description > Hermetic Background: House and Age of Apprenticeship"
+)
+@pytest.mark.shows("tab/character/Description | Description > Personality Traits")
+@pytest.mark.shows("tab/character/Description | Description > Reputations")
+@pytest.mark.shows("tab/character/Description | Description > Notes & Goals")
+@pytest.mark.shows("tab/character/Description | Description > Biographical Detail")
+def test_the_description_chapter_says_what_was_recorded_as_it_was_written(
+    window: MainWindow, sagas: Path
+):
+    traits = (PersonalityTrait(name=SLY, score=-1), *MAGUS.personality_traits[:1])
+    sly = replace(
+        MAGUS,
+        personality_traits=traits,
+        player_name=SLY,
+        appearance=SLY,
+        private_notes=SLY,
+        secrets=(Secret(id="s-1", title=SLY, text=SLY),),
+    )
+    window.open_saga(saga(sagas, records=(sly, GROG)))
+
+    said = _open(window, MAGUS.id, "Description")
+    for expected in (
+        ("At a Glance", "Age", "50", "Covenant", "—", "Type", "Magus", "Size", "0"),
+        ("Hermetic Background", "House", "Criamon", "Age of Apprenticeship", "10"),
+        ("Personality Traits (2)", SLY, "-1", "Brave", "+2"),
+        ("Reputations (2)", "Wise", "+2", "17/30"),
+        ("Keeps odd company (bad)", "+1", "7/15"),
+        ("Biographical Detail", "Player", SLY, "Birth Name", "Leandro Tintore"),
+        ("Handedness", "Left", "Appearance"),
+    ):
+        first = said.index(expected[0])
+        assert tuple(said[first : first + len(expected)]) == expected
+    shown = _codex(window).pages.currentWidget()
+    assert shown is not None
+    bars = [(bar.score, bar.from_middle) for bar in shown.findChildren(ScoreBar)]
+    assert bars == [(-1, True), (2, True), (2, True), (1, True)]
+
+    # Words someone wrote are shown as letters, never drawn as markup.
+    _open(window, MAGUS.id, "Secrets")
+    written = [
+        label
+        for label in window.page().findChildren(QLabel)
+        if "Sly" in label.text() and label.text() != SLY
+    ]
+    assert len(written) >= 3  # the notes, the appearance and the Secret
+    for label in written:
+        assert "<img" not in label.text() and "<a " not in label.text()
+        assert SLY in unescape(label.text())
+    for label in window.page().findChildren(QLabel):
+        if label.text() == SLY:
+            assert label.textFormat() == Qt.TextFormat.PlainText
+
+    empty = _open(window, GROG.id, "Description")
+    assert "Hermetic Background" not in empty
+    assert empty.count("None recorded.") == 2  # Personality Traits, Reputations
+    assert empty.count("Nothing recorded yet.") == 3  # Notes, Appearance, Biography
+    assert "No Secrets yet." in _open(window, GROG.id, "Secrets")
+
+
+@pytest.mark.shows("tab/character/Secrets")
+@pytest.mark.shows("tab/character/Secrets | Secrets > Secrets")
+@pytest.mark.shows("tab/character/Secrets | Secrets > Known secrets")
+def test_a_player_sees_only_what_was_revealed_and_no_other_players_notes(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    told, kept = MAGUS.secrets
+    window.open_saga(saga(sagas, records=(MAGUS, GROG)))
+    said = _open(window, MAGUS.id, "Secrets")
+    assert {"Secrets (2)", "Secret", "Revealed", told.title, kept.title} <= set(said)
+    assert {"Revealed Autumn 1219", "Not revealed"} <= set(said)
+    assert told.text in " ".join(said) and kept.text in " ".join(said)
+
+    for seat, notes in (("seat-2", True), ("seat-3", False)):
+        monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer(seat, "player"))
+        said = " ".join(_open(window, MAGUS.id, "Known"))
+        assert told.title in said and told.text in said
+        assert "Secrets" not in _codex(window).chapters()
+        described = _open(window, MAGUS.id, "Description")
+        assert ("Notes" in described) is notes
+        everything = " ".join(words(window.page()))
+        assert kept.title not in everything and kept.text not in everything
+        assert ("Still owes the miller" in everything) is notes
+        window.open_character(GROG.id)
+        assert not {"Secrets", "Known"} & set(_codex(window).chapters())
+
+
+@pytest.mark.shows("page/character | Header: portrait")
+@pytest.mark.shows("page/character | Header: Confidence score and pips")
+@pytest.mark.shows(
+    "page/character | Inspector at rest: Age, Profession, portrait problem"
+)
+@pytest.mark.shows("page/character | Inspector: title or Profession")
+def test_the_header_shows_a_portrait_and_the_inspector_says_when_it_cannot(
+    window: MainWindow, sagas: Path
+):
+    path = sagas / "Matrix.armarius"
+    fixture_saga.build(path)
+    gone = replace(GROG, title_profession="Miller", portrait="0" * 64 + ".png")
+    with SagaStore.open(path) as store, store.write() as tx:
+        tx.keep_missing_picture("portraits", str(gone.portrait))
+        tx.put(gone)
+    window.resize(1280, 860)
+    window.open_saga(path)
+
+    def shown(character_id: str) -> tuple[Frame, list[Pips], str]:
+        window.open_character(character_id)
+        QApplication.processEvents()
+        header = window.page().findChild(CharacterHeader)
+        assert header is not None
+        return (
+            header.frame,
+            header.findChildren(Pips),
+            _codex(window).inspector.body.text(),
+        )
+
+    frame, pips, resting = shown(fixture_saga.LEANDRO.id)
+    assert frame.has_picture() and not frame.marked()
+    # Leandro has spent one of the 3 Confidence Points he began with.
+    assert [(each.filled, each.total) for each in pips] == [(2, 5)]
+    assert "Age:" in resting and "portrait" not in resting
+
+    frame, pips, resting = shown(gone.id)
+    assert frame.marked() and not frame.has_picture()
+    assert pips == []  # a grog has no Confidence (DE p. 52)
+    assert "Profession:" in resting and "Miller" in resting
+    assert "✘" in resting and "The portrait can't be drawn." in unescape(resting)
+
+    # It hangs over the rail, clear of the name, however short the window.
+    for height in (860, 640):
+        window.resize(1280, height)
+        QApplication.processEvents()
+        header = window.page().findChild(CharacterHeader)
+        assert header is not None
+        assert header.rect().contains(header.frame.geometry())
+        assert header.frame.geometry().right() < header.title.x()
