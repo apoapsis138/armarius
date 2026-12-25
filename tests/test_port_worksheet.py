@@ -250,9 +250,12 @@ def _saves(path: Path, viewer: Viewer) -> None:
         # Nor does it move to another row, once its own is gone.
         gone = {"ab_area_lore alps": Edit(over=5, now=10)}
         assert table.command(Typed(xp=gone)) is None
-        # The rest stays typed, under the name the Ability now has.
         childhood = _step(path, viewer, CHILDHOOD).table
         assert childhood is not None
+        held_once = {"ab_area_lore ALPS": Edit(over=0, now=15)}
+        gone = Typed(added=(("ab_area_lore", "ALPS"),), xp=held_once)
+        assert childhood.command(gone) is None
+        # The rest stays typed, under the name the Ability now has.
         alps = {row.key: row for row in childhood.rows(kept).rows}["ab_area_lore Alps"]
         assert (alps.xp, alps.total, alps.specialty) == (10, 15, "passes")
 

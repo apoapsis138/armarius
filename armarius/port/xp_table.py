@@ -19,6 +19,7 @@ from ..rules import (
     RuleContext,
     ability_access,
     ability_held,
+    ability_key,
     ability_row,
     ability_score,
     bought_label,
@@ -241,12 +242,14 @@ class XpTable:
         or of a row that is gone, for good. An Ability added goes by the name
         it was saved with, once it is."""
         held, paid = self._held(typed.added), self.found.pays(self.step.stage)
+        # Until it is held, its key is how it compares. Any other name was one
+        # they held, and mustn't become another that differs only in case.
         added = {
-            _key(each).casefold(): _key(self._named(*each)) for each in typed.added
+            _key(ability_key(*each)): _key(self._named(*each)) for each in typed.added
         }
 
         def named(key: str) -> str:
-            return key if key in held else added.get(key.casefold(), key)
+            return key if key in held else added.get(key, key)
 
         xp = {named(key): edit for key, edit in typed.xp.items()}
         said = {named(key): edit for key, edit in typed.specialties.items()}
