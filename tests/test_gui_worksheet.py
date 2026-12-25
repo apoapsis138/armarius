@@ -152,6 +152,29 @@ def _elsewhere(window: MainWindow, command: Command) -> None:
     assert isinstance(window.saga.writer.submit(command).result(WAIT), Applied)
 
 
+def _gives_way(window: MainWindow, path: Path, key: str) -> None:
+    """What was typed gives way to what is saved since, and doesn't come back
+    once that is undone."""
+    _type_xp(window, "ab_swim", "7")
+    for version, amount in ((3, 20), (4, 5)):
+        swim = AbilitySpend(target="ab_swim", amount=amount, specialty="diving")
+        _elsewhere(
+            window,
+            SetCreationXp(
+                actor=Desk(),
+                read=RecordsRead({"ch-nova": version}),
+                character_id="ch-nova",
+                budget=key,
+                spends=(swim,),
+            ),
+        )
+        QApplication.processEvents()
+        assert _table(window).boxes["ab_swim"].value() == amount
+        _press(_step(window), "Save")
+        held = {each.id: each for each in _saved(path).abilities}
+        assert held["ab_swim"].xp == amount
+
+
 def _answers(window: MainWindow, *drives: Callable[[QDialog], None]) -> list[str]:
     """Have each box shown next driven by the next of `drives`; what each is
     titled, as it is shown."""
@@ -355,22 +378,7 @@ def test_a_steps_table_is_typed_in_undone_and_saved_at_once(
     assert not _worksheet(window).drafts.typed
     assert not any("→" in said for said in words(_step(window)))
 
-    type_xp("ab_swim", "7")
-    swim = AbilitySpend(target="ab_swim", amount=20, specialty="diving")
-    _elsewhere(
-        window,
-        SetCreationXp(
-            actor=Desk(),
-            read=RecordsRead({"ch-nova": 3}),
-            character_id="ch-nova",
-            budget=key,
-            spends=(swim,),
-        ),
-    )
-    QApplication.processEvents()
-    assert _table(window).boxes["ab_swim"].value() == 20
-    _press(_step(window), "Save")
-    assert {each.id: each.xp for each in _saved(path).abilities}["ab_swim"] == 20
+    _gives_way(window, path, key)
 
 
 @pytest.mark.shows("page/character | toggle_mode (More action)")

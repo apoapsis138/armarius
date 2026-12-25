@@ -88,6 +88,7 @@ class WorksheetPage(QWidget):
             if step.table is not None:
                 bought = Manner(bold=True, together=2, source="none", under=step.title)
                 shown[step.key] = Shown(manner=bought)
+                drafts.refresh(step.key, step.table)
                 entries |= xp_entries(step.key, step.table, drafts.of(step.key))
         self.picks = Picks(self.codex, entries, shown)
         if (

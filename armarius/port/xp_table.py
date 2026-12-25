@@ -198,23 +198,19 @@ class Edit[T]:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Typed:
-    """What was typed in the table and not saved, by its rows' keys. An edit
-    of what has since been saved otherwise counts for nothing, so that nobody
-    saves over what they never saw."""
+    """What was typed in the table and not saved, by its rows' keys. The table
+    drops an edit of what has since been saved otherwise, so that nobody saves
+    over what they never saw."""
 
     xp: Mapping[str, Edit[int]] = field(default_factory=dict[str, Edit[int]])
     specialties: Mapping[str, Edit[str]] = field(default_factory=dict[str, Edit[str]])
     added: tuple[Picked, ...] = ()
 
     def xp_of(self, key: str, saved: int) -> int:
-        return _edited(self.xp.get(key), saved)
+        return edit.now if (edit := self.xp.get(key)) else saved
 
     def specialty_of(self, key: str, saved: str) -> str:
-        return _edited(self.specialties.get(key), saved)
-
-
-def _edited[T](edit: Edit[T] | None, saved: T) -> T:
-    return edit.now if edit and edit.over == saved else saved
+        return edit.now if (edit := self.specialties.get(key)) else saved
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -240,9 +236,37 @@ class XpTable:
         """Each earlier step, then this one."""
         return (*(column for column, _ in self.earlier), _column(self.step.stage))
 
+    def current(self, typed: Typed) -> Typed:
+        """`typed` without the edits of what has since been saved otherwise,
+        or of a row that is gone, for good. An Ability added goes by the name
+        it was saved with, once it is."""
+        held, paid = self._held(typed.added), self.found.pays(self.step.stage)
+        added = {
+            _key(each).casefold(): _key(self._named(*each)) for each in typed.added
+        }
+
+        def named(key: str) -> str:
+            return key if key in held else added.get(key.casefold(), key)
+
+        xp = {named(key): edit for key, edit in typed.xp.items()}
+        said = {named(key): edit for key, edit in typed.specialties.items()}
+        return replace(
+            typed,
+            xp={
+                key: edit
+                for key, edit in xp.items()
+                if key in held and edit.over == paid.get(self._row(held[key]), 0)
+            },
+            specialties={
+                key: edit
+                for key, edit in said.items()
+                if key in held and edit.over == held[key].specialty
+            },
+        )
+
     def type_xp(self, typed: Typed, key: str, xp: int) -> Typed:
         """`typed`, with that much of the step's experience typed in a row."""
-        typed = self._as_named(typed)
+        typed = self.current(typed)
         ability = self._held(typed.added)[key]
         paid = self.found.pays(self.step.stage).get(self._row(ability), 0)
         edit = Edit(over=paid, now=max(0, xp))
@@ -250,13 +274,13 @@ class XpTable:
 
     def type_specialty(self, typed: Typed, key: str, words: str) -> Typed:
         """`typed`, with those words typed as a row's Specialty."""
-        typed = self._as_named(typed)
+        typed = self.current(typed)
         ability = self._held(typed.added)[key]
         edit = Edit(over=ability.specialty, now=words)
         return replace(typed, specialties={**typed.specialties, key: edit})
 
     def rows(self, typed: Typed) -> XpRows:
-        typed = self._as_named(typed)
+        typed = self.current(typed)
         context, stage = self.found.context, self.step.stage
         held, paid = self._held(typed.added), self.found.pays(stage)
         then = context.character
@@ -304,7 +328,7 @@ class XpTable:
     def command(self, typed: Typed) -> Command | None:
         """What saves the rows that were changed, all of them or none; None
         for no change."""
-        typed, paid = self._as_named(typed), self.found.pays(self.step.stage)
+        typed, paid = self.current(typed), self.found.pays(self.step.stage)
         spends: list[AbilitySpend] = []
         for key, ability in self._held(typed.added).items():
             was = paid.get(self._row(ability), 0)
@@ -334,22 +358,11 @@ class XpTable:
         # Two that aren't held yet and differ only in case are the same one.
         return {_key(self._row(a)): a for a in reversed(found)}
 
-    def _as_named(self, typed: Typed) -> Typed:
-        """`typed`, its rows by the keys they now have: an Ability added goes
-        by the name it was saved with once it is."""
-
-        def named(key: str) -> str:
-            id, _, detail = key.partition(" ")
-            return _key(ability_row(self.found.character, id, detail))
-
-        return replace(
-            typed,
-            xp={named(key): edit for key, edit in typed.xp.items()},
-            specialties={named(key): edit for key, edit in typed.specialties.items()},
-        )
-
     def _row(self, ability: AbilityXp) -> tuple[str, str]:
-        return ability_row(self.found.character, ability.id, ability.detail)
+        return self._named(ability.id, ability.detail)
+
+    def _named(self, id: str, detail: str) -> tuple[str, str]:
+        return ability_row(self.found.character, id, detail)
 
     def _buys(self, ability: AbilityXp) -> bool:
         context, beside = self.found.context, self.step.beside

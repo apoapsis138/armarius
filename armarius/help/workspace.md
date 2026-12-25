@@ -113,6 +113,6 @@ What you type and don't save stays while you visit other steps and pages, until 
 ### In Creation and In Play
 <!-- help: creation-worksheet-modes -->
 
-**Move to In Play**, on Finishing Touches, ends a character's creation at once. So does clicking **In Creation** in their header. Rules still broken don't stop it, unless the saga enforces the creation rules. Then the app lists each check marked ✘ or ○, and the character stays In Creation.
+**Move to In Play**, on Finishing Touches, ends a character's creation at once. So does clicking **In Creation** on their sheet. Rules still broken don't stop it, unless the saga enforces the creation rules. Then the app lists each check marked ✘ or ○, and the character stays In Creation.
 
 Clicking **In Play** takes them back to In Creation, once you agree, and opens the Worksheet. Only the storyguide may.

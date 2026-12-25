@@ -76,6 +76,11 @@ class Drafts:
     def of(self, step: str) -> Typed:
         return self.typed.get(step, Typed())
 
+    def refresh(self, step: str, table: XpTable) -> None:
+        """Drop what was typed over anything saved otherwise since."""
+        if step in self.typed:
+            self.typed[step] = table.current(self.typed[step])
+
 
 def xp_entries(step: str, table: XpTable, typed: Typed) -> dict[Pick, Entry]:
     """Each row of a step's table, as the Inspector shows it."""

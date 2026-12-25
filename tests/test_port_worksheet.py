@@ -40,6 +40,7 @@ from armarius.port import (
     character_worksheet,
 )
 from armarius.port.forms import ActForm, Answer
+from armarius.port.xp_table import Edit
 from armarius.records import AbilityXp, Character, CreationSpend, TakenEntry
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
@@ -246,6 +247,9 @@ def _saves(path: Path, viewer: Viewer) -> None:
         table = _step(path, viewer, LATER).table
         assert table is not None and table.command(late) is None
         assert {row.key: row.xp for row in table.rows(late).rows}["ab_awareness"] == 0
+        # Nor does it move to another row, once its own is gone.
+        gone = {"ab_area_lore alps": Edit(over=5, now=10)}
+        assert table.command(Typed(xp=gone)) is None
         # The rest stays typed, under the name the Ability now has.
         childhood = _step(path, viewer, CHILDHOOD).table
         assert childhood is not None
