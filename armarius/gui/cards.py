@@ -83,6 +83,12 @@ def card_key(card: QWidget, event: QKeyEvent, click: Callable[[], None]) -> bool
     return True
 
 
+def card_clicked(event: QMouseEvent, click: Callable[[], None]) -> None:
+    """Do what a click on a card does if it is the left button's."""
+    if event.button() == Qt.MouseButton.LeftButton:
+        click()
+
+
 class ClickableCard(Card):
     """A card that calls `clicked` when clicked, or when Enter or Space is
     pressed on it, and lights its border under the mouse. Tab stops at it,
@@ -113,7 +119,7 @@ class ClickableCard(Card):
         )
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        self.clicked()
+        card_clicked(event, self.clicked)
         super().mousePressEvent(event)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
@@ -183,7 +189,7 @@ class NewCard(QFrame):
         row.addLayout(column, 1)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        self.on_click()
+        card_clicked(event, self.on_click)
         super().mousePressEvent(event)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:

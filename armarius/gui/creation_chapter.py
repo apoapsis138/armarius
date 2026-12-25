@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..port import Act, CreationView, Entry, Fact, LedgerLine, Summary
-from .cards import CARD_KEYS, as_written, card_key
+from .cards import CARD_KEYS, as_written, card_clicked, card_key
 from .picks import Pick, Picks, mark_among
 from .style.pieces import chapter_title, serif, text
 from .style.sheet import styled
@@ -58,7 +58,7 @@ class _EntryRow(QFrame):
         self.style().polish(self)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        self._on_choose()
+        card_clicked(event, self._on_choose)
         super().mousePressEvent(event)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:

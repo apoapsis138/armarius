@@ -246,6 +246,15 @@ def test_a_box_with_no_line_to_wrap_is_as_high_as_what_it_asks(window: MainWindo
     assert box.height() == box.sizeHint().height()
 
 
+def test_only_the_left_button_clicks_a_card(window: MainWindow, sagas: Path):
+    window.open_saga(saga(sagas, LED))
+    window.ask = lambda box: pytest.fail(f"{box.windowTitle()} was asked")
+    for button in (Qt.MouseButton.RightButton, Qt.MouseButton.MiddleButton):
+        QTest.mouseClick(new_card(window), button)
+        QTest.mouseClick(cards(chapter(window))["Brigit"], button)
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+
+
 @pytest.mark.shows("tab/saga/The Covenants | New Character under Unassigned Characters")
 @pytest.mark.shows("tab/saga/The Troupe | New Character: Covenant choice")
 def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas: Path):
