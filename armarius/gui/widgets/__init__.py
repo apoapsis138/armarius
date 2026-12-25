@@ -2,6 +2,7 @@
 palette they are made with, so a page is drawn again when the theme changes.
 """
 
+from ..places import Place, focused, has_focus, refocus, typing_in_a_field
 from .codex import Codex
 from .frame import (
     COMPACT_BELOW,
@@ -31,7 +32,6 @@ from .layouts import (
     relight_chips,
     rule,
 )
-from .places import Place, focused, has_focus, refocus, typing_in_a_field
 from .rows import RowChooser, offer_rows, row_chooser
 
 __all__ = [

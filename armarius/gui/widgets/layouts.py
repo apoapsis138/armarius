@@ -16,11 +16,11 @@ from PySide6.QtWidgets import (
     QWidgetItem,
 )
 
+from ..places import at
 from ..style.pieces import FILTER, NameTitle, light_chip, pill, serif, text
 from ..style.sheet import styled
 from ..style.tokens import HINT, XS, S
 from ..themes import Palette
-from .places import at
 
 
 def rule(p: Palette) -> QWidget:

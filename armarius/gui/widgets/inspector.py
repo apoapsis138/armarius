@@ -27,6 +27,7 @@ from ...rules import Breakdown
 from .. import motion, pictures
 from ..cards import as_written
 from ..markup_html import to_html
+from ..places import at
 from ..style import gilding, liveries
 from ..style.paper import lift
 from ..style.pieces import heading as heading_font
@@ -34,7 +35,6 @@ from ..style.pieces import serif, text
 from ..style.tokens import HEADING, HINT, VALUE, XL
 from ..themes import Palette
 from .layouts import button_row, discard, rule
-from .places import at
 
 #: What the inspector shows beside a title: an SVG symbol, or a picture.
 Symbol = Path | QPixmap | None

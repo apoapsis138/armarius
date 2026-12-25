@@ -27,6 +27,7 @@ from ..port import SectionView
 from ..port.filters import nothing_matches
 from .filter_bar import FilterBar
 from .picks import Picks
+from .places import at
 from .sheet_parts import side_by_side
 from .style.pieces import chapter_title, serif, text
 from .style.tokens import HINT, LABEL
@@ -39,7 +40,6 @@ from .widgets.ledgers import (
     on_choosing,
     table_style,
 )
-from .widgets.places import at
 from .xp_table import ROW, art_view, fit_height, table_item
 
 #: A spell's Form's symbol in its row, in pixels.

@@ -25,11 +25,11 @@ from ...rules import Breakdown
 from .. import motion, pictures
 from ..cards import CARD_KEYS
 from ..fold import FoldingPane
+from ..places import at
 from ..style.tokens import XS, M, S
 from ..themes import Palette
 from .inspector import INSPECTOR_FOLDED, PLAIN, Inspector, Manner, Symbol
 from .layouts import rule
-from .places import at
 from .rail import FOOT_GAP, rail_list, row_padding, shorten_rows
 from .rows import row_chooser
 

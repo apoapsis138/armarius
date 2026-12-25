@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 from .. import artwork
 from ..port import Entry, Group, SectionView
 from . import pictures
+from .places import at
 from .sheet_parts import side_by_side
 from .style import focus_ring
 from .style.ornaments import corner_flourishes
@@ -40,7 +41,6 @@ from .style.pieces import (
 from .style.sheet import styled
 from .style.tokens import HEADING, HINT, LABEL, VALUE, L, M, S
 from .themes import Palette
-from .widgets.places import at
 
 
 def edit_button(
