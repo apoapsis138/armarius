@@ -33,7 +33,6 @@ from ..rules import (
     CHARACTERISTIC_COSTS,
     NO_AURA,
     UNMET,
-    Breakdown,
     RuleContext,
     ability_access,
     ability_held,
@@ -71,10 +70,15 @@ class Meter:
         return f"{self.spent} of {self.total} {self.unit}, {self.left_words}"
 
 
-def meter(label: str, budget: Breakdown, unit: str = "xp") -> Meter:
-    """A budget whose lines give points and take them, as a meter."""
-    spent = -sum(line.amount for line in budget.lines if line.amount < 0)
-    return Meter(label=label, spent=spent, total=budget.total + spent, unit=unit)
+def stage_meter(context: RuleContext, stage: CreationStage) -> Meter:
+    """What was bought with the stage's points, of all it gives."""
+    spent = sum(line.amount for line in spends_from(context, stage.id))
+    return Meter(
+        label=stage.label(),
+        spent=spent,
+        total=experience_left(context, stage).total + spent,
+        unit="xp" if stage.unit == "experience point" else f"{stage.unit}s",
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -265,8 +269,7 @@ class OneAbilityForm:
         if ability is None:
             return None
         character, paid = found.character, found.pays(stage)
-        now = next(iter(paid), None)
-        kind = ability_held(character, *now).detail if now else ""
+        kind = next((detail for id, detail in paid if id == ability.id), "")
 
         def asks(given: Mapping[str, Answer]) -> Asked:
             detail = text(given, "detail", kind).strip()
@@ -296,7 +299,7 @@ class OneAbilityForm:
 
         def build(answers: Mapping[str, Answer]) -> Command:
             chosen = ability_row(character, ability.id, text(answers, "detail").strip())
-            whole = meter("", experience_left(found.context, stage)).total
+            whole = stage_meter(found.context, stage).total
             before = tuple(
                 row_spend(ability_held(character, *row), xp, 0)
                 for row, xp in paid.items()
@@ -348,7 +351,8 @@ def which_ability(
     found: Subject, stage: CreationStage, shown: frozenset[Picked]
 ) -> FormRequest[Picked]:
     """Ask for an Ability the stage's experience may buy that isn't among
-    those `shown`. It changes nothing: a table takes it as a row."""
+    those `shown`, each by its row. It changes nothing: a table takes it as
+    a row."""
     context = found.context
     buyable = sorted(
         (
@@ -384,6 +388,10 @@ def which_ability(
         if detail:
             access = ability_access(context, ability, stage, detail)
             problem = "" if access.allowed else access.words
+            row = ability_row(found.character, ability.id, detail)
+            if row in shown:
+                held = ability_held(found.character, *row)
+                problem = f"{ability.label(held.detail)} is in the table already."
         return Asked(questions=(which, kind), says=problem, problem=problem)
 
     def build(answers: Mapping[str, Answer]) -> Picked:

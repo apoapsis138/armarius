@@ -10,13 +10,22 @@ Books cited:
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import made_up_pack, new_saga, writer_on
 
-from armarius.catalog import load_definitive_edition
-from armarius.commands import Actor, Applied, Command, Desk, Refused, SwitchRule
+from armarius.catalog import Catalog, load_definitive_edition
+from armarius.commands import (
+    Actor,
+    Applied,
+    Command,
+    Desk,
+    Refused,
+    SetCreationXp,
+    SwitchRule,
+)
 from armarius.port import (
     EditCharacteristicsForm,
     FormRequest,
@@ -31,7 +40,7 @@ from armarius.port import (
     character_worksheet,
 )
 from armarius.port.forms import ActForm, Answer
-from armarius.records import AbilityXp, Character, CreationSpend
+from armarius.records import AbilityXp, Character, CreationSpend, TakenEntry
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
@@ -52,7 +61,7 @@ def _spent(budget: str, target: str, amount: int, detail: str = "") -> CreationS
 
 #: Twenty in 1220, so Later Life gives 15 years of 15 points, 225, and buys an
 #: Ability no higher than 5 (DE p. 49). 5 points are a score of 1, 15 a 2, 30 a
-#: 3 and 75 a 5. Two of her Area Lores differ only in case.
+#: 3 and 75 a 5. Two of the Area Lores differ only in case.
 NOVA = Character(
     id="ch-nova",
     name="Nova",
@@ -77,21 +86,25 @@ NOVA = Character(
 )
 
 
-def _worksheet(path: Path, viewer: Viewer) -> WorksheetView | None:
+def _worksheet(
+    path: Path, viewer: Viewer, catalog: Catalog = CATALOG
+) -> WorksheetView | None:
     with SagaReader.open(path) as saga:
-        return character_worksheet(saga, viewer, "ch-nova", CATALOG)
+        return character_worksheet(saga, viewer, "ch-nova", catalog)
 
 
-def _step(path: Path, viewer: Viewer, key: str) -> StepView:
-    made = _worksheet(path, viewer)
+def _step(path: Path, viewer: Viewer, key: str, catalog: Catalog = CATALOG) -> StepView:
+    made = _worksheet(path, viewer, catalog)
     assert made is not None
     (step,) = (step for step in made.steps if step.key == key)
     return step
 
 
-def _asked(path: Path, viewer: Viewer, form: ActForm) -> FormRequest | None:
+def _asked(
+    path: Path, viewer: Viewer, form: ActForm, catalog: Catalog = CATALOG
+) -> FormRequest | None:
     with SagaReader.open(path) as saga:
-        return form.request(saga, viewer, CATALOG)
+        return form.request(saga, viewer, catalog)
 
 
 def _nova(path: Path) -> Character:
@@ -152,12 +165,17 @@ def _shows(path: Path, viewer: Viewer) -> None:
     # What the catalog has nothing for is listed, and can't be bought.
     assert not rows["ab_lost"].is_open and not rows["ab_lost"].is_known
     assert table.command(Typed()) is None
+    # All of one taken back is none of it, not the other one's.
+    emptied = table.rows(table.type_xp(Typed(), "ab_area_lore Rhine", 0))
+    (lore,) = (row for row in emptied.rows if row.key == "ab_area_lore Rhine")
+    assert (lore.was, lore.score, lore.total) == (1, 0, 0)
 
 
 def _offers(path: Path, viewer: Viewer) -> None:
     """A step's table offers only what its points may buy."""
     table = _step(path, viewer, CHILDHOOD).table
     assert table is not None
+    assert [column.short for column in table.columns] == ["Native", "Child."]
     # The Native Language is seen to by its own points.
     rows = {row.key: row for row in table.rows(Typed()).rows}
     assert not rows["ab_living_language German"].is_open
@@ -171,6 +189,12 @@ def _offers(path: Path, viewer: Viewer) -> None:
     assert asked.problem == "Say which region."
     answers = {"ability": "ab_area_lore", "detail:ab_area_lore": " Alps "}
     assert adding.command(answers) == ("ab_area_lore", "Alps")
+    # One the table already lists isn't added again, however it is written.
+    there = {"ability": "ab_area_lore", "detail:ab_area_lore": "RHINE"}
+    listed = _step(path, viewer, LATER).table
+    assert listed is not None
+    problem = listed.add(Typed()).asked(there).problem
+    assert problem == "Area Lore: Rhine is in the table already."
 
 
 def _saves(path: Path, viewer: Viewer) -> None:
@@ -178,33 +202,38 @@ def _saves(path: Path, viewer: Viewer) -> None:
     table = _step(path, viewer, LATER).table
     assert table is not None
     # What is typed shows what saving it would make of it.
-    typed = Typed(
-        xp={"ab_area_lore rhine": 25, "ab_awareness": 0, "ab_swim": 5},
-        specialties={"ab_swim": " diving "},
-        added=(("ab_swim", ""),),
-    )
+    typed = Typed(added=(("ab_swim", ""), ("ab_area_lore", "Alps")))
+    for key, xp in (
+        ("ab_area_lore rhine", 25),
+        ("ab_awareness", 0),
+        ("ab_swim", 5),
+        ("ab_area_lore alps", 5),
+    ):
+        typed = table.type_xp(typed, key, xp)
+    typed = table.type_specialty(typed, "ab_swim", " diving ")
     then = table.rows(typed)
     shown = {row.key: row for row in then.rows}
     changed = shown["ab_area_lore rhine"]
     assert (changed.was, changed.score, changed.total) == (1, 3, 30)
-    assert then.budget.meters[0].words == "35 of 225 xp, 190 left"
+    assert then.budget.meters[0].words == "40 of 225 xp, 185 left"
     facts = {fact.label: fact.value for fact in shown["ab_awareness"].details.facts}
     assert facts["Creation cap"] == "5"
     # Its details are what is saved, whatever is typed.
     assert facts["Spent on it"] == "Early Childhood 10, Later Life 5"
 
+    # Typed on both steps, and not saved before the character changes.
+    late = table.type_xp(Typed(), "ab_awareness", 3)
+    childhood = _step(path, viewer, CHILDHOOD).table
+    assert childhood is not None
+    kept = Typed(added=(("ab_area_lore", "Alps"),))
+    kept = childhood.type_xp(kept, "ab_area_lore alps", 10)
+    kept = childhood.type_specialty(kept, "ab_area_lore alps", "passes")
+
     save = table.command(typed)
-    language_form = OneAbilityForm(character_id="ch-nova", stage=NATIVE)
+    assert save is not None
     with writer_on(path) as writer:
         writer.admit("ana", "player")
-
-        def apply(command: Command | None) -> None:
-            assert command is not None
-            result = writer.submit(command).result(10)
-            assert isinstance(result, Applied), result
-
-        apply(save)
-        assert save is not None
+        assert isinstance(writer.submit(save).result(10), Applied)
         again = writer.submit(save).result(10)
         assert isinstance(again, Refused) and again.reason == "stale"
         held = {(a.id, a.detail): a for a in _nova(path).abilities}
@@ -212,6 +241,27 @@ def _saves(path: Path, viewer: Viewer) -> None:
         assert held["ab_area_lore", "Rhine"] == NOVA.abilities[2]
         assert held["ab_awareness", ""].xp == 10
         assert (held["ab_swim", ""].xp, held["ab_swim", ""].specialty) == (5, "diving")
+
+        # What was typed over something since saved isn't put back over it.
+        table = _step(path, viewer, LATER).table
+        assert table is not None and table.command(late) is None
+        assert {row.key: row.xp for row in table.rows(late).rows}["ab_awareness"] == 0
+        # The rest stays typed, under the name the Ability now has.
+        childhood = _step(path, viewer, CHILDHOOD).table
+        assert childhood is not None
+        alps = {row.key: row for row in childhood.rows(kept).rows}["ab_area_lore Alps"]
+        assert (alps.xp, alps.total, alps.specialty) == (10, 15, "passes")
+
+
+def _forms(path: Path, viewer: Viewer) -> None:
+    """What the forms beside the table make is kept too."""
+    language_form = OneAbilityForm(character_id="ch-nova", stage=NATIVE)
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+
+        def apply(command: Command) -> None:
+            result = writer.submit(command).result(10)
+            assert isinstance(result, Applied), result
 
         native = _asked(path, viewer, language_form)
         assert native is not None
@@ -237,6 +287,56 @@ def _saves(path: Path, viewer: Viewer) -> None:
     assert points.words == "6 of 7 points, 1 left"
 
 
+def _counts(tmp_path: Path, viewer: Viewer) -> None:
+    """A Flaw that lowers a budget is no spending from it, and a Characteristic
+    is what it counts as, with what was bought beside it."""
+    lowers = (
+        {"total": "creation_yearly_xp", "target": LATER, "amount": -5},
+        {"total": "creation_xp", "target": NATIVE, "amount": -25},
+        {"total": "characteristic", "target": "strength", "amount": 1},
+    )
+    odd = {"id": "vf_odd", "name": "Odd", "kind": "flaw", "size": "minor"}
+    catalog = made_up_pack(
+        tmp_path / "odd",
+        {**odd, "category": "general", "modifiers": lowers},
+        base=CATALOG,
+    )
+    lost = _spent(LATER, "ab_lost", 5)
+    path = new_saga(
+        tmp_path / "odd",
+        replace(
+            NOVA,
+            strength=1,
+            virtues_and_flaws=(TakenEntry(id="vf_odd"), TakenEntry(id="pack:gone")),
+            creation_ledger=(_spent(NATIVE, "ab_area_lore", 5, "Rhine"),)
+            + (*NOVA.creation_ledger, lost),
+        ),
+    )
+    later = _step(path, viewer, LATER, catalog)
+    assert later.meters[0].words == "15 of 150 xp, 135 left"
+    facts = _step(path, viewer, "characteristics", catalog).facts
+    assert facts[0].value == "+1 (bought +1, cost +1)"
+    assert {f.label: f.value for f in facts}["Strength"] == "+2 (bought +1, cost +1)"
+    # What one held is called when the catalog has nothing of it.
+    *_, others = _step(path, viewer, "virtues", catalog).sections
+    assert others.entries[0].cells == ("pack:gone", "Not in the catalog")
+    # What a lost Ability was given can't be typed over.
+    assert later.table is not None
+    rows = {row.key: row for row in later.table.rows(Typed()).rows}
+    assert rows["ab_lost"].xp == 5 and not rows["ab_lost"].is_open
+
+    form = OneAbilityForm(character_id="ch-nova", stage=NATIVE)
+    native = _asked(path, viewer, form, catalog)
+    # The language it paid for, and not the first thing it did.
+    assert native is not None and _answers(native)["detail"] == "German"
+    command = native.command(_answers(native))
+    assert isinstance(command, SetCreationXp)
+    assert [(each.target, each.amount) for each in command.spends] == [
+        ("ab_area_lore", 0),
+        ("ab_living_language", 50),
+    ]
+
+
 @pytest.mark.parametrize("viewer", [DESKTOP, ANA], ids=["desk", "seat"])
 def test_a_worksheet_shows_how_creation_stands_and_makes_its_changes(
     tmp_path: Path, viewer: Viewer
@@ -245,6 +345,8 @@ def test_a_worksheet_shows_how_creation_stands_and_makes_its_changes(
     _shows(path, viewer)
     _offers(path, viewer)
     _saves(path, viewer)
+    _forms(path, viewer)
+    _counts(tmp_path, viewer)
 
 
 @pytest.mark.parametrize("strict", [False, True], ids=["plain", "strict"])

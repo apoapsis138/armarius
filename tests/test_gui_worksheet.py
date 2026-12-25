@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 from html import unescape
 from pathlib import Path
 
@@ -35,6 +36,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QLabel,
+    QLineEdit,
     QPushButton,
     QScrollArea,
     QSpinBox,
@@ -42,7 +44,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from armarius.commands import Applied, Desk, Put, RecordsRead, SwitchRule
+from armarius.commands import (
+    AbilitySpend,
+    Applied,
+    Command,
+    Desk,
+    Put,
+    RecordsRead,
+    SetCreationXp,
+    SwitchRule,
+)
 from armarius.gui.form_window import FormWindow
 from armarius.gui.notice import Notice
 from armarius.gui.step_abilities import AbilitiesTable
@@ -118,6 +129,12 @@ def _table(window: MainWindow) -> AbilitiesTable:
     return table
 
 
+def _type_xp(window: MainWindow, row: str, xp: str) -> None:
+    box = _table(window).boxes[row]
+    box.selectAll()
+    QTest.keyClicks(box, xp)
+
+
 def _press(within: QWidget, label: str) -> None:
     (button,) = [
         each
@@ -127,6 +144,12 @@ def _press(within: QWidget, label: str) -> None:
     assert button.isEnabled()
     button.click()
     QApplication.processEvents()  # the page is drawn again once it is saved
+
+
+def _elsewhere(window: MainWindow, command: Command) -> None:
+    """Have another seat's change saved while the page is open."""
+    assert window.saga is not None
+    assert isinstance(window.saga.writer.submit(command).result(WAIT), Applied)
 
 
 def _answers(window: MainWindow, *drives: Callable[[QDialog], None]) -> list[str]:
@@ -147,7 +170,6 @@ def _answers(window: MainWindow, *drives: Callable[[QDialog], None]) -> list[str
 
 
 @pytest.mark.shows("page/character | creation_worksheet (More action)")
-@pytest.mark.shows("page/character | Creation points line under Characteristics")
 @pytest.mark.shows("page/worksheet")
 @pytest.mark.shows(
     "page/worksheet | Header: record name, mode, steps done and check tally"
@@ -167,9 +189,6 @@ def _answers(window: MainWindow, *drives: Callable[[QDialog], None]) -> list[str
 )
 @pytest.mark.shows("tab/worksheet/Virtues and Flaws | Virtues table")
 @pytest.mark.shows("tab/worksheet/Virtues and Flaws | Flaws table")
-@pytest.mark.shows(
-    "tab/worksheet/Virtues and Flaws | Inspector: Virtue and Flaw text on the worksheet"
-)
 @pytest.mark.shows("tab/worksheet/Characteristics")
 @pytest.mark.shows(
     "tab/worksheet/Characteristics | "
@@ -222,6 +241,8 @@ def test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed(
 
     def strengthen(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
+        strength = rows(box)["Strength (Str)"]
+        assert isinstance(strength, QLineEdit) and strength.text() == "0"
         typed(box, "Strength (Str)", "4")
         press(box, "Save")
         assert "from -3 to +3" in box.says.text() and box.isVisible()
@@ -277,25 +298,16 @@ def test_a_steps_table_is_typed_in_undone_and_saved_at_once(
     window.open_worksheet("ch-nova")
     click_rail(_worksheet(window).codex, title)
 
-    def add(which: str) -> Callable[[QDialog], None]:
-        def drive(box: QDialog) -> None:
-            assert isinstance(box, FormWindow)
-            assert "Ability" in rows(box)
-            pick(box, "Ability", which)
-            press(box, "Add")
-
-        return drive
-
-    def read(box: QDialog) -> None:
-        refusals.append(words(box))
+    def add_swim(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Ability", "ab_swim")
+        press(box, "Add")
 
     refusals: list[list[str]] = []
-    asked = _answers(window, add("ab_swim"), add("ab_swim"), read)
+    drives = add_swim, add_swim, lambda box: refusals.append(words(box))
+    asked = _answers(window, *drives)
 
-    def type_xp(row: str, xp: str) -> None:
-        box = _table(window).boxes[row]
-        box.selectAll()
-        QTest.keyClicks(box, xp)
+    type_xp = partial(_type_xp, window)
 
     # An Ability added and what is typed show what they would come to, and
     # nothing is saved until Save; Undo drops them all.
@@ -319,14 +331,9 @@ def test_a_steps_table_is_typed_in_undone_and_saved_at_once(
     QTest.keyClicks(line, "diving")
     type_xp("ab_awareness", "0")
     # Changed by another seat since, it is refused, and stays typed.
-    assert window.saga is not None
-    renamed = Put(
-        actor=Desk(),
-        read=RecordsRead({"ch-nova": 1}),
-        record=replace(NOVA, name="Nova the Elder"),
-        words="Nova is renamed.",
-    )
-    assert isinstance(window.saga.writer.submit(renamed).result(WAIT), Applied)
+    renamed = replace(NOVA, name="Nova the Elder")
+    read = RecordsRead({"ch-nova": 1})
+    _elsewhere(window, Put(actor=Desk(), read=read, record=renamed, words="Renamed."))
     _press(_step(window), "Save")
     assert _saved(path).abilities == NOVA.abilities and refusals
     assert asked == [
@@ -347,6 +354,23 @@ def test_a_steps_table_is_typed_in_undone_and_saved_at_once(
     # Drawn again from what is saved: nothing is left to change.
     assert not _worksheet(window).drafts.typed
     assert not any("→" in said for said in words(_step(window)))
+
+    type_xp("ab_swim", "7")
+    swim = AbilitySpend(target="ab_swim", amount=20, specialty="diving")
+    _elsewhere(
+        window,
+        SetCreationXp(
+            actor=Desk(),
+            read=RecordsRead({"ch-nova": 3}),
+            character_id="ch-nova",
+            budget=key,
+            spends=(swim,),
+        ),
+    )
+    QApplication.processEvents()
+    assert _table(window).boxes["ab_swim"].value() == 20
+    _press(_step(window), "Save")
+    assert {each.id: each.xp for each in _saved(path).abilities}["ab_swim"] == 20
 
 
 @pytest.mark.shows("page/character | toggle_mode (More action)")
@@ -382,6 +406,8 @@ def test_they_move_to_in_play_unless_the_saga_holds_them_and_back_when_agreed(
 
     def agree(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
+        # All its words show.
+        assert box.says.height() >= box.says.heightForWidth(box.says.width())
         press(box, "Yes")
 
     asked = _answers(window, refused, stray, agree)
@@ -447,6 +473,18 @@ def test_the_wheel_over_a_box_scrolls_the_page_and_changes_nothing(
         assert area.verticalScrollBar().value() > 0, box
         assert not box.hasFocus()
     assert (number.value(), choice.currentIndex(), written.currentIndex()) == (5, 0, 0)
+    # One being typed in is no different, and its keys still change it.
+    area.activateWindow()
+    for box in (number, choice):
+        box.setFocus()
+        assert box.hasFocus()
+        area.verticalScrollBar().setValue(0)
+        _wheel(box)
+        assert area.verticalScrollBar().value() > 0, box
+    assert (number.value(), choice.currentIndex()) == (5, 0)
+    QTest.keyClick(number, Qt.Key.Key_Up)
+    QTest.keyClick(choice, Qt.Key.Key_Down)
+    assert (number.value(), choice.currentIndex()) == (6, 1)
     area.close()
 
     window.resize(1100, 560)

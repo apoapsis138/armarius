@@ -19,12 +19,15 @@ from ..rules import (
     Mark,
     RuleContext,
     age,
+    as_created,
+    characteristic_total,
     confidence_points,
     confidence_score,
     count,
     flaw_points,
     held_reputations,
     minor_flaws,
+    points_held,
     virtue_points,
     worst,
 )
@@ -37,7 +40,6 @@ from .creation import (
     OneAbilityForm,
     Subject,
     characteristics_meter,
-    meter,
     signed,
     subject,
 )
@@ -81,7 +83,7 @@ class StepView:
 
     @property
     def mark(self) -> Mark:
-        """How it stands: the worst of its checks."""
+        """How it stands, which is well for a step with no checks."""
         return worst(("✔", *(check.mark for check in self.checks)))
 
 
@@ -171,7 +173,7 @@ def _steps(found: Subject) -> Iterator[StepView]:
         sections=(*_virtues_and_flaws(context),),
     )
     points = characteristics_meter(context)
-    scores = {name: getattr(character, name) for name in PAIRED}
+    scores = {name: characteristic_total(context, name).lines for name in PAIRED}
     yield StepView(
         key="characteristics",
         title="Characteristics",
@@ -181,10 +183,11 @@ def _steps(found: Subject) -> Iterator[StepView]:
             *(
                 Fact(
                     label=name.capitalize(),
-                    value=f"{score:+d} (bought {score:+d}, "
-                    f"cost {CHARACTERISTIC_COSTS[score]:+d})",
+                    value=f"{sum(line.amount for line in lines):+d} (bought "
+                    f"{lines[0].amount:+d}, "
+                    f"cost {CHARACTERISTIC_COSTS[lines[0].amount]:+d})",
                 )
-                for name, score in scores.items()
+                for name, lines in scores.items()
             ),
             Fact(label="Points", value=f"{points.spent} of {points.total}"),
         ),
@@ -248,11 +251,13 @@ def _points(context: RuleContext) -> Iterator[Fact]:
     virtues, flaws = virtue_points(context), flaw_points(context)
     if virtues is None or flaws is None:
         return
-    spent, taken = meter("", virtues), meter("", flaws)
-    yield Fact(label="Virtue points", value=f"{spent.spent} (allowed {spent.total})")
+    created = as_created(context)
+    spent, taken = points_held(created, "virtue"), points_held(created, "flaw")
+    allowed = virtues.total + spent
+    yield Fact(label="Virtue points", value=f"{spent} (allowed {allowed})")
     minor, most = minor_flaws(context)
     limit = "" if most is None else f", {minor} of {most} Minor Flaws"
-    yield Fact(label="Flaw points", value=f"{taken.spent} of {taken.total}{limit}")
+    yield Fact(label="Flaw points", value=f"{taken} of {flaws.total + taken}{limit}")
     house = context.catalog.get(context.character.house or "")
     given = [
         entry.label(held.detail)
@@ -280,7 +285,7 @@ def _virtues_and_flaws(context: RuleContext) -> Iterator[SectionView]:
 
 def _priced(entry: Entry) -> Entry:
     if not entry.group:
-        return entry
+        return replace(entry, cells=(*entry.cells, entry.note))
     size = entry.cells[1]
     points = {each.capitalize(): points for each, points in SIZE_POINTS.items()}[size]
     cells = (*entry.cells, str(points) if points else "free")

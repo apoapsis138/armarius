@@ -25,7 +25,6 @@ from ..rules import (
     count,
     creation_ability_cap,
     creation_stages,
-    experience_left,
     how_many,
     is_open_to,
     label_of,
@@ -39,8 +38,8 @@ from .creation import (
     Picked,
     Subject,
     goes_into_one,
-    meter,
     row_spend,
+    stage_meter,
     which_ability,
 )
 from .forms import FormRequest
@@ -48,6 +47,7 @@ from .views import Fact, Summary, ability_entry
 
 #: A step's name over a narrow column.
 _SHORT: Final[Mapping[str, str]] = {
+    "stage_native_language": "Native",
     "stage_childhood": "Child.",
     "stage_later_life": "Later",
 }
@@ -114,10 +114,10 @@ def xp_steps(context: RuleContext) -> tuple[XpStep, ...]:
 
 
 def budget_of(context: RuleContext, step: XpStep) -> Budget:
-    stage, own = step.stage, _meter(context, step.stage)
+    stage, own = step.stage, stage_meter(context, step.stage)
     if step.beside is None:
         return Budget(meters=(own,), phrases=(*_years(context, stage, own),))
-    one, beside = step.beside, _meter(context, step.beside)
+    one, beside = step.beside, stage_meter(context, step.beside)
     into = " and ".join(
         f"{line.detail or bought_label(context, line)} ({line.amount} xp)"
         for line in spends_of(context.character)
@@ -133,11 +133,6 @@ def budget_of(context: RuleContext, step: XpStep) -> Budget:
         ),
         phrases=(*_years(context, stage, own),),
     )
-
-
-def _meter(context: RuleContext, stage: CreationStage) -> Meter:
-    unit = "xp" if stage.unit == "experience point" else f"{stage.unit}s"
-    return meter(stage.label(), experience_left(context, stage), unit)
 
 
 def _years(context: RuleContext, stage: CreationStage, own: Meter) -> list[Phrase]:
@@ -194,12 +189,32 @@ class XpRow:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Typed:
-    """What was typed in the table and not saved, by its rows' keys."""
+class Edit[T]:
+    """Something typed over what was saved."""
 
-    xp: Mapping[str, int] = field(default_factory=dict[str, int])
-    specialties: Mapping[str, str] = field(default_factory=dict[str, str])
+    over: T
+    now: T
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Typed:
+    """What was typed in the table and not saved, by its rows' keys. An edit
+    of what has since been saved otherwise counts for nothing, so that nobody
+    saves over what they never saw."""
+
+    xp: Mapping[str, Edit[int]] = field(default_factory=dict[str, Edit[int]])
+    specialties: Mapping[str, Edit[str]] = field(default_factory=dict[str, Edit[str]])
     added: tuple[Picked, ...] = ()
+
+    def xp_of(self, key: str, saved: int) -> int:
+        return _edited(self.xp.get(key), saved)
+
+    def specialty_of(self, key: str, saved: str) -> str:
+        return _edited(self.specialties.get(key), saved)
+
+
+def _edited[T](edit: Edit[T] | None, saved: T) -> T:
+    return edit.now if edit and edit.over == saved else saved
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -225,14 +240,29 @@ class XpTable:
         """Each earlier step, then this one."""
         return (*(column for column, _ in self.earlier), _column(self.step.stage))
 
+    def type_xp(self, typed: Typed, key: str, xp: int) -> Typed:
+        """`typed`, with that much of the step's experience typed in a row."""
+        typed = self._as_named(typed)
+        ability = self._held(typed.added)[key]
+        paid = self.found.pays(self.step.stage).get(self._row(ability), 0)
+        edit = Edit(over=paid, now=max(0, xp))
+        return replace(typed, xp={**typed.xp, key: edit})
+
+    def type_specialty(self, typed: Typed, key: str, words: str) -> Typed:
+        """`typed`, with those words typed as a row's Specialty."""
+        typed = self._as_named(typed)
+        ability = self._held(typed.added)[key]
+        edit = Edit(over=ability.specialty, now=words)
+        return replace(typed, specialties={**typed.specialties, key: edit})
+
     def rows(self, typed: Typed) -> XpRows:
+        typed = self._as_named(typed)
         context, stage = self.found.context, self.step.stage
         held, paid = self._held(typed.added), self.found.pays(stage)
         then = context.character
         for key, ability in held.items():
-            row = ability_row(context.character, ability.id, ability.detail)
-            xp = max(0, typed.xp.get(key, paid.get(row, 0)))
-            if xp != paid.get(row, 0):
+            was = paid.get(self._row(ability), 0)
+            if (xp := typed.xp_of(key, was)) != was:
                 bare = replace(ability, specialty="")
                 then = set_xp(then, stage.id, bare, xp)
         after = replace(context, character=then)
@@ -241,9 +271,11 @@ class XpTable:
         ]
         rows: list[XpRow] = []
         for key, ability in held.items():
-            row = ability_row(context.character, ability.id, ability.detail)
-            now = ability_held(then, ability.id, ability.detail)
-            was = paid.get(row, 0)
+            row = self._row(ability)
+            # Not one differing in case, if none of this one is left.
+            same = (a for a in then.abilities if _name(a) == _name(ability))
+            now, was = next(same, replace(ability, xp=0)), paid.get(row, 0)
+            known = isinstance(context.catalog.get(ability.id), Ability)
             rows.append(
                 XpRow(
                     key=key,
@@ -251,13 +283,13 @@ class XpTable:
                     earlier=tuple(
                         sum(each.get(row, 0) for each in stages) for stages in before
                     ),
-                    xp=max(0, typed.xp.get(key, was)),
+                    xp=typed.xp_of(key, was),
                     total=now.xp,
                     was=ability_score(ability),
                     score=ability_score(now),
-                    specialty=typed.specialties.get(key, ability.specialty),
-                    is_open=was > 0 or self._buys(ability),
-                    is_known=_is_known(context, ability),
+                    specialty=typed.specialty_of(key, ability.specialty),
+                    is_open=known and (was > 0 or self._buys(ability)),
+                    is_known=known,
                     details=_details(context, ability),
                 )
             )
@@ -266,18 +298,18 @@ class XpTable:
 
     def add(self, typed: Typed) -> FormRequest[Picked]:
         """Ask for an Ability to add as a row."""
-        shown = frozenset((a.id, a.detail) for a in self._held(typed.added).values())
+        shown = frozenset(map(self._row, self._held(typed.added).values()))
         return which_ability(self.found, self.step.stage, shown)
 
     def command(self, typed: Typed) -> Command | None:
         """What saves the rows that were changed, all of them or none; None
         for no change."""
-        character, paid = self.found.character, self.found.pays(self.step.stage)
+        typed, paid = self._as_named(typed), self.found.pays(self.step.stage)
         spends: list[AbilitySpend] = []
         for key, ability in self._held(typed.added).items():
-            was = paid.get(ability_row(character, ability.id, ability.detail), 0)
-            xp = max(0, typed.xp.get(key, was))
-            specialty = typed.specialties.get(key, ability.specialty).strip()
+            was = paid.get(self._row(ability), 0)
+            xp = typed.xp_of(key, was)
+            specialty = typed.specialty_of(key, ability.specialty).strip()
             changed = specialty != ability.specialty
             if xp != was or changed:
                 said = specialty if changed else None
@@ -300,16 +332,31 @@ class XpTable:
         found += [a for a in character.abilities if (a.id, a.detail) not in touched]
         found += [ability_held(character, *each) for each in added]
         # Two that aren't held yet and differ only in case are the same one.
-        rows = {ability_row(character, a.id, a.detail): a for a in reversed(found)}
-        return {f"{id} {detail}".rstrip(): a for (id, detail), a in rows.items()}
+        return {_key(self._row(a)): a for a in reversed(found)}
+
+    def _as_named(self, typed: Typed) -> Typed:
+        """`typed`, its rows by the keys they now have: an Ability added goes
+        by the name it was saved with once it is."""
+
+        def named(key: str) -> str:
+            id, _, detail = key.partition(" ")
+            return _key(ability_row(self.found.character, id, detail))
+
+        return replace(
+            typed,
+            xp={named(key): edit for key, edit in typed.xp.items()},
+            specialties={named(key): edit for key, edit in typed.specialties.items()},
+        )
+
+    def _row(self, ability: AbilityXp) -> tuple[str, str]:
+        return ability_row(self.found.character, ability.id, ability.detail)
 
     def _buys(self, ability: AbilityXp) -> bool:
         context, beside = self.found.context, self.step.beside
         entry = context.catalog.get(ability.id)
         if not isinstance(entry, Ability):
             return False
-        row = ability_row(context.character, ability.id, ability.detail)
-        if beside and row in self.found.pays(beside):
+        if beside and self._row(ability) in self.found.pays(beside):
             return False
         access = ability_access(context, entry, self.step.stage, ability.detail)
         return access.allowed
@@ -336,8 +383,12 @@ def _column(stage: CreationStage) -> XpColumn:
     return XpColumn(title=stage.label(), short=_SHORT.get(stage.id, stage.label()))
 
 
-def _is_known(context: RuleContext, held: AbilityXp) -> bool:
-    return isinstance(context.catalog.get(held.id), Ability)
+def _name(ability: AbilityXp) -> tuple[str, str]:
+    return ability.id, ability.detail
+
+
+def _key(row: tuple[str, str]) -> str:
+    return " ".join(row).rstrip()
 
 
 def _details(context: RuleContext, held: AbilityXp) -> Summary:

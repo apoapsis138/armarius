@@ -201,8 +201,7 @@ class AbilitiesTable(QWidget):
             spin.setToolTip(f"{self.step.title} xp can't buy {row.name}.")
 
         def changed(xp: int) -> None:
-            typed = self.typed
-            self._type(replace(typed, xp={**typed.xp, row.key: xp}))
+            self._type(self.table.type_xp(self.typed, row.key, xp))
 
         spin.valueChanged.connect(changed)
         return spin
@@ -214,9 +213,7 @@ class AbilitiesTable(QWidget):
         line.setEnabled(row.is_known)
 
         def edited(words: str) -> None:
-            typed = self.typed
-            said = {**typed.specialties, row.key: words}
-            self._type(replace(typed, specialties=said))
+            self._type(self.table.type_specialty(self.typed, row.key, words))
 
         line.textEdited.connect(edited)
         return line
@@ -235,8 +232,6 @@ class AbilitiesTable(QWidget):
             score.setFont(font)
         self.points.setText(to_html(points_line(shown.budget), self.p))
         self.moved(shown.budget)
-
-    # The buttons.
 
     def save(self) -> None:
         """Save every row typed, as one Command. Refused, it stays typed."""

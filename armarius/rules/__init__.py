@@ -106,6 +106,7 @@ from .stage_years import (
 from .starting_spells import starting_spell_limit
 from .supernatural import check_supernatural_abilities
 from .taking import (
+    as_created,
     drop_entry,
     held_copy,
     is_from_creation,
@@ -175,6 +176,7 @@ __all__ = [
     "art_score",
     "art_total",
     "as_art",
+    "as_created",
     "award_confidence",
     "bare_casting_score",
     "base_botch_dice",

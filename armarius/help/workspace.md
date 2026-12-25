@@ -72,7 +72,7 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 
 Takes a character who is In Creation through making them, one step at a time. It is a page of its own, under the character's sheet in the trail.
 
-A character's header says whether they are **In Creation** or **In Play**. While they are In Creation, **Worksheet** under it opens this page.
+A character's header says whether they are **In Creation** or **In Play**. While they are In Creation, **Worksheet** opens this page.
 
 **The app works out** each step's points, what is left of them and its checks, again after every change.
 
@@ -86,7 +86,7 @@ The rail lists the steps: Concept, Virtues and Flaws, Characteristics, Early Chi
 - **○** not done yet, such as no Native Language.
 - **☞** advice, which holds nothing up.
 
-A line at the top names each step with a rule broken. Click a name on it to go there. While nothing is chosen, the Inspector names the **Next step**. Choose a Virtue, a Flaw or an Ability to read its details there.
+**Rules broken** names each step with a rule broken. Click a name to go to that step. While nothing is chosen, the Inspector names the **Next step**. Choose a Virtue, a Flaw or an Ability to read its details there.
 
 Changing the type, the Year of Birth, the House, Virtues, Flaws, Personality Traits and Reputations comes with later versions, as do the steps of a magus's training.
 
@@ -105,7 +105,7 @@ Early Childhood and Later Life show the character's Abilities as one table. A ro
 **You type** this step's experience and any Specialty. Totals, scores and the points left change as you go, and a score that would change shows as "2 → 3". A box is greyed out where the step's experience can't buy that Ability.
 
 - **Add an Ability…** adds a row for one not shown yet. It is kept once you save with some experience in it.
-- **Save** keeps every row at once. If something else changed the character first, nothing is saved, the app says why and what you typed stays.
+- **Save** keeps every row at once. If something else changed the character first, nothing is saved, the app says why and what you typed stays. Where the change was to the same experience or Specialty, that box shows what was saved instead.
 - **Undo changes** drops what you typed.
 
 What you type and don't save stays while you visit other steps and pages, until you close the saga.

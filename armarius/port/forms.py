@@ -98,9 +98,7 @@ class FormRequest[Built = Command]:
     what it read is refused by the writer then, and one that reads nothing, as
     `SwitchRule` does, is applied as asked. Who is asking, and under which
     admission, is said when the Command is submitted. One with no question and
-    nothing to say is a change to make at once. One with no question and nothing to say is a
-    change to make at once. A form may also gather something other than a
-    Command, for a page that keeps it until its own change is submitted."""
+    nothing to say is a change to make at once."""
 
     title: str
     #: Which questions there are and what each is picked from, which may

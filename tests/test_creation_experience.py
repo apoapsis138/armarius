@@ -667,6 +667,7 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
         assert everything(path) == before
     nothing = ask(CHILDHOOD)
     assert nothing == Refused("invalid", "No Ability was named.")
+    assert everything(path) == before
 
     # One the storyguide added by hand in another case has a row of its own,
     # and none of what paid for the first.

@@ -1069,7 +1069,7 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
         made = character_worksheet(reader, DESKTOP, "ch-craft", with_craft)
     assert made is not None
     (table,) = [s.table for s in made.steps if s.table and s.title == "Later Life"]
-    typed = Typed(specialties={"ab_craft:smith Iron": "hammer"})
+    typed = table.type_specialty(Typed(), "ab_craft:smith Iron", "hammer")
     rows = {row.key: row.specialty for row in table.rows(typed).rows}
     assert rows == {"ab_craft smith:Iron": "tongs", "ab_craft:smith Iron": "hammer"}
 

@@ -40,6 +40,11 @@ from armarius.seats import Role
 from armarius.store import SagaReader, Stored
 
 
+def _everything(saga_path: Path) -> object:
+    with SagaReader.open(saga_path) as saga:
+        return saga.change_counter, saga.get(Character, "ch-ana"), saga.diary()
+
+
 async def test_buying_checking_and_finishing_creation_over_wire(
     host: RemoteHost,
     writer: SingleWriter,
@@ -83,9 +88,8 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     assert (held_back["status"], held_back["reason"]) == ("refused", "invalid")
     assert asked["type"] == "creation_checks"
     assert held_back["checks"] == asked["checks"]
-    by_step = {check["step"]: check for check in asked["checks"]}
     check, traits, known = (
-        by_step[step]
+        next(check for check in asked["checks"] if check["step"] == step)
         for step in ("Characteristics", "Personality Traits", "Reputations")
     )
     assert (traits["mark"], traits["page"], traits["budget"]) == ("✔", 28, None)
@@ -107,9 +111,9 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     assert "vf_from_elsewhere" not in json.dumps([asked, over])
 
     # A score with no price is refused in words that don't give it back.
+    before = _everything(saga_path)
     unpriced = await command("buy_characteristics", "b3", **buying("presence", 987))
-    assert (unpriced["status"], unpriced["reason"]) == ("refused", "invalid")
-    assert "987" not in unpriced["words"]
+    assert unpriced["reason"] == "invalid" and "987" not in unpriced["words"]
     # One Ana can't read, and one that isn't there, alike.
     for other in ("cov-hidden", "nobody"):
         elsewhere = {"character_id": other, "read": {other: 1}}
@@ -125,6 +129,7 @@ async def test_buying_checking_and_finishing_creation_over_wire(
         ("buy_characteristics", buying("size", 1)),
         ("buy_characteristics", buying("stamina", "1")),
         ("buy_characteristics", buying("stamina", True)),
+        ("buy_characteristics", {"scores": {}}),
         ("finish_creation", {"steps": []}),
         ("creation_checklist", {"checks": []}),
     ):
@@ -132,6 +137,7 @@ async def test_buying_checking_and_finishing_creation_over_wire(
         while (got := await recv_json(ana_ch))["type"] == "view_update":
             pass
         assert (got["type"], got["code"]) == ("error", "malformed")
+    assert _everything(saga_path) == before
 
     await command("buy_characteristics", "b4", **buying("presence", 1))
     finished = await command("finish_creation", "f2")
@@ -188,10 +194,6 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
             now = saga.get(Character, "ch-ana").record
         return [line.note for line in now.creation_ledger]
 
-    def everything() -> object:
-        with SagaReader.open(saga_path) as saga:
-            return saga.change_counter, saga.get(Character, "ch-ana"), saga.diary()
-
     async def send(message: dict[str, Any], version: int | None = None) -> int:
         return await _send_of_ana(ana_ch, saga_path, message, version)
 
@@ -212,10 +214,10 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
     # Sent twice from one view, a refund takes back one line and no more.
     version = await send(refund)
     assert (await recv_result(ana_ch, "x"))["status"] == "applied"
-    before = everything()
+    before = _everything(saga_path)
     await send(refund, version)
     assert (await recv_result(ana_ch, "x"))["reason"] == "stale"
-    assert ledger() == ["The sea"] and everything() == before
+    assert ledger() == ["The sea"] and _everything(saga_path) == before
     await send(refund)
     assert (await recv_result(ana_ch, "x"))["status"] == "applied"
     await send(refund)
@@ -236,6 +238,7 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
         (check["budget"] and check["budget"]["total"], check["step"])
         for check in saved["checks"]
     }
+    before = _everything(saga_path)
     await send({**table, "spends": [river, {**river, "target": "ab_elsewhere"}]})
     unknown = await recv_result(ana_ch, "x")
     assert unknown["reason"] == "invalid" and "elsewhere" not in unknown["words"]
@@ -268,6 +271,7 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
         while (got := await recv_json(ana_ch))["type"] == "view_update":
             pass
         assert (got["type"], got["code"]) == ("error", "malformed")
+    assert _everything(saga_path) == before
     ana_pipe.close_peer()
 
 

@@ -188,7 +188,8 @@ def _number_field(question: Question, said: _Said) -> _Field:
     line.textEdited.connect(edited)
 
     def show(now: Question) -> None:
-        emptied = not line.text() and not line.hasFocus()  # not to type in again
+        # An empty box shows its 0, unless it was just cleared to type in.
+        emptied = not line.text() and not line.hasFocus()
         if number() != now.now or emptied:
             line.setText(str(now.now))
 

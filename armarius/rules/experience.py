@@ -122,7 +122,8 @@ def set_xp(
 ) -> Character:
     """The character with exactly `amount` of the budget's experience in the
     Ability, as one line where its first one stood, or none for 0, and with
-    the specialty `ability` has, an empty one included. Only the difference
+    the specialty `ability` has, an empty one included. An `amount` that is
+    what it pays already leaves its lines as they are, notes and all. Only the difference
     from what the budget paid before is added or taken, so a storyguide's
     change by hand stands, and what was given for free stays. ValueError for
     less than none, and for a specialty with no experience left under it."""
