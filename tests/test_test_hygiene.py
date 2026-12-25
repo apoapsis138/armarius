@@ -23,7 +23,6 @@ HAND_BUILT_WRITERS = {
     "test_gui_shell.py": 1,
     "test_personality.py": 1,
     "test_remote_host.py": 3,
-    "test_rules_slice.py": 11,
     "test_season_advance.py": 1,
     "test_season_properties.py": 3,
     "test_season_undo.py": 4,
@@ -42,7 +41,6 @@ LONG_TEST_FILES = {
     "test_gui_shell.py": 1059,
     "test_homebrew_packs.py": 1696,
     "test_remote_host.py": 2084,
-    "test_rules_slice.py": 2198,
     "test_seat_permissions.py": 1241,
 }
 
