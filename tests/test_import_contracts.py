@@ -24,10 +24,12 @@ including imports inside functions and under TYPE_CHECKING):
 from __future__ import annotations
 
 import ast
+import io
 import re
 import subprocess
 import symtable
 import sys
+import tokenize
 import tomllib
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -83,9 +85,17 @@ PYRIGHT_KEYS = frozenset(
     }
 )
 
-#: A comment that turns checking down for its whole file.
-FILE_WIDE_COMMENT = re.compile(
-    r"^\s*#\s*(pyright:(?!\s*(strict|ignore)\b)|type:\s*ignore)", re.MULTILINE
+PYRIGHT_COMMENT = re.compile(r"#\s*pyright:\s*(.*)")
+TYPE_IGNORE_LINE = re.compile(r"\s*#\s*type:\s*ignore\b")
+
+#: Settings that let a file off some or all of ruff, by their table.
+RUFF_LETS_OFF = (
+    ("", "per-file-ignores"),
+    ("", "extend-per-file-ignores"),
+    ("lint", "exclude"),
+    ("lint", "per-file-ignores"),
+    ("lint", "extend-per-file-ignores"),
+    ("format", "exclude"),
 )
 
 #: The single module allowed to open a writable SQLite connection.
@@ -322,6 +332,25 @@ def gone_from_quarantine(root: Path = REPO) -> list[str]:
     return sorted(name for name in QUARANTINED if not (root / name).is_file())
 
 
+def turned_down_for_the_file(source: str) -> bool:
+    """Whether a comment has pyright check all of `source` less than strictly.
+    It reads such a comment anywhere, and `# pyright: ignore` for a line alone."""
+    if not re.search(r"pyright:|type:\s*ignore", source):
+        return False
+    for token in tokenize.generate_tokens(io.StringIO(source).readline):
+        if token.type != tokenize.COMMENT:
+            continue
+        if TYPE_IGNORE_LINE.match(token.line):
+            return True
+        found = PYRIGHT_COMMENT.match(token.string)
+        parts = found[1].split(",") if found else []
+        if parts and not re.match(r"ignore\b", parts[0]):
+            strict = all(part.strip() == "strict" for part in parts)
+            if not strict:
+                return True
+    return False
+
+
 def pyright_strict_violations(
     pyproject_path: Path = REPO / "pyproject.toml",
 ) -> list[str]:
@@ -347,11 +376,11 @@ def pyright_strict_violations(
     if (root / "pyrightconfig.json").exists():
         bad.append("remove pyrightconfig.json: pyright reads it over [tool.pyright]")
     for folder in sorted(PYRIGHT_INCLUDE):
-        for path in sorted((root / folder).rglob("*.py")):
+        for path in sorted((root / folder).rglob("*.py*")):
             name = path.relative_to(root).as_posix()
-            if name not in QUARANTINED and FILE_WIDE_COMMENT.search(
-                path.read_text(encoding="utf-8")
-            ):
+            if path.suffix not in (".py", ".pyi") or name in QUARANTINED:
+                continue
+            if turned_down_for_the_file(path.read_text(encoding="utf-8")):
                 bad.append(f"{name} turns checking down for the whole file")
     excluded = set(pyright.get("exclude", []))
     if unquarantined := sorted(excluded - QUARANTINED):
@@ -373,22 +402,25 @@ def ruff_violations(tracked: list[str], root: Path = REPO) -> list[str]:
         [sys.executable, "-m", "ruff", "check", "--show-files"],
         cwd=root,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
     ).stdout.splitlines()
     checked = {Path(name).resolve() for name in shown}
     bad = [name for name in tracked if (root / name).resolve() not in checked]
+    folders = {folder for name in tracked for folder in (root / name).parents}
+    bad += [
+        (folder / name).relative_to(root).as_posix()
+        for folder in sorted(folders)
+        if folder.is_relative_to(root)
+        for name in (".ruff.toml", "ruff.toml", "pyproject.toml")
+        if (folder / name).is_file() and (folder / name) != root / "pyproject.toml"
+    ]
     pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     ruff = pyproject.get("tool", {}).get("ruff", {})
     return bad + [
-        f"[tool.ruff.{table}].{key}"
-        for table, key in (
-            ("lint", "exclude"),
-            ("lint", "per-file-ignores"),
-            ("lint", "extend-per-file-ignores"),
-            ("format", "exclude"),
-        )
-        if key in ruff.get(table, {})
+        f"[tool.ruff{table and '.'}{table}].{key}"
+        for table, key in RUFF_LETS_OFF
+        if key in (ruff.get(table, {}) if table else ruff)
     ]
 
 
@@ -474,12 +506,12 @@ def test_pyright_checks_every_live_module_strictly():
 
 def test_ruff_checks_every_tracked_python_file(tmp_path: Path):
     listed = subprocess.run(
-        ["git", "ls-files", "*.py"],
+        ["git", "ls-files", "-z", "*.py"],
         cwd=REPO,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
-    ).stdout.splitlines()
+    ).stdout.split("\0")[:-1]
     bad = ruff_violations(listed)
     assert listed and not bad, (
         "Tracked, but ruff leaves it out (see [tool.ruff].include), or a setting "
@@ -500,6 +532,8 @@ def test_ruff_checks_every_tracked_python_file(tmp_path: Path):
         *names[2:],
         "[tool.ruff.lint].per-file-ignores",
     ]
+    (tmp_path / "armarius" / "ruff.toml").touch()
+    assert "armarius/ruff.toml" in ruff_violations(names, tmp_path)
 
 
 def test_guard_catches_core_importing_qt_or_gui(tmp_path: Path):
@@ -604,13 +638,16 @@ def test_guard_catches_anything_checked_less_than_strictly(tmp_path: Path):
     (tmp_path / "pyrightconfig.json").touch()
     tools = tmp_path / "tools"
     tools.mkdir()
-    for name, comment in (
-        ("basic", "# pyright: basic"),
-        ("fine", "# pyright: strict\nx = 1  # pyright: ignore[reportUnusedVariable]"),
-        ("rule", "#pyright: reportUnknownMemberType=false"),
-        ("silent", "# type: ignore"),
+    for name, source in (
+        ("after_code.py", "x = 1  # pyright: basic"),
+        ("basic.py", "# pyright: basic"),
+        ("fine.py", "# pyright: strict\nx = 1  # pyright: ignore[reportA, reportB]"),
+        ("quoted.py", 'x = """\n# pyright: basic\n# type: ignore\n"""'),
+        ("rule.py", "#pyright: strict, reportUnknownMemberType=false"),
+        ("silent.py", "# type: ignore"),
+        ("stub.pyi", "# pyright: basic"),
     ):
-        (tools / f"{name}.py").write_text(f"{comment}\n", encoding="utf-8")
+        (tools / name).write_text(f"{source}\n", encoding="utf-8")
     *found, stale = pyright_strict_violations(pyproject)
     assert found == [
         "[tool.pyright].typeCheckingMode is 'basic', not \"strict\"",
@@ -628,8 +665,14 @@ def test_guard_catches_anything_checked_less_than_strictly(tmp_path: Path):
         ),
         "remove pyrightconfig.json: pyright reads it over [tool.pyright]",
         *(
-            f"tools/{name}.py turns checking down for the whole file"
-            for name in ("basic", "rule", "silent")
+            f"tools/{name} turns checking down for the whole file"
+            for name in (
+                "after_code.py",
+                "basic.py",
+                "rule.py",
+                "silent.py",
+                "stub.pyi",
+            )
         ),
         "unexpected [tool.pyright].exclude entry outside QUARANTINED: armarius/new_core",
     ]
