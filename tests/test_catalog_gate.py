@@ -1019,7 +1019,7 @@ def test_rules_package_contains_no_catalog_id_literals() -> None:
 
 #: The structural rules an entry may name, each with why a `Modifier` can't say
 #: it. Adding one is a design decision, never part of building an entry.
-APPROVED_HANDLERS: dict[str, str] = {
+APPROVED_HANDLERS: dict[HandlerName, str] = {
     "lowest_art_again": "it adds an Art's score chosen from those the spell uses",
 }
 
@@ -1040,7 +1040,7 @@ def test_escape_hatch_holds_only_approved_rules_that_name_their_page() -> None:
     """ADR 0002: a structural rule is code only when a `Modifier` can't say it."""
 
     def unasked() -> None:
-        """Does as it likes."""
+        """Cites no page, as a structural rule must."""
 
     assert set(HANDLERS) == set(get_args(HandlerName))
     assert all(reason.strip() for reason in APPROVED_HANDLERS.values())
@@ -1136,7 +1136,6 @@ def test_every_fact_is_read_and_on_several_entries_or_approved(
     read = facts_read(shipped)
     assert fact_problems(uses, read) == []
 
-    # Each fault the lists are there to catch.
     assert fact_problems({**uses, "bars_positive_reputation": 0}, read) == [
         "bars_positive_reputation is on no entry, and none is named"
     ]

@@ -61,8 +61,8 @@ def naming(*path: str | int) -> Generator[None]:
 
 @dataclass(frozen=True, slots=True)
 class AtLeast:
-    """Marks an authored integer's least value, so that it is refused where it
-    is written."""
+    """Marks an authored integer's least value, refused in pydantic's own words
+    with no value repeated, as a wrong type is."""
 
     least: int
 
@@ -381,33 +381,40 @@ def check_target(total: TotalKind, target: str | None, detail: str = "") -> None
     """Validate `target` and `detail` for `total`, without echoing rejected
     text."""
     if total in STAGE_TOTALS:
-        check_catalog_id(target, "target")
+        with naming("target"):
+            check_catalog_id(target, "target")
         if detail:
-            raise ValueError("this total takes no detail")
+            raise BadField("this total takes no detail", "detail")
         return
     spec = TARGETS.get(total)
     if spec is None:
         if target is not None:
-            raise ValueError("this total takes no target")
+            raise BadField("this total takes no target", "target")
         if detail:
-            raise ValueError("this total takes no detail")
+            raise BadField("this total takes no detail", "detail")
         return
     if target is None:
         if spec.required:
             assert spec.allowed is not None
-            raise ValueError(f"target should be one of {', '.join(spec.allowed)}")
+            raise BadField(
+                f"target should be one of {', '.join(spec.allowed)}", "target"
+            )
         if detail:
-            raise ValueError("detail requires a target")
+            raise BadField("detail requires a target", "detail")
         return
     if spec.allowed is not None:
         if target not in spec.allowed:
-            raise ValueError(f"target should be one of {', '.join(spec.allowed)}")
+            raise BadField(
+                f"target should be one of {', '.join(spec.allowed)}", "target"
+            )
     else:
-        check_catalog_id(target, "target")
+        with naming("target"):
+            check_catalog_id(target, "target")
     if detail:
         if not spec.allows_detail:
-            raise ValueError("this total takes no detail")
-        check_trimmed(detail, "detail")
+            raise BadField("this total takes no detail", "detail")
+        with naming("detail"):
+            check_trimmed(detail, "detail")
 
 
 def check_modifier_aim(total: TotalKind, affects: ModifierAim) -> None:
@@ -502,10 +509,7 @@ class Modifier(Authored):
     when: Annotated[Condition, BY_KIND] | None = None
 
     def __post_init__(self) -> None:
-        with naming("target"):
-            check_target(self.total, self.target)
-        with naming("detail"):
-            check_target(self.total, self.target, self.detail)
+        check_target(self.total, self.target, self.detail)
         with naming("affects"):
             check_modifier_aim(self.total, self.affects)
         with naming("amount"):
@@ -706,10 +710,10 @@ class AbilityTypeEntry(CatalogEntry):
         CatalogEntry.__post_init__(self)
         check_counts(self, "language_score")
         check_texts(self, "text", "summary")
-        check_languages(self.languages, self.language_score)
+        _check_languages(self.languages, self.language_score)
 
 
-def check_languages(languages: Collection[str], score: int) -> None:
+def _check_languages(languages: Collection[str], score: int) -> None:
     """ValueError unless each language is named once, and a score is asked of
     them if there are any."""
     named = {folded(check_trimmed(each, "language")) for each in languages}

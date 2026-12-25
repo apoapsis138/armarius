@@ -130,6 +130,7 @@ def _row(**fields: Any) -> dict[str, Any]:
         ("virtue", {"rows": [{"at": "C:/leak"}]}, "", ""),
         ("house", {"requires": [{"citation": {}}]}, "", ""),
         ("house", {"lab_work": {"citation": {}}}, "", ""),
+        ("virtue", {"handler": "C:/leak"}, "handler", "'lowest_art_again'"),
         ("ability", {"level": "C:/leak"}, "", ""),
         ("ability", {"realm": "magic"}, "", "only a Supernatural Ability is of"),
         ("ability", {"specialties": ["a", "a"]}, "specialties", "duplicates"),
@@ -236,8 +237,8 @@ def test_an_entry_of_no_kind_is_refused_without_repeating_it(
 
 
 def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
-    """Every key whose JSON differs from what it is kept as, in a pack as one
-    may be written today. A pack already shared must go on loading as this."""
+    """Every key whose JSON differs from what it is kept as, in a pack of
+    `format_version` 1. Such a pack loads as this whatever is added later."""
     head: dict[str, Any] = {"book": "My House Rules", "page": 4, "verified": False}
     raging = {"kind": "character_state", "state": "raging"}
     holds = {"kind": "holds", "of_kind": "flaw", "size": "major", "most": 2}
