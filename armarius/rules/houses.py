@@ -70,7 +70,7 @@ def check_house(context: RuleContext) -> Check | None:
     gives is held and nothing any other gave."""
     character = context.character
     if character.house is None:
-        if holds_a_stray(character, (), _by_house):
+        if holds_a_stray(context, (), _by_house):
             return _check(_STRAY)
         if character.type == "magus":
             return _check(("○", "None chosen yet."))
@@ -87,13 +87,13 @@ def check_house(context: RuleContext) -> Check | None:
     if known is None:
         parts.append(("☞", "Their House isn't in the catalog, so it can't be checked."))
         if holds_a_stray(
-            character, (), lambda grant: grant.by_house and grant.by != character.house
+            context, (), lambda grant: grant.by_house and grant.by != character.house
         ):
             parts.append(_STRAY)
         return _check(*parts)
     parts.append(("✔", f"House {known.label()}."))
     gifts = _gifts(character, known)
-    if holds_a_stray(character, gifts, _by_house):
+    if holds_a_stray(context, gifts, _by_house):
         parts.append(_STRAY)
     if character.type != "magus":
         return _check(*parts, house=known)

@@ -16,17 +16,18 @@ from typing import Final
 
 from ..catalog import (
     DE_BOOK,
+    TYPE_BLANK,
     Catalog,
     CreationStage,
     EntryRef,
     Held,
     Spell,
     VirtueOrFlaw,
-    told_apart,
 )
 from ..records import (
     AbilityXp,
     Character,
+    Chosen,
     CreationSpend,
     Grant,
     SupernaturalRealm,
@@ -69,12 +70,17 @@ def with_realms(
 ) -> Character:
     """The character, each Supernatural Virtue and Flaw that says no realm of
     the one it is taken with. ValueError for a realm an entry can't be of, but
-    one a copy among `saved` has may stay, so that a pack which changes an entry
+    one a copy among `saved` has as the same type may stay, so that a pack which changes an entry
     holds back no edit."""
-    kept = {(taken.copy_id, taken.realm) for taken in saved if taken.realm}
+
+    def said(taken: TakenEntry) -> tuple[str, str | None, tuple[Chosen, ...]]:
+        types = tuple(c for c in taken.choices if c.blank == TYPE_BLANK)
+        return taken.copy_id, taken.realm, types
+
+    kept = {said(taken) for taken in saved if taken.realm}
 
     def settled(taken: TakenEntry) -> TakenEntry:
-        if (taken.copy_id, taken.realm) in kept:
+        if said(taken) in kept:
             return taken
         return replace(taken, realm=realm_held(catalog, taken, taken.realm))
 
@@ -146,11 +152,6 @@ def take_entry(
     return with_copy_ids(replace(character, virtues_and_flaws=held))
 
 
-def ref_of(held: TakenEntry | AbilityXp) -> EntryRef:
-    choices = held.choices if isinstance(held, TakenEntry) else ()
-    return EntryRef(id=held.id, detail=held.detail, choices=choices)
-
-
 def take_starting_spell(
     character: Character, stage: CreationStage, spell: Spell, age: int | None = None
 ) -> Character:
@@ -185,13 +186,14 @@ def drop_entry(character: Character, copy_id: str) -> Character:
     return remove_grants(character, copy_ids={copy_id})
 
 
-def paid_copies(character: Character, entry: EntryRef) -> tuple[TakenEntry, ...]:
+def paid_copies(
+    catalog: Catalog, character: Character, entry: EntryRef
+) -> tuple[TakenEntry, ...]:
     """Each copy of `entry` that nothing gave them."""
-    wanted = (entry.id, told_apart(entry.choices))
     return tuple(
         held
         for held in character.virtues_and_flaws
-        if held.grant is None and (held.id, told_apart(held.choices)) == wanted
+        if held.grant is None and catalog.are_alike(held, entry)
     )
 
 
@@ -200,12 +202,12 @@ def free_copy(context: RuleContext, entry: EntryRef, grant: Grant) -> Character:
     `grant`, as `entry` spells it. It keeps its id and all it gave them.
     ValueError if they have none, and for a choice the entry can't have."""
     character = context.character
-    paid = paid_copies(character, entry)
+    paid = paid_copies(context.catalog, character, entry)
     if not paid:
         raise ValueError("They don't have that Virtue or Flaw.")
     context.catalog.check_choices(entry)
     held = tuple(
-        replace(taken, choices=entry.choices, grant=grant)
+        replace(taken, detail="", choices=entry.choices, grant=grant)
         if taken is paid[0]
         else taken
         for taken in character.virtues_and_flaws

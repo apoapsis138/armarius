@@ -10,7 +10,6 @@ from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .modifiers import held_entries
 from .scores import score_from_xp, xp_for_score
-from .taking import ref_of
 
 REPUTATION_CITATION = Citation(book=DE_BOOK, page=28, verified=True)
 
@@ -76,7 +75,7 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
             type=reputation.type,
             bad=reputation.bad,
             table=catalog.table(reputation.type, measures="reputation_type"),
-            given_by=ref_of(taken),
+            given_by=catalog.ref_of(taken),
             line=entry_line(
                 entry, f"{catalog.label(taken)}: {content}", reputation.score
             ),

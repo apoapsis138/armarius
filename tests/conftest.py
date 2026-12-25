@@ -126,14 +126,19 @@ class Falls:
 
 #: The one blank of each shipped or made-up entry that isn't a `thing`.
 BLANKS = {
+    "vf_ferocity": "situation",
     "vf_great_characteristic": "characteristic",
     "vf_greater_immunity": "hazard",
     "vf_house_outcast": "place",
     "vf_major_magical_focus": "focus",
+    "vf_major_true_love_npc": "bond",
     "vf_minor_magical_focus": "focus",
+    "vf_minor_outsider": "group",
     "vf_minor_potent_magic": "field",
+    "vf_offensive_to_beings": "beings",
     "vf_puissant_ability": "ability",
     "vf_puissant_art": "art",
+    "vf_unbearable_to_beings": "beings",
 }
 
 

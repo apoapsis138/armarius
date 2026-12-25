@@ -21,6 +21,7 @@ from ..records import (
     BLANK_NAME,
     CHARACTERISTICS,
     FORMS,
+    MAX_CHOICE_LENGTH,
     SUPERNATURAL_REALMS,
     TECHNIQUES,
     AbilityXp,
@@ -1034,6 +1035,8 @@ class Holds(Authored):
     of_kind: VirtueKind | None = None
     size: VirtueSize | None = None
     category: VirtueCategory | None = None
+    #: A category that none of them is in as well.
+    outside_category: VirtueCategory | None = None
     status_class: StatusClass | None = None
     #: A total that each changes at all times, as Large does Size.
     changes: TotalKind | None = None
@@ -1045,6 +1048,7 @@ class Holds(Authored):
             self.of_kind,
             self.size,
             self.category,
+            self.outside_category,
             self.status_class,
             self.changes,
         )
@@ -1065,6 +1069,7 @@ class Holds(Authored):
             and self.of_kind in (None, entry.kind)
             and self.size in (None, entry.size)
             and (self.category is None or self.category in entry.categories(held))
+            and self.outside_category not in entry.categories(held)
             and self.status_class in (None, entry.status_class)
             and (self.changes is None or self.changes in entry.always_changes)
         )
@@ -1235,6 +1240,8 @@ class Blank(Authored):
     kind: BlankKind
     #: What may fill it, for a list.
     options: tuple[Option, ...] = ()
+    #: The types of Ability that may fill it, for an Ability; any, if none is said.
+    types: tuple[AbilityType, ...] = ()
     #: Whether two copies with different answers to it are different choices.
     tells_apart: bool = True
 
@@ -1242,12 +1249,16 @@ class Blank(Authored):
         with naming("name"):
             if not BLANK_NAME.fullmatch(self.name):
                 raise ValueError("a blank is named in lower-case words")
+            if len(self.name) > MAX_CHOICE_LENGTH:
+                raise ValueError("a blank's name is too long")
         ids = [option.id for option in self.options]
         with naming("options"):
             if (self.kind == "list") != bool(ids):
                 raise ValueError("a list needs its options, and nothing else has any")
             if len(set(ids)) != len(ids):
                 raise ValueError("each option has an id of its own")
+        if self.types and self.kind != "ability":
+            raise BadField("only an Ability has a type", "types")
 
     @property
     def ids(self) -> tuple[str, ...]:
@@ -1386,7 +1397,8 @@ class VirtueOrFlaw(CatalogEntry):
             Option(id=each, name=each.replace("_", " ").title())
             for each in self._all_categories
         )
-        return (*self.blanks, Blank(name=TYPE_BLANK, kind="list", options=types))
+        chosen = Blank(name=TYPE_BLANK, kind="list", options=types, tells_apart=False)
+        return (*self.blanks, chosen)
 
     @property
     def own_words(self) -> str:
@@ -1398,10 +1410,12 @@ class VirtueOrFlaw(CatalogEntry):
 
     def answers(self, held: Held) -> tuple[Chosen, ...]:
         """What fills its blanks as `held` has it. One saved before an entry
-        said what its blank asks for has its one answer as its detail."""
+        said what its blank asks for has its one answer as its detail, which
+        may be longer than a choice."""
         if held.choices or not held.detail or len(self.blanks) != 1:
             return held.choices
-        return (Chosen(blank=self.blanks[0].name, value=held.detail),)
+        said = held.detail[:MAX_CHOICE_LENGTH].strip()
+        return (Chosen(blank=self.blanks[0].name, value=said),)
 
     def answer(self, held: Held, blank: str) -> Chosen | None:
         """What fills that blank as `held` has it, if anything does."""
@@ -1416,14 +1430,18 @@ class VirtueOrFlaw(CatalogEntry):
             each for each in self._all_categories if chosen and each == chosen.value
         ) or (self.category,)
 
-    def has_room(self, wanted: Held, held: Collection[Held]) -> bool:
-        """Whether one more may be taken as `wanted` has it, beside `held`."""
-        same = {blank.name for blank in self.asks if not blank.tells_apart}
+    def are_alike(self, one: Held, other: Held) -> bool:
+        """Whether two copies of it count as the same choice."""
+        telling = {blank.name for blank in self.asks if blank.tells_apart}
 
         def told(copy: Held) -> tuple[tuple[str, str, str], ...]:
-            return told_apart(c for c in self.answers(copy) if c.blank not in same)
+            return told_apart(c for c in self.answers(copy) if c.blank in telling)
 
-        alike = sum(told(each) == told(wanted) for each in held)
+        return told(one) == told(other)
+
+    def has_room(self, wanted: Held, held: Collection[Held]) -> bool:
+        """Whether one more may be taken as `wanted` has it, beside `held`."""
+        alike = sum(self.are_alike(each, wanted) for each in held)
         return (self.most_copies is None or len(held) < self.most_copies) and (
             self.most_alike is None or alike < self.most_alike
         )
@@ -1991,11 +2009,11 @@ class Catalog:
             return _bracketed(held.id, [each for each in said if each])
         if isinstance(held, AbilityXp) or not isinstance(entry, VirtueOrFlaw):
             return entry.label(held.detail)
-        named = set(NAME_BLANK.findall(entry.name)) | {TYPE_BLANK}
+        named = NAME_BLANK.findall(entry.name)
         rest = [
             self._shown(entry, chosen)
-            for chosen in entry.answers(held)
-            if chosen.blank not in named
+            for blank in entry.blanks
+            if blank.name not in named and (chosen := entry.answer(held, blank.name))
         ]
         return _bracketed(self.filled(entry, held, entry.name), rest)
 
@@ -2013,27 +2031,55 @@ class Catalog:
             if blank.name == chosen.blank and blank.kind != "ability":
                 return blank.shown(chosen.value)
         ability = self.get(chosen.value)
-        return ability.label(chosen.detail) if ability else chosen.value
+        if not isinstance(ability, Ability):
+            return chosen.value
+        return ability.label(chosen.detail)
 
-    def check_choices(self, held: Held, *, every: bool = True) -> None:
+    def ref_of(self, held: Held) -> EntryRef:
+        """What `held` is and what fills its blanks, however long ago it was
+        saved, so that it can be told from what else may be taken or given."""
+        entry = self.get(held.id)
+        if not isinstance(entry, VirtueOrFlaw) or not entry.answers(held):
+            return EntryRef(id=held.id, detail=held.detail, choices=held.choices)
+        return EntryRef(id=held.id, choices=entry.answers(held))
+
+    def are_alike(self, one: Held, other: Held) -> bool:
+        """Whether both are of one entry and count as the same choice of it."""
+        entry = self.get(one.id)
+        if one.id != other.id:
+            return False
+        if isinstance(entry, VirtueOrFlaw):
+            return entry.are_alike(one, other)
+        return told_apart(one.choices) == told_apart(other.choices)
+
+    def check_choices(
+        self, held: Held, *, every: bool = True, kept: Collection[Chosen] = ()
+    ) -> None:
         """ValueError unless what `held` chooses are answers its Virtue or Flaw
         may have, one for each blank, and none is missing where `every` one is
-        needed. One the catalog lacks can't be checked."""
+        needed. Those `kept` as they were saved may be any. One the catalog
+        lacks can't be checked."""
         entry = self.get(held.id)
         if not isinstance(entry, VirtueOrFlaw):
             return
         asks = {blank.name: blank for blank in entry.asks}
         given = [chosen.blank for chosen in held.choices]
-        if held.detail or not asks.keys() >= set(given):
+        new = [chosen for chosen in held.choices if chosen not in kept]
+        if held.detail or not asks.keys() >= {chosen.blank for chosen in new}:
             raise ValueError(
                 "That Virtue or Flaw has no such choice."
                 if asks
                 else "That Virtue or Flaw has nothing to fill in."
             )
-        if len(set(given)) != len(given):
-            raise ValueError("Each of its choices is made once.")
-        for chosen in held.choices:
+        for chosen in new:
             self._check_choice(asks[chosen.blank], chosen)
+        said = [
+            (asks[c.blank].kind, c.value, c.detail)
+            for c in held.choices
+            if c.blank in asks
+        ]
+        if len(set(said)) != len(said):
+            raise ValueError("Its choices must differ.")
         if missing := [name for name in asks if every and name not in given]:
             raise ValueError(
                 f"That Virtue or Flaw needs its {' and its '.join(missing)} chosen."
@@ -2042,6 +2088,11 @@ class Catalog:
     def _check_choice(self, blank: Blank, chosen: Chosen) -> None:
         ability = self.get(chosen.value) if blank.kind == "ability" else None
         if isinstance(ability, Ability):
+            if blank.types and ability.type not in blank.types:
+                types = " or ".join(each.capitalize() for each in blank.types)
+                raise ValueError(
+                    f"Its {blank.name} must be an Ability of type {types}."
+                )
             if ability.has_blank and not chosen.detail:
                 raise ValueError(f"Say which {ability.blank} the Ability is of.")
             if chosen.detail and not ability.has_blank:

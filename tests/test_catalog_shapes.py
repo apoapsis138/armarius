@@ -81,6 +81,15 @@ FLAW = {"key": "a", "name": "A", "entry": {"id": "vf_a"}, "size": "major"}
 AFTER = {"xp": 0, "yearly_xp": 30, "follows": "stage_a", "lab_ability": "ab_a"}
 
 
+def _blank(**fields: Any) -> dict[str, Any]:
+    return {"blanks": [{"name": "thing", "kind": "words", **fields}]}
+
+
+def _aimed(chosen: str, **blank: Any) -> dict[str, Any]:
+    raised = {"total": "ability", "chosen": chosen, "amount": 2}
+    return {**_blank(**blank), "modifiers": [raised]}
+
+
 def _row(**fields: Any) -> dict[str, Any]:
     return {"rows": [{"values": {"label": "Easy"}, **fields}]}
 
@@ -128,6 +137,33 @@ def _row(**fields: Any) -> dict[str, Any]:
                 {**GIFTED, "when": None},
                 {**GIFTED, "when": {"kind": "holds", "entry": "C:/leak"}},
             )
+        ),
+        ("virtue", {"name": "Fond of {thing}"}, "name", "isn't one of its blanks"),
+        ("virtue", _blank(kind="C:/leak"), "blanks.0.kind", "should be 'ability'"),
+        ("virtue", _blank(name="Thing"), "blanks.0.name", "lower-case words"),
+        ("virtue", _blank(name="a" * 201), "blanks.0.name", "too long"),
+        ("virtue", _blank(name="type"), "blanks", "a name of its own"),
+        ("virtue", _blank(kind="list"), "blanks.0.options", "needs its options"),
+        ("virtue", _blank(types=["arcane"]), "blanks.0.types", "only an Ability"),
+        ("virtue", _aimed("other"), "modifiers.0.chosen", "has no such blank"),
+        ("virtue", _aimed("thing"), "modifiers.0.chosen", "can't name what"),
+        (
+            "virtue",
+            {"and_categories": ["hermetic"], "or_categories": ["story"]},
+            "or_categories",
+            "joined one way",
+        ),
+        (
+            "virtue",
+            {"and_categories": ["hermetic", "hermetic"]},
+            "and_categories",
+            "named once",
+        ),
+        (
+            "virtue",
+            {"not_applied": [{"effect": "It glows."}]},
+            "not_applied.0",
+            "why it stays at the table",
         ),
         ("virtue", {"columns": {"C:/leak": "text"}}, "", ""),
         ("virtue", {"rows": [{"at": "C:/leak"}]}, "", ""),

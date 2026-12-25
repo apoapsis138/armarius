@@ -34,6 +34,7 @@ from .models import (
     STAGE_TOTALS,
     TABLE_MEASURES,
     TARGETS,
+    TYPE_BLANK,
     Ability,
     AbilityType,
     AbilityTypeEntry,
@@ -99,7 +100,6 @@ from .models import (
     fill_blank,
     folded,
     houses_named,
-    told_apart,
 )
 
 __all__ = [
@@ -119,6 +119,7 @@ __all__ = [
     "STAGE_TOTALS",
     "TABLE_MEASURES",
     "TARGETS",
+    "TYPE_BLANK",
     "Ability",
     "AbilityType",
     "AbilityTypeEntry",
@@ -196,5 +197,4 @@ __all__ = [
     "load_definitive_edition",
     "load_pack",
     "parse_catalog_id",
-    "told_apart",
 ]

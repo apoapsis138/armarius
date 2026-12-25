@@ -329,8 +329,12 @@ class Chosen(Kept):
 
 
 def in_order(choices: Iterable[Chosen]) -> tuple[Chosen, ...]:
-    """`choices` by blank, so that two lists of the same ones are equal."""
-    return tuple(sorted(choices, key=lambda chosen: chosen.blank))
+    """`choices` by blank, so that two lists of the same ones are equal.
+    ValueError if one blank is filled twice."""
+    ordered = tuple(sorted(choices, key=lambda chosen: chosen.blank))
+    if len({chosen.blank for chosen in ordered}) != len(ordered):
+        raise ValueError("Each choice is made once.")
+    return ordered
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -585,6 +589,8 @@ class Character(Record):
             raise ValueError("A spell has no copy id.")
         if any(known.realm for known in self.spells):
             raise ValueError("A spell is of no realm.")
+        if any(known.choices for known in self.spells):
+            raise ValueError("A spell has no choices.")
         copies = [held.copy_id for held in self.virtues_and_flaws if held.copy_id]
         _check_distinct(copies, "copy ids")
         _check_distinct(

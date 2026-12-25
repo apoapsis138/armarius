@@ -2,8 +2,12 @@
 fill it, saved with the copy held, and read by the rules that it aims.
 
 Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
+- Hermetic Virtues for those with no Gift: pp. 64, 86
 - Great (Characteristic): p. 83
+- Magian Lineage: p. 92
 - Puissant Ability and Puissant Art: p. 105
+- Sufi: p. 111
+- Flaws with a choice of beings: pp. 139, 148
 """
 
 from __future__ import annotations
@@ -12,9 +16,10 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, ref, taken_as, writer_on
+from conftest import INFO, made_up_pack, ref, taken_as, writer_on
 from creation_kit import (  # noqa: F401
     ANA,
+    checks_of,
     drop,
     edit,
     everything,
@@ -30,17 +35,21 @@ from armarius.catalog import Ability, EntryRef, load_definitive_edition
 from armarius.commands import (
     Applied,
     BuyCharacteristics,
+    ChooseHouse,
     Create,
     Desk,
     Put,
     RecordsRead,
     Refused,
+    Result,
+    SingleWriter,
     TakeVirtueOrFlaw,
 )
-from armarius.records import CHARACTERISTICS, AbilityXp, ArtXp, Chosen
+from armarius.records import CHARACTERISTICS, AbilityXp, ArtXp, Chosen, TakenEntry
 from armarius.rules import (
     NO_AURA,
     Breakdown,
+    Check,
     RuleContext,
     ability_score_total,
     art_total,
@@ -140,6 +149,13 @@ def test_a_puissant_virtue_adds_to_the_one_chosen_alone(path: Path):
     assert from_entries(art_total(now, "creo", cited)) == []
 
 
+def lineage(*abilities: str) -> EntryRef:
+    """Major Magian Lineage of these three Abilities (DE p. 92)."""
+    blanks = ("first ability", "second ability", "third ability")
+    chosen = (Chosen(blank=b, value=a) for b, a in zip(blanks, abilities, strict=True))
+    return EntryRef(id="vf_major_magian_lineage", choices=tuple(chosen))
+
+
 WRONG = {
     "nothing chosen": (ref(GREAT), "needs its characteristic chosen"),
     "no such answer": (ref(GREAT, "luck"), "can't be its characteristic"),
@@ -153,12 +169,13 @@ WRONG = {
         "Say which",
     ),
     "no such blank": (ref("vf_tough", "hide"), "nothing to fill in"),
-    "one blank twice": (
-        EntryRef(
-            id=GREAT,
-            choices=(*ref(GREAT, "stamina").choices, *ref(GREAT, "strength").choices),
-        ),
-        "made once",
+    "an Ability of another type": (
+        lineage("ab_guile", "ab_folk_ken", "ab_second_sight"),
+        "must be an Ability of type Arcane or Supernatural",
+    ),
+    "one Ability for two of its blanks": (
+        lineage("ab_magic_lore", "ab_magic_lore", "ab_second_sight"),
+        "must differ",
     ),
     "the old single answer": (EntryRef(id=GREAT, detail="stamina"), "no such choice"),
 }
@@ -188,6 +205,13 @@ def test_a_choice_that_cant_fill_its_blank_is_refused_however_it_is_made(
             assert isinstance(result, Refused) and result.reason == "invalid"
             assert words in result.words and "_" not in result.words
         assert everything(path) == before
+    # None can say two things of one blank, or be on a spell.
+    twice = (*ref(GREAT, "stamina").choices, *ref(GREAT, "strength").choices)
+    for wrong in (EntryRef, TakenEntry):
+        with pytest.raises(ValueError, match="made once"):
+            wrong(id=GREAT, choices=twice)
+    with pytest.raises(ValueError, match="no choices"):
+        replace(now, spells=(TakenEntry(id="spell_a", choices=twice[:1]),))
 
 
 def test_what_was_saved_before_choices_were_reads_as_it_did(path: Path):
@@ -217,3 +241,199 @@ def test_what_was_saved_before_choices_were_reads_as_it_did(path: Path):
             words="Set.",
         )
         assert isinstance(writer.submit(added).result(10), Refused)
+
+
+def the_house(writer: SingleWriter, path: Path) -> Check:
+    """The step of their creation that says how their House stands."""
+    return next(step for step in checks_of(writer, path) if step.step == "House")
+
+
+def _of_type(entry: EntryRef, category: str) -> EntryRef:
+    return replace(
+        entry, choices=(*entry.choices, Chosen(blank="type", value=category))
+    )
+
+
+def test_an_entry_printed_as_either_type_counts_as_the_one_chosen(path: Path):
+    """DE p. 111: a Sufi is a Social Status or a Supernatural Virtue, and only a
+    Supernatural one is of a realm (DE p. 64)."""
+    sufi = EntryRef(id="vf_sufi")
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        unsaid = send(writer, path, TakeVirtueOrFlaw, entry=sufi)
+        assert isinstance(unsaid, Refused) and "needs its type" in unsaid.words
+        for category, realm in (("social_status", None), ("supernatural", "divine")):
+            asked = _of_type(sufi, category)
+            other = send(writer, path, TakeVirtueOrFlaw, entry=asked, realm="divine")
+            if realm is None:
+                assert isinstance(other, Refused) and "of a realm" in other.words
+                other = send(writer, path, TakeVirtueOrFlaw, entry=asked)
+            assert isinstance(other, Applied)
+            [taken] = held(path)[0].virtues_and_flaws
+            assert (taken.realm, SHIPPED.label(taken)) == (realm, "Sufi")
+            statuses = step_of(other, "Social Status")
+            assert statuses and (statuses.mark == "✔") is (realm is None)
+            assert isinstance(drop(writer, path, "vf_sufi", category), Applied)
+
+
+def test_a_general_and_hermetic_flaw_is_open_to_those_with_no_gift(path: Path):
+    """DE p. 64 keeps Hermetic Flaws from a companion and a grog, and p. 86 lets
+    one with no Gift take what is General as well."""
+    demons = ref("vf_unbearable_to_beings", "demons")
+    asked = (
+        (ref("vf_offensive_to_beings", "faeries"), "✔"),
+        (_of_type(demons, "general"), "✔"),
+        (_of_type(demons, "hermetic"), "✘"),
+    )
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        for who, name in (
+            ("companion", "Hermetic Virtues and Flaws"),
+            ("grog", "Virtues and Flaws for their type"),
+        ):
+            for entry, mark in asked:
+                edit(writer, path, type=who, virtues_and_flaws=())
+                took = send(writer, path, TakeVirtueOrFlaw, entry=entry)
+                step = step_of(took, name)
+                assert isinstance(took, Applied) and step
+                assert (who, step.mark) == (who, mark)
+
+
+#: What they have already, what they take, and what is said of it: that it must
+#: or should be otherwise, or nothing.
+ASKS = {
+    "both sizes": (
+        ("vf_minor_true_love_npc",),
+        ref("vf_major_true_love_npc", "true_love"),
+        "✘ No one may have both the Major and the Minor True Love.",
+    ),
+    "both sizes, if the troupe agrees": (
+        ("vf_minor_beloved_rival",),
+        EntryRef(id="vf_major_beloved_rival"),
+        "☞ The troupe should agree before anyone has both the Major and the Minor "
+        "Beloved Rival.",
+    ),
+    "a gift suppressed with none to suppress": (
+        (),
+        EntryRef(id="vf_suppressed_gift"),
+        "✘ Suppressed Gift is only for a character who has The Gift.",
+    ),
+    "a gift suppressed": (
+        ("vf_the_gift",),
+        EntryRef(id="vf_suppressed_gift"),
+        "✔ Nothing is amiss.",
+    ),
+    "The Gift, and offensive without the Gentle Gift": (
+        ("vf_the_gift",),
+        ref("vf_offensive_to_beings", "demons"),
+        "✘ A character who has The Gift needs the Gentle Gift to take it.",
+    ),
+    "a beast's, for a person": (
+        (),
+        ref("vf_ferocity", "defending the den"),
+        "☞ Ferocity is only for an animal.",
+    ),
+    "a companion who is an Outsider": (
+        (),
+        ref("vf_minor_outsider", "Jews"),
+        "☞ A companion should take the Major Outsider.",
+    ),
+}
+
+
+@pytest.mark.parametrize(("has", "takes", "says"), ASKS.values(), ids=ASKS)
+def test_what_an_entry_asks_of_whoever_takes_it_is_said(
+    path: Path, has: tuple[str, ...], takes: EntryRef, says: str
+):
+    """DE pp. 80, 120, 139, 140, 146, 147."""
+    seed(path, replace(held(path)[0], virtues_and_flaws=tuple(map(taken_as, has))))
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        took = send(writer, path, TakeVirtueOrFlaw, entry=takes)
+        assert isinstance(took, Applied), took
+        step = step_of(took, f"What {SHIPPED.label(takes)} requires")
+        assert step and f"{step.mark} {step.words}" == says
+
+
+def test_a_house_knows_what_it_gave_before_choices_were_saved(path: Path):
+    """House Tremere's Focus in certamen (DE p. 46), kept as its `detail` by an
+    older save, is the same Focus: one it gave stays, and one paid for becomes
+    the House's."""
+    old = replace(taken_as("vf_minor_magical_focus", copy_id="a"), detail="certamen")
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        edit(writer, path, type="magus")
+        joined = send(writer, path, ChooseHouse, house="house_tremere")
+        assert isinstance(joined, Applied)
+        now = held(path)[0]
+    [given] = now.virtues_and_flaws
+    for grant in (None, given.grant):
+        seed(path, replace(now, virtues_and_flaws=(replace(old, grant=grant),)))
+        with writer_on(path) as writer:
+            writer.admit("ana", "player")
+            assert (the_house(writer, path).mark == "✘") is (grant is None)
+            again = send(writer, path, ChooseHouse, house="house_tremere")
+            assert isinstance(again, Applied)
+            [kept] = held(path)[0].virtues_and_flaws
+            assert (kept.copy_id, kept.grant) == ("a", given.grant)
+            assert SHIPPED.label(kept) == "Minor Magical Focus (certamen)"
+            assert the_house(writer, path).mark != "✘"
+
+
+#: An entry a pack has changed since it was taken, with one blank fewer and the
+#: Ability that filled another gone.
+CHANGED: dict[str, object] = {
+    "id": "vf_marked",
+    "name": "Marked by {foe}",
+    "kind": "flaw",
+    "size": "minor",
+    "category": "general",
+    "or_categories": ["supernatural"],
+    "blanks": [
+        {"name": "foe", "kind": "words"},
+        {"name": "ability", "kind": "ability"},
+    ],
+    "most_copies": None,
+    "most_alike": 1,
+}
+
+
+def test_a_copy_a_pack_has_changed_under_is_still_edited_and_counted(
+    path: Path, tmp_path: Path
+):
+    """What it chose for a blank that is gone fills nothing, and what was saved
+    may stay while another of its choices changes."""
+    pack = made_up_pack(tmp_path / "changed", CHANGED, base=SHIPPED)
+
+    def marked(**said: str) -> tuple[Chosen, ...]:
+        return tuple(Chosen(blank=blank, value=value) for blank, value in said.items())
+
+    lost = marked(ability="pack:ab_lost", foe="wolves", gone="x", type="supernatural")
+    copy = TakenEntry(id="vf_marked", copy_id="a", choices=lost, realm="faerie")
+    seed(path, replace(held(path)[0], virtues_and_flaws=(copy,)))
+    assert "x" not in pack.label(copy)
+    with writer_on(path, catalog=pack) as writer:
+        writer.admit("ana", "player")
+
+        def put(taken: TakenEntry) -> Result:
+            now, read = held(path)
+            edited = replace(now, virtues_and_flaws=(taken,))
+            asked = Put(actor=Desk(), read=read, record=edited, words="Set.")
+            return writer.submit(asked).result(10)
+
+        bears = marked(ability="pack:ab_lost", foe="bears", gone="x")
+        # No longer Supernatural, it can keep no realm.
+        plain = (*bears, *marked(type="general"))
+        refused = put(replace(copy, choices=plain))
+        assert isinstance(refused, Refused) and "of a realm" in refused.words
+        assert isinstance(put(replace(copy, choices=plain, realm=None)), Applied)
+        # One copy for each foe and Ability, whichever type it is taken as.
+        guile = marked(ability="ab_guile", foe="bears")
+        assert isinstance(
+            put(replace(copy, choices=(*guile, *marked(gone="y")), realm=None)), Refused
+        )
+        assert isinstance(put(replace(copy, choices=guile, realm=None)), Applied)
+        for kind in ("general", "supernatural"):
+            entry = EntryRef(id="vf_marked", choices=(*guile, *marked(type=kind)))
+            again = send(writer, path, TakeVirtueOrFlaw, entry=entry)
+            assert isinstance(again, Refused) and "only once for each" in again.words

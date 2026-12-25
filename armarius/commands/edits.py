@@ -12,7 +12,6 @@ from ..catalog import (
     Catalog,
     CatalogEntry,
     CitedTable,
-    EntryRef,
     House,
     MythicCompanionKind,
     Spell,
@@ -24,7 +23,6 @@ from ..rules import (
     RuleContext,
     fact_targets,
     is_of_the_order,
-    ref_of,
     remove_grants,
     with_copy_ids,
     with_realms,
@@ -96,14 +94,19 @@ def _refuse_wrong_choices(
     new: Character, saved: Character | None, catalog: Catalog
 ) -> None:
     """Refuse an edit that has a Virtue or Flaw choose what its blanks can't
-    take. As many as are saved so may stay, as with an id the catalog lacks."""
-
-    def held(character: Character | None) -> Counter[EntryRef]:
-        return Counter(map(ref_of, character.virtues_and_flaws if character else ()))
-
-    for added in held(new) - held(saved):
+    take. As many as are saved so may stay, as with an id the catalog lacks,
+    and so may each choice of a copy whose others change."""
+    held = saved.virtues_and_flaws if saved else ()
+    same = Counter((taken.id, taken.detail, taken.choices) for taken in held)
+    was = {(taken.id, taken.copy_id): taken.choices for taken in held if taken.copy_id}
+    for taken in new.virtues_and_flaws:
+        said = (taken.id, taken.detail, taken.choices)
+        if same[said]:
+            same[said] -= 1
+            continue
+        kept = was.get((taken.id, taken.copy_id), ())
         try:
-            catalog.check_choices(added, every=False)
+            catalog.check_choices(taken, every=False, kept=kept)
         except ValueError as error:
             raise Refusal(str(error)) from error
 
