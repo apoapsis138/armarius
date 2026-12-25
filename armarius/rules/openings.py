@@ -35,7 +35,7 @@ def opener(
     found = [
         (
             (fact.target == ability.id, bool(fact.detail), fact.stage is not None),
-            _said_by(entry, taken),
+            _said_by(context, entry, taken),
         )
         for entry, taken, fact in facts_in_force(context, "opens")
         if fact.stage in stages and _names(context, fact, ability, detail)
@@ -56,7 +56,7 @@ def closer(
     to ask whether they could learn it but for that one."""
     return next(
         (
-            _said_by(entry, taken)
+            _said_by(context, entry, taken)
             for entry, taken, fact in facts_in_force(context, "closes")
             if _names(context, fact, ability, detail)
             and not (in_play and fact.creation_only)
@@ -75,8 +75,8 @@ def kinds_named(context: RuleContext, ability: Ability) -> set[str]:
     }
 
 
-def _said_by(entry: VirtueOrFlaw, taken: TakenEntry) -> SaidBy:
-    return SaidBy(label=entry.label(taken.detail), citation=entry.citation)
+def _said_by(context: RuleContext, entry: VirtueOrFlaw, taken: TakenEntry) -> SaidBy:
+    return SaidBy(label=context.catalog.label(taken), citation=entry.citation)
 
 
 def _names(context: RuleContext, fact: Fact, ability: Ability, detail: str) -> bool:

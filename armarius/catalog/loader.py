@@ -170,8 +170,8 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             given = {"free": entry.free, "required": entry.required}
         case _:
             return
-    # Only a Virtue or Flaw is taken with a detail, which then fills this.
-    fills_blanks = isinstance(entry, VirtueOrFlaw) and entry.has_blank
+    # What someone writes as they take a Virtue or Flaw then fills this.
+    fills_blanks = isinstance(entry, VirtueOrFlaw) and bool(entry.own_words)
     for where, grants in given.items():
         flaws = [flaw.entry for flaw in grants.flaws]
         for name, refs, expected in (
@@ -946,8 +946,8 @@ class _CatalogBuild:
 
 
 def _check_gifts(catalog: Catalog) -> None:
-    """Refuse a gift or an option with a choice, which nobody could answer, and
-    one from a Virtue or Flaw that gives more in turn, so that what one take
+    """Refuse a gift or an option with a choice, which nobody could answer, one
+    that doesn't fill each of its blanks with what may fill it, and one from a Virtue or Flaw that gives more in turn, so that what one take
     gives has an end. It reads every entry, as a pack may add one the base only
     names."""
     for giver in catalog.entries.values():
@@ -967,6 +967,10 @@ def _check_gifts(catalog: Catalog) -> None:
             given = catalog.get(ref.id)
             if not isinstance(given, VirtueOrFlaw):
                 continue
+            try:
+                catalog.check_choices(ref)
+            except ValueError as error:
+                raise CatalogError(f"{giver.id!r} gives {ref.id!r}. {error}") from None
             if given.grants.choices:
                 raise CatalogError(
                     f"{giver.id!r} gives {ref.id!r}, which has a choice to make."

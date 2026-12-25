@@ -118,6 +118,26 @@
           "name": "bars_positive_reputation"
         }
       ]
+    },
+    {
+      "id": "vf_major_ambitious",
+      "kind": "flaw",
+      "name": "Major Ambitious",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true
+    },
+    {
+      "id": "vf_minor_ambitious",
+      "kind": "flaw",
+      "name": "Minor Ambitious",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true
     }
   ]
 }

@@ -15,6 +15,7 @@ from ..rules import (
     check_supernatural_abilities,
     drop_entry,
     held_copy,
+    ref_of,
     take_with_gifts,
 )
 from .command import Change, Command, RecordsRead, Refusal
@@ -62,7 +63,7 @@ class _EntryCommand(Command):
         if character.play_state == "In Creation":
             shown = as_player_sees(replace(context, character=character), change.saga)
             change.checks.extend(_STEPS.check(shown))
-        label = entry.label(named.detail)
+        label = change.catalog.label(named)
         return f"{label} was {self.done} {character.name}."
 
 
@@ -98,7 +99,7 @@ class DropVirtueOrFlaw(_EntryCommand):
         held = held_copy(character, self.copy_id)
         if held is None:
             raise ValueError("They don't have that Virtue or Flaw.")
-        return EntryRef(id=held.id, detail=held.detail)
+        return ref_of(held)
 
     def changed(self, context: RuleContext) -> Character:
         return drop_entry(context.character, self.copy_id)

@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, bare
+from conftest import INFO, bare, value_of
 from creation_kit import (  # noqa: F401
     MAKING,
     RANKED,
@@ -96,7 +96,7 @@ KINDS: dict[
         {("", "vf_devil_child", ""), MIGHT},
         {
             ("", "vf_demonic_blood", ""),
-            ("", "vf_puissant_ability", "Guile"),
+            ("", "vf_puissant_ability", "ab_guile"),
             ("flaw", "vf_tragic_life", ""),
         },
         set(),
@@ -131,8 +131,8 @@ KINDS: dict[
         {
             ("", "vf_blood_of_the_nephilim", ""),
             IMMUNE,
-            ("", "vf_great_characteristic", "Stamina"),
-            ("", "vf_great_characteristic", "Strength"),
+            ("", "vf_great_characteristic", "stamina"),
+            ("", "vf_great_characteristic", "strength"),
             ("", "vf_improved_characteristics", ""),
             ("", "vf_sense_holiness_and_unholiness", ""),
         },
@@ -199,7 +199,7 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
     entries = [(taken, taken.grant) for taken in now.virtues_and_flaws]
     for reason, expected in (("granted", free), ("required", required)):
         assert {
-            (grant.choice, taken.id, taken.detail)
+            (grant.choice, taken.id, value_of(taken))
             for taken, grant in entries
             if grant and grant.reason == f"{reason} by {label}"
         } == expected

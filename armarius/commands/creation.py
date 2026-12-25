@@ -20,6 +20,7 @@ from ..rules import (
     check_characteristics,
     check_house,
     check_mythic_kind,
+    check_raised_scores,
     choose_kind,
     is_on,
     is_unmet,
@@ -154,11 +155,9 @@ class BuyCharacteristics(CreationCommand):
             raise Refusal(str(error)) from error
         if character != context.character:
             change.write.put(character)
-        change.checks.append(
-            check_characteristics(
-                as_player_sees(replace(context, character=character), change.saga)
-            )
-        )
+        shown = as_player_sees(replace(context, character=character), change.saga)
+        change.checks.append(check_characteristics(shown))
+        change.checks.extend(check_raised_scores(shown))
         bought = [
             f"{name.capitalize()} {f'{score:+d}' if score else '0'}"
             for name, score in self.scores.items()

@@ -80,6 +80,12 @@
           },
           "words": "No one may have more than one Magical Focus."
         }
+      ],
+      "blanks": [
+        {
+          "name": "focus",
+          "kind": "words"
+        }
       ]
     },
     {
@@ -91,7 +97,13 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 98,
       "verified": true,
-      "handler": "lowest_art_again"
+      "handler": "lowest_art_again",
+      "blanks": [
+        {
+          "name": "focus",
+          "kind": "words"
+        }
+      ]
     },
     {
       "id": "vf_redcap",
@@ -253,7 +265,13 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 104,
       "verified": true,
-      "most_copies": null
+      "most_copies": null,
+      "blanks": [
+        {
+          "name": "field",
+          "kind": "words"
+        }
+      ]
     },
     {
       "id": "vf_minor_potent_magic",
@@ -264,7 +282,13 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 104,
       "verified": true,
-      "most_copies": null
+      "most_copies": null,
+      "blanks": [
+        {
+          "name": "field",
+          "kind": "words"
+        }
+      ]
     },
     {
       "id": "vf_withstand_casting",
@@ -579,6 +603,82 @@
           }
         ]
       }
+    },
+    {
+      "id": "vf_great_characteristic",
+      "kind": "virtue",
+      "name": "Great ({characteristic})",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "characteristic",
+          "kind": "characteristic"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 83,
+      "verified": true,
+      "most_copies": null,
+      "most_alike": 2,
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "chosen": "characteristic",
+          "amount": 1,
+          "least_score": 3
+        }
+      ]
+    },
+    {
+      "id": "vf_puissant_ability",
+      "kind": "virtue",
+      "name": "Puissant {ability}",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "ability",
+          "kind": "ability"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 105,
+      "verified": true,
+      "most_copies": null,
+      "most_alike": 1,
+      "modifiers": [
+        {
+          "total": "ability",
+          "chosen": "ability",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "vf_puissant_art",
+      "kind": "virtue",
+      "name": "Puissant {art}",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "art",
+          "kind": "art"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 105,
+      "verified": true,
+      "most_copies": 2,
+      "most_alike": 1,
+      "modifiers": [
+        {
+          "total": "art",
+          "chosen": "art",
+          "amount": 3
+        }
+      ]
     }
   ]
 }

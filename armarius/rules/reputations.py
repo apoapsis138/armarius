@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..catalog import DE_BOOK, Citation, CitedTable, EntryRef, fill_blank
+from ..catalog import DE_BOOK, Citation, CitedTable, EntryRef
 from ..records import Reputation, check_int
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .modifiers import held_entries
 from .scores import score_from_xp, xp_for_score
+from .taking import ref_of
 
 REPUTATION_CITATION = Citation(book=DE_BOOK, page=28, verified=True)
 
@@ -71,13 +72,13 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
     )
     given = tuple(
         HeldReputation(
-            content=(content := fill_blank(reputation.content, taken.detail)),
+            content=(content := catalog.filled(entry, taken, reputation.content)),
             type=reputation.type,
             bad=reputation.bad,
             table=catalog.table(reputation.type, measures="reputation_type"),
-            given_by=EntryRef(id=taken.id, detail=taken.detail),
+            given_by=ref_of(taken),
             line=entry_line(
-                entry, f"{entry.label(taken.detail)}: {content}", reputation.score
+                entry, f"{catalog.label(taken)}: {content}", reputation.score
             ),
         )
         for entry, taken in held_entries(context)[0]

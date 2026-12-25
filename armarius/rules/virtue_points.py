@@ -38,6 +38,7 @@ from .mythic_kinds import (
 from .requirements import (
     bars,
     check_good_reputations,
+    check_raised_scores,
     check_requirements,
     check_social_statuses,
 )
@@ -121,10 +122,10 @@ def check_barred(context: RuleContext) -> Check | None:
     created = as_created(context)
     held, _ = held_entries(created)
     barred = [
-        entry.label(taken.detail)
+        context.catalog.label(taken)
         for entry, taken in held
         if entry.size in allowed.barred_sizes
-        or entry.category in allowed.barred_categories
+        or not set(entry.categories(taken)).isdisjoint(allowed.barred_categories)
         or any(bars(created, need) for need in entry.requires)
     ]
     broken = [f"Not for their type: {', '.join(barred)}."] if barred else []
@@ -292,7 +293,7 @@ def _left(context: RuleContext, kind: VirtueKind, start: tuple[Line, ...]) -> Br
 
 
 def _line(context: RuleContext, entry: VirtueOrFlaw, taken: TakenEntry) -> Line:
-    label, grant = entry.label(taken.detail), taken.grant
+    label, grant = context.catalog.label(taken), taken.grant
     if grant and is_given_free(context, taken):
         # A saved citation is never taken as verified.
         page = Citation(book=grant.book, page=grant.page, verified=False)
@@ -332,6 +333,7 @@ VIRTUE_AND_FLAW_CHECKS: tuple[CreationCheck, ...] = (
     check_barred,
     check_tainted,
     check_requirements,
+    check_raised_scores,
     check_social_statuses,
     check_good_reputations,
     check_gifts,

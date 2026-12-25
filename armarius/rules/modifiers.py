@@ -35,8 +35,9 @@ from ..catalog import (
     VirtueOrFlaw,
     check_modifier_aim,
     check_target,
+    folded,
 )
-from ..records import TakenEntry
+from ..records import Chosen, TakenEntry
 from .breakdown import Line, entry_line
 from .context import RuleContext
 
@@ -94,7 +95,7 @@ def standing(condition: Condition | Asked, context: RuleContext) -> Standing:
 
 def _how_many(asked: Holds, context: RuleContext) -> Standing:
     held, unknown = held_entries(context)
-    count = sum(asked.is_of(entry) for entry, _ in held)
+    count = sum(asked.is_of(entry, taken) for entry, taken in held)
     if asked.most is not None and count > asked.most:
         return "broken"
     if asked.entry in unknown:
@@ -121,38 +122,34 @@ def held_entries(
     """Each Virtue and Flaw that counts, with what the character keeps of it,
     and the ids the catalog has no Virtue or Flaw for.
 
-    A copy past what the entry may be taken, in all or with one detail, doesn't
+    A copy past what the entry may be taken, in all or with one choice, doesn't
     count even if the character record has it (DE p. 63).
     """
     held: list[tuple[VirtueOrFlaw, TakenEntry]] = []
     unknown: dict[str, None] = {}
-    counted: dict[str, list[str]] = {}
+    counted: dict[str, list[TakenEntry]] = {}
     for taken in context.character.virtues_and_flaws:
         entry = context.catalog.get(taken.id)
         if not isinstance(entry, VirtueOrFlaw):
             unknown[taken.id] = None
-        elif entry.has_room(taken.detail, counted.setdefault(entry.id, [])):
-            counted[entry.id].append(taken.detail)
+        elif entry.has_room(taken, counted.setdefault(entry.id, [])):
+            counted[entry.id].append(taken)
             held.append((entry, taken))
     return held, tuple(unknown)
 
 
-def held_virtues_and_flaws(
-    context: RuleContext,
-) -> tuple[list[tuple[VirtueOrFlaw, str]], tuple[str, ...]]:
-    """`held_entries`, each with its label in place of its detail."""
-    held, unknown = held_entries(context)
-    return [(entry, entry.label(taken.detail)) for entry, taken in held], unknown
-
-
 def social_statuses(
     context: RuleContext,
-) -> tuple[tuple[tuple[VirtueOrFlaw, str], ...], tuple[str, ...]]:
+) -> tuple[tuple[tuple[VirtueOrFlaw, TakenEntry], ...], tuple[str, ...]]:
     """The Social Status entries held, which alone give a rank (DE pp. 45,
-    47), each with its label, and the ids the catalog doesn't have, any of
-    which may be one."""
-    held, unknown = held_virtues_and_flaws(context)
-    return tuple(h for h in held if h[0].category == "social_status"), unknown
+    47), as `held_entries` has them, and the ids the catalog doesn't have, any
+    of which may be one."""
+    held, unknown = held_entries(context)
+    return tuple(
+        (entry, taken)
+        for entry, taken in held
+        if "social_status" in entry.categories(taken)
+    ), unknown
 
 
 def declared_circumstances(context: RuleContext) -> frozenset[str]:
@@ -198,9 +195,17 @@ def _matches_target(
     total_kind: TotalKind,
     target: str | None,
     detail: str,
+    chosen: Chosen | None,
 ) -> bool:
+    """`chosen` is what fills the blank a `Modifier` is aimed by. While nothing
+    does, it changes nothing."""
     if modifier.total != total_kind:
         return False
+    if modifier.chosen:
+        return chosen is not None and (chosen.value, folded(chosen.detail)) == (
+            target,
+            folded(detail),
+        )
     spec = TARGETS.get(total_kind)
     if spec is not None and not spec.required:
         if modifier.target is None:
@@ -220,20 +225,22 @@ def collect_modifiers(
     affects: ModifierAim = "total",
 ) -> tuple[tuple[Line, ...], tuple[str, ...]]:
     """Matching modifier `Line`s for `total_kind` (and optional `target`,
-    `detail` and `affects`), and any unknown entry ids. ValueError for a
-    target, detail or aim it doesn't have."""
+    `detail` and `affects`), and any unknown entry ids. ValueError for a target,
+    detail or aim it doesn't have."""
     check_target(total_kind, target, detail)
     check_modifier_aim(total_kind, affects)
-    held, unknown = held_virtues_and_flaws(context)
-    lines = tuple(
-        replace(
-            entry_line(entry, label, modifier.amount),
-            circumstance=modifier.circumstance,
-        )
-        for entry, label in held
-        for modifier in entry.modifiers
-        if modifier.affects == affects
-        and _matches_target(modifier, total_kind, target, detail)
-        and matches(modifier.when, context)
-    )
-    return lines, unknown
+    held, unknown = held_entries(context)
+    lines: list[Line] = []
+    for entry, taken in held:
+        for modifier in entry.modifiers:
+            chosen = entry.answer(taken, modifier.chosen) if modifier.chosen else None
+            if (
+                modifier.affects != affects
+                or not _matches_target(modifier, total_kind, target, detail, chosen)
+                or not matches(modifier.when, context)
+            ):
+                continue
+            label = context.catalog.label(taken)
+            line = entry_line(entry, label, modifier.amount)
+            lines.append(replace(line, circumstance=modifier.circumstance))
+    return tuple(lines), unknown

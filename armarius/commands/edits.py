@@ -12,6 +12,7 @@ from ..catalog import (
     Catalog,
     CatalogEntry,
     CitedTable,
+    EntryRef,
     House,
     MythicCompanionKind,
     Spell,
@@ -23,6 +24,7 @@ from ..rules import (
     RuleContext,
     fact_targets,
     is_of_the_order,
+    ref_of,
     remove_grants,
     with_copy_ids,
     with_realms,
@@ -88,6 +90,22 @@ def _refuse_unknown_ids(
         )
         if not isinstance(entry, _NAMED.get(what, CatalogEntry)):
             raise Refusal(f"The catalog has no such {what}.")
+
+
+def _refuse_wrong_choices(
+    new: Character, saved: Character | None, catalog: Catalog
+) -> None:
+    """Refuse an edit that has a Virtue or Flaw choose what its blanks can't
+    take. As many as are saved so may stay, as with an id the catalog lacks."""
+
+    def held(character: Character | None) -> Counter[EntryRef]:
+        return Counter(map(ref_of, character.virtues_and_flaws if character else ()))
+
+    for added in held(new) - held(saved):
+        try:
+            catalog.check_choices(added, every=False)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
 
 
 def _copies(character: Character | None) -> dict[str, str]:
@@ -231,6 +249,7 @@ class Create(Command):
         _refuse_removed_or_demoted_players(kept, None, change)
         if isinstance(kept, Character):
             _refuse_unknown_ids(kept, None, change.catalog)
+            _refuse_wrong_choices(kept, None, change.catalog)
             kept = _settle_realms(_settle_copies(kept, None), None, change.catalog)
             _refuse_unoffered_states(kept, None, change)
             _refuse_a_sigil_outside_the_order(kept, None, change)
@@ -265,6 +284,7 @@ class Put(Command):
             if (saved.play_state, kept.play_state) == ("In Creation", "In Play"):
                 raise Refusal("A character goes In Play by finishing their creation.")
             _refuse_unknown_ids(kept, saved, change.catalog)
+            _refuse_wrong_choices(kept, saved, change.catalog)
             kept = _settle_realms(_settle_copies(kept, saved), saved, change.catalog)
             _refuse_unoffered_states(kept, saved, change)
             _refuse_a_sigil_outside_the_order(kept, saved, change)

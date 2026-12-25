@@ -33,7 +33,12 @@
           },
           {
             "id": "vf_puissant_ability",
-            "detail": "Guile"
+            "choices": [
+              {
+                "blank": "ability",
+                "value": "ab_guile"
+              }
+            ]
           }
         ],
         "flaws": [
@@ -161,15 +166,30 @@
           },
           {
             "id": "vf_greater_immunity",
-            "detail": "Disease"
+            "choices": [
+              {
+                "blank": "hazard",
+                "value": "Disease"
+              }
+            ]
           },
           {
             "id": "vf_great_characteristic",
-            "detail": "Stamina"
+            "choices": [
+              {
+                "blank": "characteristic",
+                "value": "stamina"
+              }
+            ]
           },
           {
             "id": "vf_great_characteristic",
-            "detail": "Strength"
+            "choices": [
+              {
+                "blank": "characteristic",
+                "value": "strength"
+              }
+            ]
           },
           {
             "id": "vf_improved_characteristics"

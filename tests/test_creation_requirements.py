@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, made_up_pack, writer_on
+from conftest import INFO, made_up_pack, ref, writer_on
 from creation_kit import (  # noqa: F401
     LATER,
     RANKED,
@@ -225,6 +225,7 @@ def test_an_ability_a_virtue_gives_is_theirs_while_they_hold_it(
     """DE p. 64: with The Gift or without it, taking a Virtue is how anyone may
     have the Supernatural Ability it gives."""
     keen = _entry("vf_keen", "virtue", "minor") | {"name": "Keen on {thing}"}
+    keen["blanks"] = [{"name": "thing", "kind": "words"}]
     keen["grants"] = {"abilities": [{"id": "ab_area_lore"}]}
     seer = _entry("vf_seer", "virtue", "minor")
     seer["grants"] = {"abilities": [{"id": "ab_second_sight"}]}
@@ -240,15 +241,16 @@ def test_an_ability_a_virtue_gives_is_theirs_while_they_hold_it(
         writer.admit("ana", "player")
         edit(writer, path, type="companion", virtues_and_flaws=slips, abilities=(own,))
         # Its blank is the Virtue's own, and what they have in another case is it.
-        ref = EntryRef(id="vf_keen", detail="Rhine")
-        result = send(writer, path, TakeVirtueOrFlaw, entry=ref)
+        result = send(writer, path, TakeVirtueOrFlaw, entry=ref("vf_keen", "Rhine"))
         assert isinstance(result, Applied)
         assert abilities() == [("ab_area_lore", "rhine", 10, 5)]
         assert the(result.checks, "What Keen on Rhine gives").mark == "✔"
         assert isinstance(drop(writer, path, "vf_keen", "Rhine"), Applied)
         assert abilities() == [("ab_area_lore", "rhine", 5, 0)]
         # With its blank unfilled nothing says which it gives, so it gives none.
-        checks = finished_checks(take(writer, path, "vf_keen"))
+        unsaid = (*slips, TakenEntry(id="vf_keen"))
+        edit(writer, path, virtues_and_flaws=unsaid)
+        checks = checks_of(writer, path)
         assert abilities() == [("ab_area_lore", "rhine", 5, 0)]
         unsaid = next(check for check in checks if check.step.startswith("What Keen"))
         assert unsaid.mark == "○" and "blank" in unsaid.words
@@ -369,14 +371,12 @@ REQUIRED = (
     _entry("vf_devil_child", "virtue", "free"),
     _entry("vf_demonic_blood", "virtue", "major"),
     _entry("vf_demonic_might", "virtue", "minor"),
-    _entry("vf_puissant_ability", "virtue", "minor") | {"name": "Puissant {ability}"},
     _entry("vf_tragic_life", "flaw", "major"),
     _entry("vf_nephilim", "virtue", "free"),
     _entry("vf_strong_angelic_heritage", "virtue", "minor"),
     _entry("vf_blood_of_the_nephilim", "virtue", "major"),
-    _entry("vf_greater_immunity", "virtue", "major") | {"name": "Immune to {hazard}"},
-    _entry("vf_great_characteristic", "virtue", "minor")
-    | {"name": "Great {characteristic}", "most_copies": 2, "most_alike": 2},
+    _entry("vf_greater_immunity", "virtue", "major")
+    | {"name": "Immune to {hazard}", "blanks": [{"name": "hazard", "kind": "words"}]},
     _entry("vf_improved_characteristics", "virtue", "minor"),
     _entry("vf_sense_holiness_and_unholiness", "virtue", "minor"),
     *(_entry(f"vf_bane_{n}", "flaw", "major") for n in range(5)),
@@ -722,8 +722,7 @@ def test_what_they_may_not_hold_together_is_saved_and_marked(
     ready = not (kind == "grog" and there and strict)
     assert isinstance(finish(asked, path), Applied if ready else Refused)
     edit(asked, path, play_state="In Creation")
-    detail = "candles" if last == "vf_major_magical_focus" else ""
-    entry = EntryRef(id=last, detail=detail)
+    entry = ref(last, "candles" if last == "vf_major_magical_focus" else "")
     result = send(asked, path, TakeVirtueOrFlaw, entry=entry)
     assert isinstance(result, Applied)
     found = the(result.checks, step)
@@ -775,7 +774,7 @@ def test_two_that_may_not_be_held_together_are_marked_whichever_came_first(
     """DE pp. 55, 83, 89, 94, 98, 116, 126, 134, 135, 145, 146 and 150."""
 
     def entry(key: str) -> EntryRef:
-        return EntryRef(id=key, detail="candles" if key in FOCI else "")
+        return ref(key, "candles" if key in FOCI else "")
 
     holding(asked, path, kind, *ENOUGH[kind], *PAYING)
     result = send(asked, path, TakeVirtueOrFlaw, entry=entry(first))
@@ -787,7 +786,7 @@ def test_two_that_may_not_be_held_together_are_marked_whichever_came_first(
     assert isinstance(finish(asked, path), Refused if strict else Applied)
     assert (everything(path) == before) is strict
     edit(asked, path, play_state="In Creation")
-    result = drop(asked, path, first, entry(first).detail)
+    result = drop(asked, path, first, "candles" if first in FOCI else "")
     assert isinstance(result, Applied) and not amiss(result.checks)
     # In Play nothing is checked, and what is gained then isn't counted later.
     assert isinstance(finish(asked, path), Applied)
@@ -829,13 +828,12 @@ def test_an_entry_is_marked_while_what_it_needs_is_gone(
     stands_after(take(asked, path, "vf_leprosy"), "✔")
 
     holding(asked, path, "magus", *MAGUS, "vf_fault", "vf_plague")
-    for key, detail in (
+    for key, value in (
         ("vf_minor_magical_focus", "candles"),
         ("vf_minor_potent_magic", "candles"),
         ("vf_minor_potent_magic", "bees"),
     ):
-        entry = EntryRef(id=key, detail=detail)
-        result = send(asked, path, TakeVirtueOrFlaw, entry=entry)
+        result = send(asked, path, TakeVirtueOrFlaw, entry=ref(key, value))
         assert isinstance(result, Applied) and not amiss(result.checks)
 
 

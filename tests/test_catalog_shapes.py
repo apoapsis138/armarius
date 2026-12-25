@@ -18,6 +18,7 @@ from armarius.catalog import (
 )
 from armarius.catalog.models import (
     AnyOf,
+    Blank,
     Citation,
     CitedTable,
     CreationStage,
@@ -36,7 +37,9 @@ from armarius.catalog.models import (
     LabWork,
     Modifier,
     Not,
+    NotApplied,
     OpenSlot,
+    Option,
     PendingWarping,
     PickOne,
     Requirement,
@@ -257,11 +260,29 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
             "name": "Rage at {thing}",
             "size": "minor",
             "category": "general",
+            "or_categories": ["supernatural"],
+            "blanks": [
+                {"name": "thing", "kind": "words"},
+                {
+                    "name": "foe",
+                    "kind": "list",
+                    "options": [{"id": "wolves", "name": "Wolves"}],
+                    "tells_apart": False,
+                },
+                {"name": "art", "kind": "art"},
+            ],
+            "text": "They *rage*.",
+            "summary": "Rages.",
+            "not_applied": [
+                {"effect": "The rage", "moment": "Combat", "rules": "Its rules"},
+                {"effect": "The shame", "at_table": "The troupe says when."},
+            ],
             "most_copies": None,
             "most_alike": 1,
             "handler": "lowest_art_again",
             "modifiers": [
                 {"total": "soak", "amount": 1, "when": raging},
+                {"total": "art", "chosen": "art", "amount": 3},
                 {
                     "total": "ability",
                     "target": "ab_awareness",
@@ -362,10 +383,28 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
             citation=on(4),
             size="minor",
             category="general",
+            or_categories=("supernatural",),
+            blanks=(
+                Blank(name="thing", kind="words"),
+                Blank(
+                    name="foe",
+                    kind="list",
+                    options=(Option(id="wolves", name="Wolves"),),
+                    tells_apart=False,
+                ),
+                Blank(name="art", kind="art"),
+            ),
+            text="They *rage*.",
+            summary="Rages.",
+            not_applied=(
+                NotApplied(effect="The rage", moment="Combat", rules="Its rules"),
+                NotApplied(effect="The shame", at_table="The troupe says when."),
+            ),
             most_copies=None,
             handler="lowest_art_again",
             modifiers=(
                 Modifier(total="soak", amount=1, when=HasState(state="raging")),
+                Modifier(total="art", chosen="art", amount=3),
                 Modifier(
                     total="ability",
                     target="ab_awareness",

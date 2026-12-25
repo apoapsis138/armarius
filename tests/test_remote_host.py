@@ -585,7 +585,7 @@ async def test_personality_and_reputation_rolls_over_wire(
     for bad in (
         {"step": 1001},
         {"content": ""},
-        {"given_by": {"id": "vf_x", "detail": " untrimmed"}},
+        {"given_by": {"id": "vf_x", "detail": "untold"}},
         {"reputation_type": "Not Plain"},
         {"mode": "simple"},
         {"aura": 0},

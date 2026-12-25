@@ -11,6 +11,7 @@ from itertools import combinations
 from typing import Final
 
 from ..catalog import DE_BOOK, Citation, Holds, Requirement, VirtueOrFlaw
+from ..records import CHARACTERISTICS, TakenEntry
 from .context import RuleContext
 from .creation import Check, Mark
 from .modifiers import (
@@ -52,7 +53,37 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
             for need in entry.requires
             if not (need.bars_a_type or need.allows_beside)
         )
-        found += _asked(created, needs, f"What {entry.label(taken.detail)} requires")
+        label = context.catalog.label(taken)
+        found += _asked(created, needs, f"What {label} requires")
+    return tuple(found)
+
+
+def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
+    """Each Virtue or Flaw that raises a Characteristic their score in it is too
+    low for, as Great Characteristic asks for +3 (DE p. 83)."""
+    created = as_created(context)
+    found: list[Check] = []
+    for entry, taken in held_entries(created)[0]:
+        for modifier in entry.modifiers:
+            chosen = entry.answer(taken, modifier.chosen) if modifier.chosen else None
+            name, least = chosen and chosen.value, modifier.least_score
+            if name not in CHARACTERISTICS or least is None:
+                continue
+            score: int = getattr(created.character, name)
+            if score < least:
+                label = context.catalog.label(taken)
+                words = (
+                    f"{label} is for a score of at least {least:+d}, and their "
+                    f"{name.capitalize()} is {score:+d}."
+                )
+                found.append(
+                    Check(
+                        step=f"What {label} requires",
+                        mark="✘",
+                        words=words,
+                        citation=entry.citation,
+                    )
+                )
     return tuple(found)
 
 
@@ -65,9 +96,9 @@ def check_social_statuses(context: RuleContext) -> Check | None:
     if len(held) < 2:
         return None
     apart = [
-        f"{label} and {other_label}"
-        for (entry, label), (other, other_label) in combinations(held, 2)
-        if entry.id != other.id and not _go_together(entry, other)
+        f"{context.catalog.label(one[1])} and {context.catalog.label(other[1])}"
+        for one, other in combinations(held, 2)
+        if one[0].id != other[0].id and not _go_together(one, other)
     ]
     return Check(
         step="Social Statuses together",
@@ -85,7 +116,7 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
     the storyguide's ruling, which `check_reputations` speaks of."""
     created = as_created(context)
     giving = [
-        entry.label(taken.detail)
+        context.catalog.label(taken)
         for entry, taken in held_entries(created)[0]
         if not all(reputation.bad for reputation in entry.grants.reputations)
     ]
@@ -95,7 +126,7 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
         Check(
             step="Good Reputations",
             mark="✘",
-            words=f"{entry.label(taken.detail)} lets no one have a good Reputation, "
+            words=f"{context.catalog.label(taken)} lets no one have a good Reputation, "
             f"as they have from {', '.join(giving)}.",
             citation=entry.citation,
         )
@@ -103,11 +134,13 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
     )
 
 
-def _go_together(one: VirtueOrFlaw, other: VirtueOrFlaw) -> bool:
+def _go_together(
+    one: tuple[VirtueOrFlaw, TakenEntry], other: tuple[VirtueOrFlaw, TakenEntry]
+) -> bool:
     return any(
-        need.allows_beside and need.condition.is_of(second)
+        need.allows_beside and need.condition.is_of(*second)
         for first, second in ((one, other), (other, one))
-        for need in first.requires
+        for need in first[0].requires
         if isinstance(need.condition, Holds)
     )
 

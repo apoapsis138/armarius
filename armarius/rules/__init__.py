@@ -76,7 +76,7 @@ from .reputations import (
     reputation_roll,
     reputation_score,
 )
-from .requirements import check_requirements
+from .requirements import check_raised_scores, check_requirements
 from .rolls import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_BOTCH_DICE,
@@ -110,6 +110,7 @@ from .taking import (
     drop_entry,
     held_copy,
     is_from_creation,
+    ref_of,
     remove_grants,
     take_entry,
     take_starting_spell,
@@ -192,6 +193,7 @@ __all__ = [
     "check_experience",
     "check_house",
     "check_mythic_kind",
+    "check_raised_scores",
     "check_requirements",
     "check_supernatural_abilities",
     "check_throw",
@@ -231,6 +233,7 @@ __all__ = [
     "personality_roll",
     "points_held",
     "raise_confidence_score",
+    "ref_of",
     "refund_xp",
     "remove_grants",
     "reputation_at",

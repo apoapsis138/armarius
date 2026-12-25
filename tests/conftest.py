@@ -15,9 +15,9 @@ import keyring.errors
 import pytest
 from hypothesis import settings as hypothesis_settings
 
-from armarius.catalog import Catalog, load_catalog
+from armarius.catalog import Catalog, EntryRef, load_catalog
 from armarius.commands import ChangeEvent, SingleWriter
-from armarius.records import Record, SagaInfo, TakenEntry
+from armarius.records import Chosen, Record, SagaInfo, TakenEntry
 from armarius.rules.dice import SeededDice
 from armarius.store import SagaStore
 
@@ -122,6 +122,36 @@ class Falls:
     def face(self, sides: int) -> int:
         assert sides == 10
         return self.left.pop(0) or 10
+
+
+#: The one blank of each shipped or made-up entry that isn't a `thing`.
+BLANKS = {
+    "vf_great_characteristic": "characteristic",
+    "vf_greater_immunity": "hazard",
+    "vf_house_outcast": "place",
+    "vf_major_magical_focus": "focus",
+    "vf_minor_magical_focus": "focus",
+    "vf_minor_potent_magic": "field",
+    "vf_puissant_ability": "ability",
+    "vf_puissant_art": "art",
+}
+
+
+def ref(entry: str, value: str = "") -> EntryRef:
+    """That Virtue or Flaw, with `value` for its one blank if it has any."""
+    blank = BLANKS.get(entry, "thing")
+    chosen = (Chosen(blank=blank, value=value),) if value else ()
+    return EntryRef(id=entry, choices=chosen)
+
+
+def taken_as(entry: str, value: str = "", **more: Any) -> TakenEntry:
+    """It held, chosen as `ref` has it."""
+    return TakenEntry(id=entry, choices=ref(entry, value).choices, **more)
+
+
+def value_of(held: TakenEntry) -> str:
+    """What was chosen for its one blank."""
+    return "".join(chosen.value for chosen in held.choices)
 
 
 def bare(held: Iterable[TakenEntry]) -> tuple[TakenEntry, ...]:
