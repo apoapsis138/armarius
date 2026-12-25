@@ -182,18 +182,21 @@ class StoredCredential:
 
     credential: str = field(repr=False)
     seat_id: str
+    address: str = ""
 
     def __post_init__(self) -> None:
         if not self.credential.strip():
             raise ValueError("Device credential must not be empty.")
         check_plain_id(self.seat_id, "seat_id")
+        if self.address:
+            normalize_host_url(self.address)
 
 
 def _encode_stored(cred: StoredCredential) -> str:
-    return json.dumps(
-        {"credential": cred.credential, "seat_id": cred.seat_id},
-        separators=(",", ":"),
-    )
+    data: dict[str, str] = {"credential": cred.credential, "seat_id": cred.seat_id}
+    if cred.address:
+        data["address"] = cred.address
+    return json.dumps(data, separators=(",", ":"))
 
 
 def _decode_stored(raw: str | None) -> StoredCredential | None:
@@ -207,10 +210,15 @@ def _decode_stored(raw: str | None) -> StoredCredential | None:
         return None
     obj = cast("dict[str, object]", data)
     cred, seat_id = obj.get("credential"), obj.get("seat_id")
-    if not isinstance(cred, str) or not isinstance(seat_id, str):
+    addr = obj.get("address", "")
+    if (
+        not isinstance(cred, str)
+        or not isinstance(seat_id, str)
+        or not isinstance(addr, str)
+    ):
         return None
     try:
-        return StoredCredential(credential=cred, seat_id=seat_id)
+        return StoredCredential(credential=cred, seat_id=seat_id, address=addr)
     except ValueError:
         return None
 
@@ -895,7 +903,9 @@ class SeatClient:
         self._vault.ensure_available()
         previous_pending = self._vault.load_pending(invite.pin, invite.saga_id)
         credential = StoredCredential(
-            credential=secrets.token_urlsafe(32), seat_id=invite.seat_id
+            credential=secrets.token_urlsafe(32),
+            seat_id=invite.seat_id,
+            address=invite.address,
         )
         self._vault.save_pending(invite.pin, invite.saga_id, credential)
         attempt = _SendAttempt()
@@ -963,42 +973,45 @@ class SeatClient:
         clean_pin = normalise_pin(pin)
         clean_saga = check_plain_id(saga_id, "saga_id")
         _validated_url(address)
-        stored, waiting_words = self._resolve_credential_for_sign_in(
+        stored, waiting_words, resolved_addr = self._resolve_credential_for_sign_in(
             address, clean_pin, clean_saga
         )
         try:
             return self._submit(
-                self._sign_in_async(address, clean_pin, clean_saga, stored, passcode)
+                self._sign_in_async(
+                    resolved_addr, clean_pin, clean_saga, stored, passcode
+                )
             )
-        except SeatEndedError:
+        except SeatEndedError, HostUnreachableError:
             if waiting_words is not None:
                 raise StillWaitingError(waiting_words) from None
             raise
 
     def _resolve_credential_for_sign_in(
         self, address: str, pin: str, saga_id: str
-    ) -> tuple[StoredCredential, tuple[str, ...] | None]:
-        """Return `(credential, waiting_words)`, checking any pending request
-        first so a rejoin approved while the app was closed replaces a revoked
-        active credential instead of failing against the dead one."""
+    ) -> tuple[StoredCredential, tuple[str, ...] | None, str]:
+        """Return `(credential, waiting_words, target_address)`, checking any
+        pending request first (at its own Invite address if saved) so a rejoin
+        approved while closed promotes cleanly without needing the old address."""
         active = self._vault.load(pin, saga_id)
         pending = self._vault.load_pending(pin, saga_id)
         if pending is not None:
+            poll_addr = pending.address or address
             status = self._submit(
                 self._poll_status_async(
-                    address, pin, saga_id, pending, reuse_waiting=False
+                    poll_addr, pin, saga_id, pending, reuse_waiting=False
                 )
             )
             if status.status == "approved":
                 promoted = self._vault.promote_pending(pin, saga_id, pending.credential)
-                return (promoted if promoted is not None else pending), None
+                return (promoted if promoted is not None else pending), None, poll_addr
             if status.status == "waiting":
                 if active is not None:
-                    return active, status.words
+                    return active, status.words, address
                 raise StillWaitingError(status.words)
             self._vault.forget_pending_if_matches(pin, saga_id, pending.credential)
         if active is not None:
-            return active, None
+            return active, None, address
         raise SeatEndedError(
             "This computer has no saved seat for that saga. "
             "Ask your storyguide for a new invite."
@@ -1009,14 +1022,14 @@ class SeatClient:
         clean_pin = normalise_pin(pin)
         clean_saga = check_plain_id(saga_id, "saga_id")
         _validated_url(address)
-        stored, waiting_words = self._resolve_credential_for_sign_in(
+        stored, waiting_words, resolved_addr = self._resolve_credential_for_sign_in(
             address, clean_pin, clean_saga
         )
         try:
             self._submit(
-                self._request_reset_async(address, clean_pin, clean_saga, stored)
+                self._request_reset_async(resolved_addr, clean_pin, clean_saga, stored)
             )
-        except SeatEndedError:
+        except SeatEndedError, HostUnreachableError:
             if waiting_words is not None:
                 raise StillWaitingError(waiting_words) from None
             raise
@@ -1046,16 +1059,21 @@ class SeatClient:
         clean_pin = normalise_pin(pin)
         clean_saga = check_plain_id(saga_id, "saga_id")
         _validated_url(address)
-        stored, waiting_words = self._resolve_credential_for_sign_in(
+        stored, waiting_words, resolved_addr = self._resolve_credential_for_sign_in(
             address, clean_pin, clean_saga
         )
         try:
             self._submit(
                 self._change_passcode_offline_async(
-                    address, clean_pin, clean_saga, stored, old_passcode, new_hashed
+                    resolved_addr,
+                    clean_pin,
+                    clean_saga,
+                    stored,
+                    old_passcode,
+                    new_hashed,
                 )
             )
-        except SeatEndedError:
+        except SeatEndedError, HostUnreachableError:
             if waiting_words is not None:
                 raise StillWaitingError(waiting_words) from None
             raise

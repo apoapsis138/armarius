@@ -89,6 +89,7 @@ class JoinedSession(QObject):
         self.view: RemoteView = initial.view
         self.role: Role = initial.role
         self.seat_id = initial.seat_id
+        self.rejoining = False
         self.view_updated.connect(self._on_view)
         self.seat_ended.connect(self._on_ended)
         self.signed_out.connect(self._on_signed_out)
@@ -161,8 +162,7 @@ class _SessionRelay:
 
 
 def shelf_page(window: MainWindow, folder: Path) -> QScrollArea:
-    """Draw the Sagas shelf with local sagas, Hosted elsewhere cards, and
-    Join a Saga wired to `window`."""
+    """Draw the Sagas shelf with local and Hosted elsewhere cards."""
     actions = HostedShelfActions(
         join_saga=lambda: join_saga(window),
         rejoin=lambda saga: rejoin_saga(window, saga),
@@ -187,8 +187,6 @@ def open_session(
     *,
     show: bool = True,
 ) -> None:
-    """Attach a signed-in `JoinedSession` to `window`, optionally show its
-    saga page, and flush any buffered client events."""
     close_session(window)
     window.joined = session
     if show:
@@ -199,11 +197,9 @@ def open_session(
 
 
 def close_session(window: MainWindow) -> None:
-    """Close any active joined session on `window` and drop its derived key."""
     window.in_joined = False
     if window.joined is not None:
-        session = window.joined
-        window.joined = None
+        session, window.joined = window.joined, None
         session.close()
         session.deleteLater()
 
@@ -230,7 +226,7 @@ def _refresh_if_showing(window: MainWindow, session: JoinedSession) -> None:
 
 def _detach_if_current(window: MainWindow, session: JoinedSession) -> tuple[bool, bool]:
     """Close `session` if still current; return `(was_current, was_showing)`."""
-    if window.joined is not session:
+    if window.joined is not session or session.rejoining:
         return False, False
     was_showing = window.in_joined
     close_session(window)
@@ -390,12 +386,20 @@ def rejoin_saga(
         ),
         note=note,
     )
-    if (
-        window.ask(dialog) == QDialog.DialogCode.Accepted
-        and dialog.signed_in is not None
-    ):
+    paused = window.joined if _is_current(window, saga) else None
+    if paused is not None:
+        paused.rejoining = True
+    try:
+        code = window.ask(dialog)
+    finally:
+        if paused is not None:
+            paused.rejoining = False
+    if code == QDialog.DialogCode.Accepted and dialog.signed_in is not None:
         updated = JoinedSaga(
-            saga.saga_id, dialog.signed_in.view.info.name, dialog.address, saga.pin
+            saga.saga_id,
+            dialog.signed_in.view.info.name,
+            client.address or dialog.address,
+            saga.pin,
         )
         save_failed = False
         try:
@@ -414,10 +418,14 @@ def rejoin_saga(
                 "Signed in, but Armarius couldn't update your Sagas list. "
                 "Check that your settings file isn't locked.",
             )
-    else:
-        client.close()
-        if dialog.seat_ended:
-            forget_ended_seat(window, saga)
+        return
+    client.close()
+    if (paused is not None and not paused.client.has_derived_key) or (
+        dialog.seat_ended and _is_current(window, saga)
+    ):
+        close_session(window)
+    if dialog.seat_ended:
+        forget_ended_seat(window, saga)
 
 
 def change_passcode(window: MainWindow, saga: JoinedSaga) -> None:

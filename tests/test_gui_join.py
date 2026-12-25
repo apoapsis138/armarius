@@ -329,16 +329,9 @@ def test_change_passcode_and_leave_saga_from_hosted_card(
 ) -> None:
     remote, _, _, identity = hosted
     vault = DeviceVault(MemoryStore())
-    with SeatClient(vault=vault, opener=_opener_for(lambda _u: remote)) as setup_client:
-        polled = setup_client.redeem(
-            remote.issue_invite("ana", "https://saga.example.org"), "Study"
-        )
-        remote.approve_computer(only_request(remote).computer_id)
-        setup_client.poll_join_status(
-            "https://saga.example.org", identity.pin, polled.saga_id
-        )
+    saga_id = _enroll_for_gui(remote, identity, vault)
     remember_joined_saga(
-        JoinedSaga(polled.saga_id, "Durenmar", "https://saga.example.org", identity.pin)
+        JoinedSaga(saga_id, "Durenmar", "https://saga.example.org", identity.pin)
     )
     _wire_window(window, vault, lambda _u: remote)
     window.redraw()
@@ -373,7 +366,7 @@ def test_change_passcode_and_leave_saga_from_hosted_card(
     with SeatClient(vault=vault, opener=_opener_for(lambda _u: remote)) as verify:
         assert (
             verify.sign_in(
-                "https://saga.example.org", identity.pin, polled.saga_id, new_pass
+                "https://saga.example.org", identity.pin, saga_id, new_pass
             ).seat_id
             == "ana"
         )
@@ -387,7 +380,57 @@ def test_change_passcode_and_leave_saga_from_hosted_card(
     window.ask = drive_leave
     QTest.mouseClick(_button(window, "Leave Saga"), Qt.MouseButton.LeftButton)
     assert listed_joined_sagas() == []
-    assert not vault.has_any(identity.pin, polled.saga_id)
+    assert not vault.has_any(identity.pin, saga_id)
+
+
+def _assert_single_forget_it_when_revoked_during_rejoin(
+    window: MainWindow,
+    remote: RemoteHost,
+    identity: ident.HostIdentity,
+    sign_in_drive: Callable[[QDialog], int],
+) -> None:
+    vault2 = DeviceVault(MemoryStore())
+    sid2 = _enroll_for_gui(remote, identity, vault2)
+    remember_joined_saga(
+        JoinedSaga(sid2, "Durenmar", "https://saga.example.org", identity.pin)
+    )
+    live_host: list[RemoteHost | None] = [remote]
+    _wire_window(window, vault2, lambda _u: live_host[0])
+    window.redraw()
+    window.ask = sign_in_drive
+    QTest.mouseClick(
+        window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
+    )
+    assert window.joined is not None
+    live_host[0] = None
+    window.back()
+    remote.revoke_seat("ana")
+    assert _wait_until(
+        lambda: window.joined is not None and not window.joined.client.signed_in
+    )
+    ended_prompts = 0
+
+    def drive_overlap(dialog: QDialog) -> int:
+        nonlocal ended_prompts
+        dialog.show()
+        if isinstance(dialog, PasscodeWindow):
+            live_host[0] = remote
+            QTest.qWait(80)
+            dialog.passcode.setText(PASSCODE)
+            QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+            return dialog.result()
+        if isinstance(dialog, SeatEndedWindow):
+            ended_prompts += 1
+            QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+            return dialog.result()
+        return QDialog.DialogCode.Rejected
+
+    window.ask = drive_overlap
+    QTest.mouseClick(
+        window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
+    )
+    QTest.qWait(80)
+    assert ended_prompts == 1
 
 
 def test_revoked_seat_shows_seat_ended_and_forget_it(
@@ -396,16 +439,9 @@ def test_revoked_seat_shows_seat_ended_and_forget_it(
 ) -> None:
     remote, _, _, identity = hosted
     vault = DeviceVault(MemoryStore())
-    with SeatClient(vault=vault, opener=_opener_for(lambda _u: remote)) as setup_client:
-        polled = setup_client.redeem(
-            remote.issue_invite("ana", "https://saga.example.org"), "Study"
-        )
-        remote.approve_computer(only_request(remote).computer_id)
-        setup_client.poll_join_status(
-            "https://saga.example.org", identity.pin, polled.saga_id
-        )
+    saga_id = _enroll_for_gui(remote, identity, vault)
     remember_joined_saga(
-        JoinedSaga(polled.saga_id, "Durenmar", "https://saga.example.org", identity.pin)
+        JoinedSaga(saga_id, "Durenmar", "https://saga.example.org", identity.pin)
     )
     _wire_window(window, vault, lambda _u: remote)
     window.redraw()
@@ -438,7 +474,10 @@ def test_revoked_seat_shows_seat_ended_and_forget_it(
     assert window.crumb_names() == ["Sagas"]
     assert window.joined is None
     assert listed_joined_sagas() == []
-    assert not vault.has_any(identity.pin, polled.saga_id)
+    assert not vault.has_any(identity.pin, saga_id)
+    _assert_single_forget_it_when_revoked_during_rejoin(
+        window, remote, identity, sign_in_drive
+    )
 
 
 def test_signed_out_on_passcode_change_and_refusal_messages(

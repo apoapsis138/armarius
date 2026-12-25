@@ -410,6 +410,42 @@ def test_client_passcode_change_and_forgotten_passcode_flows(
             running[0].stop()
 
 
+def _assert_rejoin_after_revoke_at_new_address(
+    remote: RemoteHost, identity: ident.HostIdentity, vault: DeviceVault
+) -> None:
+    remote.revoke_seat("ana")
+    rejoin_invite = remote.issue_invite("ana", "https://new-host.example.org")
+    base_open = wire_opener(lambda: remote)
+
+    async def only_new_url(url: str) -> Wire:
+        if "new-host.example.org" not in url:
+            raise ConnectionRefusedError("Old address is dead.")
+        return await base_open(url)
+
+    with SeatClient(vault=vault, opener=only_new_url) as rejoin:
+        rejoin_polled = rejoin.redeem(rejoin_invite, "Laptop Rejoined")
+    with (
+        SeatClient(vault=vault, opener=only_new_url) as wait_chk,
+        pytest.raises(StillWaitingError) as wait_again,
+    ):
+        wait_chk.sign_in(
+            "https://saga.example.org", identity.pin, rejoin_polled.saga_id, PASSCODE
+        )
+    assert wait_again.value.words == rejoin_polled.words
+    remote.approve_computer(only_request(remote).computer_id)
+    with SeatClient(vault=vault, opener=only_new_url) as after_rev:
+        assert (
+            after_rev.sign_in(
+                "https://saga.example.org",
+                identity.pin,
+                rejoin_polled.saga_id,
+                PASSCODE,
+            ).seat_id
+            == "ana"
+        )
+        assert after_rev.address == "https://new-host.example.org"
+
+
 def test_client_approval_while_closed_and_rejected_or_lapsed_requests(
     path: Path, writer: SingleWriter, identity: ident.HostIdentity
 ) -> None:
@@ -448,34 +484,7 @@ def test_client_approval_while_closed_and_rejected_or_lapsed_requests(
             assert signed.seat_id == "ana"
         assert vault.load(identity.pin, polled.saga_id) is not None
         assert vault.load_pending(identity.pin, polled.saga_id) is None
-
-        remote.revoke_seat("ana")
-        rejoin_invite = remote.issue_invite("ana", "https://saga.example.org")
-        with SeatClient(vault=vault, opener=wire_opener(lambda: remote)) as rejoin:
-            rejoin_polled = rejoin.redeem(rejoin_invite, "Laptop Rejoined")
-        with (
-            SeatClient(vault=vault, opener=wire_opener(lambda: remote)) as wait_chk,
-            pytest.raises(StillWaitingError) as wait_again,
-        ):
-            wait_chk.sign_in(
-                "https://saga.example.org",
-                identity.pin,
-                rejoin_polled.saga_id,
-                PASSCODE,
-            )
-        assert wait_again.value.words == rejoin_polled.words
-        remote.approve_computer(only_request(remote).computer_id)
-        with SeatClient(vault=vault, opener=wire_opener(lambda: remote)) as after_rev:
-            assert (
-                after_rev.sign_in(
-                    "https://saga.example.org",
-                    identity.pin,
-                    rejoin_polled.saga_id,
-                    PASSCODE,
-                ).seat_id
-                == "ana"
-            )
-
+        _assert_rejoin_after_revoke_at_new_address(remote, identity, vault)
         vault_rej = DeviceVault(MemoryStore())
         with SeatClient(vault=vault_rej, opener=wire_opener(lambda: remote)) as c:
             p = c.redeem(
