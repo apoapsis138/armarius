@@ -27,7 +27,7 @@ from ..markup import plural
 from ..models import Familiar, Saga
 from ..rules import characteristics as characteristic_rules
 from ..sheets import familiar as fs
-from .cards import ClickableCard, edit_button, vf_card
+from .cards import ClickableCard, edit_button
 from .direct_edits import fatigue_ladder, wound_track
 from .editing import (
     Chooser,
@@ -66,6 +66,7 @@ CHAPTERS = (
     ("Abilities", "library"),
     ("Bond Powers", "enchanted_item"),
 )
+from .virtue_cards import vf_card
 
 
 class FamiliarPage(QWidget):

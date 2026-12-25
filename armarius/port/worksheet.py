@@ -257,7 +257,7 @@ def _points(context: RuleContext) -> Iterator[Fact]:
 def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
     held = found.character.virtues_and_flaws
     entries = [
-        replace(entry, acts=entry_acts(found, taken))
+        replace(entry, acts=entry_acts(found, taken, "Edit…"))
         for entry, taken in zip(virtues_and_flaws(found.context), held, strict=True)
     ]
     columns = ("Name", "Tier", "Type", "Points")

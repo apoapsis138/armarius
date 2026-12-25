@@ -5,7 +5,7 @@ records a saga is made of and what a page says. A file imports a fixture by its
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -18,8 +18,11 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QDialog,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QPushButton,
     QTableView,
     QTreeView,
@@ -174,3 +177,44 @@ def typed(box: FormWindow, label: str, words: str) -> None:
 def press(box: FormWindow, button: str) -> None:
     found = [b for b in box.findChildren(QPushButton) if b.text() == button]
     QTest.mouseClick(found[0], Qt.MouseButton.LeftButton)
+
+
+def button_of(within: QWidget, label: str) -> QPushButton:
+    (button,) = [
+        each
+        for each in within.findChildren(QPushButton)
+        if each.text().strip() == label
+    ]
+    return button
+
+
+def press_on(within: QWidget, label: str) -> None:
+    button = button_of(within, label)
+    assert button.isEnabled()
+    button.click()
+    QApplication.processEvents()  # the page is drawn again once it is saved
+
+
+def answers(window: MainWindow, *drives: Callable[[QDialog], None]) -> list[str]:
+    """Have each box shown next driven by the next of `drives`; what each is
+    titled, as it is shown."""
+    titles: list[str] = []
+    waiting = list(drives)
+
+    def answer(box: QDialog) -> int:
+        titles.append(box.windowTitle())
+        box.show()
+        waiting.pop(0)(box)
+        box.close()
+        return box.result()
+
+    window.ask = answer
+    return titles
+
+
+def listed_in(box: QDialog) -> dict[str, QListWidgetItem]:
+    """What a picker lists now, by its name alone."""
+    listed = box.findChild(QListWidget, "chooseList")
+    assert listed is not None
+    items = [listed.item(row) for row in range(listed.count())]
+    return {item.text().split("  [")[0]: item for item in items}

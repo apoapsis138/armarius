@@ -16,6 +16,14 @@ from .access import Access, AccessReason, TimeOfLife, ability_access
 from .arts import art_total, next_art_score_xp
 from .breakdown import Breakdown, Line
 from .casting import bare_casting_score, casting_score, short_arts
+from .changed_in_play import (
+    exchange_refusal,
+    gain_notes,
+    gain_refusal,
+    is_a,
+    moves_characteristics,
+    status_refusal,
+)
 from .characteristics import age, characteristic_roll, characteristic_total, size_total
 from .checklist import CHARACTER_CHECKS, CHECKS_BY_PART, CreationPart
 from .confidence import (
@@ -51,6 +59,7 @@ from .experience import (
 )
 from .grants import (
     Pick,
+    exchange_with_gifts,
     fits_slot,
     grant_ability,
     retake_with_gifts,
@@ -216,16 +225,21 @@ __all__ = [
     "declared_circumstances",
     "drop_entry",
     "ease_factor",
+    "exchange_refusal",
+    "exchange_with_gifts",
     "experience_left",
     "fact_targets",
     "fits_slot",
     "flaw_points",
+    "gain_notes",
+    "gain_refusal",
     "grant_ability",
     "has_the_gift",
     "held_copy",
     "held_reputations",
     "how_many",
     "in_points",
+    "is_a",
     "is_from_creation",
     "is_given_free",
     "is_lost",
@@ -238,6 +252,7 @@ __all__ = [
     "limit_reached",
     "minor_flaws",
     "mode_thrown",
+    "moves_characteristics",
     "next_ability_score_xp",
     "next_art_score_xp",
     "next_reputation_xp",
@@ -265,6 +280,7 @@ __all__ = [
     "spends_from",
     "spends_of",
     "starting_spell_limit",
+    "status_refusal",
     "switched",
     "take_entry",
     "take_starting_spell",

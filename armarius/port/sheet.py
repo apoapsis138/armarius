@@ -81,6 +81,11 @@ class Group:
     title: str
     #: What is said under it when it has no entries.
     empty: str = ""
+    #: What the viewer may do there with none of its entries in particular.
+    acts: tuple[Act, ...] = ()
+    #: The labels of what they may do with one of its entries, though not with
+    #: every one: an entry has the acts open for it.
+    entry_acts: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

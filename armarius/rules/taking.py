@@ -212,6 +212,20 @@ def choose_again(
     return replace(context.character, virtues_and_flaws=now)
 
 
+def in_place_of(before: Character, copy_id: str, after: Character) -> Character:
+    """`after` with what it holds that `before` didn't moved to where the copy
+    with that id was, which it no longer holds."""
+    ids = [held.copy_id for held in before.virtues_and_flaws]
+    ahead = set(ids[: ids.index(copy_id)])
+    held = sorted(
+        after.virtues_and_flaws,
+        key=lambda each: (
+            0 if each.copy_id in ahead else 2 if each.copy_id in ids else 1
+        ),
+    )
+    return replace(after, virtues_and_flaws=tuple(held))
+
+
 def paid_copies(
     catalog: Catalog, character: Character, entry: EntryRef
 ) -> tuple[TakenEntry, ...]:

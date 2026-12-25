@@ -109,6 +109,29 @@ Who the character is on paper: the name of their player, their birth name, year 
 
 Everyone who can open the sheet reads these.
 
+# The Character sheet: Virtues & Flaws
+<!-- help: tab-virtues-flaws -->
+
+What marks a character out, Virtues beside Flaws, each side with its points. Choose a card to read about it in the Inspector, which says why one is **Free** and whether it was gained in play.
+
+**Add**, beside each side's name, lists what the character can still take. Tick as many as you want and add them together. Choose a card for **Edit** and **Delete**: **Edit** changes the choice it asked for, such as which Ability is Puissant, and is greyed out where it asked for none. Neither works on what a House or another Virtue or Flaw gave for free, which goes when its giver does.
+
+A player changes their own character's Virtues and Flaws only while the character is In Creation. Once they are In Play, their storyguide does.
+
+**See also:** [Virtues and Flaws on the Worksheet](help:creation-worksheet-virtues)
+
+### Gain or Lose in Play
+<!-- help: section-vf-in-play -->
+
+**Gain or Lose in Play**, under **During the Saga**, is for a character In Play. **What changes** says which of these it is:
+
+- **Gain a Flaw** or **Gain a Virtue** adds one. It doesn't count toward the points for creation. A second Major Personality Flaw is refused (DE p. 63).
+- **Lose a Flaw** takes one off.
+- **A change of Social Status** puts the new one in place of the old. Keep both only where a description says so (Grogs p. 61).
+- **Exchange one chosen wrongly** puts another in its place, as if it had been chosen at creation. The book lets an established character exchange only like for like: Minor for Minor, Major for Major. It must not change their Characteristics (Grogs p. 61). Tick **New to the saga** for a bigger change to a character who has only just joined.
+
+The window says what each change would do before you save it.
+
 # Secrets and Known
 <!-- help: tab-secrets -->
 

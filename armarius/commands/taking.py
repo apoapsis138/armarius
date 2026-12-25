@@ -14,6 +14,7 @@ from ..rules import (
     RuleContext,
     check_supernatural_abilities,
     drop_entry,
+    exchange_with_gifts,
     held_copy,
     retake_with_gifts,
     take_with_gifts,
@@ -119,6 +120,9 @@ class Take:
     #: The copy of the same entry that is chosen differently, by its id. It
     #: stays the same copy, gained when it was. Empty for one more.
     instead_of: str = ""
+    #: Whether that copy is of another entry, chosen wrongly, which this is
+    #: exchanged for: a new copy in its place, as if chosen when that was.
+    exchange: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -143,7 +147,8 @@ class ChangeVirtuesAndFlaws(Command):
             now = replace(context, character=character)
             if take.instead_of:
                 _known_copy(context, character, take.instead_of)
-                character = retake_with_gifts(
+                chosen = exchange_with_gifts if take.exchange else retake_with_gifts
+                character = chosen(
                     now, take.instead_of, take.entry, take.picks, take.realm
                 )
             else:

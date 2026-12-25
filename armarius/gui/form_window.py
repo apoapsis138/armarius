@@ -38,7 +38,8 @@ from PySide6.QtWidgets import (
 )
 
 from ..commands import Applied, Command, NeedsConfirmation, Refused
-from ..port import Answer, AnswerKind, FormRequest, Question, Ticked
+from ..port import Answer, AnswerKind, Asked, FormRequest, Question
+from .choices import PickerButton
 from .listed_field import Asks, ListedField
 from .markup_html import marked, to_html
 from .style.pieces import data_font, serif, text
@@ -237,7 +238,7 @@ def _pick_field(question: Question, said: _Said) -> _Field:
     def show(now: Question) -> None:
         items = [(choice.label, choice.value) for choice in now.choices]
         if now.now == "":
-            items.insert(0, (_NONE_PICKED, ""))
+            items.insert(0, (now.example or _NONE_PICKED, ""))
         with QSignalBlocker(combo):
             if items != drawn:
                 combo.clear()
@@ -291,8 +292,9 @@ class FormWindow[Built = Command, Done = Applied](Window):
         # A form that asks nothing is a yes or no, its words in the book face.
         questions = request.asked().questions
         confirming = not questions
-        #: It is mostly a long list, at one size whatever it is of.
-        self._listing = any(each.listing for each in questions)
+        #: All it asks is one long list, so it is that list, at one size
+        #: whatever it is of. Any other long list opens in a box of its own.
+        self._listing = len(questions) == 1 and questions[0].listing is not None
         if not confirming:
             self.column.addSpacing(M)
         self._add_words(serif(VALUE, symbols=True) if confirming else data_font(DATA))
@@ -321,9 +323,10 @@ class FormWindow[Built = Command, Done = Applied](Window):
             foot.setWidgetResizable(True)
             foot.setWidget(self.says)
             foot.setFixedHeight(_SUMMARY)
-            self.column.addWidget(foot)
+            self._foot: QWidget = foot
         else:
-            self.column.addWidget(self.says)
+            self._foot = self.says
+        self.column.addWidget(self._foot)
         self.column.addWidget(self.error)
         self.error.hide()
 
@@ -349,7 +352,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
     def _draw(self) -> None:
         """Draw what the form asks of someone who has answered so far. A
         question still asked keeps its field, and so the focus in it."""
-        asked = self.request.asked(self.given)
+        asked, given = self.request.asked(self.given), dict(self.given)
         keys = [question.key for question in asked.questions]
         for key in [key for key in self._rows if key not in keys]:
             for widget in self._rows.pop(key).widgets():
@@ -357,7 +360,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 widget.hide()
                 widget.deleteLater()
         labels = _mnemonic_labels(
-            ["" if question.listing else question.label for question in asked.questions]
+            ["" if self._listing else question.label for question in asked.questions]
         )
         for at, (question, words) in enumerate(
             zip(asked.questions, labels, strict=True)
@@ -365,12 +368,12 @@ class FormWindow[Built = Command, Done = Applied](Window):
             row = self._rows.get(question.key) or self._row(question)
             row.label.setText(words)
             row.field.show(question)
-            if question.listing:  # nothing more can be asked of a dead list
+            if self._listing:  # nothing more can be asked of a dead list
                 row.field.widget.setDisabled(self._over)
             row.note.setText(question.note)
             for widget in row.widgets():
                 self.grid.removeWidget(widget)
-            beside = 0 if question.listing else 1  # a long list has no label
+            beside = 0 if self._listing else 1  # a long list has no label
             if beside:
                 self.grid.addWidget(row.label, 2 * at, 0)
             self.grid.addWidget(row.field.widget, 2 * at, beside, 1, 2 - beside)
@@ -379,16 +382,18 @@ class FormWindow[Built = Command, Done = Applied](Window):
             row.label.setVisible(bool(beside))
             row.field.widget.show()
             row.note.setVisible(bool(question.note))
+        if given != self.given:
+            return  # A list said what it highlights, and that is drawn.
         order = [self._rows[key].field.widget for key in keys]
         order += [self.cancel, self.confirm]
         for first, then in itertools.pairwise(order):
             QWidget.setTabOrder(first, then)
         words = asked.problem or asked.says
         self.says.setText(to_html(marked(words), self.p))
-        self.says.setVisible(bool(words))
+        self._foot.setVisible(bool(words))
         self.confirm.setText(asked.confirm or self.request.confirm)
-        ticked = [each for each in asked.questions if each.kind == "several"]
-        waits = bool(ticked) and (bool(asked.problem) or any(q.unmade for q in ticked))
+        unmade = any(question.unmade for question in asked.questions)
+        waits = self._listing and (bool(asked.problem) or unmade)
         self.confirm.setEnabled(not (self._over or waits))
         if self.isVisible() and not self.isMaximized() and not self._listing:
             self.page.updateGeometry()
@@ -407,12 +412,19 @@ class FormWindow[Built = Command, Done = Applied](Window):
         def said(answer: Answer) -> None:
             self._answered(key, answer)
 
-        if question.listing is not None:
-            asks = Asks(said=said, refused=self._refused, tick=self._asked_to_tick)
+        if question.listing is None:
+            field = _FIELDS[question.kind](question, said)
+        elif self._listing:
+            asks = Asks(
+                said=said,
+                refused=self._refused,
+                tick=self._asked_first,
+                agree=self._agree,
+            )
             listed = ListedField(question, question.listing, asks, self.p)
             field = _Field(listed, listed.show_question)
         else:
-            field = _FIELDS[question.kind](question, said)
+            field = self._opening(question, said)
         label = text("", self.p["label"], serif(LABEL))
         label.setBuddy(field.widget)
         note = text("", self.p["label"], serif(HINT, italic=True), wrap=True)
@@ -420,9 +432,35 @@ class FormWindow[Built = Command, Done = Applied](Window):
         row = self._rows[key] = _Row(label, field, note)
         return row
 
-    def _asked_to_tick(self, request: FormRequest[Ticked]) -> Ticked | None:
-        box = FormWindow[Ticked, Ticked](
-            request, lambda: request, lambda ticked: ticked, self.p, self, self.ask
+    def _opening(self, question: Question, said: _Said) -> _Field:
+        """A blank with what was picked in a long list, which opens it."""
+        button, shown = PickerButton(), question
+
+        def choose() -> None:
+            now = shown
+            request = FormRequest[str](
+                title=now.opens,
+                asks=lambda _: Asked(questions=(now,)),
+                build=lambda answers: str(answers[now.key]),
+                confirm="Choose",
+            )
+            if picked := self._asked_first(request):
+                said(picked)
+
+        def show(now: Question) -> None:
+            nonlocal shown
+            shown = now
+            entries = now.listing.entries if now.listing else ()
+            named = {entry.key: entry.cells[0] for entry in entries}
+            button.setText(named.get(str(now.now), now.example))
+
+        button.clicked.connect(choose)
+        return _Field(button, show)
+
+    def _asked_first[Picked](self, request: FormRequest[Picked]) -> Picked | None:
+        """What a box over this one answers with; None if it was cancelled."""
+        box = FormWindow[Picked, Picked](
+            request, lambda: request, lambda picked: picked, self.p, self, self.ask
         )
         self.ask(box)
         return box.outcome
@@ -458,5 +496,5 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 for question in newer.asked(self.given).questions
                 if question.key in self.given
             }
-        self._refused(result.words)
         self._draw()
+        self._refused(result.words)

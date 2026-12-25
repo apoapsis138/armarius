@@ -74,8 +74,11 @@ class Question:
     #: The keys of the entries that may be ticked once more, beside what is
     #: ticked already.
     again: frozenset[str] = frozenset()
-    #: An example of an answer, for one not given yet.
+    #: An example of an answer, for one not given yet; for a pick, what is
+    #: said while none is picked.
     example: str = ""
+    #: What the box a long list opens in is titled, beside other questions.
+    opens: str = ""
     #: What to know before answering it.
     note: str = ""
 

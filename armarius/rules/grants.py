@@ -34,6 +34,7 @@ from .taking import (
     drop_entry,
     free_copy,
     held_copy,
+    in_place_of,
     is_from_creation,
     limit_reached,
     paid_copies,
@@ -140,6 +141,29 @@ def retake_with_gifts(
         character = replace(character, play_state="In Creation")
     given = _with_its_gifts(replace(context, character=character), copy, picks)
     return replace(given, play_state=state)
+
+
+def exchange_with_gifts(
+    context: RuleContext,
+    copy_id: str,
+    entry: EntryRef,
+    picks: tuple[Pick, ...] = (),
+    realm: SupernaturalRealm | None = None,
+) -> Character:
+    """The character with `entry`, and what it gives, as if it had been chosen
+    in place of that copy, which goes with all it gave (Grogs p. 61). ValueError
+    where `take_with_gifts` has one, if they don't hold the copy, or if
+    something gave it to them."""
+    before = context.character
+    old = held_copy(before, copy_id)
+    if old is not None and old.grant and old.grant.by:
+        raise ValueError("They were given that, so it can't be changed here.")
+    without = drop_entry(before, copy_id)
+    if old is not None and is_from_creation(old):
+        without = replace(without, play_state="In Creation")
+    now = replace(context, character=without)
+    after = take_with_gifts(now, entry, picks, realm=realm)
+    return in_place_of(before, copy_id, replace(after, play_state=before.play_state))
 
 
 def _with_its_gifts(

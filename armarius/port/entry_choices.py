@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Final
 
 from ..catalog import (
     BOOK_CODES,
@@ -29,6 +30,13 @@ from ..rules import Pick, RuleContext, fits_slot, limit_reached
 from .creation import WHICH, text
 from .forms import Answer, Choice, Question
 from .sheet import Entry, Fact, SectionView, Summary
+
+#: What a list of each kind of thing to choose is headed.
+LISTS: Final[Mapping[str, str]] = {
+    "Virtue": "Virtues",
+    "Flaw": "Flaws",
+    "Social Status": "Social Statuses",
+}
 
 #: What they hold already in answer to the choice with that key.
 type GivenFor = Callable[[str], Sequence[TakenEntry]]
@@ -264,9 +272,10 @@ class Asking:
         named: Mapping[str, str],
         now: str = "",
         note: str = "",
+        unmade: str = "",
     ) -> str:
         """Ask for one of `named`, by the value of each: the one picked, or
-        empty while none is."""
+        empty while none is, when `unmade` is said in its place."""
         question = Question(
             key=key,
             label=label,
@@ -274,13 +283,40 @@ class Asking:
             now=now if now in named else "",
             choices=tuple(Choice(value=v, label=name) for v, name in named.items()),
             note=note,
+            example=unmade,
         )
+        return self._picked(question)
+
+    def one_of(
+        self, key: str, label: str, entries: Iterable[VirtueOrFlaw], what: str
+    ) -> str:
+        """Ask for one of `entries`, a long list, each of them a `what`: the id
+        of the one picked, or empty while none is."""
+        question = Question(
+            key=key,
+            label=label,
+            kind="pick",
+            now="",
+            listing=listing(entries, LISTS[what]),
+            opens=f"Choose the {what}",
+            example=f"(choose the {what}...)",
+        )
+        return self._picked(question)
+
+    def _picked(self, question: Question) -> str:
         self.questions.append(question)
-        picked = text(self.given, key, now)
-        if picked in named:
+        picked = text(self.given, question.key, str(question.now))
+        if picked in question.values:
             return picked
         self.unmade = True
         return ""
+
+    def yes(self, key: str, label: str, note: str) -> bool:
+        """Ask a yes or no, which is no until it is answered."""
+        self.questions.append(
+            Question(key=key, label=label, kind="yes_no", now=False, note=note)
+        )
+        return self.given.get(key) is True
 
     def words(
         self, key: str, label: str, now: str, unsaid: str, example: str = ""

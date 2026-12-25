@@ -870,10 +870,10 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
                 if button.objectName() == "edit":
                     button.click()
 
-    # The one still being made is changed on their Worksheet alone, whose last
-    # step moves them to In Play without a word.
+    # The last step of the one still being made moves them to In Play unasked.
     titles = ["Add Virtues", "Add Flaws", "Edit Characteristics", "Native Language"]
-    assert asked == [("Creation Worksheet", title) for title in titles]
+    assert [title for on, title in asked if on == "Creation Worksheet"] == titles
+    assert ("Leandro", "Gain or Lose in Play: Leandro") in asked
     QApplication.processEvents()
     assert window.crumb_names() == ["Sagas", "Matrix", "Jocosa"]
 

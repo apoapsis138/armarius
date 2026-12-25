@@ -1,6 +1,7 @@
-"""A form's question answered from a long list: search and filters over it, the
-highlighted one's facts at its right, and a tick box on each row where several
-may be taken. Ticking one asks what it needs to know first.
+"""A form's question answered from a long list: search and filters over it, and
+the highlighted one's facts at its right. The highlighted one is what is
+picked, or where several may be taken each row has a tick box, and ticking one
+asks what it needs to know first.
 """
 
 from __future__ import annotations
@@ -47,6 +48,8 @@ class Asks:
     refused: Callable[[str], None]
     #: Asks what ticking one needs to know; None if that was cancelled.
     tick: Callable[[FormRequest[Ticked]], Ticked | None]
+    #: Agrees to the answers as they stand.
+    agree: Callable[[], None]
 
 
 class ListedField(QWidget):
@@ -55,6 +58,8 @@ class ListedField(QWidget):
     ) -> None:
         super().__init__()
         self.question, self.listing, self.asks, self.p = question, listing, asks, p
+        self._picks = question.kind == "pick"
+        self._on_show = False
         self.column = QVBoxLayout(self)
         self.column.setContentsMargins(0, 0, 0, 0)
         self.bar = self._bar(listing)
@@ -88,7 +93,10 @@ class ListedField(QWidget):
         listed.setWordWrap(False)
         listed.viewport().installEventFilter(self)
         listed.currentRowChanged.connect(self._highlight)
-        listed.itemChanged.connect(self._tick)
+        if self._picks:
+            listed.itemDoubleClicked.connect(self._agree)
+        else:
+            listed.itemChanged.connect(self._tick)
         return listed
 
     def _facts_pane(self) -> QWidget:
@@ -115,7 +123,7 @@ class ListedField(QWidget):
     def show_question(self, question: Question) -> None:
         """Show the question as it now stands, its list drawn again only if
         that has changed."""
-        self.question = question
+        self.question, self._on_show = question, True
         if question.listing is not None and question.listing != self.listing:
             words = self.bar.search.text()
             self.listing = question.listing
@@ -126,6 +134,9 @@ class ListedField(QWidget):
             self.bar.search.setText(words)
             self.refilter()
             return
+        if self._picks:
+            self._say_picked()
+            return
         with QSignalBlocker(self.list):
             for item in self._items():
                 item.setCheckState(self._state(str(item.data(_KEY))))
@@ -135,6 +146,7 @@ class ListedField(QWidget):
         """List what the search and filters let through, those with the words
         in their name first."""
         asked, before = self.bar.asked, self._highlighted()
+        was = before.key if before else self.question.now
         words = asked.words.lower().split()
         entries = sorted(
             filter(asked.lets_through, self.listing.entries),
@@ -146,14 +158,15 @@ class ListedField(QWidget):
                 name, *rest = entry.cells
                 item = QListWidgetItem("  ".join((name, *(f"[{it}]" for it in rest))))
                 item.setData(_KEY, entry.key)
-                item.setCheckState(self._state(entry.key))
+                if not self._picks:
+                    item.setCheckState(self._state(entry.key))
                 self.list.addItem(item)
         self._tip_long_rows()
         self.bar.show_count(len(entries))
         self.empty.setText("" if entries else nothing_matches(asked))
         self.empty.setVisible(not entries)
         keys = [entry.key for entry in entries]
-        at = keys.index(before.key) if before and before.key in keys else 0
+        at = keys.index(was) if was in keys else 0
         self.list.setCurrentRow(at if entries else -1)
         self._highlight()
 
@@ -179,6 +192,16 @@ class ListedField(QWidget):
         facts = entry.details.facts if entry and entry.details else ()
         self.facts.setText("\n".join(f"{it.label}: {it.value}" for it in facts))
         self._show_again()
+        if self._picks:
+            self._say_picked()
+
+    def _say_picked(self) -> None:
+        """Have the highlighted one be the answer, once the window shows the
+        question."""
+        entry = self._highlighted()
+        picked = entry.key if entry else ""
+        if self._on_show and picked != self.question.now:
+            self.asks.said(picked)
 
     def _show_again(self) -> None:
         entry = self._highlighted()
@@ -187,6 +210,9 @@ class ListedField(QWidget):
             and entry.key in self.question.again
             and self._state(entry.key) == _TICKED
         )
+
+    def _agree(self, _item: QListWidgetItem) -> None:
+        self.asks.agree()
 
     def _tick(self, item: QListWidgetItem) -> None:
         key = str(item.data(_KEY))

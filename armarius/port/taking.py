@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
@@ -35,7 +35,7 @@ def may_take(character: Character, standing: Standing) -> bool:
     )
 
 
-def _taker(
+def taker(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
 ) -> Subject | None:
     found = subject(saga, viewer, character_id, catalog, play_state=None)
@@ -44,30 +44,35 @@ def _taker(
     return found
 
 
-def _changing(found: Subject, *takes: Take) -> ChangeVirtuesAndFlaws:
+def changing(
+    found: Subject, *takes: Take, drops: tuple[str, ...] = ()
+) -> ChangeVirtuesAndFlaws:
     return ChangeVirtuesAndFlaws(
         actor=found.actor,
         read=found.read,
         character_id=found.character.id,
+        drops=drops,
         takes=takes,
     )
 
 
-def _asked_of(
+def asked_of(
     context: RuleContext,
     entry: VirtueOrFlaw,
     given: Mapping[str, Answer],
     held: TakenEntry | None = None,
     gave: tuple[TakenEntry, ...] = (),
+    under: str = "",
 ) -> tuple[Asking, Take | None]:
     """What taking `entry` asks, starting from how it is `held` and what that
     copy `gave`, and what the answers take; None until every question has
-    one."""
+    one. Every question's key starts with `under`."""
     asking = Asking(context, given)
-    ref = asking.entry(entry, held)
+    ref = asking.entry(entry, held, under)
     picks = asking.gifts(
         entry.grants.choices,
         lambda key: tuple(t for t in gave if t.grant and t.grant.choice == key),
+        under,
     )
     if ref is None or asking.problem or asking.unmade:
         return asking, None
@@ -93,16 +98,14 @@ class AddVirtuesForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = _taker(saga, viewer, self.character_id, catalog)
+        found = taker(saga, viewer, self.character_id, catalog)
         if found is None or found.character.play_state != self.play_state:
             return None
         side = SIDES[self.kind]
         offered = {
             entry.id: entry
-            for entry in catalog.entries.values()
-            if isinstance(entry, VirtueOrFlaw)
-            and entry.kind == self.kind
-            and _has_room(found.context, entry)
+            for entry in with_room(found.context)
+            if entry.kind == self.kind
         }
         listed = listing(offered.values(), side)
 
@@ -138,8 +141,15 @@ class AddVirtuesForm:
         return FormRequest(
             title=f"Add {side}",
             asks=asks,
-            build=lambda answers: _changing(found, *taken(answers).takes),
+            build=lambda answers: changing(found, *taken(answers).takes),
         )
+
+
+def with_room(context: RuleContext) -> Iterator[VirtueOrFlaw]:
+    """Each Virtue and Flaw they may take one more of."""
+    for entry in context.catalog.entries.values():
+        if isinstance(entry, VirtueOrFlaw) and _has_room(context, entry):
+            yield entry
 
 
 def _has_room(context: RuleContext, entry: VirtueOrFlaw) -> bool:
@@ -168,11 +178,11 @@ def _taken(
     for each in ticked:
         if (entry := offered.get(each.value)) is None:
             continue
-        take = _asked_of(then, entry, dict(each.answers))[1]
+        take = asked_of(then, entry, dict(each.answers))[1]
         if take is None:
             continue
         try:
-            character = _changing(found, take).changed(then)
+            character = changing(found, take).changed(then)
         except ValueError:
             continue
         then = replace(then, character=character)
@@ -204,8 +214,10 @@ def _ticking(
     `context`."""
 
     def asks(given: Mapping[str, Answer]) -> Asked:
-        asking, take = _asked_of(context, entry, given)
-        problem = asking.problem or _refusal(context, _changing(found), take)
+        asking, take = asked_of(context, entry, given)
+        problem = asking.problem or (
+            refusal(context, changing(found, take)) if take else ""
+        )
         return Asked(questions=tuple(asking.questions), says=problem, problem=problem)
 
     return FormRequest(
@@ -216,20 +228,16 @@ def _ticking(
     )
 
 
-def _refusal(
-    context: RuleContext, change: ChangeVirtuesAndFlaws, take: Take | None
-) -> str:
-    """Why `take` can't be taken; empty if it can, or isn't chosen yet."""
-    if take is None:
-        return ""
+def refusal(context: RuleContext, change: ChangeVirtuesAndFlaws) -> str:
+    """Why `change` can't be made; empty if it can."""
     try:
-        replace(change, takes=(take,)).changed(context)
+        change.changed(context)
     except ValueError as error:
         return str(error)
     return ""
 
 
-def _own_entry(found: Subject, copy_id: str) -> tuple[VirtueOrFlaw, TakenEntry] | None:
+def own_entry(found: Subject, copy_id: str) -> tuple[VirtueOrFlaw, TakenEntry] | None:
     """The copy with that id and what it is, if they took it themselves: only
     the giver changes what it gave."""
     held = held_copy(found.character, copy_id)
@@ -253,8 +261,8 @@ class EditVirtueForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = _taker(saga, viewer, self.character_id, catalog)
-        own = _own_entry(found, self.copy_id) if found else None
+        found = taker(saga, viewer, self.character_id, catalog)
+        own = own_entry(found, self.copy_id) if found else None
         if found is None or own is None or not _asks(own[0]):
             return None
         entry, held = own[0], catalog.as_chosen(own[1])
@@ -268,16 +276,18 @@ class EditVirtueForm:
         without = replace(found.context, character=drop_entry(character, self.copy_id))
 
         def asks(given: Mapping[str, Answer]) -> Asked:
-            asking, take = _asked_of(without, entry, given, held, gave)
-            problem = asking.problem or _refusal(found.context, _changing(found), take)
+            asking, take = asked_of(without, entry, given, held, gave)
+            problem = asking.problem or (
+                refusal(found.context, changing(found, take)) if take else ""
+            )
             return Asked(
                 questions=tuple(asking.questions), says=problem, problem=problem
             )
 
         def build(answers: Mapping[str, Answer]) -> ChangeVirtuesAndFlaws:
-            take = _asked_of(without, entry, answers, held, gave)[1]
+            take = asked_of(without, entry, answers, held, gave)[1]
             assert take is not None  # `asks` found nothing wrong with them
-            return _changing(found, take)
+            return changing(found, take)
 
         return FormRequest(
             title=f"Change {catalog.label(held)}", asks=asks, build=build
@@ -298,8 +308,8 @@ class DeleteVirtueForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = _taker(saga, viewer, self.character_id, catalog)
-        own = _own_entry(found, self.copy_id) if found else None
+        found = taker(saga, viewer, self.character_id, catalog)
+        own = own_entry(found, self.copy_id) if found else None
         if found is None or own is None:
             return None
         character = found.character
@@ -332,9 +342,10 @@ def sized(catalog: Catalog, held: Held) -> str:
     return f"{label} ({entry.size.capitalize()} {entry.kind.capitalize()})"
 
 
-def entry_acts(found: Subject, held: TakenEntry) -> tuple[Act, ...]:
-    """What may be done with a copy they hold, by one who may take."""
-    own = _own_entry(found, held.copy_id)
+def entry_acts(found: Subject, held: TakenEntry, edit: str = "Edit") -> tuple[Act, ...]:
+    """What may be done with a copy they hold, by one who may take, `edit`
+    being what choosing it differently is called."""
+    own = own_entry(found, held.copy_id)
     if own is None or not may_take(found.character, found.standing):
         return ()
     ids = {"character_id": found.character.id, "copy_id": held.copy_id}
@@ -342,5 +353,5 @@ def entry_acts(found: Subject, held: TakenEntry) -> tuple[Act, ...]:
     delete = Act(label="Delete", form=DeleteVirtueForm(**ids), in_full=f"Delete {name}")
     if not _asks(own[0]):
         return (delete,)
-    edit = Act(label="Edit…", form=EditVirtueForm(**ids), in_full=f"Edit {name}")
-    return edit, delete
+    change = Act(label=edit, form=EditVirtueForm(**ids), in_full=f"Edit {name}")
+    return change, delete
