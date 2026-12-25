@@ -30,7 +30,7 @@ _WORST: Final[tuple[Mark, ...]] = ("✔", "☞", "○", "✘")
 CHARACTERISTIC_POINTS_CITATION = Citation(book=DE_BOOK, page=48, verified=True)
 CHARACTERISTIC_POINTS: Final = 7
 #: What each score costs, less than 0 for one that gives points back
-#: (DE p. 48). A score not here has no price.
+#: (DE p. 48): every score a character may have.
 CHARACTERISTIC_COSTS: Final[Mapping[int, int]] = {
     3: 6,
     2: 3,
@@ -83,7 +83,7 @@ def is_unmet(checks: Iterable[Check]) -> bool:
 def characteristic_points(context: RuleContext) -> Breakdown:
     """The points left to buy Characteristics with (DE p. 48), less than 0 if
     too many are spent. It prices the scores as they are saved, whoever set
-    them; one with no price is noted and not counted."""
+    them."""
     held = {name: getattr(context.character, name) for name in CHARACTERISTICS}
     modifiers, unknown = collect_modifiers(context, "characteristic_points")
     start = Line(
@@ -100,17 +100,12 @@ def characteristic_points(context: RuleContext) -> Breakdown:
             citation=CHARACTERISTIC_POINTS_CITATION,
         )
         for name, score in held.items()
-        if (cost := CHARACTERISTIC_COSTS.get(score))
+        if (cost := CHARACTERISTIC_COSTS[score])
     )
     return Breakdown(
         total_kind="characteristic_points",
         lines=(start, *modifiers, *bought),
         unknown=unknown,
-        notes=tuple(
-            f"{name.capitalize()} {score:+d} has no price, so it isn't counted."
-            for name, score in held.items()
-            if score not in CHARACTERISTIC_COSTS
-        ),
     )
 
 
@@ -124,16 +119,13 @@ def check_characteristics(context: RuleContext) -> Check:
     if left < 0:
         mark = "✘"
         words = f"{points} too many spent."
-    elif budget.notes:
-        # Nobody can buy such a score, so it is a storyguide's own ruling.
-        mark = "☞"
     elif left and not any(getattr(context.character, n) for n in CHARACTERISTICS):
         mark = "○"
         words = f"None bought yet. {words}"
     return Check(
         step="Characteristics",
         mark=mark,
-        words=" ".join((words, *budget.notes)),
+        words=words,
         citation=CHARACTERISTIC_POINTS_CITATION,
         budget=budget,
     )

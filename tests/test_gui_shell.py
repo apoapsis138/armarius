@@ -52,7 +52,7 @@ from armarius.catalog import (
 )
 from armarius.commands import (
     Applied,
-    BuyCharacteristic,
+    BuyCharacteristics,
     Command,
     Desk,
     FinishCreation,
@@ -950,12 +950,11 @@ def buy_characteristic(character_id: str) -> FormRequest:
     def build(answers: Mapping[str, Answer]) -> Command:
         name, score = answers["characteristic"], answers["score"]
         assert name == "stamina" and isinstance(score, int)
-        return BuyCharacteristic(
+        return BuyCharacteristics(
             actor=Desk(),
             read=RecordsRead({character_id: 1}),
             character_id=character_id,
-            characteristic=name,
-            score=score,
+            scores={name: score},
         )
 
     return FormRequest(title="Characteristic", asks=asks, build=build, confirm="Buy")

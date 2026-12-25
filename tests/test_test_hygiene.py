@@ -38,10 +38,10 @@ MAX_TEST_FILE_LINES = 1000
 LONG_TEST_FILES = {
     "test_catalog_gate.py": 2046,
     "test_creation_requirements.py": 1083,
-    "test_gui_shell.py": 1070,
+    "test_gui_shell.py": 1069,
     "test_homebrew_packs.py": 1696,
-    "test_remote_host.py": 2081,
-    "test_seat_permissions.py": 1237,
+    "test_remote_host.py": 1493,
+    "test_seat_permissions.py": 1233,
 }
 
 

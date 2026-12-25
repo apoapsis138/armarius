@@ -4,7 +4,7 @@ marked, and only a saga that enforces the rules holds a character back."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from typing import ClassVar
 
@@ -12,7 +12,6 @@ from ..catalog import Catalog, House, MythicCompanionKind
 from ..records import CHARACTERISTICS, Character, Characteristic
 from ..rules import (
     CHARACTER_CHECKS,
-    CHARACTERISTIC_COSTS,
     NO_AURA,
     Check,
     Pick,
@@ -134,20 +133,21 @@ class CreationCommand(Command):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class BuyCharacteristic(CreationCommand):
-    """Have a Characteristic at `score`, whatever it was. A lower score gives
-    its points back, and one the points don't cover is saved and marked."""
+class BuyCharacteristics(CreationCommand):
+    """Have each Characteristic named at its score, whatever it was. A lower
+    score gives its points back, and what the points don't cover is saved and
+    marked."""
 
-    characteristic: Characteristic
-    score: int
+    scores: Mapping[Characteristic, int]
 
     def apply(self, change: Change) -> str:
-        if self.characteristic not in CHARACTERISTICS:
+        if not self.scores or not set(self.scores) <= set(CHARACTERISTICS):
             raise Refusal("That isn't a Characteristic.")
-        if type(self.score) is not int or self.score not in CHARACTERISTIC_COSTS:
-            raise Refusal("A Characteristic is bought at a score from -3 to +3.")
         context = self.subject(change.saga, change.catalog)
-        character = replace(context.character, **{self.characteristic: self.score})
+        try:
+            character = replace(context.character, **self.scores)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
         if character != context.character:
             change.write.put(character)
         change.checks.append(
@@ -155,11 +155,13 @@ class BuyCharacteristic(CreationCommand):
                 as_player_sees(replace(context, character=character), change.saga)
             )
         )
-        score = f"{self.score:+d}" if self.score else "0"
-        return (
-            f"{self.characteristic.capitalize()} {score} was bought "
-            f"for {character.name}."
-        )
+        bought = [
+            f"{name.capitalize()} {f'{score:+d}' if score else '0'}"
+            for name, score in self.scores.items()
+            if score != getattr(context.character, name)
+        ]
+        were = "was" if len(bought) == 1 else "were"
+        return f"{', '.join(bought)} {were} bought for {character.name}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -4,6 +4,7 @@ from .abilities import (
     ABILITY_STEP,
     AbilityStanding,
     ability_held,
+    ability_key,
     ability_score,
     ability_score_total,
     ability_standing,
@@ -41,11 +42,12 @@ from .experience import (
     creation_stages,
     experience_left,
     refund_xp,
+    set_xp,
     spend_xp,
 )
 from .grants import Pick, grant_ability, take_with_gifts
 from .houses import check_house, is_of_the_order, join_house
-from .ledger import as_art, bought_label, count, is_lost, spends_of
+from .ledger import as_art, bought_label, count, is_lost, label_of, spends_of
 from .modifiers import (
     collect_modifiers,
     declared_circumstances,
@@ -144,6 +146,7 @@ __all__ = [
     "TimeOfLife",
     "ability_access",
     "ability_held",
+    "ability_key",
     "ability_score",
     "ability_score_total",
     "ability_standing",
@@ -198,6 +201,7 @@ __all__ = [
     "is_open_to",
     "is_unmet",
     "join_house",
+    "label_of",
     "mode_thrown",
     "next_ability_score_xp",
     "next_art_score_xp",
@@ -213,6 +217,7 @@ __all__ = [
     "round_down",
     "round_up",
     "score_progress",
+    "set_xp",
     "short_arts",
     "size_total",
     "soak_total",
