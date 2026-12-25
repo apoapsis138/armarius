@@ -2,7 +2,8 @@
 
 Only this module opens a writable connection (tests/test_import_contracts.py
 holds that), so whoever owns what it returns is the saga's single writer;
-`claim` lets each saga have one such owner at a time.
+`claim` lets each saga have one such owner at a time, in this process or any
+other on the computer.
 Opening also brings an older file up to date: every migration still to run
 runs in one transaction, so a failure leaves the file as it was.
 """
@@ -10,35 +11,87 @@ runs in one transaction, so a failure leaves the file as it was.
 from __future__ import annotations
 
 import sqlite3
+import sys
 import threading
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import IO
 
-from .errors import StoreError
+from .errors import StoreError, UnreadableSaga
 from .reader import saga_version
 from .schema import APPLICATION_ID, MIGRATIONS, Migration
 
 Seed = Callable[[sqlite3.Connection], None]
 
-_writing: set[Path] = set()
+#: Each saga this process is the writer of, with its lock file, held locked.
+_writing: dict[Path, IO[bytes]] = {}
 _writing_lock = threading.Lock()
+
+if sys.platform == "win32":
+    import msvcrt
+
+    def _lock(file: IO[bytes]) -> bool:
+        file.seek(0)
+        try:
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        except PermissionError:
+            return False
+        return True
+
+    def _unlock(file: IO[bytes]) -> None:
+        file.seek(0)
+        msvcrt.locking(file.fileno(), msvcrt.LK_UNLCK, 1)
+
+else:
+    import fcntl
+
+    def _lock(file: IO[bytes]) -> bool:
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+        return True
+
+    def _unlock(file: IO[bytes]) -> None:
+        fcntl.flock(file, fcntl.LOCK_UN)
 
 
 def claim(path: Path) -> Path:
     """Make the caller the saga at `path`'s one writer until it passes what
-    this returns to `release`. StoreError if it already has one."""
+    this returns to `release`. StoreError if it already has one, here or in
+    another process; UnreadableSaga if it can't be locked.
+
+    The lock is the system's, on `<saga>.lock` beside the saga, so it ends
+    with the process that holds it, however that ends. The file itself says
+    nothing and is never deleted: a process that made it again could lock the
+    new file while another still held the old one."""
     held = path.resolve()
     with _writing_lock:
         if held in _writing:
             raise StoreError(f"{path.name} is already open for writing.")
-        _writing.add(held)
+        try:
+            file = held.with_name(held.name + ".lock").open("ab", buffering=0)
+            try:
+                locked = _lock(file)
+            except BaseException:
+                file.close()
+                raise
+        except OSError as error:
+            raise UnreadableSaga(
+                f"{path.name} can't be locked: {error.strerror}."
+            ) from error
+        if not locked:
+            file.close()
+            raise StoreError(f"{path.name} is already open for writing.")
+        _writing[held] = file
     return held
 
 
 def release(held: Path) -> None:
     """Let the saga `claim` returned `held` for be opened for writing again."""
-    with _writing_lock:
-        _writing.discard(held)
+    with _writing_lock, _writing.pop(held) as file:
+        # Windows may take its time to free the lock of a file just closed.
+        _unlock(file)
 
 
 def _connect(path: Path, *, check_same_thread: bool = True) -> sqlite3.Connection:

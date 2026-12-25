@@ -32,7 +32,7 @@ from .errors import (
     UnreadableSaga,
 )
 from .kinds import BY_NAME, SAGA, Kind, id_taken, kind_of
-from .reader import connect_reader, readable, saga_version
+from .reader import check_there, connect_reader, readable, saga_version
 from .schema import MIGRATIONS
 
 
@@ -768,7 +768,7 @@ class SagaStore(SagaReads):
     def create(cls, path: Path, info: SagaInfo) -> SagaStore:
         """A new, empty saga at `path`, at change counter 0. FileExistsError
         if something is already there; InvalidRecord if `info` isn't valid;
-        UnreadableSaga if SQLite can't use it. Nothing is left behind if it
+        UnreadableSaga if SQLite can't use it. No saga is left behind if it
         fails."""
         columns, body = boundary.encode(SAGA, info)
 
@@ -787,7 +787,9 @@ class SagaStore(SagaReads):
         """The saga at `path`, brought up to this Armarius's tables.
         NotASaga or NewerSaga, leaving the file untouched, if it isn't a
         saga or a newer Armarius saved it; UnreadableSaga if SQLite can't
-        use it; StoreError if it is already open for writing."""
+        use it; StoreError if it is already open for writing, in this
+        process or another."""
+        check_there(path)
         with readable(path):
             return cls._claimed(
                 path,

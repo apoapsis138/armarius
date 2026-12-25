@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import sqlite3
+import subprocess
+import sys
 import threading
 from pathlib import Path
 
@@ -14,11 +16,13 @@ from armarius.store import (
     InvalidRecord,
     LinkError,
     MissingRecord,
+    NotASaga,
     Overflow,
     SagaReader,
     SagaStore,
     Stored,
     StoreError,
+    UnreadableSaga,
 )
 
 INFO = SagaInfo(name="Durenmar", year=1220, season="Spring")
@@ -510,3 +514,61 @@ def test_a_saga_opened_by_a_relative_path_frees_only_its_own_claim(
         SagaStore.open(tmp_path / "b" / name)
     second.close()
     SagaStore.open(tmp_path / "a" / name).close()
+
+
+#: Another Armarius: it opens the saga it is given for writing, says so, and
+#: once told to, crashes, with nothing of its own run to let the saga go.
+ANOTHER_ARMARIUS = """
+import os, sys
+from pathlib import Path
+from armarius.store import SagaStore
+saga = SagaStore.open(Path(sys.argv[1]))
+print("open", flush=True)
+sys.stdin.readline()
+os._exit(1)
+"""
+
+
+def test_a_saga_open_in_another_process_is_refused_until_that_process_ends(
+    saga: SagaStore,
+):
+    saga.close()
+    with subprocess.Popen(
+        [sys.executable, "-c", ANOTHER_ARMARIUS, str(saga.path)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    ) as other:
+        assert other.stdout is not None
+        assert other.stdout.readline() == "open\n"
+        for _ in range(2):  # a refusal must not take or free the lock
+            with pytest.raises(StoreError, match="already open for writing"):
+                SagaStore.open(saga.path)
+        with SagaReader.open(saga.path) as reader:
+            assert reader.change_counter == 0
+        other.communicate("crash\n", timeout=30)
+    assert other.returncode == 1
+
+    assert saga.path.with_name("Durenmar.armarius.lock").exists()
+    SagaStore.open(saga.path).close()
+
+
+def test_a_saga_that_cant_be_locked_isnt_opened(saga: SagaStore):
+    saga.close()
+    lock = saga.path.with_name("Durenmar.armarius.lock")
+    lock.unlink()
+    lock.mkdir()
+
+    with pytest.raises(UnreadableSaga, match=r"Durenmar\.armarius can't be locked"):
+        SagaStore.open(saga.path)
+
+    lock.rmdir()
+    SagaStore.open(saga.path).close()
+
+
+def test_opening_a_saga_that_isnt_there_leaves_nothing_behind(tmp_path: Path):
+    for folder in (tmp_path, tmp_path / "gone"):
+        with pytest.raises(NotASaga, match="no saga"):
+            SagaStore.open(folder / "Durenmar.armarius")
+
+    assert list(tmp_path.iterdir()) == []

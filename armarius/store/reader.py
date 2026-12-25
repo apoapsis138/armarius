@@ -23,11 +23,16 @@ def readable(path: Path) -> Generator[None]:
         raise UnreadableSaga(f"{path.name} can't be read: {error}.") from error
 
 
+def check_there(path: Path) -> None:
+    """NotASaga if there is no file at `path`."""
+    if not path.is_file():
+        raise NotASaga(f"There is no saga at {path}.")
+
+
 def connect_reader(path: Path) -> Connection:
     """A connection that can only read the saga at `path`: any number may
     be open while the single writer commits (the file is in WAL mode)."""
-    if not path.is_file():
-        raise NotASaga(f"There is no saga at {path}.")
+    check_there(path)
     with readable(path):
         return sqlite3.connect(f"file:{quote(path.as_posix())}?mode=ro", uri=True)
 
