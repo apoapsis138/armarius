@@ -48,13 +48,16 @@ from armarius.commands import (
     SingleWriter,
     TakeVirtueOrFlaw,
 )
-from armarius.records import CharacterType, Grant, TakenEntry
+from armarius.records import Character, CharacterType, Grant, TakenEntry
 from armarius.rules import (
     NO_AURA,
     VIRTUE_AND_FLAW_CHECKS,
     Check,
     Mark,
     RuleContext,
+    check_requirements,
+    confidence_score,
+    fact_targets,
     has_the_gift,
     is_from_creation,
 )
@@ -741,6 +744,70 @@ def test_the_gift_is_what_their_virtues_say_and_is_missed_once_dropped(
     before = everything(path)
     assert isinstance(finish(asked, path), Refused if strict else Applied)
     assert (everything(path) == before) is strict
+
+
+@pytest.mark.parametrize(
+    ("when", "before", "after"),
+    [
+        (
+            {"kind": "holds", "entry": "vf_tough", "least": 1},
+            {},
+            {"virtues_and_flaws": ("vf_tough",)},
+        ),
+        (
+            {"kind": "house", "house": "house_tytalus"},
+            {"house": "house_flambeau"},
+            {"house": "house_tytalus"},
+        ),
+        (
+            {"kind": "not", "condition": {"kind": "character_type", "type": "magus"}},
+            {"type": "magus"},
+            {"type": "companion"},
+        ),
+        (
+            {"kind": "character_state", "state": "berserk"},
+            {"virtues_and_flaws": ("vf_berserk",)},
+            {"virtues_and_flaws": ("vf_berserk",), "states": ("berserk",)},
+        ),
+    ],
+    ids=["holds", "house", "not a type", "state"],
+)
+def test_a_fact_counts_only_while_its_condition_holds(
+    tmp_path: Path,
+    houses: Catalog,
+    when: dict[str, Any],
+    before: dict[str, Any],
+    after: dict[str, Any],
+):
+    named: list[dict[str, Any]] = [
+        {"name": "removes_confidence"},
+        {"name": "opens", "target": "house_mercere"},
+        {"name": "has_the_gift"},
+    ]
+    if when["kind"] != "character_state":  # A state can't hang on another.
+        named.append({"name": "may_enter", "target": "wild"})
+    moody = _entry("vf_moody", "virtue", "minor")
+    moody["facts"] = [fact | {"when": when} for fact in named]
+    gifted = {"kind": "fact", "fact": {"name": "has_the_gift"}}
+    moody["requires"] = [{"condition": gifted, "words": "The Gift."}]
+    catalog = made_up_pack(tmp_path / "moody", moody, base=houses)
+
+    for fields, so in ((before, False), (after, True)):
+        ids = ("vf_moody", *fields.get("virtues_and_flaws", ()))
+        entries = tuple(TakenEntry(id=key) for key in ids)
+        fields = {"type": "companion", **fields, "virtues_and_flaws": entries}
+        character = Character(id="c", name="Ada", **fields)
+        context = RuleContext(
+            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+        )
+        assert (confidence_score(context).total == 0) is so
+        assert ("house_mercere" in fact_targets(context, "opens")) is so
+        assert has_the_gift(context) is so
+        assert ("wild" in fact_targets(context, "may_enter")) is (
+            so and len(named) == 4
+        )
+        checks = {check.step: check.mark for check in check_requirements(context)}
+        assert checks["What vf_moody requires"] == ("✔" if so else "✘")
 
 
 def test_one_the_catalog_lacks_may_be_what_is_asked_for(

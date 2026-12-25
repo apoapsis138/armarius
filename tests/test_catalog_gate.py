@@ -36,16 +36,20 @@ from armarius.catalog import (
     CitedTable,
     CreationStage,
     EntryReference,
+    FactCondition,
     FactName,
     Grants,
     HandlerName,
     House,
     MythicCompanionKind,
+    Required,
     Spell,
     TableRow,
     TotalKind,
     VirtueFlawAllowance,
     VirtueOrFlaw,
+    entries_named,
+    houses_named,
     load_catalog,
     load_definitive_edition,
 )
@@ -113,6 +117,13 @@ AWAITING = {
 }
 
 
+def ids_in(condition: FactCondition | Required | None) -> set[str]:
+    """Every id a condition names."""
+    if condition is None:
+        return set()
+    return {*entries_named(condition), *houses_named(condition)}
+
+
 def ids_named(catalog: Catalog) -> set[str]:
     """Every id one entry of the catalog names another by."""
     named: set[str] = set()
@@ -125,10 +136,10 @@ def ids_named(catalog: Catalog) -> set[str]:
 
     for entry in catalog.entries.values():
         if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
-            asked = (key for n in entry.requires for key in (*n.names, *n.houses))
-            named.update(asked)
+            named.update(*(ids_in(need.condition) for need in entry.requires))
         if isinstance(entry, VirtueOrFlaw):
             give(entry.grants)
+            named.update(*(ids_in(fact.when) for fact in entry.facts))
             opened = entry.facts_named("opens")
             named.update(fact.target for fact in opened if fact.target)
             named.update(
@@ -304,6 +315,7 @@ HELD: dict[str, Any] = {"entry": "vf_a", "least": 1}
 HOLDS = {"kind": "holds", **HELD}
 BESIDE = {"condition": HOLDS, "strength": "may_be_held_with"}
 ANY_OF = {"kind": "any_of", "conditions": [HOLDS, {"kind": "kind_virtue"}]}
+GIFTED = {"name": "has_the_gift"}
 YEARLY = {"xp": 0, "yearly_xp": 30}
 LAB = {"page": 51, "season_points": 10, "vis_per_score": 5}
 
@@ -371,6 +383,18 @@ FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
         ("a fact no rule reads", _says("flies", "sky")),
         ("a target on a fact that has none", _says("removes_confidence", "sky")),
         ("one fact twice", {"facts": [{"name": "opens", "target": "ab_a"}] * 2}),
+        *(
+            (name, {"facts": [{"name": "may_enter", "target": "a", "when": when}]})
+            for name, when in (
+                ("a fact while another is so", {"kind": "fact", "fact": GIFTED}),
+                ("a fact a roll claims", {"kind": "circumstance", "circumstance": "a"}),
+                ("a way into a state from a state", RAGING),
+            )
+        ),
+        (
+            "a fact asked for only at times",
+            {"requires": [_asks("fact", fact={**GIFTED, "when": HOLDS})]},
+        ),
         ("a requirement of no kind", {"requires": [{"condition": {}}]}),
         *(
             (name, {"requires": [need]})
@@ -866,6 +890,11 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
             "Unexpected keyword argument",
         ),
         (
+            {"id": "vf_house_wild", "facts": [{**GIFTED, "when": RAGING}]},
+            "pack.json: entry 'vf_house_wild' facts.0.when names a state "
+            "nothing offers.",
+        ),
+        (
             {"id": "vf_house_wild", **_when(RAGING)},
             "pack.json: entry 'vf_house_wild' modifiers.0.when names a state "
             "nothing offers.",
@@ -981,7 +1010,7 @@ def test_every_fact_has_a_rule_that_reads_it_and_more_than_one_entry() -> None:
         for path in RULES_DIR.rglob("*.py")
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
         if isinstance(node, ast.Call)
-        and ast.unparse(node.func).split(".")[-1] in ("facts_named", "fact_targets")
+        and ast.unparse(node.func).split(".")[-1] in ("facts_in_force", "fact_targets")
         for named in node.args
         if isinstance(named, ast.Constant)
     }

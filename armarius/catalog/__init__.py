@@ -46,6 +46,7 @@ from .models import (
     CreationStage,
     EntryRef,
     Fact,
+    FactCondition,
     FactName,
     Grants,
     HandlerName,
@@ -87,8 +88,10 @@ from .models import (
     VirtueSize,
     check_modifier_aim,
     check_target,
+    entries_named,
     fill_blank,
     folded,
+    houses_named,
 )
 
 __all__ = [
@@ -123,6 +126,7 @@ __all__ = [
     "EntryRef",
     "EntryReference",
     "Fact",
+    "FactCondition",
     "FactName",
     "Grants",
     "HandlerName",
@@ -169,8 +173,10 @@ __all__ = [
     "check_modifier_aim",
     "check_pack_name",
     "check_target",
+    "entries_named",
     "fill_blank",
     "folded",
+    "houses_named",
     "load_catalog",
     "load_definitive_edition",
     "load_pack",

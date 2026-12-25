@@ -9,7 +9,7 @@ from ..catalog import DE_BOOK, Citation
 from ..records import Character, check_int
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
-from .modifiers import collect_modifiers, held_virtues_and_flaws
+from .modifiers import collect_modifiers, facts_in_force
 from .rolls import CONFIDENCE_CITATION, Roll
 
 GROG_CITATION = Citation(book=DE_BOOK, page=52, verified=True)
@@ -29,10 +29,8 @@ def no_confidence(context: RuleContext) -> Line | None:
             amount=0,
             citation=GROG_CITATION,
         )
-    held, _ = held_virtues_and_flaws(context)
-    for entry, label in held:
-        if entry.facts_named("removes_confidence"):
-            return entry_line(entry, f"{label}: no Confidence", 0)
+    for entry, taken, _ in facts_in_force(context, "removes_confidence"):
+        return entry_line(entry, f"{entry.label(taken.detail)}: no Confidence", 0)
     return None
 
 

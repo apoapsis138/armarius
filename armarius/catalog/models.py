@@ -597,6 +597,8 @@ class Fact:
 
     name: FactName
     target: str | None = None
+    #: When it is so; always, if it doesn't say.
+    when: FactCondition | None = None
 
     def __post_init__(self) -> None:
         if FACTS[self.name] != (self.target is not None):
@@ -607,6 +609,12 @@ class Fact:
                 check_catalog_id(self.target, "target")
             else:
                 check_plain_id(self.target, "target")
+        # Either could make a fact wait on itself.
+        if isinstance(self.when, HasState):
+            if self.name == "may_enter":
+                raise ValueError("being in one state can't let them be in another")
+        elif self.when and any(isinstance(leaf, HasFact) for leaf in leaves(self.when)):
+            raise ValueError("a fact can't depend on a fact")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -621,6 +629,10 @@ class HasFact:
     """True of whoever holds a Virtue or Flaw that makes `fact` so."""
 
     fact: Fact
+
+    def __post_init__(self) -> None:
+        if self.fact.when is not None:
+            raise ValueError("a fact asked for has no condition of its own")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -713,17 +725,31 @@ class AnyOf:
 
 #: What a `Requirement` may ask.
 Required = Leaf | Not | AnyOf
+#: When a `Fact` is so, which is never while a roller claims something.
+FactCondition = HasState | Required
 
 
-def leaves(condition: Required) -> tuple[Leaf, ...]:
+def leaves(condition: FactCondition) -> tuple[HasState | Leaf, ...]:
     """Each thing `condition` asks, whether it is to be so or not."""
     parts = condition.conditions if isinstance(condition, AnyOf) else (condition,)
     return tuple(part.condition if isinstance(part, Not) else part for part in parts)
 
 
+def entries_named(condition: FactCondition) -> tuple[str, ...]:
+    """The id of each Virtue and Flaw `condition` names."""
+    asked = leaves(condition)
+    return tuple(leaf.entry for leaf in asked if isinstance(leaf, Holds) and leaf.entry)
+
+
+def houses_named(condition: FactCondition) -> tuple[str, ...]:
+    """The id of each House `condition` names."""
+    asked = leaves(condition)
+    return tuple(leaf.house for leaf in asked if isinstance(leaf, IsOfHouse))
+
+
 def check_facts(facts: Collection[Fact]) -> None:
-    """ValueError if one entry says the same thing twice."""
-    if len(set(facts)) != len(facts):
+    """ValueError if one entry says the same thing twice, whenever it is so."""
+    if len({(fact.name, fact.target) for fact in facts}) != len(facts):
         raise ValueError("the same fact is given twice")
 
 
@@ -769,20 +795,6 @@ class Requirement:
         asks = self.condition
         asks = asks.condition if isinstance(asks, Not) else asks
         return self.strength == "must" and isinstance(asks, IsOfType)
-
-    @property
-    def names(self) -> tuple[str, ...]:
-        """The id of each Virtue and Flaw it names."""
-        asked = leaves(self.condition)
-        return tuple(
-            leaf.entry for leaf in asked if isinstance(leaf, Holds) and leaf.entry
-        )
-
-    @property
-    def houses(self) -> tuple[str, ...]:
-        """The id of each House it names."""
-        asked = leaves(self.condition)
-        return tuple(leaf.house for leaf in asked if isinstance(leaf, IsOfHouse))
 
 
 def check_status(
@@ -839,7 +851,8 @@ class VirtueOrFlaw(CatalogEntry):
         )
 
     def facts_named(self, name: FactName) -> tuple[Fact, ...]:
-        """Its facts called `name`, in the order the entry gives them."""
+        """Its facts called `name`, in the order the entry gives them, whether
+        or not each is so now."""
         return tuple(fact for fact in self.facts if fact.name == name)
 
 

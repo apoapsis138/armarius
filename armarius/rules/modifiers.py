@@ -9,6 +9,7 @@ missing from the catalog are reported in `unknown` rather than dropped.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import replace
 from typing import Literal
 
@@ -16,6 +17,7 @@ from ..catalog import (
     TARGETS,
     AnyOf,
     Condition,
+    Fact,
     FactName,
     HasFact,
     HasState,
@@ -44,7 +46,7 @@ from .context import RuleContext
 Standing = Literal["met", "lacking", "unknown", "broken"]
 
 
-def matches(condition: Condition | None, context: RuleContext) -> bool:
+def matches(condition: Condition | Required | None, context: RuleContext) -> bool:
     """Whether a catalog entry's `condition` is met."""
     return condition is None or standing(condition, context) == "met"
 
@@ -65,10 +67,11 @@ def standing(condition: Condition | Required, context: RuleContext) -> Standing:
         case IsOfHouse(house=house):
             theirs = context.character.house
             return "met" if theirs == house else "broken" if theirs else "lacking"
-        case HasFact(fact=fact):
+        case HasFact(fact=asked):
             # An entry the catalog lacks makes no fact so, for any rule.
-            facts = (entry.facts for entry, _ in held_entries(context)[0])
-            return "met" if any(fact in each for each in facts) else "lacking"
+            facts = (fact for *_, fact in facts_in_force(context, asked.name))
+            so = any(fact.target == asked.target for fact in facts)
+            return "met" if so else "lacking"
         case Holds():
             return _how_many(condition, context)
         case HoldsKindVirtue():
@@ -158,21 +161,26 @@ def declared_circumstances(context: RuleContext) -> frozenset[str]:
     )
 
 
+def facts_in_force(
+    context: RuleContext, name: FactName
+) -> Iterator[tuple[VirtueOrFlaw, TakenEntry, Fact]]:
+    """Each fact called `name` that a Virtue or Flaw they hold makes so now,
+    after which of them does."""
+    for entry, taken in held_entries(context)[0]:
+        for fact in entry.facts_named(name):
+            if matches(fact.when, context):
+                yield entry, taken, fact
+
+
 def fact_targets(context: RuleContext, name: FactName) -> frozenset[str]:
-    """What the facts called `name` of the Virtues and Flaws they hold name."""
-    return frozenset(
-        fact.target
-        for entry, _ in held_entries(context)[0]
-        for fact in entry.facts_named(name)
-        if fact.target is not None
-    )
+    """What the facts called `name` that are so of them name."""
+    targets = (fact.target for *_, fact in facts_in_force(context, name))
+    return frozenset(target for target in targets if target is not None)
 
 
 def has_the_gift(context: RuleContext) -> bool:
     """Whether a Virtue they hold gives them The Gift (DE p. 83)."""
-    return any(
-        entry.facts_named("has_the_gift") for entry, _ in held_entries(context)[0]
-    )
+    return any(True for _ in facts_in_force(context, "has_the_gift"))
 
 
 def is_opened(context: RuleContext, entry_id: str) -> bool:

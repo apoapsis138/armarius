@@ -57,10 +57,11 @@ from .models import (
     Citation,
     CitedTable,
     ColumnType,
-    Condition,
     CreationStage,
     EntryRef,
     Fact,
+    FactCondition,
+    FactName,
     GivenReputation,
     Grants,
     HandlerName,
@@ -107,6 +108,8 @@ from .models import (
     check_steps,
     check_target,
     check_trimmed,
+    entries_named,
+    houses_named,
     validate_row_bounds,
     validate_row_values,
     validate_specialties,
@@ -255,22 +258,24 @@ def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     )
 
 
-def _requirement_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    asked: list[tuple[str, FactCondition]] = []
     if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
-        for index, need in enumerate(entry.requires):
-            for named in need.names:
+        asked += ((f"requires.{i}", n.condition) for i, n in enumerate(entry.requires))
+    if isinstance(entry, VirtueOrFlaw):
+        asked += (
+            (f"facts.{i}.when", fact.when)
+            for i, fact in enumerate(entry.facts)
+            if fact.when
+        )
+    for where, condition in asked:
+        for ids, expected in (
+            (entries_named(condition), VirtueOrFlaw),
+            (houses_named(condition), House),
+        ):
+            for named in ids:
                 yield EntryReference(
-                    where=f"requires.{index}",
-                    target_id=named,
-                    expected_kind=VirtueOrFlaw,
-                    may_await=True,
-                )
-            for house in need.houses:
-                yield EntryReference(
-                    where=f"requires.{index}",
-                    target_id=house,
-                    expected_kind=House,
-                    may_await=True,
+                    where=where, target_id=named, expected_kind=expected, may_await=True
                 )
 
 
@@ -281,7 +286,7 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _stage_references,
     _grant_references,
     _kind_references,
-    _requirement_references,
+    _condition_references,
 )
 
 
@@ -360,6 +365,9 @@ class _HasStateData(_Strict):
     def _plain_state(cls, value: str) -> str:
         return check_plain_id(value, "state")
 
+    def build(self) -> HasState:
+        return HasState(state=self.state)
+
 
 class _InCircumstanceData(_Strict):
     kind: Literal["circumstance"]
@@ -369,6 +377,9 @@ class _InCircumstanceData(_Strict):
     @classmethod
     def _plain_circumstance(cls, value: str) -> str:
         return check_plain_id(value, "circumstance")
+
+    def build(self) -> InCircumstance:
+        return InCircumstance(circumstance=self.circumstance)
 
 
 _ConditionData = Annotated[
@@ -384,12 +395,25 @@ class _IsOfTypeData(_Strict):
         return IsOfType(type=self.type)
 
 
+class _NamedFactData(_Strict):
+    name: FactName
+    target: str | None = None
+
+    @model_validator(mode="after")
+    def _can_be_built(self) -> _NamedFactData:
+        self.build()
+        return self
+
+    def build(self) -> Fact:
+        return Fact(name=self.name, target=self.target)
+
+
 class _HasFactData(_Strict):
     kind: Literal["fact"]
-    fact: Fact
+    fact: _NamedFactData
 
     def build(self) -> HasFact:
-        return HasFact(fact=self.fact)
+        return HasFact(fact=self.fact.build())
 
 
 class _IsOfHouseData(_Strict):
@@ -441,6 +465,20 @@ class _AnyOfData(_Strict):
 
     def build(self) -> AnyOf:
         return AnyOf(conditions=tuple(each.build() for each in self.conditions))
+
+
+class _FactData(_NamedFactData):
+    when: (
+        Annotated[
+            _HasStateData | _LeafData | _NotData | _AnyOfData,
+            Field(discriminator="kind"),
+        ]
+        | None
+    ) = None
+
+    def build(self) -> Fact:
+        when = self.when and self.when.build()
+        return Fact(name=self.name, target=self.target, when=when)
 
 
 #: For building a requirement to see whether it can be.
@@ -707,7 +745,7 @@ class _VirtueOrFlawData(_EntryData):
     most_alike: int | None = 1
     modifiers: tuple[_ModifierData, ...] = ()
     grants: _GrantsData = _GrantsData()
-    facts: tuple[Fact, ...] = ()
+    facts: tuple[_FactData, ...] = ()
     requires: tuple[_RequirementData, ...] = ()
     handler: HandlerName | None = None
 
@@ -720,8 +758,8 @@ class _VirtueOrFlawData(_EntryData):
 
     @field_validator("facts")
     @classmethod
-    def _each_fact_once(cls, value: tuple[Fact, ...]) -> tuple[Fact, ...]:
-        check_facts(value)
+    def _each_fact_once(cls, value: tuple[_FactData, ...]) -> tuple[_FactData, ...]:
+        check_facts([fact.build() for fact in value])
         return value
 
     @model_validator(mode="after")
@@ -967,16 +1005,6 @@ def _problem(error: ValidationError) -> str:
     return f"{where}: {words}"
 
 
-def _to_condition(raw: _ConditionData | None) -> Condition | None:
-    match raw:
-        case None:
-            return None
-        case _HasStateData():
-            return HasState(state=raw.state)
-        case _InCircumstanceData():
-            return InCircumstance(circumstance=raw.circumstance)
-
-
 def _to_entry(
     raw: _AnyEntryData,
     source: str,
@@ -1070,7 +1098,7 @@ def _to_entry(
         most_alike=raw.most_alike,
         handler=raw.handler,
         grants=raw.grants.build(),
-        facts=raw.facts,
+        facts=tuple(fact.build() for fact in raw.facts),
         requires=tuple(each.build(citation) for each in raw.requires),
         modifiers=tuple(
             Modifier(
@@ -1079,7 +1107,7 @@ def _to_entry(
                 detail=mod.detail,
                 affects=mod.affects,
                 amount=mod.amount,
-                when=_to_condition(mod.when),
+                when=mod.when and mod.when.build(),
             )
             for mod in raw.modifiers
         ),
@@ -1106,13 +1134,14 @@ def _check_virtues_and_flaws(
                     f"{rel}: entry {entry.id!r} gives a Reputation of a type "
                     f"no table has, {given.type!r}."
                 )
-        for index, modifier in enumerate(entry.modifiers):
-            when = modifier.when
-            if isinstance(when, HasState) and when.state not in offered:
-                raise CatalogError(
-                    f"{rel}: entry {entry.id!r} modifiers.{index}.when names a "
-                    "state nothing offers."
-                )
+        for what, items in (("modifiers", entry.modifiers), ("facts", entry.facts)):
+            for index, item in enumerate(items):
+                when = item.when
+                if isinstance(when, HasState) and when.state not in offered:
+                    raise CatalogError(
+                        f"{rel}: entry {entry.id!r} {what}.{index}.when names a "
+                        "state nothing offers."
+                    )
 
 
 def _os_error(where: str, error: OSError) -> CatalogError:
