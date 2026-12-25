@@ -1,7 +1,7 @@
 """A function that grows past a limit is hard to read and to test. This
 measures every function and fails when one passes a limit. A function that
 has to stay past one is listed in `KNOWN` with the reason; the test also
-fails for an entry that no longer needs to be there. The list is empty today.
+fails for an entry that no longer needs to be there.
 
 Lines are from `def` to the last line. Branches count each if, conditional
 expression, loop, except clause, match case and boolean operator, so a long

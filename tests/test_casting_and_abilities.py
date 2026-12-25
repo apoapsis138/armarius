@@ -14,7 +14,7 @@ from typing import Any, cast
 
 import pytest
 from conftest import Falls, bare, holding, made_up_pack, writer_on
-from rules_kit import (  # noqa: F401
+from rules_kit import (
     CAST,
     FLAMMA,
     LOOK,
@@ -22,10 +22,10 @@ from rules_kit import (  # noqa: F401
     Tens,
     cited_line,
     create_record,
-    dice_fixture,
+    dice_fixture,  # noqa: F401
     put_record,
     switch_rule,
-    tens_fixture,
+    tens_fixture,  # noqa: F401
 )
 
 from armarius.catalog import (

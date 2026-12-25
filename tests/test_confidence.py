@@ -13,16 +13,16 @@ from typing import Any
 
 import pytest
 from conftest import INFO, Falls, writer_on
-from rules_kit import (  # noqa: F401
+from rules_kit import (
     CAST,
     FLAMMA,
     LOOK,
     MUNDANE,
     Tens,
     cited_line,
-    dice_fixture,
+    dice_fixture,  # noqa: F401
     roll_made,
-    tens_fixture,
+    tens_fixture,  # noqa: F401
     virtue_pack,
 )
 

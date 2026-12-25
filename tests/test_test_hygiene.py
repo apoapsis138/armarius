@@ -31,10 +31,10 @@ HAND_BUILT_WRITERS = {
 }
 
 
-#: The longest a test file may be.
+#: A longer test file is split by what it tests, unless it is listed below.
 MAX_TEST_FILE_LINES = 1000
-#: Test files already past it, with their length now. A length only goes down,
-#: and no file is added: split one by what it tests.
+#: The length of each file allowed past it, exactly. A length only goes down,
+#: and no file is added.
 LONG_TEST_FILES = {
     "test_catalog_gate.py": 2047,
     "test_creation_requirements.py": 1083,
