@@ -25,6 +25,7 @@ from .loader import (
 )
 from .models import (
     ABILITY_TYPES,
+    BOOK_CODES,
     DE_BOOK,
     FACTS,
     MOST_BOTCH_MODIFIER,
@@ -95,6 +96,7 @@ from .models import (
 
 __all__ = [
     "ABILITY_TYPES",
+    "BOOK_CODES",
     "DATA_DE",
     "DEFAULT_PACK_LIMITS",
     "DE_BOOK",
