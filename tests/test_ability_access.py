@@ -76,6 +76,7 @@ HOMEBREW = (
     _virtue("vf_dead", _opens("ab_dead_language")),
     _virtue("vf_no_greek", _closes("ab_dead_language", detail="Greek")),
     _virtue("vf_child", _opens("ab_judaic_lore", stage=CHILDHOOD)),
+    _virtue("vf_prodigy", _opens("abtype_arcane", stage=CHILDHOOD)),
     _virtue("vf_block", _closes("abtype_arcane")),
     _virtue("vf_sheltered", _closes("ab_charm", creation_only=True)),
     _virtue("vf_fumbler", _closes("ab_craft", detail="Pottery")),
@@ -141,6 +142,8 @@ def answer(
         (("vf_child",), CHILDHOOD, "ab_judaic_lore", "", "opened"),
         (("vf_child",), CHILDHOOD, "ab_etiquette", "", "unlisted"),
         (("vf_arcane",), CHILDHOOD, "ab_magic_lore", "", "unlisted"),
+        (("vf_prodigy",), CHILDHOOD, "ab_magic_lore", "", "opened"),
+        (("vf_prodigy",), LATER, "ab_magic_lore", "", "unopened"),
         # What closes one counts before all that opens it.
         (("vf_arcane", "vf_lore", "vf_block"), LATER, "ab_magic_lore", "", "closed"),
         (("vf_block",), "in play", "ab_magic_lore", "", "closed"),
@@ -302,7 +305,6 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
             _virtue("vf_x", _opens("house_mercere", stage=CHILDHOOD)),
             "facts.0.target names unknown",
         ),
-        (_virtue("vf_x", _opens("abtype_arcane", stage=CHILDHOOD)), "names unknown"),
         (_virtue("vf_x", _opens("ab_swim", detail="Lakes")), "which has no blank"),
         (
             _virtue("vf_x", _opens("abtype_arcane", detail="Greek")),
