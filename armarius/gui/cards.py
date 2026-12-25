@@ -241,6 +241,27 @@ def card_title(
     card.column.addLayout(top)
 
 
+def record_card(
+    title: str,
+    subtitle: str,
+    p: Palette,
+    symbol: QLabel,
+    on_click: Callable[[], None] | None = None,
+    *,
+    pad: int = 16,
+) -> Card:
+    """A record as a card, its `symbol` beside its name, which does `on_click`
+    if it is given anything to do."""
+    if on_click is None:
+        card = Card(p, pad=pad)
+    else:
+        card = ClickableCard(p, pad=pad)
+        card.setAccessibleName(title)
+        card.clicked = on_click
+    card_title(card, title, subtitle, p, symbol)
+    return card
+
+
 def card_facts(card: Card, facts: list[tuple[str, str]], p: Palette) -> None:
     """A row of facts at the foot of `card`, each its label in small
     capitals, then its value."""
@@ -256,16 +277,20 @@ def card_facts(card: Card, facts: list[tuple[str, str]], p: Palette) -> None:
     card.column.addLayout(row)
 
 
-def page_header(
-    title: str, subtitle: str, p: Palette, concept: artwork.Concept
-) -> QWidget:
+class PageHeader(QWidget):
     """A page's title: its concept's icon, the name with a rubricated
-    initial, and the line under it."""
-    box = QWidget()
-    row = QHBoxLayout(box)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(M)
-    symbol = symbol_label(artwork.icon(concept), p, COMPACT_PICTURE)
-    row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
-    row.addWidget(NameTitle(title, subtitle, p, cut_subtitle=True), 1)
-    return box
+    initial, and the line under it, or beside it when compact."""
+
+    def __init__(
+        self, title: str, subtitle: str, p: Palette, concept: artwork.Concept
+    ) -> None:
+        super().__init__()
+        self.title = NameTitle(title, subtitle, p, cut_subtitle=True)
+        #: Take less height, for a short window.
+        self.set_compact = self.title.set_compact
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(M)
+        symbol = symbol_label(artwork.icon(concept), p, COMPACT_PICTURE)
+        row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
+        row.addWidget(self.title, 1, Qt.AlignmentFlag.AlignTop)

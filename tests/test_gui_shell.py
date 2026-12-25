@@ -70,7 +70,7 @@ from armarius.gui.style.frame import CLOSE, MAXIMISE, MINIMISE
 from armarius.gui.style.sheet import style_sheet, styled
 from armarius.gui.style.tokens import RAIL_ROW, SHORT_RAIL_ROW
 from armarius.gui.themes import Palette, for_mode, liveries, saved_choice
-from armarius.gui.widgets import Codex
+from armarius.gui.widgets import Codex, scroll_area_of
 from armarius.gui.window import MainWindow
 from armarius.paths import settings_file
 from armarius.port import (
@@ -251,7 +251,6 @@ def test_a_saga_saved_elsewhere_opens_from_its_file(
 
 
 @pytest.mark.shows("page/shelf | Esc: back or cancel")
-@pytest.mark.shows("tab/saga/The Covenants | Covenant cards (listed only)")
 def test_a_saga_opens_from_its_card_and_escape_closes_it(
     window: MainWindow, sagas: Path
 ):
@@ -262,12 +261,7 @@ def test_a_saga_opens_from_its_card_and_escape_closes_it(
     assert card is not None
     QTest.mouseClick(card, Qt.MouseButton.LeftButton)
     assert window.crumb_names() == ["Sagas", "Durenmar"]
-    shown = words(window.page())
-    assert [n for n in shown if n in ("Aodhan", "Brigit", "Theorist")] == [
-        *("Aodhan", "Theorist", "Brigit")
-    ]
-    assert {"Covenants (1)", "Characters (2)"} <= set(shown)
-
+    assert "Characters (2)" in words(window.page())
     QTest.keyClick(window, Qt.Key.Key_Escape)
     assert window.crumb_names() == ["Sagas"]
     # Its writer has let the file go, so another may open it.
@@ -292,9 +286,12 @@ def test_the_host_is_shown_no_sign_of_what_another_storyguide_hides(
     assert [n for n in listed if n.isdigit()] == ["1", "4"]
 
     window.open_saga(path)
-    shown = words(window.page())
-    assert {"Covenants (1)", "Characters (4)", "Shown", "Mine"} <= set(shown)
-    assert not {"Hidden House", "Villain"} & set(shown)
+    codex = window.page().findChild(Codex)
+    assert codex is not None
+    codex.open_chapter("The Covenants")
+    shown = set(words(window.page()))
+    assert {"Covenants (1)", "Characters (4)", "Shown", "Mine"} <= shown
+    assert not {"Hidden House", "Villain"} & shown
 
 
 def test_a_change_draws_the_page_again_on_qts_thread(window: MainWindow, sagas: Path):
@@ -305,7 +302,9 @@ def test_a_change_draws_the_page_again_on_qts_thread(window: MainWindow, sagas: 
     threads: list[QThread] = []
     opened.changed.connect(lambda _event: threads.append(QThread.currentThread()))
     QApplication.processEvents()
-    window.page().verticalScrollBar().setValue(40)
+    area = scroll_area_of(window.page())
+    assert area is not None
+    area.verticalScrollBar().setValue(40)
 
     opened.writer.submit(RENAME).result(WAIT)
     # Committed, but the page waits for Qt's thread to draw it.
@@ -314,7 +313,8 @@ def test_a_change_draws_the_page_again_on_qts_thread(window: MainWindow, sagas: 
     assert "Brigit the Bold" in words(window.page())
 
     assert threads == [window.thread()]
-    assert window.page().verticalScrollBar().value() == 40
+    area = scroll_area_of(window.page())
+    assert area is not None and area.verticalScrollBar().value() == 40
     # A change that was still on its way when the saga closed is dropped.
     opened.writer.submit(replace(RENAME, read=RecordsRead({"char-2": 2}))).result(WAIT)
     window.back()

@@ -1,0 +1,132 @@
+"""A saga's own page: its name and what it is about over a Codex, whose
+chapters list the characters and covenants the port hands over.
+
+Its chapters are a Strategy kept as a plain dict (`CHAPTERS`), so another one
+is another entry.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from functools import partial
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+
+from .. import artwork
+from ..port import PersonView, SagaView
+from ..records import SagaInfo
+from .cards import PageHeader, as_written, record_card, symbol_label
+from .pictures import PortraitSource, person_picture
+from .season_panel import SeasonPanel
+from .style.pieces import Card, card_grid, chapter_title, scrolling_page, serif, text
+from .style.tokens import VALUE, L, M, S
+from .themes import Palette
+from .widgets import Codex
+from .widgets.places import at
+
+#: A character's picture on their card, in pixels, and the card's padding.
+FIGURE, PERSON_PAD = 40, 12
+
+
+class SagaPage(QWidget):
+    def __init__(
+        self,
+        saga: SagaView,
+        info: SagaInfo,
+        p: Palette,
+        open_character: Callable[[str], None],
+        portrait: PortraitSource,
+    ) -> None:
+        super().__init__()
+        self.saga, self.p, self.open_character = saga, p, open_character
+        #: Read now, as a chapter may be built once the saga can't be read.
+        self.figures = {
+            person.id: person_picture(
+                person.portrait, person.house, p["heading"], FIGURE, portrait
+            )
+            for person in saga.people
+        }
+        self.codex = Codex(p, saga.summary)
+        self.codex.set_foot(SeasonPanel(info, p))
+        for title, chapter in CHAPTERS.items():
+            self.codex.add(title, chapter.icon, partial(self._chapter, chapter))
+
+        self.header = PageHeader(saga.name, saga.subtitle, p, "saga")
+        column = QVBoxLayout(self)
+        column.setContentsMargins(L, M, M, S)
+        column.setSpacing(S)
+        column.addWidget(self.header)
+        if saga.description:
+            about = text(saga.description, p["foreground"], serif(VALUE), wrap=True)
+            column.addWidget(as_written(about))
+        column.addWidget(self.codex, 1)
+
+    def _chapter(self, chapter: Chapter) -> QWidget:
+        return scrolling_page(self.p, *chapter.parts(self))
+
+    def set_compact(self, compact: bool) -> None:
+        """Take less height, for a short window."""
+        self.header.set_compact(compact)
+        self.codex.set_compact(compact)
+
+    def people(
+        self, title: str, people: Sequence[PersonView], empty: str
+    ) -> list[QWidget]:
+        """Characters as cards that open their sheets, under `title`; what
+        `empty` says if there are none."""
+        cards = [at(self._person_card(each), title, each.id) for each in people]
+        return self.listed(title, cards, empty)
+
+    def listed(
+        self, title: str, cards: Sequence[QWidget], empty: str, across: int = 3
+    ) -> list[QWidget]:
+        """`cards` under `title` and how many there are, or what `empty` says."""
+        heading = chapter_title(f"{title} ({len(cards)})", self.p)
+        if cards:
+            return [heading, card_grid(cards, across)]
+        return [heading, text(empty, self.p["dim"], serif(VALUE, italic=True))]
+
+    def _person_card(self, person: PersonView) -> Card:
+        figure = QLabel()
+        figure.setPixmap(self.figures[person.id])
+        figure.setAlignment(Qt.AlignmentFlag.AlignTop)
+        opens = partial(self.open_character, person.id)
+        card = record_card(
+            person.name, person.subtitle, self.p, figure, opens, pad=PERSON_PAD
+        )
+        if person.detail:
+            card.column.addWidget(text(person.detail, self.p["label"]))
+        return card
+
+
+@dataclass(frozen=True, slots=True)
+class Chapter:
+    icon: artwork.Concept
+    parts: Callable[[SagaPage], list[QWidget]]
+
+
+def _troupe(page: SagaPage) -> list[QWidget]:
+    return page.people("Characters", page.saga.people, "No characters yet.")
+
+
+def _covenants(page: SagaPage) -> list[QWidget]:
+    p = page.p
+    # A covenant has no page of its own yet, so its card does nothing.
+    covenants = [
+        record_card(each.name, "", p, symbol_label(artwork.icon("covenant"), p))
+        for each in page.saga.covenants
+    ]
+    empty = "No covenants yet. Making one comes with a later version."
+    return [
+        *page.listed("Covenants", covenants, empty, across=2),
+        *page.people("Unassigned Characters", page.saga.unassigned, "None."),
+    ]
+
+
+#: The chapters, in the rail's order.
+CHAPTERS: dict[str, Chapter] = {
+    "The Troupe": Chapter("troupe", _troupe),
+    "The Covenants": Chapter("covenant", _covenants),
+}

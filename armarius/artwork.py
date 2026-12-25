@@ -14,12 +14,17 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 SYMBOLS = ASSETS / "symbols"
 #: Icons the app draws itself, after a Phosphor one.
 DRAWN = ASSETS / "drawn"
+#: Each House's symbol, by the House's catalog id.
+HOUSE_SYMBOLS = {
+    f"house_{path.stem}": path for path in (SYMBOLS / "houses").glob("*.svg")
+}
 #: The Order of Hermes sigil as a picture.
 SIGIL = ASSETS / "app" / "sigil.png"
 
 #: What the app has an icon for.
 Concept = Literal[
     "saga",
+    "troupe",
     "covenant",
     "character",
     "creation",
@@ -31,6 +36,7 @@ Concept = Literal[
 #: Each app concept's Phosphor icon (assets/icons/<name>.svg).
 ICON_NAMES: dict[Concept, str] = {
     "saga": "book-bookmark",
+    "troupe": "star",
     "covenant": "castle-turret",
     "character": "person",
     "creation": "person",
