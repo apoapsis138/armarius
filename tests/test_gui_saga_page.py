@@ -31,7 +31,8 @@ from armarius.catalog import load_definitive_edition
 from armarius.gui.cards import ClickableCard, NewCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.saga_page import SagaPage
-from armarius.gui.style.pieces import Card
+from armarius.gui.style.pieces import Card, EndLine, serif
+from armarius.gui.style.tokens import VALUE
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
 from armarius.port import saga_view
@@ -208,6 +209,28 @@ def test_a_portrait_is_cropped_to_its_middle_and_one_that_wont_draw_is_done_with
     figure = drawn_on(people["Aodhan"]).toImage()
     assert drawn_on(people["Cut Short"]).toImage() == figure
     assert drawn_on(people["Unread"]).toImage() == figure
+
+
+def test_a_sagas_words_are_shown_as_they_were_written(window: MainWindow, sagas: Path):
+    marked = replace(LED, storyguide="<b>Alex</b>", description="<u>Old.</u>")
+    window.open_saga(
+        saga(sagas, marked, (replace(LEANDRO, name="<s>Leo</s>", covenant_id=None),))
+    )
+    page = window.page()
+    by = "Storyguide <b>Alex</b>  ·  Spring 1220"
+    shown = [
+        label.text()
+        for label in page.findChildren(QLabel)
+        if label.textFormat() == Qt.TextFormat.PlainText
+    ]
+    assert shown.count(by) == 2  # the header and the Inspector
+    assert {"<u>Old.</u>", "<s>Leo</s>"} <= set(shown)
+
+    # A line cut short is whole in its tooltip, which Qt reads as HTML too.
+    cut = EndLine("<b>Alex</b>", "#000000", serif(VALUE))
+    cut.resize(20, 20)
+    cut.set_cut(True)
+    assert "&lt;b&gt;Alex" in cut.toolTip()
 
 
 @pytest.mark.shows("tab/saga/The Covenants | New Character under Unassigned Characters")
