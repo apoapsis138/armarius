@@ -1,4 +1,4 @@
-"""The rules a saga can switch on or off, from one list (ADR 0046).
+"""The rules a saga can switch on or off, from one list (ADR 0053).
 
 A rule here is as its option says until the saga says otherwise. Switched off,
 it has no effect anywhere: each rules function that works it out asks `is_on`

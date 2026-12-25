@@ -183,7 +183,7 @@ One kind of roll the app works out, such as a Casting Score or a Lab Total, whic
 _Avoid_: roll type, check type
 
 **Rule family**:
-One of the groups of related rules that move onto the recipe together, such as Dice and shared rules, Combat and war, or Covenant and vis. The recipe guard lists by family what still goes round the recipe (ADR 0045).
+One of the groups of related rules that move onto the recipe together, such as Dice and shared rules, Combat and war, or Covenant and vis. The recipe is ADR 0053's.
 _Avoid_: rules area, rule group
 
 **Roll request**:

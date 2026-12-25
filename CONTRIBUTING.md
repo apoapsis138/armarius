@@ -43,7 +43,8 @@ can hold yet are listed at the end with what will hold them.
   A new `SingleWriter(` call outside `tests/conftest.py` fails the suite
   (`tests/test_test_hygiene.py`).
 - **A test file is at most 1,000 lines.** Split a longer one by what it
-  tests, with the shared set-up in a kit module like `tests/creation_kit.py`.
+  tests, with the shared set-up in a kit module, as `tests/creation_kit.py`
+  and `tests/rules_kit.py` are.
 - **A listed debt only goes down.** `tests/test_test_hygiene.py` lists the
   hand-built writers and the long test files left. Remove some and the suite
   fails until you lower or remove the entry its message names.
@@ -115,12 +116,12 @@ then the supplements that extend it, the Definitive Edition winning
 wherever they disagree, and the official errata over both. A supplement's
 rule counts only while its book is in play for the saga, and goes further
 than the Definitive Edition only where the Definitive Edition touched the
-subject without settling it (ADR 0046). Every book the app draws on is
+subject without settling it (ADR 0053). Every book the app draws on is
 released under CC BY-SA 4.0 (see [NOTICE.md](NOTICE.md)), so a catalog may
 hold a book's full text. Catalogs hold only what the books print: never
 invent a list or a figure to fill a gap.
 
-**Every rule follows the recipe** (ADR 0045):
+**Every rule follows the recipe** (ADR 0053):
 
 1. Its numbers are data that cite book and printed page.
 2. The roll engine throws its dice, from the saga's injected die source.
@@ -201,4 +202,4 @@ Each holds by review until the check named beside it lands.
 | A UI change is looked at on screen | The offscreen Place walk as a CI job, with the port |
 | Guard performance with counts, not timings, and read a file once per flow | Read and redraw counts per flow, as each flow is built |
 | A saved field is never renamed or dropped without a converter entry | The 5.x landing check, when the converter is built |
-| Every rule follows the recipe (ADR 0045) | Catalog schema and rule gates, with the first rule family |
+| Every rule follows the recipe (ADR 0053) | Catalog schema and rule gates, with the first rule family |

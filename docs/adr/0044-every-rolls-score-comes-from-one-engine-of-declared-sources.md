@@ -1,8 +1,10 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # Every roll's score comes from one engine of declared sources
+
+Status: Superseded by [ADR 0053](0053-rules-and-rolls-run-from-verified-catalog-data.md)
 
 Each roll worked out its own sum by hand at its call site. The sheet roll, hedge casting, a fight's casting, the sheet's casting grid, the lab grid and the combat, Twilight, covenant and town rolls each added a different subset of what counts: one left out Conditions, another the aura's realm, another wounds and Fatigue, another a Focus or a specialty. Review fixes since 2026-12-06 missed Puissant five times, Conditions twice and the aura twice, each found one call site at a time.
 

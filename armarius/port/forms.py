@@ -162,7 +162,7 @@ class Act:
 
 
 def switch_rule(info: SagaInfo, key: RuleKey, actor: Actor) -> FormRequest:
-    """Ask whether the saga uses the rule (ADR 0046)."""
+    """Ask whether the saga uses the rule (ADR 0053)."""
     name = OPTIONS[key].name
 
     def build(answers: Mapping[str, Answer]) -> Command:

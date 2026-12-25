@@ -1,8 +1,10 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # Supplement rules come from one list
+
+Status: Superseded by [ADR 0053](0053-rules-and-rolls-run-from-verified-catalog-data.md)
 
 A supplement's rule was switched by asking for its book wherever the rule ran: a rules module called `rules_apply` for Art & Academe, another for Transforming Mythic Europe, each with its own idea of when a book's rule applies. The optional rules list said only a label and a book, so nothing could tell which subject a rule settled, whether it replaced the Definitive Edition's rule or added to it, or which two rules clashed.
 

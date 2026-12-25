@@ -22,7 +22,7 @@ from their own app.
 - **Store what is typed, work out the rest** (ADR 0003). Scores come from
   xp and totals from modifiers, each total a breakdown citing book and page.
 - **The Definitive Edition wins.** A supplement's rule applies only while
-  its book is in play for the saga (ADR 0046).
+  its book is in play for the saga (ADR 0053).
 - **Nothing changes unasked.** A season proposes, the storyguide ticks what
   happens, and each change is a Diary entry. A season advance can be undone.
 
@@ -213,7 +213,7 @@ the total accepts it), and optionally a declarative `when` condition
 (`Condition`) evaluated by the data-driven `Modifier` Interpreter
 (`armarius/rules/modifiers.py`) against a frozen `RuleContext` holding the
 saga, character, place, loaded `Catalog` and the circumstances a roller
-claims (ADR 0002, ADR 0044). A condition is a state the character holds or a
+claims (ADR 0002, ADR 0053). A condition is a state the character holds or a
 circumstance, such as a roll that involves sight; multipliers
 and `activity` join the shape as rules need them. `TARGETS`
 (`armarius/catalog/models.py`) declares which `TotalKind`s take a required
@@ -242,7 +242,7 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
 
 ## 6. Rules and catalogs
 
-- **The recipe** (ADR 0045): a rule's numbers are data citing book and
+- **The recipe** (ADR 0053): a rule's numbers are data citing book and
   page, one roll engine throws every die from an injected, seeded source,
   and one rules function makes each kind of change to a record.
 - **Every roll is a `Breakdown` and a die** (`armarius/rules/rolls.py`). A
@@ -264,7 +264,7 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   change nothing is refused before a die is thrown. A bonus to every roll
   that adds a Characteristic goes on the Characteristics, each added once.
 - **Rules a saga can switch** are one list, `armarius/rules/options.py`
-  (ADR 0046). Each printed rule is on until a storyguide switches it off, and
+  (ADR 0053). Each printed rule is on until a storyguide switches it off, and
   the rules function that works it out asks `is_on` first, so off leaves no
   effect. Enforcing the creation rules strictly is off until switched on
   (ADR 0052). With Stress dice off, `roll` throws a simple die for a stress
