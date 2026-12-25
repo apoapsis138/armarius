@@ -6,8 +6,9 @@
 - Duplicate entry ids within a file, across files, or across folders are
   refused whole, and `CatalogError` never discloses local directory paths.
 - `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*`, `spell_*`,
-  `table_*`, `house_*`, `kind_*`, `stage_*`, `allowance_*`), and at most one
-  structural rule an entry can name.
+  `table_*`, `house_*`, `kind_*`, `stage_*`, `allowance_*`).
+- Every structural rule an entry can name is on the approved list, and so is
+  every fact found on one entry alone, each with its reason.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import ast
 import json
 import re
 from collections import Counter
+from collections.abc import Callable, Collection, Mapping
 from pathlib import Path
 from typing import Any, get_args
 
@@ -40,6 +42,7 @@ from armarius.catalog import (
     FactName,
     Grants,
     HandlerName,
+    HasFact,
     House,
     MythicCompanionKind,
     Spell,
@@ -52,6 +55,7 @@ from armarius.catalog import (
     load_catalog,
     load_definitive_edition,
 )
+from armarius.catalog.models import leaves
 from armarius.commands import CastSpell, Desk, RecordsRead, RollAbility
 from armarius.records import (
     CHARACTERISTICS,
@@ -1015,42 +1019,139 @@ def test_rules_package_contains_no_catalog_id_literals() -> None:
     )
 
 
-def test_escape_hatch_holds_one_rule_that_names_its_page() -> None:
-    """ADR 0002: a structural rule is code only when a `Modifier` can't say it.
-    A second one is a design question, not another row."""
+#: The structural rules an entry may name, each with why a `Modifier` can't say
+#: it. Adding one is a design decision, never part of building an entry.
+APPROVED_HANDLERS: dict[str, str] = {
+    "lowest_art_again": "it adds an Art's score chosen from those the spell uses",
+}
+
+
+def handler_problems(handlers: Mapping[str, Callable[..., Any]]) -> list[str]:
+    """What is wrong with the structural rules an entry may name."""
+    bad = [f"{name} isn't approved" for name in handlers.keys() - APPROVED_HANDLERS]
+    bad += [f"{name} is gone" for name in APPROVED_HANDLERS.keys() - handlers]
+    bad += [
+        f"{name} names no page"
+        for name, rule in handlers.items()
+        if "(DE p. " not in (rule.__doc__ or "")
+    ]
+    return sorted(bad)
+
+
+def test_escape_hatch_holds_only_approved_rules_that_name_their_page() -> None:
+    """ADR 0002: a structural rule is code only when a `Modifier` can't say it."""
+
+    def unasked() -> None:
+        """Does as it likes."""
+
     assert set(HANDLERS) == set(get_args(HandlerName))
-    assert len(HANDLERS) <= 1
-    assert all("(DE p. " in (rule.__doc__ or "") for rule in HANDLERS.values())
+    assert all(reason.strip() for reason in APPROVED_HANDLERS.values())
+    assert handler_problems(HANDLERS) == []
+    assert handler_problems({**HANDLERS, "unasked": unasked}) == [
+        "unasked isn't approved",
+        "unasked names no page",
+    ]
+    assert handler_problems({}) == ["lowest_art_again is gone"]
 
 
 #: Facts no rule reads yet, each with the rules area that will.
 AWAITING_A_RULE: dict[FactName, str] = {}
-#: Facts that may be on one shipped entry alone. A fact is for what several
-#: entries say, so any other is a design question.
-ON_ONE_ENTRY: set[FactName] = {"opens", "may_enter", "has_the_gift"}
+#: Facts on one shipped entry alone, which more will carry. A fact is for what
+#: several entries say, so adding one to either list is a design decision.
+ONE_SO_FAR: dict[FactName, str] = {
+    "opens": "many Virtues and Flaws open an Ability or a group of them",
+    "may_enter": "Fury (DE p. 131) offers a state as Berserk does",
+}
+#: Facts one entry of the book alone says, though a pack's could.
+ONE_OF_A_KIND: dict[FactName, str] = {
+    "has_the_gift": "a requirement asks for The Gift without naming its entry",
+    "removes_confidence": "no number says Confidence Points are never had (DE p. 135)",
+}
+#: Facts no shipped entry carries, each with the entries that will.
+AWAITING_AN_ENTRY: dict[FactName, str] = {
+    "removes_confidence": "the General Flaws: Low Self-Esteem (DE p. 135)",
+    "closes": "the Personality Flaws: Sheltered Upbringing (DE p. 144)",
+}
 
 
-def test_every_fact_has_a_rule_that_reads_it_and_more_than_one_entry() -> None:
-    read = {
+def facts_read(catalog: Catalog, root: Path = RULES_DIR) -> set[str]:
+    """Every fact a rule asks for by name, or an entry asks for in a condition."""
+    in_code = {
         named.value
-        for path in RULES_DIR.rglob("*.py")
+        for path in root.rglob("*.py")
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
         if isinstance(node, ast.Call)
         and ast.unparse(node.func).split(".")[-1] in ("facts_in_force", "fact_targets")
         for named in node.args
-        if isinstance(named, ast.Constant)
+        if isinstance(named, ast.Constant) and isinstance(named.value, str)
     }
-    assert set(FACTS) == set(get_args(FactName))
-    assert set(FACTS) - read == set(AWAITING_A_RULE)
-    assert all(area.strip() for area in AWAITING_A_RULE.values())
+    asked = [
+        need.condition
+        for entry in catalog.entries.values()
+        if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance)
+        for need in entry.requires
+    ]
+    return in_code | {
+        leaf.fact.name
+        for condition in asked
+        for leaf in leaves(condition)
+        if isinstance(leaf, HasFact)
+    }
 
+
+def fact_problems(uses: Mapping[str, int], read: Collection[str]) -> list[str]:
+    """What is wrong with the facts, by how many entries carry each and which
+    are read."""
+    unread = {name for name in FACTS if name not in read}
+    unused = {name for name in FACTS if not uses.get(name)}
+    alone = {name for name in FACTS if uses.get(name) == 1}
+    approved = (ONE_SO_FAR.keys() | ONE_OF_A_KIND.keys()) - AWAITING_AN_ENTRY.keys()
+    return sorted(
+        f"{name} {words}"
+        for names, words in (
+            (unread - AWAITING_A_RULE.keys(), "is read by nothing"),
+            (AWAITING_A_RULE.keys() - unread, "is read, so awaits no rule"),
+            (unused - AWAITING_AN_ENTRY.keys(), "is on no entry, and none is named"),
+            (AWAITING_AN_ENTRY.keys() - unused, "is on an entry, so awaits none"),
+            (alone - approved, "is on one entry and isn't approved"),
+            (approved - alone, "is listed for one entry and isn't on just one"),
+        )
+        for name in names
+    )
+
+
+def test_every_fact_is_read_and_on_several_entries_or_approved(
+    tmp_path: Path,
+) -> None:
+    lists = (AWAITING_A_RULE, ONE_SO_FAR, ONE_OF_A_KIND, AWAITING_AN_ENTRY)
+    assert all(reason.strip() for each in lists for reason in each.values())
+    assert not ONE_SO_FAR.keys() & ONE_OF_A_KIND.keys()
+    assert set(FACTS) == set(get_args(FactName))
+
+    shipped = load_definitive_edition()
     uses = Counter(
         name
-        for entry in load_definitive_edition().entries.values()
+        for entry in shipped.entries.values()
         if isinstance(entry, VirtueOrFlaw)
         for name in {fact.name for fact in entry.facts}
     )
-    assert {name for name, count in uses.items() if count == 1} == ON_ONE_ENTRY
+    read = facts_read(shipped)
+    assert fact_problems(uses, read) == []
+
+    # Each fault the lists are there to catch.
+    assert fact_problems({**uses, "bars_positive_reputation": 0}, read) == [
+        "bars_positive_reputation is on no entry, and none is named"
+    ]
+    assert fact_problems({**uses, "bars_positive_reputation": 1}, read) == [
+        "bars_positive_reputation is on one entry and isn't approved"
+    ]
+    assert fact_problems({**uses, "opens": 2, "closes": 2}, read) == [
+        "closes is on an entry, so awaits none",
+        "opens is listed for one entry and isn't on just one",
+    ]
+    assert fact_problems(uses, read - {"opens"}) == ["opens is read by nothing"]
+    # An entry's condition reads a fact as a rule does.
+    assert facts_read(shipped, tmp_path) == {"has_the_gift"}
 
 
 def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:
