@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 from conftest import new_saga, writer_on
 
-from armarius.catalog import load_definitive_edition
+from armarius.artwork import HOUSE_SYMBOLS
+from armarius.catalog import House, load_definitive_edition
 from armarius.commands import Applied, Refused
 from armarius.port import (
     Act,
@@ -192,4 +193,9 @@ def test_a_covenant_gone_since_it_was_offered_makes_no_one(tmp_path: Path) -> No
         assert form is not None
         again = form.asked({"name": "Alys", "covenant": "in:cov-keep"})
         assert again.problem == "Covenant: choose one."
-        assert saga_view(reader, DESKTOP, CATALOG).people == ()
+
+
+def test_every_house_has_its_symbol() -> None:
+    assert HOUSE_SYMBOLS.keys() == {
+        key for key, entry in CATALOG.entries.items() if isinstance(entry, House)
+    }

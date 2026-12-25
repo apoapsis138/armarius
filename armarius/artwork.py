@@ -14,9 +14,11 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 SYMBOLS = ASSETS / "symbols"
 #: Icons the app draws itself, after a Phosphor one.
 DRAWN = ASSETS / "drawn"
-#: Each House's symbol, by the House's catalog id.
+#: Each House's symbol, by the House's catalog id. Guernicus's is the
+#: Quaesitor's.
 HOUSE_SYMBOLS = {
-    f"house_{path.stem}": path for path in (SYMBOLS / "houses").glob("*.svg")
+    f"house_{'guernicus' if path.stem == 'quaesitor' else path.stem}": path
+    for path in (SYMBOLS / "houses").glob("*.svg")
 }
 #: The Order of Hermes sigil as a picture.
 SIGIL = ASSETS / "app" / "sigil.png"
