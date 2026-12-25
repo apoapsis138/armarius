@@ -10,42 +10,47 @@ from pathlib import Path
 
 import pytest
 from gui_kit import (
-    app_fixture,  # noqa: F401
+    app_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     saga,
-    sagas_fixture,  # noqa: F401
-    window_fixture,  # noqa: F401
+    sagas_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
+    window_fixture,  # noqa: F401 # pyright: ignore[reportUnusedImport]
     words,
 )
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QPushButton
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton
 from seat_kit import PASSCODE, LoopPipe, new_identity, only_request
 
 from armarius.commands import Applied, Create, Desk, SingleWriter
+from armarius.gui import joined as gui_joined
 from armarius.gui.cards import ClickableCard
-from armarius.gui.join import JoinWindow, sign_in_problem
+from armarius.gui.join import JoinWindow
 from armarius.gui.join_dialogs import (
     ChangedAddressWindow,
     ChangePasscodeWindow,
     ConfirmLeaveWindow,
     PasscodeWindow,
     SeatEndedWindow,
+    sign_in_problem,
 )
 from armarius.gui.notice import Notice
 from armarius.gui.window import MainWindow
-from armarius.records import Covenant
+from armarius.paths import settings_file
+from armarius.records import Character, Covenant, SagaInfo
 from armarius.remote import identity as ident
 from armarius.remote.client import (
     DeviceVault,
     LockedOutError,
     SeatClient,
+    StillWaitingError,
     VersionMismatchError,
 )
 from armarius.remote.host import RemoteHost
-from armarius.remote.identity import MemoryStore
+from armarius.remote.identity import MemoryStore, NoKeychainError
 from armarius.remote.limits import Limits
-from armarius.remote.secure import Wire
+from armarius.remote.secure import ChannelClosed, SecureChannel, Wire, server_context
 from armarius.settings import JoinedSaga, listed_joined_sagas, remember_joined_saga
+from armarius.store import SagaStore
 
 
 def _opener_for(
@@ -205,7 +210,6 @@ def test_join_a_saga_full_click_flow_and_hosted_card(
         dialog.timer.setInterval(20)
         assert _wait_until(lambda: dialog.steps.currentIndex() == 3)
 
-        # Type passcode and click Sign In.
         dialog.passcode.setText(PASSCODE)
         QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
         return dialog.result()
@@ -441,16 +445,22 @@ def test_signed_out_on_passcode_change_and_refusal_messages(
     window: MainWindow,
     hosted: tuple[RemoteHost, SingleWriter, Path, ident.HostIdentity],
 ) -> None:
-    # Version mismatch says which side is older; lockout names wait time.
     assert "older than the host's" in sign_in_problem(
         VersionMismatchError("old", "seat")
     )
     assert "storyguide's Armarius is older" in sign_in_problem(
         VersionMismatchError("old", "host")
     )
-    assert "8 seconds" in sign_in_problem(LockedOutError("Wrong", 8))
+    assert "passcode isn't right" in sign_in_problem(
+        LockedOutError("Wrong passcode; wait 2 seconds.", 2)
+    )
+    assert "Too many wrong passcodes" in sign_in_problem(
+        LockedOutError("Too many wrong passcodes; wait 8 seconds.", 8)
+    )
+    assert "amber · bishop · candle" in sign_in_problem(
+        StillWaitingError(("amber", "bishop", "candle"))
+    )
 
-    # Passcode changed on host while connected signs out and returns to Sagas page.
     remote, _, _, identity = hosted
     vault = DeviceVault(MemoryStore())
     with SeatClient(vault=vault, opener=_opener_for(lambda _u: remote)) as setup:
@@ -479,18 +489,407 @@ def test_signed_out_on_passcode_change_and_refusal_messages(
     )
     assert window.crumb_names() == ["Sagas", "Durenmar"]
 
+    # Passcode changed on host returns directly to PasscodeWindow with explanation.
+    new_pass = "tytalus-tests-every-door"
+    reprompt_notes: list[str] = []
+
+    def reprompt_drive(dialog: QDialog) -> int:
+        assert isinstance(dialog, PasscodeWindow)
+        dialog.show()
+        reprompt_notes.append(dialog.asked.text())
+        dialog.passcode.setText(new_pass)
+        QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+        return dialog.result()
+
+    window.ask = reprompt_drive
+    remote.set_passcode("ana", new_pass)
+    assert _wait_until(lambda: bool(reprompt_notes))
+    assert "passcode changed on the host" in reprompt_notes[0]
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+    assert window.joined is not None and window.joined.client.signed_in
+    assert len(listed_joined_sagas()) == 1
+
+
+def test_host_text_renders_as_plain_text_never_html(
+    window: MainWindow,
+    tmp_path: Path,
+    identity: ident.HostIdentity,
+) -> None:
+    from conftest import writer_on
+
+    html_saga = "<b>EVIL</b> Saga"
+    html_cov = "<i>EVIL</i> Covenant"
+    html_char = "<img src=x>EVIL Magus"
+    saga_path = tmp_path / "evil.armarius"
+    with (
+        SagaStore.create(
+            saga_path, SagaInfo(name=html_saga, year=1220, season="Spring")
+        ) as store,
+        store.write() as tx,
+    ):
+        tx.put(Covenant(id="cov-evil", name=html_cov, known=True))
+        tx.put(Character(id="chr-evil", name=html_char, type="magus", known=True))
+    with writer_on(saga_path) as writer:
+        remote = RemoteHost(
+            writer=writer,
+            saga_path=saga_path,
+            identity=identity,
+            limits=Limits(max_strikes=12, max_per_address=12),
+        )
+        try:
+            remote.add_player("ana", "player", PASSCODE)
+            vault = DeviceVault(MemoryStore())
+            with SeatClient(vault=vault, opener=_opener_for(lambda _u: remote)) as s:
+                polled = s.redeem(
+                    remote.issue_invite("ana", "https://saga.example.org"), "Study"
+                )
+                remote.approve_computer(only_request(remote).computer_id)
+                s.poll_join_status(
+                    "https://saga.example.org", identity.pin, polled.saga_id
+                )
+            remember_joined_saga(
+                JoinedSaga(
+                    polled.saga_id, html_saga, "https://saga.example.org", identity.pin
+                )
+            )
+            _wire_window(window, vault, lambda _u: remote)
+            window.redraw()
+
+            def _sign_in(dialog: QDialog) -> int:
+                assert isinstance(dialog, PasscodeWindow)
+                dialog.show()
+                dialog.passcode.setText(PASSCODE)
+                QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+                return dialog.result()
+
+            window.ask = _sign_in
+            QTest.mouseClick(
+                window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
+            )
+            labels = window.page().findChildren(QLabel)
+            cov_labels = [lbl for lbl in labels if html_cov in lbl.text()]
+            char_labels = [lbl for lbl in labels if html_char in lbl.text()]
+            assert cov_labels and char_labels
+            assert all(
+                lbl.textFormat() == Qt.TextFormat.PlainText
+                for lbl in (*cov_labels, *char_labels)
+            )
+            # Heading uses DropCapName, which HTML-escapes its text and paints literally.
+            escaped_saga = [
+                lbl for lbl in labels if "b&gt;EVIL&lt;/b&gt;" in lbl.text()
+            ]
+            assert escaped_saga and all(
+                "<b>EVIL</b>" not in lbl.text() for lbl in escaped_saga
+            )
+            # Dialogs hosting the saga name also render it strictly as PlainText.
+            ended_dlg = SeatEndedWindow(html_saga, window.palette_, window)
+            dlg_evil = [
+                lbl for lbl in ended_dlg.findChildren(QLabel) if html_saga in lbl.text()
+            ]
+            assert dlg_evil and all(
+                lbl.textFormat() == Qt.TextFormat.PlainText for lbl in dlg_evil
+            )
+            ended_dlg.reject()
+        finally:
+            remote.stop()
+
+
+class _NoKeychainStore:
+    def get(self, name: str) -> str | None:
+        _ = name
+        raise NoKeychainError("No keychain.")
+
+    def set(self, name: str, value: str) -> None:
+        _ = (name, value)
+        raise NoKeychainError("No keychain.")
+
+    def delete(self, name: str) -> None:
+        _ = name
+        raise NoKeychainError("No keychain.")
+
+
+def _enroll_for_gui(
+    remote: RemoteHost, identity: ident.HostIdentity, vault: DeviceVault
+) -> str:
+    with SeatClient(vault=vault, opener=_opener_for(lambda _u: remote)) as setup:
+        polled = setup.redeem(
+            remote.issue_invite("ana", "https://saga.example.org"), "Study"
+        )
+        remote.approve_computer(only_request(remote).computer_id)
+        setup.poll_join_status("https://saga.example.org", identity.pin, polled.saga_id)
+        return polled.saga_id
+
+
+def _drop_first_redeem_opener(
+    remote: RemoteHost, identity: ident.HostIdentity
+) -> Callable[[str], Awaitable[Wire]]:
+    """Forward the first redeem into `remote` then drop the reply before it
+    reaches the client, simulating a post-commit network drop."""
+    dropped_once = [False]
+    real_opener = _opener_for(lambda _u: remote)
+
+    async def _open(url: str) -> Wire:
+        if dropped_once[0]:
+            return await real_opener(url)
+        dropped_once[0] = True
+        ctx = server_context(identity)
+        loop = asyncio.get_running_loop()
+        to_client: asyncio.Queue[bytes | None] = asyncio.Queue()
+        to_server: asyncio.Queue[bytes | None] = asyncio.Queue()
+        client_wire = LoopPipe(to_server, loop, to_client)
+        server_wire = LoopPipe(to_client, loop, to_server)
+
+        async def _commit_and_drop() -> None:
+            try:
+                ch = await SecureChannel.accept(server_wire, ctx)
+                raw = await ch.receive()
+                host_wire = await real_opener(url)
+                host_ch = await SecureChannel.connect(host_wire, identity.pin)
+                await host_ch.send(raw)
+                await host_ch.receive()
+                await host_ch.close()
+            except ChannelClosed, OSError:
+                pass
+            finally:
+                server_wire.close_peer()
+
+        loop.create_task(_commit_and_drop())
+        return client_wire
+
+    return _open
+
+
+def _assert_rejected_second_and_cancel_wait(
+    window: MainWindow,
+    remote: RemoteHost,
+    identity: ident.HostIdentity,
+    vault: DeviceVault,
+) -> None:
+    _wire_window(window, vault, lambda _u: remote)
+    second_invite = remote.issue_invite("ana", "https://saga.example.org")
+    rejected_text: list[str] = []
+
+    def drive_rejected_second(dialog: QDialog) -> int:
+        assert isinstance(dialog, JoinWindow)
+        dialog.show()
+        dialog.invite.setPlainText(second_invite)
+        QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+        dialog.device.setText("Second")
+        QTest.mouseClick(dialog.match, Qt.MouseButton.LeftButton)
+        remote.reject_computer(only_request(remote).computer_id)
+        dialog.timer.setInterval(20)
+        assert _wait_until(lambda: "turned this computer away" in dialog.waiting.text())
+        rejected_text.append(dialog.waiting.text())
+        dialog.reject()
+        return dialog.result()
+
+    window.back()
+    window.ask = drive_rejected_second
+    QTest.mouseClick(_button(window, "Join a Saga"), Qt.MouseButton.LeftButton)
+    assert rejected_text and listed_joined_sagas()[0].name == "Durenmar"
+    assert vault.has_active(identity.pin, listed_joined_sagas()[0].saga_id)
+
+    gui_joined.close_session(window)
+    vault_wait = DeviceVault(MemoryStore())
+    _wire_window(window, vault_wait, lambda _u: remote)
+    wait_invite = remote.issue_invite("ana", "https://saga.example.org")
+    saved_words: list[str] = []
+
+    def drive_cancel_wait(dialog: QDialog) -> int:
+        assert isinstance(dialog, JoinWindow)
+        dialog.show()
+        dialog.invite.setPlainText(wait_invite)
+        QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+        dialog.device.setText("Waiting")
+        QTest.mouseClick(dialog.match, Qt.MouseButton.LeftButton)
+        saved_words.append(dialog.device_words.text())
+        QTest.mouseClick(dialog.cancel, Qt.MouseButton.LeftButton)
+        return dialog.result()
+
+    window.ask = drive_cancel_wait
+    QTest.mouseClick(_button(window, "Join a Saga"), Qt.MouseButton.LeftButton)
+    seen_in_rejoin: list[str] = []
+
+    def drive_reopen_waiting(dialog: QDialog) -> int:
+        assert isinstance(dialog, PasscodeWindow)
+        dialog.show()
+        dialog.passcode.setText(PASSCODE)
+        QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+        seen_in_rejoin.append(dialog.error.text())
+        dialog.reject()
+        return dialog.result()
+
+    window.redraw()
+    window.ask = drive_reopen_waiting
+    QTest.mouseClick(
+        window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
+    )
+    assert saved_words and saved_words[0] in seen_in_rejoin[0]
+
+
+def test_waiting_cancellation_rejection_and_dropped_redeem_recovery(
+    window: MainWindow,
+    hosted: tuple[RemoteHost, SingleWriter, Path, ident.HostIdentity],
+) -> None:
+    remote, _, _, identity = hosted
+    vault = DeviceVault(MemoryStore())
+    window.remote.vault = vault
+    window.remote.read_clipboard = lambda: ""
+    window.remote.make_client = lambda cb: SeatClient(
+        vault=vault, opener=_drop_first_redeem_opener(remote, identity), callbacks=cb
+    )
+    invite = remote.issue_invite("ana", "https://saga.example.org")
+
+    def drive_drop_recovery(dialog: QDialog) -> int:
+        assert isinstance(dialog, JoinWindow)
+        dialog.show()
+        dialog.invite.setPlainText(invite)
+        QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+        dialog.device.setText("Dropped")
+        dialog.timer.setInterval(20)
+        QTest.mouseClick(dialog.match, Qt.MouseButton.LeftButton)
+        assert dialog.steps.currentIndex() == 2
+        assert _wait_until(lambda: len(dialog.device_words.text().split("·")) == 3)
+        remote.approve_computer(only_request(remote).computer_id)
+        assert _wait_until(lambda: dialog.steps.currentIndex() == 3)
+        dialog.passcode.setText(PASSCODE)
+        QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+        return dialog.result()
+
+    window.ask = drive_drop_recovery
+    window.redraw()
+    QTest.mouseClick(_button(window, "Join a Saga"), Qt.MouseButton.LeftButton)
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+    assert listed_joined_sagas()[0].name == "Durenmar"
+
+    _assert_rejected_second_and_cancel_wait(window, remote, identity, vault)
+
+
+def _assert_locked_leave_and_broken_keychain(
+    window: MainWindow,
+    identity: ident.HostIdentity,
+    saga_id: str,
+    vault: DeviceVault,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    window.back()
+    orig_read = Path.read_text
+
+    def locked_read(self_path: Path, *args: object, **kwargs: object) -> str:
+        if self_path == settings_file():
+            raise PermissionError("Locked")
+        return orig_read(self_path, *args, **kwargs)  # type: ignore[arg-type]
+
     notices: list[str] = []
 
-    def notice_drive(dialog: QDialog) -> int:
+    def confirm_leave(dialog: QDialog) -> int:
+        dialog.show()
+        if isinstance(dialog, ConfirmLeaveWindow):
+            QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+            return dialog.result()
         if isinstance(dialog, Notice):
             notices.append(" ".join(words(dialog)))
-        return QDialog.DialogCode.Accepted
+            return QDialog.DialogCode.Accepted
+        return QDialog.DialogCode.Rejected
 
-    window.ask = notice_drive
-    remote.set_passcode("ana", "tytalus-tests-every-door")
-    assert _wait_until(lambda: bool(notices))
-    assert "Sign In Again" in notices[0]
-    assert window.crumb_names() == ["Sagas"]
-    assert window.joined is None
-    # Seat stays on Sagas page so the player can sign in with the new passcode.
-    assert len(listed_joined_sagas()) == 1
+    window.ask = confirm_leave
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "read_text", locked_read)
+        QTest.mouseClick(_button(window, "Leave Saga"), Qt.MouseButton.LeftButton)
+    assert notices and "Settings Unavailable" in notices[0]
+    assert vault.has_active(identity.pin, saga_id) and len(listed_joined_sagas()) == 1
+
+    window.remote.vault = DeviceVault(_NoKeychainStore())
+    gui_joined.close_session(window)
+    notices.clear()
+    window.ask = confirm_leave
+    QTest.mouseClick(
+        window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
+    )
+    assert notices and "Keychain Unavailable" in notices[0]
+
+
+def test_edge_cases_in_join_and_shelf_dialogs(
+    window: MainWindow,
+    tmp_path: Path,
+    hosted: tuple[RemoteHost, SingleWriter, Path, ident.HostIdentity],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    remote, writer, saga_path, identity = hosted
+    other_host = RemoteHost(
+        writer=writer,
+        saga_path=saga_path,
+        identity=new_identity(),
+        limits=Limits(max_strikes=12, max_per_address=12),
+    )
+    try:
+        vault = DeviceVault(MemoryStore())
+        saga_id = _enroll_for_gui(remote, identity, vault)
+        remember_joined_saga(
+            JoinedSaga(saga_id, "Durenmar", "https://saga.example.org", identity.pin)
+        )
+
+        # Mistyped new address with wrong host key never marks seat ended on Sign In or Forgot.
+        _wire_window(
+            window, vault, lambda u: other_host if "wrong.example.org" in u else None
+        )
+        window.redraw()
+        saw_ended = [False]
+
+        def drive_mismatch(dialog: QDialog) -> int:
+            dialog.show()
+            if isinstance(dialog, PasscodeWindow):
+                dialog.passcode.setText(PASSCODE)
+                QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+                assert dialog.error.isVisible() and not dialog.seat_ended
+                assert dialog.address == "https://saga.example.org"
+                QTest.mouseClick(dialog.forgot, Qt.MouseButton.LeftButton)
+                assert dialog.error.isVisible() and not dialog.seat_ended
+                dialog.reject()
+                return dialog.result()
+            if isinstance(dialog, ChangedAddressWindow):
+                dialog.address_edit.setText("https://wrong.example.org")
+                QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+                return dialog.result()
+            if isinstance(dialog, SeatEndedWindow):
+                saw_ended[0] = True
+            return QDialog.DialogCode.Rejected
+
+        window.ask = drive_mismatch
+        QTest.mouseClick(
+            window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
+        )
+        assert not saw_ended[0] and vault.has_active(identity.pin, saga_id)
+
+        # Opening a local saga keeps the hosted session alive without re-asking passcode.
+        _wire_window(window, vault, lambda _u: remote)
+        (local_dir := tmp_path / "local").mkdir()
+        local_path = saga(local_dir, SagaInfo(name="Local", year=1220, season="Spring"))
+
+        def sign_in_once(dialog: QDialog) -> int:
+            assert isinstance(dialog, PasscodeWindow)
+            dialog.show()
+            dialog.passcode.setText(PASSCODE)
+            QTest.mouseClick(dialog.save, Qt.MouseButton.LeftButton)
+            return dialog.result()
+
+        window.ask = sign_in_once
+        QTest.mouseClick(
+            window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
+        )
+        assert window.joined is not None and window.joined.client.has_derived_key
+        window.open_saga(local_path)
+        assert window.joined is not None and window.joined.client.has_derived_key
+        window.back()
+        prompted = [False]
+        window.ask = lambda _d: prompted.append(True) or QDialog.DialogCode.Rejected
+        QTest.mouseClick(
+            window.page().findChildren(ClickableCard)[0], Qt.MouseButton.LeftButton
+        )
+        assert len(prompted) == 1 and window.crumb_names() == ["Sagas", "Durenmar"]
+
+        _assert_locked_leave_and_broken_keychain(
+            window, identity, saga_id, vault, monkeypatch
+        )
+    finally:
+        other_host.stop()

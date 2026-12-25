@@ -6,25 +6,134 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QShowEvent
-from PySide6.QtWidgets import QLineEdit, QPushButton, QWidget
+from PySide6.QtGui import QGuiApplication, QShowEvent
+from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QPushButton, QWidget
 
 from ..remote.client import (
     HostKeyMismatchError,
     HostUnreachableError,
+    InviteRefusedError,
+    LockedOutError,
+    OtherSagaError,
+    RefusalError,
     SeatClient,
     SeatClientError,
     SeatEndedError,
     SignedIn,
+    SignedOutError,
+    StillWaitingError,
+    UnreadableReply,
+    VersionMismatchError,
 )
 from ..remote.identity import NoKeychainError
 from ..remote.invites import MIN_PASSCODE_LENGTH
 from ..settings import JoinedSaga, normalize_host_url
-from .join import StepWindow, plain_label, run_busy, sign_in_problem
+from .cards import as_written as plain_text
 from .style.frame import CLOSE
 from .style.pieces import serif, text
 from .style.tokens import MEDIUM, NARROW, VALUE
+from .style.window_frame import Window
 from .themes import Palette
+
+
+def format_three_words(words: tuple[str, ...]) -> str:
+    return " · ".join(words)
+
+
+def sign_in_problem(error: Exception) -> str:
+    """Plain-language refusal message for any seat client error."""
+    if isinstance(error, LockedOutError):
+        if error.message.lower().startswith("wrong passcode"):
+            return (
+                f"That passcode isn't right. Wait {error.wait_seconds} "
+                "seconds before trying again."
+            )
+        return f"Too many wrong passcodes: try again in {error.wait_seconds} seconds."
+    if isinstance(error, VersionMismatchError):
+        if error.older == "seat":
+            return (
+                "This copy of Armarius is older than the host's. "
+                "Update Armarius to join this saga."
+            )
+        return (
+            "The storyguide's Armarius is older than yours. "
+            "Ask your storyguide to update Armarius."
+        )
+    if isinstance(error, OtherSagaError):
+        return (
+            "Another saga is hosted at that address. "
+            "Check with your storyguide that they opened the right saga."
+        )
+    if isinstance(error, HostKeyMismatchError):
+        return (
+            "The host at that address has a different key. "
+            "Check the address your storyguide sent you, or ask for a new invite."
+        )
+    if isinstance(error, StillWaitingError):
+        if error.words:
+            return f"{error}\n\n{format_three_words(error.words)}"
+        return str(error)
+    if isinstance(error, SeatEndedError):
+        return (
+            "Your seat for this saga has ended. Ask your storyguide for a new invite."
+        )
+    if isinstance(error, SignedOutError):
+        return "Your passcode changed on the host. Sign in with the new one."
+    if isinstance(error, NoKeychainError | UnreadableReply | InviteRefusedError):
+        return str(error)
+    if isinstance(error, HostUnreachableError):
+        return (
+            "The host can't be reached. Check the storyguide is hosting, and try again."
+        )
+    if isinstance(error, RefusalError):
+        return error.message
+    return str(error)
+
+
+def run_busy[T](work: Callable[[], T]) -> T:
+    """Run one short network step with the wait cursor visible."""
+    QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+    try:
+        return work()
+    finally:
+        QGuiApplication.restoreOverrideCursor()
+
+
+class StepWindow(Window):
+    """Shared skeleton for player Remote-seat dialogs: heading, body, plain-text
+    error line, and Cancel + primary action footer."""
+
+    def __init__(
+        self,
+        title: str,
+        action: str,
+        p: Palette,
+        parent: QWidget | None,
+        *,
+        as_written: bool = False,
+    ) -> None:
+        super().__init__(title, p, parent, as_written=as_written)
+        self.add_heading(title)
+        self.error = plain_text(
+            text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
+        )
+        self.error.hide()
+        self.cancel = QPushButton("Cancel")
+        self.cancel.clicked.connect(self.reject)
+        self.save = QPushButton(action)
+        self.save.setDefault(True)
+
+    def finish_footer(self) -> None:
+        self.column.addWidget(self.error)
+        row = QHBoxLayout()
+        row.addStretch(1)
+        row.addWidget(self.cancel)
+        row.addWidget(self.save)
+        self.column.addLayout(row)
+
+    def refuse(self, words: str) -> None:
+        self.error.setText(words)
+        self.error.show()
 
 
 class PasscodeWindow(StepWindow):
@@ -39,6 +148,7 @@ class PasscodeWindow(StepWindow):
         parent: QWidget | None = None,
         *,
         ask_new_address: Callable[[str], str | None] | None = None,
+        note: str | None = None,
     ) -> None:
         super().__init__(
             f"Rejoin {saga.display_name}", "Sign In", p, parent, as_written=True
@@ -50,7 +160,7 @@ class PasscodeWindow(StepWindow):
         self.seat_ended = False
         self._ask_new_address = ask_new_address
 
-        prompt = plain_label(
+        prompt = plain_text(
             text(
                 "Your passcode for this saga.", p["foreground"], serif(VALUE), wrap=True
             )
@@ -66,10 +176,11 @@ class PasscodeWindow(StepWindow):
         self.forgot.clicked.connect(self._ask_reset)
         self.column.addWidget(self.forgot, 0, Qt.AlignmentFlag.AlignLeft)
 
-        self.asked = plain_label(
-            text("", p["label"], serif(VALUE, italic=True), wrap=True)
+        self.asked = plain_text(
+            text(note or "", p["label"], serif(VALUE, italic=True), wrap=True)
         )
-        self.asked.hide()
+        if not note:
+            self.asked.hide()
         self.column.addWidget(self.asked)
         self.finish_footer()
 
@@ -78,7 +189,7 @@ class PasscodeWindow(StepWindow):
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
-        QTimer.singleShot(0, self.passcode.setFocus)
+        QTimer.singleShot(0, self, self.passcode.setFocus)
 
     def _sign_in(self) -> None:
         while True:
@@ -105,6 +216,7 @@ class PasscodeWindow(StepWindow):
                     self.seat_ended = True
                     self.reject()
                     return
+                self.address = self.saga.address
                 self.refuse(sign_in_problem(exc))
                 return
             except SeatEndedError:
@@ -119,32 +231,52 @@ class PasscodeWindow(StepWindow):
             return
 
     def _ask_reset(self) -> None:
-        try:
-            run_busy(
-                lambda: self.client.request_reset(
-                    self.address, self.saga.pin, self.saga.saga_id
+        while True:
+            address_changed = self.address != self.saga.address
+            try:
+                run_busy(
+                    lambda: self.client.request_reset(
+                        self.address, self.saga.pin, self.saga.saga_id
+                    )
                 )
+            except HostUnreachableError as exc:
+                if self._ask_new_address is not None:
+                    updated = self._ask_new_address(self.address)
+                    if updated is not None:
+                        self.address = updated
+                        continue
+                self.refuse(sign_in_problem(exc))
+                return
+            except HostKeyMismatchError as exc:
+                if not address_changed:
+                    self.seat_ended = True
+                    self.reject()
+                    return
+                self.address = self.saga.address
+                self.refuse(sign_in_problem(exc))
+                return
+            except SeatEndedError:
+                self.seat_ended = True
+                self.reject()
+                return
+            except (SeatClientError, NoKeychainError) as exc:
+                self.refuse(sign_in_problem(exc))
+                return
+            self.error.hide()
+            self.forgot.hide()
+            self.asked.setText(
+                "Your storyguide has been asked. They'll check it's really you, "
+                "then give you a new passcode: type it here when they do."
             )
-        except HostKeyMismatchError, SeatEndedError:
-            self.seat_ended = True
-            self.reject()
+            self.asked.show()
+            self.adjustSize()
             return
-        except (SeatClientError, NoKeychainError) as exc:
-            self.refuse(sign_in_problem(exc))
-            return
-        self.error.hide()
-        self.forgot.hide()
-        self.asked.setText(
-            "Your storyguide has been asked. They'll check it's really you, "
-            "then give you a new passcode: type it here when they do."
-        )
-        self.asked.show()
-        self.adjustSize()
 
 
 class ChangePasscodeWindow(StepWindow):
-    """Change Passcode: current passcode, then new one twice. Only the
-    scrambled new passcode crosses the wire (ADR 0013)."""
+    """Change Passcode: current passcode, then new one twice. Proves the old
+    passcode against a one-use nonce and sends only the new scrypt salt and
+    digest (ADR 0013)."""
 
     def __init__(
         self,
@@ -161,7 +293,7 @@ class ChangePasscodeWindow(StepWindow):
         self.current = self._password_field(p, "Your passcode now")
         self.new = self._password_field(p, "The new passcode")
         self.column.addWidget(
-            plain_label(
+            plain_text(
                 text(
                     f"At least {MIN_PASSCODE_LENGTH} characters: a few words you'll "
                     'remember, such as "grey owl over the mill".',
@@ -177,7 +309,7 @@ class ChangePasscodeWindow(StepWindow):
         self.setMinimumWidth(MEDIUM)
 
     def _password_field(self, p: Palette, label_words: str) -> QLineEdit:
-        label = plain_label(text(label_words, p["foreground"], serif(VALUE)))
+        label = plain_text(text(label_words, p["foreground"], serif(VALUE)))
         field = QLineEdit()
         field.setEchoMode(QLineEdit.EchoMode.Password)
         label.setBuddy(field)
@@ -187,7 +319,7 @@ class ChangePasscodeWindow(StepWindow):
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
-        QTimer.singleShot(0, self.current.setFocus)
+        QTimer.singleShot(0, self, self.current.setFocus)
 
     def problem(self) -> str | None:
         if not self.current.text():
@@ -227,7 +359,7 @@ class SeatEndedWindow(StepWindow):
     ) -> None:
         super().__init__("Seat Ended", "Forget It", p, parent)
         self.column.addWidget(
-            plain_label(
+            plain_text(
                 text(
                     f"Your seat for {saga_name} has ended: the storyguide revoked it, "
                     "or the host's key changed. Ask your storyguide for a new invite."
@@ -258,7 +390,7 @@ class ChangedAddressWindow(StepWindow):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__("Can't Reach the Host", "Try Again", p, parent)
-        prompt = plain_label(
+        prompt = plain_text(
             text(
                 f"The host of {saga_name} can't be reached at this address. "
                 "Check the storyguide is hosting. If their address has changed, "
@@ -299,7 +431,7 @@ class ConfirmLeaveWindow(StepWindow):
     ) -> None:
         super().__init__("Leave Saga", "Leave Saga", p, parent)
         self.column.addWidget(
-            plain_label(
+            plain_text(
                 text(
                     f"Leave {saga_name}?\n\nThis computer's seat is forgotten: to join "
                     "again you'll need a new invite from your storyguide.",

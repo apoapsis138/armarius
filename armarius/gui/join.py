@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import socket
 from collections.abc import Callable
+from concurrent.futures import Future
+from threading import Thread
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QGuiApplication, QShowEvent
@@ -30,20 +32,11 @@ from PySide6.QtWidgets import (
 )
 
 from ..remote.client import (
-    HostKeyMismatchError,
     HostUnreachableError,
-    InviteRefusedError,
-    LockedOutError,
-    OtherSagaError,
-    RefusalError,
+    JoinPollResult,
     SeatClient,
     SeatClientError,
-    SeatEndedError,
     SignedIn,
-    SignedOutError,
-    StillWaitingError,
-    UnreadableReply,
-    VersionMismatchError,
 )
 from ..remote.identity import NoKeychainError
 from ..remote.invites import (
@@ -59,19 +52,19 @@ from ..settings import (
     normalize_host_url,
     remember_joined_saga,
 )
+from .cards import as_written
+from .join_dialogs import (
+    StepWindow,
+    format_three_words,
+    run_busy,
+    sign_in_problem,
+)
 from .style.pieces import serif, text
 from .style.tokens import HEADING, MEDIUM, VALUE, WIDE, S
-from .style.window_frame import Window
 from .themes import Palette
 
 #: How often the waiting step polls the host for approval (ms).
 ASK_EVERY = 2000
-
-
-def plain_label(label: QLabel) -> QLabel:
-    """Display `label` strictly as plain text, never parsed as HTML."""
-    label.setTextFormat(Qt.TextFormat.PlainText)
-    return label
 
 
 def format_six_words(pin: str) -> str:
@@ -80,102 +73,8 @@ def format_six_words(pin: str) -> str:
     return f"{' · '.join(words[:3])}\n{' · '.join(words[3:6])}"
 
 
-def format_three_words(words: tuple[str, ...]) -> str:
-    """Format the three host-picked verification words for reading aloud."""
-    return " · ".join(words)
-
-
 def _read_system_clipboard() -> str:
     return QGuiApplication.clipboard().text()
-
-
-def sign_in_problem(error: Exception) -> str:
-    """Plain-language refusal message for any seat client error."""
-    if isinstance(error, LockedOutError):
-        return f"Too many wrong passcodes: try again in {error.wait_seconds} seconds."
-    if isinstance(error, VersionMismatchError):
-        if error.older == "seat":
-            return (
-                "This copy of Armarius is older than the host's. "
-                "Update Armarius to join this saga."
-            )
-        return (
-            "The storyguide's Armarius is older than yours. "
-            "Ask your storyguide to update Armarius."
-        )
-    if isinstance(error, OtherSagaError):
-        return (
-            "Another saga is hosted at that address. "
-            "Check with your storyguide that they opened the right saga."
-        )
-    if isinstance(error, HostKeyMismatchError):
-        return (
-            "The host at that address has a different key. "
-            "Check the address your storyguide sent you, or ask for a new invite."
-        )
-    if isinstance(error, StillWaitingError):
-        return str(error)
-    if isinstance(error, SeatEndedError):
-        return (
-            "Your seat for this saga has ended. Ask your storyguide for a new invite."
-        )
-    if isinstance(error, SignedOutError):
-        return "Your passcode changed on the host. Sign in with the new one."
-    if isinstance(error, NoKeychainError | UnreadableReply | InviteRefusedError):
-        return str(error)
-    if isinstance(error, HostUnreachableError):
-        return (
-            "The host can't be reached. Check the storyguide is hosting, and try again."
-        )
-    if isinstance(error, RefusalError):
-        return error.message
-    return str(error)
-
-
-def run_busy[T](work: Callable[[], T]) -> T:
-    """Run one short network step with the wait cursor visible."""
-    QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-    try:
-        return work()
-    finally:
-        QGuiApplication.restoreOverrideCursor()
-
-
-class StepWindow(Window):
-    """Shared skeleton for player Remote-seat dialogs: heading, body, plain-text
-    error line, and Cancel + primary action footer."""
-
-    def __init__(
-        self,
-        title: str,
-        action: str,
-        p: Palette,
-        parent: QWidget | None,
-        *,
-        as_written: bool = False,
-    ) -> None:
-        super().__init__(title, p, parent, as_written=as_written)
-        self.add_heading(title)
-        self.error = plain_label(
-            text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
-        )
-        self.error.hide()
-        self.cancel = QPushButton("Cancel")
-        self.cancel.clicked.connect(self.reject)
-        self.save = QPushButton(action)
-        self.save.setDefault(True)
-
-    def finish_footer(self) -> None:
-        self.column.addWidget(self.error)
-        row = QHBoxLayout()
-        row.addStretch(1)
-        row.addWidget(self.cancel)
-        row.addWidget(self.save)
-        self.column.addLayout(row)
-
-    def refuse(self, words: str) -> None:
-        self.error.setText(words)
-        self.error.show()
 
 
 class JoinWindow(StepWindow):
@@ -196,8 +95,10 @@ class JoinWindow(StepWindow):
         self._make_client = make_client
         self.client: SeatClient | None = None
         self.signed_in: SignedIn | None = None
+        self.settings_warning: str | None = None
         self._invite: InviteToken | None = None
         self._raw_invite = ""
+        self._poll_future: Future[JoinPollResult] | None = None
 
         self.steps = QStackedWidget()
         self.column.addWidget(self.steps, 1)
@@ -210,6 +111,9 @@ class JoinWindow(StepWindow):
         self.timer = QTimer(self)
         self.timer.setInterval(poll_interval_ms)
         self.timer.timeout.connect(self._poll)
+        self._poll_check = QTimer(self)
+        self._poll_check.setInterval(30)
+        self._poll_check.timeout.connect(self._check_poll)
         self.save.clicked.connect(self._next)
         self.setMinimumWidth(MEDIUM)
         self.resize(WIDE - 80, 440)
@@ -226,18 +130,17 @@ class JoinWindow(StepWindow):
         return page
 
     def _say(self, words: str) -> QLabel:
-        return plain_label(text(words, self.p["foreground"], serif(VALUE), wrap=True))
+        return as_written(text(words, self.p["foreground"], serif(VALUE), wrap=True))
 
     def _build_paste_page(self, read_clipboard: Callable[[], str] | None) -> None:
         self.invite = QPlainTextEdit()
         self.invite.setPlaceholderText(f"{INVITE_PREFIX}…")
         self.invite.setFixedHeight(96)
-        self.clipboard_note = plain_label(
+        self.clipboard_note = as_written(
             text("", self.p["label"], serif(VALUE, italic=True), wrap=True)
         )
         self.clipboard_note.hide()
 
-        # Read clipboard once on open; keep only if it parses as a fresh v6 Invite.
         reader = (
             read_clipboard if read_clipboard is not None else _read_system_clipboard
         )
@@ -262,7 +165,7 @@ class JoinWindow(StepWindow):
         )
 
     def _build_combined_page(self) -> None:
-        self.words = plain_label(text("", self.p["heading"], serif(HEADING, bold=True)))
+        self.words = as_written(text("", self.p["heading"], serif(HEADING, bold=True)))
         self.words.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.device_label = self._say(
             "This computer's name, so your storyguide knows which one is asking."
@@ -292,13 +195,13 @@ class JoinWindow(StepWindow):
         )
 
     def _build_waiting_page(self) -> None:
-        self.device_words = plain_label(
+        self.device_words = as_written(
             text("", self.p["heading"], serif(HEADING, bold=True))
         )
         self.device_words.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
-        self.waiting = plain_label(
+        self.waiting = as_written(
             text("", self.p["label"], serif(VALUE, italic=True), wrap=True)
         )
         self._page(
@@ -330,7 +233,7 @@ class JoinWindow(StepWindow):
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
-        QTimer.singleShot(0, self._focus_field)
+        QTimer.singleShot(0, self, self._focus_field)
 
     def _step(self, index: int, button: str | None) -> None:
         self.steps.setCurrentIndex(index)
@@ -383,28 +286,69 @@ class JoinWindow(StepWindow):
         client = self._ensure_client()
         try:
             result = run_busy(lambda: client.redeem(self._raw_invite, name))
+        except HostUnreachableError as exc:
+            if not client.has_pending(invite.pin, invite.saga_id):
+                self.refuse(sign_in_problem(exc))
+                return
+            self._enter_waiting(
+                invite,
+                (),
+                "Lost the host after sending the request; checking status…",
+            )
+            self._poll()
+            return
         except (SeatClientError, NoKeychainError) as exc:
             self.refuse(sign_in_problem(exc))
             return
+        self._enter_waiting(invite, result.words, "Waiting for your storyguide…")
+
+    def _enter_waiting(
+        self, invite: InviteToken, words: tuple[str, ...], note: str
+    ) -> None:
+        self.device_words.setText(format_three_words(words) if words else "")
+        self.waiting.setText(note)
+        self._step(2, None)
         try:
             remember_joined_saga(
                 JoinedSaga(invite.saga_id, "", invite.address, invite.pin)
             )
         except OSError:
-            pass  # keychain holds the pending seat; sign-in retries saving settings
-        self.device_words.setText(format_three_words(result.words))
-        self.waiting.setText("Waiting for your storyguide…")
-        self._step(2, None)
+            self.refuse(
+                "Could not update your Sagas list; this computer is still "
+                "waiting for approval."
+            )
         self.timer.start()
 
     def _poll(self) -> None:
+        invite, client = self._invite, self.client
+        if invite is None or client is None or self._poll_future is not None:
+            return
+        future: Future[JoinPollResult] = Future()
+        self._poll_future = future
+
+        def _worker() -> None:
+            try:
+                future.set_result(
+                    client.poll_join_status(invite.address, invite.pin, invite.saga_id)
+                )
+            except (SeatClientError, NoKeychainError) as exc:
+                if not future.done():
+                    future.set_exception(exc)
+
+        Thread(target=_worker, name="join-poll", daemon=True).start()
+        self._poll_check.start()
+
+    def _check_poll(self) -> None:
+        future = self._poll_future
+        if future is None or not future.done():
+            return
+        self._poll_future = None
+        self._poll_check.stop()
         invite = self._invite
         if invite is None or self.client is None:
             return
         try:
-            result = self.client.poll_join_status(
-                invite.address, invite.pin, invite.saga_id
-            )
+            result = future.result()
         except HostUnreachableError:
             self.waiting.setText("Lost the host for a moment; still waiting…")
             return
@@ -412,7 +356,11 @@ class JoinWindow(StepWindow):
             self.timer.stop()
             self.refuse(sign_in_problem(exc))
             return
-        if result.status == "approved":
+        if result.status == "waiting":
+            if result.words:
+                self.device_words.setText(format_three_words(result.words))
+            self.waiting.setText("Waiting for your storyguide…")
+        elif result.status == "approved":
             self.timer.stop()
             self._step(3, "Sign In")
         elif result.status == "rejected":
@@ -427,10 +375,14 @@ class JoinWindow(StepWindow):
             )
 
     def _forget_waiting_entry(self, invite: InviteToken) -> None:
+        if self.client is not None and self.client.has_active(
+            invite.pin, invite.saga_id
+        ):
+            return
         try:
             forget_joined_saga(invite.saga_id, invite.pin)
         except OSError:
-            pass
+            self.refuse("Could not remove the waiting entry from your Sagas list.")
 
     def _sign_in(self) -> None:
         invite = self._invite
@@ -457,11 +409,16 @@ class JoinWindow(StepWindow):
                 )
             )
         except OSError:
-            pass
+            self.settings_warning = (
+                "Signed in, but Armarius couldn't save this saga to your Sagas "
+                "list. Check that your settings file isn't locked."
+            )
         self.accept()
 
     def reject(self) -> None:
         self.timer.stop()
+        self._poll_check.stop()
+        self._poll_future = None
         if self.client is not None:
             self.client.close()
             self.client = None
