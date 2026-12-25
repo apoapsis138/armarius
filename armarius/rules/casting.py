@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..catalog import DE_BOOK, Citation, Spell
 from ..records import TECHNIQUES, Art, Form, Technique
-from .arts import applicable_art
+from .arts import applicable_art, art_total
 from .auras import aura_on_magic
 from .breakdown import Breakdown, Line
 from .characteristics import characteristic_total
@@ -22,11 +22,26 @@ def casting_score(
     Aura Modifier, and what adds to a Formulaic spell's Casting Total, for a
     firm voice and bold gestures (DE p. 216). The caster says whether the
     spell is `within_focus`."""
-    character = context.character
     arts = tuple(
         applicable_art(context, art, spell.requisites, CASTING_CITATION)
         for art in (spell.technique, spell.form)
     )
+    return _casting(context, arts, within_focus=within_focus)
+
+
+def bare_casting_score(
+    context: RuleContext, technique: Technique, form: Form
+) -> Breakdown:
+    """The Casting Score of any Formulaic spell of that Technique and Form that
+    has no requisites and is outside a focus (DE p. 213)."""
+    arts = tuple(art_total(context, art, CASTING_CITATION) for art in (technique, form))
+    return _casting(context, arts, within_focus=False)
+
+
+def _casting(
+    context: RuleContext, arts: tuple[Breakdown, ...], *, within_focus: bool
+) -> Breakdown:
+    character = context.character
     stamina = characteristic_total(context, "stamina", CASTING_CITATION)
     lines = [*(line for art in arts for line in art.lines), *stamina.lines]
     if character.encumbrance:

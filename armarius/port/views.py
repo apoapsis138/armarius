@@ -12,29 +12,56 @@ its own `Section`, and the sheet works without it.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from ..catalog import (
+    ABILITY_TYPES,
+    DE_BOOK,
     Ability,
     Catalog,
     CatalogEntry,
+    CharacteristicEntry,
     Citation,
+    House,
     Spell,
+    VirtueKind,
     VirtueOrFlaw,
 )
-from ..records import AbilityXp, Character, TakenEntry
+from ..records import (
+    ARTS,
+    CHARACTERISTICS,
+    FORMS,
+    TECHNIQUES,
+    AbilityXp,
+    Art,
+    Character,
+    Characteristic,
+    Covenant,
+    TakenEntry,
+)
 from ..rules import (
+    ABILITY_STEP,
+    ART_STEP,
     Breakdown,
     RuleContext,
     ability_score,
     ability_score_total,
     age,
+    art_score,
+    art_total,
+    bare_casting_score,
     casting_score,
+    characteristic_total,
+    in_points,
+    is_given_free,
     next_ability_score_xp,
+    next_art_score_xp,
+    points_held,
+    score_progress,
     short_arts,
 )
-from ..seats import FIELDS, Viewer
+from ..seats import FIELDS, Viewer, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
 from .creation import CreationView, character_read, creation_view
@@ -44,6 +71,12 @@ UNKNOWN = "Not in the catalog"
 
 #: Above this length, a book description shows its short summary first.
 LONG_TEXT = 750
+
+ADVANCEMENT = Citation(book=DE_BOOK, page=49, verified=True)
+#: What a Formulaic spell needs of its Casting Score (DE p. 213).
+FORMULAIC = (
+    "Formulaic: score + die >= level casts it; up to 10 short costs a Fatigue level."
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -79,6 +112,18 @@ class Entry:
     cells: tuple[str, ...]
     #: What is said of it in place of the cells it lacks.
     note: str = ""
+    #: What tells it from the rest of its section, the same each time the sheet
+    #: is worked out for as long as the character holds it.
+    key: str = ""
+    #: The `key` of the group it is listed in; empty for none.
+    group: str = ""
+    #: The Art it is, or the Form of what it is.
+    art: Art | None = None
+    #: How far its experience has come from its score to the next one, 0 to 1;
+    #: None for what no experience buys.
+    progress: float | None = None
+    #: What a long list of these may be narrowed by, in one order for them all.
+    facets: tuple[Fact, ...] = ()
     #: Where it is printed; None for one the catalog lacks.
     citation: Citation | None = None
     #: A total among its cells as the rules work it out, term by term.
@@ -90,6 +135,16 @@ class Entry:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Group:
+    """A heading some of a section's entries are listed under."""
+
+    key: str
+    title: str
+    #: What is said under it when it has no entries.
+    empty: str = ""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SectionView:
     #: Which section it is, as `SECTIONS` names it.
     key: str
@@ -97,6 +152,8 @@ class SectionView:
     #: What each cell of an entry is, in order.
     columns: tuple[str, ...]
     entries: tuple[Entry, ...]
+    #: In the order they are shown; an entry in none comes after them all.
+    groups: tuple[Group, ...] = ()
 
     def __post_init__(self) -> None:
         for entry in self.entries:
@@ -134,6 +191,10 @@ class Section:
     #: is shown no such section.
     reads: tuple[str, ...]
     entries: SectionSlot
+    #: The groups its entries are in.
+    groups: Callable[[RuleContext], tuple[Group, ...]] = lambda _: ()
+    #: Whether only a magus has it.
+    for_magi: bool = False
 
     def __post_init__(self) -> None:
         if not set(self.reads) <= set(FIELDS[Character].fields):
@@ -149,21 +210,22 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
     """An entry for each id the character holds, as saved: one the catalog
     has nothing of that `kind` for is kept, named by its id and whatever
     fills its blank."""
-    entries: list[Entry] = []
+    entries: dict[str, Entry] = {}
     for held in taken:
         found = context.catalog.get(held.id)
         if isinstance(found, kind):
-            entries.append(shown(found, held))
+            entry = shown(found, held)
         else:
             name = f"{held.id} ({held.detail})" if held.detail else held.id
-            entries.append(
-                Entry(
-                    cells=(name,),
-                    note=UNKNOWN,
-                    details=Summary(title=name, note=UNKNOWN),
-                )
+            entry = Entry(
+                cells=(name,), note=UNKNOWN, details=Summary(title=name, note=UNKNOWN)
             )
-    return tuple(entries)
+        copy_id = held.copy_id if isinstance(held, TakenEntry) else ""
+        key = copy_id or f"{held.id} {held.detail}".rstrip()
+        while key in entries:
+            key += " again"
+        entries[key] = replace(entry, key=key)
+    return tuple(entries.values())
 
 
 def _abridged(text: str, short: str) -> tuple[str, bool, str]:
@@ -176,17 +238,75 @@ def _plain_label(key: str) -> str:
     return key.replace("_", " ").title()
 
 
+def _signed(amount: int) -> str:
+    """As the book writes a Characteristic: +2, 0, -1."""
+    return f"{amount:+d}" if amount else "0"
+
+
+def _used_at(checked: Breakdown) -> tuple[Fact, ...]:
+    """What a score counts as in use, if anything changes it."""
+    if len(checked.lines) < 2:
+        return ()
+    added = checked.total - checked.lines[0].amount
+    sources = ", ".join(line.label for line in checked.lines[1:])
+    return (
+        Fact(label="Used at", value=f"{checked.total} ({added:+d} from {sources})"),
+    )
+
+
+def _bought(score: int, xp: int, next_xp: int) -> tuple[Fact, ...]:
+    """A score, and the experience it and the next one take."""
+    return (
+        Fact(label="Score", value=str(score)),
+        Fact(label="XP", value=f"{xp} (score {score + 1} at {next_xp} xp)"),
+    )
+
+
+#: In pairs, each beside the one it goes with.
+_PAIRED: tuple[Characteristic, ...] = (
+    "intelligence",
+    "perception",
+    "strength",
+    "stamina",
+    "presence",
+    "communication",
+    "dexterity",
+    "quickness",
+)
+
+
+def characteristics(context: RuleContext) -> tuple[Entry, ...]:
+    entries: list[Entry] = []
+    for name in _PAIRED:
+        checked = characteristic_total(context, name)
+        saved = checked.lines[0]
+        score = _signed(saved.amount)
+        found = context.catalog.get(name)
+        described = isinstance(found, CharacteristicEntry)
+        entries.append(
+            Entry(
+                key=name,
+                cells=(saved.label, score),
+                citation=saved.citation,
+                breakdown=checked if len(checked.lines) > 1 else None,
+                details=Summary(
+                    title=saved.label,
+                    subtitle=f"Characteristic · {score}",
+                    facts=_used_at(checked),
+                    description=found.description if described else "",
+                ),
+            )
+        )
+    return tuple(entries)
+
+
 def abilities(context: RuleContext) -> tuple[Entry, ...]:
     def shown(ability: Ability, held: AbilityXp) -> Entry:
         label = ability.label(held.detail)
         score, next_xp = ability_score(held), next_ability_score_xp(held)
-        experience = f"{held.xp} / {next_xp} xp"
         kind_line = f"{ability.type.capitalize()} Ability"
         subtitle = f"{kind_line} · {held.specialty}" if held.specialty else kind_line
-        facts = [
-            Fact(label="Score", value=str(score)),
-            Fact(label="XP", value=f"{held.xp} (score {score + 1} at {next_xp} xp)"),
-        ]
+        facts = _bought(score, held.xp, next_xp)
         made: Breakdown | None = None
         if not (held.detail and not ability.has_blank) and (
             held.xp > 0
@@ -195,46 +315,54 @@ def abilities(context: RuleContext) -> tuple[Entry, ...]:
             checked = ability_score_total(context, ability, detail=held.detail)
             if len(checked.lines) > 1:
                 made = checked
-                bonus = checked.total - score
-                sign = f"+{bonus}" if bonus >= 0 else str(bonus)
-                sources = ", ".join(line.label for line in checked.lines[1:])
-                facts.append(
-                    Fact(
-                        label="Used at",
-                        value=f"{checked.total} ({sign} from {sources})",
-                    )
-                )
+                facts += _used_at(checked)
         description, abridged, full_description = _abridged(
             ability.text, ability.summary
         )
         return Entry(
-            cells=(label, held.specialty, str(score), experience),
+            cells=(label, held.specialty, str(score), f"{held.xp} / {next_xp} xp"),
+            group=ability.type,
+            progress=score_progress(held.xp, ABILITY_STEP),
             citation=ability.citation,
             breakdown=made,
             details=Summary(
                 title=label,
                 subtitle=subtitle,
-                facts=tuple(facts),
+                facts=facts,
                 description=description,
                 abridged=abridged,
                 full_description=full_description,
             ),
         )
 
-    return _listed(context, context.character.abilities, Ability, shown)
+    listed = _listed(context, context.character.abilities, Ability, shown)
+    order = (*ABILITY_TYPES, "")
+    return tuple(sorted(listed, key=lambda entry: order.index(entry.group)))
+
+
+def _ability_groups(context: RuleContext) -> tuple[Group, ...]:
+    """The types they have an Ability of, in the book's order."""
+    held = (context.catalog.get(held.id) for held in context.character.abilities)
+    types = {entry.type for entry in held if isinstance(entry, Ability)}
+    return tuple(
+        Group(key=each, title=_plain_label(each))
+        for each in ABILITY_TYPES
+        if each in types
+    )
 
 
 def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
     def shown(entry: VirtueOrFlaw, held: TakenEntry) -> Entry:
         label = entry.label(held.detail)
         category = _plain_label(entry.category)
-        size, kind = entry.size.capitalize(), entry.kind.capitalize()
+        size = "Free" if is_given_free(context, held) else entry.size.capitalize()
         facts = (
             Fact(label="Category", value=category),
-            Fact(label="Tier", value=f"{size} {kind}"),
+            Fact(label="Tier", value=f"{size} {entry.kind.capitalize()}"),
         )
         return Entry(
-            cells=(label, kind, size),
+            cells=(label, size, category),
+            group=entry.kind,
             citation=entry.citation,
             details=Summary(
                 title=label,
@@ -247,6 +375,70 @@ def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
     return _listed(context, held, VirtueOrFlaw, shown)
 
 
+def _virtue_and_flaw_groups(context: RuleContext) -> tuple[Group, ...]:
+    kinds: tuple[VirtueKind, ...] = ("virtue", "flaw")
+    return tuple(
+        Group(
+            key=kind,
+            title=f"{kind.capitalize()}s · {in_points(points_held(context, kind))}",
+            empty=f"No {kind.capitalize()}s.",
+        )
+        for kind in kinds
+    )
+
+
+def arts(context: RuleContext) -> tuple[Entry, ...]:
+    """All fifteen, whether or not the character has studied each."""
+    studied = {held.art: held.xp for held in context.character.arts}
+    entries: list[Entry] = []
+    for art in ARTS:
+        score, xp = art_score(context.character, art), studied.get(art, 0)
+        next_xp = next_art_score_xp(context.character, art)
+        checked = art_total(context, art, ADVANCEMENT)
+        kind = "technique" if art in TECHNIQUES else "form"
+        name = art.capitalize()
+        entries.append(
+            Entry(
+                key=art,
+                group=kind,
+                art=art,
+                cells=(name, str(score), f"{xp} / {next_xp} xp"),
+                progress=score_progress(xp, ART_STEP),
+                breakdown=checked if len(checked.lines) > 1 else None,
+                details=Summary(
+                    title=name,
+                    subtitle=f"{kind.capitalize()} · {name[:2]}",
+                    facts=(*_bought(score, xp, next_xp), *_used_at(checked)),
+                ),
+            )
+        )
+    return tuple(entries)
+
+
+def casting_scores(context: RuleContext) -> tuple[Entry, ...]:
+    """Every Technique with every Form."""
+    entries: list[Entry] = []
+    for technique in TECHNIQUES:
+        for form in FORMS:
+            made = bare_casting_score(context, technique, form)
+            names = technique.capitalize(), form.capitalize()
+            entries.append(
+                Entry(
+                    key=f"{technique} {form}",
+                    art=form,
+                    cells=(*names, str(made.total)),
+                    breakdown=made,
+                    details=Summary(
+                        title=" ".join(names),
+                        subtitle=f"{short_arts(technique, form)} Casting Score",
+                        facts=(Fact(label="Casting Score", value=str(made.total)),),
+                        note=FORMULAIC,
+                    ),
+                )
+            )
+    return tuple(entries)
+
+
 def spells(context: RuleContext) -> tuple[Entry, ...]:
     def shown(spell: Spell, held: TakenEntry) -> Entry:
         label = spell.label(held.detail)
@@ -254,6 +446,13 @@ def spells(context: RuleContext) -> tuple[Entry, ...]:
         made = casting_score(context, spell, within_focus=False)
         return Entry(
             cells=(label, arts, str(spell.level), str(made.total)),
+            art=spell.form,
+            facets=(
+                Fact(label="Technique", value=spell.technique.capitalize()),
+                Fact(label="Form", value=spell.form.capitalize()),
+                Fact(label="Level", value=str(spell.level)),
+                Fact(label="Book", value=spell.citation.book),
+            ),
             citation=spell.citation,
             breakdown=made,
             inline_breakdown=True,
@@ -277,30 +476,69 @@ def _character_summary(context: RuleContext) -> Summary:
     years = age(context)
     return Summary(
         title=character.name or "(unnamed)",
-        subtitle=character.concept,
         facts=(Fact(label="Age", value="—" if years is None else str(years)),),
     )
 
 
+def _who_where_and_when(context: RuleContext, saga: SagaReads, viewer: Viewer) -> str:
+    """What the character is, their covenant if `viewer` may know of it, and
+    the season the saga has reached."""
+    character, info = context.character, context.saga
+    house = context.catalog.get(character.house or "")
+    kind = character.type[:1].upper() + character.type[1:]
+    if character.type == "magus" and isinstance(house, House):
+        kind = f"{kind} of House {house.name}"
+    home = seen(viewer, saga, character.covenant_id or "")
+    named = home.record.name if home and isinstance(home.record, Covenant) else ""
+    return f"{kind} · {named or 'no covenant'} · {info.season} {info.year}"
+
+
 #: A character sheet's sections by key, in the order they are shown.
 SECTIONS: dict[str, Section] = {
+    "characteristics": Section(
+        title="Characteristics",
+        columns=("Characteristic", "Score"),
+        reads=CHARACTERISTICS,
+        entries=characteristics,
+    ),
     "abilities": Section(
         title="Abilities",
         columns=("Ability", "Specialty", "Score", "Experience"),
         reads=("abilities",),
         entries=abilities,
+        groups=_ability_groups,
     ),
     "virtues_and_flaws": Section(
         title="Virtues and Flaws",
-        columns=("Virtue or Flaw", "Kind", "Size"),
+        columns=("Virtue or Flaw", "Tier", "Category"),
         reads=("virtues_and_flaws",),
         entries=virtues_and_flaws,
+        groups=_virtue_and_flaw_groups,
+    ),
+    "arts": Section(
+        title="Magical Arts",
+        columns=("Art", "Score", "Experience"),
+        reads=("arts",),
+        entries=arts,
+        groups=lambda _: (
+            Group(key="technique", title="Technique"),
+            Group(key="form", title="Form"),
+        ),
+        for_magi=True,
+    ),
+    "casting_scores": Section(
+        title="Casting Scores",
+        columns=("Technique", "Form", "Casting Score"),
+        reads=("arts", "stamina", "encumbrance", "virtues_and_flaws"),
+        entries=casting_scores,
+        for_magi=True,
     ),
     "spells": Section(
-        title="Spells",
+        title="Known Spells",
         columns=("Spell", "Arts", "Level", "Casting Score"),
         reads=("spells",),
         entries=spells,
+        for_magi=True,
     ),
 }
 
@@ -310,17 +548,19 @@ def character_sheet(
 ) -> SheetView | None:
     """The sheet of the character with that id as `viewer` may have it; None
     if there is none they may read, which says nothing of which."""
-    found = character_read(saga, viewer, character_id, catalog)
-    if found is None:
-        return None
-    context, standing, version = found
+    with saga.snapshot():
+        found = character_read(saga, viewer, character_id, catalog)
+        if found is None:
+            return None
+        context, standing, version = found
+        subtitle = _who_where_and_when(context, saga, viewer)
     character = context.character
     may_read = FIELDS[Character].fields
     return SheetView(
         id=character.id,
         creation=creation_view(context, standing, version),
         name=character.name,
-        subtitle=character.concept,
+        subtitle=subtitle,
         summary=_character_summary(context),
         sections=tuple(
             SectionView(
@@ -328,8 +568,10 @@ def character_sheet(
                 title=section.title,
                 columns=section.columns,
                 entries=section.entries(context),
+                groups=section.groups(context),
             )
             for key, section in SECTIONS.items()
-            if all(reaches(standing, may_read[name].read) for name in section.reads)
+            if (character.type == "magus" or not section.for_magi)
+            and all(reaches(standing, may_read[name].read) for name in section.reads)
         ),
     )

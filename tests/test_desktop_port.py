@@ -29,11 +29,13 @@ from armarius.port import (
     Entry,
     Fact,
     FormRequest,
+    Group,
     LedgerLine,
     Question,
     RefundCreationForm,
     Section,
     SectionView,
+    SheetView,
     SpendCreationForm,
     Summary,
     character_sheet,
@@ -45,6 +47,7 @@ from armarius.records import (
     Character,
     Covenant,
     CreationSpend,
+    Grant,
     Secret,
     TakenEntry,
 )
@@ -73,15 +76,17 @@ FLAMMA = Character(
     name="Flamma",
     concept="Fire maga",
     known=True,
+    type="magus",
+    house="house_flambeau",
     year_of_birth=1185,
     covenant_id="cov-known",
     stamina=1,
     arts=(ArtXp(art="creo", xp=15), ArtXp(art="ignem", xp=55)),
     abilities=(
-        AbilityXp(id="ab_awareness", xp=35, specialty="searching"),
-        AbilityXp(id="ab_artes_liberales", xp=30, specialty="astronomy"),
         AbilityXp(id="ab_pack_lore", detail="Rhine", xp=30),
+        AbilityXp(id="ab_artes_liberales", xp=30, specialty="astronomy"),
         AbilityXp(id="ab_pack_lore", detail="Normandy", xp=15),
+        AbilityXp(id="ab_awareness", xp=35, specialty="searching"),
     ),
     spells=(
         TakenEntry(id="spell_pilum_of_fire"),
@@ -90,7 +95,17 @@ FLAMMA = Character(
     ),
     virtues_and_flaws=(
         TakenEntry(id="vf_major_magical_focus", detail="fire"),
-        TakenEntry(id="vf_tough"),
+        TakenEntry(
+            id="vf_tough",
+            copy_id="c-tough",
+            grant=Grant(
+                by="house_flambeau",
+                by_house=True,
+                reason="House Flambeau",
+                book=DE_BOOK,
+                page=46,
+            ),
+        ),
     ),
 )
 
@@ -152,6 +167,10 @@ def _peeked(*read: str) -> SectionView:
     return SectionView(key="peek", title="Peek", columns=("Read",), entries=entries)
 
 
+def _section(sheet: SheetView, key: str) -> SectionView:
+    return next(section for section in sheet.sections if section.key == key)
+
+
 def _cited(page: int) -> Citation:
     return Citation(book=DE_BOOK, page=page, verified=True)
 
@@ -174,16 +193,26 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     sheet = character_sheet(saga, DESKTOP, "ch-flamma", catalog)
 
     assert sheet is not None
-    assert (sheet.name, sheet.subtitle) == ("Flamma", "Fire maga")
-    assert sheet.summary == Summary(
-        title="Flamma",
-        subtitle="Fire maga",
-        facts=(Fact(label="Age", value="35"),),
+    assert (sheet.name, sheet.subtitle) == (
+        "Flamma",
+        "Magus of House Flambeau · Durenmar · Spring 1220",
     )
-    abilities, virtues, spells = sheet.sections
+    assert sheet.summary == Summary(
+        title="Flamma", facts=(Fact(label="Age", value="35"),)
+    )
+    abilities, virtues, spells = (
+        _section(sheet, key) for key in ("abilities", "virtues_and_flaws", "spells")
+    )
     assert (abilities.key, abilities.title) == ("abilities", "Abilities")
     assert abilities.columns == ("Ability", "Specialty", "Score", "Experience")
+    # By type in the book's order, and what the catalog lacks last.
+    assert [(group.key, group.title) for group in abilities.groups] == [
+        ("general", "General"),
+        ("academic", "Academic"),
+    ]
     awareness, artes, rhine, normandy = abilities.entries
+    assert (awareness.group, awareness.progress) == ("general", 0.25)
+    assert (artes.group, rhine.group) == ("academic", "")
     assert (awareness.cells, awareness.citation) == (
         ("Awareness", "searching", "3", "35 / 50 xp"),
         _cited(161),
@@ -206,36 +235,51 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     )
     assert not awareness.inline_breakdown
     assert rhine == Entry(
+        key="ab_pack_lore Rhine",
         cells=("ab_pack_lore (Rhine)",),
         note="Not in the catalog",
         details=Summary(title="ab_pack_lore (Rhine)", note="Not in the catalog"),
     )
     assert normandy == Entry(
+        key="ab_pack_lore Normandy",
         cells=("ab_pack_lore (Normandy)",),
         note="Not in the catalog",
         details=Summary(title="ab_pack_lore (Normandy)", note="Not in the catalog"),
     )
     assert (virtues.key, virtues.title) == ("virtues_and_flaws", "Virtues and Flaws")
-    assert virtues.columns == ("Virtue or Flaw", "Kind", "Size")
+    assert virtues.columns == ("Virtue or Flaw", "Tier", "Category")
+    # One their House gave costs them nothing (DE p. 63).
+    assert virtues.groups == (
+        Group(key="virtue", title="Virtues · 3 points", empty="No Virtues."),
+        Group(key="flaw", title="Flaws · 0 points", empty="No Flaws."),
+    )
     focus, tough = virtues.entries
-    assert focus.cells == ("Major Magical Focus (fire)", "Virtue", "Major")
+    assert focus.cells == ("Major Magical Focus (fire)", "Major", "Hermetic")
     assert focus.citation == _cited(94)
     assert focus.details is not None
     assert focus.details.subtitle == "Major · Hermetic"
-    assert tough.cells == ("Tough", "Virtue", "Minor")
+    assert (tough.key, tough.group) == ("c-tough", "virtue")
+    assert tough.cells == ("Tough", "Free", "General")
     assert tough.citation == _cited(113)
     assert tough.details == Summary(
         title="Tough",
-        subtitle="Minor · General",
+        subtitle="Free · General",
         facts=(
             Fact(label="Category", value="General"),
-            Fact(label="Tier", value="Minor Virtue"),
+            Fact(label="Tier", value="Free Virtue"),
         ),
     )
-    assert (spells.key, spells.title) == ("spells", "Spells")
+    assert (spells.key, spells.title) == ("spells", "Known Spells")
     assert spells.columns == ("Spell", "Arts", "Level", "Casting Score")
     pilum, unknown, weave = spells.entries
     assert pilum.cells == ("Pilum of Fire", "CrIg", "20", "16")
+    assert pilum.art == "ignem"
+    assert pilum.facets == (
+        Fact(label="Technique", value="Creo"),
+        Fact(label="Form", value="Ignem"),
+        Fact(label="Level", value="20"),
+        Fact(label="Book", value=DE_BOOK),
+    )
     assert pilum.citation == _cited(344)
     assert pilum.breakdown is not None and pilum.inline_breakdown
     assert pilum.breakdown.total == 16
@@ -254,26 +298,103 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
         ),
     )
     assert unknown == Entry(
+        key="spell_from_a_pack",
         cells=("spell_from_a_pack",),
         note="Not in the catalog",
         details=Summary(title="spell_from_a_pack", note="Not in the catalog"),
     )
     # A requisite follows its own kind of Art in the short form.
     assert weave.cells == ("Weave", "In(Cr)Vi(Im)", "10", "1")
-    # An unexpected detail on a single-kind Ability still renders the sheet.
-    odd = replace(
-        FLAMMA,
+
+
+def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
+    saga: SagaReader, tmp_path: Path
+) -> None:
+    sheet = character_sheet(saga, DESKTOP, "ch-flamma", CATALOG)
+    assert sheet is not None
+    characteristics = _section(sheet, "characteristics").entries
+    assert [entry.key for entry in characteristics] == [
+        "intelligence",
+        "perception",
+        "strength",
+        "stamina",
+        "presence",
+        "communication",
+        "dexterity",
+        "quickness",
+    ]
+    assert characteristics[0].cells == ("Intelligence", "0")
+    stamina = characteristics[3]
+    assert (stamina.cells, stamina.citation) == (("Stamina", "+1"), _cited(27))
+    assert stamina.breakdown is None and stamina.details is not None
+    assert stamina.details.subtitle == "Characteristic · +1"
+    assert "Spellcasting relies on Stamina" in stamina.details.description
+
+    arts = _section(sheet, "arts")
+    assert [group.title for group in arts.groups] == ["Technique", "Form"]
+    assert [entry.group for entry in arts.entries] == ["technique"] * 5 + ["form"] * 10
+    creo = arts.entries[0]
+    assert (creo.key, creo.art, creo.progress) == ("creo", "creo", 0)
+    assert creo.cells == ("Creo", "5", "15 / 21 xp")
+    assert creo.details == Summary(
+        title="Creo",
+        subtitle="Technique · Cr",
+        facts=(
+            Fact(label="Score", value="5"),
+            Fact(label="XP", value="15 (score 6 at 21 xp)"),
+        ),
+    )
+
+    scores = _section(sheet, "casting_scores").entries
+    assert len(scores) == 50
+    cast = next(entry for entry in scores if entry.key == "creo ignem")
+    assert (cast.cells, cast.art) == (("Creo", "Ignem", "16"), "ignem")
+    assert cast.breakdown is not None and cast.breakdown.total == 16
+    assert cast.details is not None
+    assert (cast.details.title, cast.details.subtitle) == (
+        "Creo Ignem",
+        "CrIg Casting Score",
+    )
+
+    # A boy of 13 is weaker than his saved score (DE p. 44), and is no magus.
+    # Two of one Virtue are told apart, though neither has a copy id.
+    young = Character(
+        id="ch-young",
+        name="Kit",
+        known=True,
+        year_of_birth=1207,
+        strength=1,
+        virtues_and_flaws=(TakenEntry(id="vf_ash_born"), TakenEntry(id="vf_ash_born")),
+    )
+    # A detail on an Ability of a single kind, which the book gives none.
+    odd = Character(
         id="ch-odd",
+        name="Odo",
+        known=True,
         abilities=(AbilityXp(id="ab_awareness", detail="Rhine", xp=5),),
     )
-    odd_dir = saga.path.parent / "odd"
-    odd_dir.mkdir()
-    odd_path = new_saga(odd_dir, KNOWN, odd)
-    with SagaReader.open(odd_path) as odd_reader:
-        odd_sheet = character_sheet(odd_reader, DESKTOP, "ch-odd", catalog)
-    assert odd_sheet is not None
-    (odd_entry,) = odd_sheet.sections[0].entries
-    assert odd_entry.cells[0] == "Awareness" and odd_entry.breakdown is None
+    folder = tmp_path / "young"
+    folder.mkdir()
+    with SagaReader.open(new_saga(folder, young, odd)) as reader:
+        theirs = character_sheet(reader, DESKTOP, "ch-young", CATALOG)
+        odos = character_sheet(reader, DESKTOP, "ch-odd", CATALOG)
+    assert theirs is not None and odos is not None
+    (awareness,) = _section(odos, "abilities").entries
+    assert awareness.cells[0] == "Awareness" and awareness.breakdown is None
+    assert theirs.subtitle == "Companion · no covenant · Spring 1220"
+    assert [section.key for section in theirs.sections] == [
+        "characteristics",
+        "abilities",
+        "virtues_and_flaws",
+    ]
+    strength = theirs.sections[0].entries[2]
+    assert strength.cells == ("Strength", "+1") and strength.breakdown is not None
+    assert strength.details is not None
+    assert strength.details.facts == (
+        Fact(label="Used at", value="0 (-1 from Child aged 13)"),
+    )
+    keys = [entry.key for entry in theirs.sections[2].entries]
+    assert len(set(keys)) == 2
 
 
 def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
@@ -305,11 +426,13 @@ def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
     assert hosts.sections[-2:] == (notes, _peeked("Fears fire.", "", "Oath"))
     assert mine.sections[-2:] == (notes, _peeked("Fears fire.", "", ""))
     assert [section.key for section in theirs.sections] == [
+        "characteristics",
         "abilities",
         "virtues_and_flaws",
-        "spells",
         "peek",
     ]
+    # No one here may know of the covenant, so its link says nothing of it.
+    assert "no covenant" in theirs.subtitle
     assert theirs.sections[-1] == _peeked("", "", "")
     # A section is refused as it is made if it reads a field no character
     # has, and so is one whose entry says more than it has columns for.
