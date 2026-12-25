@@ -59,12 +59,16 @@ can hold yet are listed at the end with what will hold them.
   that comes off it is strictly type-checked
   (`tests/test_import_contracts.py`).
 - **A port card updates the Screen Registry.** `tests/screen_registry.json`
-  lists every 5.x page, tab and dialog as on screen, waiting for a moment, or
-  left for later with the reason. A card that puts one on screen marks it
-  `on_screen`; one that finds a supplement's screen marks it `left`. Either
-  way it lowers that moment's number in `tests/test_screen_registry.py`.
+  lists every 5.x page, tab and dialog, and `tests/screen_parts.json` every
+  part of one (section, button, pop-up part, Inspector gap), each as on
+  screen, waiting for a moment, or left for later with the reason. A card
+  that puts one on screen marks it `on_screen`, and a part also names the
+  `test` that sees it. One it leaves off stays waiting with its moment. One
+  that only a supplement brings is marked `left`. Then it lowers that
+  moment's number in `tests/test_screen_registry.py`. Never delete an entry.
   `uv run python tools/screen_registry.py` prints the count for each moment.
-  A waiting screen of the current moment also names the `card` that owns it.
+  A waiting screen or part of the current moment also names the `card` that
+  owns it.
 - **The desktop's budgets are upper ceilings** (`tests/test_ui_budgets.py`
   and `tests/ui_budgets.json`): `paintEvent` and `setStyleSheet` counts,
   files over 500 lines, and no unbounded cache returning a `QPixmap` or
