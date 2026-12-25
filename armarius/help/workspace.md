@@ -15,6 +15,29 @@ Armarius shows one page at a time, like a book: the Saga list, an open saga, or 
 
 When the window is under 800 pixels tall, or when the chapters would crowd the season card, the chapter rail draws shorter rows so every chapter stays reachable alongside the season card. A chapter name too long for the rail ends in "…", and pointing at it shows the full name.
 
+# The Sagas page
+<!-- help: saga-picker -->
+
+The first page of the trail. It shows every saga in your save folder as a card, and the line under its title names that folder. A card shows the saga's name, its storyguide if one is named, the season it has reached and how many covenants and characters it has. Click a card, or press **Enter** or **Space** on it, to open the saga. A saga you have joined on another computer is listed as Hosted elsewhere.
+
+### Starting and opening sagas
+<!-- help: saga-picker-actions -->
+
+**New Saga** opens the Create a New Saga form.
+
+**You type:**
+
+- **Name**, which every saga needs, up to 100 characters.
+- **Storyguide**: the name of whoever runs it, or nothing.
+- **Start Year** and **Start Season**: when the saga begins.
+- **Description**: what the saga is about, up to 2,000 characters, or nothing.
+
+**The app works out** the saga's file, which it names for the saga. A character a file name can't hold, such as "?", becomes "-" there, and a very long name is cut short. The saga itself keeps its full name.
+
+**Start** saves the saga and opens it on its page, with no covenants or characters yet. A saga already in the folder is never overwritten: if the name is taken, the form says so and keeps your answers. **Cancel**, or `Esc`, makes nothing.
+
+**Open a Saga File** opens a saga saved outside your save folder. **Join a Saga** joins one hosted on another computer (see [Join a Saga](help:join-game)).
+
 # The saga
 <!-- help: saga -->
 

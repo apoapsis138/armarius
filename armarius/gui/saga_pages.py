@@ -1,5 +1,5 @@
 """The Saga list: every saga in the save folder and every joined one, with ways
-to open or join another; and the page of a joined one."""
+to start, open or join another; and the page of a joined one."""
 
 from __future__ import annotations
 
@@ -36,16 +36,20 @@ def saga_list_page(
     folder: Path,
     p: Palette,
     open_saga: Callable[[Path], None],
+    new_saga: Callable[[], None],
     choose_file: Callable[[], None],
     hosted: Sequence[JoinedSaga] = (),
     hosted_actions: HostedShelfActions | None = None,
 ) -> QScrollArea:
     """The Saga list: a card for each saga in `folder`, Hosted elsewhere
-    cards for joined sagas, and buttons to open a file or join a hosted saga."""
+    cards for joined sagas, and buttons to start one, open a file or join a hosted saga."""
     header = PageHeader(
         "Sagas", f"Choose a saga to open · the saves are in {folder}", p, "saga"
     )
-    row_buttons = [edit_button("Open a Saga File", p, choose_file, "saga")]
+    row_buttons = [
+        edit_button("New Saga", p, new_saga, "add"),
+        edit_button("Open a Saga File", p, choose_file, "saga"),
+    ]
     if hosted_actions is not None:
         row_buttons.append(
             edit_button("Join a Saga", p, hosted_actions.join_saga, "join")
@@ -58,8 +62,8 @@ def saga_list_page(
         found = card_grid(cards)
     else:
         found = text(
-            "No sagas here yet. Open a Saga File opens one saved elsewhere, "
-            "or Join a Saga joins a hosted one.",
+            "No sagas here yet. New Saga starts one; Open a Saga File opens one "
+            "saved elsewhere; Join a Saga joins a hosted one.",
             p["dim"],
             serif(VALUE, italic=True),
         )
@@ -89,7 +93,7 @@ def _hosted_card(saga: JoinedSaga, p: Palette, actions: HostedShelfActions) -> C
 def _saga_card(saga: ListedSaga, p: Palette, open_saga: Callable[[Path], None]) -> Card:
     symbol = symbol_label(artwork.icon("saga"), p)
     opens = partial(open_saga, saga.path)
-    card = record_card(saga.name, saga.season, p, symbol, opens)
+    card = record_card(saga.name, saga.byline, p, symbol, opens)
     if saga.counts is not None:
         covenants, characters = saga.counts
         facts = [("Covenants", str(covenants)), ("Characters", str(characters))]

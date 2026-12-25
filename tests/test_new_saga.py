@@ -3,8 +3,10 @@ already there is written over."""
 
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from conftest import INFO
@@ -87,27 +89,70 @@ def test_a_new_sagas_file_is_named_for_it_as_far_as_a_file_may_be(
         assert reader.info() == info
 
 
-def nothing_seen(_path: Path) -> None:
-    """The store looks, and there is no file there yet."""
-
-
 def test_a_file_already_there_is_left_as_it_is(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    taken = make_saga(tmp_path, INFO)
-    assert isinstance(taken, Path)
-    before = taken.read_bytes()
+    def refused(info: SagaInfo) -> None:
+        before = {each: each.is_file() and each.read_bytes() for each in files()}
+        words = f"A saga file named {info.name} is already in the save folder. "
+        again = make_saga(tmp_path, info)
+        assert again == Refused("invalid", words + "Give this saga another name.")
+        assert {
+            each: each.is_file() and each.read_bytes() for each in files()
+        } == before
 
-    refused = make_saga(tmp_path, replace(INFO, year=1300))
+    def files() -> list[Path]:
+        return sorted(tmp_path.iterdir())
 
-    words = "A saga file named Durenmar is already in the save folder. "
-    assert refused == Refused("invalid", words + "Give this saga another name.")
-    assert taken.read_bytes() == before
+    assert isinstance(make_saga(tmp_path, INFO), Path)
+    refused(replace(INFO, year=1300))
+    # What a saga deleted by hand left would be taken for the new one's.
+    (tmp_path / "Matrix.pictures").mkdir()
+    refused(replace(INFO, name="Matrix"))
+    (tmp_path / "Magvillus.armarius-wal").write_text("Not yet saved.")
+    refused(replace(INFO, name="Magvillus"))
 
-    # One that lands there after the store has looked is no different.
-    notes = tmp_path / "Notes.armarius"
-    notes.write_text("Not a saga.")
-    monkeypatch.setattr("armarius.store.writer.check_free", nothing_seen)
-    with pytest.raises(FileExistsError):
-        SagaStore.create(notes, INFO)
-    assert notes.read_text() == "Not a saga."
+    # One that lands there while the new saga is made is no different.
+    make = SagaStore.create
+
+    def and_another(path: Path, info: SagaInfo) -> SagaStore:
+        (tmp_path / "Notes.armarius").write_text("Not a saga.")
+        return make(path, info)
+
+    monkeypatch.setattr(SagaStore, "create", and_another)
+    made = make_saga(tmp_path, replace(INFO, name="Notes"))
+    assert isinstance(made, Refused) and "named Notes" in made.words
+    assert (tmp_path / "Notes.armarius").read_text() == "Not a saga."
+    assert not list(tmp_path.glob(".making-*"))
+
+
+class FullDisk(sqlite3.Connection):
+    """A database whose first write finds no room, its file already open."""
+
+    def execute(self, sql: str, parameters: Any = (), /) -> sqlite3.Cursor:
+        if "journal_mode" in sql:
+            super().execute("SELECT count(*) FROM sqlite_schema")
+            raise sqlite3.OperationalError("database or disk is full")
+        return super().execute(sql, parameters)
+
+
+def test_a_saga_that_cannot_be_made_says_why_and_leaves_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    folder = tmp_path / "sagas"
+    folder.write_text("In the way.")
+    refused = make_saga(folder, INFO)
+    assert isinstance(refused, Refused)
+    assert refused.words.startswith(f"The saga can't be saved in {folder}: ")
+    folder.unlink()
+
+    folder.mkdir()
+    connect = sqlite3.connect
+
+    def on_a_full_disk(path: Path, **options: Any) -> sqlite3.Connection:
+        return connect(path, factory=FullDisk, **options)
+
+    monkeypatch.setattr(sqlite3, "connect", on_a_full_disk)
+    words = f"The saga can't be saved in {folder}: database or disk is full."
+    assert make_saga(folder, INFO) == Refused("invalid", words)
+    assert list(folder.iterdir()) == []

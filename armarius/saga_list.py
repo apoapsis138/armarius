@@ -10,9 +10,10 @@ from pathlib import Path
 from typing import Final
 
 from .commands import Refused
+from .port import byline
 from .records import Character, Covenant, SagaInfo
 from .seats import DESKTOP, readable
-from .store import SagaReader, SagaStore, StoreError
+from .store import SagaReader, StoreError, UnreadableSaga, create_saga
 
 SAGA_SUFFIX = ".armarius"
 #: What Windows allows in no file name, kept out of every saga's so that it
@@ -28,12 +29,13 @@ _FILE_NAME_BYTES: Final = 80
 class ListedSaga:
     """A saga file as its card shows it. One that can't be read (a newer
     Armarius saved it, or an older one, or it is damaged) is listed by its
-    file's name, with no season or counts, and opening it says why or
+    file's name, with no line under it or counts, and opening it says why or
     brings it up to date."""
 
     path: Path
     name: str
-    season: str = ""
+    #: Its storyguide, if one is named, and its season.
+    byline: str = ""
     #: How many covenants and characters the host may read; None if the saga
     #: can't be read. Any hidden from them are not counted (ADR 0015).
     counts: tuple[int, int] | None = None
@@ -54,7 +56,7 @@ def _listed(path: Path) -> ListedSaga:
     except StoreError:
         return ListedSaga(path, path.stem)
     counts = len(covenants), len(characters)
-    return ListedSaga(path, info.name, f"{info.season} {info.year}", counts)
+    return ListedSaga(path, info.name, byline(info), counts)
 
 
 def make_saga(folder: Path, info: SagaInfo) -> Path | Refused:
@@ -68,7 +70,7 @@ def make_saga(folder: Path, info: SagaInfo) -> Path | Refused:
     except OSError as error:
         return _not_made(folder, error)
     try:
-        SagaStore.create(path, info).close()
+        create_saga(path, info)
     except FileExistsError:
         return Refused(
             "invalid",
@@ -91,8 +93,8 @@ def _file_name(name: str) -> str:
 
 
 def _not_made(folder: Path, error: StoreError | OSError) -> Refused:
-    """The system's own words for `error`, where it has any."""
-    cause = error if isinstance(error, OSError) else error.__cause__
+    """The refusal for `error`, in the system's own words where it has any."""
+    cause = error.__cause__ if isinstance(error, UnreadableSaga) else error
     system = cause.strerror if isinstance(cause, OSError) else None
-    why = (system or str(error)).rstrip(".")
+    why = (system or str(cause)).rstrip(".")
     return Refused("invalid", f"The saga can't be saved in {folder}: {why}.")

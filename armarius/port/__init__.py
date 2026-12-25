@@ -21,7 +21,7 @@ from .forms import (
 )
 from .new_character import NewCharacterForm
 from .new_saga import new_saga_form
-from .saga import NamedView, PersonView, SagaView, saga_view
+from .saga import NamedView, PersonView, SagaView, byline, saga_view
 from .views import (
     SECTIONS,
     Entry,
@@ -61,6 +61,7 @@ __all__ = [
     "SheetView",
     "SpendCreationForm",
     "Summary",
+    "byline",
     "character_sheet",
     "new_saga_form",
     "saga_view",
