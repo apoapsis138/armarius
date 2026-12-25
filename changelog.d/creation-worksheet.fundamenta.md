@@ -1,0 +1,1 @@
+**The Creation Worksheet takes a companion or grog through creation.** It opens from the character's sheet, with a mark and checks for every step. Buy all eight Characteristics together, choose a Native Language, fill in childhood and later Abilities as a table and save them at once, then move the character to In Play.
