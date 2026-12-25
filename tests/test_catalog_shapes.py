@@ -1,0 +1,438 @@
+"""Each shape a catalog file may hold: what it is kept as, and where a refusal
+says an author went wrong (ADR 0049)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import write_homebrew_pack
+
+from armarius.catalog import (
+    CatalogError,
+    load_catalog,
+    load_definitive_edition,
+    load_pack,
+)
+from armarius.catalog.models import (
+    AnyOf,
+    Citation,
+    CitedTable,
+    CreationStage,
+    EntryRef,
+    Fact,
+    GivenReputation,
+    Grants,
+    HasFact,
+    HasState,
+    Holds,
+    HoldsKindVirtue,
+    House,
+    InCircumstance,
+    IsOfHouse,
+    IsOfType,
+    LabWork,
+    Modifier,
+    Not,
+    OpenSlot,
+    PendingWarping,
+    PickOne,
+    Requirement,
+    ScoreOf,
+    StageAdvice,
+    TableRow,
+    VirtueOrFlaw,
+)
+
+#: The least an entry of each kind is written with, beside what all are.
+LEAST: dict[str, dict[str, Any]] = {
+    "virtue": {"size": "minor", "category": "general"},
+    "ability": {"type": "general", "needs_experience": False},
+    "ability_type": {"type": "general"},
+    "allowance": {
+        "character_type": "grog",
+        "flaw_points": 3,
+        "virtue_points_per_flaw_point": 1,
+        "virtue_points": 3,
+    },
+    "characteristic": {"id": "strength", "description": "How strong."},
+    "creation_stage": {"xp": 45},
+    "house": {},
+    "mythic_companion_kind": {
+        "type_virtue": "vf_a",
+        "free": {"entries": [{"id": "vf_a"}]},
+    },
+    "spell": {"technique": "creo", "form": "ignem", "level": 5},
+    "table": {
+        "measures": "ease_factor",
+        "columns": {"label": "text"},
+        "rows": [{"at": 0, "values": {"label": "Easy"}}],
+    },
+}
+GIFTED = {"name": "has_the_gift"}
+NEED = {"condition": {"kind": "kind_virtue"}, "words": "They must."}
+KNOWN = {"type": "table_a", "score": 1, "content": "Deeds", "bad": True}
+FLAW = {"key": "a", "name": "A", "entry": {"id": "vf_a"}, "size": "major"}
+AFTER = {"xp": 0, "yearly_xp": 30, "follows": "stage_a", "lab_ability": "ab_a"}
+
+
+def _row(**fields: Any) -> dict[str, Any]:
+    return {"rows": [{"values": {"label": "Easy"}, **fields}]}
+
+
+@pytest.mark.parametrize(
+    ("kind", "patch", "where", "words"),
+    [
+        ("virtue", {"id": "Not Plain!"}, "id", "must be a catalog id"),
+        ("virtue", {"id": "creo"}, "id", "can't be the name of an Art"),
+        ("virtue", {"name": " "}, "name", "must not be empty"),
+        ("virtue", {"book": " "}, "book", "must not be empty"),
+        ("virtue", {"page": None}, "page", "Field required"),
+        ("virtue", {"verified": "yes"}, "verified", "valid boolean"),
+        ("virtue", {"citation": {}}, "", ""),
+        ("virtue", {"grants": {"flaws": [FLAW]}}, "grants", "counts goes in requires"),
+        (
+            "virtue",
+            {"modifiers": [{"total": "soak", "amount": 1, "detail": "x"}]},
+            "modifiers.0.detail",
+            "takes no detail",
+        ),
+        *(
+            ("virtue", {"facts": [{**GIFTED, key: value}]}, "facts.0", words)
+            for key, value, words in (
+                ("detail", "x", "has_the_gift takes no detail"),
+                ("stage", "stage_a", "has_the_gift takes no stage"),
+                ("creation_only", True, "is never for creation only"),
+            )
+        ),
+        (
+            "virtue",
+            {"requires": [{**NEED, "page": 0}]},
+            "requires.0.page",
+            "greater than or equal to 1",
+        ),
+        ("virtue", {"requires": [{**NEED, "book": "C:/leak"}]}, "requires.0", ""),
+        ("ability", {"level": "C:/leak"}, "", ""),
+        ("ability", {"realm": "magic"}, "", "only a Supernatural Ability is of"),
+        ("ability", {"specialties": ["a", "a"]}, "specialties", "duplicates"),
+        ("ability", {"house": "A!"}, "house", "must be a catalog id"),
+        ("ability", {"text": " a"}, "text", "start or end with spaces"),
+        (
+            "ability_type",
+            {"languages": ["Latin", "latin"], "language_score": 1},
+            "",
+            "named, and only once",
+        ),
+        ("ability_type", {"languages": ["Latin"]}, "", "languages need a score"),
+        ("ability_type", {"language_score": -1}, "language_score", ""),
+        ("allowance", {"minor_flaws": -1}, "minor_flaws", ""),
+        ("allowance", {"requires": [NEED]}, "requires", "a name of its own"),
+        ("characteristic", {"id": "luck"}, "id", "one of the eight Characteristics"),
+        ("characteristic", {"description": " "}, "description", "must not be empty"),
+        (
+            "creation_stage",
+            {**AFTER, "lab_work": {"season_points": 10, "vis_per_score": 5}},
+            "lab_work.page",
+            "Field required",
+        ),
+        ("creation_stage", {"advice": {"page": None}}, "advice.page", "valid integer"),
+        (
+            "house",
+            {"grants": {"reputations": [KNOWN]}},
+            "grants",
+            "only a Virtue or Flaw may give Reputations",
+        ),
+        (
+            "house",
+            {"warping": {"points": 0, "condition": "If so.", "page": 1}},
+            "warping.points",
+            "",
+        ),
+        (
+            "mythic_companion_kind",
+            {"required": {"reputations": [KNOWN]}},
+            "required",
+            "only a Virtue or Flaw may give Reputations",
+        ),
+        ("spell", {"level": 0}, "level", ""),
+        ("spell", {"form": "fire"}, "form", "Input should be 'animal'"),
+        ("table", _row(at="0"), "rows.0.at", "integer"),
+        ("table", _row(min=1, max=True), "rows.0.max", "integer"),
+        ("table", _row(at=1, max=2), "rows.0", "use 'at' alone"),
+        ("table", _row(low=1), "rows.0", ""),
+        ("table", _row(at=1, values={}), "rows.0", "at least one value"),
+        ("table", _row(at=1, values={"C:/leak": 1}), "rows.0.values", "a plain id"),
+    ],
+)
+def test_a_bad_entry_of_each_kind_is_refused_at_the_field_its_author_wrote(
+    tmp_path: Path, kind: str, patch: dict[str, Any], where: str, words: str
+) -> None:
+    """The place is a path of the file's own keys, and what an author wrote for
+    a key or its value is never repeated. Empty `words` says only where."""
+    entry = {
+        "id": "sample",
+        "kind": kind,
+        "name": "Sample",
+        "book": "House Rules",
+        "page": 1,
+        "verified": False,
+        **LEAST[kind],
+    }
+    file = tmp_path / "pack.json"
+    file.write_text(json.dumps({"entries": [entry]}), encoding="utf-8")
+    assert len(load_catalog(tmp_path)) == 1
+
+    entry = {**entry, **patch}
+    if "page" in patch and patch["page"] is None:
+        del entry["page"]
+    file.write_text(json.dumps({"entries": [entry]}), encoding="utf-8")
+    with pytest.raises(CatalogError) as raised:
+        load_catalog(tmp_path)
+
+    message = str(raised.value)
+    place = ".".join(filter(None, ("entries.0", kind, where)))
+    assert message.startswith(f"pack.json: {place}: ")
+    assert words in message
+    assert "leak" not in message
+
+
+@pytest.mark.parametrize(
+    ("said", "words"),
+    [
+        ({}, "it needs a kind"),
+        ({"kind": ["C:/leak"]}, "kind should be one of 'virtue', 'flaw', "),
+        ({"kind": 5}, "kind should be one of 'virtue', 'flaw', "),
+    ],
+)
+def test_an_entry_of_no_kind_is_refused_without_repeating_it(
+    tmp_path: Path, said: dict[str, Any], words: str
+) -> None:
+    file = tmp_path / "pack.json"
+    file.write_text(json.dumps({"entries": [said]}), encoding="utf-8")
+    with pytest.raises(CatalogError) as raised:
+        load_catalog(tmp_path)
+    assert str(raised.value).startswith("pack.json: entries.0: ")
+    assert words in str(raised.value)
+    assert "leak" not in str(raised.value)
+
+
+def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
+    """Every key whose JSON differs from what it is kept as, in a pack as one
+    may be written today. A pack already shared must go on loading as this."""
+    head: dict[str, Any] = {"book": "My House Rules", "page": 4, "verified": False}
+    raging = {"kind": "character_state", "state": "raging"}
+    holds = {"kind": "holds", "of_kind": "flaw", "size": "major", "most": 2}
+    score = {"id": "ab_awareness", "detail": "", "score": 2}
+    slot = {"key": "own", "name": "Own", "kind": "virtue", "size": "minor"}
+    pick = {
+        "key": "pick",
+        "name": "Pick",
+        "options": [{"id": "vf_tough"}, {"id": "vf_large"}],
+    }
+    entries: list[dict[str, Any]] = [
+        {
+            **head,
+            "id": "mypack:vf_rage",
+            "kind": "flaw",
+            "name": "Rage at {thing}",
+            "size": "minor",
+            "category": "general",
+            "most_copies": None,
+            "most_alike": 1,
+            "handler": "lowest_art_again",
+            "modifiers": [
+                {"total": "soak", "amount": 1, "when": raging},
+                {
+                    "total": "ability",
+                    "target": "ab_awareness",
+                    "affects": "botch_dice",
+                    "amount": -1,
+                    "when": {"kind": "circumstance", "circumstance": "sight"},
+                },
+            ],
+            "facts": [
+                {"name": "may_enter", "target": "raging"},
+                {
+                    "name": "opens",
+                    "target": "ab_awareness",
+                    "when": {
+                        "kind": "any_of",
+                        "conditions": [
+                            {"kind": "house", "house": "house_tremere"},
+                            {"kind": "not", "condition": {"kind": "kind_virtue"}},
+                        ],
+                    },
+                },
+            ],
+            "grants": {
+                "picks": [pick],
+                "abilities": [{"id": "ab_awareness"}],
+                "reputations": [
+                    {
+                        "type": "table_reputation_local",
+                        "bad": True,
+                        "score": 1,
+                        "content": "Rage at {thing}",
+                    }
+                ],
+            },
+            "requires": [
+                {"condition": holds, "strength": "should", "words": "Few.", "page": 9},
+                {
+                    "condition": {
+                        "kind": "not",
+                        "condition": {"kind": "character_type", "type": "grog"},
+                    },
+                    "page": None,
+                },
+                {
+                    "condition": {"kind": "fact", "fact": {"name": "has_the_gift"}},
+                    "words": "The Gift.",
+                },
+            ],
+        },
+        {
+            **head,
+            "id": "mypack:house_new",
+            "kind": "house",
+            "name": "New",
+            "grants": {"slots": [slot], "entries": [{"id": "vf_tough"}]},
+            "warping": {"points": 1, "condition": "If so.", "page": 5},
+        },
+        {
+            **head,
+            "id": "mypack:stage_lab",
+            "kind": "creation_stage",
+            "name": "Lab",
+            "buys": ["arts", "abilities"],
+            "yearly_xp": 30,
+            "follows": "stage_apprenticeship",
+            "lab_ability": "ab_magic_theory",
+            "lab_work": {"page": 6, "season_points": 10, "vis_per_score": 5},
+            "minimums": [score],
+            "advice": {"page": 7, "recommended": [score]},
+        },
+        {
+            **head,
+            "id": "mypack:table_marks",
+            "kind": "table",
+            "name": "Marks",
+            "measures": "reputation_type",
+            "columns": {"distance": "text", "number": "number"},
+            "rows": [
+                {"at": 3, "values": {"distance": "Near", "number": 1}},
+                {"min": 6, "max": 6, "values": {"distance": "Far", "number": 2}},
+            ],
+        },
+    ]
+    shipped = load_definitive_edition()
+    folder = write_homebrew_pack(tmp_path / "mypack", {"all.json": entries})
+    pack = load_pack(folder, base=shipped)
+
+    def on(page: int) -> Citation:
+        return Citation(book="My House Rules", page=page, verified=False)
+
+    awareness = ScoreOf(id="ab_awareness", score=2)
+    not_a_grog = Not(condition=IsOfType(type="grog"))
+    assert [pack.get(entry["id"]) for entry in entries] == [
+        VirtueOrFlaw(
+            id="mypack:vf_rage",
+            kind="flaw",
+            name="Rage at {thing}",
+            citation=on(4),
+            size="minor",
+            category="general",
+            most_copies=None,
+            handler="lowest_art_again",
+            modifiers=(
+                Modifier(total="soak", amount=1, when=HasState(state="raging")),
+                Modifier(
+                    total="ability",
+                    target="ab_awareness",
+                    affects="botch_dice",
+                    amount=-1,
+                    when=InCircumstance(circumstance="sight"),
+                ),
+            ),
+            facts=(
+                Fact(name="may_enter", target="raging"),
+                Fact(
+                    name="opens",
+                    target="ab_awareness",
+                    when=AnyOf(
+                        conditions=(
+                            IsOfHouse(house="house_tremere"),
+                            Not(condition=HoldsKindVirtue()),
+                        )
+                    ),
+                ),
+            ),
+            grants=Grants(
+                picks=(
+                    PickOne(
+                        key="pick",
+                        name="Pick",
+                        options=(EntryRef(id="vf_tough"), EntryRef(id="vf_large")),
+                    ),
+                ),
+                abilities=(EntryRef(id="ab_awareness"),),
+                reputations=(
+                    GivenReputation(
+                        type="table_reputation_local",
+                        bad=True,
+                        score=1,
+                        content="Rage at {thing}",
+                    ),
+                ),
+            ),
+            requires=(
+                Requirement(
+                    condition=Holds(of_kind="flaw", size="major", most=2),
+                    strength="should",
+                    words="Few.",
+                    citation=on(9),
+                ),
+                Requirement(condition=not_a_grog, citation=on(4)),
+                Requirement(
+                    condition=HasFact(fact=Fact(name="has_the_gift")),
+                    words="The Gift.",
+                    citation=on(4),
+                ),
+            ),
+        ),
+        House(
+            id="mypack:house_new",
+            name="New",
+            citation=on(4),
+            grants=Grants(
+                slots=(OpenSlot(key="own", name="Own", kind="virtue", size="minor"),),
+                entries=(EntryRef(id="vf_tough"),),
+            ),
+            warping=PendingWarping(points=1, condition="If so.", citation=on(5)),
+        ),
+        CreationStage(
+            id="mypack:stage_lab",
+            name="Lab",
+            citation=on(4),
+            buys=("arts", "abilities"),
+            yearly_xp=30,
+            follows="stage_apprenticeship",
+            lab_ability="ab_magic_theory",
+            lab_work=LabWork(citation=on(6), season_points=10, vis_per_score=5),
+            minimums=(awareness,),
+            advice=StageAdvice(citation=on(7), recommended=(awareness,)),
+        ),
+        CitedTable(
+            id="mypack:table_marks",
+            name="Marks",
+            citation=on(4),
+            measures="reputation_type",
+            columns={"distance": "text", "number": "number"},
+            rows=(
+                TableRow(low=3, high=3, values={"distance": "Near", "number": 1}),
+                TableRow(low=6, high=6, values={"distance": "Far", "number": 2}),
+            ),
+        ),
+    ]
