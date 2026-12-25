@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, new_saga
+from conftest import INFO, new_saga, taken_as
 
 from armarius import ROOT
 from armarius.catalog import (
@@ -120,7 +120,7 @@ FLAMMA = Character(
         TakenEntry(id="spell_weave"),
     ),
     virtues_and_flaws=(
-        TakenEntry(id="vf_major_magical_focus", detail="fire"),
+        taken_as("vf_major_magical_focus", "fire"),
         TakenEntry(
             id="vf_tough",
             copy_id="c-tough",

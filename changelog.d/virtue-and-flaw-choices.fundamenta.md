@@ -1,0 +1,1 @@
+**Virtues and Flaws that ask what they are for.** Taking one such as Great (Characteristic) or Puissant Ability asks for each thing it leaves open, and its bonus goes to what was chosen and nothing else. One the book prints as either of two types is taken as one of them. Older saves keep what they had.

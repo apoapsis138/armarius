@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import bare
+from conftest import bare, taken_as
 from seat_kit import (
     edit_ana,
     host_fixture,  # noqa: F401
@@ -31,13 +31,16 @@ from armarius.commands import (
     SingleWriter,
     SwitchRule,
 )
-from armarius.records import Character, TakenEntry
+from armarius.records import Character
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.limits import Limits
 from armarius.remote.secure import SecureChannel
 from armarius.seats import Role
 from armarius.store import SagaReader, Stored
+
+IGNEM = {"blank": "art", "value": "ignem"}
+CANDLES = {"blank": "focus", "value": "candles"}
 
 
 def _everything(saga_path: Path) -> object:
@@ -373,7 +376,7 @@ async def test_choosing_a_house_over_wire(
 ) -> None:
     edit_ana(writer, saga_path, play_state="In Creation")
     ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
-    pick = {"choice": "virtue", "id": "vf_puissant_art", "detail": "Ignem"}
+    pick = {"choice": "virtue", "id": "vf_puissant_art", "choices": [IGNEM]}
 
     def stored() -> Stored[Character]:
         with SagaReader.open(saga_path) as saga:
@@ -420,7 +423,7 @@ async def test_choosing_a_house_over_wire(
     for bad in (
         choose("Not Plain!"),
         choose("house_flambeau", {**pick, "grant": None}),
-        choose("house_flambeau", {**pick, "detail": " a"}),
+        choose("house_flambeau", {**pick, "choices": [{**IGNEM, "value": " a"}]}),
         choose("house_flambeau", *[pick] * 21),
         choose(None, opens=["house_flambeau"]),
     ):
@@ -440,7 +443,7 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
 ) -> None:
     edit_ana(writer, saga_path, play_state="In Creation")
     ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
-    pick = {"choice": "free_virtue", "id": "vf_demonic_might", "detail": ""}
+    pick = {"choice": "free_virtue", "id": "vf_demonic_might"}
 
     async def choose(kind: str | None, *picks: object, **more: object) -> None:
         with SagaReader.open(saga_path) as saga:
@@ -527,10 +530,12 @@ async def test_taking_and_dropping_over_wire(
             pass
         return got
 
-    focus = {"id": "vf_minor_magical_focus", "detail": "candles"}
+    focus = {"id": "vf_minor_magical_focus", "choices": [CANDLES]}
     assert (await ask("take", **focus))["status"] == "applied"
     (taken,) = stored().record.virtues_and_flaws
-    assert taken.copy_id and bare([taken]) == (TakenEntry(**focus),)
+    assert taken.copy_id and bare([taken]) == (
+        taken_as("vf_minor_magical_focus", "candles"),
+    )
     sight = {"id": "vf_second_sight", "realm": "faerie"}
     assert (await ask("take", **sight))["status"] == "applied"
     (_, seeing) = stored().record.virtues_and_flaws
@@ -547,6 +552,7 @@ async def test_taking_and_dropping_over_wire(
         await ask("drop", copy_id="not_held"),
         await ask("take", id="vf_redcap", picks=[pick]),
         await ask("take", id="vf_tough", realm="magic"),
+        await ask("take", id=focus["id"], choices=[CANDLES, {**CANDLES, "value": "b"}]),
     ):
         assert (refused["status"], refused["reason"]) == ("refused", "invalid")
         assert "_" not in refused["words"]
@@ -572,8 +578,17 @@ async def test_taking_and_dropping_over_wire(
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
     for more in (
         {"id": "Not Plain!"},
-        {"detail": " a"},
-        {"detail": "a" * 201},
+        {"detail": "candles"},
+        *(
+            {"choices": [{**CANDLES, **odd}]}
+            for odd in (
+                *({"value": value} for value in (" a", "", "a" * 201, 1)),
+                *({"blank": blank} for blank in ("", "Focus", "fo-cus")),
+                {"detail": " a"},
+                {"grant": None},
+            )
+        ),
+        {"choices": [CANDLES] * 11},
         {"grant": None},
         {"gained": "in Twilight"},
         {"copy_id": "made_up"},

@@ -6,7 +6,7 @@ from abc import abstractmethod
 from dataclasses import dataclass, replace
 from typing import ClassVar
 
-from ..catalog import EntryRef, VirtueOrFlaw
+from ..catalog import EntryRef, Held, VirtueOrFlaw
 from ..records import Character, SupernaturalRealm
 from ..rules import (
     VIRTUE_AND_FLAW_CHECKS,
@@ -39,7 +39,7 @@ class _EntryCommand(Command):
     character_id: str
 
     @abstractmethod
-    def named(self, character: Character) -> EntryRef:
+    def named(self, character: Character) -> Held:
         """The entry it is about. ValueError if they have none it can be."""
 
     @abstractmethod
@@ -62,7 +62,7 @@ class _EntryCommand(Command):
         if character.play_state == "In Creation":
             shown = as_player_sees(replace(context, character=character), change.saga)
             change.checks.extend(_STEPS.check(shown))
-        label = entry.label(named.detail)
+        label = change.catalog.label(named)
         return f"{label} was {self.done} {character.name}."
 
 
@@ -94,11 +94,11 @@ class DropVirtueOrFlaw(_EntryCommand):
     done: ClassVar[str] = "dropped from"
     copy_id: str
 
-    def named(self, character: Character) -> EntryRef:
+    def named(self, character: Character) -> Held:
         held = held_copy(character, self.copy_id)
         if held is None:
             raise ValueError("They don't have that Virtue or Flaw.")
-        return EntryRef(id=held.id, detail=held.detail)
+        return held
 
     def changed(self, context: RuleContext) -> Character:
         return drop_entry(context.character, self.copy_id)

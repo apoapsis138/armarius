@@ -63,6 +63,7 @@ from ..commands.rolling import RollCommand
 from ..commands.writer import Request
 from ..records import (
     Characteristic,
+    Chosen,
     Realm,
     Record,
     SupernaturalRealm,
@@ -337,9 +338,14 @@ class PersonalityChoices(_RollChoices):
     ease_factor: int = Field(ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR)
 
 
+#: What fills the blanks of a Virtue or Flaw. The entry says which it has, and
+#: the Command refuses any other; this only keeps a message small.
+Choices = Annotated[list[Chosen], Field(max_length=10)]
+
+
 class _GivenBy(_WireModel):
     id: CatalogIdStr
-    detail: str = ""
+    choices: Choices = Field(default_factory=list[Chosen])
 
 
 class ReputationChoices(_RollChoices):
@@ -440,7 +446,7 @@ class BuyCharacteristicsMsg(_WireModel):
 class PickMsg(_WireModel):
     choice: PlainId
     id: CatalogIdStr
-    detail: str = Field(default="", max_length=200)
+    choices: Choices = Field(default_factory=list[Chosen])
     #: As for a Virtue or Flaw taken directly, but one they hold from the same
     #: choice already keeps its realm if this isn't said.
     realm: SupernaturalRealm | None = None
@@ -541,9 +547,9 @@ class TakeVirtueOrFlawMsg(_WireModel):
     request_id: PlainId
     character_id: PlainId
     read: dict[PlainId, int]
-    #: The Virtue or Flaw's catalog id, and what fills its name's blank.
+    #: The Virtue or Flaw's catalog id, and what fills each of its blanks.
     id: CatalogIdStr
-    detail: str = Field(default="", max_length=200)
+    choices: Choices = Field(default_factory=list[Chosen])
     #: The realm a Supernatural one is to be of. If not said, it is the entry's
     #: own or the Magic one.
     realm: SupernaturalRealm | None = None
@@ -705,11 +711,7 @@ def _build_kind(choices: AnyRollChoices, seat_id: str) -> RollCommand:
             ease_factor=choices.ease_factor,
         )
     if isinstance(choices, ReputationChoices):
-        giver = choices.given_by
-        try:
-            given_by = giver and EntryRef(id=giver.id, detail=giver.detail)
-        except ValueError as exc:
-            raise WireProtocolError("malformed", str(exc)) from exc
+        given_by = choices.given_by and _entry(choices.given_by)
         return RollReputation(
             actor=actor,
             read=read,
@@ -765,11 +767,8 @@ def build_finish(
     )
 
 
-def _entry(message: PickMsg | TakeVirtueOrFlawMsg) -> EntryRef:
-    try:
-        return EntryRef(id=message.id, detail=message.detail)
-    except ValueError as exc:
-        raise WireProtocolError("malformed", str(exc)) from exc
+def _entry(message: PickMsg | TakeVirtueOrFlawMsg | _GivenBy) -> EntryRef:
+    return EntryRef(id=message.id, choices=tuple(message.choices))
 
 
 def _picks(

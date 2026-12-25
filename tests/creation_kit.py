@@ -24,13 +24,19 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, made_up_pack, new_saga, writer_on
+from conftest import (
+    INFO,
+    made_up_pack,
+    new_saga,
+    ref,
+    value_of,
+    writer_on,
+)
 
 from armarius.catalog import (
     DE_BOOK,
     Catalog,
     Citation,
-    EntryRef,
     House,
     Spell,
     VirtueFlawAllowance,
@@ -235,10 +241,9 @@ def send(
 
 
 def picked(*picks: tuple[str, str, str]) -> tuple[Pick, ...]:
-    """Each pick as (choice, entry, detail)."""
+    """Each pick as (choice, entry, what fills its blank)."""
     return tuple(
-        Pick(choice=key, entry=EntryRef(id=entry, detail=detail))
-        for key, entry, detail in picks
+        Pick(choice=key, entry=ref(entry, value)) for key, entry, value in picks
     )
 
 
@@ -364,6 +369,9 @@ def step_of(result: Result, name: str) -> Check | None:
     return next((check for check in result.checks if check.step == name), None)
 
 
+CREO, IGNEM = ({"blank": "thing", "value": art} for art in ("Creo", "Ignem"))
+
+
 @pytest.fixture(name="houses")
 def houses_fixture(tmp_path: Path) -> Catalog:
     """The shipped catalog, with homebrew Houses, one of them offering an Ability
@@ -429,6 +437,7 @@ def houses_fixture(tmp_path: Path) -> Catalog:
         {
             "id": "vf_fond",
             "name": "Fond of {thing}",
+            "blanks": [{"name": "thing", "kind": "words"}],
             "kind": "virtue",
             "size": "minor",
             "category": "general",
@@ -447,11 +456,12 @@ def houses_fixture(tmp_path: Path) -> Catalog:
             "id": "house_fond",
             "kind": "house",
             "name": "Fond",
-            "grants": {"entries": [{"id": "vf_fond", "detail": "Creo"}]},
+            "grants": {"entries": [{"id": "vf_fond", "choices": [CREO]}]},
         },
         {
             "id": "vf_paired",
             "name": "Paired with {thing}",
+            "blanks": [{"name": "thing", "kind": "words"}],
             "kind": "virtue",
             "size": "minor",
             "category": "hermetic",
@@ -464,8 +474,8 @@ def houses_fixture(tmp_path: Path) -> Catalog:
             "name": "Paired",
             "grants": {
                 "entries": [
-                    {"id": "vf_paired", "detail": "Creo"},
-                    {"id": "vf_paired", "detail": "Ignem"},
+                    {"id": "vf_paired", "choices": [CREO]},
+                    {"id": "vf_paired", "choices": [IGNEM]},
                 ]
             },
         },
@@ -511,10 +521,10 @@ def checks_of(writer: SingleWriter, path: Path) -> tuple[Check, ...]:
 
 
 def drop(
-    writer: SingleWriter, path: Path, entry: str, detail: str = "", actor: Actor = ANA
+    writer: SingleWriter, path: Path, entry: str, value: str = "", actor: Actor = ANA
 ) -> Result:
     now, read = held(path)
-    copies = (t for t in now.virtues_and_flaws if (t.id, t.detail) == (entry, detail))
+    copies = (t for t in now.virtues_and_flaws if (t.id, value_of(t)) == (entry, value))
     named = next(copies, TakenEntry(id=entry, copy_id="not_held"))
     asked = DropVirtueOrFlaw(
         actor=actor, read=read, character_id="ch", copy_id=named.copy_id

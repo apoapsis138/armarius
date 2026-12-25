@@ -10,26 +10,35 @@ from __future__ import annotations
 
 import itertools
 import re
+from collections import Counter
 from collections.abc import Callable, Collection, Generator, Iterable, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 from types import MappingProxyType
 from typing import Annotated, Any, ClassVar, Final, Literal, cast, get_args
 
 from ..records import (
     ARTS,
+    BLANK_NAME,
     CHARACTERISTICS,
+    FORMS,
+    MAX_CHOICE_LENGTH,
     SUPERNATURAL_REALMS,
+    TECHNIQUES,
+    AbilityXp,
     Art,
     CharacterType,
+    Chosen,
     Form,
     Purchase,
     SupernaturalRealm,
+    TakenEntry,
     Technique,
     check_catalog_id,
     check_int,
     check_pack_name,
     check_plain_id,
+    in_order,
 )
 
 
@@ -195,14 +204,16 @@ BOOK_CODES: Final[Mapping[str, str]] = MappingProxyType(
 #: a mistyped number from being used.
 MOST_EASE_FACTOR: Final = 1000
 
-NAME_BLANK: Final = re.compile(r"\{([a-z]+(?: [a-z]+)*)\}")
+NAME_BLANK: Final = re.compile(rf"\{{({BLANK_NAME.pattern})\}}")
 
 
-def check_blank(text: str) -> str:
-    """`text`, holding at most one `{blank}`. ValueError for any other brace."""
-    rest = NAME_BLANK.sub("", text, count=1)
+def check_blank(text: str, *, several: bool = False) -> str:
+    """`text`, holding at most one `{blank}` unless it may hold `several`.
+    ValueError for any other brace."""
+    rest = NAME_BLANK.sub("", text, count=0 if several else 1)
     if "{" in rest or "}" in rest:
-        raise ValueError("may hold one {blank} in lower-case words")
+        many = "only a" if several else "one"
+        raise ValueError(f"may hold {many} {{blank}} in lower-case words")
     return text
 
 
@@ -268,6 +279,31 @@ VirtueCategory = Literal[
     "special",
     "mythic_companion",
 ]
+#: What a blank asks for: the id of one of these, one of a list the book prints,
+#: or words of the player's own.
+BlankKind = Literal[
+    "ability",
+    "art",
+    "form",
+    "technique",
+    "characteristic",
+    "realm",
+    "list",
+    "words",
+]
+#: The ids that fill a blank of each kind whose ids are the same everywhere.
+BLANK_IDS: Final[Mapping[BlankKind, tuple[str, ...]]] = MappingProxyType(
+    {
+        "art": ARTS,
+        "form": FORMS,
+        "technique": TECHNIQUES,
+        "characteristic": CHARACTERISTICS,
+        "realm": SUPERNATURAL_REALMS,
+    }
+)
+#: The blank that asks which type an entry the book prints as "one or the other"
+#: is taken as. No entry declares it, since its types say so.
+TYPE_BLANK: Final = "type"
 #: What sort of Social Status the book speaks of as one: those normally kept to
 #: men that a woman can pay for the right to (DE p. 100). One the book says she
 #: can't pay for isn't of it, such as a Templar's or an office of the Church's.
@@ -507,13 +543,33 @@ class Modifier(Authored):
     affects: ModifierAim = "total"
     amount: int
     when: Annotated[Condition, BY_KIND] | None = None
+    #: The blank whose answer is what it changes, in place of a `target`.
+    chosen: str = ""
+    #: The least saved score of a Characteristic that it is for, and the most it
+    #: can raise that score to, counting what others with a most add.
+    least_score: int | None = None
+    most_score: int | None = None
 
     def __post_init__(self) -> None:
-        check_target(self.total, self.target, self.detail)
+        if self.chosen:
+            self._check_chosen()
+        else:
+            check_target(self.total, self.target, self.detail)
+        for name in ("least_score", "most_score"):
+            if getattr(self, name) is not None and self.total != "characteristic":
+                raise BadField("this total has no saved score", name)
         with naming("affects"):
             check_modifier_aim(self.total, self.affects)
         with naming("amount"):
             check_modifier_amount(self.affects, self.amount)
+        if self.most_score is not None and self.amount < 1:
+            raise BadField("only what raises a score has a most", "most_score")
+
+    def _check_chosen(self) -> None:
+        if self.total not in AIMED_BY:
+            raise BadField("this total takes no target", "chosen")
+        if self.target is not None or self.detail:
+            raise BadField("use 'chosen' or 'target', not both", "chosen")
 
     @property
     def circumstance(self) -> str:
@@ -530,13 +586,18 @@ class CatalogEntry(Authored):
     name: str
     citation: Citation
 
+    #: Whether its name may hold several blanks, each of which it declares.
+    several_blanks: ClassVar[bool] = False
+
     def __post_init__(self) -> None:
         with naming("id"):
             check_catalog_id(self.id, "entry id")
             if self.id in ARTS:  # A creation ledger names an Art by that.
                 raise ValueError("an entry's id can't be the name of an Art")
         with naming("name"):
-            check_blank(_check_non_blank(self.name, "name"))
+            check_blank(
+                _check_non_blank(self.name, "name"), several=self.several_blanks
+            )
 
     @property
     def verified(self) -> bool:
@@ -567,8 +628,8 @@ class GivenReputation(Authored):
     #: Whether it is a bad one. No default, as the book doesn't always print it.
     bad: bool
     score: int
-    #: What the character is known for. It may hold one `{blank}`, which the
-    #: detail kept with the held entry fills.
+    #: What the character is known for. It may hold one `{blank}` that the entry
+    #: declares.
     content: str
 
     def __post_init__(self) -> None:
@@ -591,14 +652,15 @@ def check_given(given: Iterable[GivenReputation]) -> None:
 
 def check_copies(most: int | None, alike: int | None, *, blank: bool) -> None:
     """ValueError unless an entry could be taken `most` times in all and
-    `alike` times with one detail. With no `blank`, every copy is alike."""
+    `alike` times with the same choices. Without a `blank` that tells one copy
+    from another, every copy is alike."""
     for limit in (most, alike):
         if limit is not None:
             check_int(limit, "Times it may be taken", minimum=1)
     if most is not None and (alike is None or alike > most):
         raise ValueError("most_alike can't be more than most_copies")
     if most != alike and not blank:
-        raise ValueError("most_copies and most_alike differ and the name has no blank")
+        raise ValueError("most_copies and most_alike differ and it has no blank")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -625,7 +687,7 @@ class VirtueFlawAllowance(CatalogEntry):
         CatalogEntry.__post_init__(self)
         with naming("requires"):
             check_steps([need.name for need in self.requires])
-            check_status(None, None, self.requires)
+            check_status((), None, self.requires)
         check_counts(
             self,
             "flaw_points",
@@ -752,17 +814,34 @@ TARGETS: Final[Mapping[TotalKind, TargetSpec]] = MappingProxyType(
 )
 
 
+#: The kinds of blank a `Modifier` of each total may be aimed by.
+AIMED_BY: Final[Mapping[TotalKind, frozenset[BlankKind]]] = MappingProxyType(
+    {
+        "art": frozenset({"art", "form", "technique"}),
+        "characteristic": frozenset({"characteristic"}),
+        "ability": frozenset({"ability"}),
+    }
+)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class EntryRef(Authored):
-    """A catalog entry named by another, with what fills its name's blank."""
+    """A catalog entry named by another, with what fills its name's blank: a
+    `detail`, or for a Virtue or Flaw its `choices`."""
 
     id: str
     detail: str = ""
+    choices: tuple[Chosen, ...] = ()
 
     def __post_init__(self) -> None:
         check_catalog_id(self.id, "entry id")
         if self.detail != self.detail.strip():
             raise ValueError("detail must not start or end with spaces.")
+        object.__setattr__(self, "choices", in_order(self.choices))
+
+
+#: A Virtue, a Flaw or a spell as someone holds it or is to be given it.
+Held = TakenEntry | EntryRef
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -962,6 +1041,8 @@ class Holds(Authored):
     of_kind: VirtueKind | None = None
     size: VirtueSize | None = None
     category: VirtueCategory | None = None
+    #: A category that none of them is in as well.
+    outside_category: VirtueCategory | None = None
     status_class: StatusClass | None = None
     #: A total that each changes at all times, as Large does Size.
     changes: TotalKind | None = None
@@ -973,6 +1054,7 @@ class Holds(Authored):
             self.of_kind,
             self.size,
             self.category,
+            self.outside_category,
             self.status_class,
             self.changes,
         )
@@ -986,13 +1068,14 @@ class Holds(Authored):
         elif not self.least:
             raise ValueError("holding needs a least or a most")
 
-    def is_of(self, entry: VirtueOrFlaw) -> bool:
-        """Whether `entry` is of the sort."""
+    def is_of(self, entry: VirtueOrFlaw, held: Held) -> bool:
+        """Whether `entry`, as `held` has it, is of the sort."""
         return (
             self.entry in (None, entry.id)
             and self.of_kind in (None, entry.kind)
             and self.size in (None, entry.size)
-            and self.category in (None, entry.category)
+            and (self.category is None or self.category in entry.categories(held))
+            and self.outside_category not in entry.categories(held)
             and self.status_class in (None, entry.status_class)
             and (self.changes is None or self.changes in entry.always_changes)
         )
@@ -1126,13 +1209,13 @@ class Requirement(Authored):
 
 
 def check_status(
-    category: VirtueCategory | None,
+    categories: Collection[VirtueCategory],
     status_class: StatusClass | None,
     requires: Iterable[Requirement],
 ) -> None:
     """ValueError if what only a Social Status says is said of anything else."""
     says = status_class is not None or any(need.allows_beside for need in requires)
-    if says and category != "social_status":
+    if says and "social_status" not in categories:
         raise ValueError("only a Social Status has a class or may be held with one")
 
 
@@ -1143,12 +1226,107 @@ def check_realm(realm: SupernaturalRealm | None, *, tainted: bool) -> None:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Option(Authored):
+    """One of the few things the book lists for a blank."""
+
+    id: str
+    name: str
+
+    def __post_init__(self) -> None:
+        check_plain_id(self.id, "option id")
+        _check_non_blank(self.name, "option name")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Blank(Authored):
+    """Something an entry leaves to whoever takes it, and what fills it."""
+
+    #: As the entry's name has it in braces, if it does.
+    name: str
+    kind: BlankKind
+    #: What may fill it, for a list.
+    options: tuple[Option, ...] = ()
+    #: The types of Ability that may fill it, for an Ability; any, if none is said.
+    types: tuple[AbilityType, ...] = ()
+    #: Whether two copies with different answers to it are different choices.
+    tells_apart: bool = True
+
+    def __post_init__(self) -> None:
+        with naming("name"):
+            if not BLANK_NAME.fullmatch(self.name):
+                raise ValueError("a blank is named in lower-case words")
+            if len(self.name) > MAX_CHOICE_LENGTH:
+                raise ValueError("a blank's name is too long")
+        ids = [option.id for option in self.options]
+        with naming("options"):
+            if (self.kind == "list") != bool(ids):
+                raise ValueError("a list needs its options, and nothing else has any")
+            if len(set(ids)) != len(ids):
+                raise ValueError("each option has an id of its own")
+        if self.types and self.kind != "ability":
+            raise BadField("only an Ability has a type", "types")
+
+    @property
+    def ids(self) -> tuple[str, ...]:
+        """The ids that may fill it, if they are few and always the same."""
+        return tuple(each.id for each in self.options) or BLANK_IDS.get(self.kind, ())
+
+    def shown(self, value: str) -> str:
+        """`value` as the book writes it."""
+        for option in self.options:
+            if option.id == value:
+                return option.name
+        return value.capitalize() if value in self.ids else value
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NotApplied(Authored):
+    """An effect the entry has that nothing here works out: which moment of the
+    app brings it and with which rules, or why it stays with the troupe."""
+
+    effect: str
+    moment: str = ""
+    rules: str = ""
+    at_table: str = ""
+
+    def __post_init__(self) -> None:
+        with naming("effect"):
+            _check_non_blank(self.effect, "effect")
+        check_texts(self, "effect", "moment", "rules", "at_table")
+        if bool(self.moment) != bool(self.rules):
+            raise ValueError("an effect to come needs its moment and its rules")
+        if bool(self.moment) == bool(self.at_table):
+            raise ValueError("say what will apply it, or why it stays at the table")
+
+
+def folded_choice(chosen: Chosen) -> tuple[str, str, str]:
+    """`chosen` as it compares, whatever its spaces and case."""
+    return chosen.blank, folded(chosen.value), folded(chosen.detail)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class VirtueOrFlaw(CatalogEntry):
+    several_blanks: ClassVar[bool] = True
+
     kind: VirtueKind
     size: VirtueSize
     category: VirtueCategory
+    #: The other types the book prints for it: those it is as well, or those it
+    #: may be instead, whichever is chosen as it is taken.
+    and_categories: tuple[VirtueCategory, ...] = ()
+    or_categories: tuple[VirtueCategory, ...] = ()
+    #: What whoever takes it chooses. Each blank in its name is one.
+    blanks: tuple[Blank, ...] = ()
+    #: Whether no two of its blanks may be filled with the same thing.
+    choices_differ: bool = False
+    #: The book's whole text, word for word, as Markdown, and a short version of
+    #: a long one, in the app's words, to show first.
+    text: str = ""
+    summary: str = ""
+    #: What the text says that nothing here applies.
+    not_applied: tuple[NotApplied, ...] = ()
     status_class: StatusClass | None = None
-    #: How many times it may be taken in all, and with the same detail. None is
+    #: How many times it may be taken in all, and with the same choices. None is
     #: no limit. DE p. 63: only once, unless the entry says otherwise.
     most_copies: int | None = 1
     most_alike: int | None = 1
@@ -1175,14 +1353,96 @@ class VirtueOrFlaw(CatalogEntry):
                 )
         with naming("facts"):
             check_facts(self.facts)
-        check_copies(self.most_copies, self.most_alike, blank=self.has_blank)
-        check_status(self.category, self.status_class, self.requires)
+        check_texts(self, "text", "summary")
+        self._check_categories()
+        self._check_blanks()
+        told = any(blank.tells_apart for blank in self.asks)
+        check_copies(self.most_copies, self.most_alike, blank=told)
+        check_status(self._all_categories, self.status_class, self.requires)
         check_realm(self.realm, tainted=self.tainted)
 
-    def has_room(self, detail: str, held: Collection[str]) -> bool:
-        """Whether one more may be taken with `detail`, beside copies with the
-        details in `held`."""
-        alike = sum(folded(each) == folded(detail) for each in held)
+    def _check_categories(self) -> None:
+        if self.and_categories and self.or_categories:
+            raise BadField("its types are joined one way", "or_categories")
+        every = self._all_categories
+        if len(set(every)) != len(every):
+            joined = "and_categories" if self.and_categories else "or_categories"
+            raise BadField("each type is named once", joined)
+
+    def _check_blanks(self) -> None:
+        """ValueError for a blank its name or a Reputation has that it doesn't
+        declare, and for a `Modifier` aimed by one it hasn't or that can't be
+        what the `Modifier` changes."""
+        kinds = {blank.name: blank.kind for blank in self.blanks}
+        with naming("blanks"):
+            if len(kinds) != len(self.blanks) or TYPE_BLANK in kinds:
+                raise ValueError(f"each needs a name of its own, not {TYPE_BLANK!r}")
+        if self.choices_differ and len(kinds) < 2:
+            raise BadField("it has no two blanks to tell apart", "choices_differ")
+        written = [("name", self.name)]
+        written += [("grants", given.content) for given in self.grants.reputations]
+        for where, text in written:
+            if not kinds.keys() >= set(NAME_BLANK.findall(text)):
+                raise BadField("a {blank} in it isn't one of its blanks", where)
+        for index, modifier in enumerate(self.modifiers):
+            if not modifier.chosen:
+                continue
+            with naming("modifiers", index, "chosen"):
+                if modifier.chosen not in kinds:
+                    raise ValueError("the entry has no such blank")
+                if kinds[modifier.chosen] not in AIMED_BY[modifier.total]:
+                    raise ValueError("that blank can't name what this total is of")
+
+    @property
+    def _all_categories(self) -> tuple[VirtueCategory, ...]:
+        return (self.category, *self.and_categories, *self.or_categories)
+
+    @property
+    def asks(self) -> tuple[Blank, ...]:
+        """Everything chosen as it is taken: its blanks, and which of its types
+        it is if the book gives a choice."""
+        if not self.or_categories:
+            return self.blanks
+        types = tuple(
+            Option(id=each, name=each.replace("_", " ").title())
+            for each in self._all_categories
+        )
+        chosen = Blank(name=TYPE_BLANK, kind="list", options=types, tells_apart=False)
+        return (*self.blanks, chosen)
+
+    @property
+    def own_words(self) -> str:
+        """The one blank that takes the player's own words, which is what fills
+        the blank of an Ability it gives without saying which. Empty if it has
+        none, or several."""
+        names = [blank.name for blank in self.blanks if blank.kind == "words"]
+        return names[0] if len(names) == 1 else ""
+
+    def answer(self, held: Held, blank: str) -> Chosen | None:
+        """What fills that blank as `held` has it, if anything does."""
+        return next((c for c in held.choices if c.blank == blank), None)
+
+    def categories(self, held: Held) -> tuple[VirtueCategory, ...]:
+        """Each type it counts as while it is held so."""
+        if not self.or_categories:
+            return (self.category, *self.and_categories)
+        chosen = self.answer(held, TYPE_BLANK)
+        return tuple(
+            each for each in self._all_categories if chosen and each == chosen.value
+        ) or (self.category,)
+
+    def are_alike(self, one: Held, other: Held) -> bool:
+        """Whether two copies of it count as the same choice."""
+        telling = {blank.name for blank in self.asks if blank.tells_apart}
+
+        def told(copy: Held) -> tuple[tuple[str, str, str], ...]:
+            return tuple(folded_choice(c) for c in copy.choices if c.blank in telling)
+
+        return told(one) == told(other)
+
+    def has_room(self, wanted: Held, held: Collection[Held]) -> bool:
+        """Whether one more may be taken as `wanted` has it, beside `held`."""
+        alike = sum(self.are_alike(each, wanted) for each in held)
         return (self.most_copies is None or len(held) < self.most_copies) and (
             self.most_alike is None or alike < self.most_alike
         )
@@ -1192,12 +1452,17 @@ class VirtueOrFlaw(CatalogEntry):
         """The one realm it is ever of, whatever is saved of it, if it has one."""
         return "infernal" if self.tainted else self.realm
 
-    def realm_for(self, asked: SupernaturalRealm | None) -> SupernaturalRealm | None:
-        """The realm it is held with by whoever asks for that one: only a
+    def may_have_a_realm(self, held: Held) -> bool:
+        return "supernatural" in self.categories(held)
+
+    def realm_for(
+        self, asked: SupernaturalRealm | None, held: Held
+    ) -> SupernaturalRealm | None:
+        """The realm it is `held` with by whoever asks for that one: only a
         Supernatural one has any, and it is Magic if neither they nor the book
         say (DE p. 64). ValueError for one it can't be of."""
         own = self.own_realm
-        if self.category != "supernatural":
+        if not self.may_have_a_realm(held):
             if asked is not None:
                 raise ValueError("Only a Supernatural Virtue or Flaw is of a realm.")
             return None
@@ -1266,6 +1531,8 @@ class ScoreOf(EntryRef):
 
     def __post_init__(self) -> None:
         EntryRef.__post_init__(self)
+        if self.choices:
+            raise BadField("an Ability has a detail and no choices", "choices")
         check_int(self.score, "score", minimum=1)
 
 
@@ -1661,6 +1928,10 @@ class PackInfo(Authored):
         check_int(self.format_version, "format_version", minimum=1)
 
 
+def _bracketed(name: str, parts: Collection[str]) -> str:
+    return f"{name} ({', '.join(parts)})" if parts else name
+
+
 @dataclass(frozen=True, slots=True)
 class Catalog:
     """Read-only lookup over loaded catalog entries, keyed by catalog id."""
@@ -1732,6 +2003,157 @@ class Catalog:
 
     def get(self, entry_id: str) -> CatalogEntry | None:
         return self.entries.get(entry_id)
+
+    def label(self, held: Held | AbilityXp) -> str:
+        """What a held thing is called, each of its blanks filled by what was
+        chosen and by the blank's own word while nothing is. What fills a blank
+        its name leaves out follows in brackets, but for its type."""
+        entry = self.get(held.id)
+        if entry is None:
+            choices = () if isinstance(held, AbilityXp) else held.choices
+            said = [held.detail, *(c.value for c in choices)]
+            return _bracketed(held.id, [each for each in said if each])
+        if isinstance(held, AbilityXp) or not isinstance(entry, VirtueOrFlaw):
+            return entry.label(held.detail)
+        held = self.as_chosen(held)
+        named = NAME_BLANK.findall(entry.name)
+        rest = [
+            self._shown(entry, chosen)
+            for blank in entry.blanks
+            if blank.name not in named and (chosen := entry.answer(held, blank.name))
+        ]
+        return _bracketed(self.filled(entry, held, entry.name), rest)
+
+    def filled(self, entry: VirtueOrFlaw, held: Held, text: str) -> str:
+        """`text` of that entry with its blanks filled as `held` has them."""
+
+        def fill(blank: re.Match[str]) -> str:
+            chosen = entry.answer(held, blank[1])
+            return self._shown(entry, chosen) if chosen else blank[1]
+
+        return NAME_BLANK.sub(fill, text)
+
+    def _shown(self, entry: VirtueOrFlaw, chosen: Chosen) -> str:
+        for blank in entry.asks:
+            if blank.name == chosen.blank and blank.kind != "ability":
+                return blank.shown(chosen.value)
+        ability = self.get(chosen.value)
+        if not isinstance(ability, Ability):
+            return chosen.value
+        return ability.label(chosen.detail)
+
+    def ref_of(self, held: Held) -> EntryRef:
+        """What `held` is and what fills its blanks, however long ago it was
+        saved, so that it can be told from what else may be taken or given."""
+        now = self.as_chosen(held)
+        return EntryRef(id=now.id, detail=now.detail, choices=now.choices)
+
+    def as_chosen[H: Held](self, held: H) -> H:
+        """`held` with its answers as choices. One saved before an entry said
+        what its blank asks for has its one answer as its detail: words, which
+        may be longer than a choice, or the name of what now has an id."""
+        entry = self.get(held.id)
+        if (
+            held.choices
+            or not held.detail
+            or not isinstance(entry, VirtueOrFlaw)
+            or len(entry.blanks) != 1
+        ):
+            return held
+        [blank] = entry.blanks
+        value = self._id_named(blank, held.detail)
+        value = (value or held.detail)[:MAX_CHOICE_LENGTH].strip()
+        chosen = (Chosen(blank=blank.name, value=value),)
+        return replace(held, detail="", choices=chosen)
+
+    def _id_named(self, blank: Blank, name: str) -> str:
+        """The id of the first thing of that name that may fill `blank`, if there
+        is one: a book's own is loaded before what a pack adds. An Ability with a
+        blank of its own isn't found by its name."""
+        named = {each: blank.shown(each) for each in blank.ids}
+        if blank.kind == "ability":
+            named = {
+                each.id: each.name
+                for each in self.entries.values()
+                if isinstance(each, Ability) and not each.has_blank
+            }
+        found = (each for each, said in named.items() if folded(said) == folded(name))
+        return next(found, "")
+
+    def are_alike(self, one: Held, other: Held) -> bool:
+        """Whether both are of one entry and count as the same choice of it."""
+        entry = self.get(one.id)
+        if one.id != other.id:
+            return False
+        if isinstance(entry, VirtueOrFlaw):
+            return entry.are_alike(self.as_chosen(one), self.as_chosen(other))
+        return [*map(folded_choice, one.choices)] == [
+            *map(folded_choice, other.choices)
+        ]
+
+    def check_choices(
+        self, held: Held, *, every: bool = True, kept: Collection[Chosen] = ()
+    ) -> None:
+        """ValueError unless what `held` chooses are answers its Virtue or Flaw
+        may have, one for each blank, and none is missing where `every` one is
+        needed. Those `kept` as they were saved may be any. Of one the catalog
+        lacks, only that no blank is filled twice can be checked."""
+        given = [chosen.blank for chosen in held.choices]
+        new = tuple(Counter(held.choices) - Counter(kept))
+        if any(given.count(chosen.blank) > 1 for chosen in new):
+            raise ValueError("Each choice is made once.")
+        entry = self.get(held.id)
+        if not isinstance(entry, VirtueOrFlaw):
+            return
+        asks = {blank.name: blank for blank in entry.asks}
+        if held.detail or not asks.keys() >= {chosen.blank for chosen in new}:
+            raise ValueError(
+                "That Virtue or Flaw has no such choice."
+                if asks
+                else "That Virtue or Flaw has nothing to fill in."
+            )
+        for chosen in new:
+            self._check_choice(asks[chosen.blank], chosen)
+        if entry.choices_differ:
+            own = {blank.name for blank in entry.blanks}
+            said = [folded_choice(c)[1:] for c in held.choices if c.blank in own]
+            if any(said.count(folded_choice(c)[1:]) > 1 for c in new if c.blank in own):
+                raise ValueError("Its choices must differ.")
+        if missing := [name for name in asks if every and name not in given]:
+            raise ValueError(
+                f"That Virtue or Flaw needs its {' and its '.join(missing)} chosen."
+            )
+
+    def aimed_at(self, entry: VirtueOrFlaw, held: Held, blank: str) -> Chosen | None:
+        """What `held` chose for that blank, for a `Modifier` to change. None if
+        it chose nothing, or what the blank may no longer be filled with."""
+        chosen = entry.answer(held, blank)
+        if chosen is None:
+            return None
+        try:
+            for each in entry.asks:
+                if each.name == blank:
+                    self._check_choice(each, chosen)
+        except ValueError:
+            return None
+        return chosen
+
+    def _check_choice(self, blank: Blank, chosen: Chosen) -> None:
+        ability = self.get(chosen.value) if blank.kind == "ability" else None
+        if isinstance(ability, Ability):
+            if blank.types and ability.type not in blank.types:
+                types = " or ".join(each.capitalize() for each in blank.types)
+                raise ValueError(
+                    f"Its {blank.name} must be an Ability of type {types}."
+                )
+            if ability.has_blank and not chosen.detail:
+                raise ValueError(f"Say which {ability.blank} the Ability is of.")
+            if chosen.detail and not ability.has_blank:
+                raise ValueError("That Ability has nothing to fill in.")
+        elif chosen.detail:
+            raise ValueError("Only an Ability that is chosen has more to say.")
+        elif blank.kind != "words" and chosen.value not in blank.ids:
+            raise ValueError(f"What is chosen can't be its {blank.name}.")
 
     def allowance_for(self, kind: CharacterType) -> VirtueFlawAllowance | None:
         """What Virtues and Flaws that type may start with, or None if no

@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
-from ..catalog import DE_BOOK, Citation, MythicCompanionKind
+from ..catalog import DE_BOOK, Catalog, Citation, MythicCompanionKind
 from ..records import Character, Grant, TakenEntry
 from .context import RuleContext
 from .creation import Check, Mark, worst
@@ -18,7 +18,6 @@ from .grants import (
     has_required,
     holds_a_stray,
     how_gifts_stand,
-    ref_of,
 )
 from .modifiers import held_entries, is_opened
 from .stage_abilities import check_minimums
@@ -62,7 +61,7 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
     Abilities it asks for."""
     character = context.character
     if character.mythic_kind is None:
-        if holds_a_stray(character, (), _by_kind):
+        if holds_a_stray(context, (), _by_kind):
             return (_check(_STRAY),)
         if character.type == "Mythic Companion":
             return (_check(("○", "None chosen yet.")),)
@@ -76,7 +75,7 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
     if not isinstance(kind, MythicCompanionKind):
         parts.append(("☞", "Their kind isn't in the catalog, so it can't be checked."))
         if holds_a_stray(
-            character,
+            context,
             (),
             lambda grant: grant.by_kind and grant.by != character.mythic_kind,
         ):
@@ -84,7 +83,7 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
         return (_check(*parts),)
     parts.append(("✔", f"{kind.label()}."))
     gifts = _gifts(kind)
-    if holds_a_stray(character, gifts, _by_kind):
+    if holds_a_stray(context, gifts, _by_kind):
         parts.append(_STRAY)
     parts.extend(how_gifts_stand(context, "kind", gifts))
     chosen = _check(*parts, kind=kind)
@@ -110,13 +109,15 @@ def is_from_kind(kind: MythicCompanionKind | None, taken: TakenEntry) -> bool:
     return bool(kind and grant and grant.by_kind and grant.by == kind.id)
 
 
-def is_free_from_kind(kind: MythicCompanionKind | None, taken: TakenEntry) -> bool:
+def is_free_from_kind(
+    catalog: Catalog, kind: MythicCompanionKind | None, taken: TakenEntry
+) -> bool:
     """Whether `kind` gave it at no cost, and doesn't require it instead."""
     if kind is None or taken.grant is None or not is_from_kind(kind, taken):
         return False
     if taken.grant.choice:
         return taken.grant.choice in {choice.key for choice in kind.free.choices}
-    return ref_of(taken) in kind.free.entries
+    return catalog.ref_of(taken) in kind.free.entries
 
 
 def pays_what_is_required(context: RuleContext, kind: MythicCompanionKind) -> bool:

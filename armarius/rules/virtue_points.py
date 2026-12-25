@@ -18,6 +18,7 @@ from ..catalog import (
     Citation,
     KindPoints,
     MythicCompanionKind,
+    VirtueCategory,
     VirtueFlawAllowance,
     VirtueKind,
     VirtueOrFlaw,
@@ -38,6 +39,7 @@ from .mythic_kinds import (
 from .requirements import (
     bars,
     check_good_reputations,
+    check_raised_scores,
     check_requirements,
     check_social_statuses,
 )
@@ -113,6 +115,16 @@ def check_virtues(context: RuleContext) -> Check | None:
     return _check(context, "Virtues", broken, room, terms.flaws.citation, budget)
 
 
+def _is_barred(
+    categories: tuple[VirtueCategory, ...], barred: tuple[VirtueCategory, ...]
+) -> bool:
+    """Whether any type it is of is barred. One that is General as well as
+    Hermetic is open to whoever may take a General one (DE p. 86)."""
+    if "general" in categories:
+        barred = tuple(each for each in barred if each != "hermetic")
+    return not set(categories).isdisjoint(barred)
+
+
 def check_barred(context: RuleContext) -> Check | None:
     """Every size, category and entry barred to their type, whoever gave it."""
     allowed = _allowance(context)
@@ -121,10 +133,10 @@ def check_barred(context: RuleContext) -> Check | None:
     created = as_created(context)
     held, _ = held_entries(created)
     barred = [
-        entry.label(taken.detail)
+        context.catalog.label(taken)
         for entry, taken in held
         if entry.size in allowed.barred_sizes
-        or entry.category in allowed.barred_categories
+        or _is_barred(entry.categories(taken), allowed.barred_categories)
         or any(bars(created, need) for need in entry.requires)
     ]
     broken = [f"Not for their type: {', '.join(barred)}."] if barred else []
@@ -250,7 +262,7 @@ def is_given_free(context: RuleContext, taken: TakenEntry) -> bool:
     if grant is None:
         return False
     given = grant.by_house or bool(grant.by_copy)
-    return given or is_free_from_kind(kind_in_force(context), taken)
+    return given or is_free_from_kind(context.catalog, kind_in_force(context), taken)
 
 
 def _held(
@@ -292,7 +304,7 @@ def _left(context: RuleContext, kind: VirtueKind, start: tuple[Line, ...]) -> Br
 
 
 def _line(context: RuleContext, entry: VirtueOrFlaw, taken: TakenEntry) -> Line:
-    label, grant = entry.label(taken.detail), taken.grant
+    label, grant = context.catalog.label(taken), taken.grant
     if grant and is_given_free(context, taken):
         # A saved citation is never taken as verified.
         page = Citation(book=grant.book, page=grant.page, verified=False)
@@ -332,6 +344,7 @@ VIRTUE_AND_FLAW_CHECKS: tuple[CreationCheck, ...] = (
     check_barred,
     check_tainted,
     check_requirements,
+    check_raised_scores,
     check_social_statuses,
     check_good_reputations,
     check_gifts,

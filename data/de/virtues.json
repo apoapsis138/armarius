@@ -9,6 +9,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 113,
       "verified": true,
+      "text": "You can take physical punishment better than most people. You get a +3 bonus on your Soak score.",
       "modifiers": [
         {
           "total": "soak",
@@ -25,6 +26,8 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 72,
       "verified": true,
+      "text": "You are capable of entering a blinding rage when in combat or frustrating situations. You automatically gain the Personality Trait Angry +2 (or more, at your option). Any time you take a wound or wound an enemy, roll a stress die and add your Angry score. A roll of 9+ means you go berserk. The storyguide can also call for a roll when you are strongly frustrated. You may deliberately try to go berserk. In this case, you only need a 6+ when you take a wound or wound an enemy, or a 9+ if you have not been wounded or caused a wound. While berserk, you get +2 to Attack and Soak scores, but suffer a –2 penalty to Defense. While berserk, you cannot retreat, hesitate to attack, or give quarter. If you are still berserk when there are no enemies present, you attack your friends. You may roll once per round to calm down if you desire, requiring a stress die + Perception – Angry against an Ease Factor of 6. You may learn Martial Abilities at character creation.",
+      "summary": "The character can enter a blinding rage in combat or when frustrated, and has the Personality Trait Angry at +2 or more. On taking or dealing a wound, roll a stress die + Angry: 9 or more means going berserk. When they try to go berserk on purpose, they need only 6 or more on a wound, or 9 or more without one. While berserk they get +2 to Attack and Soak and -2 to Defense, and cannot retreat, hesitate to attack or give quarter. With no enemies left, they attack their friends. Once a round they may try to calm down: a stress die + Perception - Angry against an Ease Factor of 6. They may learn Martial Abilities at creation.",
       "facts": [
         {
           "name": "may_enter",
@@ -56,6 +59,18 @@
             "state": "berserk"
           }
         }
+      ],
+      "not_applied": [
+        {
+          "effect": "The Personality Trait Angry at +2 or more, and Martial Abilities at creation",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Going berserk, and calming down",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
       ]
     },
     {
@@ -64,9 +79,17 @@
       "name": "Major Magical Focus ({focus})",
       "size": "major",
       "category": "hermetic",
+      "blanks": [
+        {
+          "name": "focus",
+          "kind": "words"
+        }
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 94,
       "verified": true,
+      "text": "Your magic is much more potent in a fairly limited area, such as weather, necromancy, birds, or emotions. This area should be smaller than a single Art, but may be spread over several Arts – necromancy, for example, covers both Corpus and Mentem effects. You cannot be focused on laboratory activities, although a focus does apply to laboratory activities.\n\nWhen you cast a spell or generate a Lab Total within your focus, add the lowest applicable Art score twice. If a spell has requisites, the lowest applicable score may be one of the requisites, rather than one of the primary Arts. Thus, if a magus with a focus on birds was casting a spell to turn a bird into pure flame, MuAn (Ig), with Muto 14, An 18, and Ig 10, his final total would be 34 + other modifiers: 14 from Muto, and 20 from adding Ignem twice. If he was casting a spell to turn a bird into another sort of bird, MuAn with no requisites, his total would be 46 + other modifiers, 18 from Animal and 28 from adding Muto twice.\n\nA character can have only one Magical Focus, either major or minor, regardless of the source of the focus.\n\n**Sample Major Magical Foci**\n\nThis list is merely exemplary. Other foci are possible.\n\n- Animal: Birds, or mammals, or domesticated animals.\n- Aquam: Salt water or fresh water.\n- Auram: Weather.\n- Corpus: Men or women.\n- Herbam: Trees or food plants.\n- Imaginem: Visual images, auditory images, tactile images, or taste and smell together.\n- Mentem: Emotions or memories.\n- Terram: Metals or stone.\n- Necromancy: Corpus and Mentem as applied to the bodies and spirits of dead people.\n- Damage: Any Art, as long as the effect does damage directly, either by inflicting a wound or doing a certain amount of damage which can be soaked.\n- Disguise: Changing the appearance of something, by any means.",
+      "summary": "The character's magic is much stronger in one fairly limited area, smaller than a single Art, such as weather, necromancy, birds or emotions. The area can span several Arts. It cannot be a laboratory activity, but it does apply to laboratory work within it. When casting a spell or working out a Lab Total within the focus, add the lowest applicable Art score twice; that Art may be a requisite. A character can have only one Magical Focus, major or minor, whatever its source.",
       "handler": "lowest_art_again",
       "requires": [
         {
@@ -80,6 +103,13 @@
           },
           "words": "No one may have more than one Magical Focus."
         }
+      ],
+      "not_applied": [
+        {
+          "effect": "The lowest Art again in a Lab Total within it",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
       ]
     },
     {
@@ -88,10 +118,25 @@
       "name": "Minor Magical Focus ({focus})",
       "size": "minor",
       "category": "hermetic",
+      "blanks": [
+        {
+          "name": "focus",
+          "kind": "words"
+        }
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 98,
       "verified": true,
-      "handler": "lowest_art_again"
+      "text": "Your magic is particularly attuned to some narrow field, such as self-transformation, birds of prey, or healing. In general, the field should be slightly narrower than a single Technique and Form combination, although it may include restricted areas of several such combinations. Healing, for example, is a part of Creo Corpus, Creo Animal, and possibly Creo Herbam. You cannot be focused on a laboratory activity, such as creating charged items, although a focus does apply to laboratory activities.\n\nWhen you cast a spell or generate a Lab Total within your focus, add the lowest applicable Art score twice, as for a Major Magical Focus (page 94).\n\nA magus may only have one Magical Focus, whether major or minor, regardless of the source of the focus.\n\n**Sample Minor Magical Foci**\n\nThis list is merely exemplary; other foci are possible.\n\n- Animal: Birds of prey, canines, mustelidae.\n- Aquam: Stagnant water, small streams.\n- Auram: Wind, rain, lightning.\n- Corpus: Aging, disease.\n- Herbam: Fruiting, wood.\n- Imaginem: A particular color or sound.\n- Mentem: Anger, lust, erasing memories, changing memories.\n- Terram: Creating metals, destroying stone.\n- Healing: Applies to people, animals, and plants.\n- Self-transformation: Applies to both Corpus and Mentem.",
+      "summary": "Within a narrow focus (narrower than one Technique+Form), add the lowest applicable Art twice to Casting and Lab Totals.",
+      "handler": "lowest_art_again",
+      "not_applied": [
+        {
+          "effect": "The lowest Art again in a Lab Total within it",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
     },
     {
       "id": "vf_redcap",
@@ -102,10 +147,39 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 105,
       "verified": true,
+      "text": "Although you do not have The Gift and cannot work Hermetic magic, you are a full member of the Order of Hermes and of House Mercere (see page 15). There are Gifted members of House Mercere, but they do not take this Virtue, taking the Hermetic Magus Social Status (page 85) instead.\n\nYou deliver messages for the Order, and you possess a number of enchanted devices to help you do this. A newly-Gauntleted Redcap has enchanted devices with fifty levels of effect, including modifications to the level due to factors such as the number of uses per day (see the Laboratory chapter, page 256, for details).\n\nThese levels are invariably split between two or more effects useful for delivering messages. New Redcaps are never given items capable of killing, wounding, or ensorcelling large numbers of mundanes; the risk of abuse bringing trouble on the Order is too great. These will be upgraded and replaced in return for good service, on average an extra two levels per year. You are trained in a similar manner to magi, and may take Academic, Arcane, and Martial Abilities during character generation. You have spent fifteen years as an apprentice, and gained a total of 300 experience points in those fifteen years. (See Detailed Character Creation, page 43.) In addition, you have the Well-Traveled Virtue (page 116) at no cost. When you start to age, a magus with a Lab Total of at least fifty will devise a Longevity Ritual (see page 261) for you free of charge, if you wish. If you make suitable contacts in the course of the saga, this ritual may be devised by a more powerful magus. Redcaps created some years past Gauntlet get improved enchanted devices, as described above, and, if applicable, a Longevity Ritual.\n\nYou are supported by your covenant, so you cannot take the Wealthy Virtue or Poor Flaw. You may not take The Gift. You must spend two seasons per year delivering messages for the Order. Your other two seasons are, however, genuinely free, and you may do whatever you wish. This Virtue is available to male and female characters.",
+      "summary": "A full member of the Order of Hermes and of House Mercere who does not have The Gift. The character must spend two seasons a year delivering messages; the other two are free. They start with enchanted devices totalling fifty levels, split between two or more effects useful for delivering messages, and good service adds about two levels a year. They have 300 experience points from fifteen years of apprenticeship, may take Academic, Arcane and Martial Abilities at creation, and have the Well-Traveled Virtue at no cost. When they start to age, a magus makes them a Longevity Ritual free of charge. They cannot take the Wealthy Virtue, the Poor Flaw or The Gift.",
       "facts": [
         {
           "name": "opens",
           "target": "house_mercere"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "300 experience points from fifteen years as an apprentice, with Academic, Arcane and Martial Abilities",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Well-Traveled at no cost, and no Wealthy, Poor or The Gift",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Fifty levels of enchanted devices, and two more each year",
+          "moment": "A laboratory season",
+          "rules": "Enchantment"
+        },
+        {
+          "effect": "Two seasons a year spent delivering messages",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "A Longevity Ritual at no charge",
+          "moment": "A laboratory season",
+          "rules": "Bonds and life extension"
         }
       ]
     },
@@ -118,9 +192,17 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 83,
       "verified": true,
+      "text": "You have the ability to work magic. See earlier, page 63, for full details.",
       "facts": [
         {
           "name": "has_the_gift"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How people and animals react to it",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
         }
       ]
     },
@@ -133,6 +215,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 85,
       "verified": true,
+      "text": "You are a member of the Order of Hermes. All magi must take this as their Social Status, and only magi may take it.",
       "requires": [
         {
           "condition": {
@@ -151,6 +234,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 83,
       "verified": true,
+      "text": "The blood of the ancient race of giants flows in your veins. Though you are not as large as your ancestors, you are up to eight feet tall and can weigh as much as 500 pounds. Your Size is +2, so you take wounds in 7 point increments, rather than the normal 5 (see page 404). You also gain +1 to both Strength and Stamina. This bonus may raise your scores in those Characteristics as high as +6. You cannot take this Virtue and Large (page 89), Small Frame (page 145), or Dwarf (page 126).",
       "modifiers": [
         {
           "total": "size",
@@ -176,6 +260,13 @@
           },
           "words": "No one may have two Virtues or Flaws that change their Size."
         }
+      ],
+      "not_applied": [
+        {
+          "effect": "The step between their wound ranges",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
       ]
     },
     {
@@ -187,6 +278,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 89,
       "verified": true,
+      "text": "Your Size is +1 instead of 0, so you are between six and seven feet tall. This means that the severity of wounds you take increases in six point intervals rather than five point intervals. (See page 404). You cannot take this Virtue and Giant Blood (page 83), Small Frame (page 145), or Dwarf (page 126).",
       "modifiers": [
         {
           "total": "size",
@@ -202,6 +294,13 @@
           },
           "words": "No one may have two Virtues or Flaws that change their Size."
         }
+      ],
+      "not_applied": [
+        {
+          "effect": "The step between their wound ranges",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
       ]
     },
     {
@@ -213,6 +312,8 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 90,
       "verified": true,
+      "text": "This Virtue describes the mystic legacy passed on from Tytalus to Hariste's line through the vector of leprosy. This Virtue can only be bought if the character also has the Leprosy Flaw, and is only available to magi trained in House Tytalus. It allows him to draw upon the strength of his body to increase the power of his magic, granting the Life Boost Minor Virtue. He can also draw even deeper into this power if he desires, mortifying his disease-ridden flesh to produce vis to power his own spells. The vis generated in this way can only be used by the magus himself, in spellcasting or laboratory activities (but not study), and cannot be stored in any way — in fact, it never leaves his body. By accepting a Light Wound, the magus can infuse a single magical working with three pawns of vis, of any Technique or Form. A Medium Wound supplies six pawns, a Heavy Wound nine pawns, an Incapacitating Wound 12 pawns, and a Deadly Wound (killing the magus) 15 pawns. Any vis that is produced beyond the magus's capacity to use in the current magical activity is lost, as is any vis surplus to the requirements of the activity to which this power is applied. Leprotic wounds open on the magus's body as he calls upon this power, but not quickly enough to affect the Casting Total of a non-Ritual spell affected by this power. All Lab Totals suffer the wound penalty as normal, as do the Casting Totals of spells that take more than one round to cast (such as Ritual spells). The character makes no Recovery rolls for this wound until the magical activity that the vis is being used for is complete (i.e., at the end of the casting of the spell, or the end of a season for lab work). While this means that the wound cannot get better, it also means that it does not risk worsening. Since the power is expressed from the pain of this wound, magic used to negate that pain also negates the benefits of this Virtue. A wound taken in this fashion must heal completely before the power may be used again, and any character using this power more than three times a year must make an extra Aging roll in winter.",
+      "summary": "Grants Life Boost; taking a Light to Deadly Wound supplies 3/6/9/12/15 pawns of own-use vis for one magical working.",
       "grants": {
         "entries": [
           {
@@ -242,6 +343,28 @@
           },
           "words": "Leper Magus is only for a magus of House Tytalus."
         }
+      ],
+      "not_applied": [
+        {
+          "effect": "Vis drawn from a wound they accept",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
+        },
+        {
+          "effect": "That vis in a spell, and the wound's penalty",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "That vis in the laboratory, and the wound's penalty",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        },
+        {
+          "effect": "An extra Aging roll after more than three uses in a year",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        }
       ]
     },
     {
@@ -250,10 +373,35 @@
       "name": "Major Potent Magic ({field})",
       "size": "major",
       "category": "hermetic",
+      "blanks": [
+        {
+          "name": "field",
+          "kind": "words"
+        }
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 104,
       "verified": true,
-      "most_copies": null
+      "text": "The maga's magic is particularly attuned to a narrow field, much as in a Magical Focus. The benefits of Potent Magic are compatible with a Magical Focus; unlike a Magical Focus, a maga may have more than one area of Potent Magic, although only one Potent Magic Virtue applies to any single activity.\n\nPotent Magic provides the maga with a bonus in her field of magic, and permits her to devise Potent spells that gain a casting bonus from the sympathetic magic in shapes and materials. Potent Magic can be taught as an alternative to a Magical Focus.\n\nMinor Potent Magic covers the same narrow fields as a Minor Magical Focus, and grants a +3 bonus to Lab Totals and Casting Score.\n\nMajor Potent Magic covers the same wide fields as a Major Magical Focus, and grants a +6 bonus to Lab Totals and Casting Score.\n\nA maga with Potent Magic may also invent new Potent spells within the field of her Potent Magic, and may vary spells she knows.\n\n**How Potent Magic Works**\n\n**Potent Spells**\n\nA Potent spell has a bonus known as its Potency, which is arrived at by combining one or more Casting Items into the design of the spell. Casting Items use the factors given in the Shape and Material Bonus table (page 282): each Casting Item provides one bonus. (If more than one bonus is possible, the spell design states which one is used.)\n\n**POTENCY SCORE:** Sum of Bonus from each Casting Item\n\n**POTENCY BONUS: Add Potency to Casting Score**\n\nPotency is part of the spell design; a Lab Text for a Potent spell includes the specified Casting Items and Potency Score. A magus teaching a Potent spell teaches the formula he knows, including the Casting Items and Potency Score. The level, for the purposes of inventing it as well as for casting, of a Potent spell is unaltered by the Potency Score. However, a magus may not invent a Potent spell with a Potency higher than his Magic Theory score, even with the aid of a Lab Text or teacher.\n\nAny magus can learn a Potent spell from a Lab Text or teacher, and apply Potency to his Casting Score; the Potent Magic Virtue is required to design a Potent spell from scratch, but not to reproduce one from a Lab Text.\n\nTo cast a Potent spell, the caster must touch the specified Casting Items. The items need not be large; they may be small and symbolic (for example, a shield-shaped brooch is still symbolically a shield). If the caster does not have the Casting Items available, the spell cannot be cast at all.\n\nFor example, a wand provides several bonuses including +2 \"repel things\" and +4 \"control things at a distance.\" A Potent version of Disguise of the Putrid Aroma could use either bonus in its Potency. Combining it with magnetite (+3 Animal) allows a design with either Potency 5 (requires Magic Theory 5) or Potency 7 (requires Magic Theory 7). The caster must hold a wand and piece of magnetite (or a wand set with magnetite) to add the Potency to his Casting Score.\n\nPotency applies only to Formulaic spells — Spontaneous Magic allows Ceremonial Casting to produce similar results, and enchanted devices use Shape and Material Bonuses during enchantment.\n\n**Potent Magic and Potent Spells**\n\nA magus with Potent Magic may create new Potent spells or alter Potent spells to vary the Casting Items.\n\nWhen inventing a spell within the field of his Potent Magic (including from a Lab Text), the magus simply chooses Casting Items for the design, and then invents the spell as normal. Each chosen Casting Item (up to the limit of Magic Theory) adds a single Shape or Material Bonus to Potency; if more than one bonus might apply to the spell, choose one and note it in the design. The total Potency may not exceed the magus's Magic Theory.\n\nA Lab Text written for this spell includes the Casting Items and Potency, and is usable by any other magus.\n\nIn addition, a magus who knows a spell within the field of his Potent Magic may invent a variant spell with different Casting Items (including a variant with no Casting Items). If the only difference is a change in Casting Items, he may invent the variant as if in possession of a Lab Text. If, for any reason, his current Lab Total is lower than the level of the spell, he may still invent the variant in a single season.",
+      "summary": "Minor: +3 to Lab Totals and Casting Score in a narrow field; Major: +6 in a wide field; can design Potent spells.",
+      "most_copies": null,
+      "not_applied": [
+        {
+          "effect": "+6 to a Casting Score in its field",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "+6 to a Lab Total in its field",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        },
+        {
+          "effect": "Potent spells, invented or varied",
+          "moment": "A laboratory season",
+          "rules": "Spell design"
+        }
+      ]
     },
     {
       "id": "vf_minor_potent_magic",
@@ -261,10 +409,35 @@
       "name": "Minor Potent Magic ({field})",
       "size": "minor",
       "category": "hermetic",
+      "blanks": [
+        {
+          "name": "field",
+          "kind": "words"
+        }
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 104,
       "verified": true,
-      "most_copies": null
+      "text": "The maga's magic is particularly attuned to a narrow field, much as in a Magical Focus. The benefits of Potent Magic are compatible with a Magical Focus; unlike a Magical Focus, a maga may have more than one area of Potent Magic, although only one Potent Magic Virtue applies to any single activity.\n\nPotent Magic provides the maga with a bonus in her field of magic, and permits her to devise Potent spells that gain a casting bonus from the sympathetic magic in shapes and materials. Potent Magic can be taught as an alternative to a Magical Focus.\n\nMinor Potent Magic covers the same narrow fields as a Minor Magical Focus, and grants a +3 bonus to Lab Totals and Casting Score.\n\nMajor Potent Magic covers the same wide fields as a Major Magical Focus, and grants a +6 bonus to Lab Totals and Casting Score.\n\nA maga with Potent Magic may also invent new Potent spells within the field of her Potent Magic, and may vary spells she knows.\n\n**How Potent Magic Works**\n\n**Potent Spells**\n\nA Potent spell has a bonus known as its Potency, which is arrived at by combining one or more Casting Items into the design of the spell. Casting Items use the factors given in the Shape and Material Bonus table (page 282): each Casting Item provides one bonus. (If more than one bonus is possible, the spell design states which one is used.)\n\n**POTENCY SCORE:** Sum of Bonus from each Casting Item\n\n**POTENCY BONUS: Add Potency to Casting Score**\n\nPotency is part of the spell design; a Lab Text for a Potent spell includes the specified Casting Items and Potency Score. A magus teaching a Potent spell teaches the formula he knows, including the Casting Items and Potency Score. The level, for the purposes of inventing it as well as for casting, of a Potent spell is unaltered by the Potency Score. However, a magus may not invent a Potent spell with a Potency higher than his Magic Theory score, even with the aid of a Lab Text or teacher.\n\nAny magus can learn a Potent spell from a Lab Text or teacher, and apply Potency to his Casting Score; the Potent Magic Virtue is required to design a Potent spell from scratch, but not to reproduce one from a Lab Text.\n\nTo cast a Potent spell, the caster must touch the specified Casting Items. The items need not be large; they may be small and symbolic (for example, a shield-shaped brooch is still symbolically a shield). If the caster does not have the Casting Items available, the spell cannot be cast at all.\n\nFor example, a wand provides several bonuses including +2 \"repel things\" and +4 \"control things at a distance.\" A Potent version of Disguise of the Putrid Aroma could use either bonus in its Potency. Combining it with magnetite (+3 Animal) allows a design with either Potency 5 (requires Magic Theory 5) or Potency 7 (requires Magic Theory 7). The caster must hold a wand and piece of magnetite (or a wand set with magnetite) to add the Potency to his Casting Score.\n\nPotency applies only to Formulaic spells — Spontaneous Magic allows Ceremonial Casting to produce similar results, and enchanted devices use Shape and Material Bonuses during enchantment.\n\n**Potent Magic and Potent Spells**\n\nA magus with Potent Magic may create new Potent spells or alter Potent spells to vary the Casting Items.\n\nWhen inventing a spell within the field of his Potent Magic (including from a Lab Text), the magus simply chooses Casting Items for the design, and then invents the spell as normal. Each chosen Casting Item (up to the limit of Magic Theory) adds a single Shape or Material Bonus to Potency; if more than one bonus might apply to the spell, choose one and note it in the design. The total Potency may not exceed the magus's Magic Theory.\n\nA Lab Text written for this spell includes the Casting Items and Potency, and is usable by any other magus.\n\nIn addition, a magus who knows a spell within the field of his Potent Magic may invent a variant spell with different Casting Items (including a variant with no Casting Items). If the only difference is a change in Casting Items, he may invent the variant as if in possession of a Lab Text. If, for any reason, his current Lab Total is lower than the level of the spell, he may still invent the variant in a single season.",
+      "summary": "Minor: +3 to Lab Totals and Casting Score in a narrow field; Major: +6 in a wide field; can design Potent spells.",
+      "most_copies": null,
+      "not_applied": [
+        {
+          "effect": "+3 to a Casting Score in its field",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "+3 to a Lab Total in its field",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        },
+        {
+          "effect": "Potent spells, invented or varied",
+          "moment": "A laboratory season",
+          "rules": "Spell design"
+        }
+      ]
     },
     {
       "id": "vf_withstand_casting",
@@ -275,6 +448,8 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 116,
       "verified": true,
+      "text": "If a magus has this Virtue, then whenever he is about to lose Fatigue from casting a spell, he loses 1 less Fatigue level than normal, with a minimum of 1 Fatigue level — but if the spell would have been cast without Fatigue loss, then he still loses no Fatigue.\n\nA magus may take the Virtue more than once, and withstand 1 Fatigue level for each level of the Virtue, although the minimum Fatigue loss remains. If he has Withstand Casting (3), he may withstand up to 3 Fatigue levels lost, with a minimum of 1 level lost.\n\nThe Virtue decreases the severity of the Fatigue lost in the exact manner of the existing Fatigue loss. Thus, if the magus casts a Formulaic spell, the Fatigue is short-term Fatigue, easily recovered, and if he runs out of Fatigue levels he is rendered unconscious, loss of extra Fatigue levels results in him being unconscious for one hour for each overflowing level, and the respite of Withstand Casting lessens this. If, on the other hand, he casts a Ritual spell, then the Fatigue is long-term Fatigue, and losing more Fatigue than he has remaining causes wounds — the respite of Withstand Casting reduces the severity of wounds, and this may result in him taking no wounds (with the minimum Fatigue lost rendering him unconscious).\n\nYou may not start your character with both Vulnerable Casting and Withstand Casting. However, she may acquire both in the course of play (Withstand Casting from Initiation rituals or beneficial Twilight effects; Vulnerable Casting from Ordeals or bad Twilight effects). If this occurs, apply the extra loss from Vulnerability first, then withstand the increased loss.\n\nSome Virtues, such as Life Boost and Life-Linked Spontaneous Magic, actually use the magus's life-force to power the spell: the lost Fatigue powers the spell, and without that loss, no power boost is possible. While a magus may choose to apply Withstand Casting to such a spell, if he does then he loses the benefits from withstood levels.\n\n*Example: Vita, a maga with Life-Linked Spontaneous Magic, aims to cast a level 20 spell, but falls short and only generates a level 16 result. She will lose 2 Fatigue levels (1 for spontaneous casting, 1 for the shortfall in Life-Linked Magic).*\n\n*Although she has Vulnerable Casting (1) (from past Twilight experiences) so suffers an extra Fatigue level loss, she also has Withstand Casting (3) (from Initiations), and can use this to withstand the Fatigue lost to the Vulnerable Casting.*\n\n*She has another 2 levels of Withstand Casting, but if she eliminates the Life-Linked loss, the spell will fail (and she will still suffer any remaining Fatigue loss). She cannot Withstand the base Spontaneous casting Fatigue.*\n\nIt is, however, useful to have the Withstand Casting Virtue even with Life-Linked Spontaneous Magic, in case that shortfall is extreme; for example, if the magus botches and the Casting Total is reduced to zero.\n\n*Example: Some time later, Vita tries again, hoping to cast another level 20 spell. However, she botches, and her Casting Total is zero. She would normally lose 6 Fatigue levels (1 for spontaneous casting, plus 1 for Vulnerable Casting, plus 4 for the shortfall in Casting Total), but she can withstand 3 Fatigue levels lost, and only suffers a net loss of 3 Fatigue levels. The spell fails, but she is still conscious.*",
+      "summary": "Lose 1 fewer Fatigue level per Virtue level when casting (minimum 1 if any would be lost); no gain if withstanding life-powered Fatigue.",
       "most_copies": null,
       "most_alike": null,
       "requires": [
@@ -289,6 +464,13 @@
           },
           "words": "No one may start with both Withstand Casting and Vulnerable Casting."
         }
+      ],
+      "not_applied": [
+        {
+          "effect": "One less Fatigue level lost to a spell",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
       ]
     },
     {
@@ -300,6 +482,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 88,
       "verified": true,
+      "text": "You are a knight, a member of the noble classes and one of the elite warriors of Europe. Unless you are Poor, you may have high quality weapons and armor, and a horse. Typical armaments for a mid–13th century knight are lance, sword, heater shield, a complete mail suit, and a warhorse. You may take Martial Abilities during character generation. The Wealthy Virtue and Poor Flaw affect you normally. This Virtue is only available to male characters, and is compatible with the Landed Noble Virtue.",
       "status_class": "rights_of_men",
       "requires": [
         {
@@ -309,6 +492,22 @@
             "entry": "vf_landed_noble",
             "least": 1
           }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Martial Abilities at creation",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "High quality weapons, armor and a horse",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
         }
       ]
     },
@@ -320,7 +519,15 @@
       "category": "social_status",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 89,
-      "verified": true
+      "verified": true,
+      "text": "You owe fealty and service to a higher noble, and control land, serfs, and men-at-arms. You have half a dozen servants at your manor house, including a couple of bodyguards. Your servants should be controlled by the rest of the troupe. You have sworn an Oath of Fealty, and so it would be reasonable to balance this Virtue with that Flaw. You get the normal points for Oath of Fealty if you do. You are wealthier than most characters, but have no additional free time. You have the power to enforce the law within your fief, but you may not impose the death penalty, nor may you mutilate criminals. Floggings and fines are the normal penalties you impose.\n\nIf you are Poor, your fief is either very small, or in a poor area for farming with few other resources. You must spend every season managing it, or it may collapse completely, leaving you effectively landless. You are no wealthier than most average characters, and you have only a couple of servants.\n\nWealthy Landed Nobles control more than one fief, and have bailiffs or stewards for each, so that they do not need to devote any time to looking after their lands. You are significantly richer than most Wealthy characters, and could afford to build a small castle or a large chapel within a cathedral. You have around fifty servants, including a significant number of warriors.\n\nThis Status Virtue is compatible with the Knight Minor Status Virtue, but unlike that Virtue it is available to male and female characters.",
+      "summary": "Holds a fief with serfs, men-at-arms and six servants; enforces law (no death or mutilation); Poor means tiny fief, Wealthy several.",
+      "not_applied": [
+        {
+          "effect": "A fief, its servants and its law",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
     },
     {
       "id": "vf_paid_rights",
@@ -331,6 +538,8 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 100,
       "verified": true,
+      "text": "Medieval society has many prohibitions against women holding authority, reflected in the restriction of many Social Status Virtues to men. These provisions need to be enforced for them to be effective, and a woman with sufficient wealth can often buy an exclusion from enforcement, or even permission to do something that is normally forbidden. All a woman need do, if she wishes to be a baroness in her own right, is pay the king enough money that he allows it. All a woman need do if she wishes to hold a smaller fief in her own right, not marry as directed, and not be in wardship, is pay a large enough fine to her guardian.\n\nA player may take this Virtue to note that a female character has paid for the right to do a certain thing that is generally forbidden for women. She may also take a Story Flaw that represents her family's displeasure at this use of her funds, the frustrations of suitors who would take her land by marriage, or other forms of social opprobrium, although this is not required.\n\nThere are, however, a few prohibitions that a woman cannot pay a fine to ignore. She cannot pay a fine to do anything that only men are permitted to do in the administrative structure of the Church, which includes universities and cathedral schools. She could pay a fine to be allowed to study at a university, but not to graduate and gain the accompanying social status. Similarly, a woman cannot pay a fine to be ordained into Minor or Holy Orders, for example as a priest. It is also difficult for a woman to gain the rank of knight. There are some examples of female knights in folklore, so it is not impossible. But a female knight needs an unusual back story, and really ought to have a Story Flaw reflecting that.\n\nThis Virtue is only available to female characters, and is compatible with any Social Status that is normally restricted to men, and any Social Status compatible with the Social Status acquired through the paid rights.",
+      "summary": "A woman has paid a fine to do something normally forbidden to women (not Church/university/ordination roles).",
       "requires": [
         {
           "strength": "may_be_held_with",
@@ -348,6 +557,12 @@
             "least": 1
           }
         }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a female character, and what she has paid to do",
+          "at_table": "The storyguide judges what they may do."
+        }
       ]
     },
     {
@@ -358,7 +573,23 @@
       "category": "social_status",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 111,
-      "verified": true
+      "verified": true,
+      "text": "The character is technically a brother-knight or brother-sergeant for the Poor Knights of the Temple of Solomon, but is really an administrator for the order's many holdings and activities. While he has sworn the Templar oath and vows, and lives a monastic life, his many duties mean he is likely to never see active combat. He is answerable only to his superiors in the order and to the pope. He may have considerable influence and access to enormous resources, but no additional time. You may take Academic Abilities during character creation. This Virtue can replace the Brother-Knight, Brother-Sergeant, and Brother-Priest Status Virtues. This Virtue is only available to male characters.",
+      "not_applied": [
+        {
+          "effect": "Academic Abilities at creation",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Only for a male character",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "The order's resources and its demands",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
     },
     {
       "id": "vf_devil_child",
@@ -369,6 +600,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 76,
       "verified": true,
+      "text": "This Virtue has no cost, and can only be taken for a Mythic Companion who has been born with demonic parents. The character gets the Demonic Might or Demonic Powers (player's choice) Minor Virtue free.",
       "requires": [
         {
           "condition": {
@@ -409,6 +641,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 79,
       "verified": true,
+      "text": "This Virtue makes you a Faerie Doctor and a Mythic Companion (page 63). You get the Dowsing Virtue for free.",
       "requires": [
         {
           "condition": {
@@ -453,6 +686,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 99,
       "verified": true,
+      "text": "You are one of the Nephilim, and a Mythic Companion (page 63). You receive the Strong Angelic Heritage Virtue free.",
       "requires": [
         {
           "condition": {
@@ -497,6 +731,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 109,
       "verified": true,
+      "text": "Taking this Virtue at character creation makes the character a Spirit Votary, a kind of Mythic Companion (page 63). This Virtue grants the Second Sight Virtue for free, and allows the character to have two points of Virtues for every point of Flaw.",
       "requires": [
         {
           "condition": {
@@ -541,7 +776,15 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 111,
       "verified": true,
-      "tainted": true
+      "text": "The character has inherited or acquired a vast amount of treasure, but it is cursed to cause harm. This treasure might come from an ancestor who made a deal with demons, or tricked them out of money. It might have been stolen from one of the secret caches that demons maintain, so that they have wealth nearby to tempt humans. A tainted person who rebels, and swaps the Tragic Life Flaw for the Plagued by Supernatural Entity Flaw, might be tempted to retain some of the valuable props provided for their role. The treasure is sufficient that the character could transform it into a source of the Wealthy Virtue. As examples, the character could buy a ship and become a trader, or buy land in a city and become a landlord.\n\nThe difficulty is that the wealth is cursed, so it lacks the natural increase in bounty that is a gift from God. If traded for other items of value, the curse moves to these items. Any venture into which it is invested will, eventually, fail. Any building it is used to purchase will, eventually, burn down. If it is used for a nonsinful purpose, the treasure destroys itself: gold given to charity turns to sand, ships used to ferry supplies to the starving steer themselves onto rocks.\n\nThe wealth may be used to purchase the services of people, who, because they have souls, choose their own fates. The limitation that the wealth only allows itself to be spent sinfully remains, however, so it is likely to be given to amoral, covetous, envious, dangerous people.",
+      "summary": "Cursed treasure large enough to fund Wealthy, but it can only be spent sinfully and its ventures eventually fail.",
+      "tainted": true,
+      "not_applied": [
+        {
+          "effect": "What the treasure buys, and how its curse falls",
+          "at_table": "The storyguide judges it."
+        }
+      ]
     },
     {
       "id": "vf_second_sight",
@@ -552,6 +795,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 106,
       "verified": true,
+      "text": "You are able to see through illusionary concealment and disguise, including invisibility, and can also see naturally invisible things such as spirits and the boundaries between regio levels (see page 421). Choosing this Virtue confers the Ability Second Sight 1 (page 170).",
       "grants": {
         "abilities": [
           {
@@ -569,6 +813,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 85,
       "verified": true,
+      "text": "Because of something in your background, other magi look up to you even if you haven't earned their respect. Some envy you, and most will certainly expect more from you than from others. You gain a Reputation of level 4 within the Order.",
       "grants": {
         "reputations": [
           {
@@ -579,6 +824,535 @@
           }
         ]
       }
+    },
+    {
+      "id": "vf_great_characteristic",
+      "kind": "virtue",
+      "name": "Great ({characteristic})",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "characteristic",
+          "kind": "characteristic"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 83,
+      "verified": true,
+      "text": "You may raise any Characteristic that already has a score of at least +3 by one point, to no more than +5. Make sure you describe what it is about you that causes that increase (such as sheer bulk, a lean build, or extreme charisma). You may take this Virtue twice for the same Characteristic, and for more than one Characteristic.",
+      "most_copies": null,
+      "most_alike": 2,
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "chosen": "characteristic",
+          "amount": 1,
+          "least_score": 3,
+          "most_score": 5
+        }
+      ]
+    },
+    {
+      "id": "vf_puissant_ability",
+      "kind": "virtue",
+      "name": "Puissant {ability}",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "ability",
+          "kind": "ability"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 105,
+      "verified": true,
+      "text": "You are particularly adept with one Ability, and add 2 to its value whenever you use it. Note that you do not, in general, use an Ability when learning it, writing about it, or helping someone else to improve it. You may only take this Virtue once for a given Ability, but may take it more than once for different Abilities.",
+      "most_copies": null,
+      "most_alike": 1,
+      "modifiers": [
+        {
+          "total": "ability",
+          "chosen": "ability",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "vf_puissant_art",
+      "kind": "virtue",
+      "name": "Puissant {art}",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "art",
+          "kind": "art"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 105,
+      "verified": true,
+      "text": "You add 3 to the value of one Art whenever you use it. This means all totals in which the score of the Art is part of the total. It does not apply when learning, teaching, or writing about the Art. You may take this Virtue twice, for two different Arts. If a spell has requisites, include the bonus from Puissant Art with that Art when calculating which Art is higher. If the Puissant Art is higher, the bonus does not apply to the requisite.",
+      "most_copies": 2,
+      "most_alike": 1,
+      "modifiers": [
+        {
+          "total": "art",
+          "chosen": "art",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "vf_major_amorphous",
+      "kind": "virtue",
+      "name": "Major Amorphous",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 70,
+      "verified": true,
+      "text": "The character is able to take on any human form, so long as it does not identifiably belong to a particular human being. The character develops this ability because his body has adopted the almost-gaseous property of demonic flesh, so any apparent changes in size or fitness are cosmetic, and do not affect the character's statistics. Some amorphous people can select a single shape at midnight, which is the Major form of the Virtue. Its Minor form allows the character to change shape only after having performed a significant act linked to the Obsession of the sponsoring demon. The character may only change to his birth form by selecting it once the conditions of transformation have been met, or involuntarily changing shape when dying or entering holy ground.",
+      "summary": "Take any non-specific human form. Major: choose a shape each midnight. Minor: change only after an act serving the demon's Obsession.",
+      "tainted": true,
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_amorphous",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Amorphous."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The shapes they take, and when they lose them",
+          "at_table": "The storyguide judges when they may change."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_amorphous",
+      "kind": "virtue",
+      "name": "Minor Amorphous",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 70,
+      "verified": true,
+      "text": "The character is able to take on any human form, so long as it does not identifiably belong to a particular human being. The character develops this ability because his body has adopted the almost-gaseous property of demonic flesh, so any apparent changes in size or fitness are cosmetic, and do not affect the character's statistics. Some amorphous people can select a single shape at midnight, which is the Major form of the Virtue. Its Minor form allows the character to change shape only after having performed a significant act linked to the Obsession of the sponsoring demon. The character may only change to his birth form by selecting it once the conditions of transformation have been met, or involuntarily changing shape when dying or entering holy ground.",
+      "summary": "Take any non-specific human form. Major: choose a shape each midnight. Minor: change only after an act serving the demon's Obsession.",
+      "tainted": true,
+      "not_applied": [
+        {
+          "effect": "The shapes they take, and when they lose them",
+          "at_table": "The storyguide judges when they may change."
+        }
+      ]
+    },
+    {
+      "id": "vf_faerie_blood",
+      "kind": "virtue",
+      "name": "Faerie Blood",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "heritage",
+          "kind": "list",
+          "options": [
+            {
+              "id": "blood_of_the_bee_king",
+              "name": "Blood of the Bee King"
+            },
+            {
+              "id": "dwarf_blood",
+              "name": "Dwarf Blood"
+            },
+            {
+              "id": "goblin_blood",
+              "name": "Goblin Blood"
+            },
+            {
+              "id": "satyr_blood",
+              "name": "Satyr Blood"
+            },
+            {
+              "id": "sidhe_blood",
+              "name": "Sidhe Blood"
+            },
+            {
+              "id": "spinnen_blood",
+              "name": "Spinnen Blood"
+            },
+            {
+              "id": "undine_blood",
+              "name": "Undine Blood"
+            },
+            {
+              "id": "a_similar_kind",
+              "name": "A similar kind"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 79,
+      "verified": true,
+      "text": "Somewhere in your ancestry there is a faerie, and this relation gives you an intuitive grasp of the motivations and personalities of those supernatural folk. Faeries are more comfortable around you than around other humans, and given time, may even forget the mortal blood in your veins.\n\nYou are resistant to aging, and get –1 to all aging rolls.\n\nCharacters with Faerie Blood can learn Faerie Lore at character generation.\n\nType of Faerie Blood (pick one, or create a similar one):\n\n*Blood of the Bee King:* The descendants of Bee Kings may give simple instructions to bees they touch, and may understand the thoughts dominating hives of bees. They are unable to give bees instructions that will kill them, except to command warrior bees to attack, since warrior bees are so willing to die (Penetration 25).\n\n*Dwarf Blood:* You are descended from the master craftsmen of the fay, and get a +1 bonus to any total including a Craft Ability.\n\n*Goblin Blood:* Your ancestors were the sneaky inhabitants of the shadows underground, and you get a +1 bonus on all totals involving stealth.\n\n*Satyr Blood:* The satyrs are notoriously lecherous. You get a +1 bonus to Communication and Presence totals when dealing with sexually compatible characters.\n\n*Sidhe Blood:* You are descended from one of the noble fay who rule the lands of Summer and Sunlight. Because of the striking and unusual qualities of your nature add +1 to your Presence, but not to more than +3. Many mortals may consider you fascinating or alluring.\n\n*Spinnen Blood:* A character who has Spinnen Blood can convert his or her own body weight of fiber into cloth per day, simply by touching it. Old cloth, or products made of cloth fibers, can be unwoven using the same ability, but this counts toward the maximum weight of cloth a character can alter per day. Some Spinnen, particularly those who have served as companions to magi, create other useful objects, like tents, ropes, or sails in lieu of the same weight of cloth. These characters are from a single family line that originated near Ghent; see *The Lion and the Lily*, page 97, for details of how most of the family live.\n\n*Undine Blood:* The undines are the faeries of the water, and you get a +2 bonus to any action taken underwater, which will partially offset any penalty applied.",
+      "summary": "A faerie ancestor gives the character an intuitive grasp of faeries, who are more comfortable around them than around other humans. They get -1 to all aging rolls and can learn Faerie Lore at creation. Pick a type of blood, or make up a similar one: Bee King (gives simple instructions to bees they touch), Dwarf (+1 to totals that include a Craft Ability), Goblin (+1 to totals involving stealth), Satyr (+1 to Communication and Presence totals with sexually compatible characters), Sidhe (+1 Presence, to no more than +3), Spinnen (turns up to their own body weight of fiber into cloth each day by touch) or Undine (+2 to any action underwater).",
+      "realm": "faerie",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–1 to Aging rolls",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "Dwarf Blood: +1 to a total with a Craft Ability",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "Goblin Blood: +1 to a total involving stealth",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Satyr Blood: +1 to Communication and Presence totals with some characters",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Sidhe Blood: +1 to Presence, to no more than +3",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Undine Blood: +2 to any action taken underwater",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Blood of the Bee King: commands to bees, at Penetration 25",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        },
+        {
+          "effect": "Spinnen Blood: fiber made into cloth by a touch",
+          "at_table": "The troupe judges what is made."
+        },
+        {
+          "effect": "A similar kind of blood",
+          "at_table": "The troupe makes up what it does."
+        }
+      ]
+    },
+    {
+      "id": "vf_ferocity",
+      "kind": "virtue",
+      "name": "Ferocity",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "situation",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 80,
+      "verified": true,
+      "text": "Like companion and magus characters, this character has Confidence points. However, these Confidence points may only be used in situations where its natural animal ferocity is triggered, such as when defending its den or fighting a natural enemy. Describe a situation which activates the Confidence for its species, and take 3 Confidence points and a Confidence Score of 1 to use when those circumstances are met.",
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "holds",
+                "entry": "vf_domestic_animal",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_companion_animal",
+                "least": 1
+              }
+            ]
+          },
+          "words": "Ferocity is only for an animal."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "3 Confidence Points and a Confidence Score of 1, for that situation alone",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        }
+      ]
+    },
+    {
+      "id": "vf_inoffensive_to_beings",
+      "kind": "virtue",
+      "name": "Inoffensive to {beings}",
+      "size": "minor",
+      "category": "general",
+      "and_categories": [
+        "hermetic"
+      ],
+      "blanks": [
+        {
+          "name": "beings",
+          "kind": "list",
+          "options": [
+            {
+              "id": "animals",
+              "name": "Animals"
+            },
+            {
+              "id": "divine_beings",
+              "name": "Divine Beings"
+            },
+            {
+              "id": "faeries",
+              "name": "Faeries"
+            },
+            {
+              "id": "demons",
+              "name": "Demons"
+            },
+            {
+              "id": "magical_creatures",
+              "name": "Magical Creatures"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 86,
+      "verified": true,
+      "text": "This Virtue is associated with one of five classes of beings: animals, divine beings, faeries, demons, or magical creatures. These last four include characters associated with the Divine, Faerie, Infernal, or Magic realm, respectively, through Supernatural Virtues or Flaws, as well as beings with Might.\n\nThe character's Gift does not bother beings of this sort, although it still has the normal effects on others. For example, Inoffensive to Animals makes it easier for her to get along with mundane beasts. Animals who react positively to The Gift still react positively to her, since she does have The Gift, but those that do not are not disturbed by her presence.\n\nYou may not take this Virtue more than once; characters who are Inoffensive to more than one type of being should take Gentle Gift instead. UnGifted characters may take this Virtue only if they have the Flaw Magical Air.\n\nNote that Inoffensive to Mundane Humans is not available as a Minor Virtue; take Gentle Gift instead.",
+      "summary": "Your Gift does not disturb one class: animals, divine beings, faeries, demons or magical creatures.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "fact",
+                "fact": {
+                  "name": "has_the_gift"
+                }
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_magical_air",
+                "least": 1
+              }
+            ]
+          },
+          "words": "It is only for a character who has The Gift or Magical Air."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The Gift doesn't bother those beings",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
+        }
+      ]
+    },
+    {
+      "id": "vf_major_magian_lineage",
+      "kind": "virtue",
+      "name": "Major Magian Lineage",
+      "size": "major",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "first ability",
+          "kind": "ability",
+          "types": [
+            "arcane",
+            "supernatural"
+          ]
+        },
+        {
+          "name": "second ability",
+          "kind": "ability",
+          "types": [
+            "arcane",
+            "supernatural"
+          ]
+        },
+        {
+          "name": "third ability",
+          "kind": "ability",
+          "types": [
+            "arcane",
+            "supernatural"
+          ]
+        }
+      ],
+      "choices_differ": true,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 92,
+      "verified": true,
+      "text": "This Virtue makes the character a true blood descendent of the Median tribe of Magians, the original priestly caste of Persia. Many mobeds, the priests of Zoroastrianism, possess this Virtue, either Minor or Major, but it is not a requisite. Details about Mythic Zoroastrianism can be found in *The Cradle and the Crescent*, Chapter 5.\n\n*Minor:* Your character's lineage is weak, although he or she is still ethnically Magian, and gains a strong constitution due to his purity. The character gains a –1 bonus to Aging rolls and a +3 bonus to resist the effects of disease.\n\n*Major:* In addition to the benefits of the Minor Virtue, your character has an affinity with the ancient prophetic and other mystical arts of their ancestors. The player must choose three Arcane or Supernatural Abilities which the character need not start play with, and which cannot be True Names. These Abilities are considered connected, so that whenever your character gains experience from a source dedicated to one of these Abilities, he gains half the Source Quality (round up) in experience points in each of the other two Abilities. A character must have access to a Supernatural Ability in one of the normal ways, such as taking the Virtue at character creation or Initiating it later, in order to put any experience points into it. If you choose a Supernatural Ability that your character does not yet have access to, any experience points generated for it by this Virtue before the character gains access to the Ability are lost.",
+      "summary": "Minor: -1 to Aging rolls, +3 to resist disease. Major: also three linked Arcane/Supernatural Abilities sharing half Source Quality xp.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_magian_lineage",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Magian Lineage."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–1 to Aging rolls",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "+3 against disease",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "Experience in one of the three Abilities, shared with the other two",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "None of the three Abilities may be True Names",
+          "at_table": "The troupe sees that none is."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_magian_lineage",
+      "kind": "virtue",
+      "name": "Minor Magian Lineage",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 92,
+      "verified": true,
+      "text": "This Virtue makes the character a true blood descendent of the Median tribe of Magians, the original priestly caste of Persia. Many mobeds, the priests of Zoroastrianism, possess this Virtue, either Minor or Major, but it is not a requisite. Details about Mythic Zoroastrianism can be found in *The Cradle and the Crescent*, Chapter 5.\n\n*Minor:* Your character's lineage is weak, although he or she is still ethnically Magian, and gains a strong constitution due to his purity. The character gains a –1 bonus to Aging rolls and a +3 bonus to resist the effects of disease.\n\n*Major:* In addition to the benefits of the Minor Virtue, your character has an affinity with the ancient prophetic and other mystical arts of their ancestors. The player must choose three Arcane or Supernatural Abilities which the character need not start play with, and which cannot be True Names. These Abilities are considered connected, so that whenever your character gains experience from a source dedicated to one of these Abilities, he gains half the Source Quality (round up) in experience points in each of the other two Abilities. A character must have access to a Supernatural Ability in one of the normal ways, such as taking the Virtue at character creation or Initiating it later, in order to put any experience points into it. If you choose a Supernatural Ability that your character does not yet have access to, any experience points generated for it by this Virtue before the character gains access to the Ability are lost.",
+      "summary": "Minor: -1 to Aging rolls, +3 to resist disease. Major: also three linked Arcane/Supernatural Abilities sharing half Source Quality xp.",
+      "not_applied": [
+        {
+          "effect": "–1 to Aging rolls",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "+3 against disease",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_magic_items",
+      "kind": "virtue",
+      "name": "Magic Items",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 92,
+      "verified": true,
+      "text": "You begin with 25 more starting levels of magic items than you would otherwise, and the rate at which your items are improved is increased by one level per year. This is probably because of your exceptional devotion to the House, or because you have inherited a number of items from other Redcaps. You must be a Redcap to take this Virtue, and you may take it more than once, though no single effect in any of your items can be greater than Level 30.",
+      "most_copies": null,
+      "most_alike": null,
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_redcap",
+            "least": 1
+          },
+          "words": "Magic Items is only for a Redcap."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "25 more levels of enchanted devices, and one more each year",
+          "moment": "A laboratory season",
+          "rules": "Enchantment"
+        }
+      ]
+    },
+    {
+      "id": "vf_sufi",
+      "kind": "virtue",
+      "name": "Sufi",
+      "size": "minor",
+      "category": "social_status",
+      "or_categories": [
+        "supernatural"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 111,
+      "verified": true,
+      "text": "You are a Muslim mystic, seeking a closer union with God through asceticism and rituals. You are a member of a tariqa of Sufis led by a shaykh. While the group supports you in times of need, your shaykh expects equal commitment from you to him or her and the other members; you should choose an appropriate Minor Story Flaw, such as Mentor, which does not yield any points for buying Virtues. See *Realms of Power: The Divine Revised Edition*, page 116, for details of the supernatural powers wielded by some Sufis. It is also possible to be an entirely mundane Sufi, in which case you should take this Virtue as a Social Status Virtue.\n\nMost Muslims treat you with respect for your pious lifestyle. You may purchase the Abilities Theology: Islam, Islamic Law, and Dominion Lore at character creation.\n\nThis Virtue may be taken by both male and female characters, either as a Minor Social Status Virtue or a Minor Supernatural Virtue.",
+      "summary": "Muslim mystic in a tariqa: choose a Minor Story Flaw such as Mentor, which gives no points; may buy Theology: Islam, Islamic Law, Dominion Lore at creation.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_theology_islam"
+        },
+        {
+          "name": "opens",
+          "target": "ab_islamic_law"
+        },
+        {
+          "name": "opens",
+          "target": "ab_dominion_lore"
+        }
+      ],
+      "grants": {
+        "slots": [
+          {
+            "key": "story_flaw",
+            "name": "Minor Story Flaw",
+            "kind": "flaw",
+            "size": "minor",
+            "category": "story",
+            "about": "fit for a Sufi, such as Mentor for the shaykh and the tariqa"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Only for a Muslim",
+          "at_table": "The app doesn't record a religion."
+        },
+        {
+          "effect": "The supernatural powers of some Sufis",
+          "at_table": "They are in another book."
+        }
+      ]
     }
   ]
 }

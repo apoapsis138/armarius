@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import made_up_pack, writer_on
+from conftest import made_up_pack, taken_as, writer_on
 
 from armarius.catalog import (
     DE_BOOK,
@@ -122,7 +122,7 @@ FLAMMA = Character(
         TakenEntry(id="spell_from_a_pack"),
         TakenEntry(id="vf_tough"),
     ),
-    virtues_and_flaws=(TakenEntry(id="vf_major_magical_focus", detail="fire"),),
+    virtues_and_flaws=(taken_as("vf_major_magical_focus", "fire"),),
 )
 
 

@@ -16,16 +16,18 @@ from typing import Final
 
 from ..catalog import (
     DE_BOOK,
+    TYPE_BLANK,
     Catalog,
     CreationStage,
     EntryRef,
+    Held,
     Spell,
     VirtueOrFlaw,
-    folded,
 )
 from ..records import (
     AbilityXp,
     Character,
+    Chosen,
     CreationSpend,
     Grant,
     SupernaturalRealm,
@@ -68,27 +70,32 @@ def with_realms(
 ) -> Character:
     """The character, each Supernatural Virtue and Flaw that says no realm of
     the one it is taken with. ValueError for a realm an entry can't be of, but
-    one a copy among `saved` has may stay, so that a pack which changes an entry
+    one a copy among `saved` has as the same type may stay, so that a pack which changes an entry
     holds back no edit."""
-    kept = {(taken.copy_id, taken.realm) for taken in saved if taken.realm}
+
+    def said(taken: TakenEntry) -> tuple[str, str | None, tuple[Chosen, ...]]:
+        types = tuple(c for c in taken.choices if c.blank == TYPE_BLANK)
+        return taken.copy_id, taken.realm, types
+
+    kept = {said(taken) for taken in saved if taken.realm}
 
     def settled(taken: TakenEntry) -> TakenEntry:
-        if (taken.copy_id, taken.realm) in kept:
+        if said(taken) in kept:
             return taken
-        return replace(taken, realm=realm_held(catalog, taken.id, taken.realm))
+        return replace(taken, realm=realm_held(catalog, taken, taken.realm))
 
     held = tuple(map(settled, character.virtues_and_flaws))
     return replace(character, virtues_and_flaws=held)
 
 
 def realm_held(
-    catalog: Catalog, entry_id: str, asked: SupernaturalRealm | None
+    catalog: Catalog, held: Held, asked: SupernaturalRealm | None
 ) -> SupernaturalRealm | None:
-    """The realm that entry is held with by whoever asks for that one.
+    """The realm a Virtue or Flaw is `held` with by whoever asks for that one.
     ValueError for one it can't be of, or for any while the catalog lacks it."""
-    known = catalog.get(entry_id)
+    known = catalog.get(held.id)
     if isinstance(known, VirtueOrFlaw):
-        return known.realm_for(asked)
+        return known.realm_for(asked, held)
     if asked is not None:
         raise ValueError("The catalog can't say yet what realm that may be of.")
     return None
@@ -99,8 +106,8 @@ def limit_reached(context: RuleContext, entry: EntryRef) -> str:
     already. Empty while they may take one more."""
     known = context.catalog.get(entry.id)
     counted, _ = held_entries(context)
-    held = [taken.detail for _, taken in counted if taken.id == entry.id]
-    if not isinstance(known, VirtueOrFlaw) or known.has_room(entry.detail, held):
+    held = [taken for _, taken in counted if taken.id == entry.id]
+    if not isinstance(known, VirtueOrFlaw) or known.has_room(entry, held):
         return ""
     in_all = known.most_copies is not None and len(held) >= known.most_copies
     most = known.most_copies if in_all else known.most_alike
@@ -116,14 +123,15 @@ def take_entry(
 ) -> Character:
     """The character with `entry` as well, and with `grant` if something gave
     it to them. One taken In Play always says how it was gained. ValueError
-    for one more than may be taken in all or with that detail, for a detail on one
-    with no blank to fill, for a realm it can't be of, or for one that is no
-    Virtue or Flaw, though a giver the catalog has may name one it hasn't yet."""
+    for one more than may be taken in all or with those choices, for a choice it
+    doesn't have or that is missing, for a realm it can't be of, or for one that
+    is no Virtue or Flaw, though a giver the catalog has may name one it hasn't
+    yet."""
     known = context.catalog.get(entry.id)
     awaited = known is None and grant and context.catalog.get(grant.by)
     if not awaited and not isinstance(known, VirtueOrFlaw):
         raise ValueError("The catalog has no such Virtue or Flaw.")
-    _check_detail(context, entry)
+    context.catalog.check_choices(entry)
     if limit := limit_reached(context, entry):
         raise ValueError(f"They can't take that again. It can be taken {limit}.")
     character = context.character
@@ -138,17 +146,10 @@ def take_entry(
                 page=272,
             )
         )
-    realm = realm_held(context.catalog, entry.id, realm)
-    taken = TakenEntry(id=entry.id, detail=entry.detail, grant=grant, realm=realm)
+    realm = realm_held(context.catalog, entry, realm)
+    taken = TakenEntry(id=entry.id, choices=entry.choices, grant=grant, realm=realm)
     held = (*character.virtues_and_flaws, taken)
     return with_copy_ids(replace(character, virtues_and_flaws=held))
-
-
-def _check_detail(context: RuleContext, entry: EntryRef) -> None:
-    """ValueError for a detail on an entry with no blank to fill."""
-    known = context.catalog.get(entry.id)
-    if entry.detail and isinstance(known, VirtueOrFlaw) and not known.has_blank:
-        raise ValueError("That Virtue or Flaw has nothing to fill in.")
 
 
 def take_starting_spell(
@@ -185,28 +186,30 @@ def drop_entry(character: Character, copy_id: str) -> Character:
     return remove_grants(character, copy_ids={copy_id})
 
 
-def paid_copies(character: Character, entry: EntryRef) -> tuple[TakenEntry, ...]:
+def paid_copies(
+    catalog: Catalog, character: Character, entry: EntryRef
+) -> tuple[TakenEntry, ...]:
     """Each copy of `entry` that nothing gave them."""
-    wanted = (entry.id, folded(entry.detail))
     return tuple(
         held
         for held in character.virtues_and_flaws
-        if held.grant is None and (held.id, folded(held.detail)) == wanted
+        if held.grant is None and catalog.are_alike(held, entry)
     )
 
 
 def free_copy(context: RuleContext, entry: EntryRef, grant: Grant) -> Character:
     """The character with their first paid copy of `entry` given to them with
     `grant`, as `entry` spells it. It keeps its id and all it gave them.
-    ValueError if they have none, and for a detail on an entry with no blank to
-    fill."""
+    ValueError if they have none, and for a choice the entry can't have."""
     character = context.character
-    paid = paid_copies(character, entry)
+    paid = paid_copies(context.catalog, character, entry)
     if not paid:
         raise ValueError("They don't have that Virtue or Flaw.")
-    _check_detail(context, entry)
+    context.catalog.check_choices(entry)
     held = tuple(
-        replace(taken, detail=entry.detail, grant=grant) if taken is paid[0] else taken
+        replace(taken, detail="", choices=entry.choices, grant=grant)
+        if taken is paid[0]
+        else taken
         for taken in character.virtues_and_flaws
     )
     return replace(character, virtues_and_flaws=held)
@@ -219,13 +222,17 @@ def with_realm(
     realm: SupernaturalRealm | None,
 ) -> Character:
     """The character with that copy of `realm`. If that is None it is of the one
-    it has, or if it has none of the one it is taken with. ValueError where
-    `realm_held` has one."""
+    it has while it is still of a type that has any, and otherwise of the one it
+    is taken with. ValueError where `realm_held` has one."""
 
     def settled(taken: TakenEntry) -> TakenEntry:
-        if taken.copy_id != copy_id or (realm is None and taken.realm):
+        if taken.copy_id != copy_id:
             return taken
-        return replace(taken, realm=realm_held(catalog, taken.id, realm))
+        known = catalog.get(taken.id)
+        may_stay = not isinstance(known, VirtueOrFlaw) or known.may_have_a_realm(taken)
+        if realm is None and taken.realm and may_stay:
+            return taken
+        return replace(taken, realm=realm_held(catalog, taken, realm))
 
     held = tuple(map(settled, character.virtues_and_flaws))
     return replace(character, virtues_and_flaws=held)

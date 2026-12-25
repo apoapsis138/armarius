@@ -112,7 +112,7 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
         if isinstance(found, kind):
             entry = shown(found, held)
         else:
-            name = f"{held.id} ({held.detail})" if held.detail else held.id
+            name = context.catalog.label(held)
             entry = Entry(
                 key=held.id,
                 cells=(name,),
@@ -264,8 +264,8 @@ def _ability_groups(context: RuleContext) -> tuple[Group, ...]:
 
 def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
     def shown(entry: VirtueOrFlaw, held: TakenEntry) -> Entry:
-        label = entry.label(held.detail)
-        category = plain_label(entry.category)
+        label = context.catalog.label(held)
+        category = ", ".join(map(plain_label, entry.categories(held)))
         size = "Free" if is_given_free(context, held) else entry.size.capitalize()
         facts = (
             Fact(label="Category", value=category),

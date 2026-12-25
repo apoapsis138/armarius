@@ -9,6 +9,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 126,
       "verified": true,
+      "text": "You are the size of a child. Your comfortable walking speed is two-thirds that of a normal person. Your Size is –2, so the severity of wounds you take increases in three point increments rather than five point increments (see page 404). You take a –1 penalty to each of Strength and Stamina, which may reduce each Characteristic as low as –6. You cannot take this Flaw and Giant Blood (page 83), Large (page 89), or Small Frame (page 145).",
       "modifiers": [
         {
           "total": "size",
@@ -34,6 +35,13 @@
           },
           "words": "No one may have two Virtues or Flaws that change their Size."
         }
+      ],
+      "not_applied": [
+        {
+          "effect": "The step between their wound ranges, and their walking speed",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
       ]
     },
     {
@@ -45,9 +53,22 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 135,
       "verified": true,
+      "text": "The character has leprosy. A leper has a permanent –2 modifier to her Living Condition (with an additional –1 if she lives in a leper colony), and whenever she undergoes an Aging Crisis (page 392) the leper sustains a Heavy Wound in addition to any other result. Lepers cannot gain a positive Reputation due to a pungent rotting smell that they emit.",
       "facts": [
         {
           "name": "bars_positive_reputation"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–2 to their Living Condition, or –3 in a leper colony",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "A Heavy Wound from each Aging Crisis",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
         }
       ]
     },
@@ -60,6 +81,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 145,
       "verified": true,
+      "text": "You are of a lighter-than-average build. Your Size is reduced to –1. This means that the severity of wounds you take increases in four point increments, rather than five point. (See page 404). You cannot take this Flaw and Giant Blood (page 83), Large (page 89), or Dwarf (page 126).",
       "modifiers": [
         {
           "total": "size",
@@ -75,6 +97,13 @@
           },
           "words": "No one may have two Virtues or Flaws that change their Size."
         }
+      ],
+      "not_applied": [
+        {
+          "effect": "The step between their wound ranges",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
       ]
     },
     {
@@ -86,8 +115,17 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 150,
       "verified": true,
+      "text": "Some magi are better able to withstand the Fatigue loss of casting spells, and some less so. If a maga has this Flaw, then whenever she is about to lose Fatigue from casting a spell, she loses 1 more Fatigue level than normal. If the spell would have been cast without Fatigue loss, then she still loses no Fatigue.\n\nA maga may have, or acquire, this Flaw more than once, losing 1 extra Fatigue level for each level of this Flaw. If she has Vulnerable Casting (2), then she loses 2 extra Fatigue levels whenever she casts a fatiguing spell.\n\nMagi of the Mercurian cults often succumb to this Flaw, but other magi may suffer from it, regardless of their affiliation.\n\nThe Flaw increases the severity of the Fatigue lost, in the exact manner of the existing Fatigue loss. Thus, if a maga casts a Formulaic spell, the Fatigue is short-term Fatigue, easily recovered, and if she runs out of Fatigue levels she is rendered unconscious, loss of extra Fatigue levels results in her being unconscious for one hour for each overflowing level, and so does the Fatigue from Vulnerable Casting. If, on the other hand, she casts a Ritual spell, then this is long-term Fatigue, and losing more Fatigue than she has remaining causes wounds, so the increased Fatigue of Vulnerable Casting does the same.\n\nYou may not start your character with both Vulnerable Casting and Withstand Casting, but the maga may acquire either in the course of play (from Initiation, Ordeals, or Twilight effects). In this case, apply the vulnerability first, then withstand the increased loss.",
+      "summary": "Lose one extra Fatigue level (of the same kind) whenever casting costs Fatigue.",
       "most_copies": null,
-      "most_alike": null
+      "most_alike": null,
+      "not_applied": [
+        {
+          "effect": "One more Fatigue level lost to a spell",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
     },
     {
       "id": "vf_judged_unfairly",
@@ -98,9 +136,16 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 134,
       "verified": true,
+      "text": "Somehow you come across the wrong way to people, and they universally distrust and underestimate you. You catch no one's eye, impress no one, and can get no one to take you seriously. If you ever find an exceptional someone who sees you as you want to be seen, you will cling to that person. You cannot gain a positive Reputation in any community, and this Flaw is incompatible with any Virtue that gives you such a Reputation.",
       "facts": [
         {
           "name": "bars_positive_reputation"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How others distrust and underestimate them",
+          "at_table": "The storyguide judges it."
         }
       ]
     },
@@ -113,9 +158,618 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 146,
       "verified": true,
+      "text": "An air of corruption surrounds you as a result of something you, your parents, or your ancestors did. Others naturally feel very ill at ease around you, and can easily grow to hate you. Gaining a positive Reputation is impossible. Magi do not react as strongly to this attribute as normal people.",
       "facts": [
         {
           "name": "bars_positive_reputation"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How ill at ease others are around them",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_ambitious",
+      "kind": "flaw",
+      "name": "Major Ambitious",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "You want to be the most successful or powerful person in the world in some respect. You will not be distracted into doing things that do not contribute to your ambition, and are very eager to do things that advance it.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_ambitious",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Ambitious."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What they will and won't do for their ambition",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_ambitious",
+      "kind": "flaw",
+      "name": "Minor Ambitious",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "You want to be the most successful or powerful person in the world in some respect. You will not be distracted into doing things that do not contribute to your ambition, and are very eager to do things that advance it.",
+      "not_applied": [
+        {
+          "effect": "What they will and won't do for their ambition",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_beloved_rival",
+      "kind": "flaw",
+      "name": "Major Beloved Rival",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 120,
+      "verified": true,
+      "text": "For a Minor Story Flaw, the character has a rival who is both fiercely protective of him and obsessed with opposing him at every turn. For Tytalan magi, this rival is usually an older maga, most likely the magus's former teacher, or possibly an elder apprentice of the character's master. Much like the Enemies Flaw, the rival periodically causes trouble for the magus; however, she jealously guards the privilege of making the magus's life a misery, and often steps in to remove obstacles that are not of her own making. The rival genuinely believes that her opposition benefits her victim, and desires to see him prosper through adversity.\n\nIf the character takes on the role of the beloved rival for another character, then this is a Major Flaw. The character generates stories by causing trouble for their rival, and also has to react when someone else tries to harm them.\n\nSuch relationships are a tradition of House Tytalus, and may be mutual. When the rivalry is mutual, the troupe may allow the character to take both the Minor and Major versions of this Flaw. This will mean that the rivalry will be a very important feature of the whole saga, and thus the whole troupe must consider whether they want that.",
+      "summary": "Minor: a rival who both opposes and protects him. Major: he is the beloved rival, causing trouble for another character.",
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_beloved_rival",
+              "least": 1
+            }
+          },
+          "words": "The troupe should agree before anyone has both the Major and the Minor Beloved Rival."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What the rival does",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_beloved_rival",
+      "kind": "flaw",
+      "name": "Minor Beloved Rival",
+      "size": "minor",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 120,
+      "verified": true,
+      "text": "For a Minor Story Flaw, the character has a rival who is both fiercely protective of him and obsessed with opposing him at every turn. For Tytalan magi, this rival is usually an older maga, most likely the magus's former teacher, or possibly an elder apprentice of the character's master. Much like the Enemies Flaw, the rival periodically causes trouble for the magus; however, she jealously guards the privilege of making the magus's life a misery, and often steps in to remove obstacles that are not of her own making. The rival genuinely believes that her opposition benefits her victim, and desires to see him prosper through adversity.\n\nIf the character takes on the role of the beloved rival for another character, then this is a Major Flaw. The character generates stories by causing trouble for their rival, and also has to react when someone else tries to harm them.\n\nSuch relationships are a tradition of House Tytalus, and may be mutual. When the rivalry is mutual, the troupe may allow the character to take both the Minor and Major versions of this Flaw. This will mean that the rivalry will be a very important feature of the whole saga, and thus the whole troupe must consider whether they want that.",
+      "summary": "Minor: a rival who both opposes and protects him. Major: he is the beloved rival, causing trouble for another character.",
+      "not_applied": [
+        {
+          "effect": "What the rival does",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_curse_of_slander",
+      "kind": "flaw",
+      "name": "Curse of Slander",
+      "size": "minor",
+      "category": "general",
+      "or_categories": [
+        "supernatural"
+      ],
+      "blanks": [
+        {
+          "name": "section of society",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 124,
+      "verified": true,
+      "text": "Wherever he stays, unpleasant rumors and ill-favored stories about this character begin to spread within a short time. This can be due to bad luck, or it could be something supernatural, like a curse. The slander is centered on one specific section of mundane society — the nobility, the church, guilds, peasants — and it seriously hampers his working life. After staying one season in an area, he gains a bad Reputation at level 1, usually a Local Reputation. He gains one point toward raising the Reputation in each further season, or more if he is involved in disturbing or strange events. Truly remarkable deeds can halt the increase for one season, but they will be forgotten come next season. At a covenant, people are used to strange things and deviant behavior. The Reputation is gained and increases in intervals of years rather than seasons, giving the poor victim more time before he becomes completely shunned. If the character leaves an area, the Reputation stops increasing, and may even fall, at the troupe's discretion.",
+      "summary": "After a season in an area gains a bad Local Reputation 1, then 1 point toward raising it per season (per year at a covenant).",
+      "not_applied": [
+        {
+          "effect": "A bad Reputation that grows with each season in one place",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_necessary_aura",
+      "kind": "flaw",
+      "name": "Necessary {realm} Aura for {ability}",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "realm",
+          "kind": "realm",
+          "tells_apart": false
+        },
+        {
+          "name": "ability",
+          "kind": "ability"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 138,
+      "verified": true,
+      "text": "Due to some connection with a given supernatural realm, the absence of a given supernatural aura has a pronounced effect upon the character's ability to focus on certain tasks. The character has a –3 penalty to any totals he generates with a particular Ability when not in the right aura. A character may take this Flaw once for any particular Ability. The chosen Ability should be one which the character is likely to use frequently, such as in service to the covenant or to support his day-to-day activities.\n\nWhen applied to Craft or Profession Abilities, this Flaw also reduces the character's capability to support himself by reducing the number of Labor Points (as described in *City & Guild*) he accumulates each season when not working within the appropriate aura.\n\nTroupes should think carefully about how a character would be limited by taking Magic (which covers most covenants) or Dominion (which covers most other human settlements) aura. If the character would not be limited, the Flaw should not be allowed.",
+      "summary": "-3 to totals with one Ability outside the chosen realm's aura; Craft/Profession also earn fewer Labor Points there.",
+      "most_copies": null,
+      "most_alike": 1,
+      "not_applied": [
+        {
+          "effect": "–3 to totals with that Ability outside that aura",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        },
+        {
+          "effect": "Fewer Labor Points outside that aura",
+          "at_table": "They are in another book."
+        },
+        {
+          "effect": "Whether that aura limits them enough",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_offensive_to_beings",
+      "kind": "flaw",
+      "name": "Offensive to {beings}",
+      "size": "minor",
+      "category": "hermetic",
+      "and_categories": [
+        "general"
+      ],
+      "blanks": [
+        {
+          "name": "beings",
+          "kind": "list",
+          "options": [
+            {
+              "id": "animals",
+              "name": "Animals"
+            },
+            {
+              "id": "mundane_humans",
+              "name": "Mundane Humans"
+            },
+            {
+              "id": "divine_beings",
+              "name": "Divine Beings"
+            },
+            {
+              "id": "faeries",
+              "name": "Faeries"
+            },
+            {
+              "id": "demons",
+              "name": "Demons"
+            },
+            {
+              "id": "magical_creatures",
+              "name": "Magical Creatures"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 139,
+      "verified": true,
+      "text": "This Flaw is associated with one of six classes of beings: animals, mundane humans, divine beings, faeries, demons, or magical creatures. These last four include characters associated with the Divine, Faerie, Infernal, or Magic realm, respectively, through Supernatural Virtues or Flaws, as well as beings with Might.\n\nBeings of the chosen category react badly to the character, as if he had The Gift, which makes them very uncomfortable around him and gives him a –3 to all social interaction rolls with them.\n\nYou may not take this Flaw more than once; characters who are Offensive to more than one kind of being should take Magical Air instead. Characters with The Gift may take this Flaw only if they have the Gentle Gift, which makes this type of being react to them negatively while others are unaffected. Characters with Magical Air may not take it at all.\n\nIf you are offensive to animals, animals with a Might score react in different ways. In general, those that react negatively to The Gift react negatively to you, while those that react positively do not, unless you actually have The Gift.",
+      "summary": "One class of beings (animals, humans, divine, faeries, demons or magical) reacts as to The Gift: -3 to social rolls with them.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "not",
+                "condition": {
+                  "kind": "fact",
+                  "fact": {
+                    "name": "has_the_gift"
+                  }
+                }
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_gentle_gift",
+                "least": 1
+              }
+            ]
+          },
+          "words": "A character who has The Gift needs the Gentle Gift to take it."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_magical_air",
+              "least": 1
+            }
+          },
+          "words": "It can't be held with Magical Air."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–3 to social interaction rolls with those beings",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
+        }
+      ]
+    },
+    {
+      "id": "vf_major_outsider",
+      "kind": "flaw",
+      "name": "Major Outsider",
+      "size": "major",
+      "category": "social_status",
+      "blanks": [
+        {
+          "name": "group",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "You belong to a group that is both readily identifiable and distrusted or disliked. Examples in most of Europe include Jews, North Africans, and Arabs. For sagas set in Egypt, this Flaw is appropriate for Europeans.\n\nIf you live in society, take the Major version. You are shunned and often persecuted because of this, and your life and freedom may occasionally be in peril. You have a bad Reputation of level 1 to 3 (depending upon how easy it is to identify you) among members of the dominant social group of your area.\n\nIf you spend most of your life in a closed group, such as a city ghetto or covenant, where people like you are accepted, take the Minor version, as you are only shunned if you leave your home, and have somewhere relatively safe to run to if you find trouble. You still have the bad Reputation among members of the dominant social group, but do not meet them so often.\n\nAs a general rule, companions should take the Major version of this Social Status, as they probably interact with wider society often enough for it to be a major problem. Grogs may take the Minor version.\n\nIf the saga takes the character to an area where they are a member of the dominant culture (an Egyptian who lives in a covenant in Ireland travels to Egypt, for example), the troupe should decide on a suitable Social Status for the character. This should normally be a Free Social Status Virtue, unless there are established facts in the character's background that suggest a different choice.",
+      "summary": "They belong to a group that is easy to identify and distrusted or disliked, and have a bad Reputation of level 1 to 3 among the dominant social group of the area, depending on how easy they are to identify. Major: they live in wider society, where they are shunned and often persecuted, and their life and freedom may occasionally be in peril. Minor: they spend most of their life in a closed group that accepts them, such as a city ghetto or a covenant, so they are shunned only when they leave it, and have somewhere relatively safe to run to. Companions should normally take the Major version; grogs may take the Minor.",
+      "not_applied": [
+        {
+          "effect": "A bad Reputation of 1 to 3 among the dominant group",
+          "at_table": "The storyguide sets its score, and adds it."
+        },
+        {
+          "effect": "How they are shunned and persecuted",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_outsider",
+      "kind": "flaw",
+      "name": "Minor Outsider",
+      "size": "minor",
+      "category": "social_status",
+      "blanks": [
+        {
+          "name": "group",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "You belong to a group that is both readily identifiable and distrusted or disliked. Examples in most of Europe include Jews, North Africans, and Arabs. For sagas set in Egypt, this Flaw is appropriate for Europeans.\n\nIf you live in society, take the Major version. You are shunned and often persecuted because of this, and your life and freedom may occasionally be in peril. You have a bad Reputation of level 1 to 3 (depending upon how easy it is to identify you) among members of the dominant social group of your area.\n\nIf you spend most of your life in a closed group, such as a city ghetto or covenant, where people like you are accepted, take the Minor version, as you are only shunned if you leave your home, and have somewhere relatively safe to run to if you find trouble. You still have the bad Reputation among members of the dominant social group, but do not meet them so often.\n\nAs a general rule, companions should take the Major version of this Social Status, as they probably interact with wider society often enough for it to be a major problem. Grogs may take the Minor version.\n\nIf the saga takes the character to an area where they are a member of the dominant culture (an Egyptian who lives in a covenant in Ireland travels to Egypt, for example), the troupe should decide on a suitable Social Status for the character. This should normally be a Free Social Status Virtue, unless there are established facts in the character's background that suggest a different choice.",
+      "summary": "They belong to a group that is easy to identify and distrusted or disliked, and have a bad Reputation of level 1 to 3 among the dominant social group of the area, depending on how easy they are to identify. Major: they live in wider society, where they are shunned and often persecuted, and their life and freedom may occasionally be in peril. Minor: they spend most of their life in a closed group that accepts them, such as a city ghetto or a covenant, so they are shunned only when they leave it, and have somewhere relatively safe to run to. Companions should normally take the Major version; grogs may take the Minor.",
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "character_type",
+              "type": "companion"
+            }
+          },
+          "words": "A companion should take the Major Outsider."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A bad Reputation of 1 to 3 among the dominant group",
+          "at_table": "The storyguide sets its score, and adds it."
+        },
+        {
+          "effect": "How they are shunned and persecuted",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_primogeniture_lineage",
+      "kind": "flaw",
+      "name": "Primogeniture Lineage",
+      "size": "minor",
+      "category": "story",
+      "and_categories": [
+        "hermetic"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 141,
+      "verified": true,
+      "text": "The character is in line for Primus of House Verditius. Either her parens, or her parens's parens, is the Primus, and she is one of his descendants. She is at least three places removed from the Primus. She receives undue attention from the House, as they eye her as a prospective Primus. The other magi in the same line may also regard her poorly, hoping to somehow remove her from her heritage. Her ascension to Primus is far from guaranteed, and many events may transpire to prevent her from claiming the title. This should foster very political stories for her. This Flaw can only be taken by magi of House Verditius, as a maga who has left the House is no longer a candidate for Primus. In her case, it would be no more than an interesting feature of her background.",
+      "summary": "In line (at least three places removed) for Primus of House Verditius; attracts House scrutiny and rival heirs' hostility.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "house",
+            "house": "house_verditius"
+          },
+          "words": "Primogeniture Lineage is only for a magus of House Verditius."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How the House treats a likely Primus",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_raised_from_the_dead",
+      "kind": "flaw",
+      "name": "Raised from the Dead",
+      "size": "major",
+      "category": "story",
+      "and_categories": [
+        "supernatural"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 142,
+      "verified": true,
+      "text": "You died, and were brought back to life through a holy miracle. You begin with at least three Warping points, plus one Warping point for every year that has passed since you were resurrected, and you automatically receive another Warping point every year you continue living. You also have a level 4 reputation in the area where the miracle occurred. You do not remember what happened to you while you were dead, although you may have virtuous impulses that you cannot explain.",
+      "realm": "divine",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": false,
+            "score": 4,
+            "content": "Raised from the Dead"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Three Warping Points or more at the start, and one each year",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        }
+      ]
+    },
+    {
+      "id": "vf_suppressed_gift",
+      "kind": "flaw",
+      "name": "Suppressed Gift",
+      "size": "major",
+      "category": "hermetic",
+      "and_categories": [
+        "story"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 146,
+      "verified": true,
+      "text": "The character has The Gift but cannot access its power, having temporarily lost his magical ability through mishap or some other misfortune. While the Gift is suppressed, the character cannot perform Hermetic magic, improve his Arts, or perform the Parma Magica. His Arts do provide him with Magic Resistance and he continues to suffer the negative social penalties of The Gift. Such a character may still use Supernatural Virtues and Abilities. He may be a member of the Order of Hermes, depending on when his Gift was suppressed.\n\nHow The Gift returns should be decided by the storyguide. Examples are surviving a laboratory disaster while assisting another magus (perhaps that was how Suppressed Gift was gained), comprehending a Temporary Twilight while in a powerful regio, visiting the Magic Realm and succeeding in some task, or undergoing a year's instruction from an elder dragon.\n\nThe troupe should consider carefully how the character will fit into the saga. If he replaces a player's magus, he has a very serious Flaw. If he replaces a companion, he will become much more powerful when the Story Flaw is resolved. Either approach can work, with care.",
+      "summary": "Has The Gift but cannot use Hermetic magic, advance Arts or perform Parma; keeps Arts' Magic Resistance and Gift social penalties.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "fact",
+            "fact": {
+              "name": "has_the_gift"
+            }
+          },
+          "words": "Suppressed Gift is only for a character who has The Gift."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "No Hermetic magic, and no Art improved",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
+        },
+        {
+          "effect": "No Parma Magica",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        },
+        {
+          "effect": "How The Gift returns",
+          "at_table": "The storyguide decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_true_love_npc",
+      "kind": "flaw",
+      "name": "Major True Love (NPC)",
+      "size": "major",
+      "category": "story",
+      "blanks": [
+        {
+          "name": "bond",
+          "kind": "list",
+          "options": [
+            {
+              "id": "true_love",
+              "name": "True Love"
+            },
+            {
+              "id": "true_friend",
+              "name": "True Friend"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 147,
+      "verified": true,
+      "text": "You have found the one person meant for you in all of creation, and the bond between the two of you cannot be sundered. Whenever you are suffering, in danger, or dejected, the thought of your love will give you strength to persevere. In dire need, he may even come to rescue you. More often, he will be in trouble and need rescuing. If any enchantment keeps you from your true love's side, the power of your devotion can probably break it. Your love is higher than mortal magic, and no magic can make you hate your love, or make you truly betray him. Your True Love must be a non-player character. To have another player character as your True Love, see the True Love Virtue on page 113.\n\nThis Story Hook may be renamed 'True Friend' to cover characters with whom you are very closely linked, but not in a romantic way.\n\nIf the True Love is significantly weaker than the player character, and not able to provide useful assistance in most cases, this is a Major Flaw. If the True Love is competent, equal to or better than the player character, then this is only a Minor Flaw. The True Love may need rescuing occasionally, but more often she will involve the player character in her plans.",
+      "summary": "Unbreakable bond with an NPC love who inspires and sometimes needs rescue; Major if the love is weak, Minor if competent.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_true_love_npc",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor True Love."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What the bond gives them strength to do, and how they are in danger for it",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_true_love_npc",
+      "kind": "flaw",
+      "name": "Minor True Love (NPC)",
+      "size": "minor",
+      "category": "story",
+      "blanks": [
+        {
+          "name": "bond",
+          "kind": "list",
+          "options": [
+            {
+              "id": "true_love",
+              "name": "True Love"
+            },
+            {
+              "id": "true_friend",
+              "name": "True Friend"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 147,
+      "verified": true,
+      "text": "You have found the one person meant for you in all of creation, and the bond between the two of you cannot be sundered. Whenever you are suffering, in danger, or dejected, the thought of your love will give you strength to persevere. In dire need, he may even come to rescue you. More often, he will be in trouble and need rescuing. If any enchantment keeps you from your true love's side, the power of your devotion can probably break it. Your love is higher than mortal magic, and no magic can make you hate your love, or make you truly betray him. Your True Love must be a non-player character. To have another player character as your True Love, see the True Love Virtue on page 113.\n\nThis Story Hook may be renamed 'True Friend' to cover characters with whom you are very closely linked, but not in a romantic way.\n\nIf the True Love is significantly weaker than the player character, and not able to provide useful assistance in most cases, this is a Major Flaw. If the True Love is competent, equal to or better than the player character, then this is only a Minor Flaw. The True Love may need rescuing occasionally, but more often she will involve the player character in her plans.",
+      "summary": "Unbreakable bond with an NPC love who inspires and sometimes needs rescue; Major if the love is weak, Minor if competent.",
+      "not_applied": [
+        {
+          "effect": "What the bond gives them strength to do, and how they are in danger for it",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_unbearable_to_beings",
+      "kind": "flaw",
+      "name": "Unbearable to {beings}",
+      "size": "minor",
+      "category": "hermetic",
+      "or_categories": [
+        "general"
+      ],
+      "blanks": [
+        {
+          "name": "beings",
+          "kind": "list",
+          "options": [
+            {
+              "id": "mundane_humans",
+              "name": "Mundane Humans"
+            },
+            {
+              "id": "demons",
+              "name": "Demons"
+            },
+            {
+              "id": "divine_beings",
+              "name": "Divine Beings"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 148,
+      "verified": true,
+      "text": "This Flaw is associated with one of three classes of beings: mundane humans, demons, or divine beings. These last two include characters associated with the Divine or the Infernal realms, respectively, through Supernatural Virtues or Flaws, as well as beings with Divine or Infernal Might.\n\nThese beings are extremely disturbed, frightened, and possibly enraged by the character's presence. She suffers an additional –3 penalty on all social interactions with them, which adds to the –3 penalty normally associated with The Gift. Only characters with The Gift or Magical Air may take this Flaw, and it cannot be combined with the Blatant Gift.\n\nYou may not take this Flaw more than once; characters who are Unbearable to more than one kind of being should take the Blatant Gift instead.",
+      "summary": "Mundane humans, demons or divine beings are disturbed by you: extra -3 to social rolls with them, on top of The Gift's.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "fact",
+                "fact": {
+                  "name": "has_the_gift"
+                }
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_magical_air",
+                "least": 1
+              }
+            ]
+          },
+          "words": "It is only for a character who has The Gift or Magical Air."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_blatant_gift",
+              "least": 1
+            }
+          },
+          "words": "It can't be held with the Blatant Gift."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A further –3 to social interaction rolls with those beings",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
+        }
+      ]
+    },
+    {
+      "id": "vf_visions",
+      "kind": "flaw",
+      "name": "Visions",
+      "size": "minor",
+      "category": "story",
+      "and_categories": [
+        "supernatural"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 150,
+      "verified": true,
+      "text": "You often see images related to emotionally or magically laden events. A vision might be of the past, a possible future, or a distant occurrence, and is often symbolic or confusing. Visions usually come to you at quiet times or in places connected with a powerful emotional or magical event, such as the site of a patricide or diabolic sacrifice. Your visions may warn you of dangers to come, or get you involved in matters you would otherwise have avoided.\n\nThe visions come purely at the storyguide's discretion, and reveal only what he wants to reveal.",
+      "not_applied": [
+        {
+          "effect": "What they see, and when",
+          "at_table": "It makes stories, which the storyguide tells."
         }
       ]
     }

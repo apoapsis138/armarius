@@ -254,11 +254,9 @@ def _points(context: RuleContext) -> Iterator[Fact]:
     yield Fact(label="Flaw points", value=f"{taken} of {flaws.total + taken}{limit}")
     house = context.catalog.get(context.character.house or "")
     given = [
-        entry.label(held.detail)
+        context.catalog.label(held)
         for held in context.character.virtues_and_flaws
-        if held.grant
-        and held.grant.by_house
-        and (entry := context.catalog.get(held.id))
+        if held.grant and held.grant.by_house and held.id in context.catalog
     ]
     if house and given:
         yield Fact(label="Free from the House", value=", ".join(given))
