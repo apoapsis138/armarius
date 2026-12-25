@@ -177,6 +177,13 @@ WRONG = {
         lineage("ab_magic_lore", "ab_magic_lore", "ab_second_sight"),
         "must differ",
     ),
+    "two things for one blank": (
+        EntryRef(
+            id=GREAT,
+            choices=(*ref(GREAT, "stamina").choices, *ref(GREAT, "strength").choices),
+        ),
+        "made once",
+    ),
     "the old single answer": (EntryRef(id=GREAT, detail="stamina"), "no such choice"),
 }
 
@@ -205,13 +212,9 @@ def test_a_choice_that_cant_fill_its_blank_is_refused_however_it_is_made(
             assert isinstance(result, Refused) and result.reason == "invalid"
             assert words in result.words and "_" not in result.words
         assert everything(path) == before
-    # None can say two things of one blank, or be on a spell.
-    twice = (*ref(GREAT, "stamina").choices, *ref(GREAT, "strength").choices)
-    for wrong in (EntryRef, TakenEntry):
-        with pytest.raises(ValueError, match="made once"):
-            wrong(id=GREAT, choices=twice)
+    chosen = ref(GREAT, "stamina").choices
     with pytest.raises(ValueError, match="no choices"):
-        replace(now, spells=(TakenEntry(id="spell_a", choices=twice[:1]),))
+        replace(now, spells=(TakenEntry(id="spell_a", choices=chosen),))
 
 
 def test_what_was_saved_before_choices_were_reads_as_it_did(path: Path):
@@ -408,7 +411,10 @@ def test_a_copy_a_pack_has_changed_under_is_still_edited_and_counted(
     def marked(**said: str) -> tuple[Chosen, ...]:
         return tuple(Chosen(blank=blank, value=value) for blank, value in said.items())
 
-    lost = marked(ability="pack:ab_lost", foe="wolves", gone="x", type="supernatural")
+    #: Both filled a blank that once took two things.
+    gone = (*marked(gone="x"), *marked(gone="z"))
+    lost = marked(ability="pack:ab_lost", foe="wolves", type="supernatural")
+    lost = (*lost, *gone)
     copy = TakenEntry(id="vf_marked", copy_id="a", choices=lost, realm="faerie")
     seed(path, replace(held(path)[0], virtues_and_flaws=(copy,)))
     assert "x" not in pack.label(copy)
@@ -421,7 +427,7 @@ def test_a_copy_a_pack_has_changed_under_is_still_edited_and_counted(
             asked = Put(actor=Desk(), read=read, record=edited, words="Set.")
             return writer.submit(asked).result(10)
 
-        bears = marked(ability="pack:ab_lost", foe="bears", gone="x")
+        bears = (*marked(ability="pack:ab_lost", foe="bears"), *gone)
         # No longer Supernatural, it can keep no realm.
         plain = (*bears, *marked(type="general"))
         refused = put(replace(copy, choices=plain))

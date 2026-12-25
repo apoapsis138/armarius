@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import itertools
 import re
+from collections import Counter
 from collections.abc import Callable, Collection, Generator, Iterable, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field, fields
@@ -2057,14 +2058,16 @@ class Catalog:
     ) -> None:
         """ValueError unless what `held` chooses are answers its Virtue or Flaw
         may have, one for each blank, and none is missing where `every` one is
-        needed. Those `kept` as they were saved may be any. One the catalog
-        lacks can't be checked."""
+        needed. Those `kept` as they were saved may be any. Of one the catalog
+        lacks, only that no blank is filled twice can be checked."""
+        given = [chosen.blank for chosen in held.choices]
+        new = tuple(Counter(held.choices) - Counter(kept))
+        if any(given.count(chosen.blank) > 1 for chosen in new):
+            raise ValueError("Each choice is made once.")
         entry = self.get(held.id)
         if not isinstance(entry, VirtueOrFlaw):
             return
         asks = {blank.name: blank for blank in entry.asks}
-        given = [chosen.blank for chosen in held.choices]
-        new = [chosen for chosen in held.choices if chosen not in kept]
         if held.detail or not asks.keys() >= {chosen.blank for chosen in new}:
             raise ValueError(
                 "That Virtue or Flaw has no such choice."

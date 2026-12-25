@@ -552,6 +552,7 @@ async def test_taking_and_dropping_over_wire(
         await ask("drop", copy_id="not_held"),
         await ask("take", id="vf_redcap", picks=[pick]),
         await ask("take", id="vf_tough", realm="magic"),
+        await ask("take", id=focus["id"], choices=[CANDLES, {**CANDLES, "value": "b"}]),
     ):
         assert (refused["status"], refused["reason"]) == ("refused", "invalid")
         assert "_" not in refused["words"]

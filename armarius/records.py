@@ -329,12 +329,9 @@ class Chosen(Kept):
 
 
 def in_order(choices: Iterable[Chosen]) -> tuple[Chosen, ...]:
-    """`choices` by blank, so that two lists of the same ones are equal.
-    ValueError if one blank is filled twice."""
-    ordered = tuple(sorted(choices, key=lambda chosen: chosen.blank))
-    if len({chosen.blank for chosen in ordered}) != len(ordered):
-        raise ValueError("Each choice is made once.")
-    return ordered
+    """`choices` by blank, so that two lists of the same ones are equal. How
+    many a blank may have is for its entry to say, as with what may fill it."""
+    return tuple(sorted(choices, key=lambda c: (c.blank, c.value, c.detail)))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
