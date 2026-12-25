@@ -23,7 +23,7 @@ from gui_kit import (
     words,
 )
 from PySide6.QtCore import QBuffer, QIODevice, Qt
-from PySide6.QtGui import QColor, QImage, QPixmap
+from PySide6.QtGui import QColor, QImage, QImageWriter, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLabel, QWidget
 
@@ -37,7 +37,7 @@ from armarius.gui.style.tokens import VALUE
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
 from armarius.port import saga_view, switch_rule
-from armarius.records import Character
+from armarius.records import Character, Covenant
 from armarius.seats import Viewer
 from armarius.store import SagaReader, SagaStore
 from armarius.store.pictures import file_of
@@ -114,7 +114,7 @@ def wide_portrait() -> bytes:
             image.setPixelColor(x, y, BLUE)
     buffer = QBuffer()
     buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-    image.save(buffer, "PNG")  # pyright: ignore[reportArgumentType, reportCallIssue]
+    QImageWriter(buffer, b"png").write(image)
     return bytes(buffer.data().data())
 
 
@@ -234,6 +234,15 @@ def test_a_sagas_words_are_shown_as_they_were_written(window: MainWindow, sagas:
     assert "&lt;b&gt;Alex" in cut.toolTip()
 
 
+def test_only_the_left_button_clicks_a_card(window: MainWindow, sagas: Path):
+    window.open_saga(saga(sagas, LED))
+    window.ask = lambda box: pytest.fail(f"{box.windowTitle()} was asked")
+    for button in (Qt.MouseButton.RightButton, Qt.MouseButton.MiddleButton):
+        QTest.mouseClick(new_card(window), button)
+        QTest.mouseClick(cards(chapter(window))["Brigit"], button)
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
+
+
 def test_a_box_with_no_line_to_wrap_is_as_high_as_what_it_asks(window: MainWindow):
     request = switch_rule(INFO, "magical_focus", Desk())
     box = FormWindow(
@@ -244,15 +253,6 @@ def test_a_box_with_no_line_to_wrap_is_as_high_as_what_it_asks(window: MainWindo
         window,
     )
     assert box.height() == box.sizeHint().height()
-
-
-def test_only_the_left_button_clicks_a_card(window: MainWindow, sagas: Path):
-    window.open_saga(saga(sagas, LED))
-    window.ask = lambda box: pytest.fail(f"{box.windowTitle()} was asked")
-    for button in (Qt.MouseButton.RightButton, Qt.MouseButton.MiddleButton):
-        QTest.mouseClick(new_card(window), button)
-        QTest.mouseClick(cards(chapter(window))["Brigit"], button)
-    assert window.crumb_names() == ["Sagas", "Durenmar"]
 
 
 @pytest.mark.shows("tab/saga/The Covenants | New Character under Unassigned Characters")
@@ -276,21 +276,29 @@ def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas
         press(box, "Create")
         assert not box.isVisible()
 
+    held = characters(path)
     answered(window, drive)
 
     assert window.crumb_names() == ["Sagas", "Durenmar", "Gunnar"]
-    [made] = [each for each in characters(path) if each.name == "Gunnar"]
-    assert (made.type, made.covenant_id, made.year_of_birth, made.play_state) == (
-        "grog",
-        "cov-1",
-        1195,
-        "In Creation",
+    [made] = [each for each in characters(path) if each not in held]
+    assert made == Character(
+        id=made.id,
+        name="Gunnar",
+        type="grog",
+        covenant_id="cov-1",
+        year_of_birth=1195,
+        play_state="In Creation",
     )
+    with SagaReader.open(path) as reader:
+        assert reader.change_counter == 2
+        assert [each.words for each in reader.diary()] == ["Gunnar was made."]
     window.back()
     assert codex(window.page()).rail.currentItem().text() == "The Covenants"
 
 
-@pytest.mark.shows("page/saga | create_character (More action)")
+@pytest.mark.shows(
+    "page/saga | create_character (More action, now the New Character card)"
+)
 @pytest.mark.shows("tab/saga/The Troupe | New Character")
 def test_new_character_says_what_is_wrong_and_makes_no_one_when_cancelled(
     window: MainWindow, sagas: Path
@@ -301,7 +309,7 @@ def test_new_character_says_what_is_wrong_and_makes_no_one_when_cancelled(
     assert empty in words(chapter(window))
 
     def drive(box: FormWindow) -> None:
-        assert not box.says.text()  # nothing is wrong before anything is answered
+        assert not box.says.text()
         press(box, "Create")
         assert box.isVisible() and box.says.text() == "Name: give them one."
         typed(box, "Name", "Gunnar")
@@ -320,7 +328,8 @@ def test_new_character_says_what_is_wrong_and_makes_no_one_when_cancelled(
 def test_a_players_page_offers_no_new_character(window: MainWindow, sagas: Path):
     ana = Viewer("ana", "player")
     known = replace(LEANDRO, known=True, covenant_id=None)
-    path = saga(sagas, LED, (*RECORDS, known))
+    home = Covenant(id="cov-known", name="Known", known=True)
+    path = saga(sagas, LED, (*RECORDS, known, home))
     opened: list[str] = []
     with SagaReader.open(path) as reader:
         page = SagaPage(
@@ -339,7 +348,8 @@ def test_a_players_page_offers_no_new_character(window: MainWindow, sagas: Path)
         assert found.open_chapter(name)
         shown = found.pages.currentWidget()
         assert shown is not None and title in words(shown)
-        [person] = shown.findChildren(ClickableCard)
-        person.clicked()
+        for card in shown.findChildren(Card):
+            QTest.mouseClick(card, Qt.MouseButton.LeftButton)
         assert not page.findChildren(NewCard)
-    assert opened == ["ch-leandro"] * 2
+    # Theirs on each chapter; the covenant's card does nothing.
+    assert "Known" in words(page) and opened == ["ch-leandro"] * 2

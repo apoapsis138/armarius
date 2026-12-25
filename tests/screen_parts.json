@@ -56,7 +56,7 @@
 {"screen": "page/shelf", "part": "Chronicle button and pane", "kind": "control", "left": "virtual tabletop, ported after 6.0.0"},
 {"screen": "page/shelf", "part": "Join: They match, They don't match", "kind": "control", "on_screen": true, "test": "tests/test_gui_join.py::test_join_a_saga_full_click_flow_and_hosted_card"},
 {"screen": "page/shelf", "part": "Join: I've forgotten my passcode", "kind": "control", "on_screen": true, "test": "tests/test_gui_join.py::test_rejoin_and_forgotten_passcode_and_changed_address"},
-{"screen": "page/saga", "part": "create_character (More action)", "kind": "action", "id": "create_character", "on_screen": true, "test": "tests/test_gui_saga_page.py::test_new_character_says_what_is_wrong_and_makes_no_one_when_cancelled"},
+{"screen": "page/saga", "part": "create_character (More action, now the New Character card)", "kind": "action", "id": "create_character", "on_screen": true, "test": "tests/test_gui_saga_page.py::test_new_character_says_what_is_wrong_and_makes_no_one_when_cancelled"},
 {"screen": "page/saga", "part": "create_laboratory (More action)", "kind": "action", "id": "create_laboratory", "moment": 5},
 {"screen": "page/saga", "part": "create_tribunal (More action)", "kind": "action", "id": "create_tribunal", "moment": 7},
 {"screen": "page/saga", "part": "create_neighbour (More action)", "kind": "action", "id": "create_neighbour", "moment": 7},

@@ -25,7 +25,7 @@ from armarius.port import (
 )
 from armarius.records import Character, Covenant, SagaInfo
 from armarius.seats import DESKTOP, Viewer
-from armarius.store import SagaReader, SagaStore
+from armarius.store import SagaReader, SagaStore, export_saga
 
 CATALOG = load_definitive_edition()
 MATRIX = SagaInfo(
@@ -187,7 +187,9 @@ def test_a_covenant_gone_since_it_was_offered_makes_no_one(tmp_path: Path) -> No
     with SagaStore.open(path) as store, store.write() as tx:
         tx.delete(Covenant, "cov-keep")
     with writer_on(path) as writer, SagaReader.open(path) as reader:
+        before = reader.change_counter, export_saga(reader)
         assert isinstance(writer.submit(command).result(10), Refused)
+        assert (reader.change_counter, export_saga(reader)) == before
         # Where they live is asked again, never taken to be nowhere.
         form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
         assert form is not None
