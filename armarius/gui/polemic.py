@@ -17,10 +17,10 @@ from ..forms import charter_strength
 from ..forms import polemic as pf
 from ..models import Neighbour, Saga, Tribunal
 from ..references import Fact
-from .character_sheet import TextBlock, section
-from .editing import Chooser, RowVerb, Run, verb_buttons
+from .editing import Chooser, RowVerb, Run, section, verb_buttons
 from .figures import fact_grid
 from .ledger_rows import ledger_rows
+from .sheet_parts import TextBlock
 from .style.pieces import scrolling_page, serif, text
 from .style.tokens import VALUE
 from .themes import Palette

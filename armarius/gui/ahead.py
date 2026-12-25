@@ -23,8 +23,7 @@ from ..models import SEASONS, Covenant, Saga, season_order
 from ..models.saga import AheadShow
 from ..sections import AHEAD_SECTION, COV_AHEAD_SECTION
 from .cards import ClickableCard, edit_button
-from .character_sheet import section
-from .editing import Chooser, Run, verb_buttons
+from .editing import Chooser, Run, section, verb_buttons
 from .medallions import Medallion, beside
 from .pages import action_rows
 from .style.pieces import serif, text

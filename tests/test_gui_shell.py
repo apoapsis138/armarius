@@ -13,19 +13,16 @@ from unittest.mock import patch
 import fixture_saga
 import pytest
 from conftest import INFO
-from gui_kit import (  # noqa: F401
+from gui_kit import (
     FLAMMA,
     RECORDS,
     WAIT,
-    app_fixture,
+    app_fixture,  # noqa: F401
     saga,
-    sagas_fixture,
-    window_fixture,
+    sagas_fixture,  # noqa: F401
+    window_fixture,  # noqa: F401
     words,
 )
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-
 from PySide6.QtCore import QEvent, Qt, QThread, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest

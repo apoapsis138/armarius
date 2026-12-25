@@ -11,8 +11,8 @@ from .. import arms as heraldry
 from ..arms import Arms
 from ..markup import escape
 from ..models import Covenant, Neighbour, Saga
-from .character_sheet import TextBlock, section
-from .editing import Run
+from .editing import Run, section
+from .sheet_parts import TextBlock
 from .shields import pixmap
 from .style.pieces import serif, text
 from .style.tokens import HEADING, HINT, VALUE, XL, XS, L, S

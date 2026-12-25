@@ -24,6 +24,7 @@ from ..models import Breakthrough, Character, ResearchAttempt, Saga
 from ..rules import research
 from .cards import ClickableCard
 from .editing import Chooser, choose_cards, empty_line, section, verb_buttons
+from .sheet_parts import TextBlock
 from .style.ornaments import Headpiece
 from .style.pieces import Card, badge, mix, own_sheet, scrolling_page, serif, text
 from .style.tokens import HEADING, HINT, VALUE, S
@@ -207,9 +208,6 @@ def research_chapter(
     the chosen season's roll on the chart. With `only`, just those goals,
     read only (a laboratory's view of its owner's research under way);
     with `run`, the goals can be added, edited and deleted."""
-    # cycle: character_sheet builds this chapter.
-    from .character_sheet import TextBlock
-
     shown = list(character.breakthroughs if only is None else only)
     goals = Chooser()
     cards = [_goal_card(goal, p) for goal in shown]

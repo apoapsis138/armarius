@@ -87,7 +87,7 @@ def saga(
 
 
 def words(widget: QWidget | None) -> list[str]:
-    """What `widget` says, label by label."""
+    """What each of `widget`'s labels says, empty ones left out."""
     assert widget is not None
     return [label.text() for label in widget.findChildren(QLabel) if label.text()]
 
