@@ -531,6 +531,17 @@
           "page": 55
         }
       ]
+    },
+    {
+      "id": "vf_tainted_treasure",
+      "kind": "virtue",
+      "name": "Tainted Treasure",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 111,
+      "verified": true,
+      "tainted": true
     }
   ]
 }

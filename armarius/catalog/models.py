@@ -20,6 +20,7 @@ from ..records import (
     CharacterType,
     Form,
     Purchase,
+    SupernaturalRealm,
     Technique,
     check_catalog_id,
     check_int,
@@ -406,6 +407,9 @@ class VirtueFlawAllowance(CatalogEntry):
     #: What each point of Flaws pays for, and the most they can ever pay for.
     virtue_points_per_flaw_point: int
     virtue_points: int
+    #: The most points of each that should be Tainted (DE p. 66).
+    tainted_flaw_points: int
+    tainted_virtue_points: int
     barred_sizes: tuple[VirtueSize, ...] = ()
     barred_categories: tuple[VirtueCategory, ...] = ()
     #: What every character of the type must and should hold.
@@ -420,6 +424,8 @@ class VirtueFlawAllowance(CatalogEntry):
         rate = self.virtue_points_per_flaw_point
         check_int(rate, "Virtue points per Flaw point", minimum=0)
         check_int(self.virtue_points, "Virtue points", minimum=0)
+        check_int(self.tainted_flaw_points, "Tainted Flaw points", minimum=0)
+        check_int(self.tainted_virtue_points, "Tainted Virtue points", minimum=0)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -808,6 +814,12 @@ def check_status(
         raise ValueError("only a Social Status has a class or may be held with one")
 
 
+def check_realm(realm: SupernaturalRealm | None, *, tainted: bool) -> None:
+    """ValueError if a Tainted entry says it is of a realm but the Infernal."""
+    if tainted and realm not in (None, "infernal"):
+        raise ValueError("a Tainted entry is always of the Infernal realm")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class VirtueOrFlaw(CatalogEntry):
     kind: VirtueKind
@@ -818,6 +830,10 @@ class VirtueOrFlaw(CatalogEntry):
     #: no limit. DE p. 63: only once, unless the entry says otherwise.
     most_copies: int | None = 1
     most_alike: int | None = 1
+    #: The one realm it is ever of, if the book says. A Tainted one needn't
+    #: say, as it is always of the Infernal (DE pp. 64, 66).
+    realm: SupernaturalRealm | None = None
+    tainted: bool = False
     modifiers: tuple[Modifier, ...] = ()
     #: The structural rule that works out what a `Modifier` can't say.
     handler: HandlerName | None = None
@@ -832,6 +848,7 @@ class VirtueOrFlaw(CatalogEntry):
         check_facts(self.facts)
         check_copies(self.most_copies, self.most_alike, blank=self.has_blank)
         check_status(self.category, self.status_class, self.requires)
+        check_realm(self.realm, tainted=self.tainted)
 
     def has_room(self, detail: str, held: Collection[str]) -> bool:
         """Whether one more may be taken with `detail`, beside copies with the

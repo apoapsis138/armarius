@@ -36,6 +36,7 @@ from ..records import (
     CharacterType,
     Form,
     Purchase,
+    SupernaturalRealm,
     Technique,
     check_catalog_id,
     check_int,
@@ -104,6 +105,7 @@ from .models import (
     check_given,
     check_modifier_aim,
     check_modifier_amount,
+    check_realm,
     check_status,
     check_steps,
     check_target,
@@ -580,6 +582,8 @@ class _AllowanceData(_EntryData):
     minor_flaws: int | None = Field(default=None, ge=0)
     virtue_points_per_flaw_point: int = Field(ge=0)
     virtue_points: int = Field(ge=0)
+    tainted_flaw_points: int = Field(ge=0)
+    tainted_virtue_points: int = Field(ge=0)
     barred_sizes: tuple[VirtueSize, ...] = ()
     barred_categories: tuple[VirtueCategory, ...] = ()
     requires: tuple[_RequirementData, ...] = ()
@@ -743,6 +747,8 @@ class _VirtueOrFlawData(_EntryData):
     status_class: StatusClass | None = None
     most_copies: int | None = 1
     most_alike: int | None = 1
+    realm: SupernaturalRealm | None = None
+    tainted: bool = False
     modifiers: tuple[_ModifierData, ...] = ()
     grants: _GrantsData = _GrantsData()
     facts: tuple[_FactData, ...] = ()
@@ -772,6 +778,11 @@ class _VirtueOrFlawData(_EntryData):
     def _only_a_status_says_so(self) -> _VirtueOrFlawData:
         asks = [need.build(ANY_PAGE) for need in self.requires]
         check_status(self.category, self.status_class, asks)
+        return self
+
+    @model_validator(mode="after")
+    def _of_one_realm(self) -> _VirtueOrFlawData:
+        check_realm(self.realm, tainted=self.tainted)
         return self
 
 
@@ -1040,6 +1051,8 @@ def _to_entry(
             minor_flaws=raw.minor_flaws,
             virtue_points_per_flaw_point=raw.virtue_points_per_flaw_point,
             virtue_points=raw.virtue_points,
+            tainted_flaw_points=raw.tainted_flaw_points,
+            tainted_virtue_points=raw.tainted_virtue_points,
             barred_sizes=raw.barred_sizes,
             barred_categories=raw.barred_categories,
             requires=tuple(each.build(citation) for each in raw.requires),
@@ -1096,6 +1109,8 @@ def _to_entry(
         citation=citation,
         most_copies=raw.most_copies,
         most_alike=raw.most_alike,
+        realm=raw.realm,
+        tainted=raw.tainted,
         handler=raw.handler,
         grants=raw.grants.build(),
         facts=tuple(fact.build() for fact in raw.facts),

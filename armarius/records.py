@@ -50,6 +50,9 @@ FORMS: tuple[Form, ...] = get_args(Form)
 Art = Technique | Form
 ARTS: tuple[Art, ...] = (*TECHNIQUES, *FORMS)
 
+#: The realms a power comes from (DE p. 64).
+SupernaturalRealm = Literal["magic", "faerie", "divine", "infernal"]
+
 #: What a creation budget can buy.
 Purchase = Literal["abilities", "arts", "spells"]
 

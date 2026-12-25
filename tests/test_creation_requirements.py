@@ -456,6 +456,16 @@ HELD_TO: tuple[dict[str, object], ...] = (
             *(("vf_feud", "minor", "story"), ("vf_plague", "major", "story")),
         )
     ),
+    *(
+        _entry(key, kind, size)
+        | {"tainted": True, "most_copies": None, "most_alike": None}
+        for key, kind, size in (
+            ("vf_dusk", "virtue", "minor"),
+            ("vf_night", "virtue", "major"),
+            ("vf_smirch", "flaw", "minor"),
+            ("vf_blight", "flaw", "major"),
+        )
+    ),
 )
 #: What finishing asks of their Virtues and Flaws alone.
 HOLDING = FinishSteps(checks=VIRTUE_AND_FLAW_CHECKS)
@@ -852,6 +862,20 @@ def test_one_the_catalog_lacks_may_be_what_is_asked_for(
         ),
         ("magus", ("vf_quiet",), "Hermetic Flaws", 63),
         ("companion", ("vf_the_gift",), "The Gift", 64),
+        # Half of what each type may have. What is gained in play is outside it.
+        *(
+            (kind, ("vf_dusk", *ids, *PAYING, "later vf_night"), "Tainted Virtues", 66)
+            for kind, ids in (
+                ("companion", ("vf_night", "vf_dusk", "vf_dusk")),
+                ("Mythic Companion", ("vf_night", "vf_night", "vf_night", "vf_dusk")),
+            )
+        ),
+        ("grog", ("vf_dusk", "vf_dusk", "vf_meek"), "Tainted Virtues", 66),
+        *(
+            (kind, ("vf_smirch", "vf_blight", "vf_smirch", "vf_smirch"))
+            + ("Tainted Flaws", 66)
+            for kind in ("companion", "Mythic Companion", "magus")
+        ),
     ],
 )
 def test_what_the_book_only_advises_holds_no_one_back(
@@ -862,7 +886,7 @@ def test_what_the_book_only_advises_holds_no_one_back(
     step: str,
     page: int,
 ):
-    """DE pp. 63 and 64."""
+    """DE pp. 63, 64 and 66."""
     within = ("vf_weak",) if step == "Hermetic Flaws" else ids[1:]
     for held_now, advised in ((ids, True), (within, False)):
         holding(asked, path, kind, *ENOUGH[kind], *held_now, "vf_slip")

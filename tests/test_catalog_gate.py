@@ -307,6 +307,8 @@ def _allowance(**overrides: Any) -> dict[str, Any]:
         "flaw_points": 4,
         "virtue_points_per_flaw_point": 1,
         "virtue_points": 4,
+        "tainted_flaw_points": 2,
+        "tainted_virtue_points": 2,
     }
     return {**gone, "id": "allowance_ours", "kind": "allowance", **limits, **overrides}
 
@@ -427,6 +429,8 @@ FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
             )
         ),
         ("a class on what is no Social Status", {"status_class": "rights_of_men"}),
+        ("a Tainted one of another realm", {"tainted": True, "realm": "magic"}),
+        ("a realm no power is of", {"realm": "mundane"}),
         ("a type held with a status", _allowance(requires=[{**BESIDE, "name": "A"}])),
         ("what a type needs unnamed", _allowance(requires=[_asks("kind_virtue")])),
         (
