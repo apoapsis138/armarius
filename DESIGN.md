@@ -64,6 +64,7 @@ list only grows.
 | `catalog/` | Authored catalog data loader and pydantic boundary schema (`data/de/`), producing immutable entries with book and page citations |
 | `commands/` | Commands and the single writer that applies each in one transaction, with its Diary entry and change event; who may ask for each; the season advance, casting a spell, using an Ability, rolling a Personality Trait or a Reputation, Confidence, a character's creation, taking or dropping a Virtue or Flaw and switching a rule |
 | `gui/` | The desktop, ported in place from 5.x |
+| `help/` | The Help topics, Markdown keyed by topic id |
 | `markup.py` | The app's own markup, `[b]bold[/b]` |
 | `markdown_sheet.py` | A sheet written out as Markdown |
 | `paths.py` | Where the app keeps the sagas and its settings |

@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
-from PySide6.QtGui import QFontDatabase
+from PySide6.QtGui import QFont, QFontDatabase
 
-from ...style.fonts import FONTS
+from ...style.fonts import FONTS, UI
+
+
+def number_font(size: float, *, bold: bool = True) -> QFont:
+    """Numbers are set in the system's UI face (the desktop's type rules)."""
+    font = QFont(UI)
+    font.setPointSizeF(size)
+    font.setBold(bold)
+    return font
 
 
 def register_fonts() -> list[str]:

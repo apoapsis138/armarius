@@ -40,16 +40,15 @@ RETIRED_LIBRARIES = frozenset({"textual", "rich", "textual_serve", "asyncssh"})
 _UNPORTED_GUI = """
     ahead atlas bestiary bookmark character_sheet charter church closing conflicts
     covenant diary_list direct_edits drawn_die editing familiar figures filter_bar
-    finder fold form_tiles forms/cards_dialog forms/choose_dialog forms/fields
+    finder form_tiles forms/cards_dialog forms/choose_dialog forms/fields
     forms/fields_dialog forms/menu_drop forms/steps forms/window gild_charges hall help
     heraldry hosting join joined laboratory ledger_rows manage mark_charges
-    mark_charges_books mark_shapes marks markup_html menus motion mystery_cults note
+    mark_charges_books mark_shapes marks menus mystery_cults note
     overview pages players_section polemic print_sheet region research ruled_entry
-    saga_content saga_settings season_panel season_weather seasons seat_chip
+    saga_content saga_settings season_dial season_weather seasons seat_chip
     session_page sessions_section sheet_header shields ships sounds state_banner
     step_abilities stores timeline title tribunal troupe_print troupe_row updates
-    widgets/buttons widgets/codex widgets/combos widgets/decks widgets/inspector
-    widgets/layouts widgets/rail widgets/rows widgets/tables worksheet
+    widgets/buttons widgets/combos widgets/decks widgets/tables worksheet
 """
 
 #: Unported v5 files quarantined from strict pyright until their port lands.

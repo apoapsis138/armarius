@@ -15,7 +15,7 @@ import html
 import re
 
 from ..markup import BULLET, LIST_LINE, plain
-from ..markup import TAG as _TAG
+from ..markup import TOKEN as _TOKEN
 from .themes import Palette
 
 
@@ -44,10 +44,14 @@ def to_html(text: str, palette: Palette, *, pre: bool = False) -> str:
     out: list[str] = []
     closers: list[str] = []
     position = 0
-    for match in _TAG.finditer(text):
+    for match in _TOKEN.finditer(text):
         out.append(html.escape(text[position : match.start()]))
         position = match.end()
-        closing, spec = match.group(1), match.group(2)
+        escaped = match.group(1)
+        if escaped is not None:
+            out.append(html.escape(escaped))
+            continue
+        closing, spec = match.group(2), match.group(3)
         if closing:
             if closers:
                 out.append(closers.pop())
@@ -59,7 +63,7 @@ def to_html(text: str, palette: Palette, *, pre: bool = False) -> str:
             out.append(html.escape(match.group(0)))
     out.append(html.escape(text[position:]))
     out.extend(reversed(closers))
-    body = "".join(out).replace("\\[", "[")
+    body = "".join(out)
     if pre:
         return f'<div style="white-space:pre-wrap">{body}</div>'
     if any(LIST_LINE.match(plain(line)) for line in text.split("\n")):
@@ -113,10 +117,11 @@ def _looks_like_markup(spec: str) -> bool:
 def struck(text: str) -> bool:
     """Whether a table cell's markup strikes its words through."""
     return any(
-        not match.group(1)
-        and _looks_like_markup(match.group(2))
-        and "s" in match.group(2).split()
-        for match in _TAG.finditer(text)
+        match.group(1) is None
+        and not match.group(2)
+        and _looks_like_markup(match.group(3))
+        and "s" in match.group(3).split()
+        for match in _TOKEN.finditer(text)
     )
 
 
@@ -125,10 +130,12 @@ def cell_style(text: str, palette: Palette) -> tuple[str, str | None, bool, bool
     table's own), boldness and italics its tags ask for anywhere in it: a
     cell is drawn in one style."""
     colour, bold, italic = None, False, False
-    for match in _TAG.finditer(text):
-        if match.group(1) or not _looks_like_markup(match.group(2)):
+    for match in _TOKEN.finditer(text):
+        if match.group(1) is not None or match.group(2):
             continue
-        for word in match.group(2).split():
+        if not _looks_like_markup(match.group(3)):
+            continue
+        for word in match.group(3).split():
             if word == "b":
                 bold = True
             elif word == "i":
