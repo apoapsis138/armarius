@@ -565,6 +565,14 @@ def test_a_sheet_drawn_again_keeps_the_keyboard_and_the_spells_as_they_were(
     listed = QApplication.focusWidget()
     assert isinstance(listed, QTableView)
     assert listed.currentIndex().siblingAtColumn(0).data() == NAMES["Terram"]
+    boxes = _codex(window).findChildren(QLineEdit)
+    (search,) = (box for box in boxes if box.placeholderText())
+    search.setText("a😀bc")
+    search.setFocus()
+    search.setSelection(1, 2)
+    _renamed(window, "Flamma", 3)
+    search = QApplication.focusWidget()
+    assert isinstance(search, QLineEdit) and search.selectedText() == "😀"
 
 
 def _form(codex: Codex) -> QComboBox:

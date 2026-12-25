@@ -64,7 +64,6 @@ def refocus(page: QWidget, place: Place) -> bool:
             reason = Qt.FocusReason.MouseFocusReason
             widget.setFocus(reason if unchosen else Qt.FocusReason.OtherFocusReason)
             if isinstance(widget, QLineEdit):
-                widget.setCursorPosition(place.caret + place.selected)
-                widget.cursorForward(place.selected != 0, -place.selected)
+                widget.setSelection(place.caret + place.selected, -place.selected)
             return True
     return False
