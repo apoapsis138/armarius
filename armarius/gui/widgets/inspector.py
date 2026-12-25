@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
-from ...catalog import DE_BOOK, Citation
+from ...catalog import Citation
 from ...markup import escape, markdown_text
 from ...port import Summary
 from ...rules import Breakdown
@@ -81,12 +81,6 @@ class Inspect(Protocol):
 PLAIN = Manner()
 
 
-def printed_citation(cited: Citation) -> str:
-    """Where an entry is printed, the core book by its short name."""
-    book = "DE" if cited.book == DE_BOOK else f"{cited.book},"
-    return f"{book} p. {cited.page}"
-
-
 def summary_markup(
     summary: Summary,
     *,
@@ -110,12 +104,12 @@ def summary_markup(
     terms: list[str] = []
     if breakdown is not None:
         for term in breakdown.lines:
-            where = escape(printed_citation(term.citation))
+            where = escape(term.citation.printed)
             terms.append(
                 f"[$label]{escape(term.label)}:[/] {term.amount:+d} [dim]({where})[/]"
             )
         terms += [f"[dim]{escape(note)}[/]" for note in breakdown.notes]
-    printed = escape(printed_citation(citation)) if citation is not None else ""
+    printed = escape(citation.printed) if citation is not None else ""
     description = [markdown_text(summary.description)] if summary.description else []
     if printed and manner.source == "aside":
         description.append(f"[dim]({printed})[/]")
@@ -191,7 +185,7 @@ def _reading_dialog(
     parts = [markdown_text(summary.full_description)]
     if citation is not None:
         parts.append("")
-        parts.append(f"[$label]Source:[/] [i]{escape(printed_citation(citation))}[/i]")
+        parts.append(f"[$label]Source:[/] [i]{escape(citation.printed)}[/i]")
     body = QLabel(to_html("\n".join(parts), p))
     body.setFont(serif(VALUE))
     body.setTextFormat(Qt.TextFormat.RichText)

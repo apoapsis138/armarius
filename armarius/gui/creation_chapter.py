@@ -26,7 +26,7 @@ from .style.pieces import chapter_title, serif, text
 from .style.sheet import styled
 from .style.tokens import HINT, LABEL, VALUE, L, S
 from .themes import Palette
-from .widgets import button_row, printed_citation, rule
+from .widgets import button_row, rule
 from .widgets.places import at
 
 #: What the steps and the ledger are listed as (`Pick.section`).
@@ -166,7 +166,7 @@ def creation_parts(
         said = f"{check.mark} {check.words}"
         stands = as_written(text(said, ink, serif(VALUE, symbols=True), wrap=True))
         page = as_written(
-            text(printed_citation(check.citation), p["label"], serif(HINT, italic=True))
+            text(check.citation.printed, p["label"], serif(HINT, italic=True))
         )
         page.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         row.column.addLayout(

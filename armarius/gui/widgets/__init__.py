@@ -17,7 +17,6 @@ from .inspector import (
     Inspect,
     Inspector,
     Symbol,
-    printed_citation,
     summary_markup,
 )
 from .layouts import (
@@ -56,7 +55,6 @@ __all__ = [
     "has_focus",
     "offer_rows",
     "prepare_codex",
-    "printed_citation",
     "refocus",
     "relight_chips",
     "row_chooser",

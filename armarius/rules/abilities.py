@@ -117,7 +117,7 @@ def _resolve_held_ability(
     if ability.type == "supernatural" and not held.xp:
         raise ValueError(
             f"{character.name} has no experience in {label} "
-            f"(Supernatural Abilities need experience, DE p. {USE_CITATION.page})."
+            f"(Supernatural Abilities need experience, {USE_CITATION.printed})."
         )
     if ability.needs_experience and not held.xp:
         raise ValueError(f"{character.name} has no experience in {label}.")
