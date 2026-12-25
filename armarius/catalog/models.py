@@ -570,10 +570,9 @@ class AbilityTypeEntry(CatalogEntry):
 def check_languages(languages: Collection[str], score: int) -> None:
     """ValueError unless each language is named once, and a score is asked of
     them if there are any."""
-    if len({folded(check_trimmed(each, "language")) for each in languages}) < len(
-        languages
-    ):
-        raise ValueError("each language is named once")
+    named = {folded(check_trimmed(each, "language")) for each in languages}
+    if not all(named) or len(named) != len(languages):
+        raise ValueError("each language is named, and only once")
     check_int(score, "language_score", minimum=0)
     if bool(languages) != bool(score):
         raise ValueError("languages need a score, and a score its languages")
@@ -780,6 +779,11 @@ class Fact:
         if any(isinstance(leaf, HasFact) for leaf in asked):
             raise ValueError("a fact can't depend on a fact")
 
+    @property
+    def said(self) -> tuple[FactName, str | None, str, str | None]:
+        """What it says, whenever it is so, as two of them compare."""
+        return self.name, self.target, folded(self.detail), self.stage
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class IsOfType:
@@ -917,8 +921,7 @@ def houses_named(condition: Asked) -> tuple[str, ...]:
 
 def check_facts(facts: Collection[Fact]) -> None:
     """ValueError if one entry says the same thing twice, whenever it is so."""
-    said = {(f.name, f.target, folded(f.detail), f.stage) for f in facts}
-    if len(said) != len(facts):
+    if len({fact.said for fact in facts}) != len(facts):
         raise ValueError("the same fact is given twice")
 
 

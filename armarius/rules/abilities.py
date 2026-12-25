@@ -99,6 +99,27 @@ def ability_standing(context: RuleContext) -> tuple[AbilityStanding, ...]:
     return tuple(rows)
 
 
+def takes_specialization(context: RuleContext, ability: Ability) -> bool:
+    """Whether whoever learns the Ability should have a specialty in it: as the
+    Ability says, or else as its type does (DE p. 157)."""
+    if ability.takes_specialization is not None:
+        return ability.takes_specialization
+    rule = context.catalog.ability_type(ability.type)
+    return rule is None or rule.takes_specialization
+
+
+def lacks_specialization(context: RuleContext, held: AbilityXp) -> bool:
+    """Whether they have experience in an Ability, but not the specialty they
+    should have in it. One the catalog lacks asks for none."""
+    ability = context.catalog.get(held.id)
+    return (
+        isinstance(ability, Ability)
+        and held.xp > 0
+        and not held.specialty
+        and takes_specialization(context, ability)
+    )
+
+
 def _resolve_held_ability(
     context: RuleContext,
     ability: Ability,

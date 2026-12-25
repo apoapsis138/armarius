@@ -307,16 +307,19 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     learned at a stage."""
     if not isinstance(entry, VirtueOrFlaw):
         return
-    abilities = (Ability, AbilityTypeEntry)
     others = (House, MythicCompanionKind, CreationStage)
     for index, fact in enumerate(entry.facts):
         if fact.name not in ("opens", "closes") or fact.target is None:
             continue
-        any_other = fact.name == "opens" and not fact.stage and not fact.detail
+        expected: tuple[type[CatalogEntry], ...] = (Ability,)
+        if not fact.detail:
+            expected += (AbilityTypeEntry,)
+            if fact.name == "opens" and not fact.stage:
+                expected += others
         yield EntryReference(
             where=f"facts.{index}.target",
             target_id=fact.target,
-            expected_kind=(*abilities, *others) if any_other else abilities,
+            expected_kind=expected,
             detail=fact.detail,
         )
         if fact.stage:
@@ -689,7 +692,7 @@ class _AbilityData(_EntryData):
     @field_validator("house")
     @classmethod
     def _house_id(cls, value: str | None) -> str | None:
-        return value and check_catalog_id(value, "House id")
+        return value if value is None else check_catalog_id(value, "House id")
 
     @model_validator(mode="after")
     def _only_a_supernatural_one_says_so(self) -> _AbilityData:

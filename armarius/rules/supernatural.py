@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from typing import Final
 
-from ..catalog import DE_BOOK, Ability, Citation, folded
+from ..catalog import DE_BOOK, Ability, Citation
 from ..records import AbilityXp
+from .abilities import ability_key
 from .context import RuleContext
 from .creation import Check
 from .ledger import listed, spends_of
@@ -42,12 +43,12 @@ def check_supernatural_abilities(context: RuleContext) -> Check | None:
     )
 
 
-def may_learn(context: RuleContext, ability: Ability) -> bool:
-    """Whether The Gift lets them have the Supernatural Ability with no Virtue:
-    it is the one they have, or they have yet to choose one."""
+def may_learn(context: RuleContext, ability: Ability, detail: str) -> bool:
+    """Whether The Gift lets them have the Supernatural Ability, of that kind,
+    with no Virtue: it is the one they have, or they have yet to choose one."""
     learned = [key for key, _ in _with_no_virtue(context)]
-    if ability.id not in learned:
-        learned.append(ability.id)
+    if (asked := ability_key(ability.id, detail)) not in learned:
+        learned.append(asked)
     return ability.type == "supernatural" and (
         len(learned) <= _most_with_no_virtue(context)
     )
@@ -57,11 +58,11 @@ def _most_with_no_virtue(context: RuleContext) -> int:
     return int(context.character.type != "magus" and has_the_gift(context))
 
 
-def _with_no_virtue(context: RuleContext) -> list[tuple[str, str]]:
-    """The id and label of each Supernatural Ability they have experience in
+def _with_no_virtue(context: RuleContext) -> list[tuple[tuple[str, str], str]]:
+    """The key and label of each Supernatural Ability they have experience in
     that nothing they hold gives or opens to them."""
     return [
-        (held.id, ability.label(held.detail))
+        (ability_key(held.id, held.detail), ability.label(held.detail))
         for held in context.character.abilities
         if isinstance(ability := context.catalog.get(held.id), Ability)
         and ability.type == "supernatural"
@@ -77,7 +78,7 @@ def _is_opened(context: RuleContext, ability: Ability, held: AbilityXp) -> bool:
     stages = {
         spend.budget
         for spend in spends_of(context.character)
-        if (spend.target, folded(spend.detail)) == (held.id, folded(held.detail))
+        if ability_key(spend.target, spend.detail) == ability_key(held.id, held.detail)
     }
     return all(
         opener(context, ability, held.detail, stage) for stage in stages or {None}

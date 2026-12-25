@@ -22,7 +22,12 @@ from ..records import (
     Purchase,
 )
 from .abilities import ability_held, ability_score
-from .access import ability_access, check_access
+from .access import (
+    ability_access,
+    check_access,
+    check_languages_known,
+    check_specializations,
+)
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import age
 from .context import RuleContext
@@ -185,6 +190,8 @@ def check_experience(context: RuleContext) -> tuple[Check, ...]:
         if is_open_to(context, stage):
             checks.extend(check_stage_abilities(context, stage))
     checks += check_access(context, creation_stages(context))
+    checks += check_languages_known(context)
+    checks += (check_specializations(context),)
     checks += _check_cap(context), check_supernatural_abilities(context)
     checks += _check_by_hand(context), check_spells_by_hand(context)
     return tuple(filter(None, checks))
