@@ -256,8 +256,7 @@ def _asked_stage(context: RuleContext, budget: str) -> tuple[CreationStage, str]
 
 
 def _stage(context: RuleContext, budget: str) -> CreationStage:
-    """The creation budget with that id. Refusal if there is none, or it isn't
-    open to the character."""
+    """What `_asked_stage` finds, for what only an open budget may do."""
     stage, unopened = _asked_stage(context, budget)
     if unopened:
         raise Refusal(unopened)
