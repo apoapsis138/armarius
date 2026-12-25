@@ -31,7 +31,7 @@ from .layouts import (
     relight_chips,
     rule,
 )
-from .places import Place, focused, has_focus, refocus
+from .places import Place, focused, has_focus, refocus, typing_in_a_field
 from .rows import RowChooser, offer_rows, row_chooser
 
 __all__ = [
@@ -65,4 +65,5 @@ __all__ = [
     "scroll_area_of",
     "set_page_compact",
     "summary_markup",
+    "typing_in_a_field",
 ]
