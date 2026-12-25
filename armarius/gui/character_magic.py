@@ -438,7 +438,7 @@ def _spell_model(rows: Sequence[cs.SpellRow], p: Palette) -> QStandardItemModel:
         "Duration",
         "Target",
         "Mastery",
-        # Each row's Cast (CharacterSheet._row_casts); empty for a seat
+        # Each row's Cast (HermeticMagic._row_casts); empty for a seat
         # that may not act for the magus.
         "",
     ]

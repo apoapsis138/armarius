@@ -62,7 +62,7 @@ from ..sheets import character as cs
 from ..sheets import laboratory as labs_sheet
 from . import pictures
 from .cards import ClickableCard, edit_button
-from .character_chapters import LaterChapters
+from .character_chapters import PlayChapters
 from .character_description import Description
 from .character_magic import HermeticMagic
 from .character_paths import Paths
@@ -145,7 +145,7 @@ TONES = {cs.GOOD: "text-success", cs.WARNING: "text-warning", cs.BAD: "text-erro
 class CharacterSheet(
     HermeticMagic,
     Description,
-    LaterChapters,
+    PlayChapters,
     Paths,
     SupplementChapters,
     QWidget,

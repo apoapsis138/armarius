@@ -384,12 +384,12 @@ class Paths:
         )
 
     def _criamon(self) -> QWidget:
-        return criamon_chapter(
+        return _criamon_chapter(
             self.saga, self.character, self.p, self.run, self.inspect
         )
 
 
-def criamon_chapter(
+def _criamon_chapter(
     saga: Saga,
     c: Character,
     p: Palette,

@@ -1,6 +1,6 @@
-"""The Character sheet's chapters that wait for a later moment: the
-Statblock, the powers of Virtues, Research, Inventory with its raw vis,
-Planning and the Diary."""
+"""The Character sheet's chapters a saga in play fills: the Statblock, the
+powers of Virtues, Research, Inventory with its raw vis, Planning and the
+Diary."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ from .widgets.buttons import set_anchor
 from .widgets.tables import choose_key, offer_rows, table_view
 
 
-class LaterChapters:
+class PlayChapters:
     """These chapters, mixed into the page (CharacterSheet), whose saga,
     character, palette and inspector they draw with."""
 
@@ -329,7 +329,7 @@ class LaterChapters:
         )
         self.diary_bar = bar
 
-        # A player's Handouts, from any character they play (VTT preview).
+        # A player's Handouts, from any character they play.
         handouts = (
             [
                 section(
