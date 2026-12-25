@@ -13,11 +13,16 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+from conftest import made_up_pack
+
 from armarius.catalog import (
     STAGE_TOTALS,
     Asked,
     Catalog,
+    CatalogError,
     CreationStage,
+    Culture,
     Grants,
     House,
     MythicCompanionKind,
@@ -228,3 +233,40 @@ def test_every_id_the_shipped_catalog_names_is_in_it_or_awaited() -> None:
     catalog = load_definitive_edition()
     missing = {named for named in ids_named(catalog) if named not in catalog}
     assert missing == AWAITING
+
+
+def _culture(folder: Path, *statuses: object) -> Culture:
+    """A pack's own culture offering these, beside a made-up General Virtue."""
+    general = {"id": "vf_general", "kind": "virtue", "name": "General"}
+    general |= {"size": "minor", "category": "general"}
+    ours = {"id": "culture_ours", "kind": "culture", "name": "Ours"}
+    catalog = made_up_pack(
+        folder,
+        general,
+        {**ours, "statuses": list(statuses)},
+        base=load_definitive_edition(),
+    )
+    found = catalog.get("culture_ours")
+    assert isinstance(found, Culture)
+    return found
+
+
+@pytest.mark.parametrize(
+    ("statuses", "words"),
+    [
+        (["vf_general"], "statuses.0 names 'vf_general', which is no Social Status"),
+        (["vf_knight", "vf_nothing"], "statuses.1 names unknown VirtueOrFlaw"),
+        (["ab_brawl"], "statuses.0 names unknown VirtueOrFlaw 'ab_brawl'"),
+        (["vf_knight", "vf_knight"], "statuses: Value error, each is named once"),
+        ([], "statuses: Value error, a culture offers at least one"),
+    ],
+)
+def test_a_culture_offers_only_social_statuses(
+    tmp_path: Path, statuses: list[str], words: str
+):
+    """DE p. 64."""
+    offered = _culture(tmp_path / "good", "vf_knight", "vf_outlaw").statuses
+    assert offered == ("vf_knight", "vf_outlaw")
+    with pytest.raises(CatalogError) as raised:
+        _culture(tmp_path / "bad", *statuses)
+    assert "pack.json: " in str(raised.value) and words in str(raised.value)

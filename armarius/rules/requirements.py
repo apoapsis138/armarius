@@ -142,7 +142,7 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
     giving = [
         context.catalog.label(taken)
         for entry, taken in held_entries(created)[0]
-        if not all(reputation.bad for reputation in entry.grants.reputations)
+        if not all(reputation.bad for reputation in entry.reputations(taken))
     ]
     if not giving:
         return ()

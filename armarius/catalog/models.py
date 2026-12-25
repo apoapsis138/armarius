@@ -619,6 +619,14 @@ class CatalogEntry(Authored):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Answer(Authored):
+    """One answer to one blank of the entry that has it."""
+
+    blank: str
+    value: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class GivenReputation(Authored):
     """A Reputation that whoever holds an entry has because of it, at a score
     of its own (DE p. 52)."""
@@ -631,6 +639,8 @@ class GivenReputation(Authored):
     #: What the character is known for. It may hold one `{blank}` that the entry
     #: declares.
     content: str
+    #: What must have been chosen as the entry was taken; anything, if None.
+    if_chosen: Answer | None = None
 
     def __post_init__(self) -> None:
         check_catalog_id(self.type, "Reputation type")
@@ -640,13 +650,14 @@ class GivenReputation(Authored):
 
 def check_given(given: Iterable[GivenReputation]) -> None:
     """ValueError if one entry could give the same Reputation twice: a blank
-    may be filled with any words, so it needs a type of its own."""
-    by_type: dict[str, list[str]] = {}
-    for reputation in given:
-        by_type.setdefault(reputation.type, []).append(reputation.content)
-    for contents in by_type.values():
-        blank = any(NAME_BLANK.search(content) for content in contents)
-        if len(contents) > 1 and (blank or len(set(contents)) != len(contents)):
+    may be filled with any words, so it needs a type of its own. Two answers to
+    one blank are never both given."""
+    for one, other in itertools.combinations(given, 2):
+        first, second = one.if_chosen, other.if_chosen
+        if first and second and first.blank == second.blank and first != second:
+            continue
+        blank = NAME_BLANK.search(one.content) or NAME_BLANK.search(other.content)
+        if one.type == other.type and (blank or one.content == other.content):
             raise ValueError("the same Reputation could be given twice")
 
 
@@ -961,14 +972,6 @@ FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
         "bars_positive_reputation": False,
     }
 )
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Answer(Authored):
-    """One answer to one blank of the entry that has it."""
-
-    blank: str
-    value: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1412,7 +1415,7 @@ class VirtueOrFlaw(CatalogEntry):
         self._check_blanks()
         told = any(blank.tells_apart for blank in self.asks)
         check_copies(self.most_copies, self.most_alike, blank=told)
-        check_status(self._all_categories, self.status_class, self.requires)
+        check_status(self.all_categories, self.status_class, self.requires)
         check_realm(self.realm, tainted=self.tainted)
         if self.creation_xp and (named := self.creation_xp.years_chosen):
             ids = {id for b in self.blanks if b.name == named for id in b.ids}
@@ -1426,7 +1429,7 @@ class VirtueOrFlaw(CatalogEntry):
     def _check_categories(self) -> None:
         if self.and_categories and self.or_categories:
             raise BadField("its types are joined one way", "or_categories")
-        every = self._all_categories
+        every = self.all_categories
         if len(set(every)) != len(every):
             joined = "and_categories" if self.and_categories else "or_categories"
             raise BadField("each type is named once", joined)
@@ -1455,18 +1458,23 @@ class VirtueOrFlaw(CatalogEntry):
                 if kinds[modifier.chosen] not in AIMED_BY[modifier.total]:
                     raise ValueError("that blank can't name what this total is of")
         answers = {(blank.name, each) for blank in self.asks for each in blank.ids}
-        for index, fact in enumerate(self.facts):
-            asked = fact.if_chosen
-            if asked and (asked.blank, asked.value) not in answers:
-                raise BadField(
-                    "that isn't an answer to a list of the entry's",
-                    "facts",
-                    index,
-                    "if_chosen",
-                )
+        for path, items in (
+            (("facts",), self.facts),
+            (("grants", "reputations"), self.grants.reputations),
+        ):
+            for index, item in enumerate(items):
+                asked = item.if_chosen
+                if asked and (asked.blank, asked.value) not in answers:
+                    raise BadField(
+                        "that isn't an answer to a list of the entry's",
+                        *path,
+                        index,
+                        "if_chosen",
+                    )
 
     @property
-    def _all_categories(self) -> tuple[VirtueCategory, ...]:
+    def all_categories(self) -> tuple[VirtueCategory, ...]:
+        """Each type it is, or may be if the book gives a choice."""
         return (self.category, *self.and_categories, *self.or_categories)
 
     @property
@@ -1477,7 +1485,7 @@ class VirtueOrFlaw(CatalogEntry):
             return self.blanks
         types = tuple(
             Option(id=each, name=each.replace("_", " ").title())
-            for each in self._all_categories
+            for each in self.all_categories
         )
         chosen = Blank(name=TYPE_BLANK, kind="list", options=types, tells_apart=False)
         return (*self.blanks, chosen)
@@ -1500,7 +1508,7 @@ class VirtueOrFlaw(CatalogEntry):
             return (self.category, *self.and_categories)
         chosen = self.answer(held, TYPE_BLANK)
         return tuple(
-            each for each in self._all_categories if chosen and each == chosen.value
+            each for each in self.all_categories if chosen and each == chosen.value
         ) or (self.category,)
 
     def years_of(self, held: Held) -> int:
@@ -1563,13 +1571,17 @@ class VirtueOrFlaw(CatalogEntry):
             if each.when is None and each.affects == "total"
         )
 
-    def makes_so(self, fact: Fact, held: Held) -> bool:
-        """Whether what was chosen as `held` was taken lets the fact be so."""
-        asked = fact.if_chosen
+    def was_chosen(self, asked: Answer | None, held: Held) -> bool:
+        """Whether `held` has that answer, or none is asked for."""
         if asked is None:
             return True
         chosen = self.answer(held, asked.blank)
         return chosen is not None and chosen.value == asked.value
+
+    def reputations(self, held: Held) -> tuple[GivenReputation, ...]:
+        """The Reputations it gives while it is held so."""
+        given = self.grants.reputations
+        return tuple(each for each in given if self.was_chosen(each.if_chosen, held))
 
     def facts_named(self, name: FactName) -> tuple[Fact, ...]:
         """Its facts called `name`, in the order the entry gives them, whether
@@ -1681,6 +1693,25 @@ class MythicCompanionKind(CatalogEntry):
                 for part in fields(Grants)
             }
         )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Culture(CatalogEntry):
+    """A society and the Social Statuses it offers (DE pp. 64-65). Nothing
+    holds a character to theirs, and they keep no record of it."""
+
+    #: The id of each, in the order the book lists them.
+    statuses: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        with naming("statuses"):
+            if not self.statuses:
+                raise ValueError("a culture offers at least one")
+            if len(set(self.statuses)) != len(self.statuses):
+                raise ValueError("each is named once")
+            for status in self.statuses:
+                check_catalog_id(status, "status")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -11,11 +11,12 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
-from conftest import Falls, made_up_pack, new_saga, ref, taken_as, write_pack
+from conftest import INFO, Falls, made_up_pack, new_saga, ref, taken_as, write_pack
 
-from armarius.catalog import Catalog, load_definitive_edition
+from armarius.catalog import Catalog, CatalogError, load_definitive_edition
 from armarius.commands import (
     Applied,
     Desk,
@@ -30,9 +31,11 @@ from armarius.commands import (
 )
 from armarius.records import (
     Character,
+    Chosen,
     Grant,
     PersonalityTrait,
     Reputation,
+    TakenEntry,
 )
 from armarius.rules import (
     NO_AURA,
@@ -41,6 +44,7 @@ from armarius.rules import (
     reputation_at,
     reputation_score,
 )
+from armarius.rules.requirements import check_good_reputations
 from armarius.store import SagaReader
 
 LOCAL = "table_reputation_local"
@@ -380,3 +384,41 @@ def test_a_trait_is_kept_from_minus_six_to_six_and_no_further(path: Path):
         PersonalityTrait(name=" ", score=1)
     with pytest.raises(ValueError, match="duplicate"):
         replace(DARIUS, personality_traits=(traits[0], replace(traits[0], score=1)))
+
+
+def test_an_answer_says_which_reputation_an_entry_gives(tmp_path: Path):
+    """DE p. 107: one a player says is good or bad, among two sorts of people."""
+    names = {"good": "Good", "bad": "Bad"}
+    options = [{"id": key, "name": name} for key, name in names.items()]
+
+    def bishop(*answers: str) -> dict[str, Any]:
+        given = [
+            {"type": type, "score": 4, "content": "Bishop", "bad": answer == "bad"}
+            | {"if_chosen": {"blank": "standing", "value": answer}}
+            for answer in answers
+            for type in (LOCAL, CHURCH)
+        ]
+        entry = {"id": "vf_bishop", "kind": "virtue", "name": "Bishop"}
+        entry |= {"size": "major", "category": "social_status"}
+        entry["blanks"] = [{"name": "standing", "kind": "list", "options": options}]
+        return {**entry, "grants": {"reputations": given}}
+
+    barred = {"id": "vf_barred", "kind": "flaw", "name": "Barred", "size": "minor"}
+    barred |= {"category": "general", "facts": [{"name": "bars_positive_reputation"}]}
+    shipped = load_definitive_edition()
+    catalog = made_up_pack(tmp_path / "x", bishop("good", "bad"), barred, base=shipped)
+
+    for chosen, said in (("good", [False] * 2), ("bad", [True] * 2), ("", [])):
+        choices = (Chosen(blank="standing", value=chosen),) if chosen else ()
+        entries = (TakenEntry(id="vf_bishop", choices=choices),)
+        entries += (TakenEntry(id="vf_barred"),)
+        character = replace(DARIUS, virtues_and_flaws=entries, reputations=())
+        context = RuleContext(
+            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+        )
+        assert [known.bad for known in held_reputations(context)] == said
+        assert bool(check_good_reputations(context)) is (chosen == "good")
+
+    for number, answers in enumerate((("good", "good"), ("fair",))):
+        with pytest.raises(CatalogError):
+            made_up_pack(tmp_path / str(number), bishop(*answers), base=shipped)

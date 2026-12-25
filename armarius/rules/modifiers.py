@@ -171,7 +171,7 @@ def facts_in_force(
     after which of them does."""
     for entry, taken in held_entries(context)[0]:
         for fact in entry.facts_named(name):
-            if entry.makes_so(fact, taken) and matches(fact.when, context):
+            if entry.was_chosen(fact.if_chosen, taken) and matches(fact.when, context):
                 yield entry, taken, fact
 
 

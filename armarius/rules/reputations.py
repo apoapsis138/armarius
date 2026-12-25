@@ -90,7 +90,7 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
             ),
         )
         for entry, taken in held_entries(context)[0]
-        for reputation in entry.grants.reputations
+        for reputation in entry.reputations(taken)
     )
     return kept + given
 

@@ -6,7 +6,7 @@
 - Duplicate entry ids within a file, across files, or across folders are
   refused whole, and `CatalogError` never discloses local directory paths.
 - `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*`, `spell_*`,
-  `table_*`, `house_*`, `kind_*`, `stage_*`, `allowance_*`).
+  `table_*`, `house_*`, `kind_*`, `stage_*`, `allowance_*`, `culture_*`).
 - Every structural rule an entry can name is on the approved list, and so is
   every fact found on one entry alone, each with its reason.
 """
@@ -69,7 +69,7 @@ from armarius.rules.structural import HANDLERS
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
 CATALOG_ID_LITERAL = re.compile(
-    r"\b(?:vf|ab|abtype|spell|table|house|kind|stage|allowance)_[a-z0-9_-]*",
+    r"\b(?:vf|ab|abtype|spell|table|house|kind|stage|allowance|culture)_[a-z0-9_-]*",
     re.IGNORECASE,
 )
 
@@ -98,8 +98,8 @@ def circumstances_no_roll_can_claim(catalog: Catalog) -> list[str]:
 
 def catalog_id_literal_violations(root: Path = RULES_DIR) -> list[str]:
     """String literals in `root` that name a catalog id prefix (`vf_`, `ab_`,
-    `spell_`, `table_`, `house_`, `kind_`, `stage_`, `allowance_`), including f-string
-    literal parts."""
+    `spell_`, `table_`, `house_`, `kind_`, `stage_`, `allowance_`, `culture_`),
+    including f-string literal parts."""
     bad: list[str] = []
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root.parent).as_posix()

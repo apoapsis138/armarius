@@ -1428,6 +1428,15 @@ _Avoid_: Fame, renown
 A trait most people lack: a benefit (a Virtue), or a drawback or hook for
 stories (a Flaw). (DE p. 26)
 
+**Social Status**:
+The type of Virtue or Flaw that says a character's place in society. (DE p. 64)
+_Avoid_: Class, rank
+
+**Culture**:
+A society the book lists the Social Statuses of, such as Western Christendom.
+The lists advise: a character has no culture of their own. (DE pp. 64-65)
+_Avoid_: Region, country
+
 **Structural Virtue**:
 A Virtue whose book effect changes a procedure, adds an action or changes what a roll is, so it can't be expressed as a Modifier or declared field on its entry.
 
