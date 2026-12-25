@@ -442,12 +442,6 @@
           "words": "A Virtue that says what kind of Mythic Companion someone is can't be held with The Gift.",
           "page": 55
         }
-      ],
-      "facts": [
-        {
-          "name": "opens",
-          "target": "ab_faerie_lore"
-        }
       ]
     },
     {
@@ -492,21 +486,6 @@
           "words": "A Virtue that says what kind of Mythic Companion someone is can't be held with The Gift.",
           "page": 55
         }
-      ],
-      "facts": [
-        {
-          "name": "opens",
-          "target": "ab_dominion_lore"
-        },
-        {
-          "name": "opens",
-          "target": "ab_dead_language",
-          "detail": "Hebrew"
-        },
-        {
-          "name": "opens",
-          "target": "ab_penetration"
-        }
       ]
     },
     {
@@ -550,16 +529,6 @@
           },
           "words": "A Virtue that says what kind of Mythic Companion someone is can't be held with The Gift.",
           "page": 55
-        }
-      ],
-      "facts": [
-        {
-          "name": "opens",
-          "target": "ab_magic_lore"
-        },
-        {
-          "name": "opens",
-          "target": "ab_penetration"
         }
       ]
     },
