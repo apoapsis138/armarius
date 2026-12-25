@@ -68,6 +68,7 @@ def _closes(target: str, **more: Any) -> dict[str, Any]:
 
 MAGUS = {"type": "magus"}
 FIRST = {"blank": "which", "value": "first"}
+SECOND = {"blank": "which", "value": "second"}
 SECOND_ONLY = {
     "name": "which",
     "kind": "list",
@@ -367,6 +368,15 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
         (_virtue("vf_x", {"name": "closes"}), "closes needs a target"),
         (
             _virtue("vf_x", _closes("ab_swim"), _closes("ab_swim", creation_only=True)),
+            "the same fact is given twice",
+        ),
+        (
+            _virtue(
+                "vf_x",
+                _opens("ab_swim"),
+                _opens("ab_swim", if_chosen=SECOND),
+                blanks=[SECOND_ONLY],
+            ),
             "the same fact is given twice",
         ),
         (

@@ -651,13 +651,16 @@ class GivenReputation(Authored):
         check_blank(_check_non_blank(self.content, "Reputation content"))
 
 
+def _never_both(one: Answer | None, other: Answer | None) -> bool:
+    """Whether those are two answers to one blank, which no copy has both of."""
+    return bool(one and other and one.blank == other.blank and one != other)
+
+
 def check_given(given: Iterable[GivenReputation]) -> None:
     """ValueError if one entry could give the same Reputation twice: a blank
-    may be filled with any words, so it needs a type of its own. Two answers to
-    one blank are never both given."""
+    may be filled with any words, so it needs a type of its own."""
     for one, other in itertools.combinations(given, 2):
-        first, second = one.if_chosen, other.if_chosen
-        if first and second and first.blank == second.blank and first != second:
+        if _never_both(one.if_chosen, other.if_chosen):
             continue
         blank = NAME_BLANK.search(one.content) or NAME_BLANK.search(other.content)
         if one.type == other.type and (blank or one.content == other.content):
@@ -1197,10 +1200,11 @@ def houses_named(condition: Asked) -> tuple[str, ...]:
 
 
 def check_facts(facts: Collection[Fact]) -> None:
-    """ValueError if one entry says the same thing twice, whenever it is so.
-    Two different answers may each say it."""
-    if len({(fact.said, fact.if_chosen) for fact in facts}) != len(facts):
-        raise ValueError("the same fact is given twice")
+    """ValueError if one copy of an entry could say the same thing twice,
+    whenever it is so."""
+    for one, other in itertools.combinations(facts, 2):
+        if one.said == other.said and not _never_both(one.if_chosen, other.if_chosen):
+            raise ValueError("the same fact is given twice")
 
 
 def check_steps(names: Collection[str]) -> None:
