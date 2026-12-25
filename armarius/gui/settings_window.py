@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+import shiboken6
 from PySide6.QtCore import (
     QEvent,
     QModelIndex,
@@ -403,3 +404,52 @@ class SettingsWindow(Window):
         name = self.chosen()
         if name is not None:
             self.choose(name, dark)
+
+
+def open_settings_window(
+    current: SettingsWindow | None,
+    p: Palette,
+    theme: Theme,
+    dark: bool,
+    choose: Callable[[str, bool], None],
+    parent: QWidget,
+    *,
+    where: QWidget | None = None,
+) -> SettingsWindow:
+    """Bring `current` forward if still open, or open a new SettingsWindow."""
+    if (
+        where is None
+        and current is not None
+        and shiboken6.isValid(current)
+        and current.isVisible()
+    ):
+        current.raise_()
+        current.activateWindow()
+        return current
+    shown = SettingsWindow(p, theme, choose, parent, dark=dark)
+    if where is not None:
+        shown.setGeometry(where.geometry())
+    shown.show()
+    shown.raise_()
+    shown.activateWindow()
+    return shown
+
+
+def redraw_settings_window(
+    current: SettingsWindow | None,
+    p: Palette,
+    theme: Theme,
+    dark: bool,
+    choose: Callable[[str, bool], None],
+    parent: QWidget,
+) -> SettingsWindow | None:
+    """Redraw an open SettingsWindow in its new theme and brightness, keeping
+    its place and focus after a light/dark flip."""
+    if current is None or not shiboken6.isValid(current) or not current.isVisible():
+        return current
+    flipped = current.dark != dark
+    current.close()
+    shown = open_settings_window(None, p, theme, dark, choose, parent, where=current)
+    if flipped:
+        shown.brightness.focus_chosen()
+    return shown

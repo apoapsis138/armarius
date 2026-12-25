@@ -27,6 +27,7 @@ from armarius.port import (
     Asked,
     Choice,
     Entry,
+    Fact,
     FormRequest,
     LedgerLine,
     Question,
@@ -34,6 +35,7 @@ from armarius.port import (
     Section,
     SectionView,
     SpendCreationForm,
+    Summary,
     character_sheet,
     switch_rule,
 )
@@ -71,11 +73,13 @@ FLAMMA = Character(
     name="Flamma",
     concept="Fire maga",
     known=True,
+    year_of_birth=1185,
     covenant_id="cov-known",
     stamina=1,
     arts=(ArtXp(art="creo", xp=15), ArtXp(art="ignem", xp=55)),
     abilities=(
         AbilityXp(id="ab_awareness", xp=35, specialty="searching"),
+        AbilityXp(id="ab_artes_liberales", xp=30, specialty="astronomy"),
         AbilityXp(id="ab_pack_lore", detail="Rhine", xp=30),
         AbilityXp(id="ab_pack_lore", detail="Normandy", xp=15),
     ),
@@ -171,30 +175,61 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
 
     assert sheet is not None
     assert (sheet.name, sheet.subtitle) == ("Flamma", "Fire maga")
-    abilities, virtues, spells = sheet.sections
-    assert abilities == SectionView(
-        key="abilities",
-        title="Abilities",
-        columns=("Ability", "Specialty", "Score", "Experience"),
-        entries=(
-            Entry(
-                cells=("Awareness", "searching", "3", "35 / 50 xp"),
-                citation=_cited(161),
-            ),
-            Entry(cells=("ab_pack_lore (Rhine)",), note="Not in the catalog"),
-            Entry(cells=("ab_pack_lore (Normandy)",), note="Not in the catalog"),
-        ),
+    assert sheet.summary == Summary(
+        title="Flamma",
+        subtitle="Fire maga",
+        facts=(Fact(label="Age", value="35"),),
     )
-    assert virtues == SectionView(
-        key="virtues_and_flaws",
-        title="Virtues and Flaws",
-        columns=("Virtue or Flaw", "Kind", "Size"),
-        entries=(
-            Entry(
-                cells=("Major Magical Focus (fire)", "Virtue", "Major"),
-                citation=_cited(94),
-            ),
-            Entry(cells=("Tough", "Virtue", "Minor"), citation=_cited(113)),
+    abilities, virtues, spells = sheet.sections
+    assert (abilities.key, abilities.title) == ("abilities", "Abilities")
+    assert abilities.columns == ("Ability", "Specialty", "Score", "Experience")
+    awareness, artes, rhine, normandy = abilities.entries
+    assert (awareness.cells, awareness.citation) == (
+        ("Awareness", "searching", "3", "35 / 50 xp"),
+        _cited(161),
+    )
+    assert awareness.details is not None
+    assert (awareness.details.title, awareness.details.subtitle) == (
+        "Awareness",
+        "General Ability · searching",
+    )
+    assert (
+        not awareness.details.abridged
+        and "Noticing things" in awareness.details.description
+    )
+    # Entries over 750 characters hand over their short summary and full text.
+    assert artes.details is not None and artes.details.abridged
+    assert (
+        len(artes.details.description) <= 750
+        and len(artes.details.full_description) > 750
+        and "seven liberal arts" in artes.details.description
+    )
+    assert not awareness.inline_breakdown
+    assert rhine == Entry(
+        cells=("ab_pack_lore (Rhine)",),
+        note="Not in the catalog",
+        details=Summary(title="ab_pack_lore (Rhine)", note="Not in the catalog"),
+    )
+    assert normandy == Entry(
+        cells=("ab_pack_lore (Normandy)",),
+        note="Not in the catalog",
+        details=Summary(title="ab_pack_lore (Normandy)", note="Not in the catalog"),
+    )
+    assert (virtues.key, virtues.title) == ("virtues_and_flaws", "Virtues and Flaws")
+    assert virtues.columns == ("Virtue or Flaw", "Kind", "Size")
+    focus, tough = virtues.entries
+    assert focus.cells == ("Major Magical Focus (fire)", "Virtue", "Major")
+    assert focus.citation == _cited(94)
+    assert focus.details is not None
+    assert focus.details.subtitle == "Major · Hermetic"
+    assert tough.cells == ("Tough", "Virtue", "Minor")
+    assert tough.citation == _cited(113)
+    assert tough.details == Summary(
+        title="Tough",
+        subtitle="Minor · General",
+        facts=(
+            Fact(label="Category", value="General"),
+            Fact(label="Tier", value="Minor Virtue"),
         ),
     )
     assert (spells.key, spells.title) == ("spells", "Spells")
@@ -202,16 +237,43 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     pilum, unknown, weave = spells.entries
     assert pilum.cells == ("Pilum of Fire", "CrIg", "20", "16")
     assert pilum.citation == _cited(344)
-    assert pilum.breakdown is not None
+    assert pilum.breakdown is not None and pilum.inline_breakdown
     assert pilum.breakdown.total == 16
     assert pilum.breakdown.lines == (
         _line("creo", "Creo", 5, 213),
         _line("ignem", "Ignem", 10, 213),
         _line("stamina", "Stamina", 1, 213),
     )
-    assert unknown == Entry(cells=("spell_from_a_pack",), note="Not in the catalog")
+    assert pilum.details == Summary(
+        title="Pilum of Fire",
+        subtitle="CrIg",
+        facts=(
+            Fact(label="Arts", value="CrIg"),
+            Fact(label="Level", value="20"),
+            Fact(label="Casting Score", value="16"),
+        ),
+    )
+    assert unknown == Entry(
+        cells=("spell_from_a_pack",),
+        note="Not in the catalog",
+        details=Summary(title="spell_from_a_pack", note="Not in the catalog"),
+    )
     # A requisite follows its own kind of Art in the short form.
     assert weave.cells == ("Weave", "In(Cr)Vi(Im)", "10", "1")
+    # An unexpected detail on a single-kind Ability still renders the sheet.
+    odd = replace(
+        FLAMMA,
+        id="ch-odd",
+        abilities=(AbilityXp(id="ab_awareness", detail="Rhine", xp=5),),
+    )
+    odd_dir = saga.path.parent / "odd"
+    odd_dir.mkdir()
+    odd_path = new_saga(odd_dir, KNOWN, odd)
+    with SagaReader.open(odd_path) as odd_reader:
+        odd_sheet = character_sheet(odd_reader, DESKTOP, "ch-odd", catalog)
+    assert odd_sheet is not None
+    (odd_entry,) = odd_sheet.sections[0].entries
+    assert odd_entry.cells[0] == "Awareness" and odd_entry.breakdown is None
 
 
 def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(

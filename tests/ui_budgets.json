@@ -14,7 +14,8 @@
     "motion.py": 2,
     "research.py": 2,
     "ruled_entry.py": 1,
-    "season_panel.py": 2,
+    "season_dial.py": 1,
+    "season_panel.py": 1,
     "settings_window.py": 1,
     "sheet_header.py": 1,
     "state_banner.py": 2,
@@ -46,15 +47,13 @@
     "manage.py": 1,
     "note.py": 1,
     "research.py": 1,
-    "season_panel.py": 1,
     "sheet_header.py": 1,
     "style/ornaments.py": 1,
     "style/pieces.py": 9,
     "timeline.py": 3,
     "title.py": 1,
     "updates.py": 3,
-    "widgets/tables.py": 1,
-    "window.py": 1
+    "widgets/tables.py": 1
   },
   "file_lines": {
     "atlas.py": 1046,
