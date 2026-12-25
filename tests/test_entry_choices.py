@@ -73,6 +73,7 @@ from armarius.rules import (
     ability_score_total,
     art_total,
     characteristic_total,
+    check_raised_scores,
 )
 
 SHIPPED = load_definitive_edition()
@@ -415,13 +416,17 @@ def test_what_an_entry_asks_of_whoever_takes_it_is_said(
     ],
 )
 def test_a_house_knows_what_it_gave_before_choices_were_saved(
-    path: Path, house: str, entry: str, detail: str, value: str
+    path: Path, tmp_path: Path, house: str, entry: str, detail: str, value: str
 ):
     """What a House gives (DE p. 46), kept as the `detail` of an older save, is
-    the same Virtue: one it gave stays, and one paid for becomes the House's."""
+    the same Virtue: one it gave stays, and one paid for becomes the House's. A
+    pack's own Ability of the same name is not the one meant."""
     old = replace(taken_as(entry, copy_id="a"), detail=detail)
+    twin: dict[str, object] = {"id": "ab_twin", "name": "Magic Theory"}
+    twin |= {"kind": "ability", "type": "general", "needs_experience": False}
+    pack = made_up_pack(tmp_path / "twin", twin, base=SHIPPED)
     picks = () if house == "tremere" else picked(("virtue", entry, value))
-    with writer_on(path) as writer:
+    with writer_on(path, catalog=pack) as writer:
         writer.admit("ana", "player")
         edit(writer, path, type="magus")
         joined = send(writer, path, ChooseHouse, house=f"house_{house}", picks=picks)
@@ -430,7 +435,7 @@ def test_a_house_knows_what_it_gave_before_choices_were_saved(
     [given] = now.virtues_and_flaws
     for grant in (None, given.grant):
         seed(path, replace(now, virtues_and_flaws=(replace(old, grant=grant),)))
-        with writer_on(path) as writer:
+        with writer_on(path, catalog=pack) as writer:
             writer.admit("ana", "player")
             assert (the_house(writer, path).mark in "✘○") is (grant is None)
             again = send(writer, path, ChooseHouse, house=f"house_{house}", picks=picks)
@@ -540,10 +545,13 @@ def _marked(**more: object) -> dict[str, object]:
 
 def test_a_score_rises_no_further_than_an_entry_says(path: Path, tmp_path: Path):
     """As Great (Characteristic) stops at +5 (DE p. 83), so may a pack's own,
-    whether the Characteristic is chosen or the entry names it."""
+    whether the Characteristic is chosen or the entry names it. What each adds
+    doesn't hang on which was taken first, and one that isn't in force adds
+    nothing."""
     raises: dict[str, object] = {"total": "characteristic", "amount": 1}
     raises |= {"least_score": 2, "most_score": 4}
     blank = {"name": "one", "kind": "characteristic"}
+    lifting = {"when": {"kind": "circumstance", "circumstance": "lifting"}}
     pack = made_up_pack(
         tmp_path / "raising",
         _marked(
@@ -555,6 +563,16 @@ def test_a_score_rises_no_further_than_an_entry_says(path: Path, tmp_path: Path)
         _marked(
             id="vf_named",
             modifiers=[raises | {"target": "strength"}],
+            most_alike=None,
+        ),
+        _marked(
+            id="vf_higher",
+            modifiers=[raises | {"target": "strength", "amount": 2, "most_score": 5}],
+            most_alike=None,
+        ),
+        _marked(
+            id="vf_lifting",
+            modifiers=[raises | {"target": "strength"} | lifting],
             most_alike=None,
         ),
         base=SHIPPED,
@@ -576,6 +594,20 @@ def test_a_score_rises_no_further_than_an_entry_says(path: Path, tmp_path: Path)
                 assert step is None
             else:
                 assert step and "no more than +4" in step.words
+    for ids, total, over in (
+        (("vf_named", "vf_higher"), 5, 0),
+        (("vf_higher", "vf_named"), 5, 0),
+        (("vf_lifting", "vf_named", "vf_higher"), 5, 0),
+        (("vf_higher", "vf_higher"), 5, 1),
+    ):
+        holds = tuple(TakenEntry(id=entry) for entry in ids)
+        strong = replace(now_of(path).character, virtues_and_flaws=holds)
+        now = replace(now_of(path), catalog=pack, character=strong)
+        assert characteristic_total(now, "strength").total == total
+        assert len(check_raised_scores(now)) == over
+    lowers = raises | {"target": "strength", "amount": -1}
+    with pytest.raises(CatalogError, match="most_score"):
+        made_up_pack(tmp_path / "lowering", _marked(id="vf_low", modifiers=[lowers]))
 
 
 def test_two_blanks_may_be_filled_alike_unless_the_entry_says(
@@ -587,7 +619,12 @@ def test_two_blanks_may_be_filled_alike_unless_the_entry_says(
     pack = made_up_pack(
         tmp_path / "pairs",
         _marked(id="vf_pair", blanks=blanks),
-        _marked(id="vf_two", blanks=blanks, choices_differ=True),
+        _marked(
+            id="vf_two",
+            blanks=blanks,
+            choices_differ=True,
+            or_categories=["supernatural"],
+        ),
         base=SHIPPED,
     )
     alike = (Chosen(blank="one", value="Wolves"), Chosen(blank="other", value="wolves"))
@@ -618,6 +655,15 @@ def test_two_blanks_may_be_filled_alike_unless_the_entry_says(
         "Necessary Divine Aura for Guile",
         "Necessary Divine Aura for Swim",
     ]
+    # Only what fills the blanks it has now must differ: neither the type it is
+    # taken as nor the answer to a blank it had once.
+    filled = replace(EntryRef(id="vf_two"), choices=alike)
+    typed = Chosen(blank="type", value="supernatural")
+    was = tuple(replace(each, value="supernatural") for each in alike)
+    pack.check_choices(replace(filled, choices=(*was, typed)), kept=was)
+    gone = Chosen(blank="gone", value="wolves")
+    now = (replace(alike[0], value="bears"), alike[1], gone)
+    pack.check_choices(replace(filled, choices=now), every=False, kept=(gone,))
 
 
 def _giving(**gift: object) -> dict[str, object]:

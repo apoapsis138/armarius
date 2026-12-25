@@ -7,18 +7,19 @@ with. No type, Virtue or Flaw is named here.
 
 from __future__ import annotations
 
-from collections import Counter
 from itertools import combinations
 from typing import Final
 
-from ..catalog import DE_BOOK, Citation, Holds, Requirement, VirtueOrFlaw
+from ..catalog import DE_BOOK, Citation, Holds, Modifier, Requirement, VirtueOrFlaw
 from ..records import TakenEntry
 from .context import RuleContext
 from .creation import Check, Mark
 from .modifiers import (
     Standing,
+    amounts_added,
     facts_in_force,
     held_entries,
+    matches,
     saved_score,
     social_statuses,
     standing,
@@ -66,7 +67,19 @@ def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
     for +3 and stops at +5 (DE p. 83)."""
     created = as_created(context)
     found: list[Check] = []
-    raised: Counter[str] = Counter()
+    capped: dict[str, list[tuple[VirtueOrFlaw, TakenEntry, Modifier]]] = {}
+
+    def mark(entry: VirtueOrFlaw, taken: TakenEntry, words: str) -> None:
+        label = context.catalog.label(taken)
+        found.append(
+            Check(
+                step=f"What {label} requires",
+                mark="✘",
+                words=f"{label} {words}",
+                citation=entry.citation,
+            )
+        )
+
     for entry, taken in held_entries(created)[0]:
         for modifier in entry.modifiers:
             aim = modifier.chosen
@@ -75,29 +88,25 @@ def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
             if modifier.total != "characteristic" or name is None:
                 continue
             score = saved_score(created, name)
-            least, most = modifier.least_score, modifier.most_score
-            label, words = context.catalog.label(taken), ""
+            least = modifier.least_score
             if least is not None and score < least:
-                words = (
-                    f"{label} is for a score of at least {least:+d}, and their "
-                    f"{name.capitalize()} is {score:+d}."
+                mark(
+                    entry,
+                    taken,
+                    f"is for a score of at least {least:+d}, and their "
+                    f"{name.capitalize()} is {score:+d}.",
                 )
-            if most is not None:
-                if score + raised[name] + modifier.amount > most:
-                    words = (
-                        f"{label} raises a score to no more than {most:+d}, and "
-                        f"their {name.capitalize()} is there without it."
-                    )
-                else:
-                    raised[name] += modifier.amount
-            if words:
-                found.append(
-                    Check(
-                        step=f"What {label} requires",
-                        mark="✘",
-                        words=words,
-                        citation=entry.citation,
-                    )
+            if modifier.most_score is not None and matches(modifier.when, created):
+                capped.setdefault(name, []).append((entry, taken, modifier))
+    for name, raising in capped.items():
+        added = amounts_added([each[2] for each in raising], saved_score(created, name))
+        for (entry, taken, modifier), amount in zip(raising, added, strict=True):
+            if not amount:
+                mark(
+                    entry,
+                    taken,
+                    f"raises a score to no more than {modifier.most_score:+d}, and "
+                    f"their {name.capitalize()} is there without it.",
                 )
     return tuple(found)
 

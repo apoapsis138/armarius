@@ -545,8 +545,8 @@ class Modifier(Authored):
     when: Annotated[Condition, BY_KIND] | None = None
     #: The blank whose answer is what it changes, in place of a `target`.
     chosen: str = ""
-    #: The least saved score of a Characteristic that it is for, and the most
-    #: that it and others with a most can raise that score to.
+    #: The least saved score of a Characteristic that it is for, and the most it
+    #: can raise that score to, counting what others with a most add.
     least_score: int | None = None
     most_score: int | None = None
 
@@ -562,6 +562,8 @@ class Modifier(Authored):
             check_modifier_aim(self.total, self.affects)
         with naming("amount"):
             check_modifier_amount(self.affects, self.amount)
+        if self.most_score is not None and self.amount < 1:
+            raise BadField("only what raises a score has a most", "most_score")
 
     def _check_chosen(self) -> None:
         if self.total not in AIMED_BY:
@@ -2065,8 +2067,9 @@ class Catalog:
         return replace(held, detail="", choices=chosen)
 
     def _id_named(self, blank: Blank, name: str) -> str:
-        """The id of the one thing of that name that may fill `blank`, if there
-        is one. An Ability with a blank of its own isn't found by its name."""
+        """The id of the first thing of that name that may fill `blank`, if there
+        is one: a book's own is loaded before what a pack adds. An Ability with a
+        blank of its own isn't found by its name."""
         named = {each: blank.shown(each) for each in blank.ids}
         if blank.kind == "ability":
             named = {
@@ -2074,8 +2077,8 @@ class Catalog:
                 for each in self.entries.values()
                 if isinstance(each, Ability) and not each.has_blank
             }
-        found = [each for each, said in named.items() if folded(said) == folded(name)]
-        return found[0] if len(found) == 1 else ""
+        found = (each for each, said in named.items() if folded(said) == folded(name))
+        return next(found, "")
 
     def are_alike(self, one: Held, other: Held) -> bool:
         """Whether both are of one entry and count as the same choice of it."""
@@ -2112,8 +2115,9 @@ class Catalog:
         for chosen in new:
             self._check_choice(asks[chosen.blank], chosen)
         if entry.choices_differ:
-            said = [folded_choice(c)[1:] for c in held.choices if c.blank != TYPE_BLANK]
-            if any(said.count(folded_choice(c)[1:]) > 1 for c in new):
+            own = {blank.name for blank in entry.blanks}
+            said = [folded_choice(c)[1:] for c in held.choices if c.blank in own]
+            if any(said.count(folded_choice(c)[1:]) > 1 for c in new if c.blank in own):
                 raise ValueError("Its choices must differ.")
         if missing := [name for name in asks if every and name not in given]:
             raise ValueError(

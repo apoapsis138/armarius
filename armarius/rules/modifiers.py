@@ -9,7 +9,7 @@ missing from the catalog are reported in `unknown` rather than dropped.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import replace
 from typing import Literal
 
@@ -225,6 +225,18 @@ def saved_score(context: RuleContext, characteristic: str | None) -> int:
     return getattr(context.character, characteristic)
 
 
+def amounts_added(modifiers: Sequence[Modifier], score: int) -> list[int]:
+    """What each adds to that saved score. One with a most adds what there is
+    room for, the lowest most first, so the order they were taken in changes no
+    total."""
+    added = [modifier.amount for modifier in modifiers]
+    mosts = [(m.most_score, at) for at, m in enumerate(modifiers)]
+    for most, at in sorted((most, at) for most, at in mosts if most is not None):
+        added[at] = max(0, min(added[at], most - score))
+        score += added[at]
+    return added
+
+
 def collect_modifiers(
     context: RuleContext,
     total_kind: TotalKind,
@@ -235,28 +247,28 @@ def collect_modifiers(
 ) -> tuple[tuple[Line, ...], tuple[str, ...]]:
     """Matching modifier `Line`s for `total_kind` (and optional `target`,
     `detail` and `affects`), and any unknown entry ids. ValueError for a target,
-    detail or aim it doesn't have. One that would raise a Characteristic past
-    the most it may changes nothing."""
+    detail or aim it doesn't have. One with no room left to raise a score has no
+    line."""
     check_target(total_kind, target, detail)
     check_modifier_aim(total_kind, affects)
     held, unknown = held_entries(context)
-    lines: list[Line] = []
-    raised = saved_score(context, target) if total_kind == "characteristic" else 0
+    found: list[tuple[VirtueOrFlaw, TakenEntry, Modifier]] = []
     for entry, taken in held:
         for modifier in entry.modifiers:
             aim = modifier.chosen
             chosen = context.catalog.aimed_at(entry, taken, aim) if aim else None
             if (
-                modifier.affects != affects
-                or not _matches_target(modifier, total_kind, target, detail, chosen)
-                or not matches(modifier.when, context)
+                modifier.affects == affects
+                and _matches_target(modifier, total_kind, target, detail, chosen)
+                and matches(modifier.when, context)
             ):
-                continue
-            if modifier.most_score is not None:
-                if raised + modifier.amount > modifier.most_score:
-                    continue
-                raised += modifier.amount
-            label = context.catalog.label(taken)
-            line = entry_line(entry, label, modifier.amount)
+                found.append((entry, taken, modifier))
+    score = saved_score(context, target) if total_kind == "characteristic" else 0
+    lines: list[Line] = []
+    for (entry, taken, modifier), amount in zip(
+        found, amounts_added([each[2] for each in found], score), strict=True
+    ):
+        if amount or modifier.most_score is None:
+            line = entry_line(entry, context.catalog.label(taken), amount)
             lines.append(replace(line, circumstance=modifier.circumstance))
     return tuple(lines), unknown
