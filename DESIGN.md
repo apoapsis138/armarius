@@ -267,9 +267,9 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   (ADR 0053). Each says whether it starts on, and whatever applies the rule
   asks `is_on`, so off leaves no effect. Counting the years after
   apprenticeship as a lump sum and enforcing the creation rules strictly
-  (ADR 0052) start off. With Stress dice off, `roll` throws a simple die for a stress
-  one and the `Roll` says so. `roll` can't be called without the saga, so no
-  Command that rolls can leave the switch out.
+  (ADR 0052) start off. With Stress dice off, `roll` throws a simple die for
+  a stress one and the `Roll` says so. `roll` can't be called without the
+  saga, so no Command that rolls can leave the switch out.
 - **Catalogs and packs are authored data** (ADR 0049): JSON files under
   `data/de/` (shipped books, loaded unprefixed via `load_catalog`) and
   homebrew pack folders (loaded via `load_pack`) are validated whole at the
