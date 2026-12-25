@@ -272,8 +272,11 @@ class RemoteHost:
         try:
             opened = (loop, self._worker.submit(self._open_reader).result())
         except BaseException as exc:  # noqa: BLE001 - propagated to constructor
-            self._end_worker()
             loop.close()
+            try:
+                self._end_worker()
+            except Exception:
+                log.exception("The saga a host couldn't start on didn't close.")
             ready.set_exception(exc)
             return
         ready.set_result(opened)
@@ -1221,7 +1224,8 @@ class RemoteHost:
         future: Future[Result],
     ) -> None:
         """Enter a Command's answer in the audit log, on whichever thread it is
-        ready, then finish `entered`. One cancelled was never applied."""
+        ready, then finish `entered`, with the error if it can't be written.
+        One cancelled was never applied."""
         if future.cancelled():
             return
         records: tuple[str, ...] = ()
@@ -1239,8 +1243,10 @@ class RemoteHost:
                     outcome = reason
         try:
             self._audit(asked, seat_id, outcome, records, computer_id=computer_id)
-        finally:
-            entered.set_result(None)
+        except BaseException as exc:
+            entered.set_exception(exc)
+            raise
+        entered.set_result(None)
 
     async def _finish_command(
         self,
@@ -1250,7 +1256,8 @@ class RemoteHost:
         future: Future[Result],
         entered: Future[None],
     ) -> None:
-        """Answer a Command, once its answer is in the audit log."""
+        """Answer a Command, once its answer is in the audit log. The connection
+        ends unanswered if it can't be entered."""
         try:
             result = await asyncio.wrap_future(future)
         except asyncio.CancelledError:
@@ -1260,7 +1267,13 @@ class RemoteHost:
             result = Refused("invalid", "The command could not be completed.")
         finally:
             session.in_flight -= 1
-        await asyncio.shield(asyncio.wrap_future(entered))
+        try:
+            await asyncio.shield(asyncio.wrap_future(entered))
+        except Exception:
+            log.exception("A seat's %s isn't in the audit log.", msg.type)
+            # In a task of its own, since closing cancels this one.
+            self._spawn(self._close_session(session))
+            return
         await self._send_safe(
             session,
             _result_message(msg.request_id, result),

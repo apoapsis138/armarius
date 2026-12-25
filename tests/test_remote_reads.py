@@ -343,3 +343,40 @@ async def test_a_question_waiting_as_another_computer_is_revoked_is_still_answer
     gate.open()
 
     assert (await recv_answer(ana))["type"] == "creation_checks"
+
+
+async def test_a_command_the_audit_log_cant_hold_ends_the_connection_unanswered(
+    host: RemoteHost, identity: HostIdentity, tmp_path: Path
+) -> None:
+    ana, _, _, _ = await seat_player(host, identity.pin, "ana")
+    audit = tmp_path / "audit.jsonl"
+    audit.unlink()
+    audit.mkdir()
+
+    await send_json(ana, {"type": "finish_creation", **OF_ANAS, "request_id": "f1"})
+
+    sent: list[str] = []
+    with pytest.raises(ChannelClosed):
+        while True:
+            sent.append((await asyncio.wait_for(recv_json(ana), 2))["type"])
+    assert set(sent) <= {"view_update"}
+
+
+def test_a_host_that_cant_start_says_why_even_if_the_saga_wont_close(
+    writer: SingleWriter,
+    path: Path,
+    identity: HostIdentity,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Broken:
+        @property
+        def saga_id(self) -> str:
+            raise OSError("The saga can't be read.")
+
+        def close(self) -> None:
+            raise OSError("The saga can't be closed.")
+
+    monkeypatch.setattr(SagaReader, "open", lambda _: Broken())
+
+    with pytest.raises(OSError, match="can't be read"):
+        RemoteHost(writer=writer, saga_path=path, identity=identity)
