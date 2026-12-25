@@ -25,12 +25,13 @@ from .layouts import (
     WrapBeforeCut,
     button_row,
     chip_row,
+    choice_chips,
     clear_layout,
     discard,
     relight_chips,
     rule,
 )
-from .places import focused, has_focus, refocus
+from .places import Place, focused, has_focus, refocus
 from .rows import RowChooser, offer_rows, row_chooser
 
 __all__ = [
@@ -41,12 +42,14 @@ __all__ = [
     "FlowLayout",
     "Inspect",
     "Inspector",
+    "Place",
     "RowChooser",
     "Symbol",
     "WrapBeforeCut",
     "button_row",
     "chapter_of",
     "chip_row",
+    "choice_chips",
     "clear_layout",
     "codex_of",
     "discard",

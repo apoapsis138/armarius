@@ -17,17 +17,16 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ..artwork import Concept, art_symbol
-from ..port import Act, Entry, Group, SectionView, SheetView
+from ..port import Act, Entry, SectionView, SheetView
 from ..records import SagaInfo
-from .cards import vf_card
-from .character_magic import SpellsLeft, magic_parts
+from .cards import vf_columns
+from .character_magic import SpellsListing, magic_parts
 from .characteristic_cards import CharacterHeader, CharacteristicCards, layout_switch
 from .creation_chapter import creation_entries, creation_parts
-from .picks import Pick, Picks, Shown
+from .picks import Pick, Picks, Shown, mark_among
 from .season_panel import SeasonPanel
-from .sheet_parts import side_by_side
 from .style.pieces import chapter_title, scrolling_page, serif, text
-from .style.tokens import HEADING, HINT, L, M, S
+from .style.tokens import HEADING, L, M, S
 from .themes import Palette
 from .widgets import Codex, Symbol
 from .widgets.inspector import Manner
@@ -62,7 +61,7 @@ class CharacterSheet(QWidget):
         if sheet.creation is not None:
             entries |= creation_entries(sheet.creation)
         self.picks = Picks(self.codex, entries, _shown(self.sections, p))
-        self.spells = SpellsLeft()
+        self.spells = SpellsListing()
         if isinstance(before, CharacterSheet) and before.sheet.id == sheet.id:
             self.spells = before.spells
             if (chosen := before.picks.chosen) is not None:
@@ -97,7 +96,7 @@ class CharacterSheet(QWidget):
         if section is None:
             return None
         cards = CharacteristicCards(section, self.p, self.picks.chooser(section.key))
-        self.picks.listed(section.key, cards.mark)
+        self.picks.listed(section.key, mark_among(cards.cards))
         return cards
 
     def set_compact(self, compact: bool) -> None:
@@ -124,10 +123,8 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
         "abilities": Shown(manner=bought, symbol=ability),
         "virtues_and_flaws": Shown(manner=Manner(bold=True)),
         "arts": Shown(manner=bought, symbol=art),
-        "casting_scores": Shown(
-            manner=Manner(bold=True, total_last=True), symbol=art, worked=True
-        ),
-        "spells": Shown(manner=Manner(bold=True), symbol=art, worked=True),
+        "casting_scores": Shown(manner=Manner(bold=True, total_last=True), symbol=art),
+        "spells": Shown(manner=Manner(bold=True), symbol=art),
     }
 
 
@@ -142,47 +139,10 @@ def _abilities(page: CharacterSheet) -> list[QWidget]:
 
 
 def _virtues_and_flaws(page: CharacterSheet) -> list[QWidget]:
-    """The Virtues beside the Flaws; one the catalog knows as neither is under
-    them both."""
-    p, section = page.p, page.sections["virtues_and_flaws"]
-    colours = {"virtue": p["text-success"], "flaw": p["text-error"]}
-    cards = {
-        entry.key: at(
-            vf_card(
-                entry,
-                colours.get(entry.group, p["dim"]),
-                p,
-                partial(page.picks.choose, section.key, entry.key),
-            ),
-            section.key,
-            entry.key,
-        )
-        for entry in section.entries
-    }
-
-    def mark(key: str) -> None:
-        for name, card in cards.items():
-            card.set_chosen(name == key)
-
-    def listed(group: Group) -> QWidget:
-        column = QWidget()
-        stack = QVBoxLayout(column)
-        stack.setContentsMargins(0, 0, 0, 0)
-        stack.setSpacing(S)
-        stack.addWidget(chapter_title(group.title, p))
-        held = [cards[e.key] for e in section.entries if e.group == group.key]
-        for card in held:
-            stack.addWidget(card)
-        if not held:
-            stack.addWidget(text(group.empty, p["dim"], serif(HINT, italic=True)))
-        stack.addStretch(1)
-        return column
-
-    page.picks.listed(section.key, mark)
-    return [
-        side_by_side(*map(listed, section.groups), spacing=18),
-        *(cards[entry.key] for entry in section.entries if not entry.group),
-    ]
+    section, picks = page.sections["virtues_and_flaws"], page.picks
+    parts, cards = vf_columns(section, picks.chooser(section.key), page.p)
+    picks.listed(section.key, mark_among(cards))
+    return parts
 
 
 def _hermetic_magic(page: CharacterSheet) -> list[QWidget]:

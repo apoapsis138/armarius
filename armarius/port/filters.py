@@ -119,11 +119,13 @@ def from_saved(saved: object, facets: Mapping[str, Sequence[str]]) -> Narrowing:
 
 def _levels(saved: object) -> Levels:
     match saved:
-        case [None | int() as low, None | int() as high]:
+        case [None | int() as low, None | int() as high] if not (
+            isinstance(low, bool) or isinstance(high, bool)
+        ):
             return _within(low), _within(high)
         case _:
             return ANY_LEVEL
 
 
 def _within(level: int | None) -> int | None:
-    return None if level is None else max(LOWEST_LEVEL, min(HIGHEST_LEVEL, int(level)))
+    return None if level is None else max(LOWEST_LEVEL, min(HIGHEST_LEVEL, level))

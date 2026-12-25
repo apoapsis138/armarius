@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import partial
-from typing import NamedTuple
+from typing import NamedTuple, Protocol
 
 from ..port import Entry, Summary
 from .widgets import Codex, Symbol
@@ -28,14 +28,26 @@ class Pick(NamedTuple):
 type Mark = Callable[[str], None]
 
 
+class Markable(Protocol):
+    def set_chosen(self, chosen: bool) -> None: ...
+
+
+def mark_among(listed: Mapping[str, Markable]) -> Mark:
+    """The `Mark` of a list of cards or rows, by their entries' keys."""
+
+    def mark(key: str) -> None:
+        for name, each in listed.items():
+            each.set_chosen(name == key)
+
+    return mark
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Shown:
     """How the Inspector shows a section's entries."""
 
     manner: Manner = PLAIN
     symbol: Callable[[Entry], Symbol] = lambda _entry: None
-    #: Whether an entry's total is shown term by term.
-    worked: bool = False
 
 
 class Picks:
@@ -74,7 +86,7 @@ class Picks:
         try:
             inspect(
                 entry.details or Summary(title=entry.cells[0], note=entry.note),
-                breakdown=entry.breakdown if shown.worked else None,
+                breakdown=entry.breakdown,
                 citation=entry.citation,
                 symbol=shown.symbol(entry),
                 manner=shown.manner,
@@ -86,8 +98,13 @@ class Picks:
             self._mark(before.section, "")
         self._mark(section, key)
 
+    def clear(self) -> None:
+        """Choose nothing, and show nothing."""
+        self.codex.inspector.clear()
+        self.forget()
+
     def forget(self) -> None:
-        """Nothing is chosen."""
+        """Nothing is chosen any more, nor marked so."""
         before, self.chosen = self.chosen, None
         if before is not None:
             self._mark(before.section, "")

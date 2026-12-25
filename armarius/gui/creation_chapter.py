@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 
 from ..port import Act, CreationView, Entry, Fact, LedgerLine, Summary
 from .cards import CARD_KEYS, as_written, card_key
-from .picks import Pick, Picks
+from .picks import Pick, Picks, mark_among
 from .style.pieces import chapter_title, serif, text
 from .style.sheet import styled
 from .style.tokens import HINT, LABEL, VALUE, L, S
@@ -147,10 +147,6 @@ def creation_parts(
         row = rows[key] = _EntryRow(p, partial(picks.choose, CREATION, key))
         return at(row, CREATION, key)
 
-    def mark(key: str) -> None:
-        for name, row in rows.items():
-            row.set_chosen(name == key)
-
     heading = chapter_title("Creation", p)
     if creation.acts:
         heading = _beside(
@@ -199,7 +195,7 @@ def creation_parts(
     if not creation.ledger:
         ledger_col.addWidget(_none(p))
     bought = chapter_title(f"Creation Ledger ({len(creation.ledger)})", p)
-    picks.listed(CREATION, mark)
+    picks.listed(CREATION, mark_among(rows))
     return [heading, steps, bought, ledger]
 
 

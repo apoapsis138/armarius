@@ -17,7 +17,9 @@ from armarius.catalog import (
     DE_BOOK,
     Catalog,
     Citation,
+    Modifier,
     Spell,
+    VirtueOrFlaw,
     load_definitive_edition,
 )
 from armarius.commands import Applied, Desk, Refused, SingleWriter
@@ -64,6 +66,34 @@ DRAWING = re.compile(
     r"\[/?[a-z]+[^\]]*\]|</?[a-z]+[^>]*>"
     r"|(?<![a-z])(markup|cards|anchor|inspector)(?![a-z])",
     re.IGNORECASE,
+)
+
+#: A bonus to an Ability or an Art is added to its score wherever it is used
+#: (DE pp. 30, 105).
+KEENS_CATALOG = Catalog(
+    {
+        **CATALOG.entries,
+        "vf_keen": VirtueOrFlaw(
+            id="vf_keen",
+            name="Keen",
+            citation=Citation(book="The Troupe's Pack", page=7, verified=False),
+            kind="virtue",
+            size="minor",
+            category="general",
+            modifiers=(
+                Modifier(total="ability", target="ab_awareness", amount=2),
+                Modifier(total="art", target="creo", amount=3),
+            ),
+        ),
+    }
+)
+KEEN = Character(
+    id="ch-keen",
+    name="Keen",
+    type="magus",
+    abilities=(AbilityXp(id="ab_awareness", xp=30),),
+    arts=(ArtXp(art="creo", xp=15),),
+    virtues_and_flaws=(TakenEntry(id="vf_keen"),),
 )
 
 #: Creo 5, Ignem 10 and Stamina 1, so Pilum of Fire is cast at 16 with no
@@ -375,10 +405,19 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     )
     folder = tmp_path / "young"
     folder.mkdir()
-    with SagaReader.open(new_saga(folder, young, odd)) as reader:
+    with SagaReader.open(new_saga(folder, young, odd, KEEN)) as reader:
         theirs = character_sheet(reader, DESKTOP, "ch-young", CATALOG)
         odos = character_sheet(reader, DESKTOP, "ch-odd", CATALOG)
-    assert theirs is not None and odos is not None
+        keens = character_sheet(reader, DESKTOP, KEEN.id, KEENS_CATALOG)
+    assert theirs is not None and odos is not None and keens is not None
+    for key, name, cell, score in (
+        ("abilities", "Awareness", "3 (5)", "3+2"),
+        ("arts", "Creo", "5 (8)", "5+3"),
+    ):
+        used = _section(keens, key).entries[0]
+        assert used.cells[0] == name and cell in used.cells
+        assert used.details is not None and used.breakdown is not None
+        assert used.details.facts[0] == Fact(label="Score", value=score)
     (awareness,) = _section(odos, "abilities").entries
     assert awareness.cells[0] == "Awareness" and awareness.breakdown is None
     assert theirs.subtitle == "Companion  ·  no covenant  ·  Spring 1220"
@@ -449,6 +488,10 @@ def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
     ):
         with pytest.raises(ValueError, match="Peek"):
             replace(_peeked(""), entries=refused)
+    group = Group(key="g", title="G")
+    for groups in ((group, group), (replace(group, key=""),)):
+        with pytest.raises(ValueError, match="Peek"):
+            replace(_peeked(""), groups=groups)
     # A covenant's name is read by its field's rule, and a total isn't shown
     # to one who may not read everything it is worked out from.
     with monkeypatch.context() as closed:

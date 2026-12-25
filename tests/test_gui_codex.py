@@ -38,6 +38,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from armarius import settings
 from armarius.catalog import Catalog, Citation, Spell, load_definitive_edition
 from armarius.commands import (
     Applied,
@@ -498,6 +499,9 @@ LISTED = (
 )
 
 
+#: One whose spells are all of one Form.
+NARROW = replace(FLAMMA, id="ch-narrow", name="Narrow", spells=LISTED[1:2])
+
 #: Each of them by a word of its name, in the order they are first listed:
 #: the highest level first.
 NAMES = {
@@ -512,7 +516,8 @@ NAMES = {
 def _open_spells(window: MainWindow, sagas: Path) -> Codex:
     entries = {spell.id: spell for spell in MADE}
     window.catalog = Catalog({**load_definitive_edition().entries, **entries})
-    window.open_saga(saga(sagas, records=(*RECORDS, replace(FLAMMA, spells=LISTED))))
+    flamma = replace(FLAMMA, spells=LISTED)
+    window.open_saga(saga(sagas, records=(*RECORDS, flamma, NARROW)))
     window.open_character(FLAMMA.id)
     codex = _codex(window)
     codex.open_chapter("Hermetic Magic")
@@ -539,14 +544,18 @@ def test_a_sheet_drawn_again_keeps_the_keyboard_and_the_spells_as_they_were(
     QTest.keyClicks(search, "spell the")
     assert _spells(codex) == by_name[1:] and "4 of 5" in words(page)
 
+    search.setCursorPosition(5)
     codex = _renamed(window, "Flamma the Bold", 1)
     search = QApplication.focusWidget()
     assert isinstance(search, QLineEdit) and search.text() == "spell the"
     assert _spells(codex) == by_name[1:]
     told = codex.inspector.title
     assert told.text() == NAMES["Herbam"]
-    QTest.keyClicks(search, " v")  # typed on, from where the reader was
+    QTest.keyClicks(search, " vim")  # typed on, from where the reader was
+    assert search.text() == "spell vim the"
     assert _spells(codex) == [NAMES["Vim"]] and told.text() == NAMES["Vim"]
+    search.setText("pilum")  # which lists none of those listed before
+    assert _spells(codex) == [NAMES["Pilum"]] and told.text() == NAMES["Pilum"]
     QTest.keyClicks(search, "x")
     assert {"Nothing matches.", "0 of 5"} <= set(words(codex)) and not told.text()
     search.clear()
@@ -558,17 +567,25 @@ def test_a_sheet_drawn_again_keeps_the_keyboard_and_the_spells_as_they_were(
     assert listed.currentIndex().siblingAtColumn(0).data() == NAMES["Terram"]
 
 
+def _form(codex: Codex) -> QComboBox:
+    boxes = codex.pages.currentWidget().findChildren(QComboBox)
+    return next(box for box in boxes if box.accessibleName() == "Form")
+
+
 @pytest.mark.shows(
     "tab/character/Hermetic Magic | Known Spells: spell filter bar and search"
 )
 def test_the_filters_on_spells_are_kept_for_the_next_sheet(
     window: MainWindow, sagas: Path
 ):
+    # What was never a level is not one that was kept.
+    kept = {"character_spells": {"Level": [None, True]}}
+    settings.update_settings(page_filters=kept)
     codex = _open_spells(window, sagas)
     page = codex.pages.currentWidget()
     _press_button(page, "Rego")
     assert _spells(codex) == [NAMES["Herbam"], NAMES["Corpus"]]
-    form = next(b for b in page.findChildren(QComboBox) if b.accessibleName() == "Form")
+    form = _form(codex)
     form.setCurrentText("Corpus")
     assert _spells(codex) == [NAMES["Corpus"]]
     form.setCurrentIndex(0)
@@ -585,6 +602,16 @@ def test_the_filters_on_spells_are_kept_for_the_next_sheet(
     assert _spells(codex) == [NAMES["Herbam"]]
     _press_button(codex.pages.currentWidget(), "Clear filters")
     assert _spells(codex) == list(NAMES.values())
+
+    # A sheet with no choice of Form clears one kept from another sheet too.
+    _form(codex).setCurrentText("Corpus")
+    for each, listed in ((NARROW, 1), (FLAMMA, 5)):
+        window.back()
+        window.open_character(each.id)
+        codex = _codex(window)
+        codex.open_chapter("Hermetic Magic")
+        assert len(_spells(codex)) == listed
+        _press_button(codex.pages.currentWidget(), "Clear filters")
 
 
 @pytest.mark.shows("page/character | Characteristics")
@@ -616,6 +643,21 @@ def test_characteristics_are_chosen_from_their_cards_and_sit_in_one_row_or_two(
     # One thing is chosen on the page at a time.
     assert [key for key, card in cards().items() if card.chosen] == ["stamina"]
     assert not any(v.selectedIndexes() for v in codex.findChildren(QTreeView))
+    codex.open_chapter("Hermetic Magic")
+    click_row(codex.pages.currentWidget(), "Creo")
+    assert (told.title.text(), told.subtitle.text()) == ("Creo", "Technique  ·  Cr")
+    codex.open_chapter("Virtues & Flaws")
+    (tough,) = (
+        card
+        for card in codex.pages.currentWidget().findChildren(ClickableCard)
+        if card.accessibleName() == "Tough"
+    )
+    QTest.mouseClick(tough, Qt.MouseButton.LeftButton)
+    assert told.title.text() == "Tough" and "DE p. 113" in told.body.text()
+    assert tough.chosen and not cards()["stamina"].chosen
+    cards()["stamina"].setFocus()
+    QTest.keyClick(cards()["stamina"], Qt.Key.Key_Return)
+    assert not tough.chosen
 
     window.choose_theme("Bonisagus", True)
     assert QApplication.focusWidget() is cards()["stamina"]

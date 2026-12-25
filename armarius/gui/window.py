@@ -430,7 +430,7 @@ class MainWindow(QMainWindow):
         """Put `page` in place of the one on show. The keyboard stays on what it
         was on, unless the page is `turned`, or no longer has it."""
         lost = widgets.has_focus(self._page)
-        place = "" if turned else widgets.focused(self._page)
+        place = widgets.Place() if turned else widgets.focused(self._page)
         widgets.clear_layout(self.sheet_layout)
         self._page = page
         self.sheet_layout.addWidget(page)

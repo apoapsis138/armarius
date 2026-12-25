@@ -49,7 +49,7 @@ SORT = KEY + 1
 
 
 @dataclass(slots=True)
-class SpellsLeft:
+class SpellsListing:
     """How the reader left the list of spells, for as long as the sheet is
     open: the words searched for, and the column sorted by."""
 
@@ -63,7 +63,7 @@ def magic_parts(
     p: Palette,
     picks: Picks,
     memory: str,
-    left: SpellsLeft,
+    listing: SpellsListing,
 ) -> list[QWidget]:
     """The chapter's parts, for those of its `sections` handed over."""
     parts: list[QWidget] = []
@@ -82,7 +82,7 @@ def magic_parts(
         parts += [chapter_title(scores.title, p), at(grid, scores.key)]
     if (spells := sections.get("spells")) is not None:
         title = f"{spells.title} ({len(spells.entries)})"
-        parts += [chapter_title(title, p), KnownSpells(spells, p, picks, left)]
+        parts += [chapter_title(title, p), KnownSpells(spells, p, picks, listing)]
     return parts
 
 
@@ -111,18 +111,17 @@ class KnownSpells(QWidget):
     """The spells under a filter bar, as a table that sorts by any column."""
 
     def __init__(
-        self, section: SectionView, p: Palette, picks: Picks, left: SpellsLeft
+        self, section: SectionView, p: Palette, picks: Picks, listing: SpellsListing
     ) -> None:
         super().__init__()
-        self.section, self.picks, self.left = section, picks, left
+        self.section, self.picks, self.listing = section, picks, listing
         self.rows = _Narrowed(_spell_model(section, p))
-        self.view = _spell_view(self.rows, section, left)
+        self.view = _spell_view(self.rows, section, listing)
         table_style(self.view, p)
         fit_height(self.view, max(len(section.entries), 1))
-        #: What is said once the search and filters hide every spell.
         self.nothing = text("", p["dim"], serif(HINT, italic=True))
         self.bar = FilterBar(
-            section, "character_spells", p, self._narrow, words=left.words
+            section, "character_spells", p, self._narrow, words=listing.words
         )
         # Laid out first: one shown while it is on no page opens as a window.
         column = QVBoxLayout(self)
@@ -135,13 +134,13 @@ class KnownSpells(QWidget):
         self.view.horizontalHeader().sortIndicatorChanged.connect(self._sorted)
 
     def _sorted(self, column: int, order: Qt.SortOrder) -> None:
-        self.left.column, self.left.order = column, order
+        self.listing.column, self.listing.order = column, order
 
     def _narrow(self) -> None:
-        """List what the bar lets through. The spell shown gives way to the
-        next one listed when it is hidden, and to nothing when they all are."""
+        """List what the bar lets through. The spell shown gives way to
+        another listed when it is hidden, and to nothing when they all are."""
         asked = self.bar.asked
-        self.left.words = asked.words
+        self.listing.words = asked.words
         shown = {e.key for e in self.section.entries if asked.lets_through(e)}
         chosen = self.picks.chosen
         ours = chosen is not None and chosen.section == self.section.key
@@ -149,20 +148,25 @@ class KnownSpells(QWidget):
             # Else the row the keyboard moves to would take the Inspector.
             self.view.selectionModel().clearCurrentIndex()
         self.rows.show_only(shown)
+        # Hiding its row may have chosen another by now.
+        left = self.picks.chosen
         if ours and not shown:
-            self.picks.codex.inspector.clear()
-            self.picks.forget()
+            self.picks.clear()
+        elif ours and left is not None and left.key not in shown:
+            self.picks.choose(self.section.key, self.rows.index(0, 0).data(KEY))
         self.bar.show_count(len(shown))
         self.nothing.setText(nothing_matches(asked))
         self.nothing.setVisible(bool(self.section.entries) and not shown)
 
 
-def _spell_view(rows: _Narrowed, section: SectionView, left: SpellsLeft) -> QTableView:
+def _spell_view(
+    rows: _Narrowed, section: SectionView, listing: SpellsListing
+) -> QTableView:
     view = at(QTableView(), section.key)
     view.setAccessibleName(section.title)
     view.setModel(rows)
     view.setSortingEnabled(True)
-    view.sortByColumn(left.column, left.order)
+    view.sortByColumn(listing.column, listing.order)
     view.setIconSize(QSize(SPELL_SYMBOL, SPELL_SYMBOL))
     view.verticalHeader().hide()
     view.verticalHeader().setDefaultSectionSize(ROW)

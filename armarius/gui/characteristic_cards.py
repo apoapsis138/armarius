@@ -12,15 +12,15 @@ from functools import partial
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QFontMetrics, QResizeEvent
-from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QLabel, QVBoxLayout, QWidget
 
 from .. import settings
 from ..port import SectionView
-from .cards import ClickableCard
-from .style.pieces import PAGE_MARGIN, NameTitle, own_sheet, serif, text
-from .style.tokens import HEADING, LABEL, S
+from .cards import ClickableCard, stat_box
+from .style.pieces import PAGE_MARGIN, NameTitle, own_sheet, serif
+from .style.tokens import LABEL, S
 from .themes import Palette
-from .widgets import Codex, chip_row, relight_chips
+from .widgets import Codex, choice_chips, relight_chips
 from .widgets.places import at
 
 #: The app setting holding how the cards sit, and its two values.
@@ -55,7 +55,6 @@ class Caption(QLabel):
         self.setText(words)
 
     def needs(self) -> int:
-        """The width the whole word takes."""
         return self._width(self.words)
 
     def _width(self, words: str) -> int:
@@ -89,19 +88,13 @@ class CharacteristicCards(QWidget):
         fellows: list[Caption] = []
         for entry in section.entries:
             name, score = entry.cells
-            colour = {"+": "text-success", "-": "text-error"}.get(score[0], "dim")
-            card = at(ClickableCard(p, pad=6), section.key, entry.key)
-            card.setAccessibleName(f"{name} {score}")
-            card.setFixedHeight(CARD_HEIGHT)
-            card.column.setSpacing(0)
-            number = text(score, p[colour], serif(HEADING, bold=True))
-            number.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            card.column.addWidget(number)
             # The books write Quickness "Qik", and cut the rest short.
             short = "Qik" if entry.key == "quickness" else name[:3]
-            card.column.addWidget(Caption(name, short, p["label"], fellows))
-            card.clicked = partial(choose, entry.key)
-            self.cards[entry.key] = card
+            caption = Caption(name, short, p["label"], fellows)
+            card = stat_box(score, caption, p, partial(choose, entry.key))
+            card.setAccessibleName(f"{name} {score}")
+            card.setFixedHeight(CARD_HEIGHT)
+            self.cards[entry.key] = at(card, section.key, entry.key)
 
     def lay(self, per_row: int) -> None:
         """Lay the cards out `per_row` to a row, each the same card as before,
@@ -110,11 +103,6 @@ class CharacteristicCards(QWidget):
             self.grid.addWidget(card, place // per_row, place % per_row)
         for column in range(self.grid.columnCount()):
             self.grid.setColumnStretch(column, int(column < per_row))
-
-    def mark(self, key: str) -> None:
-        """Outline the card with that key alone."""
-        for name, card in self.cards.items():
-            card.set_chosen(name == key)
 
 
 def characteristics_layout() -> str:
@@ -136,19 +124,18 @@ def layout_switch(p: Palette, chosen: Callable[[str], None]) -> QWidget:
     """One row or Two rows, for a sheet's Manage chapter: a click keeps the
     choice, tells `chosen` and lights its chip."""
 
-    def choose(layout: str) -> None:
-        remember_characteristics_layout(layout)
-        chosen(layout)
+    named = {label: name for name, (label, _per_row) in LAYOUTS.items()}
+
+    def light(layout: str) -> None:
         relight_chips(row, [name == layout for name in LAYOUTS], p)
 
-    now = characteristics_layout()
-    chips = [
-        (label, name == now, partial(choose, name))
-        for name, (label, _per_row) in LAYOUTS.items()
-    ]
-    row = chip_row("Characteristics", chips, p)
-    for chip in row.findChildren(QPushButton):
-        at(chip, CHARACTERISTICS_LAYOUT, chip.text())
+    def choose(label: str) -> None:
+        remember_characteristics_layout(named[label])
+        chosen(named[label])
+        light(named[label])
+
+    row = choice_chips("Characteristics", named, choose, p, CHARACTERISTICS_LAYOUT)
+    light(characteristics_layout())
     return row
 
 

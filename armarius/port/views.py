@@ -253,22 +253,34 @@ def _signed(amount: int) -> str:
     return f"{amount:+d}" if amount else "0"
 
 
-def _used_at(checked: Breakdown) -> tuple[Fact, ...]:
-    """What a score counts as in use, if anything changes it."""
-    if len(checked.lines) < 2:
+def _changed(checked: Breakdown) -> Breakdown | None:
+    """A score as it is in use, if anything changes it."""
+    return checked if len(checked.lines) > 1 else None
+
+
+def _used_at(made: Breakdown | None) -> tuple[Fact, ...]:
+    if made is None:
         return ()
-    added = checked.total - checked.lines[0].amount
-    sources = ", ".join(line.label for line in checked.lines[1:])
-    return (
-        Fact(label="Used at", value=f"{checked.total} ({added:+d} from {sources})"),
-    )
+    added = made.total - made.lines[0].amount
+    sources = ", ".join(line.label for line in made.lines[1:])
+    return (Fact(label="Used at", value=f"{made.total} ({added:+d} from {sources})"),)
 
 
-def _bought(score: int, xp: int, next_xp: int) -> tuple[Fact, ...]:
-    """A score, and the experience it and the next one take."""
+def _score_cell(score: int, made: Breakdown | None) -> str:
+    """A score, and in brackets the one in use where that is another."""
+    used = made.total if made else score
+    return str(score) if used == score else f"{score} ({used})"
+
+
+def _bought(
+    score: int, xp: int, next_xp: int, made: Breakdown | None
+) -> tuple[Fact, ...]:
+    """A score, the experience it and the next one take, and its use."""
+    added = made.total - score if made else 0
     return (
-        Fact(label="Score", value=str(score)),
+        Fact(label="Score", value=f"{score}{added:+d}" if added else str(score)),
         Fact(label="XP", value=f"{xp} (score {score + 1} at {next_xp} xp)"),
+        *_used_at(made),
     )
 
 
@@ -289,7 +301,7 @@ def characteristics(context: RuleContext) -> tuple[Entry, ...]:
     entries: list[Entry] = []
     for name in _PAIRED:
         checked = characteristic_total(context, name)
-        saved = checked.lines[0]
+        saved, made = checked.lines[0], _changed(checked)
         score = _signed(saved.amount)
         found = context.catalog.get(name)
         described = isinstance(found, CharacteristicEntry)
@@ -298,11 +310,11 @@ def characteristics(context: RuleContext) -> tuple[Entry, ...]:
                 key=name,
                 cells=(saved.label, score),
                 citation=saved.citation,
-                breakdown=checked if len(checked.lines) > 1 else None,
+                breakdown=made,
                 details=Summary(
                     title=saved.label,
                     subtitle=f"Characteristic  ·  {score}",
-                    facts=_used_at(checked),
+                    facts=_used_at(made),
                     description=found.description if described else "",
                 ),
             )
@@ -314,24 +326,25 @@ def abilities(context: RuleContext) -> tuple[Entry, ...]:
     def shown(ability: Ability, held: AbilityXp) -> Entry:
         label = ability.label(held.detail)
         score, next_xp = ability_score(held), next_ability_score_xp(held)
-        kind_line = f"{ability.type.capitalize()} Ability"
+        kind_line = f"{_plain_label(ability.type)} Ability"
         subtitle = f"{kind_line}  ·  {held.specialty}" if held.specialty else kind_line
-        facts = _bought(score, held.xp, next_xp)
         made: Breakdown | None = None
         if not (held.detail and not ability.has_blank) and (
             held.xp > 0
             or (not ability.needs_experience and ability.type != "supernatural")
         ):
-            checked = ability_score_total(context, ability, detail=held.detail)
-            if len(checked.lines) > 1:
-                made = checked
-                facts += _used_at(checked)
+            made = _changed(ability_score_total(context, ability, detail=held.detail))
         description, abridged, full_description = _abridged(
             ability.text, ability.summary
         )
         return Entry(
             key=ability.id,
-            cells=(label, held.specialty, str(score), f"{held.xp} / {next_xp} xp"),
+            cells=(
+                label,
+                held.specialty,
+                _score_cell(score, made),
+                f"{held.xp} / {next_xp} xp",
+            ),
             group=ability.type,
             progress=score_progress(held.xp, ABILITY_STEP),
             citation=ability.citation,
@@ -339,7 +352,7 @@ def abilities(context: RuleContext) -> tuple[Entry, ...]:
             details=Summary(
                 title=label,
                 subtitle=subtitle,
-                facts=facts,
+                facts=_bought(score, held.xp, next_xp, made),
                 description=description,
                 abridged=abridged,
                 full_description=full_description,
@@ -406,7 +419,7 @@ def arts(context: RuleContext) -> tuple[Entry, ...]:
     for art in ARTS:
         score, xp = art_score(context.character, art), studied.get(art, 0)
         next_xp = next_art_score_xp(context.character, art)
-        checked = art_total(context, art, ADVANCEMENT)
+        made = _changed(art_total(context, art, ADVANCEMENT))
         kind = "technique" if art in TECHNIQUES else "form"
         name = art.capitalize()
         entries.append(
@@ -414,13 +427,13 @@ def arts(context: RuleContext) -> tuple[Entry, ...]:
                 key=art,
                 group=kind,
                 art=art,
-                cells=(name, str(score), f"{xp} / {next_xp} xp"),
+                cells=(name, _score_cell(score, made), f"{xp} / {next_xp} xp"),
                 progress=score_progress(xp, ART_STEP),
-                breakdown=checked if len(checked.lines) > 1 else None,
+                breakdown=made,
                 details=Summary(
                     title=name,
                     subtitle=f"{kind.capitalize()}  ·  {name[:2]}",
-                    facts=(*_bought(score, xp, next_xp), *_used_at(checked)),
+                    facts=_bought(score, xp, next_xp, made),
                 ),
             )
         )

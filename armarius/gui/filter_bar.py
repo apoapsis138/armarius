@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import replace
-from functools import partial
 from typing import cast
 
 from PySide6.QtCore import QSignalBlocker
@@ -40,7 +39,7 @@ from ..port.filters import (
 from .style.pieces import serif, text
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
-from .widgets import FlowLayout, chip_row, relight_chips
+from .widgets import FlowLayout, choice_chips, relight_chips
 from .widgets.combos import filter_choice, level_box
 from .widgets.places import at
 
@@ -110,7 +109,6 @@ class FilterBar(QWidget):
         return top
 
     def _filter_row(self, key: str, *, levelled: bool) -> FlowLayout:
-        """The filters, each control at its whole width."""
         row = FlowLayout(spacing=XS)
         for name, values in self.facets.items():
             if name == LEVEL:
@@ -141,11 +139,7 @@ class FilterBar(QWidget):
         def pick(value: str) -> None:
             self._choose(name, None if self.asked.chosen.get(name) == value else value)
 
-        chips = [(value, False, partial(pick, value)) for value in values]
-        row = chip_row(f"{name}:", chips, self.p)
-        for chip in row.findChildren(QPushButton):
-            at(chip, key, name, chip.text())
-        return row
+        return choice_chips(f"{name}:", values, pick, self.p, key, name)
 
     def _drop_down(self, name: str, values: tuple[str, ...]) -> QComboBox:
         combo = filter_choice(f"Any {name}", [(value, value) for value in values])
@@ -175,12 +169,12 @@ class FilterBar(QWidget):
         self._changed()
 
     def clear_filters(self) -> None:
+        """Let any through, and keep no filter for the next sheet either."""
+        self._hidden = {}
         self._ask(Narrowing(words=self.asked.words))
 
     def _ask(self, asked: Narrowing) -> None:
-        """Narrow by other filters, and keep them."""
-        if asked == self.asked:
-            return
+        """Narrow by these filters, and keep them."""
         self.asked = asked
         self._draw()
         _keep(self.kept_as, as_saved(asked, self._hidden))
