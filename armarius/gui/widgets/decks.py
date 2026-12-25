@@ -1,27 +1,19 @@
-"""Cards in named groups, the card that adds another, and a score's pips."""
+"""Cards in named groups, and a score's pips."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
+from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
-    QFrame,
     QGridLayout,
-    QHBoxLayout,
-    QLabel,
     QVBoxLayout,
     QWidget,
 )
 
-from ... import artwork
-from .. import pictures
-from ..cards import CARD_KEYS, card_key
-from ..style import focus_ring
 from ..style.pieces import CARDS_ACROSS, card_grid, chapter_title, serif, text
-from ..style.sheet import styled
-from ..style.tokens import HINT, VALUE, M, S
+from ..style.tokens import VALUE, M
 from ..themes import Palette
 from .layouts import discard
 
@@ -90,54 +82,6 @@ class CardDeck(QWidget):
             self._column.addWidget(box)
             if box.isHidden():
                 box.show()
-
-
-class NewCard(QFrame):
-    """A blank card at the end of a list of cards, which makes one more:
-    a dashed gilt outline with the kind's icon, faint, and what it makes
-    in italics. Tab stops at it, as at any card, and Enter or Space
-    click it."""
-
-    #: The keys that do what a click does.
-    PRESS_KEYS = CARD_KEYS
-
-    def __init__(
-        self,
-        words: str,
-        concept: str,
-        p: Palette,
-        on_click: Callable[[], None],
-        hint: str = "",
-    ) -> None:
-        super().__init__()
-        self.words = words
-        self.on_click = on_click
-        styled(self, p, "newCard")
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setProperty(focus_ring.OUTSIDE, True)
-        self.setToolTip(hint or words)
-        self.setMinimumHeight(64)
-        row = QHBoxLayout(self)
-        row.setContentsMargins(M, S, M, S)
-        row.setSpacing(S)
-        symbol = QLabel()
-        symbol.setPixmap(pictures.pixmap(artwork.icon(concept), p["dim"], 28, 2.0))
-        row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignVCenter)
-        column = QVBoxLayout()
-        column.setSpacing(0)
-        column.addWidget(text(words, p["label"], serif(VALUE, italic=True)))
-        if hint:
-            column.addWidget(text(hint, p["dim"], serif(HINT, italic=True), wrap=True))
-        row.addLayout(column, 1)
-
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        self.on_click()
-        super().mousePressEvent(event)
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        if not card_key(self, event, self.on_click):
-            super().keyPressEvent(event)
 
 
 class Pips(QWidget):

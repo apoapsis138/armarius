@@ -38,7 +38,7 @@ from PySide6.QtWidgets import (
 from ..commands import Applied, Command, Result
 from ..port import Answer, AnswerKind, FormRequest, Question
 from .style.pieces import data_font, serif, text
-from .style.tokens import DATA, LABEL, NARROW, VALUE, WIDE, L, M, S
+from .style.tokens import DATA, HINT, LABEL, NARROW, VALUE, WIDE, L, M, S
 from .style.window_frame import Window
 from .themes import Palette
 
@@ -146,6 +146,16 @@ class _Field:
     show: Callable[[Question], None]
 
 
+@dataclass(frozen=True, slots=True)
+class _Row:
+    label: QLabel
+    field: _Field
+    note: QLabel
+
+    def widgets(self) -> tuple[QWidget, ...]:
+        return self.label, self.field.widget, self.note
+
+
 #: Told of an answer the person gave.
 _Said = Callable[[Answer], None]
 
@@ -244,8 +254,10 @@ class FormWindow(Window):
         self.request, self.again, self.send = request, again, send
         #: What the person has answered themselves, by the question's key.
         self.given: dict[str, Answer] = {}
-        #: The label and field of each question on show, by its key.
-        self._rows: dict[str, tuple[QLabel, _Field]] = {}
+        #: What came of agreeing to it; None until it is applied.
+        self.applied: Applied | None = None
+        #: Each question on show, by its key.
+        self._rows: dict[str, _Row] = {}
         self.add_heading(request.title)
         self.grid = QGridLayout()
         self.grid.setHorizontalSpacing(L)
@@ -276,7 +288,7 @@ class FormWindow(Window):
         self.column.addLayout(buttons)
         self._draw()
         width = NARROW if confirming else WIDE
-        self.resize(width, self.sizeHint().height())
+        self.resize(width, self.heightForWidth(width))
 
     def _answered(self, key: str, answer: Answer) -> None:
         self.given[key] = answer
@@ -290,8 +302,7 @@ class FormWindow(Window):
         asked = self.request.asked(self.given)
         keys = [question.key for question in asked.questions]
         for key in [key for key in self._rows if key not in keys]:
-            label, field = self._rows.pop(key)
-            for widget in (label, field.widget):
+            for widget in self._rows.pop(key).widgets():
                 self.grid.removeWidget(widget)
                 widget.hide()
                 widget.deleteLater()
@@ -299,41 +310,56 @@ class FormWindow(Window):
         for at, (question, words) in enumerate(
             zip(asked.questions, labels, strict=True)
         ):
-            label, field = self._rows.get(question.key) or self._row(question)
-            label.setText(words)
-            field.show(question)
-            for column, widget in enumerate((label, field.widget)):
+            row = self._rows.get(question.key) or self._row(question)
+            row.label.setText(words)
+            row.field.show(question)
+            row.note.setText(question.note)
+            for widget in row.widgets():
                 self.grid.removeWidget(widget)
-                self.grid.addWidget(widget, at, column)
-                # A layout shows a new widget only at the next event.
-                widget.show()
-        order = [self._rows[key][1].widget for key in keys]
+            self.grid.addWidget(row.label, 2 * at, 0)
+            self.grid.addWidget(row.field.widget, 2 * at, 1)
+            self.grid.addWidget(row.note, 2 * at + 1, 1)
+            # A layout shows a new widget only at the next event.
+            row.label.show()
+            row.field.widget.show()
+            row.note.setVisible(bool(question.note))
+        order = [self._rows[key].field.widget for key in keys]
         order += [self.cancel, self.confirm]
         for first, then in itertools.pairwise(order):
             QWidget.setTabOrder(first, then)
-        self.says.setText(asked.problem or asked.says)
+        words = asked.problem or asked.says
+        self.says.setText(words)
+        self.says.setVisible(bool(words))
         if self.isVisible() and not self.isMaximized():
             self.page.updateGeometry()
             QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
-            self.resize(self.width(), self.sizeHint().height())
+            self.resize(self.width(), self.heightForWidth(self.width()))
 
-    def _row(self, question: Question) -> tuple[QLabel, _Field]:
+    def _row(self, question: Question) -> _Row:
         key = question.key
         field = _FIELDS[question.kind](
             question, lambda answer: self._answered(key, answer)
         )
         label = text("", self.p["label"], serif(LABEL))
         label.setBuddy(field.widget)
-        self._rows[key] = label, field
-        return label, field
+        note = text("", self.p["label"], serif(HINT, italic=True), wrap=True)
+        note.setTextFormat(Qt.TextFormat.PlainText)
+        row = self._rows[key] = _Row(label, field, note)
+        return row
 
     def _agree(self) -> None:
         asked = self.request.asked(self.given)
         if asked.problem:  # the line over the buttons already says it
             return
         answers = {question.key: question.now for question in asked.questions}
+        if self.request.asked(answers).problem:
+            # One of them was left as it started, and that won't do.
+            self.given |= answers
+            self._draw()
+            return
         result = self.send(self.request.command(answers))
         if isinstance(result, Applied):
+            self.applied = result
             self.accept()
             return
         newer = self.again()

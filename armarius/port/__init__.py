@@ -19,6 +19,7 @@ from .forms import (
     Question,
     switch_rule,
 )
+from .new_character import NewCharacterForm
 from .saga import NamedView, PersonView, SagaView, saga_view
 from .views import (
     SECTIONS,
@@ -48,6 +49,7 @@ __all__ = [
     "Group",
     "LedgerLine",
     "NamedView",
+    "NewCharacterForm",
     "PersonView",
     "Question",
     "RefundCreationForm",

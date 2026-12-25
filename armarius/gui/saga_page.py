@@ -15,9 +15,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from .. import artwork
-from ..port import PersonView, SagaView
+from ..port import Act, PersonView, SagaView
 from ..records import SagaInfo
-from .cards import PageHeader, as_written, record_card, symbol_label
+from .cards import NewCard, PageHeader, as_written, record_card, symbol_label
 from .pictures import PortraitSource, person_picture
 from .season_panel import SeasonPanel
 from .style.pieces import Card, card_grid, chapter_title, scrolling_page, serif, text
@@ -37,10 +37,12 @@ class SagaPage(QWidget):
         info: SagaInfo,
         p: Palette,
         open_character: Callable[[str], None],
+        ask: Callable[[Act], None],
         portrait: PortraitSource,
     ) -> None:
         super().__init__()
-        self.saga, self.p, self.open_character = saga, p, open_character
+        self.saga, self.p = saga, p
+        self.open_character, self.ask = open_character, ask
         #: Read now, as a chapter may be built once the saga can't be read.
         self.figures = {
             person.id: person_picture(
@@ -77,16 +79,27 @@ class SagaPage(QWidget):
         """Characters as cards that open their sheets, under `title`; what
         `empty` says if there are none."""
         cards = [at(self._person_card(each), title, each.id) for each in people]
-        return self.listed(title, cards, empty)
+        return self.listed(title, cards, empty, new=self.saga.new_character)
 
     def listed(
-        self, title: str, cards: Sequence[QWidget], empty: str, across: int = 3
+        self,
+        title: str,
+        cards: Sequence[QWidget],
+        empty: str,
+        across: int = 3,
+        new: Act | None = None,
     ) -> list[QWidget]:
-        """`cards` under `title` and how many there are, or what `empty` says."""
-        heading = chapter_title(f"{title} ({len(cards)})", self.p)
+        """`cards` under `title` and how many there are, or what `empty` says,
+        then the card that does `new`."""
+        parts: list[QWidget] = [chapter_title(f"{title} ({len(cards)})", self.p)]
+        if not cards:
+            parts.append(text(empty, self.p["dim"], serif(VALUE, italic=True)))
+        if new is not None:
+            making = NewCard(new.label, "add", self.p, partial(self.ask, new))
+            cards = [*cards, at(making, title, new.label)]
         if cards:
-            return [heading, card_grid(cards, across)]
-        return [heading, text(empty, self.p["dim"], serif(VALUE, italic=True))]
+            parts.append(card_grid(cards, across))
+        return parts
 
     def _person_card(self, person: PersonView) -> Card:
         figure = QLabel()
@@ -108,7 +121,10 @@ class Chapter:
 
 
 def _troupe(page: SagaPage) -> list[QWidget]:
-    return page.people("Characters", page.saga.people, "No characters yet.")
+    empty = "No characters yet."
+    if page.saga.new_character is not None:
+        empty += f" {page.saga.new_character.label} makes the first one."
+    return page.people("Characters", page.saga.people, empty)
 
 
 def _covenants(page: SagaPage) -> list[QWidget]:

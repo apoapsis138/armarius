@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 
 from .. import paths
 from ..catalog import Catalog, load_definitive_edition
+from ..commands import Applied
 from ..paths import APP_NAME
 from ..port import Act, FormRequest, SheetView, character_sheet, saga_view
 from ..saga_list import SAGA_SUFFIX, listed_sagas
@@ -84,9 +85,9 @@ class MainWindow(QMainWindow):
         self.ask: Callable[[QDialog], int] = self._present
         #: The steps open now, each over the one before.
         self._steps: list[QDialog] = []
-        #: The chapter each character's sheet was last left on in this sitting,
-        #: and the saga's own page under "".
-        self._chapters: dict[str, str] = {}
+        #: The chapter each page was last left on in this sitting, by its
+        #: `_character` and `_slot`; the saga's own page has neither.
+        self._chapters: dict[tuple[str | None, str | None], str] = {}
         #: The window is short (under COMPACT_BELOW): the rail draws short rows.
         self.compact = False
         self._page: QWidget = QScrollArea()
@@ -313,26 +314,30 @@ class MainWindow(QMainWindow):
             step.reject()
 
     def ask_act(self, act: Act) -> None:
-        """Show the pop-up box for an act a page was handed."""
-        if self.saga is not None:
-            saga, catalog = self.saga.reader, self._loaded_catalog()
-            self.ask_form(lambda: act.form.request(saga, DESKTOP, catalog))
-
-    def ask_form(self, make: Callable[[], FormRequest | None]) -> None:
-        """Show the pop-up box for a change to the open saga. `make` asks the
-        form from the saga as it is, and None shows nothing."""
-        if self.saga is None or (request := self._reading(make)) is None:
+        """Ask what a page's act asks, then show the sheet of anyone it made."""
+        if (opened := self.saga) is None:
             return
+        saga, catalog = opened.reader, self._loaded_catalog()
+        done = self.ask_form(lambda: act.form.request(saga, DESKTOP, catalog))
+        if done is not None and done.created_id and self.saga is opened:
+            self.open_character(done.created_id)
+
+    def ask_form(self, make: Callable[[], FormRequest | None]) -> Applied | None:
+        """Show the pop-up box for a change to the open saga: what came of it,
+        or None if none was made. `make` asks the form from the saga as it is,
+        and None shows nothing."""
+        if self.saga is None or (request := self._reading(make)) is None:
+            return None
         writer = self.saga.writer
-        self.ask(
-            FormWindow(
-                request,
-                lambda: self._reading(make),
-                lambda command: writer.submit(command).result(),
-                self.palette_,
-                self,
-            )
+        box = FormWindow(
+            request,
+            lambda: self._reading(make),
+            lambda command: writer.submit(command).result(),
+            self.palette_,
+            self,
         )
+        self.ask(box)
+        return box.applied
 
     def tell(self, title: str, words: str) -> None:
         """Show a notice and wait for its OK."""
@@ -345,8 +350,8 @@ class MainWindow(QMainWindow):
         return self._page
 
     def _remember_chapter(self) -> None:
-        if self._slot is None and (chapter := widgets.chapter_of(self._page)):
-            self._chapters[self._character or ""] = chapter
+        if chapter := widgets.chapter_of(self._page):
+            self._chapters[self._character, self._slot] = chapter
 
     def redraw(self, *, keep_place: bool = False) -> None:
         """Draw the trail and the page on show, from the saga as it is now:
@@ -359,7 +364,7 @@ class MainWindow(QMainWindow):
         wanted = (
             chapter
             if keep_place and (self._character, self._slot) == shown
-            else self._chapters.get(self._character or "")
+            else self._chapters.get((self._character, self._slot))
         )
         widgets.prepare_codex(built, wanted, compact=self.compact)
         self._show(built, turned=not keep_place)
@@ -396,6 +401,7 @@ class MainWindow(QMainWindow):
                         info,
                         self.palette_,
                         self.open_character,
+                        self.ask_act,
                         lambda name: reader.picture(name, "portraits"),
                     )
             self._trail.append(sheet.name)
@@ -403,13 +409,8 @@ class MainWindow(QMainWindow):
         self._trail = ["Sagas"]
         self.headpiece.saga = None
         folder = paths.sagas_dir()
-        return saga_list_page(
-            listed_sagas(folder),
-            folder,
-            self.palette_,
-            self.open_saga,
-            self.choose_file,
-        )
+        sagas, p = listed_sagas(folder), self.palette_
+        return saga_list_page(sagas, folder, p, self.open_saga, self.choose_file)
 
     def _sheet(self) -> SheetView | None:
         """The sheet on show as the host may have it now. None on any other

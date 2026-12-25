@@ -12,9 +12,11 @@ from dataclasses import dataclass
 from ..catalog import Catalog
 from ..records import Character, Covenant, SagaInfo
 from ..rules import NO_AURA, RuleContext, age
-from ..seats import Viewer, as_seen, readable
+from ..seats import Viewer, readable
 from ..store import SagaReads
-from .views import UNNAMED, Fact, Summary, what_they_are
+from .forms import Act
+from .new_character import NewCharacterForm
+from .views import UNNAMED, Fact, Summary, by_name, what_they_are
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -49,6 +51,8 @@ class SagaView:
     #: Those of them in no covenant the viewer may know of.
     unassigned: tuple[PersonView, ...]
     covenants: tuple[NamedView, ...]
+    #: Making another character.
+    new_character: Act | None
 
 
 def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
@@ -58,9 +62,9 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
         covenants = readable(saga, Covenant, viewer)
         characters = readable(saga, Character, viewer)
     known = {record.id for record in (*covenants, *characters)}
-    read = _by_name(characters, viewer, known)
+    read = by_name(characters, viewer, known)
     people = tuple(_person(each, info, catalog) for each in read)
-    named = _by_name(covenants, viewer, known)
+    named = by_name(covenants, viewer, known)
     subtitle = f"{info.season} {info.year}"
     if info.storyguide:
         subtitle = f"Storyguide {info.storyguide}  ·  {subtitle}"
@@ -85,18 +89,10 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
         covenants=tuple(
             NamedView(id=each.id, name=each.name or UNNAMED) for each in named
         ),
+        new_character=Act(label="New Character", form=NewCharacterForm())
+        if viewer.role == "storyguide"
+        else None,
     )
-
-
-def _by_name[R: (Character, Covenant)](
-    records: list[R], viewer: Viewer, known: set[str]
-) -> list[R]:
-    """What `viewer` may read of `records`, by name; two of one name stay in
-    one order, whichever was read first."""
-    read = [
-        as_seen(each, viewer.standing(each), known.__contains__) for each in records
-    ]
-    return sorted(read, key=lambda each: (each.name.casefold(), each.id))
 
 
 def _person(character: Character, info: SagaInfo, catalog: Catalog) -> PersonView:

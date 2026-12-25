@@ -11,10 +11,10 @@ from dataclasses import dataclass, replace
 from typing import Final, Literal, Protocol
 
 from ..catalog import Catalog
-from ..commands import Actor, Command, SwitchRule
+from ..commands import Actor, Command, Desk, Seat, SwitchRule
 from ..records import SagaInfo
 from ..rules import OPTIONS, RuleKey, is_on
-from ..seats import Viewer
+from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
 
 Answer = str | int | bool
@@ -51,6 +51,8 @@ class Question:
     choices: tuple[Choice, ...] = ()
     #: An example of an answer, for one not given yet.
     example: str = ""
+    #: What to know before answering it.
+    note: str = ""
 
     def __post_init__(self) -> None:
         if not self.fits(self.now) and not (self.kind == "pick" and self.now == ""):
@@ -94,19 +96,15 @@ class FormRequest:
 
     def asked(self, given: Mapping[str, Answer] | None = None) -> Asked:
         """What the form asks of someone who has answered `given`, each
-        question holding its answer there if that still fits it. A pick not
-        yet made is a problem even if the form names none."""
+        question holding its answer there if that still fits it; a pick whose
+        answer is no longer among its choices is made again. A pick not yet
+        made is a problem even if the form names none."""
         given = given or {}
         asked = self.asks(given)
         keys = [question.key for question in asked.questions]
         if len(set(keys)) != len(keys):
             raise ValueError(f"{self.title} asks two questions under one key.")
-        questions = tuple(
-            replace(question, now=given[question.key])
-            if question.key in given and question.fits(given[question.key])
-            else question
-            for question in asked.questions
-        )
+        questions = tuple(_answered(question, given) for question in asked.questions)
         unmade = next(
             (
                 f"{each.label}: choose one."
@@ -130,6 +128,14 @@ class FormRequest:
         if asked.problem:
             raise ValueError(asked.problem)
         return self.build(answers)
+
+
+def _answered(question: Question, given: Mapping[str, Answer]) -> Question:
+    if question.key not in given:
+        return question
+    if question.fits(given[question.key]):
+        return replace(question, now=given[question.key])
+    return replace(question, now="") if question.kind == "pick" else question
 
 
 class ActForm(Protocol):
@@ -159,6 +165,11 @@ class Act:
     #: The label for someone who can't see what it is beside; empty if the
     #: label says it all.
     in_full: str = ""
+
+
+def actor_for(viewer: Viewer) -> Actor:
+    """Whom a Command built from `viewer`'s answers is from."""
+    return Desk() if viewer == DESKTOP else Seat(viewer.id)
 
 
 def switch_rule(info: SagaInfo, key: RuleKey, actor: Actor) -> FormRequest:

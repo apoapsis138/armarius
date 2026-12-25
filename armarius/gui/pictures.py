@@ -66,7 +66,7 @@ PortraitSource = Callable[[str], bytes | None]
 
 
 class _WontDraw(Exception):
-    """A portrait's file is gone, or isn't a picture Qt can draw."""
+    """A portrait's file can't be read, or isn't a picture Qt can draw."""
 
 
 def _portrait(data: bytes | None, side: int) -> QPixmap:
@@ -103,7 +103,7 @@ def person_picture(
                 (person_picture, portrait, side),
                 lambda: _portrait(read(portrait), side),
             )
-        except _WontDraw:
+        except _WontDraw, OSError:
             pass
         else:
             shown.setDevicePixelRatio(ratio)

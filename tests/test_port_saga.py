@@ -7,13 +7,24 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import new_saga
+from conftest import new_saga, writer_on
 
 from armarius.catalog import load_definitive_edition
-from armarius.port import Fact, NamedView, PersonView, Summary, saga_view
+from armarius.commands import Applied, Refused
+from armarius.port import (
+    Act,
+    Answer,
+    Choice,
+    Fact,
+    NamedView,
+    NewCharacterForm,
+    PersonView,
+    Summary,
+    saga_view,
+)
 from armarius.records import Character, Covenant, SagaInfo
 from armarius.seats import DESKTOP, Viewer
-from armarius.store import SagaReader
+from armarius.store import SagaReader, SagaStore
 
 CATALOG = load_definitive_edition()
 MATRIX = SagaInfo(
@@ -72,6 +83,7 @@ def test_a_saga_lists_whom_its_viewer_may_know_of(
     )
     with SagaReader.open(path) as reader:
         view = saga_view(reader, viewer, CATALOG)
+        asked = NewCharacterForm().request(reader, viewer, CATALOG)
 
     assert (view.name, view.subtitle) == ("Matrix", "Storyguide Alex  ·  Spring 1220")
     assert view.description == "A young covenant in the Black Forest."
@@ -80,6 +92,10 @@ def test_a_saga_lists_whom_its_viewer_may_know_of(
     assert view.covenants == (NamedView(id="cov-keep", name="Keep"),)
     assert view.people == (*unassigned, LEANDROS_CARD)
     assert view.unassigned == unassigned
+    # One a player makes can't be In Creation, so they aren't asked for one.
+    offered = Act(label="New Character", form=NewCharacterForm())
+    assert view.new_character == (offered if viewer == DESKTOP else None)
+    assert (asked is not None) == (viewer == DESKTOP)
     assert view.summary == Summary(
         title="Matrix",
         subtitle=view.subtitle,
@@ -94,3 +110,86 @@ def test_a_saga_with_no_storyguide_named_says_only_when_it_is(tmp_path: Path) ->
     with SagaReader.open(new_saga(tmp_path)) as reader:
         view = saga_view(reader, DESKTOP, CATALOG)
     assert (view.subtitle, view.description, view.people) == ("Spring 1220", "", ())
+
+
+#: Every question of New Character's, as the box opens.
+UNANSWERED: dict[str, Answer] = {
+    "name": "",
+    "type": "companion",
+    "covenant": "none",
+    "year_of_birth": "",
+}
+
+
+@pytest.mark.parametrize(
+    ("answers", "made"),
+    [
+        (
+            {"name": " Gunnar ", "type": "grog", "year_of_birth": "1220"},
+            Character(id="", name="Gunnar", type="grog", year_of_birth=1220),
+        ),
+        (
+            {"name": "Alys", "covenant": "in:cov-keep"},
+            Character(id="", name="Alys", covenant_id="cov-keep"),
+        ),
+    ],
+    ids=["a grog in no covenant", "another Alys, of unknown age"],
+)
+def test_a_new_character_is_made_in_creation(
+    tmp_path: Path, answers: dict[str, Answer], made: Character
+) -> None:
+    path = new_saga(tmp_path, KEEP, LAIR, ALYS, info=MATRIX)
+    with SagaReader.open(path) as reader, writer_on(path) as writer:
+        form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
+        assert form is not None
+        asked = {each.key: each for each in form.asked().questions}
+        assert {key: each.now for key, each in asked.items()} == UNANSWERED
+        assert [each.label for each in asked["type"].choices] == ["Companion", "Grog"]
+        # The host isn't told of the covenant another storyguide hides.
+        assert asked["covenant"].choices == (
+            Choice(value="none", label="(no covenant)"),
+            Choice(value="in:cov-keep", label="Keep"),
+        )
+
+        result = writer.submit(form.command({**UNANSWERED, **answers})).result(10)
+        assert isinstance(result, Applied) and result.created_id
+        saved = reader.get(Character, result.created_id).record
+    assert saved == replace(made, id=result.created_id, play_state="In Creation")
+
+
+@pytest.mark.parametrize(
+    ("answers", "problem"),
+    [
+        ({}, ""),
+        ({"name": "  "}, "Name: give them one."),
+        ({"year_of_birth": "1220"}, ""),
+        ({"year_of_birth": "about 1190"}, "Year of Birth: a year such as 1200."),
+        ({"year_of_birth": "１１９０"}, "Year of Birth: a year such as 1200."),
+        ({"year_of_birth": "1221"}, "Year of Birth: the saga has only reached 1220."),
+    ],
+)
+def test_new_character_says_what_is_wrong_with_what_was_answered(
+    tmp_path: Path, answers: dict[str, Answer], problem: str
+) -> None:
+    with SagaReader.open(new_saga(tmp_path, info=MATRIX)) as reader:
+        form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
+    assert form is not None
+    assert form.asked(answers).problem == problem
+
+
+def test_a_covenant_gone_since_it_was_offered_makes_no_one(tmp_path: Path) -> None:
+    path = new_saga(tmp_path, KEEP, info=MATRIX)
+    with SagaReader.open(path) as reader:
+        form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
+    assert form is not None
+    command = form.command({**UNANSWERED, "name": "Alys", "covenant": "in:cov-keep"})
+    with SagaStore.open(path) as store, store.write() as tx:
+        tx.delete(Covenant, "cov-keep")
+    with writer_on(path) as writer, SagaReader.open(path) as reader:
+        assert isinstance(writer.submit(command).result(10), Refused)
+        # Where they live is asked again, never taken to be nowhere.
+        form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
+        assert form is not None
+        again = form.asked({"name": "Alys", "covenant": "in:cov-keep"})
+        assert again.problem == "Covenant: choose one."
+        assert saga_view(reader, DESKTOP, CATALOG).people == ()

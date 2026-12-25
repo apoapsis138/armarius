@@ -20,8 +20,12 @@ from gui_kit import (
     WAIT,
     app_fixture,  # noqa: F401
     click_row,
+    pick,
+    press,
+    rows,
     saga,
     sagas_fixture,  # noqa: F401
+    typed,
     window_fixture,  # noqa: F401
     words,
 )
@@ -622,37 +626,6 @@ def answer_spend(window: MainWindow, path: Path, drive: Callable[[FormWindow], N
     with SagaReader.open(path) as reader:
         nova = reader.get(Character, "ch-nova").record
     return agreed == [QDialog.DialogCode.Accepted], nova
-
-
-def rows(box: FormWindow) -> dict[str, QWidget]:
-    """The box's fields, by what their labels say."""
-    found: dict[str, QWidget] = {}
-    for at in range(box.grid.rowCount()):
-        item = box.grid.itemAtPosition(at, 0)
-        label = None if item is None else item.widget()
-        if isinstance(label, QLabel):
-            found[label.text().replace("&", "")] = label.buddy()
-    return found
-
-
-def pick(box: FormWindow, label: str, value: str) -> None:
-    field = rows(box)[label]
-    assert isinstance(field, QComboBox)
-    at = field.findData(value)
-    assert at >= 0, value
-    field.setCurrentIndex(at)
-
-
-def typed(box: FormWindow, label: str, words: str) -> None:
-    field = rows(box)[label]
-    assert isinstance(field, QLineEdit)
-    field.selectAll()
-    QTest.keyClicks(field, words)
-
-
-def press(box: FormWindow, button: str) -> None:
-    found = [b for b in box.findChildren(QPushButton) if b.text() == button]
-    QTest.mouseClick(found[0], Qt.MouseButton.LeftButton)
 
 
 def spend_on_area_lore(box: FormWindow) -> None:

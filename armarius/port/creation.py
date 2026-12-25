@@ -12,10 +12,8 @@ from ..catalog import Ability, Catalog, CreationStage
 from ..commands import (
     Actor,
     Command,
-    Desk,
     RecordsRead,
     RefundCreationXp,
-    Seat,
     SpendCreationXp,
 )
 from ..records import AbilityXp, Character, CreationSpend, LabSeasons
@@ -36,9 +34,9 @@ from ..rules import (
     next_ability_score_xp,
     years_given,
 )
-from ..seats import DESKTOP, Standing, Viewer, as_seen, seen
+from ..seats import Standing, Viewer, as_seen, seen
 from ..store import SagaReads
-from .forms import Act, Answer, Asked, Choice, FormRequest, Question
+from .forms import Act, Answer, Asked, Choice, FormRequest, Question, actor_for
 
 #: The experience points a spend starts from.
 _USUAL_AMOUNT = 5
@@ -140,7 +138,7 @@ def _subject(
         context=context,
         version=version,
         read=RecordsRead({character_id: version}),
-        actor=Desk() if viewer == DESKTOP else Seat(viewer.id),
+        actor=actor_for(viewer),
     )
 
 

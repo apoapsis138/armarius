@@ -3,6 +3,7 @@ hands over, and a card opens what it can."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -12,22 +13,28 @@ from gui_kit import (
     RECORDS,
     app_fixture,  # noqa: F401
     click_rail,
+    pick,
+    press,
+    rows,
     saga,
     sagas_fixture,  # noqa: F401
+    typed,
     window_fixture,  # noqa: F401
     words,
 )
 from PySide6.QtCore import QBuffer, QIODevice, Qt
 from PySide6.QtGui import QColor, QImage, QPixmap
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QWidget
+from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLabel, QWidget
 
-from armarius.gui.cards import ClickableCard
+from armarius.gui.cards import ClickableCard, NewCard
+from armarius.gui.form_window import FormWindow
 from armarius.gui.style.pieces import Card
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
 from armarius.records import Character
-from armarius.store import SagaStore
+from armarius.store import SagaReader, SagaStore
+from armarius.store.pictures import file_of
 
 LED = replace(INFO, storyguide="Alex", description="A young covenant.")
 LEANDRO = Character(
@@ -56,6 +63,31 @@ def chapter(window: MainWindow) -> QWidget:
 
 def cards(page: QWidget) -> dict[str, ClickableCard]:
     return {card.accessibleName(): card for card in page.findChildren(ClickableCard)}
+
+
+def new_card(window: MainWindow) -> NewCard:
+    [found] = chapter(window).findChildren(NewCard)
+    return found
+
+
+def answered(window: MainWindow, drive: Callable[[FormWindow], None]) -> None:
+    """Press New Character on the page and let `drive` use the box it opens."""
+
+    def answer(box: QDialog) -> int:
+        assert isinstance(box, FormWindow)
+        box.show()
+        drive(box)
+        box.close()
+        return box.result()
+
+    window.ask = answer
+    new_card(window).setFocus()
+    QTest.keyClick(new_card(window), Qt.Key.Key_Return)
+
+
+def characters(path: Path) -> list[Character]:
+    with SagaReader.open(path) as reader:
+        return [each.record for each in reader.find(Character)]
 
 
 def drawn_on(card: QWidget) -> QPixmap:
@@ -156,6 +188,11 @@ def test_a_portrait_is_cropped_to_its_middle_and_one_that_wont_draw_is_done_with
         cut_short = tx.keep_picture("portraits", wide_portrait()[:40])
         tx.put(Character(id="ch-good", name="Good", portrait=good))
         tx.put(Character(id="ch-cut", name="Cut Short", portrait=cut_short))
+        unread = tx.keep_picture("portraits", wide_portrait() + b"unread")
+        tx.put(Character(id="ch-unread", name="Unread", portrait=unread))
+    file = file_of(path, "portraits", unread)
+    file.unlink()
+    file.mkdir()  # there, but no file to read
     window.open_saga(path)
 
     people = cards(chapter(window))
@@ -166,3 +203,66 @@ def test_a_portrait_is_cropped_to_its_middle_and_one_that_wont_draw_is_done_with
     }
     figure = drawn_on(people["Aodhan"]).toImage()
     assert drawn_on(people["Cut Short"]).toImage() == figure
+    assert drawn_on(people["Unread"]).toImage() == figure
+
+
+@pytest.mark.shows("tab/saga/The Covenants | New Character under Unassigned Characters")
+@pytest.mark.shows("tab/saga/The Troupe | New Character: Covenant choice")
+def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas: Path):
+    path = saga(sagas, LED)
+    window.open_saga(path)
+    click_rail(codex(window), "The Covenants")
+
+    def drive(box: FormWindow) -> None:
+        assert list(rows(box)) == ["Name", "Type", "Covenant", "Year of Birth"]
+        covenants = rows(box)["Covenant"]
+        assert isinstance(covenants, QComboBox)
+        offered = [covenants.itemText(at) for at in range(covenants.count())]
+        assert offered == ["(no covenant)", "Durenmar"]
+        assert "Magi come with a later version." in words(box)
+        typed(box, "Name", "Gunnar")
+        pick(box, "Type", "grog")
+        pick(box, "Covenant", "in:cov-1")
+        typed(box, "Year of Birth", "1195")
+        press(box, "Create")
+        assert not box.isVisible()
+
+    answered(window, drive)
+
+    assert window.crumb_names() == ["Sagas", "Durenmar", "Gunnar"]
+    [made] = [each for each in characters(path) if each.name == "Gunnar"]
+    assert (made.type, made.covenant_id, made.year_of_birth, made.play_state) == (
+        "grog",
+        "cov-1",
+        1195,
+        "In Creation",
+    )
+    window.back()
+    assert codex(window).rail.currentItem().text() == "The Covenants"
+
+
+@pytest.mark.shows("page/saga | create_character (More action)")
+@pytest.mark.shows("tab/saga/The Troupe | New Character")
+def test_new_character_says_what_is_wrong_and_makes_no_one_when_cancelled(
+    window: MainWindow, sagas: Path
+):
+    path = saga(sagas, LED, ())
+    window.open_saga(path)
+    empty = "No characters yet. New Character makes the first one."
+    assert empty in words(chapter(window))
+
+    def drive(box: FormWindow) -> None:
+        assert not box.says.text()  # nothing is wrong before anything is answered
+        press(box, "Create")
+        assert box.isVisible() and box.says.text() == "Name: give them one."
+        typed(box, "Name", "Gunnar")
+        typed(box, "Year of Birth", "1221")
+        press(box, "Create")
+        late = "Year of Birth: the saga has only reached 1220."
+        assert box.isVisible() and box.says.text() == late
+        press(box, "Cancel")
+
+    answered(window, drive)
+
+    assert characters(path) == []
+    assert window.crumb_names() == ["Sagas", "Durenmar"]
