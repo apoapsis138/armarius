@@ -19,6 +19,7 @@ from seat_kit import (
     join,
     new_identity,
     only_request,
+    recv_answer,
     recv_json,
     recv_result,
     send_json,
@@ -41,7 +42,7 @@ from armarius.records import Character, Covenant
 from armarius.remote import InviteError, Passcode, RemoteHost, decode_invite
 from armarius.remote.identity import HostIdentity
 from armarius.remote.limits import Limits
-from armarius.seats import HOST
+from armarius.seats import HOST, TROUPE
 from armarius.store import LinkError, SagaReader, UnreadableSaga
 
 LIMITS = Limits(max_strikes=12, max_per_address=8)
@@ -438,8 +439,17 @@ async def test_player_deletion_and_storyguide_demotion_refusals_and_never_reused
                 words="Unowned.",
             )
         ).result(5)
+        pooled = Create(
+            actor=Seat(ana.id),
+            record=Character(id="", name="Hugo", owner=TROUPE),
+            words="Pooled.",
+        )
+        grog = writer.submit(pooled).result(5)
+        assert isinstance(grog, Applied) and grog.created_id
         host.set_role(sg.id, "player")
         host.remove_player(ana.id)
+        with SagaReader.open(saga_path) as saga:
+            assert saga.get(Character, grog.created_id).record.owner == TROUPE
 
         # Completing an in-flight sign-in after Player removal gets uniform refusal.
         await send_json(ch, {"type": "prove", "proof": "0" * 64})
@@ -686,7 +696,7 @@ async def test_seat_persist_model_rules_replay_across_host_restart(
 
         # Storyguide sets new passcode: old passcode stays out across restart.
         host.set_passcode(sg.id, NEW_PASSCODE)
-        assert (await recv_json(ch_a))["code"] == "signed_out"
+        assert (await recv_answer(ch_a))["code"] == "signed_out"
         pipe_a.close_peer()
         pipe_b.close_peer()
 
@@ -720,7 +730,7 @@ async def test_seat_persist_model_rules_replay_across_host_restart(
         with SagaReader.open(saga_path) as saga:
             id_a = next(d.id for d in saga.saved_seats().devices if not d.revoked)
         host.revoke_computer(id_a)
-        assert (await recv_json(ch_a))["code"] == "revoked"
+        assert (await recv_answer(ch_a))["code"] == "revoked"
         pipe_a.close_peer()
         refused = writer.submit(
             Create(actor=Seat(sg.id), record=Covenant(id="", name="Ghost"), words="No.")

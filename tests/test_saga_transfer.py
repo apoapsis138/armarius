@@ -239,6 +239,7 @@ def test_an_import_leaves_other_files_beside_it_alone(saga: SagaStore, tmp_path:
     assert neighbour.read_bytes() == b"someone else's"
     assert sorted(p.name for p in target.parent.iterdir()) == [
         "Durenmar.armarius",
+        "Durenmar.armarius.lock",
         "Durenmar.importing.armarius",
         "Durenmar.pictures",
     ]

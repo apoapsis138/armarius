@@ -1,8 +1,8 @@
 """Where the app keeps the user's data: the sagas and the app settings.
 
 Pattern: Chain of Responsibility. The folder is the ARMARIUS_DATA
-environment variable, else the one chosen in the app (LOCATION_FILE), else
-"Armarius" in the user's app data folder. 5.x keeps its data in the same
+environment variable, else the one chosen in the app (`location_file`),
+else "Armarius" in the user's app data folder. 5.x keeps its data in the same
 folder, chosen the same way.
 """
 
@@ -17,18 +17,20 @@ import platformdirs
 
 APP_NAME = "Armarius"
 ENV_VAR = "ARMARIUS_DATA"
-#: {"data_dir": "D:/Games/Ars Magica"} chooses another folder. It can't live
-#: in the folder it points to.
-LOCATION_FILE = (
-    Path(platformdirs.user_config_dir(APP_NAME, appauthor=False)) / "location.json"
-)
+
+
+def location_file() -> Path:
+    """The file whose {"data_dir": "D:/Games/Ars Magica"} chooses another
+    folder. It can't live in the folder it points to."""
+    config = platformdirs.user_config_dir(APP_NAME, appauthor=False)
+    return Path(config) / "location.json"
 
 
 def _chosen() -> Path | None:
     if said := os.environ.get(ENV_VAR, "").strip():
         return Path(said).expanduser()
     try:
-        data: object = json.loads(LOCATION_FILE.read_text(encoding="utf-8"))
+        data: object = json.loads(location_file().read_text(encoding="utf-8"))
     except OSError, ValueError:
         return None
     if not isinstance(data, dict):

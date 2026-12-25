@@ -6,13 +6,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from ..records import Character, Record
+from ..records import HOST, TROUPE, Character, Record
 
 Role = Literal["player", "storyguide"]
-
-#: The host's own id, which a record they run names as its storyguide. No
-#: seat may be admitted under it.
-HOST = "host"
 
 #: What a viewer is to a record, from the least to the most.
 Standing = Literal["anyone", "player", "storyguide"]
@@ -31,12 +27,13 @@ class Viewer:
 
     def plays(self, record: Record) -> bool:
         """Whether `record` is a character the viewer plays, in the player
-        role: a storyguide who also plays sees and changes their own
-        characters as a player only once they switch to it."""
+        role, theirs or the troupe's: a storyguide who also plays sees and
+        changes those characters as a player only once they switch to it."""
         return (
             self.role == "player"
+            and self.id != ""
             and isinstance(record, Character)
-            and record.owner == self.id != ""
+            and record.owner in (self.id, TROUPE)
         )
 
     def standing(self, record: Record) -> Standing:

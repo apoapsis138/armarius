@@ -91,12 +91,15 @@ is named on `pyproject.toml`'s pyright `exclude` list
 strict type-checking covers the rest). The import scans read all of `gui/`
 all the same, apart from the Qt and `aiohttp` ones, which are about the
 core. A module leaves the list when it is rewired. An open saga
-(`gui/open_saga.py`) has its own single writer, and each change that
-commits reaches the page as one Qt signal, `changed`, on Qt's own thread
+(`gui/open_saga.py`) has its own single writer, which holds the operating
+system's lock on the empty file `<saga>.lock` beside it, so a second Armarius
+can't open it. The lock ends with the app, even one that crashes. Each change
+that commits reaches the page as one Qt signal, `changed`, on Qt's own thread
 (Observer); nothing watches the save file. The desktop shows what the host
 may read as a storyguide (`seats.readable` with `seats.DESKTOP`), so another
-storyguide's hidden records are neither named nor counted (ADR 0015). While they are ported, the
-largest files are split and inline styling moves into the theme:
+storyguide's hidden records are neither named nor counted (ADR 0015). While
+they are ported, the largest files are split and inline styling moves into
+the theme:
 `tests/test_ui_budgets.py` holds the `paintEvent`, `setStyleSheet` and
 file-size ceilings in `tests/ui_budgets.json`. Every picture kept once drawn
 goes through one cache, `gui/image_cache.py`, which drops the picture used
@@ -140,10 +143,10 @@ a revoked seat's queued Command never applies.
   another's. Confidence changes only by the Commands in
   `armarius/commands/confidence.py`; an edit can't touch it.
 - **A question about a Command isn't one.** What base botch dice a roll would
-  have is read on the asker's thread, outside the writer's queue, from the
-  Command that would be sent and through the same checks
-  (`armarius/commands/questions.py`), so both are refused alike. How each
-  step of a character's creation stands is asked the same way.
+  have is read outside the writer's queue, on the asker's thread or, for a
+  seat, the host's worker, from the Command that would be sent and through
+  the same checks (`armarius/commands/questions.py`), so both are refused
+  alike. How each step of a character's creation stands is asked the same way.
 - **Creation advises** (ADR 0052). While a character is In Creation, each
   step has a check (`armarius/rules/creation.py`) that says `✔`, `✘`, `○` or
   `☞` with its book and page. What goes over its points is saved and marked.
@@ -325,10 +328,11 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
 ## 7. Remote seats
 
 The storyguide's app hosts them (ADR 0048). The listener runs on a thread
-of its own with asyncio and never touches Qt; a seat's message is checked
-for size before it is parsed, decoded and authenticated, then submitted to
-the same writer as the desktop's Commands. What a seat reads comes from one
-read model, the seat view (`armarius/seats/`): a table says who may read and
+of its own with asyncio and never touches Qt; a worker thread reads the saga
+for it (Active Object), so a slow read never holds up the listener. A seat's
+message is checked for size before it is parsed, decoded and authenticated,
+then submitted to the same writer as the desktop's Commands. What a seat
+reads comes from one read model, the seat view (`armarius/seats/`): a table says who may read and
 change each field, a kind or field left out of it reaches nobody, and
 `tests/test_seat_view.py` holds both. The wire is `remote/secure.py`'s,
 carried from 5.x unchanged and held by `tests/test_remote_secure.py`: TLS

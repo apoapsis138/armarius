@@ -20,14 +20,13 @@ from pathlib import Path
 from sqlite3 import Connection
 from typing import Literal, cast
 
-from ..records import Character, Record, check_plain_id
+from ..records import NOT_PLAYER_IDS, Character, Record, check_plain_id
 from .errors import InvalidRecord, LinkError, MissingRecord, UnreadableSaga
 from .reader import readable
 
 PlayerRole = Literal["player", "storyguide"]
 JoinRequestState = Literal["waiting", "rejected"]
 
-_HOST = "host"
 _HEX32 = re.compile(r"^[0-9a-f]{32}$")
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _MAX_NAME_LENGTH = 120
@@ -41,7 +40,7 @@ def _check_plain(value: str, what: str) -> str:
 
 
 def _check_player_id(value: str) -> str:
-    if value in ("", _HOST):
+    if value in NOT_PLAYER_IDS:
         raise InvalidRecord(f"A Player id can't be {value!r}.")
     return _check_plain(value, "player id")
 

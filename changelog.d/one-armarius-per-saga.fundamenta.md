@@ -1,0 +1,1 @@
+**A saga is now open in one Armarius at a time.** Before, two copies of the app could open the same saga and both save to it. Now the second is told the saga is already open, until the first closes it, and an app that crashed never leaves its saga locked.
