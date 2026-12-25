@@ -424,6 +424,18 @@ HELD_TO: tuple[dict[str, object], ...] = (
     _entry("vf_trained", "virtue", "minor")
     | {"category": "hermetic", "requires": [{"condition": MAGI_ONLY}]},
     _entry("vf_flexible", "virtue", "major") | {"category": "hermetic"},
+    _entry("vf_untrained", "virtue", "minor")
+    | {
+        "modifiers": [{"total": "ability", "amount": 1, "affects": "botch_dice"}],
+        "requires": [
+            {
+                "condition": {"kind": "holds", "changes": "ability", "most": 0},
+                "words": "Nothing that changes an Ability.",
+            }
+        ],
+    },
+    _entry("vf_skilled", "virtue", "minor")
+    | {"modifiers": [{"total": "ability", "amount": 1}]},
     _entry("vf_stretched", "virtue", "minor")
     | {"modifiers": [{"total": "size", "amount": 1}]},
     *(
@@ -592,6 +604,7 @@ def _pairs_apart() -> Iterator[tuple[CharacterType, str, str, set[int]]]:
         yield "companion", one, other, {SIZES[one], SIZES[other]}
     # A made-up one that says nothing of any other is still one of the sort.
     yield "companion", "vf_large", "vf_stretched", {89}
+    yield "companion", "vf_untrained", "vf_skilled", {9}
     for one, other in (*permutations(FOCI), *permutations(CASTING)):
         yield "magus", one, other, {94 if one in FOCI else 116}
     for one, other in combinations((*KINDS, "vf_the_gift"), 2):
@@ -733,7 +746,8 @@ def test_the_gift_is_what_their_virtues_say_and_is_missed_once_dropped(
 def test_one_the_catalog_lacks_may_be_what_is_asked_for(
     tmp_path: Path, houses: Catalog
 ):
-    """It can't be judged, so it is advice, but it makes nothing so."""
+    """It can't be judged, so it is advice where something is asked for. It
+    makes nothing so, and counts for nothing in what may not be held."""
     wary = {"kind": "not", "condition": HERMETIC}
     asks = {"requires": [{"condition": wary, "words": "Nothing Hermetic."}]}
     shy = _entry("vf_shy", "virtue", "minor") | asks
@@ -748,10 +762,8 @@ def test_one_the_catalog_lacks_may_be_what_is_asked_for(
         checks = stands(catalog, type=type, virtues_and_flaws=entries)
         return {name: check.mark for name, check in checks.items()}
 
-    assert found("vf_shy")[step] == "☞"
+    assert found("vf_shy")[step] == "✔"
     assert found("vf_shy", "vf_quiet")[step] == "✘"
-    # What may not be held with it by name, or with any of a sort, counts it
-    # for nothing.
     assert found("vf_alone")["What vf_alone requires"] == "✔"
     assert found("vf_large")["What Large requires"] == "✔"
     assert "Social Statuses together" not in found("vf_rank")

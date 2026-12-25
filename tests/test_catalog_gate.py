@@ -385,6 +385,7 @@ FLAW = {"key": "flaw", "name": "Flaw", "size": "major"}
                 ("any of one", _asks("any_of", conditions=[HOLDS])),
                 ("any of any of", _asks("any_of", conditions=[HOLDS, ANY_OF])),
                 ("not any of", _asks("not", condition=ANY_OF)),
+                ("not at most", _asks("not", condition={**HOLDS, "most": 2})),
                 ("being of a House not named by id", _asks("house", house="A!")),
                 ("being of a House that is none", _asks("house", house="vf_sample")),
                 ("holding a class of no one", _asks("holds", status_class="odd")),

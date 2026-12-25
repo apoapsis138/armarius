@@ -77,9 +77,8 @@ def standing(condition: Condition | Required, context: RuleContext) -> Standing:
             # Nothing can say what one the catalog lacks may not be held with.
             return "met"
         case Not(condition=negated):
-            inner = standing(negated, context)
-            opposite: dict[Standing, Standing] = {"met": "broken", "unknown": inner}
-            return opposite.get(inner, "met")
+            # Nor can it say what one is of the sort that may not be.
+            return "broken" if standing(negated, context) == "met" else "met"
         case AnyOf(conditions=conditions):
             each = {standing(part, context) for part in conditions}
             order: tuple[Standing, ...] = ("met", "unknown", "broken", "lacking")

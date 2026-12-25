@@ -695,6 +695,10 @@ class Not:
 
     condition: Leaf
 
+    def __post_init__(self) -> None:
+        if isinstance(self.condition, Holds) and self.condition.most is not None:
+            raise ValueError("not holding takes a least alone")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AnyOf:
@@ -828,7 +832,11 @@ class VirtueOrFlaw(CatalogEntry):
     @property
     def always_changes(self) -> frozenset[TotalKind]:
         """Each total it adds to or takes from whatever else is so."""
-        return frozenset(each.total for each in self.modifiers if each.when is None)
+        return frozenset(
+            each.total
+            for each in self.modifiers
+            if each.when is None and each.affects == "total"
+        )
 
     def facts_named(self, name: FactName) -> tuple[Fact, ...]:
         """Its facts called `name`, in the order the entry gives them."""
