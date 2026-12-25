@@ -1015,6 +1015,20 @@ class SeatClient:
         except (ChannelError, ConnectionError, TimeoutError, OSError) as exc:
             raise HostUnreachableError("The connection to the host was lost.") from exc
 
+    async def _decode_frame(
+        self, raw: bytes, assembler: ChunkAssembler
+    ) -> ServerMessage | None:
+        msg = decode_server_message(raw)
+        if not isinstance(msg, ChunkMsg):
+            return msg
+        assembled = assembler.feed(msg)
+        if assembled is None:
+            return None
+        inner = decode_server_message(assembled)
+        if isinstance(inner, ChunkMsg):
+            raise UnreadableReply("Host sent nested chunked replies.")
+        return inner
+
     async def _recv_on(
         self,
         channel: SecureChannel,
@@ -1039,16 +1053,27 @@ class SeatClient:
                 raise HostUnreachableError(
                     "The connection to the host was lost."
                 ) from exc
-            msg = decode_server_message(raw)
-            if isinstance(msg, ChunkMsg):
-                assembled = assembler.feed(msg)
-                if assembled is None:
-                    continue
-                inner = decode_server_message(assembled)
-                if isinstance(inner, ChunkMsg):
-                    raise UnreadableReply("Host sent nested chunked replies.")
-                return inner
-            return msg
+            decoded = await self._decode_frame(raw, assembler)
+            if decoded is not None:
+                return decoded
+
+    async def _exchange_once(
+        self,
+        address: str,
+        pin: str,
+        payload: dict[str, Any],
+        *,
+        sent_flag: list[bool] | None = None,
+    ) -> ServerMessage:
+        """Open a fresh pinned TLS channel, send one pre-auth message, read its
+        reply, and always close the channel."""
+        channel, wire = await self._open_channel(address, pin)
+        assembler = ChunkAssembler()
+        try:
+            await self._send_on(channel, payload, sent_flag=sent_flag)
+            return await self._recv_on(channel, assembler, timeout=self._timeout)
+        finally:
+            await _close_channel_pair(channel, wire)
 
     # -- Protocol flows (each pre-auth call owns its own short-lived channel) --
 
@@ -1063,23 +1088,18 @@ class SeatClient:
         computer: str,
         sent_flag: list[bool],
     ) -> JoinPollResult:
-        channel, wire = await self._open_channel(address, pin)
-        assembler = ChunkAssembler()
-        try:
-            await self._send_on(
-                channel,
-                {
-                    "type": "redeem_invite",
-                    "protocol": PROTOCOL_VERSION,
-                    "invite": invite_token,
-                    "credential_hash": credential_hash,
-                    "computer": computer,
-                },
-                sent_flag=sent_flag,
-            )
-            reply = await self._recv_on(channel, assembler, timeout=self._timeout)
-        finally:
-            await _close_channel_pair(channel, wire)
+        reply = await self._exchange_once(
+            address,
+            pin,
+            {
+                "type": "redeem_invite",
+                "protocol": PROTOCOL_VERSION,
+                "invite": invite_token,
+                "credential_hash": credential_hash,
+                "computer": computer,
+            },
+            sent_flag=sent_flag,
+        )
         if isinstance(reply, ErrorServerMsg):
             raise _error_from_server(reply)
         if not isinstance(reply, JoinStatusMsg) or reply.status != "waiting":
@@ -1104,21 +1124,16 @@ class SeatClient:
     async def _poll_status_async(
         self, address: str, pin: str, saga_id: str, stored: StoredCredential
     ) -> JoinPollResult:
-        channel, wire = await self._open_channel(address, pin)
-        assembler = ChunkAssembler()
-        try:
-            await self._send_on(
-                channel,
-                {
-                    "type": "get_join_status",
-                    "protocol": PROTOCOL_VERSION,
-                    "saga_id": saga_id,
-                    "credential": stored.credential,
-                },
-            )
-            reply = await self._recv_on(channel, assembler, timeout=self._timeout)
-        finally:
-            await _close_channel_pair(channel, wire)
+        reply = await self._exchange_once(
+            address,
+            pin,
+            {
+                "type": "get_join_status",
+                "protocol": PROTOCOL_VERSION,
+                "saga_id": saga_id,
+                "credential": stored.credential,
+            },
+        )
         if isinstance(reply, ErrorServerMsg):
             raise _error_from_server(reply)
         if not isinstance(reply, JoinStatusMsg):
@@ -1314,22 +1329,17 @@ class SeatClient:
     async def _request_reset_async(
         self, address: str, pin: str, saga_id: str, stored: StoredCredential
     ) -> None:
-        channel, wire = await self._open_channel(address, pin)
-        assembler = ChunkAssembler()
-        try:
-            await self._send_on(
-                channel,
-                {
-                    "type": "request_reset",
-                    "protocol": PROTOCOL_VERSION,
-                    "saga_id": saga_id,
-                    "seat_id": stored.seat_id,
-                    "credential": stored.credential,
-                },
-            )
-            reply = await self._recv_on(channel, assembler, timeout=self._timeout)
-        finally:
-            await _close_channel_pair(channel, wire)
+        reply = await self._exchange_once(
+            address,
+            pin,
+            {
+                "type": "request_reset",
+                "protocol": PROTOCOL_VERSION,
+                "saga_id": saga_id,
+                "seat_id": stored.seat_id,
+                "credential": stored.credential,
+            },
+        )
         if isinstance(reply, ErrorServerMsg):
             if reply.code == "unauthenticated":
                 raise SeatEndedError(reply.message)
@@ -1550,16 +1560,9 @@ class SeatClient:
                 raise HostUnreachableError(
                     "The connection to the host was lost."
                 ) from exc
-            msg = decode_server_message(raw)
-            if isinstance(msg, ChunkMsg):
-                assembled = self._assembler.feed(msg)
-                if assembled is None:
-                    continue
-                inner = decode_server_message(assembled)
-                if isinstance(inner, ChunkMsg):
-                    raise UnreadableReply("Host sent nested chunked replies.")
-                return inner
-            return msg
+            decoded = await self._decode_frame(raw, self._assembler)
+            if decoded is not None:
+                return decoded
 
     async def _handle_message(self, msg: ServerMessage, gen: int) -> bool:
         """Process one message on a signed-in channel. Returns False when the
