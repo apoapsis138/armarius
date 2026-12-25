@@ -70,8 +70,8 @@ from armarius.records import (
 )
 from armarius.rules import OPTIONS, Place
 from armarius.rules.dice import SeededDice
-from armarius.seats import HOST, Field, Role
-from armarius.store import SagaReader, SagaStore
+from armarius.seats import HOST, TROUPE, Field, Role
+from armarius.store import InvalidRecord, SagaReader, SagaStore, SavedPlayer
 
 ANA, BEN = Seat("ana"), Seat("ben")
 SG, OTHER_SG = Seat("sg"), Seat("other")
@@ -113,6 +113,18 @@ OPEN = Character(id="open", name="A grog", known=True)
 THEIRS = Character(
     id="theirs", name="Merinita", type="magus", owner="other", storyguide_id="sg"
 )
+#: A pooled grog, whom every Player plays.
+POOLED = Character(
+    id="pooled",
+    name="Hugo",
+    type="grog",
+    owner=TROUPE,
+    storyguide_id="sg",
+    private_notes="Fears wolves.",
+    spells=(PILUM,),
+    personality_traits=(BRAVE,),
+    reputations=(KNOWN_FOR,),
+)
 GIVEN = Grant(by="house_a", by_house=True, reason="House A", book="House Rules", page=9)
 GIVEN_ENTRY = TakenEntry(id="vf_given", grant=GIVEN, copy_id="given")
 GIVEN_SPELL = TakenEntry(id="vf_given", grant=GIVEN)
@@ -145,7 +157,7 @@ SEEDED = 1
 
 @pytest.fixture
 def path(tmp_path: Path) -> Path:
-    return new_saga(tmp_path, KNOWN, HIDDEN, ANAS, BENS, OPEN, THEIRS, MAKING)
+    return new_saga(tmp_path, KNOWN, HIDDEN, ANAS, BENS, OPEN, THEIRS, MAKING, POOLED)
 
 
 @pytest.fixture
@@ -186,6 +198,25 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(BENS, owner="ana"), 1, "not permitted"),
         (ANA, replace(OPEN, owner="ana"), 1, "not permitted"),
         (ANA, replace(KNOWN, name="Changed"), 1, "not permitted"),
+        # Every Player plays what the troupe does. Who plays a character is
+        # changed only by their storyguide.
+        *(
+            (
+                actor,
+                replace(POOLED, name="Changed", private_notes="Told."),
+                1,
+                "applied",
+            )
+            for actor in (ANA, BEN, SG)
+        ),
+        (OTHER_SG, replace(POOLED, name="Changed"), 1, "not permitted"),
+        (ANA, replace(POOLED, reputations=()), 1, "invalid"),
+        (ANA, replace(POOLED, owner="ana"), 1, "not permitted"),
+        (ANA, replace(POOLED, owner=""), 1, "not permitted"),
+        (ANA, replace(SEEN, owner=TROUPE), 1, "not permitted"),
+        (ANA, replace(SEEN, owner=""), 1, "not permitted"),
+        (SG, replace(POOLED, owner="ana"), 1, "applied"),
+        (SG, replace(BENS, owner=TROUPE), 1, "applied"),
         # In Play, type, year_of_birth and apprenticed_at are closed to a
         # player's plain edit; In Creation they are open to the player, and a
         # storyguide may change them in either state.
@@ -350,7 +381,15 @@ def test_who_may_put_which_record(
         elif isinstance(record, Character):
             kept = saga.get(Character, record.id).record
             for name in (
-                *("name", "type", "year_of_birth", "apprenticed_at", "stamina"),
+                *(
+                    "name",
+                    "owner",
+                    "private_notes",
+                    "type",
+                    "year_of_birth",
+                    "apprenticed_at",
+                    "stamina",
+                ),
                 *("play_state", "house", "virtues_and_flaws", "abilities", "arts"),
                 *("spells", "mythic_kind", "personality_traits", "reputations"),
             ):
@@ -392,6 +431,10 @@ def test_who_may_advance_the_season_or_switch_a_rule(
         (ANA, "anas", "applied"),
         (SG, "bens", "applied"),
         (Desk(), "anas", "applied"),
+        (ANA, "pooled", "applied"),
+        (BEN, "pooled", "applied"),
+        (SG, "pooled", "applied"),
+        (OTHER_SG, "pooled", "not permitted"),
         # Reading a character isn't enough to roll for them.
         (ANA, "open", "not permitted"),
         (ANA, "bens", "not permitted"),
@@ -946,6 +989,14 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
             id=first.created_id, name="Trianoma", owner="ana", concept="Bold"
         )
 
+    pooled = replace(sent, owner=TROUPE)
+    asked = Create(actor=ANA, record=pooled, words="Created.")
+    third = writer.submit(asked).result(10)
+    assert isinstance(third, Applied) and third.created_id
+    with SagaReader.open(path) as saga:
+        kept = saga.get(Character, third.created_id).record
+        assert (kept.owner, kept.storyguide_id) == (TROUPE, "")
+
     for name, value in (
         ("type", "magus"),
         ("year_of_birth", 1190),
@@ -965,8 +1016,8 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
             "invalid", f"{name!r} can't be changed by editing the record."
         )
     with SagaReader.open(path) as saga:
-        assert (saga.change_counter, len(saga.diary())) == (SEEDED + 2, 2)
-        assert len(saga.find(Character)) == 5 + 2
+        assert (saga.change_counter, len(saga.diary())) == (SEEDED + 3, 3)
+        assert len(saga.find(Character)) == 6 + 3
 
     # A Create carrying an id is refused, and unauthorised Creates are refused.
     assert writer.submit(
@@ -1241,10 +1292,14 @@ def test_a_command_with_no_rule_is_refused_to_everyone(writer: SingleWriter):
     assert exported - set(PERMISSIONS) == set()
 
 
-@pytest.mark.parametrize("name", [HOST, ""])
-def test_a_seat_cant_take_the_hosts_name(writer: SingleWriter, name: str):
+@pytest.mark.parametrize("name", [HOST, TROUPE, ""])
+def test_a_seat_cant_take_the_hosts_name_or_the_troupes(
+    writer: SingleWriter, name: str
+):
     with pytest.raises(ValueError, match="seat"):
         writer.admit(name, "storyguide")
+    with pytest.raises(InvalidRecord, match="Player id"):
+        SavedPlayer(id=name, name="Ana", role="player")
     assert outcome(put(writer, Seat(name), replace(OPEN, name="Changed"))) == "revoked"
 
 

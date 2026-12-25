@@ -20,8 +20,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Literal, NamedTuple
 
-from ..records import check_plain_id
-from ..seats import HOST, Role
+from ..records import NOT_PLAYER_IDS, check_plain_id
+from ..seats import Role
 from ..store import (
     SavedDevice,
     SavedInvite,
@@ -249,7 +249,7 @@ class SeatRegistry:
         name: str | None = None,
     ) -> None:
         """A Player with no computer yet, and an optional passcode."""
-        if seat_id in (HOST, "") or not seat_id.strip():
+        if seat_id in NOT_PLAYER_IDS or not seat_id.strip():
             raise InviteError(f"A seat can't be called {seat_id!r}.")
         check_plain_id(seat_id, "seat_id")
         with self._lock:
