@@ -36,6 +36,7 @@ from .seats import (
     player_reference_problem,
 )
 from .transfer import export_saga, import_saga
+from .workshop import create_saga
 
 __all__ = [
     "KINDS",
@@ -62,6 +63,7 @@ __all__ = [
     "Stored",
     "Transaction",
     "UnreadableSaga",
+    "create_saga",
     "export_saga",
     "id_taken",
     "import_saga",

@@ -328,7 +328,7 @@ class MainWindow(QMainWindow):
             self,
         )
         self.ask(box)
-        return box.applied
+        return box.outcome
 
     def tell(self, title: str, words: str) -> None:
         """Show a notice and wait for its OK."""

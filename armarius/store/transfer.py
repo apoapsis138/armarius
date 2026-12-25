@@ -5,18 +5,13 @@ unplaced, the Diary in its order, and every Picture's bytes, so it stands
 alone. It carries no
 record versions or change counter: an imported saga starts its own, and its
 format version, not the saga's tables, says how to read it. An import is
-checked whole at the store's door before anything is written, and is built
-in a folder of its own beside its target; it takes its real name only once
-it is complete, and never in place of a file already there. A refused or
-failed import removes everything it made.
+checked whole at the store's door before anything is written, then made whole
+or not at all (workshop.py).
 """
 
 from __future__ import annotations
 
 import base64
-import os
-import shutil
-import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Literal
@@ -36,6 +31,7 @@ from .kinds import BY_NAME, KINDS, SAGA
 from .repository import SagaReads, SagaStore
 from .schema import give_copy_ids
 from .seats import PlayerRole, SavedPlayer
+from .workshop import make_at
 
 FORMAT = "armarius-saga"
 #: Raised only when an older Armarius would misread an export (GLOSSARY,
@@ -263,57 +259,11 @@ def _build(path: Path, document: SagaDocument) -> None:
             seats.add_player(player)
 
 
-def _publish(source: Path, target: Path) -> None:
-    """Give the finished file `source` the name `target`, never in place of
-    a file already there, however lately made (FileExistsError). A hard link
-    does it in one step, so `target` never names half a file."""
-    try:
-        os.link(source, target)
-    except FileExistsError:
-        raise
-    except OSError:
-        _copy_new(source, target)
-
-
-def _copy_new(source: Path, target: Path) -> None:
-    """For a drive without hard links: copy `source` to a file created new
-    at `target`, removing it if the copy fails. Only a crash mid-copy can
-    leave part of it there."""
-    with source.open("rb") as reading, target.open("xb") as writing:
-        try:
-            shutil.copyfileobj(reading, writing)
-            writing.flush()
-            os.fsync(writing.fileno())
-        except BaseException:
-            writing.close()
-            target.unlink(missing_ok=True)
-            raise
-
-
 def import_saga(text: str, path: Path) -> SagaStore:
     """A new saga at `path` from an export's text, open for writing.
     Refused whole (InvalidRecord, LinkError or NewerSaga) if any of it fails
-    the store's checks; FileExistsError if a saga or its Pictures folder is
-    already there."""
-    folder = pictures.folder_of(path)
-    if path.exists() or folder.exists():
-        raise FileExistsError(f"{path.name} already exists.")
+    the store's checks; FileExistsError if a saga, or what one left behind,
+    is already there."""
     document = _document(text)
-    workshop = Path(
-        tempfile.mkdtemp(prefix=f".{path.stem}.importing-", dir=path.parent)
-    )
-    built = workshop / path.name
-    moved_folder = False
-    try:
-        _build(built, document)
-        if pictures.folder_of(built).exists():
-            pictures.folder_of(built).rename(folder)
-            moved_folder = True
-        _publish(built, path)
-    except BaseException:
-        if moved_folder:
-            shutil.rmtree(folder, ignore_errors=True)
-        raise
-    finally:
-        shutil.rmtree(workshop, ignore_errors=True)
+    make_at(path, lambda built: _build(built, document))
     return SagaStore.open(path)

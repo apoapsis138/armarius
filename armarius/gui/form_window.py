@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..commands import Applied, Command, Result
+from ..commands import Applied, Command, NeedsConfirmation, Refused
 from ..port import Answer, AnswerKind, FormRequest, Question
 from .style.pieces import data_font, serif, text
 from .style.tokens import DATA, HINT, LABEL, NARROW, VALUE, WIDE, L, M, S
@@ -237,25 +237,26 @@ _FIELDS: dict[AnswerKind, Callable[[Question, _Said], _Field]] = {
 }
 
 
-class FormWindow(Window):
+class FormWindow[Built = Command, Done = Applied](Window):
     """One `FormRequest` as a window. It accepts once the change is made."""
 
     def __init__(
         self,
-        request: FormRequest,
-        again: Callable[[], FormRequest | None],
-        send: Callable[[Command], Result],
+        request: FormRequest[Built],
+        again: Callable[[], FormRequest[Built] | None],
+        send: Callable[[Built], Done | NeedsConfirmation | Refused],
         p: Palette,
         parent: QWidget | None,
     ) -> None:
         """`again` asks the form from the saga as it now is, for after a
-        refusal; `send` has the Command applied and answers how that went."""
+        refusal; `send` has what the answers became done, and answers what
+        came of it or why nothing did."""
         super().__init__(request.title, p, parent)
         self.request, self.again, self.send = request, again, send
         #: What the person has answered themselves, by the question's key.
         self.given: dict[str, Answer] = {}
-        #: What came of agreeing to it; None until it is applied.
-        self.applied: Applied | None = None
+        #: What came of agreeing to it; None until it is done.
+        self.outcome: Done | None = None
         #: Each question on show, by its key.
         self._rows: dict[str, _Row] = {}
         self.add_heading(request.title)
@@ -365,8 +366,8 @@ class FormWindow(Window):
             self._draw()
             return
         result = self.send(self.request.command(answers))
-        if isinstance(result, Applied):
-            self.applied = result
+        if not isinstance(result, (NeedsConfirmation, Refused)):
+            self.outcome = result
             self.accept()
             return
         newer = self.again()
