@@ -21,6 +21,16 @@ image, and no second copy of the saga file to sync or merge.
 - **Keychain storage:** your host private key lives only in your operating
   system's keychain (Windows Credential Manager, macOS Keychain, or a Linux
   Secret Service), never in your save folder.
+- **Saved seats survive restart:** Players, approved Device credential hashes,
+  unused Invite code hashes (24 hours), waiting join requests (1 hour) and
+  forgotten-passcode requests are saved in the `.armarius` saga file through
+  the single writer. Closing and reopening Armarius re-admits every live
+  computer matching your host key so players sign in again without a fresh
+  Invite. Moving the saga file to a computer with a different host key leaves
+  those rows intact (so moving it back restores them) while preventing sign-in
+  under the mismatched key. Exports carry Players' ids, names and roles only —
+  never passcodes, Device credentials, Invites or requests — and Season Undo
+  never touches saved seats or revocations.
 
 ## Fresh Invites in Armarius 6
 
@@ -29,18 +39,18 @@ send each player a fresh Invite:
 
 1. Open the in-process listener on `127.0.0.1` and point your tunnel at its
    bound port.
-2. Add the player with a passcode, one Armarius suggests or one of your own of
-   at least 14 characters, and tell it to them by voice.
+2. Add the player and set their first passcode — one Armarius suggests or one
+   of your own of at least 14 characters — and tell it to them by voice.
 3. Issue an Invite for the player (`armarius6:...`). Each Invite lets in one
    computer, expires after 24 hours, and is bound to this saga and to your
-   current host key.
+   current host key. Your saga file keeps only a hash of the Invite's code.
 4. Send the Invite to the player and compare the **six-word host fingerprint**
    by voice before they finish signing in. The passcode itself never crosses
    the internet; only a scrambled proof bound to your host key pin is sent.
-5. The player's computer now waits for you, for up to an hour. Have the player
-   read out the three words it shows, and let it in if yours are the same. Their
-   app has made a Device credential of its own, and your machine keeps only its
-   hash.
+5. The player's computer now waits for you, for up to an hour. Their app has
+   made a Device credential of its own (kept in their OS keychain), and your
+   saga file keeps only its hash. Have the player read out the three
+   host-picked verification words it shows, and let it in if yours are the same.
 
 A player with a second computer needs an Invite for it too, and signs in with
 the same passcode.
@@ -51,14 +61,20 @@ the same passcode.
   unrevealed Secrets, hidden records, other players' private notes, or another
   storyguide's assigned records (ADR 0015). Live updates are pushed only when
   something a seat is allowed to read changes.
-- **Changing roles:** switching a seat between player and storyguide pushes a
-  fresh view immediately and refuses any in-flight edit queued under the old
-  role.
-- **Revoking:** revoking a seat immediately closes the connections of all its
-  computers, ends its unused Invites and refuses any Command still waiting in
-  the writer's queue. Letting in another computer ends nothing.
+- **Changing roles and removing players:** switching a seat between player and
+  storyguide pushes a fresh view immediately and refuses any in-flight edit
+  queued under the old role. Demoting a storyguide while records are assigned
+  to them, or removing a player while records name them, is refused; removed
+  player ids are never reused.
+- **Revoking:** revoking one computer immediately closes that computer's
+  connection, refuses any Command it had queued and clears any passcode request
+  it sent while keeping the player's other computers connected and working.
+  Revoking a whole seat closes all of the player's computers and ends their
+  unused Invites and requests. Letting in another computer ends nothing.
 - **Wrong passcodes:** each one makes that computer wait longer before it may
   try again, up to about a minute. The player's other computers aren't held up.
+  Lockout counts and seat generations stay in memory and are not saved in the
+  saga file.
 - **Rotating the host key:** rotating your host key in the keychain ends every
   existing Invite and Device credential; issue fresh Invites afterwards.
 - **Forgotten passcode:** there is no automatic reset. Verify the player by
