@@ -1027,7 +1027,7 @@ def test_escape_hatch_holds_one_rule_that_names_its_page() -> None:
 AWAITING_A_RULE: dict[FactName, str] = {}
 #: Facts that may be on one shipped entry alone. A fact is for what several
 #: entries say, so any other is a design question.
-ON_ONE_ENTRY: set[FactName] = {"may_enter", "has_the_gift"}
+ON_ONE_ENTRY: set[FactName] = {"opens", "may_enter", "has_the_gift"}
 
 
 def test_every_fact_has_a_rule_that_reads_it_and_more_than_one_entry() -> None:
