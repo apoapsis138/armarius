@@ -69,7 +69,7 @@ from armarius.rules.structural import HANDLERS
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
 CATALOG_ID_LITERAL = re.compile(
-    r"\b(?:vf|ab|abtype|spell|table|house|kind|stage|allowance|culture)_[a-z0-9_-]*",
+    r"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture)_[a-z0-9_-]*",
     re.IGNORECASE,
 )
 

@@ -50,6 +50,7 @@ from armarius.store import SagaReader
 LOCAL = "table_reputation_local"
 CHURCH = "table_reputation_ecclesiastical"
 ORDER = "table_reputation_hermetic"
+ACADEMIC = "table_reputation_academic"
 DRAGONS = "Killing dragons"
 DARIUS = Character(
     id="ch",
@@ -64,6 +65,7 @@ DARIUS = Character(
         reputation_at(3, content=DRAGONS, type=CHURCH, bad=True),
         reputation_at(3, content=DRAGONS, type=ORDER, bad=False),
         reputation_at(3, content=DRAGONS, type="table_from_elsewhere", bad=False),
+        reputation_at(3, content=DRAGONS, type=ACADEMIC, bad=False),
     ),
 )
 READ = RecordsRead({"ch": 1})
@@ -178,6 +180,11 @@ def test_either_roll_takes_the_choices_and_the_switch_every_stress_roll_does(
         (
             replace(HEARD, reputation_type="table_from_elsewhere"),
             "That Reputation's type isn't one this app has, so it can't be rolled.",
+        ),
+        (
+            replace(HEARD, reputation_type=ACADEMIC),
+            "The book gives Academic Reputation no Ease Factors, so the storyguide "
+            "says who has heard of it.",
         ),
     ],
 )

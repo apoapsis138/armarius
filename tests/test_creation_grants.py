@@ -5,6 +5,7 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Baccalaureus: p. 71
 - Falconer: p. 80
 - Magister in Artibus: p. 93
+- Shadchan: p. 107
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from creation_kit import (  # noqa: F401
     writer_fixture,
 )
 
-from armarius.catalog import CatalogError, load_definitive_edition
+from armarius.catalog import Catalog, CatalogError, load_definitive_edition
 from armarius.commands import (
     AbilitySpend,
     Applied,
@@ -181,5 +182,54 @@ def test_a_pack_gives_experience_by_the_year_and_for_supernatural_abilities(
         )
     ):
         bad = {**seer, "creation_xp": {**gives, **changed}}
+        with pytest.raises(CatalogError, match=words):
+            made_up_pack(tmp_path / f"bad{number}", bad, base=shipped)
+
+
+def test_a_pack_adds_to_the_social_abilities_a_shadchan_buys(tmp_path: Path):
+    """DE p. 107 names social Abilities and doesn't list them, so a pack may
+    say that one of its own, or one the book has, is among them."""
+    shipped = load_definitive_edition()
+    social = {"kind": "ability_group", "adds_to": "abgroup_social"}
+    wit = {"id": "ab_wit", "kind": "ability", "name": "Wit", "type": "general"}
+    more = {**social, "id": "abgroup_more", "name": "More social Abilities"}
+    more["abilities"] = ["ab_wit"]
+    # What adds to a group that adds to another adds to both.
+    most = {**social, "id": "abgroup_most", "name": "Most", "adds_to": "abgroup_more"}
+    most["abilities"] = ["ab_music"]
+    added = made_up_pack(
+        tmp_path / "good", {**wit, "needs_experience": False}, more, most, base=shipped
+    )
+
+    def bought(catalog: Catalog, ability: str) -> str:
+        spent = CreationSpend(budget="vf_shadchan", target=ability, amount=5)
+        checks = stands(
+            catalog,
+            virtues_and_flaws=(TakenEntry(id="vf_shadchan"),),
+            abilities=(AbilityXp(id=ability, xp=5),),
+            creation_ledger=(spent,),
+        )
+        step = checks["Shadchan"]
+        assert step.budget and step.budget.total == 45
+        return step.mark
+
+    listed = "bargain carouse charm etiquette folk_ken guile intrigue leadership"
+    for ability in listed.split():
+        assert bought(shipped, f"ab_{ability}") == "✔"
+    assert bought(shipped, "ab_music") == "✘"
+    assert bought(added, "ab_music") == bought(added, "ab_wit") == "✔"
+
+    seer = {"id": "vf_seer", "name": "Seer", **HOLDS}
+    for number, (bad, words) in enumerate(
+        (
+            ({**more, "abilities": ["vf_knight"]}, "abilities.0 names unknown Ability"),
+            ({**most, "adds_to": "ab_charm"}, "adds_to names unknown AbilityGroup"),
+            ({**more, "abilities": []}, "it needs an Ability"),
+            (
+                {**seer, "creation_xp": {"xp": 5, "ability_groups": ["ab_charm"]}},
+                "creation_xp.ability_groups.0 names unknown AbilityGroup",
+            ),
+        )
+    ):
         with pytest.raises(CatalogError, match=words):
             made_up_pack(tmp_path / f"bad{number}", bad, base=shipped)

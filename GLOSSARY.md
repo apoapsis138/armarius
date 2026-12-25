@@ -1432,6 +1432,11 @@ stories (a Flaw). (DE p. 26)
 The type of Virtue or Flaw that says a character's place in society. (DE p. 64)
 _Avoid_: Class, rank
 
+**Ability Group**:
+Abilities the book names together and doesn't list, such as social Abilities.
+The catalog lists them, and a Pack may add to them. (DE p. 107)
+_Avoid_: Ability type, which is one of the book's own five
+
 **Culture**:
 A society the book lists the Social Statuses of, such as Western Christendom.
 The lists advise: a character has no culture of their own. (DE pp. 64-65)

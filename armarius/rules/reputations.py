@@ -121,6 +121,11 @@ def reputation_roll(
         raise ValueError(
             "That Reputation's type isn't one this app has, so it can't be rolled."
         )
+    if not held.table.rows:
+        raise ValueError(
+            f"The book gives {held.table.name} no Ease Factors, so the storyguide "
+            "says who has heard of it."
+        )
     row = held.table.lookup(step)
     if row is None:
         raise ValueError(f"A {held.table.name} has no distance at Ease Factor {step}.")

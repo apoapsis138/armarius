@@ -1417,6 +1417,16 @@
       "verified": true,
       "text": "The character has completed a three-year program at a university to receive a baccalaureus artium (Bachelor of Arts degree). He is typically between 16 and 19 years old, and has 90 experience points that he may spend on Latin and Artes Liberales — 30 experience points per finished year of studies. His future decisions are varied once he gains his degree: he can extend his university career, teaching extraordinary lectures as he works toward his Magister in Artibus Degree; teach in a cathedral or secular school; become a private tutor for a noble family; or find work in ecclesiastical or secular circles. The character has an Academic Reputation of 1.\n\nThis Virtue is compatible with the Hermetic Magus, Mendicant Friar, and Priest Virtues, and can be taken by a female character, but only if she is (or was) studying to be a physician at Salerno.",
       "summary": "A Bachelor of Arts, who has completed three years at a university and is typically between 16 and 19 years old. They have 90 experience points to spend on Latin and Artes Liberales, 30 for each finished year, and an Academic Reputation of 1. They may go on to lecture while working toward the Magister in Artibus, teach in a cathedral or secular school, tutor a noble family, or find work in ecclesiastical or secular circles. It may be held with the Hermetic Magus, Mendicant Friar and Priest Virtues. A female character may take it only if she studies, or studied, to be a physician at Salerno.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_academic",
+            "bad": false,
+            "score": 1,
+            "content": "Baccalaureus"
+          }
+        ]
+      },
       "requires": [
         {
           "strength": "may_be_held_with",
@@ -1457,10 +1467,6 @@
         ]
       },
       "not_applied": [
-        {
-          "effect": "An Academic Reputation of 1",
-          "at_table": "The book gives this kind of Reputation no Ease Factors."
-        },
         {
           "effect": "For a female character, only if she studies or studied medicine at Salerno",
           "at_table": "The app doesn't record it."
@@ -1531,6 +1537,16 @@
           "target": "abtype_academic"
         }
       ],
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_academic",
+            "bad": false,
+            "score": 2,
+            "content": "Magister in Artibus"
+          }
+        ]
+      },
       "requires": [
         {
           "strength": "may_be_held_with",
@@ -1574,10 +1590,6 @@
           "effect": "At least (25 – Int) years old, with at least 5 in Latin and Artes Liberales",
           "moment": "Make a companion or grog",
           "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "An Academic Reputation of 2",
-          "at_table": "The book gives this kind of Reputation no Ease Factors."
         },
         {
           "effect": "Two seasons a year spent teaching, or one if Wealthy",
@@ -2521,6 +2533,16 @@
       "page": 94,
       "verified": true,
       "text": "The character has achieved a doctorate in medicine from one of the medical schools of Europe (Salerno, Cremona, Montpellier, or Bologna), and completed his two years' compulsory teaching. This Virtue offers the same benefits as Doctor in (Faculty). This Virtue is compatible with the Hermetic Magus, and Priest Virtues. Note that this Virtue is available to female characters, although they must have graduated from Salerno; male characters may have graduated from any of the medical schools.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_academic",
+            "bad": false,
+            "score": 3,
+            "content": "Magister in Medicina"
+          }
+        ]
+      },
       "requires": [
         {
           "strength": "may_be_held_with",
@@ -2556,10 +2578,6 @@
           "effect": "At least (27 – Int) years old, with 5 in Latin, Artes Liberales and Medicine",
           "moment": "Make a companion or grog",
           "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "An Academic Reputation of 3",
-          "at_table": "The book gives this kind of Reputation no Ease Factors."
         },
         {
           "effect": "Two seasons a year spent teaching or working",
@@ -3109,13 +3127,20 @@
           }
         }
       ],
-      "not_applied": [
-        {
-          "effect": "50 experience points for social Abilities and an Area Lore",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        }
-      ]
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_area_lore"
+          },
+          {
+            "id": "ab_living_language"
+          }
+        ],
+        "ability_groups": [
+          "abgroup_social"
+        ]
+      }
     },
     {
       "id": "vf_shamash",

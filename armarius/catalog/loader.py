@@ -38,6 +38,7 @@ from .models import (
     DE_BOOK,
     TARGETS,
     Ability,
+    AbilityGroup,
     AbilityTypeEntry,
     Asked,
     BadField,
@@ -283,10 +284,27 @@ def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             expected_kind=Ability,
             detail=ref.detail,
         )
+    for index, group in enumerate(entry.creation_xp.ability_groups):
+        yield EntryReference(
+            where=f"creation_xp.ability_groups.{index}",
+            target_id=group,
+            expected_kind=AbilityGroup,
+        )
 
 
-#: Built-in cross-reference extractors run by `load_catalog`. New entry fields
-#: that reference another catalog entry add their extractor here.
+def _group_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, AbilityGroup):
+        return
+    for index, ability in enumerate(entry.abilities):
+        yield EntryReference(
+            where=f"abilities.{index}", target_id=ability, expected_kind=Ability
+        )
+    if entry.adds_to:
+        yield EntryReference(
+            where="adds_to", target_id=entry.adds_to, expected_kind=AbilityGroup
+        )
+
+
 def _culture_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     if not isinstance(entry, Culture):
         return
@@ -299,6 +317,8 @@ def _culture_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         )
 
 
+#: Built-in cross-reference extractors run by `load_catalog`. New entry fields
+#: that reference another catalog entry add their extractor here.
 REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _modifier_references,
     _stage_references,
@@ -308,6 +328,7 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _house_references,
     _opening_references,
     _creation_xp_references,
+    _group_references,
     _culture_references,
 )
 
@@ -480,6 +501,7 @@ _AnyEntry = Annotated[
     Annotated[VirtueOrFlaw, _kept(VirtueOrFlaw), Tag("virtue")]
     | Annotated[VirtueOrFlaw, _kept(VirtueOrFlaw), Tag("flaw")]
     | Annotated[Ability, _kept(Ability), Tag("ability")]
+    | Annotated[AbilityGroup, _kept(AbilityGroup), Tag("ability_group")]
     | Annotated[AbilityTypeEntry, _kept(AbilityTypeEntry), Tag("ability_type")]
     | Annotated[VirtueFlawAllowance, _kept(VirtueFlawAllowance), Tag("allowance")]
     | Annotated[CharacteristicEntry, _kept(CharacteristicEntry), Tag("characteristic")]

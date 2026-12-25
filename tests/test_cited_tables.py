@@ -470,8 +470,8 @@ def test_cited_table_refuses_duplicate_single_measure_and_bad_direct_build(
             _valid_entry(id="vf_before_bad", book="House Rules", verified=False),
             _valid_table(
                 id="table_bad_rows",
-                measures="reputation_type",
-                columns={"distance": "text"},
+                measures="ability_benchmark",
+                columns={"label": "text"},
                 rows=[],
             ),
         ],

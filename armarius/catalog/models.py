@@ -330,6 +330,8 @@ class TableMeasureSpec:
     #: Whether each row is one Ease Factor a roll may be made against, and so
     #: a single number and never a range.
     ease_factors: bool = False
+    #: Whether one may have no rows, for what the book names and gives none.
+    may_be_empty: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -363,6 +365,7 @@ TABLE_MEASURES: Final[Mapping[TableMeasure, TableMeasureSpec]] = MappingProxyTyp
             multiplicity="several",
             required_columns={"distance": "text"},
             ease_factors=True,
+            may_be_empty=True,
         ),
     }
 )
@@ -784,6 +787,30 @@ class AbilityTypeEntry(CatalogEntry):
         check_counts(self, "language_score")
         check_texts(self, "text", "summary")
         _check_languages(self.languages, self.language_score)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AbilityGroup(CatalogEntry):
+    """Abilities the book names together and doesn't list, such as its social
+    ones (DE p. 107). `Catalog.grouped` says all that are in one."""
+
+    #: The id of each.
+    abilities: tuple[str, ...]
+    #: The id of a group these are in too, as a pack adds to one it didn't write.
+    adds_to: str | None = None
+
+    def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        with naming("abilities"):
+            if not self.abilities:
+                raise ValueError("it needs an Ability")
+            if len(set(self.abilities)) != len(self.abilities):
+                raise ValueError("each is named once")
+            for ability in self.abilities:
+                check_catalog_id(ability, "Ability id")
+        if self.adds_to is not None:
+            with naming("adds_to"):
+                check_catalog_id(self.adds_to, "group id")
 
 
 def _check_languages(languages: Collection[str], score: int) -> None:
@@ -1326,9 +1353,10 @@ class CreationXp(Authored):
     #: are the numbers from 0 to all of them. Empty if there were always as many.
     years_chosen: str = ""
     #: What it may be spent on: the Abilities named, each of the one kind it
-    #: says if it says one, and any of these types.
+    #: says if it says one, and any of these types or `AbilityGroup`s.
     abilities: tuple[EntryRef, ...] = ()
     ability_types: tuple[AbilityType, ...] = ()
+    ability_groups: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         check_counts(self, "xp", "yearly_xp", "years")
@@ -1338,13 +1366,14 @@ class CreationXp(Authored):
             raise BadField("it gives nothing for a year", "years_chosen")
         if not self.most:
             raise ValueError("it needs xp or yearly_xp")
-        if not self.abilities and not self.ability_types:
-            raise ValueError("it needs an Ability or a type to be spent on")
+        if not (self.abilities or self.ability_types or self.ability_groups):
+            raise ValueError("it needs an Ability, a type or a group to be spent on")
         if any(ref.choices for ref in self.abilities):
             raise BadField("an Ability has a detail and no choices", "abilities")
         for name, named in (
             ("abilities", [(ref.id, folded(ref.detail)) for ref in self.abilities]),
             ("ability_types", self.ability_types),
+            ("ability_groups", self.ability_groups),
         ):
             if len(set(named)) != len(named):
                 raise BadField("each is named once", name)
@@ -1834,11 +1863,17 @@ class GivenStage(CreationStage):
     they have. Its id is the entry's, and no author writes one."""
 
     gives: CreationXp
+    #: The id of every Ability in the groups it may be spent on.
+    grouped: frozenset[str] = frozenset()
 
     def lists(self, ability: Ability, detail: str) -> bool:
-        return ability.type in self.gives.ability_types or any(
-            ref.id == ability.id and folded(ref.detail) in ("", folded(detail))
-            for ref in self.gives.abilities
+        return (
+            ability.type in self.gives.ability_types
+            or ability.id in self.grouped
+            or any(
+                ref.id == ability.id and folded(ref.detail) in ("", folded(detail))
+                for ref in self.gives.abilities
+            )
         )
 
     def kinds(self, ability: Ability) -> set[str]:
@@ -1961,7 +1996,7 @@ def validate_table(
                     f"to {MOST_EASE_FACTOR}"
                 )
         bounds.append(row_bounds)
-    if not bounds:
+    if not bounds and not spec.may_be_empty:
         raise ValueError("a table must hold at least one row")
     ordered = sorted(bounds, key=lambda pair: (pair[0] is not None, pair[0] or 0))
     for (_, prev_high), (curr_low, _) in itertools.pairwise(ordered):
@@ -2096,6 +2131,9 @@ class Catalog:
     _ability_types: Mapping[AbilityType, AbilityTypeEntry] = field(
         init=False, repr=False, compare=False
     )
+    _ability_groups: tuple[AbilityGroup, ...] = field(
+        init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         frozen = MappingProxyType(dict(self.entries))
@@ -2135,6 +2173,8 @@ class Catalog:
         object.__setattr__(self, "packs", frozen_packs)
         object.__setattr__(self, "_allowances", MappingProxyType(allowances))
         object.__setattr__(self, "_ability_types", MappingProxyType(ability_types))
+        groups = tuple(e for e in frozen.values() if isinstance(e, AbilityGroup))
+        object.__setattr__(self, "_ability_groups", groups)
         object.__setattr__(
             self,
             "_tables_by_measure",
@@ -2163,8 +2203,22 @@ class Catalog:
                 citation=entry.citation,
                 xp=gives.most,
                 gives=gives,
+                grouped=self.grouped(*gives.ability_groups),
             )
         return entry if isinstance(entry, CreationStage) else None
+
+    def grouped(self, *groups: str) -> frozenset[str]:
+        """The id of every Ability in those `AbilityGroup`s, with those of each
+        group that adds to one of them."""
+        inside = [*groups]
+        found: set[str] = set()
+        for name in inside:  # It grows as what adds to each is found.
+            for group in self._ability_groups:
+                if group.id == name:
+                    found.update(group.abilities)
+                elif group.adds_to == name and group.id not in inside:
+                    inside.append(group.id)
+        return frozenset(found)
 
     def label(self, held: Held | AbilityXp) -> str:
         """What a held thing is called, each of its blanks filled by what was
