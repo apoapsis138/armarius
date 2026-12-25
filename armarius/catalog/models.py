@@ -1,17 +1,20 @@
 """Immutable catalog value types (ADR 0002, ADR 0049).
 
-These are frozen dataclasses with no pydantic import; `loader.py` validates
-authored JSON at the boundary and hands these types to the core.
+Each shape an author writes is defined here once: a frozen dataclass whose
+fields say what may be written and whose own checks say what else must be so.
+Nothing here imports pydantic; `loader.py` reads authored JSON into these types
+at the boundary.
 """
 
 from __future__ import annotations
 
 import itertools
 import re
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Generator, Iterable, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field, fields
 from types import MappingProxyType
-from typing import Final, Literal, get_args
+from typing import Annotated, Any, ClassVar, Final, Literal, cast, get_args
 
 from ..records import (
     ARTS,
@@ -28,6 +31,82 @@ from ..records import (
     check_pack_name,
     check_plain_id,
 )
+
+
+class Authored:
+    """A shape an author writes in JSON, read as strictly as it is declared."""
+
+    __slots__ = ()
+    __pydantic_config__: ClassVar[dict[str, Any]] = {"extra": "forbid", "strict": True}
+
+
+class BadField(ValueError):
+    """A refusal that says which field it is about, as a path from the shape
+    that refuses."""
+
+    def __init__(self, words: str, *path: str | int) -> None:
+        super().__init__(words)
+        self.path = path
+
+
+@contextmanager
+def naming(*path: str | int) -> Generator[None]:
+    """Say that whatever is refused inside is about the field at `path`."""
+    try:
+        yield
+    except ValueError as error:
+        inner = error.path if isinstance(error, BadField) else ()
+        raise BadField(str(error), *path, *inner) from None
+
+
+@dataclass(frozen=True, slots=True)
+class AtLeast:
+    """Marks an authored integer's least value, so that it is refused where it
+    is written."""
+
+    least: int
+
+    def __get_pydantic_core_schema__(
+        self, source: object, handler: Callable[[object], dict[str, Any]]
+    ) -> dict[str, Any]:
+        return {**handler(source), "ge": self.least}
+
+
+def written_kind(raw: object) -> str | None:
+    """The `kind` an authored object says it is: None if it doesn't say, and
+    empty, which is no kind, if what it says isn't text."""
+    if not isinstance(raw, dict) or "kind" not in raw:
+        return None
+    kind = cast(dict[str, object], raw)["kind"]
+    return kind if isinstance(kind, str) else ""
+
+
+def _unlabelled(raw: Mapping[str, object]) -> dict[str, object]:
+    return {key: value for key, value in raw.items() if key != "kind"}
+
+
+class ByKind:
+    """Marks a union of conditions, each written with its class's `kind`. The
+    plain dict it answers with is how pydantic takes a schema."""
+
+    def __get_pydantic_core_schema__(
+        self, source: object, handler: Callable[[object], dict[str, Any]]
+    ) -> dict[str, Any]:
+        return {
+            "type": "tagged-union",
+            "discriminator": written_kind,
+            "choices": {
+                shape.kind: {
+                    "type": "function-before",
+                    "function": {"type": "no-info", "function": _unlabelled},
+                    "schema": handler(shape),
+                }
+                for shape in get_args(source)
+            },
+        }
+
+
+BY_KIND: Final = ByKind()
 
 DE_BOOK: Final[str] = "Ars Magica Fifth Edition: Definitive Edition"
 
@@ -234,6 +313,21 @@ def _check_non_blank(value: object, what: str) -> str:
     return value
 
 
+def check_counts(shape: object, *names: str, least: int = 0) -> None:
+    """Require each field named to be `least` or more, or None where it may be."""
+    for name in names:
+        if (value := getattr(shape, name)) is not None:
+            with naming(name):
+                check_int(value, name, minimum=least)
+
+
+def check_texts(shape: object, *names: str) -> None:
+    """Require each field named to be trimmed text."""
+    for name in names:
+        with naming(name):
+            check_trimmed(getattr(shape, name), name)
+
+
 def folded(text: str) -> str:
     """`text` as it compares, whatever its spaces and case."""
     return " ".join(text.split()).casefold()
@@ -318,15 +412,16 @@ def _check_bool(value: object, what: str) -> bool:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Citation:
+class Citation(Authored):
     """Where a rule or catalog entry is printed, and whether it is verified."""
 
     book: str
-    page: int
+    page: Annotated[int, AtLeast(1)]
     verified: bool
 
     def __post_init__(self) -> None:
-        _check_non_blank(self.book, "Citation book")
+        with naming("book"):
+            _check_non_blank(self.book, "Citation book")
         check_int(self.page, "Citation page", minimum=1)
         _check_bool(self.verified, "Citation verified")
 
@@ -339,24 +434,28 @@ class Citation:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class HasState:
+class HasState(Authored):
     """True while the character holds `state` (a plain id)."""
 
+    kind: ClassVar[str] = "character_state"
     state: str
 
     def __post_init__(self) -> None:
-        check_plain_id(self.state, "state")
+        with naming("state"):
+            check_plain_id(self.state, "state")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class InCircumstance:
+class InCircumstance(Authored):
     """True on a roll whose roller claims `circumstance` (a plain id), such as
     one that involves sight (DE p. 88, Keen Vision)."""
 
+    kind: ClassVar[str] = "circumstance"
     circumstance: str
 
     def __post_init__(self) -> None:
-        check_plain_id(self.circumstance, "circumstance")
+        with naming("circumstance"):
+            check_plain_id(self.circumstance, "circumstance")
 
 
 #: When a `Modifier` counts.
@@ -364,7 +463,7 @@ Condition = HasState | InCircumstance
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Modifier:
+class Modifier(Authored):
     """One data-driven numeric effect carried by a catalog entry (ADR 0002)."""
 
     total: TotalKind
@@ -375,12 +474,17 @@ class Modifier:
     #: Whether it changes the total itself or its stress-roll botch dice.
     affects: ModifierAim = "total"
     amount: int
-    when: Condition | None = None
+    when: Annotated[Condition, BY_KIND] | None = None
 
     def __post_init__(self) -> None:
-        check_target(self.total, self.target, self.detail)
-        check_modifier_aim(self.total, self.affects)
-        check_modifier_amount(self.affects, self.amount)
+        with naming("target"):
+            check_target(self.total, self.target)
+        with naming("detail"):
+            check_target(self.total, self.target, self.detail)
+        with naming("affects"):
+            check_modifier_aim(self.total, self.affects)
+        with naming("amount"):
+            check_modifier_amount(self.affects, self.amount)
 
     @property
     def circumstance(self) -> str:
@@ -389,13 +493,21 @@ class Modifier:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class CatalogEntry:
+class CatalogEntry(Authored):
     """What every authored entry has. Its `name` may hold one `{blank}` that
     whoever holds the entry fills in, as `Area Lore: {region}` does."""
 
     id: str
     name: str
     citation: Citation
+
+    def __post_init__(self) -> None:
+        with naming("id"):
+            check_catalog_id(self.id, "entry id")
+            if self.id in ARTS:  # A creation ledger names an Art by that.
+                raise ValueError("an entry's id can't be the name of an Art")
+        with naming("name"):
+            check_blank(_check_non_blank(self.name, "name"))
 
     @property
     def verified(self) -> bool:
@@ -417,7 +529,7 @@ class CatalogEntry:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class GivenReputation:
+class GivenReputation(Authored):
     """A Reputation that whoever holds an entry has because of it, at a score
     of its own (DE p. 52)."""
 
@@ -481,17 +593,19 @@ class VirtueFlawAllowance(CatalogEntry):
     requires: tuple[Requirement, ...] = ()
 
     def __post_init__(self) -> None:
-        check_steps([need.name for need in self.requires])
-        check_status(None, None, self.requires)
-        check_int(self.flaw_points, "Flaw points", minimum=0)
-        if self.minor_flaws is not None:
-            check_int(self.minor_flaws, "Minor Flaws", minimum=0)
-        rate = self.virtue_points_per_flaw_point
-        check_int(rate, "Virtue points per Flaw point", minimum=0)
-        check_int(self.virtue_points, "Virtue points", minimum=0)
-        for most in (self.tainted_flaw_points, self.tainted_virtue_points):
-            if most is not None:
-                check_int(most, "Tainted points", minimum=0)
+        CatalogEntry.__post_init__(self)
+        with naming("requires"):
+            check_steps([need.name for need in self.requires])
+            check_status(None, None, self.requires)
+        check_counts(
+            self,
+            "flaw_points",
+            "minor_flaws",
+            "virtue_points_per_flaw_point",
+            "virtue_points",
+            "tainted_flaw_points",
+            "tainted_virtue_points",
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -522,12 +636,14 @@ class Ability(CatalogEntry):
     summary: str = ""
 
     def __post_init__(self) -> None:
-        validate_specialties(self.specialties)
+        CatalogEntry.__post_init__(self)
+        with naming("specialties"):
+            validate_specialties(self.specialties)
         if self.house is not None:
-            check_catalog_id(self.house, "House id")
+            with naming("house"):
+                check_catalog_id(self.house, "House id")
+        check_texts(self, "text", "summary")
         check_supernatural(self.type, self.realm, may_penetrate=self.may_penetrate)
-        check_trimmed(self.text, "text")
-        check_trimmed(self.summary, "summary")
 
     @property
     def own_realm(self) -> SupernaturalRealm | None:
@@ -562,9 +678,10 @@ class AbilityTypeEntry(CatalogEntry):
     summary: str = ""
 
     def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        check_counts(self, "language_score")
+        check_texts(self, "text", "summary")
         check_languages(self.languages, self.language_score)
-        check_trimmed(self.text, "text")
-        check_trimmed(self.summary, "summary")
 
 
 def check_languages(languages: Collection[str], score: int) -> None:
@@ -573,7 +690,6 @@ def check_languages(languages: Collection[str], score: int) -> None:
     named = {folded(check_trimmed(each, "language")) for each in languages}
     if not all(named) or len(named) != len(languages):
         raise ValueError("each language is named, and only once")
-    check_int(score, "language_score", minimum=0)
     if bool(languages) != bool(score):
         raise ValueError("languages need a score, and a score its languages")
 
@@ -608,7 +724,7 @@ TARGETS: Final[Mapping[TotalKind, TargetSpec]] = MappingProxyType(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class EntryRef:
+class EntryRef(Authored):
     """A catalog entry named by another, with what fills its name's blank."""
 
     id: str
@@ -621,7 +737,7 @@ class EntryRef:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class PickOne:
+class PickOne(Authored):
     """A free entry chosen from a few the book names."""
 
     key: str
@@ -636,7 +752,7 @@ class PickOne:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class OpenSlot:
+class OpenSlot(Authored):
     """A free entry of the player's own finding, of the kind described."""
 
     key: str
@@ -662,7 +778,7 @@ class OpenSlot:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class RequiredFlaw:
+class RequiredFlaw(Authored):
     """A Flaw that comes with what gives it, unless the troupe agrees on
     another in its place."""
 
@@ -683,7 +799,7 @@ Choice = PickOne | OpenSlot | RequiredFlaw
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Grants:
+class Grants(Authored):
     """What an entry gives whoever chooses it."""
 
     entries: tuple[EntryRef, ...] = ()
@@ -696,7 +812,8 @@ class Grants:
     reputations: tuple[GivenReputation, ...] = ()
 
     def __post_init__(self) -> None:
-        check_given(self.reputations)
+        with naming("reputations"):
+            check_given(self.reputations)
         keys = [choice.key for choice in self.choices]
         for named, what in (
             (keys, "choice keys"),
@@ -739,7 +856,7 @@ FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Fact:
+class Fact(Authored):
     """Something a held entry makes so, which is no number."""
 
     name: FactName
@@ -752,7 +869,7 @@ class Fact:
     #: Whether it closes an Ability only until play begins.
     creation_only: bool = False
     #: When it is so; always, if it doesn't say.
-    when: Asked | None = None
+    when: Annotated[Asked, BY_KIND] | None = None
 
     def __post_init__(self) -> None:
         check_trimmed(self.detail, "detail")
@@ -786,16 +903,18 @@ class Fact:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class IsOfType:
+class IsOfType(Authored):
     """True of a character of `type`."""
 
+    kind: ClassVar[str] = "character_type"
     type: CharacterType
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class HasFact:
+class HasFact(Authored):
     """True of whoever holds a Virtue or Flaw that makes `fact` so."""
 
+    kind: ClassVar[str] = "fact"
     fact: Fact
 
     def __post_init__(self) -> None:
@@ -804,11 +923,12 @@ class HasFact:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Holds:
+class Holds(Authored):
     """True of whoever holds from `least` to `most` Virtues and Flaws of one
     sort, those they were given for free included. The sort is one entry, or
     all that are like each of the others, any of which may be left out."""
 
+    kind: ClassVar[str] = "holds"
     entry: str | None = None
     of_kind: VirtueKind | None = None
     size: VirtueSize | None = None
@@ -850,9 +970,10 @@ class Holds:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class IsOfHouse:
+class IsOfHouse(Authored):
     """True of whoever is of that House."""
 
+    kind: ClassVar[str] = "house"
     house: str
 
     def __post_init__(self) -> None:
@@ -860,9 +981,11 @@ class IsOfHouse:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class HoldsKindVirtue:
+class HoldsKindVirtue(Authored):
     """True of whoever holds the Virtue that names the kind of Mythic Companion
     they chose (DE p. 63)."""
+
+    kind: ClassVar[str] = "kind_virtue"
 
 
 #: What a condition asks that is made of no other.
@@ -870,10 +993,11 @@ Leaf = HasState | IsOfType | IsOfHouse | HasFact | Holds | HoldsKindVirtue
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Not:
+class Not(Authored):
     """True while `condition` is not."""
 
-    condition: Leaf
+    kind: ClassVar[str] = "not"
+    condition: Annotated[Leaf, BY_KIND]
 
     def __post_init__(self) -> None:
         if isinstance(self.condition, Holds) and self.condition.most is not None:
@@ -881,10 +1005,11 @@ class Not:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class AnyOf:
+class AnyOf(Authored):
     """True while any of `conditions` is."""
 
-    conditions: tuple[Leaf | Not, ...]
+    kind: ClassVar[str] = "any_of"
+    conditions: tuple[Annotated[Leaf | Not, BY_KIND], ...]
 
     def __post_init__(self) -> None:
         if len(self.conditions) < 2:
@@ -932,12 +1057,12 @@ def check_steps(names: Collection[str]) -> None:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Requirement:
+class Requirement(Authored):
     """What must or should be so of whoever holds an entry, or of a character
     of one type, or which other Social Status one may be held with. What an
     entry can't be held with is read of both, whichever of them says it."""
 
-    condition: Asked
+    condition: Annotated[Asked, BY_KIND]
     strength: Strength = "must"
     #: What to say of it while it isn't so. Only a type an entry is barred to
     #: needs no words.
@@ -1013,7 +1138,14 @@ class VirtueOrFlaw(CatalogEntry):
     requires: tuple[Requirement, ...] = ()
 
     def __post_init__(self) -> None:
-        check_facts(self.facts)
+        CatalogEntry.__post_init__(self)
+        with naming("grants"):
+            if self.grants.flaws:
+                raise ValueError(
+                    "a Flaw that comes with it and counts goes in requires"
+                )
+        with naming("facts"):
+            check_facts(self.facts)
         check_copies(self.most_copies, self.most_alike, blank=self.has_blank)
         check_status(self.category, self.status_class, self.requires)
         check_realm(self.realm, tainted=self.tainted)
@@ -1062,7 +1194,7 @@ class VirtueOrFlaw(CatalogEntry):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class PendingWarping:
+class PendingWarping(Authored):
     """Warping Points a character starts with under a condition nothing here
     judges."""
 
@@ -1071,8 +1203,18 @@ class PendingWarping:
     citation: Citation
 
     def __post_init__(self) -> None:
-        check_int(self.points, "Warping Points", minimum=1)
-        _check_non_blank(self.condition, "condition")
+        check_counts(self, "points", least=1)
+        with naming("condition"):
+            _check_non_blank(self.condition, "condition")
+
+
+def check_chosen(entry: CatalogEntry, *names: str) -> None:
+    """ValueError if what a House or a kind of Mythic Companion gives has a
+    Reputation in it."""
+    for name in names:
+        with naming(name):
+            if getattr(entry, name).reputations:
+                raise ValueError("only a Virtue or Flaw may give Reputations")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1081,6 +1223,10 @@ class House(CatalogEntry):
 
     grants: Grants = Grants()
     warping: PendingWarping | None = None
+
+    def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        check_chosen(self, "grants")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1095,7 +1241,7 @@ class ScoreOf(EntryRef):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class KindPoints:
+class KindPoints(Authored):
     """The points a Mythic Companion kind's own text gives, as it prints
     them, in place of what its holder's type allows."""
 
@@ -1110,11 +1256,8 @@ class KindPoints:
     virtue_points_per_flaw_point: int = 2
 
     def __post_init__(self) -> None:
-        check_int(self.free_virtue_points, "free_virtue_points", minimum=0)
-        check_int(self.flaws_owed, "flaws_owed", minimum=0)
-        check_int(self.further_flaws, "further_flaws", minimum=0)
-        rate = self.virtue_points_per_flaw_point
-        check_int(rate, "virtue_points_per_flaw_point", minimum=1)
+        check_counts(self, "free_virtue_points", "flaws_owed", "further_flaws")
+        check_counts(self, "virtue_points_per_flaw_point", least=1)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1137,8 +1280,9 @@ class MythicCompanionKind(CatalogEntry):
     summary: str = ""
 
     def __post_init__(self) -> None:
-        check_trimmed(self.text, "text")
-        check_trimmed(self.summary, "summary")
+        CatalogEntry.__post_init__(self)
+        check_chosen(self, "free", "required")
+        check_texts(self, "text", "summary")
         if self.type_virtue not in {entry.id for entry in self.free.entries}:
             raise ValueError("type_virtue must be one of the free entries")
         # The two share one set of entries, Abilities and choice keys.
@@ -1154,7 +1298,7 @@ class MythicCompanionKind(CatalogEntry):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class StageAdvice:
+class StageAdvice(Authored):
     """What the book advises on a creation stage's Abilities and doesn't ask
     for, with its own page."""
 
@@ -1165,7 +1309,7 @@ class StageAdvice:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class LabWork:
+class LabWork(Authored):
     """What a season of lab work takes from a year's points, and the vis a
     year of it may use, with its own page."""
 
@@ -1175,8 +1319,7 @@ class LabWork:
     vis_per_score: int
 
     def __post_init__(self) -> None:
-        check_int(self.season_points, "season_points", minimum=1)
-        check_int(self.vis_per_score, "vis_per_score", minimum=1)
+        check_counts(self, "season_points", "vis_per_score", least=1)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1222,9 +1365,8 @@ class CreationStage(CatalogEntry):
     advice: StageAdvice | None = None
 
     def __post_init__(self) -> None:
-        check_int(self.xp, "xp", minimum=0)
-        check_int(self.yearly_xp, "yearly xp", minimum=0)
-        check_int(self.after_age, "after_age", minimum=0)
+        CatalogEntry.__post_init__(self)
+        check_counts(self, "xp", "yearly_xp", "after_age", "years")
         if not self.xp and not self.yearly_xp:
             raise ValueError("a creation stage needs xp or yearly_xp")
         if not self.buys:
@@ -1246,7 +1388,6 @@ class CreationStage(CatalogEntry):
                 check_catalog_id(other, "stage id")
                 if other == self.id:
                     raise ValueError("a creation stage can't name itself")
-        check_int(self.years, "years", minimum=0)
         if self.follows and (self.xp or self.after_age or self.until):
             raise ValueError("a stage that follows another gives only yearly_xp")
         if self.lab_work and not (self.follows and self.lab_ability):
@@ -1272,6 +1413,14 @@ class CharacteristicEntry(CatalogEntry):
 
     description: str
 
+    def __post_init__(self) -> None:
+        with naming("id"):
+            if self.id not in CHARACTERISTICS:
+                raise ValueError("should be one of the eight Characteristics")
+        CatalogEntry.__post_init__(self)
+        with naming("description"):
+            _check_non_blank(self.description, "description")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Spell(CatalogEntry):
@@ -1282,6 +1431,10 @@ class Spell(CatalogEntry):
     form: Form
     requisites: tuple[Art, ...] = ()
     level: int
+
+    def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        check_counts(self, "level", least=1)
 
 
 def _check_table_cell(value: object, column: str) -> TableCell:
@@ -1374,7 +1527,7 @@ def validate_table(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class TableRow:
+class TableRow(Authored):
     """One row of a `CitedTable`: an inclusive bound (open on at most one end)
     mapped to named text or integer cells."""
 
@@ -1427,8 +1580,7 @@ class CitedTable(CatalogEntry):
     _hash: int = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        check_catalog_id(self.id, "entry id")
-        _check_non_blank(self.name, "CitedTable name")
+        CatalogEntry.__post_init__(self)
         frozen = validate_table(
             self.measures,
             self.columns,
@@ -1468,14 +1620,15 @@ class CitedTable(CatalogEntry):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class PackInfo:
+class PackInfo(Authored):
     """The manifest of one loaded homebrew pack (`pack.json`, ADR 0049)."""
 
     name: str
     format_version: int
 
     def __post_init__(self) -> None:
-        check_pack_name(self.name, "pack name")
+        with naming("name"):
+            check_pack_name(self.name, "pack name")
         check_int(self.format_version, "format_version", minimum=1)
 
 

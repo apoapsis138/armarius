@@ -13,114 +13,53 @@ import json
 import os
 import stat
 from collections.abc import Callable, Collection, Iterable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
-from typing import Annotated, Final, Literal, cast
+from typing import Annotated, Final, Literal, cast, get_args
 
 from pydantic import (
-    AfterValidator,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
-    Field,
+    Discriminator,
+    Tag,
+    TypeAdapter,
     ValidationError,
-    ValidationInfo,
-    field_validator,
-    model_validator,
 )
 
 from .. import DATA_DIR
 from ..records import (
-    ARTS,
-    CHARACTERISTICS,
-    Art,
-    CharacterType,
-    Form,
-    Purchase,
-    SupernaturalRealm,
-    Technique,
-    check_catalog_id,
     check_int,
-    check_pack_name,
     check_plain_id,
     parse_catalog_id,
 )
 from .models import (
-    ABILITY_TYPES,
     DE_BOOK,
-    NAME_BLANK,
     TARGETS,
     Ability,
-    AbilityType,
     AbilityTypeEntry,
-    AnyOf,
     Asked,
+    BadField,
     Catalog,
     CatalogEntry,
     CharacteristicEntry,
-    Citation,
     CitedTable,
-    ColumnType,
     CreationStage,
-    EntryRef,
-    Fact,
-    FactName,
-    GivenReputation,
-    Grants,
-    HandlerName,
-    HasFact,
-    HasState,
-    Holds,
-    HoldsKindVirtue,
     House,
     InCircumstance,
-    IsOfHouse,
-    IsOfType,
-    KindPoints,
-    LabWork,
-    Modifier,
-    ModifierAim,
     MythicCompanionKind,
-    Not,
-    OpenSlot,
     PackInfo,
-    PendingWarping,
-    PickOne,
-    RequiredFlaw,
-    Requirement,
-    ScoreOf,
     Spell,
-    StageAdvice,
-    StatusClass,
-    Strength,
-    TableMeasure,
-    TableRow,
-    TotalKind,
-    VirtueCategory,
     VirtueFlawAllowance,
     VirtueKind,
     VirtueOrFlaw,
-    VirtueSize,
-    check_blank,
-    check_copies,
-    check_facts,
-    check_given,
-    check_languages,
-    check_modifier_aim,
-    check_modifier_amount,
-    check_realm,
-    check_status,
-    check_steps,
-    check_supernatural,
-    check_target,
-    check_trimmed,
     entries_named,
     houses_named,
     leaves,
+    naming,
     states_named,
-    validate_row_bounds,
-    validate_row_values,
-    validate_specialties,
-    validate_table,
+    written_kind,
 )
 
 DATA_DE = DATA_DIR / "de"
@@ -395,859 +334,164 @@ class NewerPack(CatalogError):
     Armarius knows how to read."""
 
 
-class _Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
-
-
 class _PackVersionProbe(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True, frozen=True)
     format_version: int
 
 
-class _PackManifestData(_Strict):
-    name: str
-    format_version: int
-
-    @field_validator("name")
-    @classmethod
-    def _pack_name(cls, value: str) -> str:
-        return check_pack_name(value, "pack name")
-
-
-class _HasStateData(_Strict):
-    kind: Literal["character_state"]
-    state: str
-
-    @field_validator("state")
-    @classmethod
-    def _plain_state(cls, value: str) -> str:
-        return check_plain_id(value, "state")
-
-    def build(self) -> HasState:
-        return HasState(state=self.state)
-
-
-class _InCircumstanceData(_Strict):
-    kind: Literal["circumstance"]
-    circumstance: str
-
-    @field_validator("circumstance")
-    @classmethod
-    def _plain_circumstance(cls, value: str) -> str:
-        return check_plain_id(value, "circumstance")
-
-    def build(self) -> InCircumstance:
-        return InCircumstance(circumstance=self.circumstance)
-
-
-_ConditionData = Annotated[
-    _HasStateData | _InCircumstanceData, Field(discriminator="kind")
-]
-
-
-class _IsOfTypeData(_Strict):
-    kind: Literal["character_type"]
-    type: CharacterType
-
-    def build(self) -> IsOfType:
-        return IsOfType(type=self.type)
-
-
-class _NamedFactData(_Strict):
-    name: FactName
-    target: str | None = None
-    detail: str = ""
-    stage: str | None = None
-    creation_only: bool = False
-
-    @model_validator(mode="after")
-    def _can_be_built(self) -> _NamedFactData:
-        self.build()
-        return self
-
-    def build(self) -> Fact:
-        return Fact(
-            name=self.name,
-            target=self.target,
-            detail=self.detail,
-            stage=self.stage,
-            creation_only=self.creation_only,
-        )
-
-
-class _HasFactData(_Strict):
-    kind: Literal["fact"]
-    fact: _NamedFactData
-
-    def build(self) -> HasFact:
-        return HasFact(fact=self.fact.build())
-
-
-class _IsOfHouseData(_Strict):
-    kind: Literal["house"]
-    house: str
-
-    def build(self) -> IsOfHouse:
-        return IsOfHouse(house=self.house)
-
-
-class _HoldsData(_Strict):
-    kind: Literal["holds"]
-    entry: str | None = None
-    of_kind: VirtueKind | None = None
-    size: VirtueSize | None = None
-    category: VirtueCategory | None = None
-    status_class: StatusClass | None = None
-    changes: TotalKind | None = None
-    least: int = 0
-    most: int | None = None
-
-    def build(self) -> Holds:
-        return Holds(**self.model_dump(exclude={"kind"}))
-
-
-class _HoldsKindVirtueData(_Strict):
-    kind: Literal["kind_virtue"]
-
-    def build(self) -> HoldsKindVirtue:
-        return HoldsKindVirtue()
-
-
-_LeafData = (
-    _HasStateData
-    | _IsOfTypeData
-    | _IsOfHouseData
-    | _HasFactData
-    | _HoldsData
-    | _HoldsKindVirtueData
-)
-
-
-class _NotData(_Strict):
-    kind: Literal["not"]
-    condition: Annotated[_LeafData, Field(discriminator="kind")]
-
-    def build(self) -> Not:
-        return Not(condition=self.condition.build())
-
-
-class _AnyOfData(_Strict):
-    kind: Literal["any_of"]
-    conditions: tuple[Annotated[_LeafData | _NotData, Field(discriminator="kind")], ...]
-
-    def build(self) -> AnyOf:
-        return AnyOf(conditions=tuple(each.build() for each in self.conditions))
-
-
-_AskedData = Annotated[_LeafData | _NotData | _AnyOfData, Field(discriminator="kind")]
-
-
-class _FactData(_NamedFactData):
-    when: _AskedData | None = None
-
-    def build(self) -> Fact:
-        return replace(super().build(), when=self.when and self.when.build())
-
-
-#: For building a requirement to see whether it can be.
-ANY_PAGE = Citation(book="Any", page=1, verified=False)
-
-
-class _RequirementData(_Strict):
-    condition: _AskedData
-    strength: Strength = "must"
-    words: str = ""
-    name: str = ""
-    #: The entry's own, unless it says.
-    page: int | None = Field(default=None, ge=1)
-
-    @model_validator(mode="after")
-    def _can_be_built(self) -> _RequirementData:
-        self.build(ANY_PAGE)
-        return self
-
-    def build(self, citation: Citation) -> Requirement:
-        return Requirement(
-            condition=self.condition.build(),
-            strength=self.strength,
-            words=self.words,
-            name=self.name,
-            citation=replace(citation, page=self.page or citation.page),
-        )
-
-
-class _ModifierData(_Strict):
-    total: TotalKind
-    target: str | None = Field(default=None, validate_default=True)
-    detail: str = ""
-    affects: ModifierAim = "total"
-    amount: int
-    when: _ConditionData | None = None
-
-    @field_validator("target")
-    @classmethod
-    def _known_target(cls, value: str | None, info: ValidationInfo) -> str | None:
-        # A refused total isn't in `data`, and is reported by itself.
-        if "total" in info.data:
-            check_target(info.data["total"], value)
-        return value
-
-    @field_validator("detail")
-    @classmethod
-    def _valid_detail(cls, value: str, info: ValidationInfo) -> str:
-        if value and "total" in info.data and "target" in info.data:
-            check_target(info.data["total"], info.data["target"], value)
-        return value
-
-    @field_validator("affects")
-    @classmethod
-    def _valid_affects(cls, value: ModifierAim, info: ValidationInfo) -> ModifierAim:
-        if "total" in info.data:
-            check_modifier_aim(info.data["total"], value)
-        return value
-
-    @field_validator("amount")
-    @classmethod
-    def _valid_amount(cls, value: int, info: ValidationInfo) -> int:
-        if "affects" in info.data:
-            check_modifier_amount(info.data["affects"], value)
-        return value
-
-
-class _EntryData(_Strict):
-    id: str
-    name: str
-    book: str
-    page: int = Field(ge=1)
-    verified: bool
-
-    @field_validator("id")
-    @classmethod
-    def _catalog_id(cls, value: str) -> str:
-        if value in ARTS:  # A creation ledger names an Art by that.
-            raise ValueError("an entry's id can't be the name of an Art")
-        return check_catalog_id(value, "entry id")
-
-    @field_validator("name", "book", "description", check_fields=False)
-    @classmethod
-    def _non_blank(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("must not be empty")
-        return value
-
-    @field_validator("name")
-    @classmethod
-    def _one_blank(cls, value: str) -> str:
-        return check_blank(value)
-
-
-class _AllowanceData(_EntryData):
-    kind: Literal["allowance"]
-    character_type: CharacterType
-    flaw_points: int = Field(ge=0)
-    minor_flaws: int | None = Field(default=None, ge=0)
-    virtue_points_per_flaw_point: int = Field(ge=0)
-    virtue_points: int = Field(ge=0)
-    tainted_flaw_points: int | None = Field(default=None, ge=0)
-    tainted_virtue_points: int | None = Field(default=None, ge=0)
-    barred_sizes: tuple[VirtueSize, ...] = ()
-    barred_categories: tuple[VirtueCategory, ...] = ()
-    requires: tuple[_RequirementData, ...] = ()
-
-    @field_validator("requires")
-    @classmethod
-    def _steps_are_named(
-        cls, value: tuple[_RequirementData, ...]
-    ) -> tuple[_RequirementData, ...]:
-        check_steps([need.name for need in value])
-        check_status(None, None, [need.build(ANY_PAGE) for need in value])
-        return value
-
-
-class _AbilityData(_EntryData):
-    kind: Literal["ability"]
-    type: AbilityType
-    needs_experience: bool
-    specialties: tuple[str, ...] = ()
-    takes_specialization: bool | None = None
-    house: str | None = None
-    realm: SupernaturalRealm | None = None
-    is_language: bool = False
-    may_penetrate: bool = False
-    opened_by_penetrating: bool = False
-    text: str = ""
-    summary: str = ""
-
-    @field_validator("specialties")
-    @classmethod
-    def _valid_specialties(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        return validate_specialties(value)
-
-    @field_validator("text", "summary")
-    @classmethod
-    def _trimmed(cls, value: str, info: ValidationInfo) -> str:
-        return check_trimmed(value, info.field_name or "text")
-
-    @field_validator("house")
-    @classmethod
-    def _house_id(cls, value: str | None) -> str | None:
-        return value if value is None else check_catalog_id(value, "House id")
-
-    @model_validator(mode="after")
-    def _only_a_supernatural_one_says_so(self) -> _AbilityData:
-        check_supernatural(self.type, self.realm, may_penetrate=self.may_penetrate)
-        return self
-
-    def build(self) -> Ability:
-        return Ability(
-            id=self.id,
-            name=self.name,
-            citation=Citation(book=self.book, page=self.page, verified=self.verified),
-            type=self.type,
-            needs_experience=self.needs_experience,
-            specialties=self.specialties,
-            takes_specialization=self.takes_specialization,
-            house=self.house,
-            realm=self.realm,
-            is_language=self.is_language,
-            may_penetrate=self.may_penetrate,
-            opened_by_penetrating=self.opened_by_penetrating,
-            text=self.text,
-            summary=self.summary,
-        )
-
-
-class _AbilityTypeData(_EntryData):
-    kind: Literal["ability_type"]
-    type: AbilityType
-    character_types: tuple[CharacterType, ...] = ()
-    languages: tuple[str, ...] = ()
-    language_score: int = Field(default=0, ge=0)
-    takes_specialization: bool = True
-    text: str = ""
-    summary: str = ""
-
-    @field_validator("text", "summary")
-    @classmethod
-    def _trimmed(cls, value: str, info: ValidationInfo) -> str:
-        return check_trimmed(value, info.field_name or "text")
-
-    @model_validator(mode="after")
-    def _languages_have_a_score(self) -> _AbilityTypeData:
-        check_languages(self.languages, self.language_score)
-        return self
-
-    def build(self) -> AbilityTypeEntry:
-        return AbilityTypeEntry(
-            id=self.id,
-            name=self.name,
-            citation=Citation(book=self.book, page=self.page, verified=self.verified),
-            type=self.type,
-            character_types=self.character_types,
-            languages=self.languages,
-            language_score=self.language_score,
-            takes_specialization=self.takes_specialization,
-            text=self.text,
-            summary=self.summary,
-        )
-
-
-class _CharacteristicData(_EntryData):
-    kind: Literal["characteristic"]
-    description: str
-
-    @field_validator("id")
-    @classmethod
-    def _one_the_record_keeps(cls, value: str) -> str:
-        if value not in CHARACTERISTICS:
-            raise ValueError("should be one of the eight Characteristics")
-        return value
-
-
-class _SpellData(_EntryData):
-    kind: Literal["spell"]
-    technique: Technique
-    form: Form
-    requisites: tuple[Art, ...] = ()
-    level: int = Field(ge=1)
-
-
-class _EntryRefData(_Strict):
-    id: str
-    detail: str = ""
-
-    def build(self) -> EntryRef:
-        return EntryRef(id=self.id, detail=self.detail)
-
-
-class _PickOneData(_Strict):
-    key: str
-    name: str
-    options: tuple[_EntryRefData, ...]
-
-    def build(self) -> PickOne:
-        return PickOne(
-            key=self.key,
-            name=self.name,
-            options=tuple(option.build() for option in self.options),
-        )
-
-
-class _OpenSlotData(_Strict):
-    key: str
-    name: str
-    kind: VirtueKind
-    size: VirtueSize
-    category: VirtueCategory | None = None
-    outside_category: VirtueCategory | None = None
-    or_minors: int = 0
-    about: str = ""
-
-    def build(self) -> OpenSlot:
-        return OpenSlot(
-            key=self.key,
-            name=self.name,
-            kind=self.kind,
-            size=self.size,
-            category=self.category,
-            outside_category=self.outside_category,
-            or_minors=self.or_minors,
-            about=self.about,
-        )
-
-
-class _RequiredFlawData(_Strict):
-    key: str
-    name: str
-    entry: _EntryRefData
-    size: VirtueSize
-    substitute: bool = False
-
-    def build(self) -> RequiredFlaw:
-        return RequiredFlaw(
-            key=self.key,
-            name=self.name,
-            entry=self.entry.build(),
-            size=self.size,
-            substitute=self.substitute,
-        )
-
-
-class _GrantsData(_Strict):
-    entries: tuple[_EntryRefData, ...] = ()
-    picks: tuple[_PickOneData, ...] = ()
-    slots: tuple[_OpenSlotData, ...] = ()
-    flaws: tuple[_RequiredFlawData, ...] = ()
-    abilities: tuple[_EntryRefData, ...] = ()
-    reputations: tuple[GivenReputation, ...] = ()
-
-    @field_validator("reputations")
-    @classmethod
-    def _each_given_once(
-        cls, value: tuple[GivenReputation, ...]
-    ) -> tuple[GivenReputation, ...]:
-        check_given(value)
-        return value
-
-    @model_validator(mode="after")
-    def _buildable(self) -> _GrantsData:
-        self.build()
-        return self
-
-    def build(self) -> Grants:
-        return Grants(
-            entries=tuple(entry.build() for entry in self.entries),
-            picks=tuple(pick.build() for pick in self.picks),
-            slots=tuple(slot.build() for slot in self.slots),
-            flaws=tuple(flaw.build() for flaw in self.flaws),
-            abilities=tuple(ability.build() for ability in self.abilities),
-            reputations=self.reputations,
-        )
-
-
-def _without_reputations(value: _GrantsData) -> _GrantsData:
-    if value.reputations:
-        raise ValueError("only a Virtue or Flaw may give Reputations")
-    return value
-
-
-#: What a House or a kind of Mythic Companion gives.
-_ChosenGrantsData = Annotated[_GrantsData, AfterValidator(_without_reputations)]
-
-
-class _VirtueOrFlawData(_EntryData):
-    kind: VirtueKind
-    size: VirtueSize
-    category: VirtueCategory
-    status_class: StatusClass | None = None
-    most_copies: int | None = 1
-    most_alike: int | None = 1
-    realm: SupernaturalRealm | None = None
-    tainted: bool = False
-    modifiers: tuple[_ModifierData, ...] = ()
-    grants: _GrantsData = _GrantsData()
-    facts: tuple[_FactData, ...] = ()
-    requires: tuple[_RequirementData, ...] = ()
-    handler: HandlerName | None = None
-
-    @field_validator("grants")
-    @classmethod
-    def _no_flaw_that_counts(cls, value: _GrantsData) -> _GrantsData:
-        if value.flaws:
-            raise ValueError("a Flaw that comes with it and counts goes in requires")
-        return value
-
-    @field_validator("facts")
-    @classmethod
-    def _each_fact_once(cls, value: tuple[_FactData, ...]) -> tuple[_FactData, ...]:
-        check_facts([fact.build() for fact in value])
-        return value
-
-    @model_validator(mode="after")
-    def _possible_copies(self) -> _VirtueOrFlawData:
-        blank = NAME_BLANK.search(self.name) is not None
-        check_copies(self.most_copies, self.most_alike, blank=blank)
-        return self
-
-    @model_validator(mode="after")
-    def _only_a_status_says_so(self) -> _VirtueOrFlawData:
-        asks = [need.build(ANY_PAGE) for need in self.requires]
-        check_status(self.category, self.status_class, asks)
-        return self
-
-    @model_validator(mode="after")
-    def _of_one_realm(self) -> _VirtueOrFlawData:
-        check_realm(self.realm, tainted=self.tainted)
-        return self
-
-
-class _PendingWarpingData(_Strict):
-    points: int = Field(ge=1)
-    condition: str = Field(pattern=r"\S")
-    page: int = Field(ge=1)
-
-
-class _HouseData(_EntryData):
-    kind: Literal["house"]
-    grants: _ChosenGrantsData = _GrantsData()
-    warping: _PendingWarpingData | None = None
-
-
-class _ScoreOfData(_Strict):
-    id: str
-    detail: str = ""
-    score: int
-
-    def build(self) -> ScoreOf:
-        return ScoreOf(id=self.id, detail=self.detail, score=self.score)
-
-
-class _KindPointsData(_Strict):
-    free_virtue_points: int = 0
-    flaws_owed: int = 0
-    further_flaws: int = 0
-    virtue_points_per_flaw_point: int = 2
-
-
-class _MythicCompanionKindData(_EntryData):
-    kind: Literal["mythic_companion_kind"]
-    type_virtue: str
-    free: _ChosenGrantsData
-    required: _ChosenGrantsData = _GrantsData()
-    minimums: tuple[_ScoreOfData, ...] = ()
-    points: _KindPointsData | None = None
-    text: str = ""
-    summary: str = ""
-
-    @model_validator(mode="after")
-    def _buildable(self) -> _MythicCompanionKindData:
-        self.build()
-        return self
-
-    def build(self) -> MythicCompanionKind:
-        return MythicCompanionKind(
-            id=self.id,
-            name=self.name,
-            citation=Citation(book=self.book, page=self.page, verified=self.verified),
-            type_virtue=self.type_virtue,
-            free=self.free.build(),
-            required=self.required.build(),
-            minimums=tuple(each.build() for each in self.minimums),
-            points=self.points and KindPoints(**self.points.model_dump()),
-            text=self.text,
-            summary=self.summary,
-        )
-
-
-class _StageAdviceData(_Strict):
-    page: int = Field(ge=1)
-    recommended: tuple[_ScoreOfData, ...] = ()
-    seldom_above: tuple[_ScoreOfData, ...] = ()
-
-
-class _LabWorkData(_Strict):
-    page: int = Field(ge=1)
-    season_points: int
-    vis_per_score: int
-
-
-class _CreationStageData(_EntryData):
-    kind: Literal["creation_stage"]
-    character_types: tuple[CharacterType, ...] = ()
-    buys: tuple[Purchase, ...] = ("abilities",)
-    xp: int = 0
-    yearly_xp: int = 0
-    after_age: int = 0
-    years: int = 0
-    until: str | None = None
-    follows: str | None = None
-    lab_work: _LabWorkData | None = None
-    abilities: tuple[str, ...] = ()
-    ability_types: tuple[AbilityType, ...] = ABILITY_TYPES
-    one_ability: bool = False
-    apart_from: str | None = None
-    refused_details: tuple[str, ...] = ()
-    lab_ability: str | None = None
-    lab_specialty: str = ""
-    minimums: tuple[_ScoreOfData, ...] = ()
-    advice: _StageAdviceData | None = None
-
-    @model_validator(mode="after")
-    def _buildable(self) -> _CreationStageData:
-        self.build()
-        return self
-
-    def build(self) -> CreationStage:
-        advice = self.advice and StageAdvice(
-            citation=Citation(
-                book=self.book, page=self.advice.page, verified=self.verified
-            ),
-            recommended=tuple(each.build() for each in self.advice.recommended),
-            seldom_above=tuple(each.build() for each in self.advice.seldom_above),
-        )
-        lab_work = self.lab_work and LabWork(
-            citation=Citation(
-                book=self.book, page=self.lab_work.page, verified=self.verified
-            ),
-            season_points=self.lab_work.season_points,
-            vis_per_score=self.lab_work.vis_per_score,
-        )
-        return CreationStage(
-            id=self.id,
-            name=self.name,
-            citation=Citation(book=self.book, page=self.page, verified=self.verified),
-            character_types=self.character_types,
-            buys=self.buys,
-            xp=self.xp,
-            yearly_xp=self.yearly_xp,
-            after_age=self.after_age,
-            years=self.years,
-            until=self.until,
-            follows=self.follows,
-            lab_work=lab_work,
-            abilities=self.abilities,
-            ability_types=self.ability_types,
-            one_ability=self.one_ability,
-            apart_from=self.apart_from,
-            refused_details=self.refused_details,
-            lab_ability=self.lab_ability,
-            lab_specialty=self.lab_specialty,
-            minimums=tuple(each.build() for each in self.minimums),
-            advice=advice,
-        )
-
-
-def _check_plain_dict_keys(raw: object) -> object:
-    """Reject non-plain dictionary keys before Pydantic validates values so
-    rejected text never enters error locations."""
-    if isinstance(raw, Mapping):
-        mapping = cast(Mapping[object, object], raw)
-        for key in mapping:
+def _check_plain_keys(raw: object) -> None:
+    """Refuse an author's own name for a column unless it is a plain id, so
+    rejected text never enters where a later refusal points."""
+    if isinstance(raw, dict):
+        for key in cast(dict[object, object], raw):
             check_plain_id(key, "column name")
-        return mapping
+
+
+def _refuse_keys(raw: Mapping[str, object], *keys: str) -> None:
+    """Refuse a field's own name where it is written another way."""
+    if not raw.keys().isdisjoint(keys):
+        raise ValueError(f"{' and '.join(keys)} can't be written here")
+
+
+def _cited(raw: Mapping[str, object], entry: Mapping[str, object]) -> dict[str, object]:
+    """`raw` with a `citation` made of its own page and its entry's book."""
+    _refuse_keys(raw, "citation")
+    citation = {key: entry[key] for key in ("book", "verified") if key in entry}
+    if "page" in raw:
+        citation["page"] = raw["page"]
+    kept = {key: value for key, value in raw.items() if key != "page"}
+    return {**kept, "citation": citation}
+
+
+def _needing(raw: object, entry: Mapping[str, object]) -> object:
+    """A requirement, on the entry's own page unless it says."""
+    if not isinstance(raw, dict):
+        return raw
+    need = cast(dict[str, object], raw)
+    if need.get("page") is None and "page" in entry:
+        need = {**need, "page": entry["page"]}
+    return _cited(need, entry)
+
+
+def _bounded(raw: object) -> object:
+    """A table's row, its `at`, or `min` and `max`, as inclusive bounds."""
+    if not isinstance(raw, dict):
+        return raw
+    row = cast(dict[str, object], raw)
+    _refuse_keys(row, "low", "high")
+    with naming("values"):
+        _check_plain_keys(row.get("values"))
+    written = {
+        key: row[key] for key in ("at", "min", "max") if row.get(key) is not None
+    }
+    for key, value in written.items():
+        with naming(key):
+            check_int(value, key)
+    if "at" in written and len(written) > 1:
+        raise ValueError("use 'at' alone, or 'min'/'max' for a range")
+    kept = {key: row[key] for key in row if key not in ("at", "min", "max")}
+    at = written.get("at")
+    return {**kept, "low": written.get("min", at), "high": written.get("max", at)}
+
+
+def _tupled(raw: object) -> object:
+    """`raw` with a tuple for each list, as its dataclass keeps it."""
+    if isinstance(raw, list):
+        return tuple(_tupled(item) for item in cast(list[object], raw))
+    if isinstance(raw, dict):
+        written = cast(dict[object, object], raw)
+        return {key: _tupled(value) for key, value in written.items()}
     return raw
 
 
-class _TableRowData(_Strict):
-    at: int | None = None
-    min: int | None = None
-    max: int | None = None
-    values: dict[str, str | int]
-
-    @field_validator("values", mode="before")
-    @classmethod
-    def _plain_columns(cls, value: object) -> object:
-        return _check_plain_dict_keys(value)
-
-    @model_validator(mode="after")
-    def _valid_bounds_and_values(self) -> _TableRowData:
-        if self.at is not None and (self.min is not None or self.max is not None):
-            raise ValueError("use 'at' alone, or 'min'/'max' for a range")
-        validate_row_bounds(*self.bounds())
-        validate_row_values(self.values)
-        return self
-
-    def bounds(self) -> tuple[int | None, int | None]:
-        return (self.at, self.at) if self.at is not None else (self.min, self.max)
-
-
-class _TableData(_EntryData):
-    kind: Literal["table"]
-    measures: TableMeasure
-    columns: dict[str, ColumnType]
-    rows: tuple[_TableRowData, ...]
-
-    @field_validator("columns", mode="before")
-    @classmethod
-    def _plain_columns(cls, value: object) -> object:
-        return _check_plain_dict_keys(value)
-
-    @model_validator(mode="after")
-    def _valid_table(self) -> _TableData:
-        validate_table(
-            self.measures,
-            self.columns,
-            ((row.bounds(), row.values) for row in self.rows),
-        )
-        return self
+def _as_kept(raw: dict[str, object]) -> object:
+    """An authored entry as its dataclass keeps it. The two differ only in how
+    an author writes a kind, a citation and a row's bounds."""
+    entry = _cited(raw, raw)
+    for key in ("book", "verified"):
+        entry.pop(key, None)
+    if entry["kind"] not in get_args(VirtueKind):
+        del entry["kind"]
+    for key in ("warping", "advice", "lab_work"):
+        if isinstance(part := raw.get(key), dict):
+            with naming(key):
+                entry[key] = _cited(cast(dict[str, object], part), raw)
+    for key, kept in (("requires", partial(_needing, entry=raw)), ("rows", _bounded)):
+        if isinstance(parts := raw.get(key), list):
+            made: list[object] = []
+            for index, part in enumerate(cast(list[object], parts)):
+                with naming(key, index):
+                    made.append(kept(part))
+            entry[key] = made
+    with naming("columns"):
+        _check_plain_keys(raw.get("columns"))
+    return _tupled(entry)
 
 
-_AnyEntryData = Annotated[
-    _VirtueOrFlawData
-    | _AbilityData
-    | _AbilityTypeData
-    | _AllowanceData
-    | _CharacteristicData
-    | _CreationStageData
-    | _HouseData
-    | _MythicCompanionKindData
-    | _SpellData
-    | _TableData,
-    Field(discriminator="kind"),
+_KEPT = BeforeValidator(_as_kept)
+#: Each kind of entry, by the `kind` it is written with.
+_AnyEntry = Annotated[
+    Annotated[VirtueOrFlaw, _KEPT, Tag("virtue")]
+    | Annotated[VirtueOrFlaw, _KEPT, Tag("flaw")]
+    | Annotated[Ability, _KEPT, Tag("ability")]
+    | Annotated[AbilityTypeEntry, _KEPT, Tag("ability_type")]
+    | Annotated[VirtueFlawAllowance, _KEPT, Tag("allowance")]
+    | Annotated[CharacteristicEntry, _KEPT, Tag("characteristic")]
+    | Annotated[CreationStage, _KEPT, Tag("creation_stage")]
+    | Annotated[House, _KEPT, Tag("house")]
+    | Annotated[MythicCompanionKind, _KEPT, Tag("mythic_companion_kind")]
+    | Annotated[Spell, _KEPT, Tag("spell")]
+    | Annotated[CitedTable, _KEPT, Tag("table")],
+    Discriminator(written_kind),
 ]
 
 
-class _CatalogFileData(_Strict):
-    entries: tuple[_AnyEntryData, ...]
+class _CatalogFile(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+    entries: tuple[_AnyEntry, ...]
+
+
+_PACK_INFO = TypeAdapter(PackInfo)
+
+
+_CITED_PARTS: Final = (("book",), ("page",), ("verified",))
 
 
 def _problem(error: ValidationError) -> str:
     """Where the first problem is and what, without the rejected text."""
     first = error.errors()[0]
     loc, words = first["loc"], first["msg"]
+    refusal = first.get("ctx", {}).get("error")
+    if isinstance(refusal, BadField):
+        loc += refusal.path
     if first["type"] in ("extra_forbidden", "unexpected_keyword_argument") and loc:
         loc = loc[:-1]
     if first["type"] == "union_tag_invalid":
         words = f"kind should be one of {first.get('ctx', {}).get('expected_tags')}"
     elif first["type"] == "union_tag_not_found":
         words = "it needs a kind"
-    where = ".".join(str(part) for part in loc) or "file"
-    return f"{where}: {words}"
+    # An author writes the parts of a citation beside it.
+    where = ".".join(
+        str(part)
+        for index, part in enumerate(loc)
+        if part != "citation" or loc[index + 1 :] not in _CITED_PARTS
+    )
+    return f"{where or 'file'}: {words}"
 
 
-def _to_entry(
-    raw: _AnyEntryData,
+def _check_source(
+    entry: CatalogEntry,
     source: str,
     *,
     require_verified: bool,
     allowed_books: Collection[str] | None,
-) -> CatalogEntry:
-    if require_verified and not raw.verified:
+) -> None:
+    if require_verified and not entry.verified:
         raise CatalogError(
-            f"{source}: entry {raw.id!r} is not verified (verified: true required)."
+            f"{source}: entry {entry.id!r} is not verified (verified: true required)."
         )
-    if allowed_books is not None and raw.book not in allowed_books:
-        raise CatalogError(f"{source}: entry {raw.id!r} names an unlisted book.")
-    citation = Citation(book=raw.book, page=raw.page, verified=raw.verified)
-    if isinstance(
-        raw,
-        _AbilityData | _AbilityTypeData | _CreationStageData | _MythicCompanionKindData,
-    ):
-        return raw.build()
-    if isinstance(raw, _AllowanceData):
-        return VirtueFlawAllowance(
-            id=raw.id,
-            name=raw.name,
-            citation=citation,
-            character_type=raw.character_type,
-            flaw_points=raw.flaw_points,
-            minor_flaws=raw.minor_flaws,
-            virtue_points_per_flaw_point=raw.virtue_points_per_flaw_point,
-            virtue_points=raw.virtue_points,
-            tainted_flaw_points=raw.tainted_flaw_points,
-            tainted_virtue_points=raw.tainted_virtue_points,
-            barred_sizes=raw.barred_sizes,
-            barred_categories=raw.barred_categories,
-            requires=tuple(each.build(citation) for each in raw.requires),
-        )
-    if isinstance(raw, _CharacteristicData):
-        return CharacteristicEntry(
-            id=raw.id, name=raw.name, citation=citation, description=raw.description
-        )
-    if isinstance(raw, _HouseData):
-        return House(
-            id=raw.id,
-            name=raw.name,
-            citation=citation,
-            grants=raw.grants.build(),
-            warping=raw.warping
-            and PendingWarping(
-                points=raw.warping.points,
-                condition=raw.warping.condition,
-                citation=replace(citation, page=raw.warping.page),
-            ),
-        )
-    if isinstance(raw, _SpellData):
-        return Spell(
-            id=raw.id,
-            name=raw.name,
-            citation=citation,
-            technique=raw.technique,
-            form=raw.form,
-            requisites=raw.requisites,
-            level=raw.level,
-        )
-    if isinstance(raw, _TableData):
-        return CitedTable(
-            id=raw.id,
-            name=raw.name,
-            citation=citation,
-            measures=raw.measures,
-            columns=raw.columns,
-            rows=tuple(
-                TableRow(low=low, high=high, values=row.values)
-                for row in raw.rows
-                for low, high in (row.bounds(),)
-            ),
-        )
-    return VirtueOrFlaw(
-        id=raw.id,
-        kind=raw.kind,
-        name=raw.name,
-        size=raw.size,
-        category=raw.category,
-        status_class=raw.status_class,
-        citation=citation,
-        most_copies=raw.most_copies,
-        most_alike=raw.most_alike,
-        realm=raw.realm,
-        tainted=raw.tainted,
-        handler=raw.handler,
-        grants=raw.grants.build(),
-        facts=tuple(fact.build() for fact in raw.facts),
-        requires=tuple(each.build(citation) for each in raw.requires),
-        modifiers=tuple(
-            Modifier(
-                total=mod.total,
-                target=mod.target,
-                detail=mod.detail,
-                affects=mod.affects,
-                amount=mod.amount,
-                when=mod.when and mod.when.build(),
-            )
-            for mod in raw.modifiers
-        ),
-    )
+    if allowed_books is not None and entry.citation.book not in allowed_books:
+        raise CatalogError(f"{source}: entry {entry.id!r} names an unlisted book.")
 
 
 def _check_virtues_and_flaws(
@@ -1427,10 +671,9 @@ def _parse_pack_manifest(
     text = reader.read_text(manifest_path, label)
     _check_manifest_version(text, label)
     try:
-        raw = _PackManifestData.model_validate_json(text)
+        return _PACK_INFO.validate_json(text)
     except ValidationError as error:
         raise CatalogError(f"{label}: {_problem(error)}") from None
-    return PackInfo(name=raw.name, format_version=raw.format_version)
 
 
 def _check_contained(path: Path, root: Path, label: str) -> None:
@@ -1651,17 +894,17 @@ class _CatalogBuild:
                 else _read_plain_text(path, label)
             )
             try:
-                parsed = _CatalogFileData.model_validate_json(text)
+                parsed = _CatalogFile.model_validate_json(text)
             except ValidationError as error:
                 raise CatalogError(f"{label}: {_problem(error)}") from None
-            for raw in parsed.entries:
-                _check_entry_prefix(raw.id, label, expected_prefix)
-                if raw.id in self.loaded:
+            for entry in parsed.entries:
+                _check_entry_prefix(entry.id, label, expected_prefix)
+                if entry.id in self.loaded:
                     raise CatalogError(
-                        f"{label}: duplicate catalog entry id {raw.id!r}."
+                        f"{label}: duplicate catalog entry id {entry.id!r}."
                     )
-                entry = _to_entry(
-                    raw,
+                _check_source(
+                    entry,
                     label,
                     require_verified=require_verified,
                     allowed_books=allowed_books,
@@ -1669,7 +912,7 @@ class _CatalogBuild:
                 if (second := _only_one(entry)) and second in self.taken:
                     raise CatalogError(f"{label}: {second}.")
                 self.taken.add(second)
-                self.loaded[raw.id] = entry
+                self.loaded[entry.id] = entry
                 self.new_entries.append((label, entry))
 
     def finish(
