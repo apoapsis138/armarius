@@ -29,7 +29,7 @@ class Notice(Window):
         """`words` are shown as written: they may name a file."""
         super().__init__(title, p, parent)
         self.add_heading(title)
-        said = text(words, p["foreground"], serif(VALUE), wrap=True)
+        said = text(words, p["foreground"], serif(VALUE, symbols=True), wrap=True)
         said.setTextFormat(Qt.TextFormat.PlainText)
         self.column.addWidget(said, 1)
         self.add_close_row()

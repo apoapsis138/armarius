@@ -412,6 +412,9 @@ class LabSeasons(Kept):
             raise ValueError("A year has from 1 to 4 seasons of lab work, or none.")
 
 
+#: The furthest a person's bought Characteristic is from 0 (DE p. 48). What a
+#: Virtue, a Flaw or childhood changes is worked out on top of it.
+MOST_CHARACTERISTIC = 3
 #: The furthest a Personality Trait goes from 0, which only a Major Personality
 #: Flaw justifies (DE p. 28).
 MOST_TRAIT = 6
@@ -516,7 +519,11 @@ class Character(Record):
 
     def __post_init__(self) -> None:
         for name in CHARACTERISTICS:
-            check_int(getattr(self, name), name)
+            if abs(check_int(getattr(self, name), name)) > MOST_CHARACTERISTIC:
+                raise ValueError(
+                    f"{name.capitalize()} must be from -{MOST_CHARACTERISTIC} "
+                    f"to +{MOST_CHARACTERISTIC}."
+                )
         if self.apprenticed_at is not None:
             check_int(self.apprenticed_at, "apprenticed_at", minimum=0)
         check_int(self.armor_protection, "armor_protection", minimum=0)

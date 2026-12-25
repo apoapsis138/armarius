@@ -45,6 +45,16 @@ def ability_held(character: Character, ability_id: str, detail: str) -> AbilityX
     )
 
 
+def ability_row(character: Character, ability_id: str, detail: str) -> tuple[str, str]:
+    """Which Ability of theirs that is: the one more experience would go into,
+    since two they hold may differ only in case, or how it compares if they
+    have none."""
+    held = ability_held(character, ability_id, detail)
+    if held in character.abilities:
+        return held.id, held.detail
+    return ability_key(ability_id, detail)
+
+
 def next_ability_score_xp(held: AbilityXp) -> int:
     """The experience points its next score costs in all (DE p. 49,
     Advancement Table)."""

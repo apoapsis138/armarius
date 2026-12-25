@@ -7,9 +7,10 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from ..catalog import Ability, Catalog, CreationStage, Spell
-from ..records import Character, CreationSpend, LabSeasons, Purchase
+from ..records import AbilityXp, Character, CreationSpend, LabSeasons, Purchase
 from ..rules import (
     RuleContext,
+    ability_row,
     as_art,
     bought_label,
     check_experience,
@@ -17,7 +18,9 @@ from ..rules import (
     is_lost,
     is_on,
     is_open_to,
+    label_of,
     refund_xp,
+    set_xp,
     spend_xp,
     spends_of,
     take_starting_spell,
@@ -72,6 +75,73 @@ class SpendCreationXp(CreationCommand):
             f"{_points(spend.amount)} {_were(spend.amount)} spent on "
             f"{bought_label(context, spend)} from {stage.label()} "
             f"for {character.name}."
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AbilitySpend:
+    """What one creation budget is to have paid for in one Ability."""
+
+    #: The Ability's catalog id, and what fills its blank.
+    target: str
+    detail: str = ""
+    #: All the budget pays, not what it adds; 0 for nothing.
+    amount: int
+    #: The Ability's specialty from now on; empty for none.
+    specialty: str = ""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetCreationXp(CreationCommand):
+    """Have a creation budget pay for exactly what `spends` says of each
+    Ability it names, all of them or none. Those it doesn't name stay as they
+    are. For a budget with no years of its own."""
+
+    #: The budget's catalog id.
+    budget: str
+    spends: tuple[AbilitySpend, ...]
+
+    def apply(self, change: Change) -> str:
+        context = self.subject(change.saga, change.catalog)
+        stage = _stage(context, self.budget)
+        if stage.follows:
+            raise Refusal(f"{stage.label()} is spent year by year.")
+        if not self.spends:
+            raise Refusal("No Ability was named.")
+        character, said = context.character, list[str]()
+        paid = {
+            ability_row(character, line.target, line.detail)
+            for line in spends_of(character)
+            if (line.budget, line.buys) == (self.budget, "abilities")
+        }
+        named: set[tuple[str, str]] = set()
+        for spend in self.spends:
+            buys = _purchase(change.catalog, spend.target, spend.detail)
+            if buys != "abilities" or buys not in stage.buys:
+                raise Refusal(f"{stage.label()} can't be spent on that.")
+            label = label_of(context, buys, spend.target, spend.detail)
+            key = ability_row(context.character, spend.target, spend.detail)
+            # What it already pays for can still be taken back.
+            if stage.refuses(spend.detail) and (spend.amount or key not in paid):
+                raise Refusal(f"{stage.label()} can't be spent on that.")
+            if key in named:
+                raise Refusal(f"{label} is there twice.")
+            named.add(key)
+            try:
+                asked = AbilityXp(
+                    id=spend.target,
+                    detail=spend.detail,
+                    xp=0,
+                    specialty=spend.specialty,
+                )
+                character = set_xp(character, self.budget, asked, spend.amount)
+            except ValueError as error:
+                raise Refusal(f"{label}: {error}") from error
+            said.append(f"{label} {spend.amount}")
+        _keep(change, context, character)
+        return (
+            f"The {stage.label()} experience of {character.name} was set: "
+            f"{', '.join(said)}."
         )
 
 
@@ -209,7 +279,8 @@ def _purchase(catalog: Catalog, target: str, detail: str) -> Purchase:
 
 
 def _keep(change: Change, context: RuleContext, character: Character) -> None:
-    change.write.put(character)
+    if character != context.character:
+        change.write.put(character)
     shown = as_player_sees(replace(context, character=character), change.saga)
     change.checks.extend(check_experience(shown))
 

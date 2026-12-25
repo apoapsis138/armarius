@@ -66,7 +66,7 @@
     "forms/fields_dialog.py": 717,
     "hall.py": 1213,
     "hosting.py": 502,
-    "laboratory.py": 1001,
+    "laboratory.py": 994,
     "mark_charges.py": 2075,
     "mark_charges_books.py": 1905,
     "medallions.py": 944,
@@ -76,11 +76,9 @@
     "saga_content.py": 1200,
     "season_weather.py": 669,
     "sheet_header.py": 1059,
-    "step_abilities.py": 720,
     "style/illumination.py": 588,
     "style/pieces.py": 698,
-    "tribunal.py": 1197,
-    "worksheet.py": 609
+    "tribunal.py": 1197
   },
   "unbounded_image_caches": []
 }

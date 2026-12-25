@@ -3,6 +3,7 @@ on a dotted line, a murex-purple silk bookmark hanging at its right; and
 its open list as a slip of paper ruled in ink, a purple margin rule down
 its left and the chosen line washed in purple, fading to the right. A
 spin box is the same blank, with two small purple steps for its arrows.
+The mouse wheel never changes either: it scrolls the page they are on.
 
 The purple is murex, the dye of royal books, and is kept apart from the
 rubric's red and the gilt, which stay with headings and selections.
@@ -243,13 +244,22 @@ class InkSlipRows(QStyledItemDelegate):
 class InkedChoices(QObject):
     """Draws drop-downs, picker fields and spin boxes as inked blanks and
     rules a drop-down's open list. The style sheet sizes the controls and
-    the palette supplies the ink, including after a theme change."""
+    the palette supplies the ink, including after a theme change. It also
+    keeps the wheel from any of them, new or old: one that scrolls past must
+    not be changed by it, nor take the focus."""
 
     def __init__(self, p: Palette) -> None:
         super().__init__()
         self.p = p
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if isinstance(watched, (QComboBox, QAbstractSpinBox)):
+            if event.type() == QEvent.Type.Wheel:
+                # Not taken by it, so Qt gives it to the page.
+                event.ignore()
+                return True
+            if watched.focusPolicy() == Qt.FocusPolicy.WheelFocus:
+                watched.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         if isinstance(watched, QComboBox) and not watched.isEditable():
             widget: QWidget = watched
         elif isinstance(watched, (QAbstractSpinBox, PickerButton)):

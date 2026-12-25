@@ -31,7 +31,7 @@ from armarius.catalog import (
 )
 from armarius.commands import (
     Applied,
-    BuyCharacteristic,
+    BuyCharacteristics,
     Change,
     Create,
     Desk,
@@ -99,9 +99,9 @@ def test_taking_away_an_entry_that_paid_for_a_score_leaves_it_over(
 
     try:
         hold(TakenEntry(id="vf_more"))
-        send(writer, path, BuyCharacteristic, characteristic="stamina", score=3)
+        send(writer, path, BuyCharacteristics, scores={"stamina": 3})
         assert bought(
-            send(writer, path, BuyCharacteristic, characteristic="presence", score=2)
+            send(writer, path, BuyCharacteristics, scores={"presence": 2})
         ) == ("✔", 1)
         hold()
         before = everything(path)

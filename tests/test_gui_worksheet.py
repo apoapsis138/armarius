@@ -1,0 +1,506 @@
+"""The Creation Worksheet on the desktop, clicked through offscreen: what each
+step shows, its table typed in and saved, and the way to In Play and back.
+
+Books cited:
+- The experience a character starts with, and the highest Ability it buys:
+  Ars Magica Fifth Edition: Definitive Edition, pp. 48 and 49
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import replace
+from functools import partial
+from html import unescape
+from pathlib import Path
+
+import pytest
+from gui_kit import (
+    WAIT,
+    app_fixture,  # noqa: F401
+    click_rail,
+    click_row,
+    pick,
+    press,
+    rows,
+    saga,
+    sagas_fixture,  # noqa: F401
+    typed,
+    window_fixture,  # noqa: F401
+    words,
+)
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QDialog,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QScrollArea,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
+
+from armarius.commands import (
+    AbilitySpend,
+    Applied,
+    Command,
+    Desk,
+    Put,
+    RecordsRead,
+    SetCreationXp,
+    SwitchRule,
+)
+from armarius.gui.form_window import FormWindow
+from armarius.gui.notice import Notice
+from armarius.gui.step_abilities import AbilitiesTable
+from armarius.gui.window import MainWindow
+from armarius.gui.worksheet import WorksheetPage
+from armarius.records import (
+    AbilityXp,
+    Character,
+    CreationSpend,
+    PersonalityTrait,
+    TakenEntry,
+)
+from armarius.store import SagaReader
+
+LATER = "stage_later_life"
+
+#: Twenty in 1220: 225 xp for Later Life, and no Ability above 5 (DE p. 49).
+#: The Virtue is paid for by no Flaw, so one rule is broken.
+NOVA = Character(
+    id="ch-nova",
+    name="Nova",
+    type="companion",
+    play_state="In Creation",
+    year_of_birth=1200,
+    intelligence=1,
+    abilities=(
+        AbilityXp(id="ab_living_language", detail="German", xp=75),
+        AbilityXp(id="ab_awareness", xp=15),
+    ),
+    virtues_and_flaws=(TakenEntry(id="vf_tough"),),
+    personality_traits=(PersonalityTrait(name="Brave", score=3),),
+    creation_ledger=(
+        CreationSpend(
+            budget="stage_native_language",
+            target="ab_living_language",
+            detail="German",
+            amount=75,
+        ),
+        CreationSpend(budget="stage_childhood", target="ab_awareness", amount=10),
+        CreationSpend(budget=LATER, target="ab_awareness", amount=5),
+    ),
+)
+
+
+def _sheet_of(window: MainWindow, sagas: Path) -> Path:
+    path = saga(sagas, records=(NOVA,))
+    window.open_saga(path)
+    window.open_character("ch-nova")
+    return path
+
+
+def _saved(path: Path) -> Character:
+    with SagaReader.open(path) as reader:
+        return reader.get(Character, "ch-nova").record
+
+
+def _worksheet(window: MainWindow) -> WorksheetPage:
+    page = window.page()
+    assert isinstance(page, WorksheetPage)
+    return page
+
+
+def _step(window: MainWindow) -> QWidget:
+    """The step on show."""
+    step = _worksheet(window).codex.pages.currentWidget()
+    assert step is not None
+    return step
+
+
+def _table(window: MainWindow) -> AbilitiesTable:
+    table = _step(window).findChild(AbilitiesTable)
+    assert table is not None
+    return table
+
+
+def _type_xp(window: MainWindow, row: str, xp: str) -> None:
+    box = _table(window).boxes[row]
+    box.selectAll()
+    QTest.keyClicks(box, xp)
+
+
+def _press(within: QWidget, label: str) -> None:
+    (button,) = [
+        each
+        for each in within.findChildren(QPushButton)
+        if each.text().strip() == label
+    ]
+    assert button.isEnabled()
+    button.click()
+    QApplication.processEvents()  # the page is drawn again once it is saved
+
+
+def _elsewhere(window: MainWindow, command: Command) -> None:
+    """Have another seat's change saved while the page is open."""
+    assert window.saga is not None
+    assert isinstance(window.saga.writer.submit(command).result(WAIT), Applied)
+
+
+def _gives_way(window: MainWindow, path: Path, key: str) -> None:
+    """What was typed gives way to what is saved since, and doesn't come back
+    once that is undone."""
+    _type_xp(window, "ab_swim", "7")
+    for version, amount in ((3, 20), (4, 5)):
+        swim = AbilitySpend(target="ab_swim", amount=amount, specialty="diving")
+        _elsewhere(
+            window,
+            SetCreationXp(
+                actor=Desk(),
+                read=RecordsRead({"ch-nova": version}),
+                character_id="ch-nova",
+                budget=key,
+                spends=(swim,),
+            ),
+        )
+        QApplication.processEvents()
+        assert _table(window).boxes["ab_swim"].value() == amount
+        _press(_step(window), "Save")
+        held = {each.id: each for each in _saved(path).abilities}
+        assert held["ab_swim"].xp == amount
+
+
+def _answers(window: MainWindow, *drives: Callable[[QDialog], None]) -> list[str]:
+    """Have each box shown next driven by the next of `drives`; what each is
+    titled, as it is shown."""
+    titles: list[str] = []
+    waiting = list(drives)
+
+    def answer(box: QDialog) -> int:
+        titles.append(box.windowTitle())
+        box.show()
+        waiting.pop(0)(box)
+        box.close()
+        return box.result()
+
+    window.ask = answer
+    return titles
+
+
+@pytest.mark.shows("page/character | creation_worksheet (More action)")
+@pytest.mark.shows("page/worksheet")
+@pytest.mark.shows(
+    "page/worksheet | Header: record name, mode, steps done and check tally"
+)
+@pytest.mark.shows("page/worksheet | Rules broken line with links to the steps")
+@pytest.mark.shows("page/worksheet | Step rail with a status mark per step")
+@pytest.mark.shows("page/worksheet | Creation Checks section on each step")
+@pytest.mark.shows("page/worksheet | Inspector: Next step")
+@pytest.mark.shows("tab/worksheet/Concept")
+@pytest.mark.shows(
+    "tab/worksheet/Concept | Concept facts (Type, House, House benefit, Age)"
+)
+@pytest.mark.shows("tab/worksheet/Virtues and Flaws")
+@pytest.mark.shows(
+    "tab/worksheet/Virtues and Flaws | "
+    "Virtue and Flaw points, and what is free from the House or tradition"
+)
+@pytest.mark.shows("tab/worksheet/Virtues and Flaws | Virtues table")
+@pytest.mark.shows("tab/worksheet/Virtues and Flaws | Flaws table")
+@pytest.mark.shows("tab/worksheet/Characteristics")
+@pytest.mark.shows(
+    "tab/worksheet/Characteristics | "
+    "Each Characteristic's score and cost, with points spent"
+)
+@pytest.mark.shows("tab/worksheet/Characteristics | Characteristic points meter")
+@pytest.mark.shows("tab/worksheet/Characteristics | Edit Characteristics")
+@pytest.mark.shows("tab/worksheet/Early Childhood")
+@pytest.mark.shows(
+    "tab/worksheet/Early Childhood | "
+    "Native Language and childhood xp budget with meters"
+)
+@pytest.mark.shows("tab/worksheet/Early Childhood | Native Language")
+@pytest.mark.shows("tab/worksheet/Early Childhood | Experience So Far")
+@pytest.mark.shows(
+    "tab/worksheet/Early Childhood | Abilities table (xp boxes, scores, Specialty)"
+)
+def test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed(
+    window: MainWindow, sagas: Path
+):
+    path = _sheet_of(window, sagas)
+    _press(window.page(), "Worksheet")
+    assert window.crumb_names() == ["Sagas", "Durenmar", "Nova", "Creation Worksheet"]
+    page = _worksheet(window)
+    header = page.header.findChildren(QLabel)[-1].text()
+    assert header.startswith("Creation Worksheet · In Creation · 5 of 6 steps done")
+    assert not any(page.codex.rail.item(row).icon().isNull() for row in range(6))
+    assert "Virtues and Flaws" in words(page.codex.inspector)[1]  # the next step
+
+    # The broken rule's link leads to its step.
+    (broken,) = [
+        each for each in page.findChildren(QLabel) if "Rules br" in each.text()
+    ]
+    assert "Virtues and Flaws (1)" in broken.text()
+    broken.linkActivated.emit("Virtues and Flaws")
+    assert page.codex.chapters()[page.codex.rail.currentRow()] == "Virtues and Flaws"
+    assert {"Virtue points", "1 (allowed 0)", "Flaw points", "Tough", "DE p. 63"} <= {
+        *words(_step(window))
+    }
+    click_row(_step(window), "Tough")
+    assert page.codex.inspector.title.text() == "Tough"
+
+    click_rail(page.codex, "Concept")
+    assert {"Type", "Companion", "Age", "20 (born 1200)"} <= {*words(_step(window))}
+
+    click_rail(page.codex, "Characteristics")
+    assert {"Intelligence", "+1 (bought +1, cost +1)", "1 of 7"} <= {
+        *words(_step(window))
+    }
+
+    def strengthen(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        strength = rows(box)["Strength (Str)"]
+        assert isinstance(strength, QLineEdit) and strength.text() == "0"
+        typed(box, "Strength (Str)", "4")
+        press(box, "Save")
+        assert "from -3 to +3" in box.says.text() and box.isVisible()
+        typed(box, "Strength (Str)", "2")
+        press(box, "Save")
+
+    def renamed(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        typed(box, "Language", "Occitan")
+        press(box, "Save")
+
+    asked = _answers(window, strengthen, renamed)
+    _press(_step(window), "Edit Characteristics")
+    assert _saved(path).strength == 2
+    # Drawn again, it is at the same step.
+    assert "4 of 7" in words(_step(window))
+
+    click_rail(_worksheet(window).codex, "Early Childhood")
+    assert {"German (75 xp)", "10 of 45", "Awareness"} <= {*words(_step(window))}
+    _press(_step(window), "Native Language")
+    assert "Occitan (75 xp)" in words(_step(window))
+    assert asked == ["Edit Characteristics", "Native Language"]
+
+
+@pytest.mark.shows("page/worksheet | Inspector: details of the row clicked")
+@pytest.mark.shows("tab/worksheet/Later Life")
+@pytest.mark.shows(
+    "tab/worksheet/Later Life | Years, xp, Virtue pools and Ability cap, with meters"
+)
+@pytest.mark.shows(
+    "tab/worksheet/Later Life | Abilities table (xp boxes, scores, Specialty)"
+)
+@pytest.mark.shows("tab/worksheet/Later Life | Add an Ability…")
+@pytest.mark.shows("tab/worksheet/Later Life | Save")
+@pytest.mark.shows("tab/worksheet/Later Life | Undo changes")
+@pytest.mark.shows("tab/worksheet/Later Life | Change its xp")
+@pytest.mark.shows("tab/worksheet/Later Life | Take it back")
+@pytest.mark.shows("tab/worksheet/Later Life | Experience So Far")
+@pytest.mark.shows("tab/worksheet/Early Childhood | Add an Ability…")
+@pytest.mark.shows("tab/worksheet/Early Childhood | Save")
+@pytest.mark.shows("tab/worksheet/Early Childhood | Undo changes")
+@pytest.mark.shows("tab/worksheet/Early Childhood | Change its xp")
+@pytest.mark.shows("tab/worksheet/Early Childhood | Take it back")
+@pytest.mark.parametrize(
+    ("title", "key"),
+    [("Early Childhood", "stage_childhood"), ("Later Life", LATER)],
+    ids=["childhood", "later"],
+)
+def test_a_steps_table_is_typed_in_undone_and_saved_at_once(
+    window: MainWindow, sagas: Path, title: str, key: str
+):
+    path = _sheet_of(window, sagas)
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, title)
+
+    def add_swim(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Ability", "ab_swim")
+        press(box, "Add")
+
+    refusals: list[list[str]] = []
+    drives = add_swim, add_swim, lambda box: refusals.append(words(box))
+    asked = _answers(window, *drives)
+
+    type_xp = partial(_type_xp, window)
+
+    # An Ability added and what is typed show what they would come to, and
+    # nothing is saved until Save; Undo drops them all.
+    click_row(_step(window), "Awareness")
+    assert _worksheet(window).codex.inspector.title.text() == "Awareness"
+    _press(_step(window), "Add an Ability…")
+    type_xp("ab_swim", "5")
+    type_xp("ab_awareness", "0")
+    left = "220 left" if key == LATER else "40 left"
+    assert left in _table(window).points.text()
+    assert "0 → 1" in words(_step(window))
+    _press(_step(window), "Undo changes")
+    assert "Swim" not in words(_step(window)) and _saved(path) == NOVA
+
+    # What is typed outlasts leaving the page.
+    _press(_step(window), "Add an Ability…")
+    type_xp("ab_swim", "5")
+    window.open_character("ch-nova")
+    window.open_worksheet("ch-nova")
+    line = _table(window).specialties["ab_swim"]
+    QTest.keyClicks(line, "diving")
+    type_xp("ab_awareness", "0")
+    # Changed by another seat since, it is refused, and stays typed.
+    renamed = replace(NOVA, name="Nova the Elder")
+    read = RecordsRead({"ch-nova": 1})
+    _elsewhere(window, Put(actor=Desk(), read=read, record=renamed, words="Renamed."))
+    _press(_step(window), "Save")
+    assert _saved(path).abilities == NOVA.abilities and refusals
+    assert asked == [
+        "Add an Ability",
+        "Add an Ability",
+        "These Changes Weren't Saved",
+    ]
+
+    # The page was drawn again since, with what was typed. More than the step
+    # has is marked, and may be saved all the same.
+    type_xp("ab_swim", "999")
+    assert "✘" in unescape(_table(window).points.text())
+    type_xp("ab_swim", "5")
+    _press(_step(window), "Save")
+    held = {each.id: each for each in _saved(path).abilities}
+    assert (held["ab_swim"].xp, held["ab_swim"].specialty) == (5, "diving")
+    assert held["ab_awareness"].xp == (10 if key == LATER else 5)
+    # Drawn again from what is saved: nothing is left to change.
+    assert not _worksheet(window).drafts.typed
+    assert not any("→" in said for said in words(_step(window)))
+
+    _gives_way(window, path, key)
+
+
+@pytest.mark.shows("page/character | toggle_mode (More action)")
+@pytest.mark.shows("tab/worksheet/Finishing Touches")
+@pytest.mark.shows(
+    "tab/worksheet/Finishing Touches | Confidence and the review of open checks"
+)
+@pytest.mark.shows(
+    "tab/worksheet/Finishing Touches | Personality Traits and Reputations list"
+)
+@pytest.mark.shows("tab/worksheet/Finishing Touches | Move to In Play")
+def test_they_move_to_in_play_unless_the_saga_holds_them_and_back_when_agreed(
+    window: MainWindow, sagas: Path
+):
+    path = _sheet_of(window, sagas)
+    assert window.saga is not None
+    writer = window.saga.writer
+
+    def hold(on: bool) -> None:
+        rule = SwitchRule(actor=Desk(), key="strict_creation", on=on)
+        assert isinstance(writer.submit(rule).result(WAIT), Applied)
+        QApplication.processEvents()
+
+    def refused(box: QDialog) -> None:
+        assert isinstance(box, Notice)
+        assert any("Nova stays In Creation." in said for said in words(box))
+        press_ok = [b for b in box.findChildren(QPushButton) if b.text() == "OK"]
+        QTest.mouseClick(press_ok[0], Qt.MouseButton.LeftButton)
+
+    def stray(box: QDialog) -> None:
+        QTest.keyClick(box, Qt.Key.Key_Return)
+        assert not box.isVisible()
+
+    def agree(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        # All its words show.
+        assert box.says.height() >= box.says.heightForWidth(box.says.width())
+        press(box, "Yes")
+
+    asked = _answers(window, refused, stray, agree)
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Finishing Touches")
+    said = unescape(" ".join(words(_step(window))))
+    assert "1, 3 points" in said and "Brave: +3" in said
+    assert "Virtues and Flaws: 1 rule broken" in said
+
+    # Held by a saga that enforces the rules, and told why.
+    hold(True)
+    _press(_step(window), "Move to In Play")
+    assert asked == ["Nova can't move to In Play yet"]
+    assert _saved(path).play_state == "In Creation"
+
+    # Otherwise it is done at once, and their sheet is shown.
+    hold(False)
+    _press(_step(window), "Move to In Play")
+    assert len(asked) == 1 and _saved(path).play_state == "In Play"
+    assert window.crumb_names() == ["Sagas", "Durenmar", "Nova"]
+
+    # Back is asked first: a stray Enter leaves them be.
+    _press(window.page(), "In Play")
+    assert _saved(path).play_state == "In Play"
+    _press(window.page(), "In Play")
+    assert asked[1] == asked[2] and _saved(path).play_state == "In Creation"
+    assert window.crumb_names()[-1] == "Creation Worksheet"
+
+
+def _wheel(widget: QWidget) -> None:
+    """Turn the wheel one notch down over `widget`, as the mouse does."""
+    window = widget.window()
+    place = widget.mapTo(window, widget.rect().center())
+    QTest.wheelEvent(window.windowHandle(), QPointF(place), QPoint(0, -120))
+    QApplication.processEvents()
+
+
+def test_the_wheel_over_a_box_scrolls_the_page_and_changes_nothing(
+    window: MainWindow, sagas: Path
+):
+    _sheet_of(window, sagas)
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Later Life")
+    # Any box of the app, not only the table's.
+    area, inside = QScrollArea(), QWidget()
+    column = QVBoxLayout(inside)
+    number, choice, written = QSpinBox(), QComboBox(), QComboBox()
+    written.setEditable(True)
+    for each in (choice, written):
+        each.addItems(["Creo", "Intellego", "Muto"])
+    number.setValue(5)
+    for each in (number, choice, written):
+        column.addWidget(each)
+    column.addStretch(1)
+    inside.setFixedHeight(2000)
+    area.setWidget(inside)
+    area.resize(300, 300)
+    area.show()
+    area.setFocus()
+    for box in (number, choice, written):
+        area.verticalScrollBar().setValue(0)
+        _wheel(box)
+        assert area.verticalScrollBar().value() > 0, box
+        assert not box.hasFocus()
+    assert (number.value(), choice.currentIndex(), written.currentIndex()) == (5, 0, 0)
+    # One being typed in is no different, and its keys still change it.
+    area.activateWindow()
+    for box in (number, choice):
+        box.setFocus()
+        assert box.hasFocus()
+        area.verticalScrollBar().setValue(0)
+        _wheel(box)
+        assert area.verticalScrollBar().value() > 0, box
+    assert (number.value(), choice.currentIndex()) == (5, 0)
+    QTest.keyClick(number, Qt.Key.Key_Up)
+    QTest.keyClick(choice, Qt.Key.Key_Down)
+    assert (number.value(), choice.currentIndex()) == (6, 1)
+    area.close()
+
+    window.resize(1100, 560)
+    QApplication.processEvents()
+    page = _step(window)
+    assert isinstance(page, QScrollArea) and page.verticalScrollBar().maximum()
+    page.verticalScrollBar().setValue(0)
+    box = _table(window).boxes["ab_awareness"]
+    _wheel(box)
+    assert page.verticalScrollBar().value() > 0
+    assert box.value() == 5 and not box.hasFocus()

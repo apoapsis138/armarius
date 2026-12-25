@@ -19,7 +19,7 @@ from .casting import CastSpell
 from .command import SagaCommand
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
 from .creation import (
-    BuyCharacteristic,
+    BuyCharacteristics,
     ChooseHouse,
     ChooseMythicKind,
     CreationCommand,
@@ -29,6 +29,7 @@ from .edits import Create, Put
 from .experience import (
     DeclareLabSeasons,
     RefundCreationXp,
+    SetCreationXp,
     SpendCreationXp,
     TakeStartingSpell,
 )
@@ -116,10 +117,11 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     AdvanceSeason: _a_storyguide,
     UndoSeason: _a_storyguide,
     SwitchRule: _a_storyguide,
-    BuyCharacteristic: _may_act_for,
+    BuyCharacteristics: _may_act_for,
     ChooseHouse: _may_act_for,
     ChooseMythicKind: _may_act_for,
     SpendCreationXp: _may_act_for,
+    SetCreationXp: _may_act_for,
     RefundCreationXp: _may_act_for,
     TakeStartingSpell: _may_act_for,
     DeclareLabSeasons: _may_act_for,

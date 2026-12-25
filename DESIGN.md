@@ -157,7 +157,8 @@ a revoked seat's queued Command never applies.
 - **Every spend of what a character is made with is a saved fact, and every
   budget is worked out from them.** `SpendCreationXp` puts experience in an Art
   or an Ability, `TakeStartingSpell` adds a spell, each with a line in the
-  character's creation ledger, and `RefundCreationXp` takes both back
+  character's creation ledger, `SetCreationXp` saves a whole table of one
+  budget's Abilities at once, and `RefundCreationXp` takes a line back
   (`armarius/rules/experience.py`, `armarius/rules/starting_spells.py`). Each
   budget is a `CreationStage` entry in the catalog, which says who it is for,
   what it buys and which Abilities it asks for, so a pack adds one without a

@@ -66,3 +66,53 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 - **Year of Birth**, such as 1200. Leave it empty if you haven't decided, and no age is shown. It can't be after the year the saga has reached.
 
 **Create** makes the character and opens their sheet. They start In Creation, to be built there step by step. One a player makes is theirs to play. **Cancel**, or `Esc`, makes no one.
+
+# Creation Worksheet
+<!-- help: creation-worksheet -->
+
+Takes a character who is In Creation through making them, one step at a time. It is a page of its own, under the character's sheet in the trail.
+
+A character's header says whether they are **In Creation** or **In Play**. While they are In Creation, **Worksheet** opens this page.
+
+**The app works out** each step's points, what is left of them and its checks, again after every change.
+
+### Steps and their marks
+<!-- help: creation-worksheet-steps -->
+
+The rail lists the steps: Concept, Virtues and Flaws, Characteristics, Early Childhood, Later Life and Finishing Touches. Each wears the mark of the worst of its checks, which are listed under **Creation Checks** with the page each comes from.
+
+- **✔** every check passes.
+- **✘** a rule is broken, such as more points spent than there are. It is saved all the same.
+- **○** not done yet, such as no Native Language.
+- **☞** advice, which holds nothing up.
+
+**Rules broken** names each step with a rule broken. Click a name to go to that step. While nothing is chosen, the Inspector names the **Next step**. Choose a Virtue, a Flaw or an Ability to read its details there.
+
+Changing the type, the Year of Birth, the House, Virtues, Flaws, Personality Traits and Reputations comes with later versions, as do the steps of a magus's training.
+
+### Characteristics and the Native Language
+<!-- help: creation-worksheet-forms -->
+
+**Edit Characteristics**, on Characteristics, asks all eight scores at once and shows what they cost as you type. A score is from -3 to +3, and none past that is saved for anyone. Spending more points than there are is saved and marked.
+
+**Native Language**, on Early Childhood, asks which language it is, and a Specialty if you want one. All of the step's experience for it goes into that language.
+
+### Abilities on a step
+<!-- help: creation-worksheet-abilities -->
+
+Early Childhood and Later Life show the character's Abilities as one table. A row has the experience earlier steps gave, a box for this step's, the total, the score and the Specialty.
+
+**You type** this step's experience and any Specialty. Totals, scores and the points left change as you go, and a score that would change shows as "2 → 3". A box is greyed out where the step's experience can't buy that Ability.
+
+- **Add an Ability…** adds a row for one not shown yet. It is kept once you save with some experience in it.
+- **Save** keeps every row at once. If something else changed the character first, nothing is saved, the app says why and what you typed stays. Where the change was to the same experience or Specialty, that box shows what was saved instead.
+- **Undo changes** drops what you typed.
+
+What you type and don't save stays while you visit other steps and pages, until you close the saga.
+
+### In Creation and In Play
+<!-- help: creation-worksheet-modes -->
+
+**Move to In Play**, on Finishing Touches, ends a character's creation at once. So does clicking **In Creation** on their sheet. Rules still broken don't stop it, unless the saga enforces the creation rules. Then the app lists each check marked ✘ or ○, and the character stays In Creation.
+
+Clicking **In Play** takes them back to In Creation, once you agree, and opens the Worksheet. Only the storyguide may.

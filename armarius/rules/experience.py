@@ -20,8 +20,9 @@ from ..records import (
     CreationSpend,
     LabSeasons,
     Purchase,
+    check_int,
 )
-from .abilities import ability_held, ability_score
+from .abilities import ability_held, ability_row, ability_score
 from .access import (
     ability_access,
     check_access,
@@ -116,6 +117,47 @@ def refund_xp(character: Character, line: int) -> Character:
     return _with(character, replace(held, xp=left))
 
 
+def set_xp(
+    character: Character, budget: str, ability: AbilityXp, amount: int
+) -> Character:
+    """The character with exactly `amount` of the budget's experience in the
+    Ability, as one line where its first one stood, or none for 0, and with
+    the specialty `ability` has, an empty one included. An `amount` that is
+    what it pays already leaves its lines as they are, notes and all. Only the difference
+    from what the budget paid before is added or taken, so a storyguide's
+    change by hand stands, and what was given for free stays. ValueError for
+    less than none, and for a specialty with no experience left under it."""
+    check_int(amount, "Experience", minimum=0)
+    held = ability_held(character, ability.id, ability.detail)
+    row = ability_row(character, held.id, held.detail)
+    ledger: list[CreationSpend | LabSeasons] = []
+    paid, at = 0, None
+    for line in character.creation_ledger:
+        if (
+            isinstance(line, CreationSpend)
+            and (line.budget, line.buys) == (budget, "abilities")
+            and ability_row(character, line.target, line.detail) == row
+        ):
+            at = len(ledger) if at is None else at
+            paid += line.amount
+        else:
+            ledger.append(line)
+    if amount == paid:
+        ledger = list(character.creation_ledger)
+    elif amount:
+        spend = CreationSpend(
+            budget=budget, target=held.id, detail=held.detail, amount=amount
+        )
+        ledger.insert(len(ledger) if at is None else at, spend)
+    xp = held.xp if amount == paid else held.xp + amount - paid
+    held = replace(held, xp=max(xp, held.granted_xp), specialty=ability.specialty)
+    if held.specialty and not held.xp:
+        raise ValueError(
+            "Give it some xp before its Specialty, or clear the Specialty."
+        )
+    return replace(_with(character, held), creation_ledger=tuple(ledger))
+
+
 def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
     """Every creation budget there is, in the catalog's order."""
     entries = context.catalog.entries.values()
@@ -182,13 +224,15 @@ def check_experience(context: RuleContext) -> tuple[Check, ...]:
     Supernatural one needs a Virtue, and what no budget accounts for."""
     checks: list[Check | None] = []
     for stage in creation_stages(context):
+        about: list[Check] = []
         lines = (*spends_from(context, stage.id), *lab_seasons(context, stage.id))
         if is_open_to(context, stage) or lines:
-            checks.append(_check_stage(context, stage))
-            checks.extend(check_years(context, stage))
-            checks.extend(check_starting_spells(context, stage))
+            about.append(_check_stage(context, stage))
+            about.extend(check_years(context, stage))
+            about.extend(check_starting_spells(context, stage))
         if is_open_to(context, stage):
-            checks.extend(check_stage_abilities(context, stage))
+            about.extend(check_stage_abilities(context, stage))
+        checks.extend(replace(check, stage=stage.id) for check in about)
     checks += check_access(context, creation_stages(context))
     checks += check_languages_known(context)
     checks += (check_specializations(context),)

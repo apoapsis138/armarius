@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Sequence
 
 from PySide6.QtCore import QModelIndex, QSize, Qt
 from PySide6.QtGui import QBrush, QColor, QIcon, QStandardItem, QStandardItemModel
@@ -22,7 +22,7 @@ from .. import pictures
 from ..style.pieces import data_font, mix, serif
 from ..style.tokens import DATA, LABEL, VALUE
 from ..themes import Palette
-from .rows import RuledRows, Spread
+from .rows import ROW_HEIGHT, RuledRows, Spread
 
 #: A heat grid's row height and its Arts' symbols, in pixels.
 HEAT_ROW, HEAT_SYMBOL = 34, 20
@@ -105,6 +105,72 @@ def table_style(view: QAbstractItemView, p: Palette) -> None:
             view.setItemDelegateForColumn(
                 column, RuledRows(own, p, view, margin=margin, spread=spread)
             )
+
+
+def rows_model(
+    columns: Sequence[str],
+    rows: Sequence[tuple[str, Sequence[str]]],
+    numeric: Collection[int],
+) -> QStandardItemModel:
+    """Rows of plain words, each under its key, for `rows_view`: the first
+    column in the book face, the rest in the data face, and the `numeric`
+    ones centred."""
+    model = QStandardItemModel(len(rows), len(columns))
+    for column, title in enumerate(columns):
+        head = QStandardItem(title)
+        if column not in numeric:
+            head.setTextAlignment(
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+            )
+        model.setHorizontalHeaderItem(column, head)
+    for place, (key, cells) in enumerate(rows):
+        for column, words in enumerate(cells):
+            cell = QStandardItem(words)
+            cell.setEditable(False)
+            cell.setFont(data_font(DATA) if column else serif(VALUE))
+            if column in numeric:
+                cell.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            model.setItem(place, column, cell)
+        model.item(place, 0).setData(key, KEY)
+    return model
+
+
+def rows_view(
+    model: QStandardItemModel, p: Palette, choose: Callable[[str], None], stretch: int
+) -> QTableView:
+    """A `rows_model` as a table with every row shown, as the chapter scrolls
+    and not the table; the `stretch` column takes the spare room. Choosing a
+    row calls `choose` with its key."""
+    view = QTableView()
+    view.setModel(model)
+    view.verticalHeader().hide()
+    view.verticalHeader().setDefaultSectionSize(ROW_HEIGHT)
+    view.setShowGrid(False)
+    view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+    view.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+    view.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    table_style(view, p)
+    header = view.horizontalHeader()
+    view.resizeColumnsToContents()
+    header.setSectionResizeMode(stretch, QHeaderView.ResizeMode.Stretch)
+    view.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    height = (
+        max(model.rowCount(), 1) * ROW_HEIGHT
+        + header.sizeHint().height()
+        + 2 * view.frameWidth()
+        + 2
+    )
+    view.setFixedHeight(height)
+
+    def make_room(_least: int, most: int) -> None:
+        # Wider than its page, it scrolls sideways: the scroll bar takes room
+        # of its own instead of hiding the last row.
+        bar = view.horizontalScrollBar().sizeHint().height()
+        view.setFixedHeight(height + (bar if most else 0))
+
+    view.horizontalScrollBar().rangeChanged.connect(make_room)
+    on_choosing(view, choose)
+    return view
 
 
 #: The heat (0 coolest, 1 hottest) above which a total is set in bold.

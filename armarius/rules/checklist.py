@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from itertools import chain
+from typing import Final, Literal
+
 from .creation import (
     CreationCheck,
     check_characteristics,
@@ -13,14 +17,19 @@ from .houses import check_house
 from .mythic_kinds import check_mythic_kind
 from .virtue_points import VIRTUE_AND_FLAW_CHECKS
 
-#: In the book's order.
-CHARACTER_CHECKS: tuple[CreationCheck, ...] = (
-    check_house,
-    check_mythic_kind,
-    *VIRTUE_AND_FLAW_CHECKS,
-    check_characteristics,
-    check_experience,
-    check_aging_rolls,
-    check_personality_traits,
-    check_reputations,
+#: A part of making a character that is gone through on its own.
+CreationPart = Literal[
+    "concept", "virtues", "characteristics", "experience", "finishing"
+]
+
+#: The checks of each part, in the book's order.
+CHECKS_BY_PART: Final[Mapping[CreationPart, tuple[CreationCheck, ...]]] = {
+    "concept": (check_house, check_mythic_kind),
+    "virtues": VIRTUE_AND_FLAW_CHECKS,
+    "characteristics": (check_characteristics,),
+    "experience": (check_experience,),
+    "finishing": (check_aging_rolls, check_personality_traits, check_reputations),
+}
+CHARACTER_CHECKS: tuple[CreationCheck, ...] = tuple(
+    chain.from_iterable(CHECKS_BY_PART.values())
 )

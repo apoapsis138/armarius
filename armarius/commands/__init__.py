@@ -24,7 +24,7 @@ from .command import (
 )
 from .confidence import AwardConfidence, RaiseConfidenceScore, SpendConfidence
 from .creation import (
-    BuyCharacteristic,
+    BuyCharacteristics,
     ChooseHouse,
     ChooseMythicKind,
     FinishCreation,
@@ -33,8 +33,10 @@ from .creation import (
 )
 from .edits import Create, Put
 from .experience import (
+    AbilitySpend,
     DeclareLabSeasons,
     RefundCreationXp,
+    SetCreationXp,
     SpendCreationXp,
     TakeStartingSpell,
 )
@@ -50,12 +52,13 @@ from .writer import SingleWriter
 __all__ = [
     "LEFT_TO_HOST",
     "PERMISSIONS",
+    "AbilitySpend",
     "Actor",
     "AdvanceSeason",
     "Applied",
     "AwardConfidence",
     "BotchDice",
-    "BuyCharacteristic",
+    "BuyCharacteristics",
     "CastSpell",
     "Change",
     "ChangeEvent",
@@ -86,6 +89,7 @@ __all__ = [
     "Rule",
     "SagaCommand",
     "Seat",
+    "SetCreationXp",
     "SingleWriter",
     "SpendConfidence",
     "SpendCreationXp",
