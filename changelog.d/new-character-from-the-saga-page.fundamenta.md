@@ -1,0 +1,1 @@
+**A saga's page lists its whole troupe and makes new characters.** The Troupe shows every character with their portrait, what they are and their age, and The Covenants shows the covenants and who belongs to none. **New Character** asks a name, type, covenant and year of birth, then opens the sheet, ready for creation. Magi come with a later version.

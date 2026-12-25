@@ -47,7 +47,7 @@ from .editing import (
 )
 from .figures import fact_grid, prose
 from .manage import RecordControls
-from .pages import page_header
+from .pages import record_header
 from .record_sections import relations, secrets_chapter, table_section, trait_section
 from .sheet_header import (
     Frame,
@@ -189,7 +189,7 @@ class CreaturePage(QWidget):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(S)
         row = QHBoxLayout()
-        named = page_header(c.name, crs.subtitle(c), p)
+        named = record_header(c.name, crs.subtitle(c), p)
         self.title = named.title
         row.addWidget(named, 1)
         edit = self._edit(CREATURE_INFO_SECTION)

@@ -57,7 +57,7 @@ from ..sections import (
 )
 from ..sheets import saga_content as scs
 from . import pictures
-from .cards import ClickableCard, edit_button
+from .cards import ClickableCard, PageHeader, edit_button
 from .editing import (
     Chooser,
     Run,
@@ -71,7 +71,7 @@ from .figures import fact_grid
 from .filter_bar import page_list_bar
 from .handouts_section import handouts_section
 from .mystery_cults import CultsChapter
-from .pages import card_grid, page_header
+from .pages import card_grid
 from .sheet_parts import TextBlock
 from .style.pieces import STATUS, badge, pill, scrolling_page, serif, text, tier_badge
 from .style.pieces import heading as heading_font
@@ -169,7 +169,7 @@ class SagaContentPage(QWidget):
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
         if sheet is None or book is None:
-            header = page_header(
+            header = PageHeader(
                 "Saga Content",
                 f"What {saga.name}'s pickers offer: books, catalogs, House Rules"
                 " and spells",
@@ -181,7 +181,7 @@ class SagaContentPage(QWidget):
         else:
             self.sheet = sheet
             card = sheet.card
-            header = page_header(
+            header = PageHeader(
                 card.title,
                 f"{book} · The saga's own source" if card.own else scs.sheet_line(book),
                 p,
