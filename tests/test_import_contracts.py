@@ -86,7 +86,7 @@ PYRIGHT_KEYS = frozenset(
 )
 
 PYRIGHT_COMMENT = re.compile(r"#\s*pyright:\s*(.*)")
-TYPE_IGNORE_LINE = re.compile(r"\s*#\s*type:\s*ignore\b")
+TYPE_IGNORE = re.compile(r"#\s*type:\s*ignore\b")
 
 #: Settings that let a file off some or all of ruff, by their table.
 RUFF_LETS_OFF = (
@@ -340,7 +340,8 @@ def turned_down_for_the_file(source: str) -> bool:
     for token in tokenize.generate_tokens(io.StringIO(source).readline):
         if token.type != tokenize.COMMENT:
             continue
-        if TYPE_IGNORE_LINE.match(token.line):
+        alone = not token.line[: token.start[1]].strip()
+        if alone and TYPE_IGNORE.match(token.string):
             return True
         found = PYRIGHT_COMMENT.match(token.string)
         parts = found[1].split(",") if found else []
@@ -642,7 +643,7 @@ def test_guard_catches_anything_checked_less_than_strictly(tmp_path: Path):
         ("after_code.py", "x = 1  # pyright: basic"),
         ("basic.py", "# pyright: basic"),
         ("fine.py", "# pyright: strict\nx = 1  # pyright: ignore[reportA, reportB]"),
-        ("quoted.py", 'x = """\n# pyright: basic\n# type: ignore\n"""'),
+        ("quoted.py", 'x = """\n# pyright: basic\n# type: ignore"""  # note'),
         ("rule.py", "#pyright: strict, reportUnknownMemberType=false"),
         ("silent.py", "# type: ignore"),
         ("stub.pyi", "# pyright: basic"),
