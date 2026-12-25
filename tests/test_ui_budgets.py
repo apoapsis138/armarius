@@ -23,6 +23,8 @@ from collections import Counter
 from pathlib import Path
 from typing import TypedDict
 
+import pytest
+
 GUI_ROOT = Path(__file__).resolve().parent.parent / "armarius" / "gui"
 BUDGETS_FILE = Path(__file__).resolve().parent / "ui_budgets.json"
 
@@ -166,7 +168,7 @@ def _check_paid_off(
     problems: list[str] = []
     for rel, listed in sorted(budget.items()):
         count = actual.get(rel, 0)
-        if count < listed:
+        if count < listed or not count:
             fix = (
                 f"lower {key}[{rel!r}] to {count}"
                 if count
@@ -177,21 +179,13 @@ def _check_paid_off(
 
 
 def _check_files_still_large(
-    budget: dict[str, int], max_lines: int, gui_root: Path = GUI_ROOT
+    file_lines: dict[str, int], budget: dict[str, int], max_lines: int
 ) -> list[str]:
     """Files listed as large that are gone, or back within the cap."""
-    problems: list[str] = []
-    for rel in sorted(budget):
-        path = gui_root / rel
-        if not path.is_file():
-            problems.append(f"{rel} doesn't exist: remove file_lines[{rel!r}]")
-            continue
-        lines = len(path.read_text(encoding="utf-8").splitlines())
-        if lines <= max_lines:
-            problems.append(
-                f"{rel}: {lines} lines (limit {max_lines}): remove file_lines[{rel!r}]"
-            )
-    return problems
+    return [
+        f"{rel} is gone or within {max_lines} lines: remove file_lines[{rel!r}]"
+        for rel in sorted(budget.keys() - file_lines.keys())
+    ]
 
 
 def _check_cache_budget(actual: list[str], budget: list[str]) -> list[str]:
@@ -284,7 +278,7 @@ def test_gui_budgets_hold_and_only_shrink():
         )
         + _check_paid_off(paint_events, budgets["paint_events"], "paint_events")
         + _check_paid_off(stylesheets, budgets["set_style_sheet"], "set_style_sheet")
-        + _check_files_still_large(budgets["file_lines"], max_lines)
+        + _check_files_still_large(file_lines, budgets["file_lines"], max_lines)
         + _check_cache_budget(unbounded_caches, budgets["unbounded_image_caches"])
     )
     assert not problems, "UI budget violations:\n" + "\n".join(problems)
@@ -317,58 +311,57 @@ def test_guard_catches_real_v5_unbounded_cache_in_marks(tmp_path: Path):
     ]
 
 
-def test_guard_enforces_pinned_ceilings():
-    raised = UIBudgets(
-        max_gui_file_lines=MAX_GUI_FILE_LINES + 1,
-        paint_events={"a.py": PINNED_PAINT_EVENTS + 1},
-        set_style_sheet={"a.py": PINNED_STYLESHEETS + 1},
-        file_lines={f"f{i}.py": 2000 for i in range(PINNED_LARGE_GUI_FILES + 1)},
-        unbounded_image_caches=[
-            f"f.py:fn{i}" for i in range(PINNED_UNBOUNDED_IMAGE_CACHES + 1)
-        ],
-    )
-    problems = _check_pinned_values(raised)
-    for label in (
-        "max_gui_file_lines",
-        "total paintEvent",
-        "total setStyleSheet",
-        "large gui/ file count",
-        "large gui/ total lines",
-        "unbounded image cache count",
+def test_guard_enforces_pinned_ceilings(monkeypatch: pytest.MonkeyPatch):
+    for pin, value in (
+        ("MAX_GUI_FILE_LINES", 500),
+        ("PINNED_PAINT_EVENTS", 5),
+        ("PINNED_STYLESHEETS", 4),
+        ("PINNED_LARGE_GUI_FILES", 2),
+        ("PINNED_LARGE_GUI_LINES", 1300),
+        ("PINNED_UNBOUNDED_IMAGE_CACHES", 1),
     ):
-        assert any(label in msg and "exceeds ceiling" in msg for msg in problems)
+        monkeypatch.setitem(globals(), pin, value)
 
     at_ceiling = UIBudgets(
-        max_gui_file_lines=MAX_GUI_FILE_LINES,
-        paint_events={"a.py": PINNED_PAINT_EVENTS},
-        set_style_sheet={"a.py": PINNED_STYLESHEETS},
-        file_lines={
-            f"f{i}.py": (
-                PINNED_LARGE_GUI_LINES - (PINNED_LARGE_GUI_FILES - 1) if i == 0 else 1
-            )
-            for i in range(PINNED_LARGE_GUI_FILES)
-        },
-        unbounded_image_caches=[
-            f"f.py:fn{i}" for i in range(PINNED_UNBOUNDED_IMAGE_CACHES)
-        ],
+        max_gui_file_lines=500,
+        paint_events={"a.py": 3, "b.py": 2},
+        set_style_sheet={"a.py": 4},
+        file_lines={"a.py": 700, "b.py": 600},
+        unbounded_image_caches=["a.py:pixmap"],
     )
     assert _check_pinned_values(at_ceiling) == []
 
+    raised = UIBudgets(
+        max_gui_file_lines=501,
+        paint_events={"a.py": 6},
+        set_style_sheet={"a.py": 5},
+        file_lines={"a.py": 700, "b.py": 600, "c.py": 501},
+        unbounded_image_caches=["a.py:pixmap", "b.py:pixmap"],
+    )
+    assert _check_pinned_values(raised) == [
+        "max_gui_file_lines 501 exceeds ceiling 500",
+        "total paintEvent 6 exceeds ceiling 5",
+        "total setStyleSheet 5 exceeds ceiling 4",
+        "large gui/ file count 3 exceeds ceiling 2",
+        "large gui/ total lines 1801 exceeds ceiling 1300",
+        "unbounded image cache count 2 exceeds ceiling 1",
+    ]
+
     lowered = UIBudgets(
-        max_gui_file_lines=MAX_GUI_FILE_LINES,
-        paint_events={"a.py": PINNED_PAINT_EVENTS - 1},
-        set_style_sheet={"a.py": PINNED_STYLESHEETS - 1},
-        file_lines={"a.py": PINNED_LARGE_GUI_LINES - 1},
+        max_gui_file_lines=400,
+        paint_events={"a.py": 3},
+        set_style_sheet={},
+        file_lines={"a.py": 700},
         unbounded_image_caches=[],
     )
-    lowered_problems = _check_pinned_values(lowered)
-    for pin, listed in (
-        ("PINNED_PAINT_EVENTS", PINNED_PAINT_EVENTS - 1),
-        ("PINNED_STYLESHEETS", PINNED_STYLESHEETS - 1),
-        ("PINNED_LARGE_GUI_FILES", 1),
-        ("PINNED_LARGE_GUI_LINES", PINNED_LARGE_GUI_LINES - 1),
-    ):
-        assert any(msg.endswith(f"lower {pin} to {listed}") for msg in lowered_problems)
+    assert [msg.split(": ")[1] for msg in _check_pinned_values(lowered)] == [
+        "lower MAX_GUI_FILE_LINES to 400",
+        "lower PINNED_PAINT_EVENTS to 3",
+        "lower PINNED_STYLESHEETS to 0",
+        "lower PINNED_LARGE_GUI_FILES to 1",
+        "lower PINNED_LARGE_GUI_LINES to 700",
+        "lower PINNED_UNBOUNDED_IMAGE_CACHES to 0",
+    ]
 
 
 def test_guard_catches_new_paint_event_and_stylesheet(tmp_path: Path):
@@ -437,19 +430,21 @@ def test_guard_catches_unbounded_pixmap_and_image_caches(tmp_path: Path):
 
 
 def test_guard_names_the_entry_to_lower_once_debt_is_paid(tmp_path: Path):
-    listed = {"a.py": 2, "fewer.py": 2, "old.py": 2}
+    listed = {"a.py": 2, "fewer.py": 2, "old.py": 2, "zero.py": 0}
     found = {"a.py": 2, "fewer.py": 1}
     assert _check_paid_off(found, listed, "paint_events") == [
         "fewer.py: 1 found, 2 listed: lower paint_events['fewer.py'] to 1",
         "old.py: 0 found, 2 listed: remove paint_events['old.py']",
+        "zero.py: 0 found, 0 listed: remove paint_events['zero.py']",
     ]
 
     (tmp_path / "large.py").write_text("x = 1\n" * 501, encoding="utf-8")
     (tmp_path / "split.py").write_text("x = 1\n" * 500, encoding="utf-8")
     large = {"gone.py": 900, "large.py": 900, "split.py": 900}
-    assert _check_files_still_large(large, 500, tmp_path) == [
-        "gone.py doesn't exist: remove file_lines['gone.py']",
-        "split.py: 500 lines (limit 500): remove file_lines['split.py']",
+    _, _, file_lines, _ = scan_gui(tmp_path, max_lines=500)
+    assert _check_files_still_large(file_lines, large, 500) == [
+        "gone.py is gone or within 500 lines: remove file_lines['gone.py']",
+        "split.py is gone or within 500 lines: remove file_lines['split.py']",
     ]
 
 
