@@ -1,8 +1,7 @@
-"""The desktop Tribunal page in the Codex layout: a header with its name,
-when it next meets and its facts, over its chapters: the Roster of its
-covenants and magi of note, worked out from the covenants that belong to
-it, its Docket of cases, the Meeting being held, its Peripheral Code,
-its Treasury, its Diary, and Manage.
+"""The desktop Tribunal page in the Codex layout: a header with its name, when it
+next meets and its facts, over its chapters: the Roster of its covenants and magi of
+note, worked out from the covenants that belong to it, its Docket of cases, the
+Meeting being held, its Peripheral Code, its Treasury, its Diary, and Manage.
 
 What it says comes from the shared core (sheets/tribunal.py), and its
 buttons run the core's forms (forms/tribunal.py)."""
@@ -69,7 +68,6 @@ from . import hall as gui_hall
 from . import marks, motion, print_sheet
 from .bookmark import with_bookmark
 from .cards import edit_button
-from .character_sheet import TextBlock, secrets_chapter, section
 from .diary_list import diary_list
 from .editing import (
     Chooser,
@@ -78,6 +76,7 @@ from .editing import (
     empty_line,
     opening,
     record_at,
+    section,
     verb_buttons,
 )
 from .figures import fact_grid, prose
@@ -87,6 +86,8 @@ from .manage import RecordControls
 from .markup_html import to_html
 from .pages import HeaderSymbol, RecordHeader, record_header
 from .polemic import ArgumentsChapter
+from .record_sections import secrets_chapter
+from .sheet_parts import TextBlock
 from .style.pieces import (
     FILTER,
     PAGE_MARGIN,
@@ -800,11 +801,10 @@ class TribunalPage(QWidget):
         )
 
     def _step_bar(self) -> QWidget:
-        """Over the meeting, where the page doesn't scroll it away: the
-        step in hand, Abandon, Hold unattended, Quick hold and Hold (the
-        main button, at the end), which holds the step in hand (with no
-        meeting open, the roll call). While Hold unattended runs, the step
-        it is holding."""
+        """Over the meeting, where the page doesn't scroll it away: the step in
+        hand, Abandon, Hold unattended, Quick hold and Hold (the main button, at the
+        end), which holds the step in hand (with no meeting open, the roll call).
+        While Hold unattended runs, the step it is holding."""
         p, saga, t = self.p, self.saga, self.tribunal
         bar = meeting.step_bar(saga, t)
         running = UNATTENDED.get((saga.id, t.id))

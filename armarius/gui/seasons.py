@@ -30,10 +30,11 @@ from ..markup import escape
 from ..models import Saga, SeasonRecord
 from ..sections import ATTENTION_SECTION, WORLD_TURNS_SECTION
 from .ahead import ahead_section, undertakings_section
-from .character_sheet import TextBlock, table_section
 from .editing import Run
 from .medallions import Medallion, beside
 from .pages import page_header
+from .record_sections import table_section
+from .sheet_parts import TextBlock
 from .style.pieces import scrolling_page, serif, text
 from .style.tokens import HEADING, VALUE, L, M, S
 from .themes import Palette

@@ -4,26 +4,22 @@ shows what is chosen, and both keep their place when the page is drawn again."""
 from __future__ import annotations
 
 import gc
-import os
 import weakref
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from gui_kit import (  # noqa: F401
+from gui_kit import (
     FLAMMA,
     RECORDS,
     WAIT,
-    app_fixture,
+    app_fixture,  # noqa: F401
     click_rail,
     saga,
-    sagas_fixture,
-    window_fixture,
+    sagas_fixture,  # noqa: F401
+    window_fixture,  # noqa: F401
     words,
 )
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (

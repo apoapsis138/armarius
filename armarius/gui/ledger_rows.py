@@ -13,9 +13,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from ..tribunal_packages import LedgerCard
-from .character_sheet import TextBlock
 from .editing import Chooser
 from .ruled_entry import RuledEntry
+from .sheet_parts import TextBlock
 from .style.pieces import badge, serif, text
 from .style.tokens import HEADING, HINT, VALUE, XS, S
 from .themes import Palette
