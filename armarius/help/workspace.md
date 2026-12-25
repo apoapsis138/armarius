@@ -18,7 +18,7 @@ When the window is under 800 pixels tall, or when the chapters would crowd the s
 # The saga
 <!-- help: saga -->
 
-The saga's page, opened from its card on the Sagas page. Under its name stand its storyguide, if one is named, the season it has reached and its description. It opens on The Troupe.
+The saga's page, opened from its card on the Sagas page. It names its storyguide, if one is named, the season it has reached and what it is about. It opens on The Troupe, or on the chapter you last left if you come back from a character.
 
 - **The Troupe** lists the saga's characters (see [The Troupe](help:saga-troupe)).
 - **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant. A covenant's card only names it for now, since its page comes with a later version.
@@ -30,7 +30,7 @@ While nothing is chosen, the Inspector counts the saga's covenants and character
 
 Every character in the saga as a card, by name. A card shows their portrait, or their House's symbol or a figure if they have none, then what they are and their age. Click it, or press **Enter** or **Space** on it, to open their sheet.
 
-The last card, **New Character**, makes one more. The same card ends Unassigned Characters.
+For a storyguide, the last card is **New Character**, which makes one more. The same card ends Unassigned Characters.
 
 ### New Character
 <!-- help: character-group-new -->
