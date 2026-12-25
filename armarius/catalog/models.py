@@ -72,6 +72,27 @@ class AtLeast:
         return {**handler(source), "ge": self.least}
 
 
+@dataclass(frozen=True, slots=True)
+class NotWritten:
+    """Marks a shape whose field `key` an author can't write where it is used."""
+
+    key: str
+
+    def __get_pydantic_core_schema__(
+        self, source: object, handler: Callable[[object], dict[str, Any]]
+    ) -> dict[str, Any]:
+        return {
+            "type": "function-before",
+            "function": {"type": "no-info", "function": self._refuse},
+            "schema": handler(source),
+        }
+
+    def _refuse(self, raw: object) -> object:
+        if isinstance(raw, dict) and self.key in raw:
+            raise ValueError(f"{self.key} can't be written here")
+        return cast(object, raw)
+
+
 def written_kind(raw: object) -> str | None:
     """The `kind` an authored object says it is: None if it doesn't say, and
     empty, which is no kind, if what it says isn't text."""
@@ -92,17 +113,21 @@ class ByKind:
     def __get_pydantic_core_schema__(
         self, source: object, handler: Callable[[object], dict[str, Any]]
     ) -> dict[str, Any]:
+        shapes = get_args(source)
+        choices = {
+            shape.kind: {
+                "type": "function-before",
+                "function": {"type": "no-info", "function": _unlabelled},
+                "schema": handler(shape),
+            }
+            for shape in shapes
+        }
+        if len(choices) != len(shapes):
+            raise TypeError("two conditions are written with one kind")
         return {
             "type": "tagged-union",
             "discriminator": written_kind,
-            "choices": {
-                shape.kind: {
-                    "type": "function-before",
-                    "function": {"type": "no-info", "function": _unlabelled},
-                    "schema": handler(shape),
-                }
-                for shape in get_args(source)
-            },
+            "choices": choices,
         }
 
 
@@ -915,7 +940,7 @@ class HasFact(Authored):
     """True of whoever holds a Virtue or Flaw that makes `fact` so."""
 
     kind: ClassVar[str] = "fact"
-    fact: Fact
+    fact: Annotated[Fact, NotWritten("when")]
 
     def __post_init__(self) -> None:
         if self.fact.when is not None:

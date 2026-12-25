@@ -13,10 +13,10 @@ import json
 import os
 import stat
 from collections.abc import Callable, Collection, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from functools import partial
 from pathlib import Path
-from typing import Annotated, Final, Literal, cast, get_args
+from typing import Annotated, Final, Literal, cast
 
 from pydantic import (
     BaseModel,
@@ -404,44 +404,52 @@ def _tupled(raw: object) -> object:
     return raw
 
 
-def _as_kept(raw: dict[str, object]) -> object:
-    """An authored entry as its dataclass keeps it. The two differ only in how
-    an author writes a kind, a citation and a row's bounds."""
+def _as_kept(shape: type[CatalogEntry], raw: dict[str, object]) -> object:
+    """An authored entry as `shape` keeps it. The two differ only in how an
+    author writes a kind, a citation and a row's bounds. A key the shape doesn't
+    have is left alone, to be refused as unknown."""
+    has = {field.name for field in fields(shape)}
     entry = _cited(raw, raw)
     for key in ("book", "verified"):
         entry.pop(key, None)
-    if entry["kind"] not in get_args(VirtueKind):
+    if "kind" not in has:
         del entry["kind"]
     for key in ("warping", "advice", "lab_work"):
-        if isinstance(part := raw.get(key), dict):
+        if key in has and isinstance(part := raw.get(key), dict):
             with naming(key):
                 entry[key] = _cited(cast(dict[str, object], part), raw)
     for key, kept in (("requires", partial(_needing, entry=raw)), ("rows", _bounded)):
-        if isinstance(parts := raw.get(key), list):
+        if key in has and isinstance(parts := raw.get(key), list):
             made: list[object] = []
             for index, part in enumerate(cast(list[object], parts)):
                 with naming(key, index):
                     made.append(kept(part))
             entry[key] = made
-    with naming("columns"):
-        _check_plain_keys(raw.get("columns"))
+    if "columns" in has:
+        with naming("columns"):
+            _check_plain_keys(raw.get("columns"))
     return _tupled(entry)
 
 
-_KEPT = BeforeValidator(_as_kept)
+def _kept(shape: type[CatalogEntry]) -> BeforeValidator:
+    return BeforeValidator(partial(_as_kept, shape))
+
+
 #: Each kind of entry, by the `kind` it is written with.
 _AnyEntry = Annotated[
-    Annotated[VirtueOrFlaw, _KEPT, Tag("virtue")]
-    | Annotated[VirtueOrFlaw, _KEPT, Tag("flaw")]
-    | Annotated[Ability, _KEPT, Tag("ability")]
-    | Annotated[AbilityTypeEntry, _KEPT, Tag("ability_type")]
-    | Annotated[VirtueFlawAllowance, _KEPT, Tag("allowance")]
-    | Annotated[CharacteristicEntry, _KEPT, Tag("characteristic")]
-    | Annotated[CreationStage, _KEPT, Tag("creation_stage")]
-    | Annotated[House, _KEPT, Tag("house")]
-    | Annotated[MythicCompanionKind, _KEPT, Tag("mythic_companion_kind")]
-    | Annotated[Spell, _KEPT, Tag("spell")]
-    | Annotated[CitedTable, _KEPT, Tag("table")],
+    Annotated[VirtueOrFlaw, _kept(VirtueOrFlaw), Tag("virtue")]
+    | Annotated[VirtueOrFlaw, _kept(VirtueOrFlaw), Tag("flaw")]
+    | Annotated[Ability, _kept(Ability), Tag("ability")]
+    | Annotated[AbilityTypeEntry, _kept(AbilityTypeEntry), Tag("ability_type")]
+    | Annotated[VirtueFlawAllowance, _kept(VirtueFlawAllowance), Tag("allowance")]
+    | Annotated[CharacteristicEntry, _kept(CharacteristicEntry), Tag("characteristic")]
+    | Annotated[CreationStage, _kept(CreationStage), Tag("creation_stage")]
+    | Annotated[House, _kept(House), Tag("house")]
+    | Annotated[
+        MythicCompanionKind, _kept(MythicCompanionKind), Tag("mythic_companion_kind")
+    ]
+    | Annotated[Spell, _kept(Spell), Tag("spell")]
+    | Annotated[CitedTable, _kept(CitedTable), Tag("table")],
     Discriminator(written_kind),
 ]
 
@@ -469,7 +477,8 @@ def _problem(error: ValidationError) -> str:
     if first["type"] == "union_tag_invalid":
         words = f"kind should be one of {first.get('ctx', {}).get('expected_tags')}"
     elif first["type"] == "union_tag_not_found":
-        words = "it needs a kind"
+        an_object = isinstance(first["input"], dict)
+        words = "it needs a kind" if an_object else "Input should be an object"
     # An author writes the parts of a citation beside it.
     where = ".".join(
         str(part)

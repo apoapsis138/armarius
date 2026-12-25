@@ -114,6 +114,22 @@ def _row(**fields: Any) -> dict[str, Any]:
             "greater than or equal to 1",
         ),
         ("virtue", {"requires": [{**NEED, "book": "C:/leak"}]}, "requires.0", ""),
+        *(
+            (
+                "virtue",
+                {"requires": [{**NEED, "condition": {"kind": "fact", "fact": asked}}]},
+                "requires.0.condition.fact.fact",
+                "",
+            )
+            for asked in (
+                {**GIFTED, "when": None},
+                {**GIFTED, "when": {"kind": "holds", "entry": "C:/leak"}},
+            )
+        ),
+        ("virtue", {"columns": {"C:/leak": "text"}}, "", ""),
+        ("virtue", {"rows": [{"at": "C:/leak"}]}, "", ""),
+        ("house", {"requires": [{"citation": {}}]}, "", ""),
+        ("house", {"lab_work": {"citation": {}}}, "", ""),
         ("ability", {"level": "C:/leak"}, "", ""),
         ("ability", {"realm": "magic"}, "", "only a Supernatural Ability is of"),
         ("ability", {"specialties": ["a", "a"]}, "specialties", "duplicates"),
@@ -202,12 +218,13 @@ def test_a_bad_entry_of_each_kind_is_refused_at_the_field_its_author_wrote(
     ("said", "words"),
     [
         ({}, "it needs a kind"),
+        (5, "Input should be an object"),
         ({"kind": ["C:/leak"]}, "kind should be one of 'virtue', 'flaw', "),
         ({"kind": 5}, "kind should be one of 'virtue', 'flaw', "),
     ],
 )
 def test_an_entry_of_no_kind_is_refused_without_repeating_it(
-    tmp_path: Path, said: dict[str, Any], words: str
+    tmp_path: Path, said: object, words: str
 ) -> None:
     file = tmp_path / "pack.json"
     file.write_text(json.dumps({"entries": [said]}), encoding="utf-8")
