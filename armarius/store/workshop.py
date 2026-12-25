@@ -2,14 +2,15 @@
 
 It is built in a hidden folder of its own beside its target, and takes its
 real name only once it is complete, never in place of a file already there.
-One that fails removes everything it made; only a crash can leave the hidden
-folder.
+One that fails removes what it made; if the app is killed, or the system
+won't delete it, the hidden folder may stay, never half a saga.
 """
 
 from __future__ import annotations
 
 import os
 import shutil
+import sys
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
@@ -29,10 +30,17 @@ def make_at(path: Path, build: Callable[[Path], None]) -> None:
     """Have `build` make a saga, and any Pictures folder of it, at the path
     it is given, then move them to `path`. FileExistsError if a saga is
     there, or what one left behind: its Pictures, or a `-wal` that SQLite
-    would read into the new file."""
+    would read into the new file. An empty `-wal` holds nothing: reading a
+    saga leaves one beside it.
+
+    Pattern: Template Method, with `build` as its one open step."""
     folder = pictures.folder_of(path)
     log = path.with_name(path.name + "-wal")
-    if any(each.exists() for each in (path, folder, log)):
+    if (
+        os.path.lexists(path)
+        or os.path.lexists(folder)
+        or (log.exists() and log.stat().st_size)
+    ):
         raise FileExistsError(f"{path.name} already exists.")
     workshop = Path(tempfile.mkdtemp(prefix=".making-", dir=path.parent))
     built = workshop / path.name
@@ -54,17 +62,21 @@ def make_at(path: Path, build: Callable[[Path], None]) -> None:
 def _publish(source: Path, target: Path) -> None:
     """Give the finished file `source` the name `target`, never in place of
     a file already there, however lately made (FileExistsError). A hard link
-    does it in one step, so `target` never names half a file."""
+    does it in one step, so `target` never names half a file; on a drive
+    without them, so does a move on Windows, which there replaces nothing."""
     try:
         os.link(source, target)
     except FileExistsError:
         raise
     except OSError:
-        _copy_new(source, target)
+        if sys.platform == "win32":
+            source.rename(target)
+        else:
+            _copy_new(source, target)
 
 
 def _copy_new(source: Path, target: Path) -> None:
-    """For a drive without hard links: copy `source` to a file created new
+    """For a drive without hard links, where a move would replace: copy `source` to a file created new
     at `target`, removing it if the copy fails. Only a crash mid-copy can
     leave part of it there."""
     with source.open("rb") as reading, target.open("xb") as writing:

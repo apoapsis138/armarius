@@ -4,6 +4,7 @@ opening it for writing, and making a new one there."""
 from __future__ import annotations
 
 import ntpath
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -72,10 +73,13 @@ def make_saga(folder: Path, info: SagaInfo) -> Path | Refused:
     try:
         create_saga(path, info)
     except FileExistsError:
+        there = (
+            f"A saga file named {name} is already"
+            if os.path.lexists(path)
+            else f"Files an older saga named {name} left are still"
+        )
         return Refused(
-            "invalid",
-            f"A saga file named {name} is already in the save folder. "
-            "Give this saga another name.",
+            "invalid", f"{there} in the save folder. Give this saga another name."
         )
     except (StoreError, OSError) as error:
         return _not_made(folder, error)
@@ -94,7 +98,7 @@ def _file_name(name: str) -> str:
 
 def _not_made(folder: Path, error: StoreError | OSError) -> Refused:
     """The refusal for `error`, in the system's own words where it has any."""
-    cause = error.__cause__ if isinstance(error, UnreadableSaga) else error
+    cause = (isinstance(error, UnreadableSaga) and error.__cause__) or error
     system = cause.strerror if isinstance(cause, OSError) else None
     why = (system or str(cause)).rstrip(".")
     return Refused("invalid", f"The saga can't be saved in {folder}: {why}.")

@@ -262,8 +262,8 @@ def _build(path: Path, document: SagaDocument) -> None:
 def import_saga(text: str, path: Path) -> SagaStore:
     """A new saga at `path` from an export's text, open for writing.
     Refused whole (InvalidRecord, LinkError or NewerSaga) if any of it fails
-    the store's checks; FileExistsError if a saga or its Pictures folder is
-    already there."""
+    the store's checks; FileExistsError if a saga, or what one left behind,
+    is already there."""
     document = _document(text)
     make_at(path, lambda built: _build(built, document))
     return SagaStore.open(path)

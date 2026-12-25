@@ -3,6 +3,7 @@ already there is written over."""
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from dataclasses import replace
 from pathlib import Path
@@ -15,7 +16,7 @@ from armarius.commands import Refused
 from armarius.port import Answer, new_saga_form
 from armarius.records import SagaInfo
 from armarius.saga_list import make_saga
-from armarius.store import SagaReader, SagaStore
+from armarius.store import SagaReader, SagaStore, UnreadableSaga
 
 ANSWERS: dict[str, Answer] = {
     "name": "Matrix",
@@ -80,7 +81,8 @@ def test_a_new_sagas_file_is_named_for_it_as_far_as_a_file_may_be(
     tmp_path: Path, name: str, file: str
 ):
     folder = tmp_path / "not made yet" / "sagas"
-    info = replace(INFO, name=name)
+    # Longer than the form takes, as another Armarius may have saved it.
+    info = replace(INFO, name=name, description="x" * 2001)
 
     made = make_saga(folder, info)
 
@@ -92,11 +94,13 @@ def test_a_new_sagas_file_is_named_for_it_as_far_as_a_file_may_be(
 def test_a_file_already_there_is_left_as_it_is(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    def refused(info: SagaInfo) -> None:
+    def refused(info: SagaInfo, there: str) -> None:
         before = {each: each.is_file() and each.read_bytes() for each in files()}
-        words = f"A saga file named {info.name} is already in the save folder. "
         again = make_saga(tmp_path, info)
-        assert again == Refused("invalid", words + "Give this saga another name.")
+        assert isinstance(again, Refused)
+        assert (
+            again.words == f"{there} in the save folder. Give this saga another name."
+        )
         assert {
             each: each.is_file() and each.read_bytes() for each in files()
         } == before
@@ -105,24 +109,36 @@ def test_a_file_already_there_is_left_as_it_is(
         return sorted(tmp_path.iterdir())
 
     assert isinstance(make_saga(tmp_path, INFO), Path)
-    refused(replace(INFO, year=1300))
+    refused(replace(INFO, year=1300), "A saga file named Durenmar is already")
     # What a saga deleted by hand left would be taken for the new one's.
     (tmp_path / "Matrix.pictures").mkdir()
-    refused(replace(INFO, name="Matrix"))
-    (tmp_path / "Magvillus.armarius-wal").write_text("Not yet saved.")
-    refused(replace(INFO, name="Magvillus"))
+    left = "Files an older saga named Matrix left are still"
+    refused(replace(INFO, name="Matrix"), left)
+    (tmp_path / "Matrix.pictures").rmdir()
+    log = tmp_path / "Matrix.armarius-wal"
+    log.write_text("Not yet saved.")
+    refused(replace(INFO, name="Matrix"), left)
+    log.write_text("")  # as reading a saga leaves one
+    assert isinstance(make_saga(tmp_path, replace(INFO, name="Matrix")), Path)
 
     # One that lands there while the new saga is made is no different.
     make = SagaStore.create
 
     def and_another(path: Path, info: SagaInfo) -> SagaStore:
-        (tmp_path / "Notes.armarius").write_text("Not a saga.")
+        (tmp_path / f"{info.name}.armarius").write_text("Not a saga.")
         return make(path, info)
 
-    monkeypatch.setattr(SagaStore, "create", and_another)
-    made = make_saga(tmp_path, replace(INFO, name="Notes"))
-    assert isinstance(made, Refused) and "named Notes" in made.words
-    assert (tmp_path / "Notes.armarius").read_text() == "Not a saga."
+    def no_links(source: Path, target: Path) -> None:
+        raise OSError("This drive has no hard links.")
+
+    for name in ("Notes", "Notes without links"):
+        monkeypatch.setattr(SagaStore, "create", and_another)
+        made = make_saga(tmp_path, replace(INFO, name=name))
+        assert isinstance(made, Refused) and f"named {name} is" in made.words
+        assert (tmp_path / f"{name}.armarius").read_text() == "Not a saga."
+        monkeypatch.setattr(SagaStore, "create", make)
+        monkeypatch.setattr(os, "link", no_links)
+    assert isinstance(make_saga(tmp_path, replace(INFO, name="Magvillus")), Path)
     assert not list(tmp_path.glob(".making-*"))
 
 
@@ -156,3 +172,6 @@ def test_a_saga_that_cannot_be_made_says_why_and_leaves_nothing(
     words = f"The saga can't be saved in {folder}: database or disk is full."
     assert make_saga(folder, INFO) == Refused("invalid", words)
     assert list(folder.iterdir()) == []
+    with pytest.raises(UnreadableSaga):
+        SagaStore.create(folder / "Durenmar.armarius", INFO)
+    assert not (folder / "Durenmar.armarius").exists()

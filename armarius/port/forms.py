@@ -91,7 +91,7 @@ class FormRequest[Built = Command]:
     #: Which questions there are and what each is picked from, which may
     #: hang on the answers given to earlier ones.
     asks: Callable[[Mapping[str, Answer]], Asked]
-    #: The Command for answers `command` has checked.
+    #: What answers `command` has checked become: for most forms, a Command.
     build: Callable[[Mapping[str, Answer]], Built]
     #: What agreeing to it is called.
     confirm: str = "OK"
@@ -118,7 +118,7 @@ class FormRequest[Built = Command]:
         return replace(asked, questions=questions, problem=asked.problem or unmade)
 
     def command(self, answers: Mapping[str, Answer]) -> Built:
-        """The Command for `answers`; ValueError unless there is one for
+        """What `build` makes of `answers`; ValueError unless there is one for
         each question and no other, each fits its question, and nothing is
         wrong with them together."""
         asked = self.asked(answers)

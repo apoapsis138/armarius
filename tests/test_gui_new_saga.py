@@ -102,6 +102,7 @@ def test_no_saga_is_made_until_new_saga_can_make_it(window: MainWindow, sagas: P
     taken = saga(sagas)
     before = taken.read_bytes()
     window.redraw()
+    listed = sorted(sagas.iterdir())
 
     def cancelled(box: FormWindow) -> None:
         typed(box, "Name", "Matrix")
@@ -109,7 +110,7 @@ def test_no_saga_is_made_until_new_saga_can_make_it(window: MainWindow, sagas: P
 
     answered(window, cancelled)
     assert window.crumb_names() == ["Sagas"]
-    assert list(sagas.glob("*.armarius")) == [taken]
+    assert sorted(sagas.iterdir()) == listed
 
     def refused(box: FormWindow) -> None:
         typed(box, "Name", "Durenmar")
@@ -121,7 +122,7 @@ def test_no_saga_is_made_until_new_saga_can_make_it(window: MainWindow, sagas: P
             "Give this saga another name."
         )
         assert said(rows(box)["Storyguide"]) == "Alex"
-        # A save folder that can't be written says so on the same line.
+        # A file in the folder's place can't be written to on any system.
         moved = sagas.rename(sagas.with_name("elsewhere"))
         sagas.write_text("In the way.")
         press(box, "Start")

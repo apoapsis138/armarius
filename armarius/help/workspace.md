@@ -18,7 +18,7 @@ When the window is under 800 pixels tall, or when the chapters would crowd the s
 # The Sagas page
 <!-- help: saga-picker -->
 
-The first page of the trail. It shows every saga in your save folder as a card, and the line under its title names that folder. A card shows the saga's name, its storyguide if one is named, the season it has reached and how many covenants and characters it has. Click a card, or press **Enter** or **Space** on it, to open the saga. A saga you have joined on another computer is listed as Hosted elsewhere.
+The page Armarius starts on, which names your save folder and shows every saga in it as a card. A card shows the saga's name, its storyguide if one is named, the season it has reached and how many covenants and characters it has. Click a card, or press **Enter** or **Space** on it, to open the saga. A saga you have joined on another computer is listed as Hosted elsewhere.
 
 ### Starting and opening sagas
 <!-- help: saga-picker-actions -->
