@@ -25,6 +25,7 @@ from ..rules import (
     is_of_the_order,
     remove_grants,
     with_copy_ids,
+    with_realms,
 )
 from ..seats import put_back
 from .command import Change, Command, RecordsRead, Refusal
@@ -173,6 +174,17 @@ def _settle_copies(new: Character, saved: Character | None) -> Character:
     return with_copy_ids(settled)
 
 
+def _settle_realms(
+    new: Character, saved: Character | None, catalog: Catalog
+) -> Character:
+    """`new` as `with_realms` has it, beside what `saved` holds. Refusal for a
+    realm an entry can't be of."""
+    try:
+        return with_realms(new, catalog, saved.virtues_and_flaws if saved else ())
+    except ValueError as error:
+        raise Refusal(str(error)) from error
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Create(Command):
     """Keep a new record whose id is empty; the writer gives it a fresh
@@ -190,7 +202,7 @@ class Create(Command):
         kept = put_back(change.viewer, change.saga, self.record, self.read.versions)
         if isinstance(kept, Character):
             _refuse_unknown_ids(kept, None, change.catalog)
-            kept = _settle_copies(kept, None)
+            kept = _settle_realms(_settle_copies(kept, None), None, change.catalog)
             _refuse_unoffered_states(kept, None, change)
             _refuse_a_sigil_outside_the_order(kept, None, change)
         change.write.create(kept)
@@ -221,7 +233,7 @@ class Put(Command):
             if (saved.play_state, kept.play_state) == ("In Creation", "In Play"):
                 raise Refusal("A character goes In Play by finishing their creation.")
             _refuse_unknown_ids(kept, saved, change.catalog)
-            kept = _settle_copies(kept, saved)
+            kept = _settle_realms(_settle_copies(kept, saved), saved, change.catalog)
             _refuse_unoffered_states(kept, saved, change)
             _refuse_a_sigil_outside_the_order(kept, saved, change)
         change.write.put(kept)

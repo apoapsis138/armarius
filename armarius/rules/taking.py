@@ -16,13 +16,21 @@ from typing import Final
 
 from ..catalog import (
     DE_BOOK,
+    Catalog,
     CreationStage,
     EntryRef,
     Spell,
     VirtueOrFlaw,
     folded,
 )
-from ..records import AbilityXp, Character, CreationSpend, Grant, TakenEntry
+from ..records import (
+    AbilityXp,
+    Character,
+    CreationSpend,
+    Grant,
+    SupernaturalRealm,
+    TakenEntry,
+)
 from .context import RuleContext
 from .ledger import spends_of
 from .modifiers import held_entries
@@ -55,6 +63,37 @@ def with_copy_ids(character: Character) -> Character:
     return replace(character, virtues_and_flaws=held)
 
 
+def with_realms(
+    character: Character, catalog: Catalog, saved: Collection[TakenEntry] = ()
+) -> Character:
+    """The character, each Supernatural Virtue and Flaw that says no realm of
+    the one it is taken with. ValueError for a realm an entry can't be of, but
+    one a copy among `saved` has may stay, so that a pack which changes an entry
+    holds back no edit."""
+    kept = {(taken.copy_id, taken.realm) for taken in saved if taken.realm}
+
+    def settled(taken: TakenEntry) -> TakenEntry:
+        if (taken.copy_id, taken.realm) in kept:
+            return taken
+        return replace(taken, realm=realm_held(catalog, taken.id, taken.realm))
+
+    held = tuple(map(settled, character.virtues_and_flaws))
+    return replace(character, virtues_and_flaws=held)
+
+
+def realm_held(
+    catalog: Catalog, entry_id: str, asked: SupernaturalRealm | None
+) -> SupernaturalRealm | None:
+    """The realm that entry is held with by whoever asks for that one.
+    ValueError for one it can't be of, or for any while the catalog lacks it."""
+    known = catalog.get(entry_id)
+    if isinstance(known, VirtueOrFlaw):
+        return known.realm_for(asked)
+    if asked is not None:
+        raise ValueError("The catalog can't say yet what realm that may be of.")
+    return None
+
+
 def limit_reached(context: RuleContext, entry: EntryRef) -> str:
     """How often `entry` may be taken, in words, if as many as that count
     already. Empty while they may take one more."""
@@ -70,13 +109,16 @@ def limit_reached(context: RuleContext, entry: EntryRef) -> str:
 
 
 def take_entry(
-    context: RuleContext, entry: EntryRef, grant: Grant | None = None
+    context: RuleContext,
+    entry: EntryRef,
+    grant: Grant | None = None,
+    realm: SupernaturalRealm | None = None,
 ) -> Character:
     """The character with `entry` as well, and with `grant` if something gave
     it to them. One taken In Play always says how it was gained. ValueError
     for one more than may be taken in all or with that detail, for a detail on one
-    with no blank to fill, or for one that is no Virtue or Flaw, though a giver
-    the catalog has may name one it hasn't yet."""
+    with no blank to fill, for a realm it can't be of, or for one that is no
+    Virtue or Flaw, though a giver the catalog has may name one it hasn't yet."""
     known = context.catalog.get(entry.id)
     awaited = known is None and grant and context.catalog.get(grant.by)
     if not awaited and not isinstance(known, VirtueOrFlaw):
@@ -96,7 +138,8 @@ def take_entry(
                 page=272,
             )
         )
-    taken = TakenEntry(id=entry.id, detail=entry.detail, grant=grant)
+    realm = realm_held(context.catalog, entry.id, realm)
+    taken = TakenEntry(id=entry.id, detail=entry.detail, grant=grant, realm=realm)
     held = (*character.virtues_and_flaws, taken)
     return with_copy_ids(replace(character, virtues_and_flaws=held))
 
@@ -166,6 +209,25 @@ def free_copy(context: RuleContext, entry: EntryRef, grant: Grant) -> Character:
         replace(taken, detail=entry.detail, grant=grant) if taken is paid[0] else taken
         for taken in character.virtues_and_flaws
     )
+    return replace(character, virtues_and_flaws=held)
+
+
+def with_realm(
+    catalog: Catalog,
+    character: Character,
+    copy_id: str,
+    realm: SupernaturalRealm | None,
+) -> Character:
+    """The character with that copy of `realm`. If that is None it is of the one
+    it has, or if it has none of the one it is taken with. ValueError where
+    `realm_held` has one."""
+
+    def settled(taken: TakenEntry) -> TakenEntry:
+        if taken.copy_id != copy_id or (realm is None and taken.realm):
+            return taken
+        return replace(taken, realm=realm_held(catalog, taken.id, realm))
+
+    held = tuple(map(settled, character.virtues_and_flaws))
     return replace(character, virtues_and_flaws=held)
 
 

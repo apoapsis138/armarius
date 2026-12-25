@@ -21,8 +21,8 @@ from ..catalog import (
     RequiredFlaw,
     VirtueOrFlaw,
 )
-from ..records import AbilityXp, Character, Grant, TakenEntry
-from .abilities import ABILITY_STEP
+from ..records import AbilityXp, Character, Grant, SupernaturalRealm, TakenEntry
+from .abilities import ABILITY_STEP, ability_held, ability_key
 from .context import RuleContext
 from .creation import Check, Mark, worst
 from .modifiers import held_entries
@@ -33,9 +33,11 @@ from .taking import (
     free_copy,
     limit_reached,
     paid_copies,
+    realm_held,
     remove_grants,
     take_entry,
     with_copy_ids,
+    with_realm,
     without_grants,
 )
 
@@ -47,6 +49,9 @@ class Pick:
     #: The choice's key in the chosen entry.
     choice: str
     entry: EntryRef
+    #: The realm a Supernatural one is to be of. None is the one it already has,
+    #: or the one it is of when nobody says.
+    realm: SupernaturalRealm | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -59,15 +64,11 @@ class Gift:
 
 def grant_ability(character: Character, ability: EntryRef, grant: Grant) -> Character:
     """The character with a score of 1 in `ability` for free, on top of what
-    they have put into it. However many give it, the score of 1 is given once."""
+    they have put into it. However many give it, the score of 1 is given once.
+    One they have in another case is the same one, and stays spelled as it is."""
     given = xp_for_score(1, ABILITY_STEP)
-    rest: list[AbilityXp] = []
-    held = AbilityXp(id=ability.id, detail=ability.detail, xp=0)
-    for each in character.abilities:
-        if (each.id, each.detail) == (ability.id, ability.detail):
-            held = each
-        else:
-            rest.append(each)
+    held = ability_held(character, ability.id, ability.detail)
+    rest = [each for each in character.abilities if each is not held]
     if not held.grants:
         held = replace(held, xp=held.xp + given, granted_xp=given, grants=(grant,))
     else:
@@ -80,8 +81,8 @@ def check_picks(
 ) -> None:
     """ValueError for a pick that answers none of the choices, for one answered
     more often than it can be, or for a pick that isn't a Virtue or Flaw the
-    catalog knows or the choice names. One with a choice of its own is refused
-    too, as nothing could answer that."""
+    catalog knows or the choice names, or can't be of the realm it says. One
+    with a choice of its own is refused too, as nothing could answer that."""
     choices = {choice.key: choice for gift in gifts for choice in gift.grants.choices}
     answered: list[str] = []
     for pick in picks:
@@ -97,6 +98,7 @@ def check_picks(
             raise ValueError("The catalog has no such Virtue or Flaw.")
         if isinstance(entry, VirtueOrFlaw) and entry.grants.choices:
             raise ValueError("What is picked can't have a choice of its own to make.")
+        realm_held(catalog, pick.entry.id, pick.realm)
 
 
 def take_with_gifts(
@@ -104,16 +106,17 @@ def take_with_gifts(
     entry: EntryRef,
     picks: tuple[Pick, ...] = (),
     grant: Grant | None = None,
+    realm: SupernaturalRealm | None = None,
 ) -> Character:
     """The character with `entry` as `take_entry` has it, and with what it gives
     them for free, `picks` answering its choices. What they hold no room for of
     what it gives outright is left out. ValueError where `take_entry`,
     `check_picks` or `give` has one."""
-    character = take_entry(context, entry, grant)
+    character = take_entry(context, entry, grant, realm)
     copy, known = character.virtues_and_flaws[-1], context.catalog.get(entry.id)
     if not isinstance(known, VirtueOrFlaw):
         return character
-    gifts = _gifts_of(known, copy)
+    gifts = _gifts_of(context.catalog, known, copy)
     check_picks(context.catalog, known.kind.capitalize(), gifts, picks)
     now = replace(context, character=character)
     return give(now, gifts, picks, lambda mark: mark.by_copy == copy.copy_id)
@@ -127,7 +130,7 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
     found: list[Check] = []
     for entry, taken in held_entries(as_created(context))[0]:
         given, giver = entry.grants, entry.kind.capitalize()
-        gifts = _gifts_of(entry, taken)
+        gifts = _gifts_of(context.catalog, entry, taken)
         stray = holds_a_stray(
             context.character, gifts, lambda mark, by=taken.copy_id: mark.by_copy == by
         )
@@ -135,6 +138,12 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
             continue
         remedy = f"Dropping both and taking the {giver} again"
         parts = [*how_gifts_stand(context, giver, gifts, remedy=remedy)]
+        if not taken.detail and _unsaid_abilities(context.catalog, entry):
+            words = (
+                f"The {giver} gives an Ability only once its blank is filled in, "
+                "which dropping it and taking it again does."
+            )
+            parts.append(("○", words))
         if stray:
             words = f"They have something the {giver} doesn't give them."
             parts.append(("✘", words))
@@ -150,7 +159,18 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
     return tuple(found)
 
 
-def _gifts_of(entry: VirtueOrFlaw, held: TakenEntry) -> tuple[Gift, ...]:
+def _gifts_of(
+    catalog: Catalog, entry: VirtueOrFlaw, held: TakenEntry
+) -> tuple[Gift, ...]:
+    """What that copy of `entry` gives. An Ability it gives without saying
+    which one is the one the copy's own detail names, and none while that is
+    empty."""
+    unsaid = _unsaid_abilities(catalog, entry)
+    abilities = tuple(
+        replace(ref, detail=held.detail) if ref in unsaid else ref
+        for ref in entry.grants.abilities
+        if held.detail or ref not in unsaid
+    )
     mark = Grant(
         by=entry.id,
         by_copy=held.copy_id,
@@ -159,7 +179,16 @@ def _gifts_of(entry: VirtueOrFlaw, held: TakenEntry) -> tuple[Gift, ...]:
         book=entry.citation.book,
         page=entry.citation.page,
     )
-    return (Gift(grants=entry.grants, mark=mark),)
+    return (Gift(grants=replace(entry.grants, abilities=abilities), mark=mark),)
+
+
+def _unsaid_abilities(catalog: Catalog, entry: VirtueOrFlaw) -> tuple[EntryRef, ...]:
+    """The Abilities `entry` gives without saying which of their kinds."""
+    return tuple(
+        ref
+        for ref in entry.grants.abilities
+        if not ref.detail and (known := catalog.get(ref.id)) and known.has_blank
+    )
 
 
 def give(
@@ -186,6 +215,7 @@ def give(
         else:
             stays.append(given)
             goes.remove(again)
+            before = with_realm(context.catalog, before, again.copy_id, given.realm)
     character = remove_grants(
         replace(
             before,
@@ -201,13 +231,17 @@ def give(
     for given in new:
         now = replace(context, character=character)
         if _paid_copies(character, given) and limit_reached(now, given.entry):
+            copy_id = _paid_copies(character, given)[0].copy_id
             character = free_copy(now, given.entry, given.mark)
+            character = with_realm(context.catalog, character, copy_id, given.realm)
         else:
             roomy = _with_room(context, character, given, (*stays, *new))
             now = replace(context, character=roomy)
             if given.outright and limit_reached(now, given.entry):
                 continue
-            character = take_with_gifts(now, given.entry, grant=given.mark)
+            character = take_with_gifts(
+                now, given.entry, grant=given.mark, realm=given.realm
+            )
         character = _without_spare_copies(context, character, given)
     return character
 
@@ -220,6 +254,7 @@ class _Given:
     mark: Grant
     #: Whether it is left out, not refused, where there is no room for it.
     outright: bool
+    realm: SupernaturalRealm | None = None
 
     def is_held_as(self, held: TakenEntry) -> bool:
         grant = held.grant
@@ -279,11 +314,16 @@ def _all_given(gifts: tuple[Gift, ...], picks: tuple[Pick, ...]) -> Iterator[_Gi
         for choice in gift.grants.choices:
             mark = replace(gift.mark, choice=choice.key)
             required = choice.entry if isinstance(choice, RequiredFlaw) else None
-            answers = [pick.entry for pick in picks if pick.choice == choice.key]
+            answers = [pick for pick in picks if pick.choice == choice.key]
             if required and not answers:
-                answers = [required]
-            for entry in answers:
-                yield _Given(entry=entry, mark=mark, outright=entry == required)
+                answers = [Pick(choice=choice.key, entry=required)]
+            for pick in answers:
+                yield _Given(
+                    entry=pick.entry,
+                    mark=mark,
+                    outright=pick.entry == required,
+                    realm=pick.realm,
+                )
 
 
 def _abilities_given(
@@ -291,16 +331,19 @@ def _abilities_given(
 ) -> tuple[AbilityXp, ...]:
     """Their Abilities, with the marks of `gifts` in place of those `among`
     picks out."""
-    marks = [(ref, gift.mark) for gift in gifts for ref in gift.grants.abilities]
-    had = {(ref_of(held), grant) for held in before.abilities for grant in held.grants}
+    given = [(ref, gift.mark) for gift in gifts for ref in gift.grants.abilities]
+    marks = {(_compared(ref), mark) for ref, mark in given}
+    had = {
+        (_compared(held), grant) for held in before.abilities for grant in held.grants
+    }
     character = before
     # New marks come first, so an Ability given both times keeps its specialty.
-    for ability, mark in marks:
-        if (ability, mark) not in had:
+    for ability, mark in given:
+        if (_compared(ability), mark) not in had:
             character = grant_ability(character, ability, mark)
 
     def still_given(held: AbilityXp) -> AbilityXp | None:
-        ref = ref_of(held)
+        ref = _compared(held)
         return without_grants(held, lambda g: among(g) and (ref, g) not in marks)
 
     return tuple(filter(None, map(still_given, character.abilities)))
@@ -313,14 +356,14 @@ def holds_a_stray(
     isn't among `gifts`."""
     entries = {ref for gift in gifts for ref in gift.grants.entries}
     keys = {choice.key for gift in gifts for choice in gift.grants.choices}
-    abilities = {ref for gift in gifts for ref in gift.grants.abilities}
+    abilities = {_compared(ref) for gift in gifts for ref in gift.grants.abilities}
     return any(
         not _from(gifts, grant)
         or (grant.choice not in keys if grant.choice else ref_of(taken) not in entries)
         for taken in character.virtues_and_flaws
         if (grant := taken.grant) and among(grant)
     ) or any(
-        not _from(gifts, grant) or grant.choice or ref_of(held) not in abilities
+        not _from(gifts, grant) or grant.choice or _compared(held) not in abilities
         for held in character.abilities
         for grant in held.grants
         if among(grant)
@@ -329,6 +372,10 @@ def holds_a_stray(
 
 def ref_of(held: TakenEntry | AbilityXp) -> EntryRef:
     return EntryRef(id=held.id, detail=held.detail)
+
+
+def _compared(ability: EntryRef | AbilityXp) -> tuple[str, str]:
+    return ability_key(ability.id, ability.detail)
 
 
 def how_gifts_stand(
@@ -364,7 +411,7 @@ def how_gifts_stand(
         for choice in gift.grants.choices
     }
     abilities = {
-        ref_of(held)
+        _compared(held)
         for held in character.abilities
         if any(_from(gifts, grant) for grant in held.grants)
     }
@@ -382,7 +429,9 @@ def how_gifts_stand(
     ]
     for words in no_room:
         yield "✘", words
-    if len(missing) > len(no_room) or not abilities.issuperset(all_abilities):
+    if len(missing) > len(no_room) or not abilities.issuperset(
+        map(_compared, all_abilities)
+    ):
         yield "✘", f"Something the {giver} gives them is missing."
     lacking = sum(
         not isinstance(catalog.get(ref.id), kind)

@@ -59,7 +59,14 @@ from ..commands import (
 from ..commands.confidence import MOST_NOTE
 from ..commands.rolling import RollCommand
 from ..commands.writer import Request
-from ..records import Characteristic, Record, check_catalog_id, check_plain_id
+from ..records import (
+    Characteristic,
+    Realm,
+    Record,
+    SupernaturalRealm,
+    check_catalog_id,
+    check_plain_id,
+)
 from ..rules import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_EASE_FACTOR,
@@ -70,7 +77,6 @@ from ..rules import (
     Mark,
     Pick,
     Place,
-    Realm,
     Roll,
     base_botch_dice,
     check_claimed,
@@ -434,6 +440,9 @@ class PickMsg(_WireModel):
     choice: PlainId
     id: CatalogIdStr
     detail: str = Field(default="", max_length=200)
+    #: As for a Virtue or Flaw taken directly, but one they hold from the same
+    #: choice already keeps its realm if this isn't said.
+    realm: SupernaturalRealm | None = None
 
 
 class ChooseHouseMsg(_WireModel):
@@ -516,6 +525,9 @@ class TakeVirtueOrFlawMsg(_WireModel):
     #: The Virtue or Flaw's catalog id, and what fills its name's blank.
     id: CatalogIdStr
     detail: str = Field(default="", max_length=200)
+    #: The realm a Supernatural one is to be of. If not said, it is the entry's
+    #: own or the Magic one.
+    realm: SupernaturalRealm | None = None
     #: What answers the choices the entry offers, as for a House.
     picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
     as_role: Role
@@ -743,7 +755,10 @@ def _entry(message: PickMsg | TakeVirtueOrFlawMsg) -> EntryRef:
 def _picks(
     message: ChooseHouseMsg | ChooseMythicKindMsg | TakeVirtueOrFlawMsg,
 ) -> tuple[Pick, ...]:
-    return tuple(Pick(choice=pick.choice, entry=_entry(pick)) for pick in message.picks)
+    return tuple(
+        Pick(choice=pick.choice, entry=_entry(pick), realm=pick.realm)
+        for pick in message.picks
+    )
 
 
 def _ledger_command(
@@ -866,6 +881,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
                 character_id=message.character_id,
                 entry=_entry(message),
                 picks=_picks(message),
+                realm=message.realm,
             )
         case DropVirtueOrFlawMsg():
             return DropVirtueOrFlaw(

@@ -21,7 +21,7 @@ from ..records import (
     LabSeasons,
     Purchase,
 )
-from .abilities import ability_score
+from .abilities import ability_held, ability_score
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import age
 from .context import RuleContext
@@ -53,6 +53,7 @@ from .starting_spells import (
     check_spells_by_hand,
     check_starting_spells,
 )
+from .supernatural import check_supernatural_abilities, may_learn
 
 LATER_LIFE_CITATION = Citation(book=DE_BOOK, page=49, verified=True)
 #: P. 52 has the rolls start "from the age of 35"; p. 43, the rule itself, has
@@ -84,18 +85,6 @@ def spend_xp(
         held, xp=held.xp + spend.amount, specialty=specialty or held.specialty
     )
     return replace(_with(character, paid), creation_ledger=(*ledger, spend))
-
-
-def ability_held(character: Character, ability_id: str, detail: str) -> AbilityXp:
-    """What a spend on the Ability adds to: the one the character has, else
-    one differing only in case, else one with nothing in it yet."""
-    records = character.abilities
-    exact = (a for a in records if (a.id, a.detail) == (ability_id, detail))
-    key = (ability_id, folded(detail))
-    alike = (a for a in records if (a.id, folded(a.detail)) == key)
-    return next(exact, None) or next(
-        alike, AbilityXp(id=ability_id, detail=detail, xp=0)
-    )
 
 
 def refund_xp(character: Character, line: int) -> Character:
@@ -130,10 +119,14 @@ def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
 def may_buy(context: RuleContext, stage: CreationStage, ability: Ability) -> bool:
     """Whether the stage's experience may go into the Ability unmarked: it is
     one the stage lists, if it lists any, and of a type the stage teaches or
-    one something the character holds opens to them."""
+    one that something the character holds, or The Gift, lets them have."""
     if stage.abilities and ability.id not in stage.abilities:
         return False
-    return ability.type in stage.ability_types or _is_opened(context, ability.id)
+    return (
+        ability.type in stage.ability_types
+        or _is_opened(context, ability.id)
+        or may_learn(context, ability)
+    )
 
 
 def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
@@ -192,8 +185,8 @@ def creation_ability_cap(context: RuleContext) -> Breakdown | None:
 
 
 def check_experience(context: RuleContext) -> tuple[Check, ...]:
-    """How every creation budget stands, whether an Ability is too high, and
-    what no budget accounts for."""
+    """How every creation budget stands, whether an Ability is too high or a
+    Supernatural one needs a Virtue, and what no budget accounts for."""
     checks: list[Check | None] = []
     for stage in creation_stages(context):
         lines = (*spends_from(context, stage.id), *lab_seasons(context, stage.id))
@@ -203,8 +196,8 @@ def check_experience(context: RuleContext) -> tuple[Check, ...]:
             checks.extend(check_starting_spells(context, stage))
         if is_open_to(context, stage):
             checks.extend(check_stage_abilities(context, stage))
-    checks += _check_cap(context), _check_by_hand(context)
-    checks.append(check_spells_by_hand(context))
+    checks += _check_cap(context), check_supernatural_abilities(context)
+    checks += _check_by_hand(context), check_spells_by_hand(context)
     return tuple(filter(None, checks))
 
 
@@ -276,8 +269,11 @@ def _misspent(context: RuleContext, stage: CreationStage) -> Iterator[tuple[Mark
             continue
         if stage.abilities and target not in stage.abilities:
             unlisted.add(label)
-        elif ability.type not in stage.ability_types and not _is_opened(
-            context, target, kind
+        elif (
+            ability.type not in stage.ability_types
+            # Those have a check of their own, wherever they came from.
+            and ability.type != "supernatural"
+            and not _is_opened(context, target, kind)
         ):
             untaught.add(label)
     if unlisted:

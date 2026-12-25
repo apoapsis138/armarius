@@ -1102,6 +1102,14 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
         assert (refused["status"], refused["reason"]) == ("refused", "invalid")
         assert "elsewhere" not in refused["words"]
     _edit_ana(writer, saga_path, type="Mythic Companion")
+    # None of the options, so it is saved and marked, and of the realm asked for.
+    sight = {"choice": "free_virtue", "id": "vf_second_sight", "realm": "faerie"}
+    await choose("kind_devil_child", sight)
+    (check,) = (await _recv_result(ana_ch, "k"))["checks"]
+    assert check["mark"] == "✘"
+    with SagaReader.open(saga_path) as saga:
+        taken = saga.get(Character, "ch-ana").record.virtues_and_flaws
+    assert [t.realm for t in taken if t.id == "vf_second_sight"] == ["faerie"]
     await choose("kind_devil_child", pick)
     (check,) = (await _recv_result(ana_ch, "k"))["checks"]
     assert (check["mark"], check["page"]) == ("✔", 56)
@@ -1156,18 +1164,26 @@ async def test_taking_and_dropping_over_wire(
     assert (await ask("take", **focus))["status"] == "applied"
     (taken,) = stored().record.virtues_and_flaws
     assert taken.copy_id and bare([taken]) == (TakenEntry(**focus),)
-    with SagaReader.open(saga_path) as saga:
-        before = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
+    sight = {"id": "vf_second_sight", "realm": "faerie"}
+    assert (await ask("take", **sight))["status"] == "applied"
+    (_, seeing) = stored().record.virtues_and_flaws
+    assert (seeing.id, seeing.realm) == ("vf_second_sight", "faerie")
+    assert (await ask("drop", copy_id=seeing.copy_id))["status"] == "applied"
+
+    def kept() -> tuple[object, ...]:
+        with SagaReader.open(saga_path) as saga:
+            return saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
+
+    before = kept()
     pick = {"choice": "not_offered", "id": "vf_tough"}
     for refused in (
         await ask("drop", copy_id="not_held"),
         await ask("take", id="vf_redcap", picks=[pick]),
+        await ask("take", id="vf_tough", realm="magic"),
     ):
         assert (refused["status"], refused["reason"]) == ("refused", "invalid")
         assert "_" not in refused["words"]
-    with SagaReader.open(saga_path) as saga:
-        now = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
-    assert now == before
+    assert kept() == before
     assert (await ask("drop", copy_id=taken.copy_id))["status"] == "applied"
     assert stored().record.virtues_and_flaws == ()
 
@@ -1185,6 +1201,7 @@ async def test_taking_and_dropping_over_wire(
     (taken,) = stored().record.virtues_and_flaws
     assert taken.grant and taken.grant.gained == "gained In Play"
 
+    before = kept()
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
     for more in (
         {"id": "Not Plain!"},
@@ -1195,8 +1212,10 @@ async def test_taking_and_dropping_over_wire(
         {"copy_id": "made_up"},
         {"by_copy": "made_up"},
         {"giver": "vf_redcap"},
+        *({"realm": realm} for realm in ("mundane", "Magic", "", 1)),
         {"picks": [{**pick, "id": "Not Plain!"}]},
         {"picks": [{**pick, "grant": None}]},
+        {"picks": [{**pick, "realm": "mundane"}]},
         {"picks": [pick] * 21},
     ):
         got = await ask("take", **{"id": "vf_tough", **more})
@@ -1205,6 +1224,7 @@ async def test_taking_and_dropping_over_wire(
     for more in ({}, {"copy_id": ""}, {"copy_id": "held", "id": "vf_tough"}):
         got = await ask("drop", **more)
         assert (got["type"], got["code"]) == ("error", "malformed")
+    assert kept() == before
     ana_pipe.close_peer()
     sg_pipe.close_peer()
 

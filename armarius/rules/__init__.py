@@ -2,6 +2,7 @@
 
 from .abilities import (
     AbilityStanding,
+    ability_held,
     ability_score,
     ability_score_total,
     ability_standing,
@@ -20,7 +21,7 @@ from .confidence import (
     raise_confidence_score,
     spend_confidence,
 )
-from .context import MOST_CLAIMED, NO_AURA, Place, Realm, RuleContext, check_claimed
+from .context import MOST_CLAIMED, NO_AURA, Place, RuleContext, check_claimed
 from .creation import (
     CHARACTERISTIC_COSTS,
     Check,
@@ -31,7 +32,6 @@ from .creation import (
 )
 from .dice import DieSource, SeededDice, SystemDice
 from .experience import (
-    ability_held,
     check_aging_rolls,
     check_experience,
     creation_ability_cap,
@@ -88,6 +88,7 @@ from .stage_years import (
     years_given,
 )
 from .starting_spells import starting_spell_limit
+from .supernatural import check_supernatural_abilities
 from .taking import (
     drop_entry,
     held_copy,
@@ -96,6 +97,7 @@ from .taking import (
     take_entry,
     take_starting_spell,
     with_copy_ids,
+    with_realms,
 )
 from .totals import soak_total
 from .virtue_points import VIRTUE_AND_FLAW_CHECKS, flaw_points, virtue_points
@@ -122,7 +124,6 @@ __all__ = [
     "Outcome",
     "Pick",
     "Place",
-    "Realm",
     "Roll",
     "RuleContext",
     "RuleKey",
@@ -152,6 +153,7 @@ __all__ = [
     "check_house",
     "check_mythic_kind",
     "check_requirements",
+    "check_supernatural_abilities",
     "check_throw",
     "choose_kind",
     "collect_modifiers",
@@ -205,6 +207,7 @@ __all__ = [
     "take_with_gifts",
     "virtue_points",
     "with_copy_ids",
+    "with_realms",
     "year_left",
     "yearly_vis",
     "yearly_xp",

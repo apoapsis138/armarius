@@ -206,8 +206,11 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
     assert len(entries) == len(free) + len(required)
     grants = [grant for _, grant in entries]
     grants += [grant for held_one in now.abilities for grant in held_one.grants]
+    # What a Virtue it gives gives in turn is that Virtue's.
     assert {
-        (grant.by, grant.by_kind, grant.book, grant.page) for grant in grants if grant
+        (grant.by, grant.by_kind, grant.book, grant.page)
+        for grant in grants
+        if grant and not grant.by_copy
     } == {(f"kind_{name}", True, DE_BOOK, page)}
     assert {held.id for held in now.abilities} == abilities
     # A first point costs no experience, so no line in the ledger pays for it.

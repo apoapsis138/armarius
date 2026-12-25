@@ -16,10 +16,12 @@ from typing import Final, Literal, get_args
 from ..records import (
     ARTS,
     CHARACTERISTICS,
+    SUPERNATURAL_REALMS,
     Art,
     CharacterType,
     Form,
     Purchase,
+    SupernaturalRealm,
     Technique,
     check_catalog_id,
     check_int,
@@ -93,8 +95,9 @@ VirtueKind = Literal["virtue", "flaw"]
 #: The structural rules an entry may name; `rules/structural.py` holds each.
 HandlerName = Literal["lowest_art_again"]
 VirtueSize = Literal["free", "minor", "major"]
-#: Whether the book says "must" or "should" (ADR 0052).
-Strength = Literal["must", "should"]
+#: Whether the book says "must" or "should" (ADR 0052), or that a Social Status
+#: may be held with another, where one is otherwise the most (DE p. 63).
+Strength = Literal["must", "should", "may_be_held_with"]
 VirtueCategory = Literal[
     "general",
     "hermetic",
@@ -105,6 +108,10 @@ VirtueCategory = Literal[
     "special",
     "mythic_companion",
 ]
+#: What sort of Social Status the book speaks of as one: those normally kept to
+#: men that a woman can pay for the right to (DE p. 100). One the book says she
+#: can't pay for isn't of it, such as a Templar's or an office of the Church's.
+StatusClass = Literal["rights_of_men"]
 ColumnType = Literal["text", "number"]
 TableCell = str | int
 TableMeasure = Literal[
@@ -401,6 +408,10 @@ class VirtueFlawAllowance(CatalogEntry):
     #: What each point of Flaws pays for, and the most they can ever pay for.
     virtue_points_per_flaw_point: int
     virtue_points: int
+    #: The most points of each that should be Tainted, if there is any advice
+    #: (DE p. 66).
+    tainted_flaw_points: int | None = None
+    tainted_virtue_points: int | None = None
     barred_sizes: tuple[VirtueSize, ...] = ()
     barred_categories: tuple[VirtueCategory, ...] = ()
     #: What every character of the type must and should hold.
@@ -408,12 +419,16 @@ class VirtueFlawAllowance(CatalogEntry):
 
     def __post_init__(self) -> None:
         check_steps([need.name for need in self.requires])
+        check_status(None, None, self.requires)
         check_int(self.flaw_points, "Flaw points", minimum=0)
         if self.minor_flaws is not None:
             check_int(self.minor_flaws, "Minor Flaws", minimum=0)
         rate = self.virtue_points_per_flaw_point
         check_int(rate, "Virtue points per Flaw point", minimum=0)
         check_int(self.virtue_points, "Virtue points", minimum=0)
+        for most in (self.tainted_flaw_points, self.tainted_virtue_points):
+            if most is not None:
+                check_int(most, "Tainted points", minimum=0)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -570,9 +585,15 @@ class Grants:
 
 #: What a Virtue or Flaw may say is so of its holder, each read by a rule: that
 #: they have no Confidence, that they may choose the entry it names though their
-#: type alone couldn't, that they may be in the state it names, and that they
-#: have The Gift.
-FactName = Literal["removes_confidence", "opens", "may_enter", "has_the_gift"]
+#: type alone couldn't, that they may be in the state it names, that they have
+#: The Gift, and that they can't have a good Reputation.
+FactName = Literal[
+    "removes_confidence",
+    "opens",
+    "may_enter",
+    "has_the_gift",
+    "bars_positive_reputation",
+]
 #: Whether each names a target (a catalog id for `opens`, a plain state id for
 #: `may_enter`).
 FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
@@ -581,6 +602,7 @@ FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
         "opens": True,
         "may_enter": True,
         "has_the_gift": False,
+        "bars_positive_reputation": False,
     }
 )
 
@@ -591,6 +613,8 @@ class Fact:
 
     name: FactName
     target: str | None = None
+    #: When it is so; always, if it doesn't say.
+    when: Asked | None = None
 
     def __post_init__(self) -> None:
         if FACTS[self.name] != (self.target is not None):
@@ -601,6 +625,12 @@ class Fact:
                 check_catalog_id(self.target, "target")
             else:
                 check_plain_id(self.target, "target")
+        # Either could make a fact wait on itself.
+        asked = leaves(self.when) if self.when else ()
+        if self.name == "may_enter" and states_named(asked):
+            raise ValueError("being in one state can't let them be in another")
+        if any(isinstance(leaf, HasFact) for leaf in asked):
+            raise ValueError("a fact can't depend on a fact")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -616,31 +646,65 @@ class HasFact:
 
     fact: Fact
 
+    def __post_init__(self) -> None:
+        if self.fact.when is not None:
+            raise ValueError("a fact asked for has no condition of its own")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Holds:
     """True of whoever holds from `least` to `most` Virtues and Flaws of one
     sort, those they were given for free included. The sort is one entry, or
-    all of a kind, size and category, each of which may be left out."""
+    all that are like each of the others, any of which may be left out."""
 
     entry: str | None = None
     of_kind: VirtueKind | None = None
     size: VirtueSize | None = None
     category: VirtueCategory | None = None
+    status_class: StatusClass | None = None
+    #: A total that each changes at all times, as Large does Size.
+    changes: TotalKind | None = None
     least: int = 0
     most: int | None = None
 
     def __post_init__(self) -> None:
-        sort = (self.of_kind, self.size, self.category)
+        sort = (
+            self.of_kind,
+            self.size,
+            self.category,
+            self.status_class,
+            self.changes,
+        )
         if self.entry is not None:
             check_catalog_id(self.entry, "entry")
-        if (self.entry is None) == (sort == (None, None, None)):
+        if (self.entry is None) == (set(sort) == {None}):
             raise ValueError("holding needs an entry or a sort, and not both")
         check_int(self.least, "least", minimum=0)
         if self.most is not None:
             check_int(self.most, "most", minimum=self.least)
         elif not self.least:
             raise ValueError("holding needs a least or a most")
+
+    def is_of(self, entry: VirtueOrFlaw) -> bool:
+        """Whether `entry` is of the sort."""
+        return (
+            self.entry in (None, entry.id)
+            and self.of_kind in (None, entry.kind)
+            and self.size in (None, entry.size)
+            and self.category in (None, entry.category)
+            and self.status_class in (None, entry.status_class)
+            and (self.changes is None or self.changes in entry.always_changes)
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IsOfHouse:
+    """True of whoever is of that House."""
+
+    house: str
+
+    def __post_init__(self) -> None:
+        check_catalog_id(self.house, "house")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -649,31 +713,63 @@ class HoldsKindVirtue:
     they chose (DE p. 63)."""
 
 
+#: What a condition asks that is made of no other.
+Leaf = HasState | IsOfType | IsOfHouse | HasFact | Holds | HoldsKindVirtue
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Not:
     """True while `condition` is not."""
 
-    condition: IsOfType | HasFact | Holds | HoldsKindVirtue
+    condition: Leaf
+
+    def __post_init__(self) -> None:
+        if isinstance(self.condition, Holds) and self.condition.most is not None:
+            raise ValueError("not holding takes a least alone")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AnyOf:
     """True while any of `conditions` is."""
 
-    conditions: tuple[IsOfType | HasFact | Holds | HoldsKindVirtue | Not, ...]
+    conditions: tuple[Leaf | Not, ...]
 
     def __post_init__(self) -> None:
         if len(self.conditions) < 2:
             raise ValueError("any of needs at least two conditions")
 
 
-#: What a `Requirement` may ask.
-Required = IsOfType | HasFact | Holds | HoldsKindVirtue | Not | AnyOf
+#: What a `Requirement` asks, or a `Fact` needs to be so. Neither turns on what
+#: a roller claims.
+Asked = Leaf | Not | AnyOf
+
+
+def leaves(condition: Asked) -> tuple[Leaf, ...]:
+    """Each thing `condition` asks, whether it is to be so or not."""
+    parts = condition.conditions if isinstance(condition, AnyOf) else (condition,)
+    return tuple(part.condition if isinstance(part, Not) else part for part in parts)
+
+
+def states_named(asked: Iterable[Leaf]) -> tuple[str, ...]:
+    """The id of each state any of `asked` names."""
+    return tuple(leaf.state for leaf in asked if isinstance(leaf, HasState))
+
+
+def entries_named(condition: Asked) -> tuple[str, ...]:
+    """The id of each Virtue and Flaw `condition` names."""
+    asked = leaves(condition)
+    return tuple(leaf.entry for leaf in asked if isinstance(leaf, Holds) and leaf.entry)
+
+
+def houses_named(condition: Asked) -> tuple[str, ...]:
+    """The id of each House `condition` names."""
+    asked = leaves(condition)
+    return tuple(leaf.house for leaf in asked if isinstance(leaf, IsOfHouse))
 
 
 def check_facts(facts: Collection[Fact]) -> None:
-    """ValueError if one entry says the same thing twice."""
-    if len(set(facts)) != len(facts):
+    """ValueError if one entry says the same thing twice, whenever it is so."""
+    if len({(fact.name, fact.target) for fact in facts}) != len(facts):
         raise ValueError("the same fact is given twice")
 
 
@@ -686,9 +782,10 @@ def check_steps(names: Collection[str]) -> None:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Requirement:
     """What must or should be so of whoever holds an entry, or of a character
-    of one type."""
+    of one type, or which other Social Status one may be held with. What an
+    entry can't be held with is read of both, whichever of them says it."""
 
-    condition: Required
+    condition: Asked
     strength: Strength = "must"
     #: What to say of it while it isn't so. Only a type an entry is barred to
     #: needs no words.
@@ -700,8 +797,19 @@ class Requirement:
     def __post_init__(self) -> None:
         check_trimmed(self.words, "words")
         check_trimmed(self.name, "name")
-        if not self.words and not self.bars_a_type:
+        if states_named(leaves(self.condition)):
+            raise ValueError("what is required can't be a state they are in")
+        if self.allows_beside:
+            asks = self.condition
+            if not isinstance(asks, Holds) or (asks.least, asks.most) != (1, None):
+                raise ValueError("what it may be held with is one or more of a sort")
+        elif not self.words and not self.bars_a_type:
             raise ValueError("a requirement needs words")
+
+    @property
+    def allows_beside(self) -> bool:
+        """Whether it asks nothing, and says what may be held with it."""
+        return self.strength == "may_be_held_with"
 
     @property
     def bars_a_type(self) -> bool:
@@ -710,15 +818,22 @@ class Requirement:
         asks = asks.condition if isinstance(asks, Not) else asks
         return self.strength == "must" and isinstance(asks, IsOfType)
 
-    @property
-    def names(self) -> tuple[str, ...]:
-        """The id of each entry it names."""
-        asks = self.condition
-        parts = asks.conditions if isinstance(asks, AnyOf) else (asks,)
-        leaves = (part.condition if isinstance(part, Not) else part for part in parts)
-        return tuple(
-            leaf.entry for leaf in leaves if isinstance(leaf, Holds) and leaf.entry
-        )
+
+def check_status(
+    category: VirtueCategory | None,
+    status_class: StatusClass | None,
+    requires: Iterable[Requirement],
+) -> None:
+    """ValueError if what only a Social Status says is said of anything else."""
+    says = status_class is not None or any(need.allows_beside for need in requires)
+    if says and category != "social_status":
+        raise ValueError("only a Social Status has a class or may be held with one")
+
+
+def check_realm(realm: SupernaturalRealm | None, *, tainted: bool) -> None:
+    """ValueError if a Tainted entry says it is of a realm but the Infernal."""
+    if tainted and realm not in (None, "infernal"):
+        raise ValueError("a Tainted entry is always of the Infernal realm")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -726,10 +841,15 @@ class VirtueOrFlaw(CatalogEntry):
     kind: VirtueKind
     size: VirtueSize
     category: VirtueCategory
+    status_class: StatusClass | None = None
     #: How many times it may be taken in all, and with the same detail. None is
     #: no limit. DE p. 63: only once, unless the entry says otherwise.
     most_copies: int | None = 1
     most_alike: int | None = 1
+    #: The one realm it is ever of, if the book says. A Tainted one needn't
+    #: say, as it is always of the Infernal (DE pp. 64, 66).
+    realm: SupernaturalRealm | None = None
+    tainted: bool = False
     modifiers: tuple[Modifier, ...] = ()
     #: The structural rule that works out what a `Modifier` can't say.
     handler: HandlerName | None = None
@@ -743,6 +863,8 @@ class VirtueOrFlaw(CatalogEntry):
     def __post_init__(self) -> None:
         check_facts(self.facts)
         check_copies(self.most_copies, self.most_alike, blank=self.has_blank)
+        check_status(self.category, self.status_class, self.requires)
+        check_realm(self.realm, tainted=self.tainted)
 
     def has_room(self, detail: str, held: Collection[str]) -> bool:
         """Whether one more may be taken with `detail`, beside copies with the
@@ -752,8 +874,38 @@ class VirtueOrFlaw(CatalogEntry):
             self.most_alike is None or alike < self.most_alike
         )
 
+    @property
+    def own_realm(self) -> SupernaturalRealm | None:
+        """The one realm it is ever of, whatever is saved of it, if it has one."""
+        return "infernal" if self.tainted else self.realm
+
+    def realm_for(self, asked: SupernaturalRealm | None) -> SupernaturalRealm | None:
+        """The realm it is held with by whoever asks for that one: only a
+        Supernatural one has any, and it is Magic if neither they nor the book
+        say (DE p. 64). ValueError for one it can't be of."""
+        own = self.own_realm
+        if self.category != "supernatural":
+            if asked is not None:
+                raise ValueError("Only a Supernatural Virtue or Flaw is of a realm.")
+            return None
+        if asked is not None and asked not in SUPERNATURAL_REALMS:
+            raise ValueError("No Virtue or Flaw is of that realm.")
+        if own and asked not in (None, own):
+            raise ValueError(f"That is always of the {own.capitalize()} realm.")
+        return own or asked or "magic"
+
+    @property
+    def always_changes(self) -> frozenset[TotalKind]:
+        """Each total it adds to or takes from whatever else is so."""
+        return frozenset(
+            each.total
+            for each in self.modifiers
+            if each.when is None and each.affects == "total"
+        )
+
     def facts_named(self, name: FactName) -> tuple[Fact, ...]:
-        """Its facts called `name`, in the order the entry gives them."""
+        """Its facts called `name`, in the order the entry gives them, whether
+        or not each is so now."""
         return tuple(fact for fact in self.facts if fact.name == name)
 
 
