@@ -51,6 +51,7 @@ from .models import (
     TARGETS,
     Ability,
     AbilityType,
+    AbilityTypeEntry,
     AnyOf,
     Asked,
     Catalog,
@@ -103,11 +104,13 @@ from .models import (
     check_copies,
     check_facts,
     check_given,
+    check_languages,
     check_modifier_aim,
     check_modifier_amount,
     check_realm,
     check_status,
     check_steps,
+    check_supernatural,
     check_target,
     check_trimmed,
     entries_named,
@@ -153,8 +156,8 @@ class EntryReference:
     #: Where on the entry the reference sits, such as `"modifiers.0.target"`.
     where: str
     target_id: str
-    #: Catalog entry type the referenced entry must have.
-    expected_kind: type[CatalogEntry]
+    #: Catalog entry type the referenced entry must have, or any of several.
+    expected_kind: type[CatalogEntry] | tuple[type[CatalogEntry], ...]
     #: Optional detail that requires the referenced entry to have a `{blank}`.
     detail: str = ""
     #: Whether an id no file has an entry for yet is allowed.
@@ -163,6 +166,12 @@ class EntryReference:
     virtue_kind: VirtueKind | None = None
     #: Whether nothing else can fill the referenced entry's blank.
     needs_detail: bool = False
+
+    @property
+    def expected(self) -> str:
+        kinds = self.expected_kind
+        kinds = kinds if isinstance(kinds, tuple) else (kinds,)
+        return " or ".join(kind.__name__ for kind in kinds)
 
 
 ReferenceExtractor = Callable[[CatalogEntry], Iterable[EntryReference]]
@@ -288,6 +297,36 @@ def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                 )
 
 
+def _house_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if isinstance(entry, Ability) and entry.house:
+        yield EntryReference(where="house", target_id=entry.house, expected_kind=House)
+
+
+def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    """What an entry's facts open and close. Only an Ability has kinds, and is
+    learned at a stage."""
+    if not isinstance(entry, VirtueOrFlaw):
+        return
+    abilities = (Ability, AbilityTypeEntry)
+    others = (House, MythicCompanionKind, CreationStage)
+    for index, fact in enumerate(entry.facts):
+        if fact.name not in ("opens", "closes") or fact.target is None:
+            continue
+        any_other = fact.name == "opens" and not fact.stage and not fact.detail
+        yield EntryReference(
+            where=f"facts.{index}.target",
+            target_id=fact.target,
+            expected_kind=(*abilities, *others) if any_other else abilities,
+            detail=fact.detail,
+        )
+        if fact.stage:
+            yield EntryReference(
+                where=f"facts.{index}.stage",
+                target_id=fact.stage,
+                expected_kind=CreationStage,
+            )
+
+
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
 #: that reference another catalog entry add their extractor here.
 REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
@@ -296,6 +335,8 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _grant_references,
     _kind_references,
     _condition_references,
+    _house_references,
+    _opening_references,
 )
 
 
@@ -319,7 +360,7 @@ def _check_references(
                 if not isinstance(found, ref.expected_kind):
                     raise CatalogError(
                         f"{where_source}: entry {entry.id!r} {ref.where} names "
-                        f"unknown {ref.expected_kind.__name__} {ref.target_id!r}."
+                        f"unknown {ref.expected} {ref.target_id!r}."
                     )
                 if (
                     ref.virtue_kind
@@ -490,11 +531,20 @@ _AskedData = Annotated[_LeafData | _NotData | _AnyOfData, Field(discriminator="k
 
 
 class _FactData(_NamedFactData):
+    detail: str = ""
+    stage: str | None = None
+    creation_only: bool = False
     when: _AskedData | None = None
 
     def build(self) -> Fact:
-        when = self.when and self.when.build()
-        return Fact(name=self.name, target=self.target, when=when)
+        return Fact(
+            name=self.name,
+            target=self.target,
+            detail=self.detail,
+            stage=self.stage,
+            creation_only=self.creation_only,
+            when=self.when and self.when.build(),
+        )
 
 
 #: For building a requirement to see whether it can be.
@@ -617,6 +667,12 @@ class _AbilityData(_EntryData):
     type: AbilityType
     needs_experience: bool
     specialties: tuple[str, ...] = ()
+    takes_specialization: bool | None = None
+    house: str | None = None
+    realm: SupernaturalRealm | None = None
+    is_language: bool = False
+    may_penetrate: bool = False
+    opened_by_penetrating: bool = False
     text: str = ""
     summary: str = ""
 
@@ -629,6 +685,69 @@ class _AbilityData(_EntryData):
     @classmethod
     def _trimmed(cls, value: str, info: ValidationInfo) -> str:
         return check_trimmed(value, info.field_name or "text")
+
+    @field_validator("house")
+    @classmethod
+    def _house_id(cls, value: str | None) -> str | None:
+        return value and check_catalog_id(value, "House id")
+
+    @model_validator(mode="after")
+    def _only_a_supernatural_one_says_so(self) -> _AbilityData:
+        check_supernatural(self.type, self.realm, may_penetrate=self.may_penetrate)
+        return self
+
+    def build(self) -> Ability:
+        return Ability(
+            id=self.id,
+            name=self.name,
+            citation=Citation(book=self.book, page=self.page, verified=self.verified),
+            type=self.type,
+            needs_experience=self.needs_experience,
+            specialties=self.specialties,
+            takes_specialization=self.takes_specialization,
+            house=self.house,
+            realm=self.realm,
+            is_language=self.is_language,
+            may_penetrate=self.may_penetrate,
+            opened_by_penetrating=self.opened_by_penetrating,
+            text=self.text,
+            summary=self.summary,
+        )
+
+
+class _AbilityTypeData(_EntryData):
+    kind: Literal["ability_type"]
+    type: AbilityType
+    character_types: tuple[CharacterType, ...] = ()
+    languages: tuple[str, ...] = ()
+    language_score: int = Field(default=0, ge=0)
+    takes_specialization: bool = True
+    text: str = ""
+    summary: str = ""
+
+    @field_validator("text", "summary")
+    @classmethod
+    def _trimmed(cls, value: str, info: ValidationInfo) -> str:
+        return check_trimmed(value, info.field_name or "text")
+
+    @model_validator(mode="after")
+    def _languages_have_a_score(self) -> _AbilityTypeData:
+        check_languages(self.languages, self.language_score)
+        return self
+
+    def build(self) -> AbilityTypeEntry:
+        return AbilityTypeEntry(
+            id=self.id,
+            name=self.name,
+            citation=Citation(book=self.book, page=self.page, verified=self.verified),
+            type=self.type,
+            character_types=self.character_types,
+            languages=self.languages,
+            language_score=self.language_score,
+            takes_specialization=self.takes_specialization,
+            text=self.text,
+            summary=self.summary,
+        )
 
 
 class _CharacteristicData(_EntryData):
@@ -994,6 +1113,7 @@ class _TableData(_EntryData):
 _AnyEntryData = Annotated[
     _VirtueOrFlawData
     | _AbilityData
+    | _AbilityTypeData
     | _AllowanceData
     | _CharacteristicData
     | _CreationStageData
@@ -1037,17 +1157,11 @@ def _to_entry(
     if allowed_books is not None and raw.book not in allowed_books:
         raise CatalogError(f"{source}: entry {raw.id!r} names an unlisted book.")
     citation = Citation(book=raw.book, page=raw.page, verified=raw.verified)
-    if isinstance(raw, _AbilityData):
-        return Ability(
-            id=raw.id,
-            name=raw.name,
-            citation=citation,
-            type=raw.type,
-            needs_experience=raw.needs_experience,
-            specialties=raw.specialties,
-            text=raw.text,
-            summary=raw.summary,
-        )
+    if isinstance(
+        raw,
+        _AbilityData | _AbilityTypeData | _CreationStageData | _MythicCompanionKindData,
+    ):
+        return raw.build()
     if isinstance(raw, _AllowanceData):
         return VirtueFlawAllowance(
             id=raw.id,
@@ -1068,8 +1182,6 @@ def _to_entry(
         return CharacteristicEntry(
             id=raw.id, name=raw.name, citation=citation, description=raw.description
         )
-    if isinstance(raw, _CreationStageData | _MythicCompanionKindData):
-        return raw.build()
     if isinstance(raw, _HouseData):
         return House(
             id=raw.id,
@@ -1482,6 +1594,20 @@ def _check_entry_prefix(raw_id: str, rel: str, expected_prefix: str | None) -> N
         )
 
 
+def _only_one(entry: CatalogEntry) -> str | None:
+    """What to say of a second entry that does the same as `entry`, if there
+    may be only one."""
+    match entry:
+        case CitedTable() if entry.is_only_one:
+            return f"measure {entry.measures!r} already has a table"
+        case VirtueFlawAllowance():
+            return f"a {entry.character_type} already has an allowance"
+        case AbilityTypeEntry():
+            return f"the type {entry.type!r} already has an entry"
+        case _:
+            return None
+
+
 @dataclass(slots=True)
 class _CatalogBuild:
     """Mutable working state for one `load_catalog` or `load_pack` call,
@@ -1489,29 +1615,18 @@ class _CatalogBuild:
 
     loaded: dict[str, CatalogEntry]
     packs: dict[str, PackInfo]
-    single_measures: set[TableMeasure]
-    allowed: set[CharacterType]
+    #: `_only_one` of each entry loaded.
+    taken: set[str | None]
     new_entries: list[tuple[str, CatalogEntry]]
 
     @classmethod
     def from_base(cls, base: Catalog | None) -> _CatalogBuild:
         loaded: dict[str, CatalogEntry] = {} if base is None else dict(base.entries)
         packs: dict[str, PackInfo] = {} if base is None else dict(base.packs)
-        single_measures: set[TableMeasure] = {
-            entry.measures
-            for entry in loaded.values()
-            if isinstance(entry, CitedTable) and entry.is_only_one
-        }
-        allowed: set[CharacterType] = {
-            entry.character_type
-            for entry in loaded.values()
-            if isinstance(entry, VirtueFlawAllowance)
-        }
         return cls(
             loaded=loaded,
             packs=packs,
-            single_measures=single_measures,
-            allowed=allowed,
+            taken={_only_one(entry) for entry in loaded.values()},
             new_entries=[],
         )
 
@@ -1549,18 +1664,9 @@ class _CatalogBuild:
                     require_verified=require_verified,
                     allowed_books=allowed_books,
                 )
-                if isinstance(entry, CitedTable) and entry.is_only_one:
-                    if entry.measures in self.single_measures:
-                        raise CatalogError(
-                            f"{label}: measure {entry.measures!r} already has a table."
-                        )
-                    self.single_measures.add(entry.measures)
-                if isinstance(entry, VirtueFlawAllowance):
-                    if entry.character_type in self.allowed:
-                        raise CatalogError(
-                            f"{label}: a {entry.character_type} already has an allowance."
-                        )
-                    self.allowed.add(entry.character_type)
+                if (second := _only_one(entry)) and second in self.taken:
+                    raise CatalogError(f"{label}: {second}.")
+                self.taken.add(second)
                 self.loaded[raw.id] = entry
                 self.new_entries.append((label, entry))
 

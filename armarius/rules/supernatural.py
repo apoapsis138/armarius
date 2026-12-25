@@ -8,11 +8,13 @@ from __future__ import annotations
 
 from typing import Final
 
-from ..catalog import DE_BOOK, Ability, Citation
+from ..catalog import DE_BOOK, Ability, Citation, folded
+from ..records import AbilityXp
 from .context import RuleContext
 from .creation import Check
-from .ledger import listed
-from .modifiers import has_the_gift, is_opened
+from .ledger import listed, spends_of
+from .modifiers import has_the_gift
+from .openings import opener
 
 SUPERNATURAL_CITATION: Final = Citation(book=DE_BOOK, page=64, verified=True)
 
@@ -65,5 +67,18 @@ def _with_no_virtue(context: RuleContext) -> list[tuple[str, str]]:
         and ability.type == "supernatural"
         and held.xp
         and not held.grants
-        and not is_opened(context, held.id)
+        and not _is_opened(context, ability, held)
     ]
+
+
+def _is_opened(context: RuleContext, ability: Ability, held: AbilityXp) -> bool:
+    """Whether something they hold opens it to them at every stage whose
+    experience went into it."""
+    stages = {
+        spend.budget
+        for spend in spends_of(context.character)
+        if (spend.target, folded(spend.detail)) == (held.id, folded(held.detail))
+    }
+    return all(
+        opener(context, ability, held.detail, stage) for stage in stages or {None}
+    )

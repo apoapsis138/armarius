@@ -9,6 +9,7 @@ from .abilities import (
     ability_total,
     next_ability_score_xp,
 )
+from .access import Access, AccessReason, TimeOfLife, ability_access
 from .arts import art_total
 from .breakdown import Breakdown, Line
 from .casting import casting_score, short_arts
@@ -37,7 +38,6 @@ from .experience import (
     creation_ability_cap,
     creation_stages,
     experience_left,
-    may_buy,
     refund_xp,
     spend_xp,
 )
@@ -113,6 +113,8 @@ __all__ = [
     "OPTIONS",
     "VIRTUE_AND_FLAW_CHECKS",
     "AbilityStanding",
+    "Access",
+    "AccessReason",
     "Breakdown",
     "Check",
     "Die",
@@ -129,6 +131,8 @@ __all__ = [
     "RuleKey",
     "SeededDice",
     "SystemDice",
+    "TimeOfLife",
+    "ability_access",
     "ability_held",
     "ability_score",
     "ability_score_total",
@@ -180,7 +184,6 @@ __all__ = [
     "is_open_to",
     "is_unmet",
     "join_house",
-    "may_buy",
     "mode_thrown",
     "next_ability_score_xp",
     "personality_roll",

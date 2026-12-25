@@ -289,6 +289,7 @@
         "Church ceremonies",
         "Hermetic usage"
       ],
+      "is_language": true,
       "text": "This skill is similar to all other (Language) Abilities, but it is only available to educated characters. It grants the ability to speak a language which is no longer used as a native language in the areas the character has lived in. The most important example is Latin, the language of formal education in the West. It is also the common language of the Church and Order of Hermes. In other areas of the world, Arabic, Greek and Hebrew fill similar functions, although of these only Hebrew is a dead language.\n\n*Specialties:* academic usage, Church ceremonies, Hermetic usage.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 164,
@@ -356,6 +357,18 @@
       "verified": true
     },
     {
+      "id": "ab_faerie_magic",
+      "kind": "ability",
+      "name": "Faerie Magic",
+      "type": "arcane",
+      "needs_experience": true,
+      "house": "house_merinita",
+      "text": "The connection to the power of the Faerie realm possessed by Merinita magi. It cannot be learned by other characters, even if they have access to Arcane Abilities. It is described in the Hermetic Magic chapter, on page 236.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 165,
+      "verified": true
+    },
+    {
       "id": "ab_finesse",
       "kind": "ability",
       "name": "Finesse",
@@ -417,6 +430,18 @@
         "elaborate lies"
       ],
       "text": "Telling convincing lies, as well as feigning emotion, belief, or frame of mind. If you understand the person you are attempting to deceive (roll 9+ on Perception + Folk Ken), you gain a bonus of +1 to your Guile roll. This Ability also covers disguising yourself, and pretending to be something you are not. It is often an opposed roll, against the victim's Perception + Folk Ken or, for disguise, Perception + Awareness.\n\n*Specialties:* particular sorts of deception, lying to authority, fast talk, elaborate lies.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 165,
+      "verified": true
+    },
+    {
+      "id": "ab_heartbeast",
+      "kind": "ability",
+      "name": "Heartbeast",
+      "type": "arcane",
+      "needs_experience": true,
+      "house": "house_bjornaer",
+      "text": "The ability shared by all Bjornaer magi to take the form of their heartbeast. It is described in the Hermetic Magic chapter, on page 233. This Ability cannot be learned by non-Bjornaer characters, even if they have access to Arcane Abilities.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 165,
       "verified": true
@@ -550,6 +575,7 @@
         "slang",
         "storytelling"
       ],
+      "is_language": true,
       "text": "Fluency in a particular living language. Rather than a die roll modifier, your score in this Knowledge measures your ability to communicate.\n\n| Score | Fluency      |\n| --- | ------------ |\n| 0   | **Point and grunt.** With one or more experience points, you know 'please', 'thank you', and a few other words. |\n| 1   | **Basic questions and answers: 'Where is the church?', 'Do you sell food?'.** Constant mistakes, and an atrocious accent. People must speak slowly and often repeat themselves, and you cannot string a conversation together. |\n| 2   | **Basic conversation.** You can sustain a short conversation on a common topic. You still make many mistakes, and often fail to catch what others say. |\n| 3   | **Haltingly functional.** You can hold a conversation on everyday topics, although it takes time, you make many mistakes, and your accent is still bad. |\n| 4   | **Functional.** You can hold a conversation on non-technical topics, and make few mistakes. People do not normally need to repeat themselves. This is the minimum level required to study from a book. |\n| 5   | **Fluent.** You still have an accent if this is not your native language, but it is weak. You speak as well as most natives. This is the minimum level required to write a book. |\n| 6   | **Elegant.** You choose your words well, and have no accent if this is not your native language. |\n\nWhen two people speak to each other, the lower Ability score determines how well they communicate. Characters who speak related languages can communicate at a penalty to their scores (assigned by the storyguide) depending on how closely related the two languages are. Two dialects of the same language generally have a –1 penalty. If your character is not specialized in a dialect, you should specify a dialect without specializing in it, and take the penalty when conversing with people who speak a different dialect. If you speak a \"standard\" version of the language, that is a dialect that differs from all other dialects.\n\nNote that Latin and Hebrew are not living languages in most of Mythic Europe. However, characters who live in places where they are (such as some covenants) may learn this Ability without any special Virtues. The same is true of all languages that are learned as dead languages in one area, but still living languages in another.\n\nCharacters with this Ability are illiterate unless they also have a score in Artes Liberales (page 160).\n\nThis Ability also covers artistic compositions in the language, and telling existing tales with verve and passion. Knowledge of stories is covered by the appropriate Lore Abilities.\n\n*Specialties:* poetry, prose, specific dialects, expansive vocabulary, specific technical vocabulary, slang, storytelling.",
       "summary": "Fluency in one living language. The score measures how well the character communicates, rather than adding to a die roll: 4 is the least needed to study from a book, and 5 is fluent and the least needed to write one. When two people speak, the lower score decides how well they understand each other, and related languages or dialects can be used at a penalty. It also covers composing in the language and telling tales. Reading and writing need a score in Artes Liberales.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -657,6 +683,7 @@
       "specialties": [
         "any one Art"
       ],
+      "opened_by_penetrating": true,
       "text": "Getting your spell through the target's Magic Resistance. See page 215 for full Penetration rules.\n\n*Specialties:* any one Art.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 169,

@@ -59,13 +59,13 @@ from armarius.rules import (
     Check,
     Mark,
     RuleContext,
+    ability_access,
     check_requirements,
     check_supernatural_abilities,
     confidence_score,
     fact_targets,
     has_the_gift,
     is_from_creation,
-    may_buy,
 )
 
 TWO = [{"id": "vf_luck"}, {"id": "vf_omen"}]
@@ -323,7 +323,7 @@ def test_the_gift_alone_lets_only_one_supernatural_ability_be_learned(
                 saga=INFO, character=now, place=NO_AURA, catalog=catalog
             )
             room = gifted and type != "magus" and len(kinds) < 2
-            assert may_buy(context, stage, ours) is room
+            assert ability_access(context, ours, stage).allowed is room
     # One the catalog lacks counts for nothing.
     with writer_on(path, catalog=pack) as writer:
         writer.admit("ana", "player")

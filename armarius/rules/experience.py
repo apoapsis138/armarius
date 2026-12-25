@@ -22,6 +22,7 @@ from ..records import (
     Purchase,
 )
 from .abilities import ability_held, ability_score
+from .access import ability_access, check_access
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import age
 from .context import RuleContext
@@ -39,7 +40,7 @@ from .ledger import (
     spends_from,
     spends_of,
 )
-from .modifiers import collect_modifiers, is_opened
+from .modifiers import collect_modifiers
 from .stage_abilities import check_stage_abilities
 from .stage_years import (
     check_years,
@@ -53,7 +54,7 @@ from .starting_spells import (
     check_spells_by_hand,
     check_starting_spells,
 )
-from .supernatural import check_supernatural_abilities, may_learn
+from .supernatural import check_supernatural_abilities
 
 LATER_LIFE_CITATION = Citation(book=DE_BOOK, page=49, verified=True)
 #: P. 52 has the rolls start "from the age of 35"; p. 43, the rule itself, has
@@ -114,19 +115,6 @@ def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
     """Every creation budget there is, in the catalog's order."""
     entries = context.catalog.entries.values()
     return tuple(entry for entry in entries if isinstance(entry, CreationStage))
-
-
-def may_buy(context: RuleContext, stage: CreationStage, ability: Ability) -> bool:
-    """Whether the stage's experience may go into the Ability unmarked: it is
-    one the stage lists, if it lists any, and of a type the stage teaches or
-    one that something the character holds, or The Gift, lets them have."""
-    if stage.abilities and ability.id not in stage.abilities:
-        return False
-    return (
-        ability.type in stage.ability_types
-        or _is_opened(context, ability.id)
-        or may_learn(context, ability)
-    )
 
 
 def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
@@ -196,6 +184,7 @@ def check_experience(context: RuleContext) -> tuple[Check, ...]:
             checks.extend(check_starting_spells(context, stage))
         if is_open_to(context, stage):
             checks.extend(check_stage_abilities(context, stage))
+    checks += check_access(context, creation_stages(context))
     checks += _check_cap(context), check_supernatural_abilities(context)
     checks += _check_by_hand(context), check_spells_by_hand(context)
     return tuple(filter(None, checks))
@@ -267,15 +256,13 @@ def _misspent(context: RuleContext, stage: CreationStage) -> Iterator[tuple[Mark
         ability = context.catalog.get(target)
         if buys != "abilities" or not isinstance(ability, Ability):
             continue
-        if stage.abilities and target not in stage.abilities:
-            unlisted.add(label)
-        elif (
-            ability.type not in stage.ability_types
-            # Those have a check of their own, wherever they came from.
-            and ability.type != "supernatural"
-            and not _is_opened(context, target, kind)
-        ):
-            untaught.add(label)
+        match ability_access(context, ability, stage, kind).reason:
+            case "unlisted":
+                unlisted.add(label)
+            case "unopened":
+                untaught.add(label)
+            case _:  # The rest have a check of their own, whichever stage it was.
+                pass
     if unlisted:
         yield "✘", f"This experience can't be spent on {listed(unlisted)}."
     if untaught:
@@ -375,15 +362,6 @@ def _check_by_hand(context: RuleContext) -> Check | None:
 def _has_lab_work(context: RuleContext, stage_id: str) -> bool:
     stage = context.catalog.get(stage_id)
     return isinstance(stage, CreationStage) and stage.lab_work is not None
-
-
-def _is_opened(context: RuleContext, ability_id: str, kind: str | None = None) -> bool:
-    """Whether something they hold lets them learn the Ability, or gave them
-    this kind of it, or any kind if no `kind` is named."""
-    return is_opened(context, ability_id) or any(
-        held.id == ability_id and kind in (None, folded(held.detail)) and held.grants
-        for held in context.character.abilities
-    )
 
 
 def _held(character: Character, spend: CreationSpend) -> AbilityXp | None:
