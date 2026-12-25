@@ -21,13 +21,23 @@ from .cards import NewCard, PageHeader, as_written, record_card, symbol_label
 from .pictures import PortraitSource, person_picture
 from .places import at
 from .season_panel import SeasonPanel
-from .style.pieces import Card, card_grid, chapter_title, scrolling_page, serif, text
+from .style.pieces import (
+    Card,
+    FewLines,
+    card_grid,
+    chapter_title,
+    scrolling_page,
+    serif,
+    text,
+)
 from .style.tokens import VALUE, L, M, S
 from .themes import Palette
 from .widgets import Codex
 
 #: A character's picture on their card, in pixels, and the card's padding.
 FIGURE, PERSON_PAD = 40, 12
+#: The most lines what a saga is about takes before it scrolls.
+ABOUT_LINES = 4
 
 
 class SagaPage(QWidget):
@@ -62,7 +72,7 @@ class SagaPage(QWidget):
         column.addWidget(self.header)
         if view.description:
             about = text(view.description, p["foreground"], serif(VALUE), wrap=True)
-            column.addWidget(as_written(about))
+            column.addWidget(FewLines(as_written(about), ABOUT_LINES))
         column.addWidget(self.codex, 1)
 
     def _chapter(self, chapter: Chapter) -> QWidget:

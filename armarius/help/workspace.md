@@ -18,7 +18,7 @@ When the window is under 800 pixels tall, or when the chapters would crowd the s
 # The saga
 <!-- help: saga -->
 
-The saga's page, opened from its card on the Sagas page. It names its storyguide, if one is named, the season it has reached and what it is about. It opens on The Troupe, or on the chapter you last left if you come back from a character.
+The saga's page, opened from its card on the Sagas page. It names its storyguide, if one is named, the season it has reached and what it is about, which scrolls if it is long. It opens on The Troupe, or on the chapter you last left if you come back from a character.
 
 - **The Troupe** lists the saga's characters (see [The Troupe](help:saga-troupe)).
 - **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant. A covenant's card only names it for now, since its page comes with a later version.

@@ -32,7 +32,8 @@ from armarius.commands import Desk
 from armarius.gui.cards import ClickableCard, NewCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.saga_page import SagaPage
-from armarius.gui.style.pieces import Card, EndLine, serif
+from armarius.gui.style.pieces import Card, EndLine, FewLines, serif
+from armarius.gui.style.tab_order import stops
 from armarius.gui.style.tokens import VALUE
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
@@ -232,6 +233,30 @@ def test_a_sagas_words_are_shown_as_they_were_written(window: MainWindow, sagas:
     cut.resize(20, 20)
     cut.set_cut(True)
     assert "&lt;b&gt;Alex" in cut.toolTip()
+
+
+def test_a_long_description_scrolls_within_four_lines(window: MainWindow, sagas: Path):
+    window.resize(1280, 720)
+    window.show()
+    for name, times, scrolls in (("Brief", 1, False), ("Long", 90, True)):
+        told = replace(LED, name=name, description="A young covenant.\n" * times)
+        window.open_saga(saga(sagas, told))
+        QApplication.processEvents()
+        [about] = [
+            label
+            for label in window.page().findChildren(QLabel)
+            if label.text() == told.description
+        ]
+        box = window.page().findChild(FewLines)
+        assert box is not None and box.isAncestorOf(about)
+        assert window.height() == 720
+        line = about.fontMetrics().lineSpacing()
+        assert box.height() == (4 * line if scrolls else about.height())
+        # Only one with more to show is a stop for Tab, and its keys scroll it.
+        assert (box in stops(window, [])) is scrolls
+        QTest.keyClick(box, Qt.Key.Key_Down)
+        bar = box.verticalScrollBar()
+        assert (bar.value() > 0) is bar.isVisible() is scrolls
 
 
 def test_only_the_left_button_clicks_a_card(window: MainWindow, sagas: Path):
