@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from ..catalog import DE_BOOK, Ability, AbilityType, Citation
-from ..records import AbilityXp, Characteristic
+from ..catalog import DE_BOOK, Ability, AbilityType, Citation, folded
+from ..records import AbilityXp, Character, Characteristic
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
@@ -26,6 +26,18 @@ ABILITY_STEP = 5
 def ability_score(held: AbilityXp) -> int:
     """The score its experience points have bought (DE p. 49)."""
     return score_from_xp(held.xp, ABILITY_STEP)
+
+
+def ability_held(character: Character, ability_id: str, detail: str) -> AbilityXp:
+    """What more experience in the Ability adds to: the one the character has, else
+    one differing only in case, else one with nothing in it yet."""
+    records = character.abilities
+    exact = (a for a in records if (a.id, a.detail) == (ability_id, detail))
+    key = (ability_id, folded(detail))
+    alike = (a for a in records if (a.id, folded(a.detail)) == key)
+    return next(exact, None) or next(
+        alike, AbilityXp(id=ability_id, detail=detail, xp=0)
+    )
 
 
 def next_ability_score_xp(held: AbilityXp) -> int:

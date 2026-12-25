@@ -2,6 +2,7 @@
 
 from .abilities import (
     AbilityStanding,
+    ability_held,
     ability_score,
     ability_score_total,
     ability_standing,
@@ -31,7 +32,6 @@ from .creation import (
 )
 from .dice import DieSource, SeededDice, SystemDice
 from .experience import (
-    ability_held,
     check_aging_rolls,
     check_experience,
     creation_ability_cap,
@@ -88,6 +88,7 @@ from .stage_years import (
     years_given,
 )
 from .starting_spells import starting_spell_limit
+from .supernatural import check_supernatural_abilities
 from .taking import (
     drop_entry,
     held_copy,
@@ -152,6 +153,7 @@ __all__ = [
     "check_house",
     "check_mythic_kind",
     "check_requirements",
+    "check_supernatural_abilities",
     "check_throw",
     "choose_kind",
     "collect_modifiers",

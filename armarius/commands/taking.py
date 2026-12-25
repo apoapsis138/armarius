@@ -12,6 +12,7 @@ from ..rules import (
     VIRTUE_AND_FLAW_CHECKS,
     Pick,
     RuleContext,
+    check_supernatural_abilities,
     drop_entry,
     held_copy,
     take_with_gifts,
@@ -19,7 +20,9 @@ from ..rules import (
 from .command import Change, Command, RecordsRead, Refusal
 from .creation import FinishSteps, as_player_sees, read_character
 
-_STEPS: FinishSteps[RuleContext] = FinishSteps(checks=VIRTUE_AND_FLAW_CHECKS)
+_STEPS: FinishSteps[RuleContext] = FinishSteps(
+    checks=(*VIRTUE_AND_FLAW_CHECKS, check_supernatural_abilities)
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

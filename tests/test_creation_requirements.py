@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 from conftest import INFO, made_up_pack, writer_on
 from creation_kit import (  # noqa: F401
+    LATER,
     RANKED,
     checks_of,
     chooser_fixture,
@@ -46,9 +47,10 @@ from armarius.commands import (
     Refused,
     Result,
     SingleWriter,
+    SpendCreationXp,
     TakeVirtueOrFlaw,
 )
-from armarius.records import Character, CharacterType, Grant, TakenEntry
+from armarius.records import AbilityXp, Character, CharacterType, Grant, TakenEntry
 from armarius.rules import (
     NO_AURA,
     VIRTUE_AND_FLAW_CHECKS,
@@ -56,6 +58,7 @@ from armarius.rules import (
     Mark,
     RuleContext,
     check_requirements,
+    check_supernatural_abilities,
     confidence_score,
     fact_targets,
     has_the_gift,
@@ -82,6 +85,7 @@ GIVING = {
 }
 LUCK, QUIET = ("pick", "vf_luck", ""), ("slot", "vf_quiet", "")
 GIVES = "What Giving gives"
+ALONE = "Supernatural Abilities"
 
 
 def _entry(key: str, kind: str, size: str) -> dict[str, object]:
@@ -210,6 +214,92 @@ def test_an_entry_gives_what_it_says_in_the_same_write(
     result = take(taker, path, "vf_giving", LUCK, ("slot", "vf_sight", ""))
     assert isinstance(result, Applied) and the(result.checks, GIVES).mark == "✘"
     assert isinstance(finish(taker, path), Refused if strict else Applied)
+
+
+def test_an_ability_a_virtue_gives_is_theirs_while_they_hold_it(
+    path: Path, tmp_path: Path, pack: Catalog, strict: bool
+):
+    """DE p. 64: with The Gift or without it, taking a Virtue is how anyone may
+    have the Supernatural Ability it gives."""
+    keen = _entry("vf_keen", "virtue", "minor") | {"name": "Keen on {thing}"}
+    keen["grants"] = {"abilities": [{"id": "ab_area_lore"}]}
+    catalog = made_up_pack(tmp_path / "keen", keen, base=pack)
+    own = AbilityXp(id="ab_area_lore", detail="rhine", xp=5)
+    slips = tuple(TakenEntry(id=f"vf_slip_{n}") for n in range(5))
+
+    def abilities() -> list[tuple[str, str, int, int]]:
+        now, _ = held(path)
+        return [(a.id, a.detail, a.xp, a.granted_xp) for a in now.abilities]
+
+    with writer_on(path, catalog=catalog) as writer:
+        writer.admit("ana", "player")
+        edit(writer, path, type="companion", virtues_and_flaws=slips, abilities=(own,))
+        # Its blank is the Virtue's own, and what they have in another case is it.
+        ref = EntryRef(id="vf_keen", detail="Rhine")
+        result = send(writer, path, TakeVirtueOrFlaw, entry=ref)
+        assert isinstance(result, Applied)
+        assert abilities() == [("ab_area_lore", "rhine", 10, 5)]
+        assert the(result.checks, "What Keen on Rhine gives").mark == "✔"
+        assert isinstance(drop(writer, path, "vf_keen", "Rhine"), Applied)
+        assert abilities() == [("ab_area_lore", "rhine", 5, 0)]
+
+        # What they add stays when the Virtue goes, and is marked then.
+        result = take(writer, path, "vf_second_sight")
+        assert abilities()[1:] == [("ab_second_sight", "", 5, 5)]
+        assert step_of(result, ALONE) is None
+        now, _ = held(path)
+        more = replace(now.abilities[1], xp=15)
+        edit(writer, path, abilities=(now.abilities[0], more))
+        result = drop(writer, path, "vf_second_sight")
+        assert isinstance(result, Applied) and the(result.checks, ALONE).mark == "✘"
+        assert abilities()[1:] == [("ab_second_sight", "", 10, 0)]
+        steps = FinishSteps(checks=(check_supernatural_abilities,))
+        finished = send(writer, path, FinishCreation, steps=steps)
+        assert isinstance(finished, Refused if strict else Applied)
+
+
+@pytest.mark.parametrize(
+    ("type", "gifted", "second", "mark"),
+    [
+        ("companion", False, False, "✘"),
+        ("companion", True, False, "✔"),
+        ("companion", True, True, "✘"),
+        # Casting spells is the one that a magus has.
+        ("magus", True, False, "✘"),
+    ],
+)
+def test_the_gift_alone_lets_only_one_supernatural_ability_be_learned(
+    path: Path,
+    tmp_path: Path,
+    pack: Catalog,
+    type: CharacterType,
+    gifted: bool,
+    second: bool,
+    mark: Mark,
+):
+    """DE p. 64."""
+    ability = {"id": "ab_ours", "name": "Ours", "kind": "ability"}
+    ability |= {"type": "supernatural", "needs_experience": True}
+    catalog = made_up_pack(tmp_path / "ours", ability, base=pack)
+    gift = (TakenEntry(id="vf_the_gift"),) if gifted else ()
+    with writer_on(path, catalog=catalog) as writer:
+        writer.admit("ana", "player")
+        edit(writer, path, type=type, virtues_and_flaws=gift, abilities=())
+        for key in ("ab_second_sight", *(["ab_ours"] if second else [])):
+            spent = send(
+                writer, path, SpendCreationXp, budget=LATER, amount=5, target=key
+            )
+            assert isinstance(spent, Applied)
+        found = the(spent.checks, ALONE)
+        assert (found.mark, found.citation.page) == (mark, 64)
+        assert "Second Sight" in found.words
+        # It is said once.
+        assert "Second Sight" not in the(spent.checks, "Later Life").words
+    # One the catalog lacks counts for nothing.
+    with writer_on(path, catalog=pack) as writer:
+        writer.admit("ana", "player")
+        alone = the(checks_of(writer, path), ALONE).mark
+        assert alone == ("✔" if second else mark)
 
 
 def take_checks(writer: SingleWriter, path: Path) -> tuple[Check, ...]:
