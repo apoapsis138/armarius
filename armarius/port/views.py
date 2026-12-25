@@ -500,8 +500,8 @@ def spells(context: RuleContext) -> tuple[Entry, ...]:
 def by_name[R: (Character, Covenant)](
     records: Iterable[R], viewer: Viewer, known: Container[str]
 ) -> list[R]:
-    """What `viewer` may read of `records`, by name; two of one name stay in
-    one order, whichever was read first. A link to a record whose id isn't
+    """What `viewer` may read of `records`, by name; two of one name go by
+    id, so they keep one order. A link to a record whose id isn't
     `known` is left out."""
     read = [
         as_seen(each, viewer.standing(each), known.__contains__) for each in records

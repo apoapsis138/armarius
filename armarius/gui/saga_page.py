@@ -33,7 +33,7 @@ FIGURE, PERSON_PAD = 40, 12
 class SagaPage(QWidget):
     def __init__(
         self,
-        saga: SagaView,
+        view: SagaView,
         info: SagaInfo,
         p: Palette,
         open_character: Callable[[str], None],
@@ -41,27 +41,27 @@ class SagaPage(QWidget):
         portrait: PortraitSource,
     ) -> None:
         super().__init__()
-        self.saga, self.p = saga, p
+        self.view, self.p = view, p
         self.open_character, self.ask = open_character, ask
         #: Read now, as a chapter may be built once the saga can't be read.
         self.figures = {
             person.id: person_picture(
                 person.portrait, person.house, p["heading"], FIGURE, portrait
             )
-            for person in saga.people
+            for person in view.people
         }
-        self.codex = Codex(p, saga.summary)
+        self.codex = Codex(p, view.summary)
         self.codex.set_foot(SeasonPanel(info, p))
         for title, chapter in CHAPTERS.items():
             self.codex.add(title, chapter.icon, partial(self._chapter, chapter))
 
-        self.header = PageHeader(saga.name, saga.subtitle, p, "saga")
+        self.header = PageHeader(view.name, view.subtitle, p, "saga")
         column = QVBoxLayout(self)
         column.setContentsMargins(L, M, M, S)
         column.setSpacing(S)
         column.addWidget(self.header)
-        if saga.description:
-            about = text(saga.description, p["foreground"], serif(VALUE), wrap=True)
+        if view.description:
+            about = text(view.description, p["foreground"], serif(VALUE), wrap=True)
             column.addWidget(as_written(about))
         column.addWidget(self.codex, 1)
 
@@ -79,7 +79,7 @@ class SagaPage(QWidget):
         """Characters as cards that open their sheets, under `title`; what
         `empty` says if there are none."""
         cards = [at(self._person_card(each), title, each.id) for each in people]
-        return self.listed(title, cards, empty, new=self.saga.new_character)
+        return self.listed(title, cards, empty, new=self.view.new_character)
 
     def listed(
         self,
@@ -122,9 +122,9 @@ class Chapter:
 
 def _troupe(page: SagaPage) -> list[QWidget]:
     empty = "No characters yet."
-    if page.saga.new_character is not None:
-        empty += f" {page.saga.new_character.label} makes the first one."
-    return page.people("Characters", page.saga.people, empty)
+    if page.view.new_character is not None:
+        empty += f" {page.view.new_character.label} makes the first one."
+    return page.people("Characters", page.view.people, empty)
 
 
 def _covenants(page: SagaPage) -> list[QWidget]:
@@ -132,16 +132,15 @@ def _covenants(page: SagaPage) -> list[QWidget]:
     # A covenant has no page of its own yet, so its card does nothing.
     covenants = [
         record_card(each.name, "", p, symbol_label(artwork.icon("covenant"), p))
-        for each in page.saga.covenants
+        for each in page.view.covenants
     ]
     empty = "No covenants yet. Making one comes with a later version."
     return [
         *page.listed("Covenants", covenants, empty, across=2),
-        *page.people("Unassigned Characters", page.saga.unassigned, "None."),
+        *page.people("Unassigned Characters", page.view.unassigned, "None."),
     ]
 
 
-#: The chapters, in the rail's order.
 CHAPTERS: dict[str, Chapter] = {
     "The Troupe": Chapter("troupe", _troupe),
     "The Covenants": Chapter("covenant", _covenants),

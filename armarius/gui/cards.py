@@ -155,7 +155,6 @@ class NewCard(QFrame):
     in italics. Tab stops at it, as at any card, and Enter or Space
     click it."""
 
-    #: The keys that do what a click does.
     PRESS_KEYS = CARD_KEYS
 
     def __init__(
@@ -167,8 +166,8 @@ class NewCard(QFrame):
         hint: str = "",
     ) -> None:
         super().__init__()
-        self.words = words
         self.on_click = on_click
+        self.setAccessibleName(words)
         styled(self, p, "newCard")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -348,7 +347,6 @@ class PageHeader(QWidget):
     ) -> None:
         super().__init__()
         self.title = NameTitle(title, subtitle, p, cut_subtitle=True)
-        #: Take less height, for a short window.
         self.set_compact = self.title.set_compact
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
