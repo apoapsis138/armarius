@@ -41,7 +41,12 @@ can hold yet are listed at the end with what will hold them.
   character. The actor, saved version or budget a test is about stays written
   in the test.
   A new `SingleWriter(` call outside `tests/conftest.py` fails the suite
-  (`tests/test_test_hygiene.py`); the calls listed there only go down.
+  (`tests/test_test_hygiene.py`).
+- **A test file is at most 1,000 lines.** Split a longer one by what it
+  tests, with the shared set-up in a kit module like `tests/creation_kit.py`.
+- **A listed debt only goes down.** `tests/test_test_hygiene.py` lists the
+  hand-built writers and the long test files left. Remove some and the suite
+  fails until you lower or remove the entry its message names.
 - **The whole suite has a time budget.** CI stops the test step at the limit
   set in `.github/workflows/checks.yml` and fails. Make the suite faster
   before raising it.
@@ -72,10 +77,11 @@ can hold yet are listed at the end with what will hold them.
   `uv run python tools/screen_registry.py` prints the count for each moment.
   A waiting screen or part of the current moment also names the `card` that
   owns it.
-- **The desktop's budgets are upper ceilings** (`tests/test_ui_budgets.py`
+- **The desktop's budgets only go down** (`tests/test_ui_budgets.py`
   and `tests/ui_budgets.json`): `paintEvent` and `setStyleSheet` counts,
   files over 500 lines, and no unbounded cache returning a `QPixmap` or
-  `QImage`. Never raise a ceiling.
+  `QImage`. Never raise one. When a port leaves fewer, the suite fails until
+  you lower or remove the entry and the pinned total its message names.
 
 ## Code rules
 
