@@ -86,8 +86,12 @@ _Avoid_: Link, token, password
 
 **Device credential**:
 The key a Player's desktop app makes for one computer when it redeems an
-Invite, kept on that computer and good once the storyguide approves; the
-storyguide can revoke it without touching any other Player's.
+Invite, kept in that computer's OS keychain while the storyguide's saga file
+keeps only its SHA-256 hash, computer name, three host-picked verification
+words, host key pin, last-seen time and revoked state. Good once the
+storyguide approves and across restarts of the storyguide's app; the
+storyguide can revoke one computer without interrupting that Player's other
+computers or any other Player's, and saga exports never include it.
 _Avoid_: Session key, login
 
 **Seat view**:
@@ -122,7 +126,12 @@ The Player who keeps a character between Sessions and decides what it does in it
 _Avoid_: owner, handler
 
 **Player**:
-A person at the table, kept as a record on the saga. A troupe without sign-ins still has Player records, without passcodes.
+A person at the table, saved in the saga file with a never-reused id, name,
+role (`player` or `storyguide`) and optional scrambled passcode; the host has
+no Player row of its own. A troupe without sign-ins still has Player records
+without passcodes, and saga exports carry only Players' ids, names and roles
+(never passcodes or Device credentials). Removing a Player or demoting a
+storyguide is refused while records in the saga still name them.
 _Avoid_: user, member
 
 **Table-only Player**:

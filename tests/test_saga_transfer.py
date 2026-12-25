@@ -16,6 +16,10 @@ from armarius.store import (
     NewerSaga,
     Overflow,
     SagaStore,
+    SavedInvite,
+    SavedJoinRequest,
+    SavedPasscodeRequest,
+    SavedPlayer,
     export_saga,
     import_saga,
 )
@@ -278,3 +282,132 @@ def test_a_large_saga_round_trips(tmp_path: Path):
 
     with import_saga(text, _target(tmp_path)) as copy:
         assert len(copy.find(Character)) == 3000
+
+
+def test_export_and_import_carry_player_names_and_roles_without_secrets(
+    saga: SagaStore, tmp_path: Path
+):
+    """Exports carry Players' ids, names and roles only: never passcode salts
+    or digests, Device credentials, unused Invites, join requests or passcode
+    requests; imports refuse any file carrying those secret fields."""
+    pin = "a1" * 32
+    salt, digest = "11" * 16, "22" * 32
+    cred_hash, req_cred, inv_hash = "33" * 32, "44" * 32, "55" * 32
+    seats = saga.seats()
+    ana = seats.add_player(
+        SavedPlayer(
+            id="seat-1",
+            name="Ana",
+            role="player",
+            passcode_salt=salt,
+            passcode_digest=digest,
+        )
+    )
+    sg = seats.create_player("Marcus", "storyguide", salt, digest)
+    seats.save_invite(
+        SavedInvite(
+            code_hash=inv_hash, player_id=ana.id, host_pin=pin, expires_at=9999999.0
+        ),
+        now=100.0,
+    )
+    seats.redeem_invite(
+        inv_hash,
+        SavedJoinRequest(
+            id="dev-1",
+            player_id=ana.id,
+            credential_hash=cred_hash,
+            name="Laptop",
+            words=("alpha", "bravo", "charlie"),
+            host_pin=pin,
+            state="waiting",
+            expires_at=9999999.0,
+        ),
+        now=100.0,
+    )
+    seats.approve_device("dev-1", host_pin=pin, now=100.0)
+    seats.save_passcode_request(
+        SavedPasscodeRequest(
+            player_id=ana.id, computer_id="dev-1", host_pin=pin, requested_at=101.0
+        )
+    )
+    seats.save_invite(
+        SavedInvite(
+            code_hash="66" * 32, player_id=sg.id, host_pin=pin, expires_at=9999999.0
+        ),
+        now=100.0,
+    )
+    seats.redeem_invite(
+        "66" * 32,
+        SavedJoinRequest(
+            id="req-1",
+            player_id=sg.id,
+            credential_hash=req_cred,
+            name="Study",
+            words=("delta", "echo", "foxtrot"),
+            host_pin=pin,
+            state="waiting",
+            expires_at=9999999.0,
+        ),
+        now=100.0,
+    )
+    seats.save_invite(
+        SavedInvite(
+            code_hash="77" * 32, player_id=sg.id, host_pin=pin, expires_at=9999999.0
+        ),
+        now=100.0,
+    )
+
+    text = export_saga(saga)
+    for forbidden in (
+        salt,
+        digest,
+        cred_hash,
+        req_cred,
+        "77" * 32,
+        "Laptop",
+        "alpha",
+        pin,
+    ):
+        assert forbidden not in text
+
+    document = json.loads(text)
+    assert document["players"] == sorted(
+        [
+            {"id": ana.id, "name": "Ana", "role": "player"},
+            {"id": sg.id, "name": "Marcus", "role": "storyguide"},
+        ],
+        key=lambda p: p["id"],
+    )
+
+    with import_saga(text, _target(tmp_path)) as copy:
+        imported = copy.saved_seats()
+        assert imported.players == tuple(
+            sorted(
+                (
+                    SavedPlayer(id=ana.id, name="Ana", role="player"),
+                    SavedPlayer(id=sg.id, name="Marcus", role="storyguide"),
+                ),
+                key=lambda p: p.id,
+            )
+        )
+        assert imported.devices == ()
+        assert imported.invites == ()
+        assert imported.join_requests == ()
+        assert imported.passcode_requests == ()
+        assert export_saga(copy) == text
+
+    # Older exports without `players` still import cleanly.
+    no_players = _broken(text, lambda d: d.pop("players"))
+    with import_saga(no_players, _target(tmp_path).with_name("Old.armarius")) as old:
+        assert old.saved_players() == ()
+
+    # Exports smuggling secrets or duplicate Player ids are refused whole.
+    for mutator in (
+        lambda d: d["players"][0].update({"passcode_digest": digest}),
+        lambda d: d.update({"devices": []}),
+        lambda d: d["players"].append(d["players"][0]),
+    ):
+        bad_target = _target(tmp_path).with_name("Bad.armarius")
+        with pytest.raises(InvalidRecord):
+            import_saga(_broken(text, mutator), bad_target)
+        assert not bad_target.exists()
