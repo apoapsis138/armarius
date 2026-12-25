@@ -294,6 +294,10 @@ class SagaReads:
         """Every Player saved in the saga file, ordered by id."""
         return seats.load_players(self._connection, self.path)
 
+    def retired_players(self) -> frozenset[str]:
+        """Every removed Player id that may never be reused."""
+        return seats.load_retired_players(self._connection, self.path)
+
     def saved_seats(self) -> seats.SavedSeatsState:
         """Every saved Remote-seat table in the saga file."""
         return seats.load_seats(self._connection, self.path)

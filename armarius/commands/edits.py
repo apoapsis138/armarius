@@ -173,6 +173,31 @@ def _settle_copies(new: Character, saved: Character | None) -> Character:
     return with_copy_ids(settled)
 
 
+def _refuse_removed_or_demoted_players(
+    new: Record, saved: Record | None, change: Change
+) -> None:
+    """Refuse assigning a record to a removed Player or a demoted storyguide."""
+    sg_changed = bool(new.storyguide_id) and (
+        saved is None or new.storyguide_id != saved.storyguide_id
+    )
+    owner_changed = (
+        isinstance(new, Character)
+        and bool(new.owner)
+        and (not isinstance(saved, Character) or new.owner != saved.owner)
+    )
+    if not sg_changed and not owner_changed:
+        return
+    retired = change.saga.retired_players()
+    if sg_changed:
+        if new.storyguide_id in retired:
+            raise Refusal("That storyguide has been removed.")
+        by_id = {p.id: p.role for p in change.saga.saved_players()}
+        if by_id.get(new.storyguide_id) == "player":
+            raise Refusal("That Player is no longer a storyguide.")
+    if owner_changed and isinstance(new, Character) and new.owner in retired:
+        raise Refusal("That Player has been removed.")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Create(Command):
     """Keep a new record whose id is empty; the writer gives it a fresh
@@ -188,6 +213,7 @@ class Create(Command):
         if self.record.id != "":
             raise Refusal("A new record must not carry an id.")
         kept = put_back(change.viewer, change.saga, self.record, self.read.versions)
+        _refuse_removed_or_demoted_players(kept, None, change)
         if isinstance(kept, Character):
             _refuse_unknown_ids(kept, None, change.catalog)
             kept = _settle_copies(kept, None)
@@ -216,6 +242,9 @@ class Put(Command):
             raise Refusal(f"{self.record.id!r} wasn't read before it was changed.")
         read = self.read.versions
         kept = put_back(change.viewer, change.saga, self.record, read)
+        saved_stored = change.saga.look_up(kept.id)
+        saved_rec = saved_stored.record if saved_stored is not None else None
+        _refuse_removed_or_demoted_players(kept, saved_rec, change)
         if isinstance(kept, Character):
             saved = change.saga.get(Character, kept.id).record
             if (saved.play_state, kept.play_state) == ("In Creation", "In Play"):

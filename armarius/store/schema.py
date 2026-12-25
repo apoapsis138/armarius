@@ -238,12 +238,13 @@ _V7 = (
     CREATE TABLE device (
         id TEXT PRIMARY KEY CHECK (id <> ''),
         player_id TEXT NOT NULL REFERENCES player (id) ON DELETE CASCADE,
-        credential_hash TEXT NOT NULL UNIQUE CHECK (length(credential_hash) = 64),
+        credential_hash TEXT NOT NULL CHECK (length(credential_hash) = 64),
         name TEXT NOT NULL CHECK (name <> ''),
         words TEXT NOT NULL CHECK (json_valid(words)),
         host_pin TEXT NOT NULL CHECK (length(host_pin) = 64),
         last_seen REAL,
-        revoked INTEGER NOT NULL DEFAULT 0 CHECK (revoked IN (0, 1))
+        revoked INTEGER NOT NULL DEFAULT 0 CHECK (revoked IN (0, 1)),
+        UNIQUE (host_pin, credential_hash)
     ) STRICT
     """,
     "CREATE INDEX device_player ON device (player_id)",
@@ -260,18 +261,20 @@ _V7 = (
     CREATE TABLE join_request (
         id TEXT PRIMARY KEY CHECK (id <> ''),
         player_id TEXT NOT NULL REFERENCES player (id) ON DELETE CASCADE,
-        credential_hash TEXT NOT NULL UNIQUE CHECK (length(credential_hash) = 64),
+        credential_hash TEXT NOT NULL CHECK (length(credential_hash) = 64),
         name TEXT NOT NULL CHECK (name <> ''),
         words TEXT NOT NULL CHECK (json_valid(words)),
         host_pin TEXT NOT NULL CHECK (length(host_pin) = 64),
         state TEXT NOT NULL CHECK (state IN ('waiting', 'rejected')),
-        expires_at REAL NOT NULL
+        expires_at REAL NOT NULL,
+        UNIQUE (host_pin, credential_hash)
     ) STRICT
     """,
     "CREATE INDEX join_request_player ON join_request (player_id)",
     """
     CREATE TABLE passcode_request (
         player_id TEXT PRIMARY KEY REFERENCES player (id) ON DELETE CASCADE,
+        computer_id TEXT NOT NULL REFERENCES device (id) ON DELETE CASCADE,
         host_pin TEXT NOT NULL CHECK (length(host_pin) = 64),
         requested_at REAL NOT NULL
     ) STRICT

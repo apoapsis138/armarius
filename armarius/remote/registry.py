@@ -385,12 +385,24 @@ class SeatRegistry:
         writer admitted as `admission`."""
         with self._lock:
             asked = self._waiting(computer_id)
-            self._computers[computer_id] = replace(
-                asked, state="approved", generation=next(self._generations)
-            )
-            self._players[asked.seat_id] = replace(
-                self._player(asked.seat_id), admission=admission
-            )
+            self._approve_locked(asked, admission)
+
+    def commit_approve(self, computer_id: str, admission: int) -> None:
+        """Commit an approval already persisted by the single writer without
+        re-sweeping the wall clock."""
+        with self._lock:
+            asked = self._computers.get(computer_id)
+            if asked is None or asked.state != "waiting":
+                raise InviteError("That computer is no longer waiting.")
+            self._approve_locked(asked, admission)
+
+    def _approve_locked(self, asked: _Computer, admission: int) -> None:
+        self._computers[asked.id] = replace(
+            asked, state="approved", generation=next(self._generations)
+        )
+        self._players[asked.seat_id] = replace(
+            self._player(asked.seat_id), admission=admission
+        )
 
     def reject(self, computer_id: str) -> str:
         """Turn a waiting computer away; returns the seat it asked for."""
@@ -442,6 +454,7 @@ class SeatRegistry:
             computer = self._signing_in(seat_id, credential)
             saved = SavedPasscodeRequest(
                 player_id=seat_id,
+                computer_id=computer.id,
                 host_pin=self._pin,
                 requested_at=self._wall_clock(),
             )
@@ -491,21 +504,39 @@ class SeatRegistry:
 
     def verify_passcode_change(
         self, challenge: Challenge, proof: str, passcode: Passcode
-    ) -> tuple[str, str]:
+    ) -> tuple[str, str, str]:
         """Verify the old passcode proof and salt uniqueness for a passcode
-        change without committing the new passcode yet."""
+        change without committing the new passcode yet; returns
+        `(seat_id, computer_id, current_digest)`."""
         with self._lock:
             computer = self._prove(challenge, proof)
             if passcode.salt == challenge.salt:
                 raise InviteError("A new passcode needs a salt of its own.")
-            return computer.seat_id, computer.id
+            player = self._players.get(computer.seat_id)
+            if player is None or player.passcode is None:
+                raise InviteError("Passcode change refused.")
+            return computer.seat_id, computer.id, player.passcode.digest
 
-    def commit_passcode_change(self, computer_id: str, passcode: Passcode) -> int:
+    def commit_passcode_change(
+        self,
+        computer_id: str,
+        passcode: Passcode,
+        *,
+        expected_generation: int | None = None,
+    ) -> int:
         """Commit a verified passcode change and return the connection's new
         generation."""
         with self._lock:
             computer = self._computers.get(computer_id)
-            if computer is None or computer.state != "approved":
+            if (
+                computer is None
+                or computer.state != "approved"
+                or computer_id in self._revoking
+                or (
+                    expected_generation is not None
+                    and computer.generation != expected_generation
+                )
+            ):
                 raise InviteError("Passcode change refused.")
             self._new_passcode(computer.seat_id, passcode)
             return self._computers[computer.id].generation
@@ -517,7 +548,7 @@ class SeatRegistry:
         ends every sign-in of theirs; the connection it was changed on goes on
         under the generation returned. A wrong proof counts as one at sign-in
         does."""
-        _, computer_id = self.verify_passcode_change(challenge, proof, passcode)
+        _, computer_id, _ = self.verify_passcode_change(challenge, proof, passcode)
         return self.commit_passcode_change(computer_id, passcode)
 
     def set_role(self, seat_id: str, role: Role) -> None:
@@ -542,7 +573,13 @@ class SeatRegistry:
         with self._lock:
             self._revoking.discard(computer_id)
 
-    def commit_revoke_computer(self, computer_id: str, admission: int) -> str:
+    def commit_revoke_computer(
+        self,
+        computer_id: str,
+        admission: int,
+        *,
+        cleared_reset: bool = False,
+    ) -> str:
         """Finish revoking one computer and bind the Player's refreshed
         admission for any remaining computers."""
         with self._lock:
@@ -550,6 +587,8 @@ class SeatRegistry:
             computer = self._computers.pop(computer_id, None)
             if computer is None:
                 raise InviteError("That computer is not an active seat.")
+            if cleared_reset:
+                self._resets.discard(computer.seat_id)
             player = self._players.get(computer.seat_id)
             if player is not None:
                 self._players[computer.seat_id] = replace(player, admission=admission)
@@ -672,7 +711,8 @@ class SeatRegistry:
         """The computer, its failures forgotten, if `proof` answers
         `challenge` with the Player's passcode as it is now."""
         computer = self._computers.get(challenge.computer_id)
-        passcode = self._player(challenge.seat_id).passcode
+        player = self._players.get(challenge.seat_id)
+        passcode = player.passcode if player is not None else None
         # A new passcode brings a new generation, so a proof of the one before
         # isn't judged as a wrong guess.
         if (

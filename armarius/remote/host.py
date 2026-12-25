@@ -232,7 +232,11 @@ class RemoteHost:
         )
         #: Held for each change to a seat at both the registry and the writer.
         self._seats_lock = threading.Lock()
-        self._load_saved_seats()
+        try:
+            self._load_saved_seats()
+        except BaseException:
+            self.stop()
+            raise
         self._writer.on_change(self._on_writer_change)
 
     def _load_saved_seats(self) -> None:
@@ -240,8 +244,8 @@ class RemoteHost:
         file and re-admit every live computer matching this host key."""
         with self._seats_lock:
             live_seats = self.registry.load(self._writer.load_seats())
-            for seat_id, role in live_seats:
-                admission = self._writer.admit(seat_id, role)
+            admissions = self._writer.sync_admissions(live_seats)
+            for seat_id, admission in admissions.items():
                 self.registry.bind_admission(seat_id, admission)
 
     def _run_loop(self, ready: Future[tuple[asyncio.AbstractEventLoop, str]]) -> None:
@@ -406,7 +410,7 @@ class RemoteHost:
             except InvalidRecord as exc:
                 raise InviteError(str(exc)) from exc
             admission = self._writer.admit(asked.seat_id, asked.role)
-            self.registry.approve(computer_id, admission)
+            self.registry.commit_approve(computer_id, admission)
         self._audit("approve", asked.seat_id, "ok", computer_id=computer_id)
 
     def reject_computer(self, computer_id: str) -> None:
@@ -435,17 +439,24 @@ class RemoteHost:
     def revoke_computer(self, computer_id: str) -> None:
         """Revoke one computer of a Player. Revokes the seat at the writer and
         re-admits it for any remaining computers in one transaction, refreshing
-        remaining live sessions' admission while closing the revoked computer."""
+        remaining live sessions' admission while closing the revoked computer.
+        Fails closed in memory if disk persistence fails."""
         with self._seats_lock:
             seat_id = self.registry.mark_revoking_computer(computer_id)
             try:
-                seat_id, admission = self._writer.revoke_device(
-                    computer_id, host_pin=self.registry.pin
+                seat_id, admission, cleared_reset = self._writer.revoke_device(
+                    computer_id, player_id=seat_id, host_pin=self.registry.pin
                 )
-            except BaseException:
+            except MissingRecord as exc:
                 self.registry.unmark_revoking_computer(computer_id)
+                raise InviteError(str(exc)) from exc
+            except StoreError:
+                self.registry.commit_revoke_computer(computer_id, 0)
+                self._soon(self._schedule_end_sessions)
                 raise
-            self.registry.commit_revoke_computer(computer_id, admission)
+            self.registry.commit_revoke_computer(
+                computer_id, admission, cleared_reset=cleared_reset
+            )
         self._soon(self._schedule_end_sessions)
         self._audit("revoke_computer", seat_id, "ok", computer_id=computer_id)
 
@@ -455,19 +466,25 @@ class RemoteHost:
             # The registry first: the writer waits for the open transaction,
             # and a question the reader answers must not be let in meanwhile.
             self.registry.revoke(seat_id)
-            self._writer.revoke(seat_id)
-        self._soon(self._schedule_end_sessions)
+            try:
+                self._writer.revoke(seat_id)
+            finally:
+                self._soon(self._schedule_end_sessions)
         self._audit("revoke", seat_id, "ok")
 
     def rotate_host_key(self, identity: HostIdentity) -> None:
-        """Rotate the host key: mark all saved devices revoked, clear Invites
-        and requests, revoke all active seats, and switch TLS to `identity`."""
+        """Rotate the host key: mark saved devices bound to the previous host
+        key revoked, clear its Invites and requests, revoke all active seats,
+        and switch TLS to `identity`."""
         new_context = server_context(identity)
         with self._seats_lock:
-            self._writer.rotate_host_pin()
-            self._tls_context = new_context
-            self.registry.rotate_pin(identity.pin)
-        self._soon(self._schedule_end_sessions)
+            old_pin = self.registry.pin
+            try:
+                self._writer.rotate_host_pin(old_pin)
+            finally:
+                self._tls_context = new_context
+                self.registry.rotate_pin(identity.pin)
+                self._soon(self._schedule_end_sessions)
         self._audit("rotate_host_key", None, "ok")
 
     def _soon(self, step: Callable[[], None]) -> None:
@@ -870,15 +887,18 @@ class RemoteHost:
             self.registry.commit_reset_request(seat_id)
             return computer_id
 
-    def _change_passcode_sync(
-        self, challenge: Challenge, proof: str, passcode: Passcode
-    ) -> int:
-        with self._seats_lock:
-            seat_id, computer_id = self.registry.verify_passcode_change(
-                challenge, proof, passcode
+    def _persist_passcode_change_sync(
+        self, seat_id: str, old_digest: str, passcode: Passcode
+    ) -> None:
+        try:
+            self._writer.change_player_passcode(
+                seat_id,
+                expected_digest=old_digest,
+                salt=passcode.salt,
+                digest=passcode.digest,
             )
-            self._writer.set_player_passcode(seat_id, passcode.salt, passcode.digest)
-            return self.registry.commit_passcode_change(computer_id, passcode)
+        except InvalidRecord as exc:
+            raise InviteError(str(exc)) from exc
 
     async def _dispatch_pre_auth(self, session: _Session, msg: ClientMessage) -> None:
         match msg:
@@ -939,6 +959,7 @@ class RemoteHost:
         if challenge is None:
             raise WireProtocolError("unauthenticated", "Sign-in has not started.")
         computer_id, seat_id = challenge.computer_id, challenge.seat_id
+        seen_at = self._wall_clock()
         try:
             seat_state = self.registry.finish_sign_in(challenge, msg.proof)
         except InviteError as exc:
@@ -949,7 +970,7 @@ class RemoteHost:
                 self._writer.record_sign_in,
                 computer_id,
                 seat_id,
-                seen_at=self._wall_clock(),
+                seen_at=seen_at,
             )
         except StoreError, RuntimeError:
             log.exception("Failed to record sign-in for %s.", seat_id)
@@ -999,11 +1020,23 @@ class RemoteHost:
                 return
             if challenge is None:
                 raise InviteError("The passcode change has not started.")
-            session.generation = await asyncio.to_thread(
-                self._change_passcode_sync,
-                challenge,
-                msg.proof,
-                Passcode(msg.salt, msg.digest),
+            new_passcode = Passcode(msg.salt, msg.digest)
+            changed_seat, changed_computer, old_digest = (
+                self.registry.verify_passcode_change(challenge, msg.proof, new_passcode)
+            )
+            await asyncio.to_thread(
+                self._persist_passcode_change_sync,
+                changed_seat,
+                old_digest,
+                new_passcode,
+            )
+            # Commit in memory and advance `session.generation` on the event
+            # loop with no await in between, so no broadcast can sign out the
+            # session that just changed its passcode.
+            session.generation = self.registry.commit_passcode_change(
+                changed_computer,
+                new_passcode,
+                expected_generation=challenge.generation,
             )
         except InviteError as exc:
             self._audit("change_passcode", seat_id, "refused", computer_id=computer_id)
