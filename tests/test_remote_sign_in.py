@@ -5,6 +5,7 @@ passcode each let in, and what every refusal says."""
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -177,8 +178,18 @@ async def test_a_computer_joins_with_a_credential_the_host_is_never_sent_before(
 
     said = json.dumps([waiting, approved, welcome]) + audit.read_text("utf-8")
     code = decode_invite(invite).code
-    for secret in (computer.credential, code, PASSCODE, "laptop", *waiting["words"]):
+    for secret in (computer.credential, code, PASSCODE, "laptop"):
         assert secret not in audit.read_text("utf-8")
+    # A word can be part of "player", or be an event's name ("approve"), so
+    # match it whole, outside the event names checked above.
+    logged = " ".join(
+        str(value)
+        for entry in entries
+        for key, value in entry.items()
+        if key != "event"
+    )
+    for word in waiting["words"]:
+        assert not re.search(rf"\b{word}\b", logged)
     assert computer.credential not in said
 
 
