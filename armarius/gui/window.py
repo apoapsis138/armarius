@@ -40,6 +40,7 @@ from ..saga_list import SAGA_SUFFIX, listed_sagas
 from ..seats import DESKTOP, readable
 from ..store import StoreError
 from . import pictures, settings_window, widgets
+from .character_sheet import CharacterSheet
 from .dress import dress_application
 from .form_window import FormWindow
 from .icon import app_icon
@@ -48,7 +49,6 @@ from .notice import Notice, reason
 from .open_saga import OpenSaga
 from .saga_pages import saga_list_page, saga_page
 from .settings_window import SettingsWindow
-from .sheet_page import sheet_page
 from .slots import SHELL_PAGES
 from .style import snapping, tab_order
 from .style.frame import MAXIMISE, DragStrip, Grips, WindowButtons, native_frame_event
@@ -354,7 +354,7 @@ class MainWindow(QMainWindow):
         area = widgets.scroll_area_of(self._page) if keep_place else None
         scrolled = area.verticalScrollBar().value() if area is not None else 0
         shown = self._character, self._slot
-        built = self._build()
+        built = self._build(self._page if keep_place else None)
         wanted = (
             chapter
             if keep_place and (self._character, self._slot) == shown
@@ -373,7 +373,9 @@ class MainWindow(QMainWindow):
         self._draw_trail()
         self.headpiece.update()
 
-    def _build(self) -> QWidget:
+    def _build(self, before: QWidget | None) -> QWidget:
+        """The page to show, drawn from what is saved now; `before` is the one it
+        is drawn again in place of."""
         if self.saga is not None:
             reader = self.saga.reader
             with reader.snapshot():
@@ -391,7 +393,7 @@ class MainWindow(QMainWindow):
             self.headpiece.saga = info
             if sheet is not None:
                 self._trail.append(sheet.name)
-                return sheet_page(sheet, info, self.palette_, "character", self.ask_act)
+                return CharacterSheet(sheet, info, self.palette_, self.ask_act, before)
             return saga_page(
                 info, covenants, characters, self.palette_, self.open_character
             )
@@ -425,15 +427,15 @@ class MainWindow(QMainWindow):
         return self.catalog
 
     def _show(self, page: QWidget, *, turned: bool = False) -> None:
-        focus = QApplication.focusWidget()
-        lost = focus is not None and (
-            focus is self._page or self._page.isAncestorOf(focus)
-        )
+        """Put `page` in place of the one on show. The keyboard stays on what it
+        was on, unless the page is `turned`, or no longer has it."""
+        lost = widgets.has_focus(self._page)
+        place = widgets.Place() if turned else widgets.focused(self._page)
         widgets.clear_layout(self.sheet_layout)
         self._page = page
         self.sheet_layout.addWidget(page)
-        if (codex := widgets.codex_of(page)) is not None and (turned or lost):
-            codex.rail.setFocus(Qt.FocusReason.OtherFocusReason)
+        if (turned or lost) and not widgets.refocus(page, place):
+            widgets.focus_rail(page)
 
     def crumb_names(self) -> list[str]:
         """The trail's pages, the one on show last."""

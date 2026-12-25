@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QScrollArea, QWidget
 
 from .codex import Codex
@@ -30,6 +31,12 @@ class Compactable(Protocol):
 def codex_of(page: QWidget | None) -> Codex | None:
     """The Codex of `page`, if it is a record page that holds one."""
     return page.codex if isinstance(page, CodexHost) else None
+
+
+def focus_rail(page: QWidget) -> None:
+    """Put the keyboard on `page`'s rail of chapters, if it has one."""
+    if (codex := codex_of(page)) is not None:
+        codex.rail.setFocus(Qt.FocusReason.OtherFocusReason)
 
 
 def scroll_area_of(page: QWidget | None) -> QScrollArea | None:

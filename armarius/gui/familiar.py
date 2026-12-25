@@ -27,7 +27,7 @@ from ..markup import plural
 from ..models import Familiar, Saga
 from ..rules import characteristics as characteristic_rules
 from ..sheets import familiar as fs
-from .cards import ClickableCard, edit_button
+from .cards import ClickableCard, edit_button, vf_card
 from .direct_edits import fatigue_ladder, wound_track
 from .editing import (
     Chooser,
@@ -41,7 +41,7 @@ from .editing import (
 from .figures import CordFigure, Seal, fact_grid
 from .manage import RecordControls
 from .pages import card_grid, card_title, symbol_label
-from .record_sections import read_in_full_button, trait_section, vf_card
+from .record_sections import read_in_full_button, trait_section
 from .sheet_header import (
     Frame,
     SheetHeader,

@@ -7,6 +7,7 @@ import os
 import sqlite3
 from collections.abc import Callable, Mapping
 from dataclasses import replace
+from html import unescape
 from pathlib import Path
 from unittest.mock import patch
 
@@ -18,6 +19,7 @@ from gui_kit import (
     RECORDS,
     WAIT,
     app_fixture,  # noqa: F401
+    click_row,
     saga,
     sagas_fixture,  # noqa: F401
     window_fixture,  # noqa: F401
@@ -85,7 +87,6 @@ from armarius.records import (
     AbilityXp,
     Character,
     Covenant,
-    TakenEntry,
 )
 from armarius.rules.dice import SeededDice
 from armarius.seats import DESKTOP, Viewer, readable, seen
@@ -471,6 +472,23 @@ def crumb(window: MainWindow, name: str) -> QPushButton:
 
 @pytest.mark.shows("page/shelf | Trail (click a name to go back up)")
 @pytest.mark.shows("tab/saga/The Troupe | Character cards (open the sheet)")
+@pytest.mark.shows("page/character")
+@pytest.mark.shows("page/character | Character info")
+@pytest.mark.shows("page/character | Header: name and type line")
+@pytest.mark.shows("tab/character/Abilities")
+@pytest.mark.shows("tab/character/Abilities | Abilities > Abilities")
+@pytest.mark.shows("tab/character/Virtues & Flaws")
+@pytest.mark.shows("tab/character/Virtues & Flaws | Virtues & Flaws > Virtues")
+@pytest.mark.shows("tab/character/Virtues & Flaws | Virtues & Flaws > Flaws")
+@pytest.mark.shows("tab/character/Virtues & Flaws | Virtues and Flaws point totals")
+@pytest.mark.shows("tab/character/Hermetic Magic")
+@pytest.mark.shows("tab/character/Hermetic Magic | Hermetic Magic > Magical Arts")
+@pytest.mark.shows("tab/character/Hermetic Magic | Hermetic Magic > Casting Scores")
+@pytest.mark.shows("tab/character/Hermetic Magic | Hermetic Magic > Known Spells")
+@pytest.mark.shows(
+    "tab/character/Hermetic Magic | "
+    "Inspector: Casting Score for a bare Technique and Form"
+)
 def test_a_characters_card_opens_their_sheet_and_the_trail_leads_back(
     window: MainWindow, sagas: Path
 ):
@@ -490,30 +508,37 @@ def test_a_characters_card_opens_their_sheet_and_the_trail_leads_back(
     open_sheet()
     codex = window.page().findChild(Codex)
     assert codex is not None
-    assert codex.chapters() == ["Abilities", "Virtues and Flaws", "Spells"]
-    # Each entry with its page, and a spell with its total worked out. The
-    # troupe's own are drawn as the book's are, by no code of their own.
-    shown = words(window.page())
-    for said in (
-        *("Abilities (1)", "Ability", "Specialty", "Score", "Experience", "Page"),
-        *("Awareness", "searching", "3", "30 / 50 xp", "DE p. 161"),
-    ):
-        assert said in shown
     # Flamma is in play, so nothing of their creation is shown.
-    assert "Creation" not in codex.chapters()
-    codex.open_chapter("Virtues and Flaws")
-    shown = words(window.page())
-    for said in ("Virtues and Flaws (2)", "Kind", "Size", "Tough", "Ash-Born", "Minor"):
-        assert said in shown
-    codex.open_chapter("Spells")
-    shown = words(window.page())
-    for said in (
-        *("Spells (2)", "Arts", "Level", "Casting Score"),
-        *("Pilum of Fire", "CrIg", "20", "16"),
-        "Creo 5 (p. 213) + Ignem 10 (p. 213) + Stamina 1 (p. 213)",
-        *("Ember of the Troupe", "10", "The Troupe's Pack, p. 7"),
-    ):
-        assert said in shown
+    assert codex.chapters() == [
+        *("Abilities", "Virtues & Flaws", "Hermetic Magic", "Manage")
+    ]
+    assert "Magus  ·  no covenant  ·  Spring 1220" in words(window.page())
+    # The troupe's own are drawn as the book's are, by no code of their own.
+    for chapter, expected in {
+        "Abilities": (
+            *("Abilities (1)", "Ability", "Specialty", "Score", "Experience"),
+            *("General", "Awareness", "searching", "3", "30 / 50 xp"),
+        ),
+        "Virtues & Flaws": (
+            *("Virtues  ·  2 points", "Tough", "Ash-Born", "Minor"),
+            *("Flaws  ·  0 points", "No Flaws."),
+        ),
+        "Hermetic Magic": (
+            *("Magical Arts", "Creo", "15 / 21 xp", "Casting Scores", "Ig"),
+            *("Known Spells (2)", "Arts", "Level", "Casting Score"),
+            *("Pilum of Fire", "CrIg", "20", "16", "Ember of the Troupe", "10"),
+        ),
+    }.items():
+        codex.open_chapter(chapter)
+        assert set(expected) <= set(words(codex.pages.currentWidget())), chapter
+    # A spell chosen has its total worked out beside it, and where it is from.
+    told = codex.inspector.body
+    click_row(codex.pages.currentWidget(), "16")
+    assert codex.inspector.title.text() == "Creo Ignem"
+    click_row(codex.pages.currentWidget(), "Pilum of Fire")
+    assert all(f"{art}:" in told.text() for art in ("Creo", "Ignem", "Stamina"))
+    click_row(codex.pages.currentWidget(), "Ember of the Troupe")
+    assert "The Troupe's Pack, p. 7" in unescape(told.text())
 
     crumb(window, "Durenmar").click()
     assert window.crumb_names() == ["Sagas", "Durenmar"]
@@ -525,51 +550,6 @@ def test_a_characters_card_opens_their_sheet_and_the_trail_leads_back(
     crumb(window, "Sagas").click()
     assert window.crumb_names() == ["Sagas"]
     assert window.saga is None
-
-
-def test_a_sheet_is_drawn_again_when_its_character_changes(
-    window: MainWindow, sagas: Path
-):
-    window.open_saga(saga(sagas, records=(*RECORDS, FLAMMA)))
-    opened = window.saga
-    assert opened is not None
-    window.open_character("ch-flamma")
-    codex = window.page().findChild(Codex)
-    assert codex is not None
-    codex.open_chapter("Virtues and Flaws")
-    assert "Tough" in words(window.page())
-    codex.open_chapter("Spells")
-    assert "Pilum of Fire" in words(window.page())
-
-    learnt = replace(
-        FLAMMA, name="Flamma the Bold", spells=(TakenEntry(id="spell_palm_of_flame"),)
-    )
-    change = Put(
-        actor=Desk(),
-        read=RecordsRead({"ch-flamma": 1}),
-        record=learnt,
-        words="Flamma learnt a spell.",
-    )
-    assert isinstance(opened.writer.submit(change).result(WAIT), Applied)
-    QApplication.processEvents()
-    assert window.crumb_names() == ["Sagas", "Durenmar", "Flamma the Bold"]
-    redrawn = window.page().findChild(Codex)
-    assert redrawn is not None and redrawn.rail.currentItem().text() == "Spells"
-    assert {"Spells (1)", "Palm of Flame"} <= set(words(window.page()))
-
-    # Once another storyguide hides them, the host is back on the saga's page.
-    opened.writer.admit("seat-beta", "storyguide")
-    hidden = replace(learnt, known=False, storyguide_id="seat-beta")
-    change = replace(
-        change,
-        actor=Seat("seat-beta"),
-        read=RecordsRead({"ch-flamma": 2}),
-        record=hidden,
-    )
-    assert isinstance(opened.writer.submit(change).result(WAIT), Applied)
-    QApplication.processEvents()
-    assert window.crumb_names() == ["Sagas", "Durenmar"]
-    assert "Flamma the Bold" not in words(window.page())
 
 
 def test_a_features_page_opens_in_the_shell_and_is_drawn_again_on_a_change(

@@ -27,8 +27,9 @@ from ..cards import CARD_KEYS
 from ..fold import FoldingPane
 from ..style.tokens import XS, M, S
 from ..themes import Palette
-from .inspector import INSPECTOR_FOLDED, Inspector, Symbol
+from .inspector import INSPECTOR_FOLDED, PLAIN, Inspector, Manner, Symbol
 from .layouts import rule
+from .places import at
 from .rail import FOOT_GAP, rail_list, row_padding, shorten_rows
 from .rows import row_chooser
 
@@ -64,6 +65,8 @@ class Codex(QSplitter):
         #: was last left on this computer, on every page.
         self.inspector_pane = FoldingPane(p, "Inspector", INSPECTOR_FOLDED)
         self.inspector_pane.set_body(self.inspector)
+        at(self.inspector_pane.fold_button, "Inspector", "fold")
+        at(self.inspector_pane.strip, "Inspector", "open")
         self.inspector_pane.restore()
         self.inspector_pane.folded.connect(self._inspector_folded)
         #: The inspector's width while open, given back when it opens again.
@@ -461,6 +464,7 @@ class Codex(QSplitter):
         symbol: Symbol = None,
         action: QWidget | None = None,
         extra: QWidget | None = None,
+        manner: Manner = PLAIN,
     ) -> None:
         """Show a port `Summary` (and optional `Breakdown` and `Citation`) in
         the Inspector, pulsing its folded strip if collapsed."""
@@ -471,5 +475,6 @@ class Codex(QSplitter):
             symbol=symbol,
             action=action,
             extra=extra,
+            manner=manner,
         )
         self._pulse_if_folded()

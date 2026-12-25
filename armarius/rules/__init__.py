@@ -1,6 +1,7 @@
 """The rules: the Definitive Edition first, each citing book and page."""
 
 from .abilities import (
+    ABILITY_STEP,
     AbilityStanding,
     ability_held,
     ability_score,
@@ -10,9 +11,9 @@ from .abilities import (
     next_ability_score_xp,
 )
 from .access import Access, AccessReason, TimeOfLife, ability_access
-from .arts import art_total
+from .arts import art_total, next_art_score_xp
 from .breakdown import Breakdown, Line
-from .casting import casting_score, short_arts
+from .casting import bare_casting_score, casting_score, short_arts
 from .characteristics import age, characteristic_roll, characteristic_total, size_total
 from .checklist import CHARACTER_CHECKS
 from .confidence import (
@@ -29,6 +30,7 @@ from .creation import (
     Mark,
     characteristic_points,
     check_characteristics,
+    in_points,
     is_unmet,
 )
 from .dice import DieSource, SeededDice, SystemDice
@@ -78,7 +80,7 @@ from .rolls import (
     mode_thrown,
     roll,
 )
-from .scores import round_down, round_up
+from .scores import ART_STEP, art_score, round_down, round_up, score_progress
 from .stage_years import (
     declare_lab_seasons,
     is_open_to,
@@ -100,9 +102,17 @@ from .taking import (
     with_realms,
 )
 from .totals import soak_total
-from .virtue_points import VIRTUE_AND_FLAW_CHECKS, flaw_points, virtue_points
+from .virtue_points import (
+    VIRTUE_AND_FLAW_CHECKS,
+    flaw_points,
+    is_given_free,
+    points_held,
+    virtue_points,
+)
 
 __all__ = [
+    "ABILITY_STEP",
+    "ART_STEP",
     "CHARACTERISTIC_COSTS",
     "CHARACTER_CHECKS",
     "MOST_BOTCH_ADJUSTMENT",
@@ -140,9 +150,11 @@ __all__ = [
     "ability_total",
     "against",
     "age",
+    "art_score",
     "art_total",
     "as_art",
     "award_confidence",
+    "bare_casting_score",
     "base_botch_dice",
     "botch_chance",
     "bought_label",
@@ -177,7 +189,9 @@ __all__ = [
     "has_the_gift",
     "held_copy",
     "held_reputations",
+    "in_points",
     "is_from_creation",
+    "is_given_free",
     "is_lost",
     "is_of_the_order",
     "is_on",
@@ -186,7 +200,9 @@ __all__ = [
     "join_house",
     "mode_thrown",
     "next_ability_score_xp",
+    "next_art_score_xp",
     "personality_roll",
+    "points_held",
     "raise_confidence_score",
     "refund_xp",
     "remove_grants",
@@ -196,6 +212,7 @@ __all__ = [
     "roll",
     "round_down",
     "round_up",
+    "score_progress",
     "short_arts",
     "size_total",
     "soak_total",
