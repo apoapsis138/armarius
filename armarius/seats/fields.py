@@ -60,6 +60,9 @@ class Field:
     #: by anyone but the record's storyguide may not alter, refused as an edit
     #: of a closed field is.
     fixed: Callable[[Any, Any], object] | None = None
+    #: What it may be in a new record though it is closed: `closed` alone gives
+    #: way, and every other rule here still holds.
+    starts: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         says_it_differs = self.closed or self.fixed
@@ -184,7 +187,9 @@ FIELDS: Table = {
             "mythic_kind": Field("anyone", closed=_always),
             "year_of_birth": Field("anyone", change="player", closed=_in_play),
             "apprenticed_at": Field("anyone", change="player", closed=_in_play),
-            "play_state": Field("anyone", closed=_always),
+            "play_state": Field(
+                "anyone", change="player", closed=_always, starts=("In Creation",)
+            ),
             **{name: Field("anyone", closed=_always) for name in CHARACTERISTICS},
             "armor_protection": Field("anyone", change="player"),
             "encumbrance": Field("anyone", change="player"),

@@ -11,7 +11,7 @@ from conftest import new_saga, writer_on
 
 from armarius.artwork import HOUSE_SYMBOLS
 from armarius.catalog import House, load_definitive_edition
-from armarius.commands import Applied, Refused
+from armarius.commands import Applied, Create, Refused, Seat
 from armarius.port import (
     Act,
     Answer,
@@ -23,7 +23,16 @@ from armarius.port import (
     Summary,
     saga_view,
 )
-from armarius.records import Character, Covenant, SagaInfo
+from armarius.records import (
+    AbilityXp,
+    ArtXp,
+    Character,
+    Covenant,
+    CreationSpend,
+    Reputation,
+    SagaInfo,
+    TakenEntry,
+)
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader, SagaStore, export_saga
 
@@ -93,10 +102,10 @@ def test_a_saga_lists_whom_its_viewer_may_know_of(
     assert view.covenants == (NamedView(id="cov-keep", name="Keep"),)
     assert view.people == (*unassigned, LEANDROS_CARD)
     assert view.unassigned == unassigned
-    # One a player makes can't be In Creation, so they aren't asked for one.
-    offered = Act(label="New Character", form=NewCharacterForm())
-    assert view.new_character == (offered if viewer == DESKTOP else None)
-    assert (asked is not None) == (viewer == DESKTOP)
+    assert view.new_character == Act(label="New Character", form=NewCharacterForm())
+    # Nor does the form say so: a covenant they can't read is no choice.
+    [covenant] = [each for each in asked.asked().questions if each.key == "covenant"]
+    assert [each.label for each in covenant.choices] == ["(no covenant)", "Keep"]
     assert view.summary == Summary(
         title="Matrix",
         subtitle=view.subtitle,
@@ -142,7 +151,6 @@ def test_a_new_character_is_made_in_creation(
     path = new_saga(tmp_path, KEEP, LAIR, ALYS, info=MATRIX)
     with SagaReader.open(path) as reader, writer_on(path) as writer:
         form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
-        assert form is not None
         asked = {each.key: each for each in form.asked().questions}
         assert {key: each.now for key, each in asked.items()} == UNANSWERED
         assert [each.label for each in asked["type"].choices] == ["Companion", "Grog"]
@@ -174,7 +182,6 @@ def test_new_character_says_what_is_wrong_with_what_was_answered(
 ) -> None:
     with SagaReader.open(new_saga(tmp_path, info=MATRIX)) as reader:
         form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
-    assert form is not None
     assert form.asked(answers).problem == problem
 
 
@@ -182,7 +189,6 @@ def test_a_covenant_gone_since_it_was_offered_makes_no_one(tmp_path: Path) -> No
     path = new_saga(tmp_path, KEEP, info=MATRIX)
     with SagaReader.open(path) as reader:
         form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
-    assert form is not None
     command = form.command({**UNANSWERED, "name": "Alys", "covenant": "in:cov-keep"})
     with SagaStore.open(path) as store, store.write() as tx:
         tx.delete(Covenant, "cov-keep")
@@ -192,9 +198,58 @@ def test_a_covenant_gone_since_it_was_offered_makes_no_one(tmp_path: Path) -> No
         assert (reader.change_counter, export_saga(reader)) == before
         # Where they live is asked again, never taken to be nowhere.
         form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
-        assert form is not None
         again = form.asked({"name": "Alys", "covenant": "in:cov-keep"})
         assert again.problem == "Covenant: choose one."
+
+
+def test_a_player_makes_their_own_character_and_brings_nothing_unbought(
+    tmp_path: Path,
+) -> None:
+    path = new_saga(tmp_path, KEEP, info=MATRIX)
+    with SagaReader.open(path) as reader, writer_on(path) as writer:
+        writer.admit("ana", "player")
+        form = NewCharacterForm().request(reader, Viewer("ana", "player"), CATALOG)
+        answers = {"name": "Gunnar", "type": "grog", "covenant": "in:cov-keep"}
+        command = form.command({**UNANSWERED, **answers, "year_of_birth": "1195"})
+        assert isinstance(command, Create) and command.actor == Seat("ana")
+        # A ledger sent along is dropped, so it can't say what was paid for.
+        line = CreationSpend(budget="stage_childhood", target="ability_brawl", amount=5)
+        sent = replace(command.record, creation_ledger=(line,))
+        result = writer.submit(replace(command, record=sent)).result(10)
+        assert isinstance(result, Applied) and result.created_id
+        assert reader.get(Character, result.created_id).record == Character(
+            id=result.created_id,
+            name="Gunnar",
+            type="grog",
+            owner="ana",
+            play_state="In Creation",
+            covenant_id="cov-keep",
+            year_of_birth=1195,
+        )
+
+        before = (reader.change_counter, reader.diary(), reader.find(Character))
+        for name, value in (
+            ("stamina", 1),
+            ("house", "house_criamon"),
+            ("mythic_kind", "kind_a"),
+            ("virtues_and_flaws", (TakenEntry(id="virtue_puissant_ability"),)),
+            ("arts", (ArtXp(art="creo", xp=5),)),
+            ("abilities", (AbilityXp(id="ability_brawl", xp=5),)),
+            ("spells", (TakenEntry(id="spell_pilum_of_fire"),)),
+            (
+                "reputations",
+                (Reputation(content="Brave", type="local", bad=False, xp=5),),
+            ),
+        ):
+            unbought = replace(command.record, **{name: value})
+            assert writer.submit(replace(command, record=unbought)).result(
+                10
+            ) == Refused("invalid", f"{name!r} can't be changed by editing the record.")
+        assert before == (
+            reader.change_counter,
+            reader.diary(),
+            reader.find(Character),
+        )
 
 
 def test_every_house_has_its_symbol() -> None:
