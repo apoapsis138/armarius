@@ -134,6 +134,27 @@ def readable[R: Record](saga: SagaReads, kind: type[R], viewer: Viewer) -> list[
     return [record for record in found if can_read(viewer, record)]
 
 
+def _pictures(record: Record, viewer: Viewer, table: Table) -> set[str]:
+    """The Pictures `viewer`, who may read `record`, is shown in it."""
+    standing = viewer.standing(record)
+    shown = (
+        getattr(record, name)
+        for name, field in table[type(record)].fields.items()
+        if field.picture and reaches(standing, field.read)
+    )
+    return {picture for picture in shown if picture is not None}
+
+
+def shows_picture(saga: SagaReads, viewer: Viewer, name: str) -> bool:
+    """Whether the seat view shows `viewer` the Picture called `name`."""
+    return any(
+        name in _pictures(record, viewer, FIELDS)
+        for kind in KINDS
+        if any(field.picture for field in FIELDS[kind.record].fields.values())
+        for record in readable(saga, kind.record, viewer)
+    )
+
+
 def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatView:
     """The saga as `viewer` may have it, as one commit left it."""
     with saga.snapshot():
@@ -152,11 +173,7 @@ def seat_view(saga: SagaReads, viewer: Viewer, table: Table = FIELDS) -> SeatVie
         record = stored.record
         fields = project.fields_of(record, viewer.standing(record))
         records.append(SeenRecord(kind, stored.version, fields))
-        pictures |= {
-            str(fields[name])
-            for name, field in table[type(record)].fields.items()
-            if field.picture and fields.get(name) is not None
-        }
+        pictures |= _pictures(record, viewer, table)
     return SeatView(
         change_counter=counter,
         info=project.fields_of(info, "anyone"),

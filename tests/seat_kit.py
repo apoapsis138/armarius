@@ -99,6 +99,14 @@ async def recv_result(channel: SecureChannel, request_id: str) -> dict[str, Any]
             return msg
 
 
+async def recv_answer(channel: SecureChannel) -> dict[str, Any]:
+    """The next message that isn't a view pushed: a change's view may come
+    before or after the answer to whoever asked for it."""
+    while (msg := await recv_json(channel))["type"] == "view_update":
+        pass
+    return msg
+
+
 @dataclass
 class Computer:
     """A player's computer: what its app keeps between connections."""

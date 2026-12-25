@@ -22,7 +22,7 @@ from armarius.records import (
     SagaInfo,
     Secret,
 )
-from armarius.seats import FIELDS, HOST, SeatView, Shape, Viewer, seat_view
+from armarius.seats import FIELDS, HOST, TROUPE, SeatView, Shape, Viewer, seat_view
 from armarius.store import KINDS, SagaReader, SagaStore
 
 ANA = Viewer("ana", "player")
@@ -30,6 +30,9 @@ BEN = Viewer("ben", "player")
 SG = Viewer("sg", "storyguide")
 OTHER_SG = Viewer("other", "storyguide")
 DESK = Viewer(HOST, "storyguide")
+#: `OTHER_SG` once they switch to the player role.
+OTHER_PLAYING = Viewer("other", "player")
+VIEWERS = (ANA, BEN, SG, OTHER_SG, DESK, OTHER_PLAYING)
 
 #: Each marked word, with who may read it.
 MARKED: dict[str, tuple[Viewer, ...]] = {
@@ -40,20 +43,21 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
     "733": (SG,),
     "UNKNOWN-REPUTATION": (SG,),
     "UNKNOWN-TRAIT": (SG,),
-    "ANA-TRAIT": (ANA, BEN, SG, OTHER_SG, DESK),
-    "ANA-REPUTATION": (ANA, BEN, SG, OTHER_SG, DESK),
+    "ANA-TRAIT": VIEWERS,
+    "ANA-REPUTATION": VIEWERS,
     "UNASSIGNED-UNKNOWN": (SG, OTHER_SG, DESK),
     "COVENANT-SECRET": (SG,),
     "CHARACTER-SECRET": (SG, OTHER_SG, DESK),
-    "REVEALED-SECRET": (ANA, BEN, SG, OTHER_SG, DESK),
+    "REVEALED-SECRET": VIEWERS,
     "ANA-NOTES": (ANA, SG, OTHER_SG, DESK),
-    "LEDGER-NOTE": (ANA, BEN, SG, OTHER_SG, DESK),
+    "LEDGER-NOTE": VIEWERS,
     "BEN-NOTES": (BEN, SG),
     # Kept from a storyguide who plays the character, while they are one.
-    "STORYGUIDE-NOTES": (SG,),
+    "STORYGUIDE-NOTES": (SG, OTHER_PLAYING),
+    # The troupe's, so every Player's.
+    "TROUPE-NOTES": (ANA, BEN, SG, OTHER_PLAYING),
     "OVERFLOW": (),
 }
-VIEWERS = (ANA, BEN, SG, OTHER_SG, DESK)
 
 
 def _known_for(content: str) -> Reputation:
@@ -135,6 +139,16 @@ def path(tmp_path: Path) -> Path:
                 owner="other",
                 storyguide_id="sg",
                 private_notes="STORYGUIDE-NOTES",
+            )
+        )
+        tx.put(
+            Character(
+                id="grog",
+                name="Hugo",
+                owner=TROUPE,
+                storyguide_id="sg",
+                type="grog",
+                private_notes="TROUPE-NOTES",
             )
         )
         tx.keep_overflow("ana-magus", "Covenants", "somewhere", "OVERFLOW")
@@ -275,6 +289,7 @@ def test_a_diary_entry_reaches_only_who_may_read_what_it_is_about(path: Path):
             asked_as_storyguide,
         ],
         OTHER_SG: ["about nothing", "about Tytalus", "Ana's own", asked_as_storyguide],
+        OTHER_PLAYING: [],
         DESK: ["about nothing", "about Tytalus", "Ana's own", asked_as_storyguide],
     }
 

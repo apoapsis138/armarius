@@ -768,7 +768,7 @@ class SagaStore(SagaReads):
     def create(cls, path: Path, info: SagaInfo) -> SagaStore:
         """A new, empty saga at `path`, at change counter 0. FileExistsError
         if something is already there; InvalidRecord if `info` isn't valid;
-        UnreadableSaga if SQLite can't use it. Nothing is left behind if it
+        UnreadableSaga if SQLite can't use it. No saga is left behind if it
         fails."""
         columns, body = boundary.encode(SAGA, info)
 
@@ -779,6 +779,7 @@ class SagaStore(SagaReads):
                 {**columns, "body": body, "saga_id": uuid.uuid4().hex},
             )
 
+        writer.check_free(path)
         with readable(path):
             return cls._claimed(path, lambda: writer.create(path, seed))
 
@@ -787,8 +788,10 @@ class SagaStore(SagaReads):
         """The saga at `path`, brought up to this Armarius's tables.
         NotASaga or NewerSaga, leaving the file untouched, if it isn't a
         saga or a newer Armarius saved it; UnreadableSaga if SQLite can't
-        use it; StoreError if it is already open for writing."""
+        use it; StoreError if it is already open for writing, in this
+        process or another."""
         with readable(path):
+            saga_version(path, len(MIGRATIONS))  # before a lock is made beside it
             return cls._claimed(
                 path,
                 lambda: writer.open_existing(path, check_same_thread=check_same_thread),

@@ -60,6 +60,13 @@ REALMS: tuple[Realm, ...] = get_args(Realm)
 #: What a creation budget can buy.
 Purchase = Literal["abilities", "arts", "spells"]
 
+#: The host's own id, which a record they run names as its storyguide.
+HOST = "host"
+#: The `owner` of a character every Player in the troupe plays.
+TROUPE = "troupe"
+#: What a record may name in place of a Player, so no Player's id is one.
+NOT_PLAYER_IDS = frozenset({"", HOST, TROUPE})
+
 #: Plain id (ADR 0028).
 PLAIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,199}$")
 #: Maximum length of any id, prefixed catalog ids included (ADR 0028).
@@ -444,7 +451,8 @@ class Character(Record):
     id: str
     name: str
     covenant_id: str | None = None
-    #: The Remote seat that plays the character; empty for the storyguide.
+    #: The Remote seat that plays the character, or TROUPE; empty for the
+    #: storyguide.
     owner: str = ""
     #: The kept Picture of the character, by name.
     portrait: str | None = None

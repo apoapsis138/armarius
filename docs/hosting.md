@@ -9,7 +9,8 @@ image, and no second copy of the saga file to sync or merge.
 - **One writer, one saga file:** your app owns the `.armarius` file through
   its single writer. When you open hosting, a dedicated background thread
   listens for Remote seats on `127.0.0.1` and hands each seat's request to
-  the same writer your own window uses.
+  the same writer your own window uses. A saga open in one Armarius can't be
+  opened in a second until the first closes it or stops.
 - **No separate server process:** hosting runs in-process on a dedicated
   background thread while the saga is open and stops cleanly when hosting
   stops or the saga closes.
