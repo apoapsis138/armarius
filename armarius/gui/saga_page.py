@@ -21,15 +21,8 @@ from .cards import NewCard, PageHeader, as_written, record_card, symbol_label
 from .pictures import PortraitSource, person_picture
 from .places import at
 from .season_panel import SeasonPanel
-from .style.pieces import (
-    Card,
-    FewLines,
-    card_grid,
-    chapter_title,
-    scrolling_page,
-    serif,
-    text,
-)
+from .style.few_lines import FewLines
+from .style.pieces import Card, card_grid, chapter_title, scrolling_page, serif, text
 from .style.tokens import VALUE, L, M, S
 from .themes import Palette
 from .widgets import Codex

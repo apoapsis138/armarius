@@ -32,7 +32,8 @@ from armarius.commands import Desk
 from armarius.gui.cards import ClickableCard, NewCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.saga_page import SagaPage
-from armarius.gui.style.pieces import Card, EndLine, FewLines, serif
+from armarius.gui.style.few_lines import FewLines
+from armarius.gui.style.pieces import Card, EndLine, serif
 from armarius.gui.style.tab_order import stops
 from armarius.gui.style.tokens import VALUE
 from armarius.gui.widgets import Codex
