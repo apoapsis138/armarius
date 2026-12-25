@@ -216,6 +216,73 @@ def _migrate_v6(connection: Connection) -> None:
             )
 
 
+_V7 = (
+    """
+    CREATE TABLE retired_player (
+        id TEXT PRIMARY KEY CHECK (id <> '')
+    ) STRICT
+    """,
+    """
+    CREATE TABLE player (
+        id TEXT PRIMARY KEY CHECK (id <> ''),
+        name TEXT NOT NULL CHECK (name <> ''),
+        role TEXT NOT NULL CHECK (role IN ('player', 'storyguide')),
+        passcode_salt TEXT,
+        passcode_digest TEXT,
+        CHECK ((passcode_salt IS NULL) = (passcode_digest IS NULL)),
+        CHECK (passcode_salt IS NULL OR length(passcode_salt) = 32),
+        CHECK (passcode_digest IS NULL OR length(passcode_digest) = 64)
+    ) STRICT
+    """,
+    """
+    CREATE TABLE device (
+        id TEXT PRIMARY KEY CHECK (id <> ''),
+        player_id TEXT NOT NULL REFERENCES player (id) ON DELETE CASCADE,
+        credential_hash TEXT NOT NULL CHECK (length(credential_hash) = 64),
+        name TEXT NOT NULL CHECK (name <> ''),
+        words TEXT NOT NULL CHECK (json_valid(words)),
+        host_pin TEXT NOT NULL CHECK (length(host_pin) = 64),
+        last_seen REAL,
+        revoked INTEGER NOT NULL DEFAULT 0 CHECK (revoked IN (0, 1)),
+        UNIQUE (host_pin, credential_hash)
+    ) STRICT
+    """,
+    "CREATE INDEX device_player ON device (player_id)",
+    """
+    CREATE TABLE invite (
+        code_hash TEXT PRIMARY KEY CHECK (length(code_hash) = 64),
+        player_id TEXT NOT NULL REFERENCES player (id) ON DELETE CASCADE,
+        host_pin TEXT NOT NULL CHECK (length(host_pin) = 64),
+        expires_at REAL NOT NULL
+    ) STRICT
+    """,
+    "CREATE INDEX invite_player ON invite (player_id)",
+    """
+    CREATE TABLE join_request (
+        id TEXT PRIMARY KEY CHECK (id <> ''),
+        player_id TEXT NOT NULL REFERENCES player (id) ON DELETE CASCADE,
+        credential_hash TEXT NOT NULL CHECK (length(credential_hash) = 64),
+        name TEXT NOT NULL CHECK (name <> ''),
+        words TEXT NOT NULL CHECK (json_valid(words)),
+        host_pin TEXT NOT NULL CHECK (length(host_pin) = 64),
+        state TEXT NOT NULL CHECK (state IN ('waiting', 'rejected')),
+        expires_at REAL NOT NULL,
+        UNIQUE (host_pin, credential_hash)
+    ) STRICT
+    """,
+    "CREATE INDEX join_request_player ON join_request (player_id)",
+    """
+    CREATE TABLE passcode_request (
+        player_id TEXT NOT NULL REFERENCES player (id) ON DELETE CASCADE,
+        computer_id TEXT NOT NULL REFERENCES device (id) ON DELETE CASCADE,
+        host_pin TEXT NOT NULL CHECK (length(host_pin) = 64),
+        requested_at REAL NOT NULL,
+        PRIMARY KEY (player_id, host_pin)
+    ) STRICT
+    """,
+)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -223,4 +290,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _migrate_v4,
     _statements(_V5),
     _migrate_v6,
+    _statements(_V7),
 )

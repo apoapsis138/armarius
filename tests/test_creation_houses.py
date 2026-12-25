@@ -198,7 +198,9 @@ def test_a_house_choice_the_book_doesnt_allow_is_saved_and_marked(
     given = [taken.id for taken in held(path)[0].virtues_and_flaws if taken.grant]
     assert set(given) >= {entry for _, entry, _ in picks}
     finished = send(chooser, path, FinishCreation)
-    assert marks(finished) == [mark, "✔", *UNSPENT, "✔", "✔"]
+    # A Major Magical Focus is held without a Minor one, as it requires.
+    asks = ["✔"] * given.count("vf_major_magical_focus")
+    assert marks(finished) == [mark, "✔", *asks, *UNSPENT, "✔", "✔"]
     assert isinstance(finished, Refused if strict and mark in "✘○" else Applied)
 
 

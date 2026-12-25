@@ -23,7 +23,7 @@ from sqlite3 import Connection
 from typing import Any, Self, cast
 
 from ..records import Record, SagaInfo, Season
-from . import boundary, pictures, writer
+from . import boundary, pictures, seats, writer
 from .errors import (
     InvalidRecord,
     LinkError,
@@ -289,6 +289,19 @@ class SagaReads:
             (change_counter, year, season),
         )
         return bool(rows)
+
+    def saved_players(self) -> tuple[seats.SavedPlayer, ...]:
+        """Every Player saved in the saga file, ordered by id."""
+        return seats.load_players(self._connection, self.path)
+
+    def retired_players(self) -> frozenset[str]:
+        """Every removed Player id that may never be reused."""
+        return seats.load_retired_players(self._connection, self.path)
+
+    def saved_seats(self) -> seats.SavedSeatsState:
+        """Active saved Remote-seat tables in the saga file (retired Player
+        ids are read via `retired_players()`)."""
+        return seats.load_seats(self._connection, self.path)
 
     def other_storyguide_changed_since(self, change_counter: int, seat_id: str) -> bool:
         """Whether another storyguide (the host or another storyguide seat)
@@ -770,13 +783,16 @@ class SagaStore(SagaReads):
             return cls._claimed(path, lambda: writer.create(path, seed))
 
     @classmethod
-    def open(cls, path: Path) -> SagaStore:
+    def open(cls, path: Path, *, check_same_thread: bool = True) -> SagaStore:
         """The saga at `path`, brought up to this Armarius's tables.
         NotASaga or NewerSaga, leaving the file untouched, if it isn't a
         saga or a newer Armarius saved it; UnreadableSaga if SQLite can't
         use it; StoreError if it is already open for writing."""
         with readable(path):
-            return cls._claimed(path, lambda: writer.open_existing(path))
+            return cls._claimed(
+                path,
+                lambda: writer.open_existing(path, check_same_thread=check_same_thread),
+            )
 
     _closed = False
     _held: Path
@@ -799,6 +815,10 @@ class SagaStore(SagaReads):
         super().close()
         self._closed = True
         writer.release(self._held)
+
+    def seats(self) -> seats.SeatRepository:
+        """The Repository for the saga's saved Remote-seat tables."""
+        return seats.SeatRepository(self._connection, self.path)
 
     @contextmanager
     def write(self) -> Generator[Transaction]:

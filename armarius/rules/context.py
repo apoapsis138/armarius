@@ -8,13 +8,16 @@ circumstances, so those default to none.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, get_args
 
 from ..catalog import Catalog
-from ..records import Character, SagaInfo, check_int, check_plain_id
-
-Realm = Literal["mundane", "magic", "faerie", "divine", "infernal"]
-REALMS: tuple[Realm, ...] = get_args(Realm)
+from ..records import (
+    REALMS,
+    Character,
+    Realm,
+    SagaInfo,
+    check_int,
+    check_plain_id,
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

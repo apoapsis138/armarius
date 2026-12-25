@@ -726,6 +726,25 @@
       "verified": true
     },
     {
+      "id": "ab_second_sight",
+      "kind": "ability",
+      "name": "Second Sight",
+      "type": "supernatural",
+      "needs_experience": true,
+      "specialties": [
+        "regiones",
+        "invisible things",
+        "illusory disguises",
+        "faeries",
+        "ghosts"
+      ],
+      "text": "You are able to see through illusionary concealment and disguise, including invisibility, and can also see naturally invisible things such as spirits and the boundaries between regio levels (see page 420). The Ease Factor to see through illusionary concealment is normally equal to 6 + the magnitude of the might of the creature responsible for the effect, or 6 + the magnitude of a Hermetic spell. In general, this Virtue allows you to see through Hermetic concealment effected with Imaginem, but not other Forms. The Magic Resistance, if any, of the concealed creature does not interfere with your Second Sight. If something is actually transformed, for example by a MuCo spell, you cannot determine the genuine form. The Ease Factor to see a naturally invisible thing is normally 9, and the Ease Factor for seeing regio levels is specified on page 421. All Second Sight rolls are Perception + Second Sight, and they are almost always simple rolls.\n\n*Specialties:* regiones, invisible things, illusory disguises, faeries, ghosts.",
+      "summary": "Sees through illusions, disguises and invisibility, and sees what is naturally invisible, such as spirits and the boundaries between regio levels. Roll Perception + Second Sight, almost always as a simple roll. The Ease Factor is usually 6 + the magnitude of the spell, or of the Might of the creature hiding, and 9 for a naturally invisible thing. It works on Hermetic concealment made with Imaginem but not other Forms, and can't show the true form of something really transformed.",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 170,
+      "verified": true
+    },
+    {
       "id": "ab_single_weapon",
       "kind": "ability",
       "name": "Single Weapon",

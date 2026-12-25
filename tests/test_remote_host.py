@@ -1102,6 +1102,14 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
         assert (refused["status"], refused["reason"]) == ("refused", "invalid")
         assert "elsewhere" not in refused["words"]
     _edit_ana(writer, saga_path, type="Mythic Companion")
+    # None of the options, so it is saved and marked, and of the realm asked for.
+    sight = {"choice": "free_virtue", "id": "vf_second_sight", "realm": "faerie"}
+    await choose("kind_devil_child", sight)
+    (check,) = (await _recv_result(ana_ch, "k"))["checks"]
+    assert check["mark"] == "✘"
+    with SagaReader.open(saga_path) as saga:
+        taken = saga.get(Character, "ch-ana").record.virtues_and_flaws
+    assert [t.realm for t in taken if t.id == "vf_second_sight"] == ["faerie"]
     await choose("kind_devil_child", pick)
     (check,) = (await _recv_result(ana_ch, "k"))["checks"]
     assert (check["mark"], check["page"]) == ("✔", 56)
@@ -1156,18 +1164,26 @@ async def test_taking_and_dropping_over_wire(
     assert (await ask("take", **focus))["status"] == "applied"
     (taken,) = stored().record.virtues_and_flaws
     assert taken.copy_id and bare([taken]) == (TakenEntry(**focus),)
-    with SagaReader.open(saga_path) as saga:
-        before = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
+    sight = {"id": "vf_second_sight", "realm": "faerie"}
+    assert (await ask("take", **sight))["status"] == "applied"
+    (_, seeing) = stored().record.virtues_and_flaws
+    assert (seeing.id, seeing.realm) == ("vf_second_sight", "faerie")
+    assert (await ask("drop", copy_id=seeing.copy_id))["status"] == "applied"
+
+    def kept() -> tuple[object, ...]:
+        with SagaReader.open(saga_path) as saga:
+            return saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
+
+    before = kept()
     pick = {"choice": "not_offered", "id": "vf_tough"}
     for refused in (
         await ask("drop", copy_id="not_held"),
         await ask("take", id="vf_redcap", picks=[pick]),
+        await ask("take", id="vf_tough", realm="magic"),
     ):
         assert (refused["status"], refused["reason"]) == ("refused", "invalid")
         assert "_" not in refused["words"]
-    with SagaReader.open(saga_path) as saga:
-        now = saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
-    assert now == before
+    assert kept() == before
     assert (await ask("drop", copy_id=taken.copy_id))["status"] == "applied"
     assert stored().record.virtues_and_flaws == ()
 
@@ -1185,6 +1201,7 @@ async def test_taking_and_dropping_over_wire(
     (taken,) = stored().record.virtues_and_flaws
     assert taken.grant and taken.grant.gained == "gained In Play"
 
+    before = kept()
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
     for more in (
         {"id": "Not Plain!"},
@@ -1195,8 +1212,10 @@ async def test_taking_and_dropping_over_wire(
         {"copy_id": "made_up"},
         {"by_copy": "made_up"},
         {"giver": "vf_redcap"},
+        *({"realm": realm} for realm in ("mundane", "Magic", "", 1)),
         {"picks": [{**pick, "id": "Not Plain!"}]},
         {"picks": [{**pick, "grant": None}]},
+        {"picks": [{**pick, "realm": "mundane"}]},
         {"picks": [pick] * 21},
     ):
         got = await ask("take", **{"id": "vf_tough", **more})
@@ -1205,6 +1224,7 @@ async def test_taking_and_dropping_over_wire(
     for more in ({}, {"copy_id": ""}, {"copy_id": "held", "id": "vf_tough"}):
         got = await ask("drop", **more)
         assert (got["type"], got["code"]) == ("error", "malformed")
+    assert kept() == before
     ana_pipe.close_peer()
     sg_pipe.close_peer()
 
@@ -1409,7 +1429,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     creation stands say what is on a character its new role may not read."""
     _edit_ana(writer, saga_path, play_state="In Creation")
     sg_ch, sg_pipe, computer, _ = await seat_player(
-        host, identity.pin, "sg", "storyguide"
+        host, identity.pin, "sg2", "storyguide"
     )
 
     async def quiet() -> None:
@@ -1463,7 +1483,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
                 answered = answer(*args, **kwargs)
                 if isinstance(answered, Future):
                     cast("Future[Any]", answered).result(5)
-                host.set_role("sg", "player")
+                host.set_role("sg2", "player")
                 return answered
 
             patched.setattr(writer, method, demoted)
@@ -1473,7 +1493,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
                 assert pushed["type"] == "view_update"
             assert (pushed["type"], pushed["role"]) == ("view_update", "player")
             await quiet()
-        host.set_role("sg", "storyguide")
+        host.set_role("sg2", "storyguide")
         assert (await _recv_json(sg_ch))["role"] == "storyguide"
 
     # Closed to questions before the writer's open transaction is waited for.
@@ -1491,7 +1511,7 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
     monkeypatch.setattr(host, "_audit_path", audit)
 
     def end(_: RollEvent) -> None:
-        host.revoke_seat("sg")
+        host.revoke_seat("sg2")
         closed.wait(5)
 
     writer.on_roll(end)
@@ -1644,9 +1664,7 @@ async def test_picture_serving_and_read_only_saga_never_leak_secrets_or_paths(
         writer=writer, saga_path=path, identity=identity, audit_path=audit_path
     )
     try:
-        ch, pipe, _ = await _join_and_sign_in(
-            remote, identity.pin, "ana", role="player"
-        )
+        ch, pipe, ana, _ = await seat_player(remote, identity.pin, "ana", role="player")
         await _send_json(
             ch, {"type": "get_picture", "request_id": "pic1", "name": shown}
         )
@@ -1681,9 +1699,8 @@ async def test_picture_serving_and_read_only_saga_never_leak_secrets_or_paths(
         ro_writer = SingleWriter(path, dice=SeededDice(1220))
         ro_remote = RemoteHost(writer=ro_writer, saga_path=path, identity=identity)
         try:
-            ro_ch, ro_pipe, _ = await _join_and_sign_in(
-                ro_remote, identity.pin, "ana", role="player"
-            )
+            ro_ch, ro_pipe = await _connect(ro_remote, identity.pin)
+            assert (await ana.sign_in(ro_ch))["type"] == "welcome"
             await _send_json(
                 ro_ch,
                 {

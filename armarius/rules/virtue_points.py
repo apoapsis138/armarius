@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from ..catalog import (
+    DE_BOOK,
     Citation,
     KindPoints,
     MythicCompanionKind,
@@ -34,11 +35,17 @@ from .mythic_kinds import (
     kind_in_force,
     pays_what_is_required,
 )
-from .requirements import bars, check_requirements
+from .requirements import (
+    bars,
+    check_good_reputations,
+    check_requirements,
+    check_social_statuses,
+)
 from .taking import as_created
 
 #: What one of each size costs, or pays for if it is a Flaw (DE p. 61).
 SIZE_POINTS: Final[dict[VirtueSize, int]] = {"free": 0, "minor": 1, "major": 3}
+_TAINTED_CITATION: Final = Citation(book=DE_BOOK, page=66, verified=True)
 
 
 def flaw_points(context: RuleContext) -> Breakdown | None:
@@ -111,6 +118,31 @@ def check_barred(context: RuleContext) -> Check | None:
         words=" ".join(broken) or "Nothing their type may not take.",
         citation=allowed.citation,
     )
+
+
+def check_tainted(context: RuleContext) -> tuple[Check, ...]:
+    """Advice for each of their Virtues and their Flaws that more points of
+    are Tainted than should be, which holds no one back (DE p. 66)."""
+    allowed = _allowance(context)
+    if allowed is None:
+        return ()
+    limits: tuple[tuple[VirtueKind, int | None], ...] = (
+        ("flaw", allowed.tainted_flaw_points),
+        ("virtue", allowed.tainted_virtue_points),
+    )
+    found: list[Check] = []
+    for kind, most in limits:
+        if most is None:
+            continue
+        entries = (entry for entry, _ in _counted(context, kind) if entry.tainted)
+        points = sum(SIZE_POINTS[entry.size] for entry in entries)
+        if points > most:
+            what = f"Tainted {kind.capitalize()}s"
+            words = f"{in_points(points)} of {what}, and no more than {most} should be."
+            found.append(
+                Check(step=what, mark="☞", words=words, citation=_TAINTED_CITATION)
+            )
+    return tuple(found)
 
 
 def _allowance(context: RuleContext) -> VirtueFlawAllowance | None:
@@ -280,6 +312,9 @@ VIRTUE_AND_FLAW_CHECKS: tuple[CreationCheck, ...] = (
     check_flaws,
     check_virtues,
     check_barred,
+    check_tainted,
     check_requirements,
+    check_social_statuses,
+    check_good_reputations,
     check_gifts,
 )

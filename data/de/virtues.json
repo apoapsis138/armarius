@@ -67,7 +67,20 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 94,
       "verified": true,
-      "handler": "lowest_art_again"
+      "handler": "lowest_art_again",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_magical_focus",
+              "least": 1
+            }
+          },
+          "words": "No one may have more than one Magical Focus."
+        }
+      ]
     },
     {
       "id": "vf_minor_magical_focus",
@@ -128,6 +141,444 @@
           }
         }
       ]
+    },
+    {
+      "id": "vf_giant_blood",
+      "kind": "virtue",
+      "name": "Giant Blood",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 83,
+      "verified": true,
+      "modifiers": [
+        {
+          "total": "size",
+          "amount": 2
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 1
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 1
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "changes": "size",
+            "most": 1
+          },
+          "words": "No one may have two Virtues or Flaws that change their Size."
+        }
+      ]
+    },
+    {
+      "id": "vf_large",
+      "kind": "virtue",
+      "name": "Large",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 89,
+      "verified": true,
+      "modifiers": [
+        {
+          "total": "size",
+          "amount": 1
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "changes": "size",
+            "most": 1
+          },
+          "words": "No one may have two Virtues or Flaws that change their Size."
+        }
+      ]
+    },
+    {
+      "id": "vf_leper_magus",
+      "kind": "virtue",
+      "name": "Leper Magus",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 90,
+      "verified": true,
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_life_boost"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "character_type",
+            "type": "magus"
+          }
+        },
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_leprosy",
+            "least": 1
+          },
+          "words": "Leper Magus is only for a magus who has Leprosy."
+        },
+        {
+          "condition": {
+            "kind": "house",
+            "house": "house_tytalus"
+          },
+          "words": "Leper Magus is only for a magus of House Tytalus."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_potent_magic",
+      "kind": "virtue",
+      "name": "Major Potent Magic ({field})",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 104,
+      "verified": true,
+      "most_copies": null
+    },
+    {
+      "id": "vf_minor_potent_magic",
+      "kind": "virtue",
+      "name": "Minor Potent Magic ({field})",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 104,
+      "verified": true,
+      "most_copies": null
+    },
+    {
+      "id": "vf_withstand_casting",
+      "kind": "virtue",
+      "name": "Withstand Casting",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 116,
+      "verified": true,
+      "most_copies": null,
+      "most_alike": null,
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_vulnerable_casting",
+              "least": 1
+            }
+          },
+          "words": "No one may start with both Withstand Casting and Vulnerable Casting."
+        }
+      ]
+    },
+    {
+      "id": "vf_knight",
+      "kind": "virtue",
+      "name": "Knight",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 88,
+      "verified": true,
+      "status_class": "rights_of_men",
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_landed_noble",
+            "least": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_landed_noble",
+      "kind": "virtue",
+      "name": "Landed Noble",
+      "size": "major",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 89,
+      "verified": true
+    },
+    {
+      "id": "vf_paid_rights",
+      "kind": "virtue",
+      "name": "Paid Rights",
+      "size": "free",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 100,
+      "verified": true,
+      "requires": [
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "status_class": "rights_of_men",
+            "least": 1
+          }
+        },
+        {
+          "strength": "may_be_held_with",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_landed_noble",
+            "least": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_templar_administrator",
+      "kind": "virtue",
+      "name": "Templar Administrator",
+      "size": "minor",
+      "category": "social_status",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 111,
+      "verified": true
+    },
+    {
+      "id": "vf_devil_child",
+      "kind": "virtue",
+      "name": "Devil Child",
+      "size": "free",
+      "category": "mythic_companion",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 76,
+      "verified": true,
+      "requires": [
+        {
+          "condition": {
+            "kind": "character_type",
+            "type": "Mythic Companion"
+          }
+        },
+        {
+          "condition": {
+            "kind": "holds",
+            "category": "mythic_companion",
+            "most": 1
+          },
+          "words": "A Virtue that says what kind of Mythic Companion someone is can't be held with another.",
+          "page": 55
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "fact",
+              "fact": {
+                "name": "has_the_gift"
+              }
+            }
+          },
+          "words": "A Virtue that says what kind of Mythic Companion someone is can't be held with The Gift.",
+          "page": 55
+        }
+      ]
+    },
+    {
+      "id": "vf_faerie_doctor",
+      "kind": "virtue",
+      "name": "Faerie Doctor",
+      "size": "free",
+      "category": "mythic_companion",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 79,
+      "verified": true,
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "character_type",
+              "type": "grog"
+            }
+          },
+          "page": 55
+        },
+        {
+          "condition": {
+            "kind": "holds",
+            "category": "mythic_companion",
+            "most": 1
+          },
+          "words": "A Virtue that says what kind of Mythic Companion someone is can't be held with another.",
+          "page": 55
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "fact",
+              "fact": {
+                "name": "has_the_gift"
+              }
+            }
+          },
+          "words": "A Virtue that says what kind of Mythic Companion someone is can't be held with The Gift.",
+          "page": 55
+        }
+      ]
+    },
+    {
+      "id": "vf_nephilim",
+      "kind": "virtue",
+      "name": "Nephilim",
+      "size": "free",
+      "category": "mythic_companion",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 99,
+      "verified": true,
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "character_type",
+              "type": "grog"
+            }
+          },
+          "page": 55
+        },
+        {
+          "condition": {
+            "kind": "holds",
+            "category": "mythic_companion",
+            "most": 1
+          },
+          "words": "A Virtue that says what kind of Mythic Companion someone is can't be held with another.",
+          "page": 55
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "fact",
+              "fact": {
+                "name": "has_the_gift"
+              }
+            }
+          },
+          "words": "A Virtue that says what kind of Mythic Companion someone is can't be held with The Gift.",
+          "page": 55
+        }
+      ]
+    },
+    {
+      "id": "vf_spirit_votary",
+      "kind": "virtue",
+      "name": "Spirit Votary",
+      "size": "free",
+      "category": "mythic_companion",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 109,
+      "verified": true,
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "character_type",
+              "type": "grog"
+            }
+          },
+          "page": 55
+        },
+        {
+          "condition": {
+            "kind": "holds",
+            "category": "mythic_companion",
+            "most": 1
+          },
+          "words": "A Virtue that says what kind of Mythic Companion someone is can't be held with another.",
+          "page": 55
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "fact",
+              "fact": {
+                "name": "has_the_gift"
+              }
+            }
+          },
+          "words": "A Virtue that says what kind of Mythic Companion someone is can't be held with The Gift.",
+          "page": 55
+        }
+      ]
+    },
+    {
+      "id": "vf_tainted_treasure",
+      "kind": "virtue",
+      "name": "Tainted Treasure",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 111,
+      "verified": true,
+      "tainted": true
+    },
+    {
+      "id": "vf_second_sight",
+      "kind": "virtue",
+      "name": "Second Sight",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 106,
+      "verified": true,
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_second_sight"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_hermetic_prestige",
+      "kind": "virtue",
+      "name": "Hermetic Prestige",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 85,
+      "verified": true,
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_hermetic",
+            "bad": false,
+            "score": 4,
+            "content": "Hermetic Prestige"
+          }
+        ]
+      }
     }
   ]
 }
