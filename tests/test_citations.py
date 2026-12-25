@@ -5,7 +5,8 @@ from __future__ import annotations
 import pytest
 
 from armarius.catalog import DE_BOOK, Citation
-from armarius.gui.widgets.inspector import printed_citation
+from armarius.gui.widgets.inspector import summary_markup
+from armarius.port import Summary
 
 
 @pytest.mark.parametrize(
@@ -20,4 +21,8 @@ from armarius.gui.widgets.inspector import printed_citation
 def test_a_citation_reads_the_books_code_or_its_full_title(
     book: str, shown: str
 ) -> None:
-    assert printed_citation(Citation(book=book, page=123, verified=True)) == shown
+    markup = summary_markup(
+        Summary(title="An entry"),
+        citation=Citation(book=book, page=123, verified=True),
+    )
+    assert f"[i]{shown}[/i]" in markup

@@ -31,8 +31,8 @@ from ..records import (
 
 DE_BOOK: Final[str] = "Ars Magica Fifth Edition: Definitive Edition"
 
-#: The short code each published book is cited by, keyed by its title as a
-#: pack writes it. A book with none is cited by the title.
+#: Short codes for books, keyed by the exact title a pack writes. A title
+#: not listed here is cited in full.
 BOOK_CODES: Final[Mapping[str, str]] = MappingProxyType(
     {
         DE_BOOK: "DE",
@@ -329,6 +329,13 @@ class Citation:
         _check_non_blank(self.book, "Citation book")
         check_int(self.page, "Citation page", minimum=1)
         _check_bool(self.verified, "Citation verified")
+
+    @property
+    def printed(self) -> str:
+        """As a screen cites it: the book's code, or its full title, then
+        the page."""
+        book = BOOK_CODES.get(self.book) or f"{self.book},"
+        return f"{book} p. {self.page}"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
