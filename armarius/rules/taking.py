@@ -186,12 +186,30 @@ def drop_entry(character: Character, copy_id: str) -> Character:
     return remove_grants(character, copy_ids={copy_id})
 
 
-def moved_up(character: Character, count: int, place: int) -> Character:
-    """The character with every copy past the first `count` they hold moved up
-    to `place`, in the same order."""
-    held = character.virtues_and_flaws
-    order = (*held[:place], *held[count:], *held[place:count])
-    return replace(character, virtues_and_flaws=order)
+def choose_again(
+    context: RuleContext,
+    copy_id: str,
+    entry: EntryRef,
+    realm: SupernaturalRealm | None = None,
+) -> Character:
+    """The character with that copy filled in as `entry`, still the same copy
+    in the same place, gained when it was. ValueError where `take_entry` has
+    one, if they don't hold it, if something gave it to them, which only the
+    giver may change, or if `entry` is another Virtue or Flaw."""
+    before = held_copy(context.character, copy_id)
+    if before is None:
+        raise ValueError("They don't have that Virtue or Flaw.")
+    if before.grant and before.grant.by:
+        raise ValueError("They were given that, so it can't be changed here.")
+    if before.id != entry.id:
+        raise ValueError("That is another Virtue or Flaw.")
+    held = context.character.virtues_and_flaws
+    others = tuple(each for each in held if each is not before)
+    without = replace(context.character, virtues_and_flaws=others)
+    taken = take_entry(replace(context, character=without), entry, realm=realm)
+    made = replace(taken.virtues_and_flaws[-1], copy_id=copy_id, grant=before.grant)
+    now = tuple(made if each is before else each for each in held)
+    return replace(context.character, virtues_and_flaws=now)
 
 
 def paid_copies(

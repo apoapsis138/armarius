@@ -189,7 +189,8 @@ class Asking:
         made: list[Pick] = []
         for choice in choices:
             held = before(choice.key)
-            key = f"{under}gift:{choice.key}"
+            # No blank has a "+" in its name, so neither's key can be the other's.
+            key = f"{under}+{choice.key}"
             for ref in self._gift(choice, held, key):
                 same = next((t for t in held if self._catalog.ref_of(t) == ref), None)
                 realm = same.realm if same else None
@@ -212,7 +213,8 @@ class Asking:
         own = choice.entry if isinstance(choice, RequiredFlaw) else None
         named = {each.id: unfilled(each) for each in fitting.values()}
         if own is not None:
-            named = {own.id: self._catalog.label(own), **named}
+            others = {id: name for id, name in named.items() if id != own.id}
+            named = {own.id: self._catalog.label(own), **others}
         if not named:
             return  # The books in play have none, so it is left to be done.
         most = choice.or_minors if isinstance(choice, OpenSlot) else 0
@@ -227,6 +229,7 @@ class Asking:
             picked = self.pick(here, label, named, start, note if not nth else "")
             if own is not None and picked == own.id:
                 yield own
+                return
             if picked not in fitting:
                 return
             entry = fitting[picked]

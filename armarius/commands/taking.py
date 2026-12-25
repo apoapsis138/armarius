@@ -116,8 +116,8 @@ class Take:
     entry: EntryRef
     picks: tuple[Pick, ...] = ()
     realm: SupernaturalRealm | None = None
-    #: The copy it takes the place of, by its id: chosen differently, it was
-    #: gained no later than that one was. Empty for one more.
+    #: The copy of the same entry that is chosen differently, by its id. It
+    #: stays the same copy, gained when it was. Empty for one more.
     instead_of: str = ""
 
 

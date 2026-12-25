@@ -172,13 +172,13 @@ class WorksheetPage(QWidget):
 
     def _listed(self, listed: SectionView) -> QWidget:
         """A section of the step as a table, the last of its columns a number.
-        One that cost points and can be taken off ends in a × to do it."""
+        One that can be taken off ends in a × to do it."""
         columns, numeric = listed.columns, {len(listed.columns) - 1}
         removes = {
             row: act
             for row, entry in enumerate(listed.entries)
             for act in entry.acts
-            if _takes_off(act) and entry.cells[-1].isdigit()
+            if _takes_off(act)
         }
         rows = [(entry.key, entry.cells) for entry in listed.entries]
         model = rows_model((*columns, *([""] if removes else [])), rows, numeric)

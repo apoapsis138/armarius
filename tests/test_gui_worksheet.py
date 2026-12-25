@@ -13,6 +13,7 @@ from dataclasses import replace
 from functools import partial
 from html import unescape
 from pathlib import Path
+from typing import Any
 
 import pytest
 from gui_kit import (
@@ -66,6 +67,7 @@ from armarius.records import (
     Character,
     Chosen,
     CreationSpend,
+    Grant,
     PersonalityTrait,
     TakenEntry,
 )
@@ -451,10 +453,25 @@ def test_a_virtue_is_chosen_differently_and_one_taken_off(
     window: MainWindow, sagas: Path
 ):
     ability = Chosen(blank="ability", value="ab_awareness")
+    given = Grant(
+        by="vf_sufi",
+        by_copy="c",
+        choice="story_flaw",
+        reason="given by Sufi",
+        book="Ars Magica Fifth Edition: Definitive Edition",
+        page=111,
+    )
     taken = (
         TakenEntry(id="vf_tough", copy_id="a"),
         TakenEntry(id="vf_puissant_ability", copy_id="b", choices=(ability,)),
-        TakenEntry(id="vf_large", copy_id="c"),
+        TakenEntry(
+            id="vf_sufi",
+            copy_id="c",
+            choices=(Chosen(blank="type", value="social_status"),),
+        ),
+        TakenEntry(id="vf_primogeniture_lineage", copy_id="d", grant=given),
+        # Free, but theirs to take off.
+        TakenEntry(id="vf_paid_rights", copy_id="e"),
     )
     path = _sheet_of(window, sagas, replace(NOVA, virtues_and_flaws=taken))
     window.open_worksheet("ch-nova")
@@ -465,34 +482,104 @@ def test_a_virtue_is_chosen_differently_and_one_taken_off(
         pick(box, "Ability", "ab_swim")
         press(box, "OK")
 
+    def supernatural(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Type", "supernatural")
+        press(box, "OK")
+
     def flaw(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
         _listed(box)["Visions"].setCheckState(Qt.CheckState.Checked)
         press(box, "Add 1")
 
-    asked = _answers(window, another, lambda box: press(box, "Delete"), flaw)
+    def delete(box: QDialog) -> None:
+        press(box, "Delete")
+
+    asked = _answers(window, another, supernatural, delete, flaw)
     edit = _button(_step(window), "Edit…")
     assert not edit.isEnabled() and edit.toolTip() == "Choose a row first."
     click_row(_step(window), "Tough")
     assert not edit.isEnabled() and edit.toolTip() == "Not for Tough."
     click_row(_step(window), "Puissant Awareness")
     _press(_step(window), "Edit…")
-    (remove,) = [
-        each
+    click_row(_step(window), "Sufi")
+    _press(_step(window), "Edit…")
+    removes = {
+        each.accessibleName(): each
         for each in _step(window).findChildren(QPushButton)
-        if each.accessibleName() == "Remove Tough"
-    ]
-    remove.click()
+        if each.text() == "×"
+    }
+    assert "Remove Paid Rights" in removes
+    assert "Remove Primogeniture Lineage" not in removes
+    removes["Remove Tough"].click()
     QApplication.processEvents()
     _press(_step(window), "Add Flaws…")
-    assert asked == ["Change Puissant Awareness", "Delete Tough?", "Add Flaws"]
-    held = _saved(path).virtues_and_flaws
-    assert [each.id for each in held] == [
-        "vf_puissant_ability",
-        "vf_large",
-        "vf_visions",
+    assert asked == [
+        "Change Puissant Awareness",
+        "Change Sufi",
+        "Delete Tough?",
+        "Add Flaws",
     ]
-    assert {"Puissant Swim", "Large", "Visions"} <= {*words(_step(window))}
+    # Each stays the copy it was, and so does what it gave.
+    held = _saved(path).virtues_and_flaws
+    assert [(each.id, each.copy_id) for each in held[:4]] == [
+        (each.id, each.copy_id) for each in taken[1:]
+    ]
+    assert [each.id for each in held[4:]] == ["vf_visions"]
+    assert held[1].choices == (Chosen(blank="type", value="supernatural"),)
+    assert {"Puissant Swim", "Visions"} <= {*words(_step(window))}
+
+
+def test_a_tick_let_go_of_after_a_refusal_never_comes_back(
+    window: MainWindow, sagas: Path
+):
+    path = _sheet_of(window, sagas)
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Virtues and Flaws")
+    awareness = Chosen(blank="ability", value="ab_awareness")
+    theirs = TakenEntry(id="vf_puissant_ability", copy_id="b", choices=(awareness,))
+
+    def save(version: int, **changed: Any) -> None:
+        _elsewhere(
+            window,
+            Put(
+                actor=Desk(),
+                read=RecordsRead({"ch-nova": version}),
+                record=replace(_saved(path), **changed),
+                words="Changed.",
+            ),
+        )
+
+    def which(box: QDialog) -> None:
+        pick(box, "Ability", "ab_awareness")
+        press(box, "Tick it")
+
+    def tick(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        for name in ("Puissant Ability", "Large"):
+            _listed(box)[name].setCheckState(Qt.CheckState.Checked)
+        before = _saved(path).virtues_and_flaws
+        save(1, virtues_and_flaws=(*before, theirs))
+        press(box, "Add 2")
+        ticked = Qt.CheckState.Checked
+        for version in (2, 3):
+            listed = _listed(box)
+            assert box.isVisible() and box.confirm.text() == "Add 1"
+            assert listed["Puissant Ability"].checkState() != ticked
+            assert listed["Large"].checkState() == ticked
+            if version == 2:
+                save(version, virtues_and_flaws=before)
+                press(box, "Add 1")
+        # What is taken from here on would count as gained in the saga.
+        save(3, play_state="In Play")
+        press(box, "Add 1")
+        listed = box.findChild(QListWidget, "chooseList")
+        assert listed is not None and not listed.isEnabled()
+        assert not box.confirm.isEnabled()
+
+    _answers(window, tick, which)
+    _press(_step(window), "Add Virtues…")
+    assert _saved(path).virtues_and_flaws == NOVA.virtues_and_flaws
 
 
 @pytest.mark.shows("page/character | toggle_mode (More action)")

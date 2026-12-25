@@ -30,12 +30,12 @@ from .modifiers import held_entries
 from .scores import xp_for_score
 from .taking import (
     as_created,
+    choose_again,
     drop_entry,
     free_copy,
     held_copy,
     is_from_creation,
     limit_reached,
-    moved_up,
     paid_copies,
     realm_held,
     remove_grants,
@@ -118,13 +118,8 @@ def take_with_gifts(
     what it gives outright is left out. ValueError where `take_entry`,
     `check_picks` or `give` has one."""
     character = take_entry(context, entry, grant, realm)
-    copy, known = character.virtues_and_flaws[-1], context.catalog.get(entry.id)
-    if not isinstance(known, VirtueOrFlaw):
-        return character
-    gifts = _gifts_of(context.catalog, known, copy)
-    check_picks(context.catalog, known.kind.capitalize(), gifts, picks)
-    now = replace(context, character=character)
-    return give(now, gifts, picks, lambda mark: mark.by_copy == copy.copy_id)
+    copy = character.virtues_and_flaws[-1]
+    return _with_its_gifts(replace(context, character=character), copy, picks)
 
 
 def retake_with_gifts(
@@ -134,30 +129,29 @@ def retake_with_gifts(
     picks: tuple[Pick, ...] = (),
     realm: SupernaturalRealm | None = None,
 ) -> Character:
-    """The character with `entry` where they held that copy, as if it had been
-    chosen so in the first place: gained when that was, and in its place among
-    the rest. What the copy gave goes with it. ValueError where
-    `take_with_gifts` has one, or if they don't hold it or something gave it to
-    them, which only the giver may change."""
-    before = held_copy(context.character, copy_id)
-    if before is None:
-        raise ValueError("They don't have that Virtue or Flaw.")
-    if before.grant and before.grant.by:
-        raise ValueError("They were given that, so it can't be changed here.")
-    ids = [held.copy_id for held in context.character.virtues_and_flaws]
-    without = drop_entry(context.character, copy_id)
-    place = sum(
-        held.copy_id in ids[: ids.index(copy_id)] for held in without.virtues_and_flaws
-    )
-    state = without.play_state
-    if is_from_creation(before):
-        without = replace(without, play_state="In Creation")
-    character = take_with_gifts(
-        replace(context, character=without), entry, picks, before.grant, realm
-    )
-    count = len(without.virtues_and_flaws)
-    character = moved_up(character, count, place)
-    return replace(character, play_state=state)
+    """The character with that copy as `choose_again` has it, as if it had been
+    chosen so in the first place. What it gives now and gave before stays as it
+    was, and the rest of what it gave goes. ValueError where `choose_again`,
+    `check_picks` or `give` has one."""
+    character = choose_again(context, copy_id, entry, realm)
+    copy, state = held_copy(character, copy_id), character.play_state
+    assert copy is not None
+    if is_from_creation(copy):
+        character = replace(character, play_state="In Creation")
+    given = _with_its_gifts(replace(context, character=character), copy, picks)
+    return replace(given, play_state=state)
+
+
+def _with_its_gifts(
+    context: RuleContext, copy: TakenEntry, picks: tuple[Pick, ...]
+) -> Character:
+    """The character with all that `copy`, which they hold, gives them."""
+    known = context.catalog.get(copy.id)
+    if not isinstance(known, VirtueOrFlaw):
+        return context.character
+    gifts = _gifts_of(context.catalog, known, copy)
+    check_picks(context.catalog, known.kind.capitalize(), gifts, picks)
+    return give(context, gifts, picks, lambda mark: mark.by_copy == copy.copy_id)
 
 
 def check_gifts(context: RuleContext) -> tuple[Check, ...]:

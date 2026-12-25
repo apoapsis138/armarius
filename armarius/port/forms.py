@@ -71,7 +71,8 @@ class Question:
     #: What ticking the entry with that key asks first, beside what is ticked
     #: already. One with no question and a problem says why it can't be.
     tick: Callable[[str, tuple[Ticked, ...]], FormRequest[Ticked]] | None = None
-    #: The keys of the entries that may be ticked more than once.
+    #: The keys of the entries that may be ticked once more, beside what is
+    #: ticked already.
     again: frozenset[str] = frozenset()
     #: An example of an answer, for one not given yet.
     example: str = ""
@@ -99,17 +100,11 @@ class Question:
 
     def fits(self, answer: Answer) -> bool:
         """Whether `answer` is of the question's kind and among what may be
-        picked, or ticked as often as it is."""
+        picked or ticked."""
         if type(answer) is not _TYPES[self.kind]:
             return False
         if isinstance(answer, tuple):
-            ticked = [each.value for each in answer]
-            once = [value for value in ticked if value not in self.again]
-            return (
-                self.values.issuperset(ticked)
-                and 0 < len(ticked)
-                and (len(set(once)) == len(once))
-            )
+            return bool(answer) and self.values.issuperset(t.value for t in answer)
         return self.kind != "pick" or answer in self.values
 
 
@@ -163,8 +158,9 @@ class FormRequest[Built = Command]:
     def asked(self, given: Mapping[str, Answer] | None = None) -> Asked:
         """What the form asks of someone who has answered `given`, each
         question holding its answer there if that still fits it; a pick whose
-        answer is no longer among its choices is made again, and so is a tick.
-        A pick not yet made is a problem even if the form names none."""
+        answer is no longer among its choices is made again. What is ticked is
+        what the form let stand of what was. A pick not yet made is a problem
+        even if the form names none."""
         given = given or {}
         asked = self.asks(given)
         keys = [question.key for question in asked.questions]
@@ -188,7 +184,9 @@ class FormRequest[Built = Command]:
         asked = self.asked(answers)
         keys = {question.key for question in asked.questions}
         if set(answers) != keys or not all(
-            question.fits(answers[question.key]) for question in asked.questions
+            question.fits(answers[question.key])
+            and question.now == answers[question.key]
+            for question in asked.questions
         ):
             raise ValueError(f"{self.title} wasn't given an answer to each question.")
         if asked.problem:
@@ -197,15 +195,12 @@ class FormRequest[Built = Command]:
 
 
 def _answered(question: Question, given: Mapping[str, Answer]) -> Question:
-    if question.key not in given:
+    # Only the form knows which ticks still do, so it says what is ticked.
+    if question.key not in given or question.kind == "several":
         return question
     answer = given[question.key]
     if question.fits(answer):
         return replace(question, now=answer)
-    if isinstance(answer, tuple):
-        left = tuple(each for each in answer if each.value in question.values)
-        answer = left if question.fits(left) else ()
-        return replace(question, now=answer) if question.kind == "several" else question
     return replace(question, now="") if question.kind == "pick" else question
 
 

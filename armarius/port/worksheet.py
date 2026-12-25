@@ -270,7 +270,11 @@ def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
             acts=(
                 Act(
                     label=f"Add {side}…",
-                    form=AddVirtuesForm(character_id=found.character.id, kind=kind),
+                    form=AddVirtuesForm(
+                        character_id=found.character.id,
+                        kind=kind,
+                        play_state="In Creation",
+                    ),
                 ),
             ),
         )

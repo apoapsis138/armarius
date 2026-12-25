@@ -9,7 +9,7 @@ from typing import Final
 
 from ..catalog import Catalog, EntryRef, Held, VirtueKind, VirtueOrFlaw
 from ..commands import ChangeVirtuesAndFlaws, DropVirtueOrFlaw, Take
-from ..records import Character, TakenEntry
+from ..records import Character, PlayState, TakenEntry
 from ..rules import (
     RuleContext,
     as_created,
@@ -86,78 +86,99 @@ class AddVirtuesForm:
 
     character_id: str
     kind: VirtueKind
+    #: The state they are in as it is asked, which says how what they take
+    #: counts. Once they are in the other, it asks nothing.
+    play_state: PlayState
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = _taker(saga, viewer, self.character_id, catalog)
-        if found is None:
+        if found is None or found.character.play_state != self.play_state:
             return None
-        context, side = found.context, SIDES[self.kind]
+        side = SIDES[self.kind]
         offered = {
             entry.id: entry
             for entry in catalog.entries.values()
             if isinstance(entry, VirtueOrFlaw)
             and entry.kind == self.kind
-            and not limit_reached(context, EntryRef(id=entry.id))
+            and _has_room(found.context, entry)
         }
-        question = Question(
-            key="entries",
-            label=side,
-            kind="several",
-            now=(),
-            listing=listing(offered.values(), side),
-            tick=lambda value, others: _ticking(
-                found, offered[value], _taken(context, offered, others)
-            ),
-            again=frozenset(id for id, e in offered.items() if e.most_copies != 1),
-        )
+        listed = listing(offered.values(), side)
 
-        def takes(given: Mapping[str, Answer]) -> tuple[Take, ...]:
+        def taken(given: Mapping[str, Answer]) -> _Taken:
             answer = given.get("entries", ())
             ticked = answer if isinstance(answer, tuple) else ()
-            return _taken(context, offered, ticked)
+            return _taken(found, offered, ticked)
 
         def asks(given: Mapping[str, Answer]) -> Asked:
-            taken = takes(given)
-            if not taken:
-                says, problem = _standing(context, "Tick the entries to add."), ""
-            else:
-                names = ", ".join(catalog.label(take.entry) for take in taken)
-                try:
-                    character = _changing(found, *taken).changed(context)
-                except ValueError as error:
-                    says = problem = str(error)
-                else:
-                    then = replace(context, character=character)
-                    says, problem = _standing(then, names), ""
+            now = taken(given)
+            names = ", ".join(catalog.label(take.entry) for take in now.takes)
+            question = Question(
+                key="entries",
+                label=side,
+                kind="several",
+                now=now.ticks,
+                listing=listed,
+                tick=lambda value, others: _ticking(
+                    found, offered[value], _taken(found, offered, others).then
+                ),
+                again=frozenset(
+                    each.value
+                    for each in now.ticks
+                    if _has_room(now.then, offered[each.value])
+                ),
+            )
             return Asked(
                 questions=(question,),
-                says=says,
-                problem=problem,
-                confirm=f"Add {len(taken)}",
+                says=_standing(now.then, names or "Tick the entries to add."),
+                confirm=f"Add {len(now.takes)}",
             )
 
         return FormRequest(
             title=f"Add {side}",
             asks=asks,
-            build=lambda answers: _changing(found, *takes(answers)),
+            build=lambda answers: _changing(found, *taken(answers).takes),
         )
 
 
+def _has_room(context: RuleContext, entry: VirtueOrFlaw) -> bool:
+    return not limit_reached(context, EntryRef(id=entry.id))
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Taken:
+    """What may be taken together of what was ticked."""
+
+    ticks: tuple[Ticked, ...]
+    takes: tuple[Take, ...]
+    #: The character with all of it.
+    then: RuleContext
+
+
 def _taken(
-    context: RuleContext,
-    offered: Mapping[str, VirtueOrFlaw],
-    ticked: tuple[Ticked, ...],
-) -> tuple[Take, ...]:
-    """What is `ticked` among those `offered`. One whose answers no longer do
-    is let go of."""
-    found = (
-        _asked_of(context, offered[each.value], dict(each.answers))[1]
-        for each in ticked
-        if each.value in offered
-    )
-    return tuple(take for take in found if take)
+    found: Subject, offered: Mapping[str, VirtueOrFlaw], ticked: tuple[Ticked, ...]
+) -> _Taken:
+    """What may be taken of what is `ticked`, each beside those before it. One
+    no longer among those `offered`, or that can't be taken as it was
+    answered, is let go of."""
+    ticks: list[Ticked] = []
+    takes: list[Take] = []
+    then = found.context
+    for each in ticked:
+        if (entry := offered.get(each.value)) is None:
+            continue
+        take = _asked_of(then, entry, dict(each.answers))[1]
+        if take is None:
+            continue
+        try:
+            character = _changing(found, take).changed(then)
+        except ValueError:
+            continue
+        then = replace(then, character=character)
+        ticks.append(each)
+        takes.append(take)
+    return _Taken(ticks=tuple(ticks), takes=tuple(takes), then=then)
 
 
 def _standing(context: RuleContext, first: str) -> str:
@@ -177,13 +198,10 @@ def _standing(context: RuleContext, first: str) -> str:
 
 
 def _ticking(
-    found: Subject, entry: VirtueOrFlaw, others: tuple[Take, ...]
+    found: Subject, entry: VirtueOrFlaw, context: RuleContext
 ) -> FormRequest[Ticked]:
-    """What taking `entry` asks, beside the `others` about to be taken."""
-    context = found.context
-    if others:
-        character = _changing(found, *others).changed(context)
-        context = replace(context, character=character)
+    """What taking `entry` asks, beside what is about to be taken in
+    `context`."""
 
     def asks(given: Mapping[str, Answer]) -> Asked:
         asking, take = _asked_of(context, entry, given)

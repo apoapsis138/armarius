@@ -365,6 +365,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
             row = self._rows.get(question.key) or self._row(question)
             row.label.setText(words)
             row.field.show(question)
+            if question.listing:  # nothing more can be asked of a dead list
+                row.field.widget.setDisabled(self._over)
             row.note.setText(question.note)
             for widget in row.widgets():
                 self.grid.removeWidget(widget)
@@ -450,5 +452,11 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self._over = True
         else:
             self.request = newer
+            # An answer that no longer does isn't kept to come back later.
+            self.given |= {
+                question.key: question.now
+                for question in newer.asked(self.given).questions
+                if question.key in self.given
+            }
         self._refused(result.words)
         self._draw()
