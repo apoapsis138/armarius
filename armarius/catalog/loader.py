@@ -941,44 +941,47 @@ class _CatalogBuild:
         _check_references(to_check, self.loaded, checks, new_sources)
         catalog = Catalog(self.loaded, self.packs)
         _check_virtues_and_flaws(self.new_entries, catalog)
-        _check_gifts(catalog)
+        _check_gifts(catalog, new_sources)
         return catalog
 
 
-def _check_gifts(catalog: Catalog) -> None:
+def _check_gifts(catalog: Catalog, new_sources: Mapping[str, str]) -> None:
     """Refuse a gift or an option with a choice, which nobody could answer, one
-    that doesn't fill each of its blanks with what may fill it, and one from a Virtue or Flaw that gives more in turn, so that what one take
-    gives has an end. It reads every entry, as a pack may add one the base only
-    names."""
+    that doesn't fill each of its blanks with what may fill it, and one from a
+    Virtue or Flaw that gives more in turn, so that what one take gives has an
+    end. It reads every entry, as a pack may add one the base only names, and
+    says which file has the giver, or what is given if the base has the giver."""
     for giver in catalog.entries.values():
         match giver:
             case House() | VirtueOrFlaw():
-                every = (giver.grants,)
+                every = {"grants": giver.grants}
             case MythicCompanionKind():
-                every = (giver.free, giver.required)
+                every = {"free": giver.free, "required": giver.required}
             case _:
                 continue
-        named = [ref for grants in every for ref in grants.entries]
-        named += [flaw.entry for grants in every for flaw in grants.flaws]
-        named += [
-            ref for grants in every for pick in grants.picks for ref in pick.options
-        ]
-        for ref in named:
+        for where, ref in (
+            (f"{key}.{named}", ref)
+            for key, grants in every.items()
+            for named, refs in (
+                ("entries", grants.entries),
+                ("flaws", [flaw.entry for flaw in grants.flaws]),
+                ("picks", [ref for pick in grants.picks for ref in pick.options]),
+            )
+            for ref in refs
+        ):
             given = catalog.get(ref.id)
             if not isinstance(given, VirtueOrFlaw):
                 continue
+            source = new_sources.get(giver.id) or new_sources.get(ref.id, "<base>")
+            said = f"{source}: entry {giver.id!r} {where} gives {ref.id!r}"
             try:
                 catalog.check_choices(ref)
             except ValueError as error:
-                raise CatalogError(f"{giver.id!r} gives {ref.id!r}. {error}") from None
+                raise CatalogError(f"{said}. {error}") from None
             if given.grants.choices:
-                raise CatalogError(
-                    f"{giver.id!r} gives {ref.id!r}, which has a choice to make."
-                )
+                raise CatalogError(f"{said}, which has a choice to make.")
             if isinstance(giver, VirtueOrFlaw) and given.grants.entries:
-                raise CatalogError(
-                    f"{giver.id!r} gives {ref.id!r}, which gives more in turn."
-                )
+                raise CatalogError(f"{said}, which gives more in turn.")
 
 
 def load_catalog(
