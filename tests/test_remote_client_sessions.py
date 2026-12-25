@@ -471,6 +471,24 @@ def _assert_rejoin_after_revoke_at_new_address(
         )
         assert c_b.address == "https://live-b.example.org"
 
+    # Best-effort address save never fails an already-committed operation on read-only keychain.
+    ro_store = MemoryStore()
+    ro_vault = DeviceVault(ro_store)
+    ro_vault.save(
+        identity.pin,
+        p_moved.saga_id,
+        vault_moved.load(identity.pin, p_moved.saga_id) or StoredCredential("x", "ana"),
+    )
+
+    def _ro_set(_name: str, _value: str) -> None:
+        raise NoKeychainError("Read-only keychain.")
+
+    ro_store.set = _ro_set  # type: ignore[method-assign]
+    with SeatClient(vault=ro_vault, opener=wire_opener(lambda: remote)) as c_ro:
+        c_ro.request_reset(
+            "https://other-live.example.org", identity.pin, p_moved.saga_id
+        )
+
 
 def test_client_approval_while_closed_and_rejected_or_lapsed_requests(
     path: Path, writer: SingleWriter, identity: ident.HostIdentity

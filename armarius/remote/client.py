@@ -1002,15 +1002,18 @@ class SeatClient:
         self, pin: str, saga_id: str, stored: StoredCredential, working: str
     ) -> None:
         if stored.address != working:
-            self._vault.save(
-                pin,
-                saga_id,
-                StoredCredential(
-                    credential=stored.credential,
-                    seat_id=stored.seat_id,
-                    address=working,
-                ),
-            )
+            try:
+                self._vault.save(
+                    pin,
+                    saga_id,
+                    StoredCredential(
+                        credential=stored.credential,
+                        seat_id=stored.seat_id,
+                        address=working,
+                    ),
+                )
+            except NoKeychainError:
+                log.warning("Could not update saved seat address in OS keychain.")
 
     def sign_in(self, address: str, pin: str, saga_id: str, passcode: str) -> SignedIn:
         """Sign in with `passcode`, keeping only the derived scrypt key in
@@ -1056,7 +1059,7 @@ class SeatClient:
                         )
                     ),
                 )
-            except HostUnreachableError:
+            except HostUnreachableError, HostKeyMismatchError:
                 if active is not None:
                     return active, None, address, active.address
                 raise
