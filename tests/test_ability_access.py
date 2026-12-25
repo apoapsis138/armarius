@@ -274,6 +274,8 @@ def test_a_condition_on_a_fact_asks_for_that_very_fact(
         ({"given": ("ab_piercing",)}, LATER, "ab_penetration", "opened", 158),
         ({"given": ("ab_holy",)}, LATER, "ab_penetration", "unopened", 158),
         ({"abilities": ("ab_piercing",)}, LATER, "ab_penetration", "unopened", 158),
+        # DE p. 170: nothing Second Sight does has to Penetrate.
+        ({"given": ("ab_second_sight",)}, LATER, "ab_penetration", "unopened", 158),
     ],
 )
 def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
@@ -384,8 +386,11 @@ def test_an_ability_they_may_not_learn_is_saved_marked_and_may_hold_them_back(
         spend(CHILDHOOD, "ab_charm", "Charm", "vf_sheltered keeps them")
 
 
-def test_a_mythic_kinds_virtue_opens_the_abilities_its_kind_must_have(ours: Catalog):
-    """DE pp. 57-58: a kind asks for a score in Abilities that a Virtue opens."""
+def test_a_mythic_kinds_virtue_opens_none_of_the_abilities_its_kind_must_have(
+    ours: Catalog,
+):
+    """DE pp. 57-58, 79, 99, 109: a kind asks for a score in Abilities that take
+    a Virtue, and its own Virtue doesn't say it opens them."""
     asked: set[str] = set()
     for kind in ours.entries.values():
         if not isinstance(kind, MythicCompanionKind):
@@ -396,9 +401,9 @@ def test_a_mythic_kinds_virtue_opens_the_abilities_its_kind_must_have(ours: Cata
                 continue  # Only what is learned is asked about, not what is given.
             if entry.type in {"general", "supernatural"}:
                 continue
-            learn = partial(answer, ours, LATER, need.id, need.detail)
-            assert learn().reason == "unopened"
-            assert learn(holds=(kind.type_virtue,)).reason == "opened"
+            holds = (kind.type_virtue,)
+            asked_for = answer(ours, LATER, need.id, need.detail, holds=holds)
+            assert asked_for.reason == "unopened"
             asked.add(need.id)
     lores = {"ab_faerie_lore", "ab_dominion_lore", "ab_magic_lore"}
     assert asked == {*lores, "ab_dead_language", "ab_penetration"}
