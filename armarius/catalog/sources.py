@@ -13,7 +13,7 @@ from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, S
 from dataclasses import dataclass, replace
 from typing import Any, Final, cast
 
-from ..markup import bulleted
+from ..markup import BULLET
 from ..records import (
     UNNAMED,
     Character,
@@ -56,6 +56,15 @@ Known = Callable[[str], CatalogEntry | None]
 Holding = tuple[Character, tuple[SourceEntry, ...]]
 #: What stands for a character whoever asked may not know of.
 HIDDEN_HOLDER: Final = "A character another storyguide runs"
+#: The most lines of a bulleted list a notice or box has room for.
+MOST_LINES: Final = 12
+
+
+def bulleted(lines: Sequence[str], most: int = MOST_LINES) -> str:
+    """`lines` as a bulleted list, capped at `most` with how many remain."""
+    left = len(lines) - most
+    shown = lines if left <= 0 else (*lines[:most], f"and {left} more")
+    return "\n".join(f"{BULLET} {line}" for line in shown)
 
 
 @dataclass(frozen=True, slots=True)

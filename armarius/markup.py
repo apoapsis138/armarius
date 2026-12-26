@@ -3,23 +3,12 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
-from typing import Final
 
 #: One escape (`\\` or `\[`) or markup tag (`[b]`, `[$label]`, `[/]`).
 TOKEN = re.compile(r"\\([\\\[])|\[(/?)([^\[\]\n]*)\]")
 
 #: The glyph marking a bulleted line in rendered notes and descriptions.
 BULLET = "•"
-#: The most lines of a bulleted list a notice or box has room for.
-MOST_LINES: Final = 12
-
-
-def bulleted(lines: Sequence[str], most: int = MOST_LINES) -> str:
-    """`lines` as a bulleted list, capped at `most` with how many remain."""
-    left = len(lines) - most
-    shown = lines if left <= 0 else (*lines[:most], f"and {left} more")
-    return "\n".join(f"{BULLET} {line}" for line in shown)
 
 
 #: A bulleted or numbered line, for the desktop's hanging indent.

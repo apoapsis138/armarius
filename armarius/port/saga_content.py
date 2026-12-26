@@ -13,11 +13,13 @@ from pathlib import Path
 from typing import Final
 
 from ..catalog import (
+    MOST_LINES,
     Catalog,
     CatalogError,
     Holding,
     Replacement,
     abbreviation_problem,
+    bulleted,
     copies_held,
     has_what,
     holder,
@@ -40,7 +42,6 @@ from ..commands import (
     ReplaceSource,
     SwitchSource,
 )
-from ..markup import MOST_LINES, bulleted
 from ..records import Character, SagaSource, SourceEntry
 from ..rules import count
 from ..seats import Viewer, can_read, readable

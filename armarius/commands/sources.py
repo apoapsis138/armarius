@@ -6,7 +6,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .. import catalog as catalog_queries
-from ..markup import bulleted
 from ..records import Character, SagaSource, SourceEntry
 from ..seats import can_read
 from ..store import SagaReads
@@ -132,7 +131,7 @@ class RemoveSource(SourceCommand):
             lines = catalog_queries.told_of(
                 held, lambda who: can_read(change.viewer, who)
             )
-            who = bulleted(lines)
+            who = catalog_queries.bulleted(lines)
             raise Refusal(
                 f"{source.title} can't be removed while a character has an entry "
                 f"from it.\n\n{who}\n\nTake the entry off them first, or disable the "

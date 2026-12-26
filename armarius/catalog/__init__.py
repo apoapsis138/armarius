@@ -111,10 +111,12 @@ from .models import (
 )
 from .sources import (
     HIDDEN_HOLDER,
+    MOST_LINES,
     Copies,
     Holding,
     Replacement,
     abbreviation_problem,
+    bulleted,
     catalog_ids,
     catalog_problem,
     copies_held,
@@ -149,6 +151,7 @@ __all__ = [
     "MAX_PACK_NAME_LENGTH",
     "MOST_BOTCH_MODIFIER",
     "MOST_EASE_FACTOR",
+    "MOST_LINES",
     "NAME_BLANK",
     "PACK_FORMAT_VERSION",
     "PACK_MANIFEST",
@@ -232,6 +235,7 @@ __all__ = [
     "VirtueOrFlaw",
     "VirtueSize",
     "abbreviation_problem",
+    "bulleted",
     "catalog_ids",
     "catalog_problem",
     "check_catalog_id",
