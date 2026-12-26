@@ -61,9 +61,10 @@ def window_state_changed(window: QWidget, buttons: WindowButtons) -> None:
     """Maximise turns to restore (and back) as the window does."""
     snapping.make_snappable(window)
     buttons.update()
-    button = buttons.buttons[MAXIMISE]
-    button.update()
-    set_plain_tooltip(button, "Restore" if window.isMaximized() else "Maximise")
+    button = buttons.buttons.get(MAXIMISE)
+    if button is not None:
+        button.update()
+        set_plain_tooltip(button, "Restore" if window.isMaximized() else "Maximise")
 
 
 def fitted(
