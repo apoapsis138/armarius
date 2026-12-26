@@ -16,7 +16,7 @@ from ..catalog import Catalog
 from ..commands import Applied, Put
 from ..records import Character, Secret
 from ..seats import FIELDS, Viewer
-from ..store import SagaReads
+from ..store import SagaReads, StoreError
 from .biography import FORMATTING
 from .creation import Subject, called, run_by
 from .description import secret_name
@@ -221,13 +221,16 @@ class RevealSecretForm:
             told = f"{name} is the storyguide's again."
 
         def build(_: Mapping[str, Answer]) -> Put:
-            # The season it is as they agree, not as they were asked.
-            now = saga.info() if self.reveal else None
-            made = replace(
-                held,
-                revealed_year=now and now.year,
-                revealed_season=now and now.season,
-            )
+            if not self.reveal:
+                made = replace(held, revealed_year=None, revealed_season=None)
+                return _put(found, held.id, (made,), did)
+            try:
+                # The season it is as they agree, not as they were asked.
+                now = saga.info()
+            except StoreError:
+                # Nothing can be saved, and the writer says why.
+                now = found.context.saga
+            made = replace(held, revealed_year=now.year, revealed_season=now.season)
             return _put(found, held.id, (made,), did)
 
         return FormRequest(

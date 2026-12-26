@@ -44,6 +44,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     AdvanceSeason,
     Applied,
@@ -61,6 +62,7 @@ from armarius.gui.portrait_frame import Frame
 from armarius.gui.score_field import ScoreCard
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
+from armarius.port.secret_forms import RevealSecretForm
 from armarius.records import (
     AbilityXp,
     Character,
@@ -69,7 +71,7 @@ from armarius.records import (
     Record,
     Secret,
 )
-from armarius.seats import Viewer, seat_view
+from armarius.seats import DESKTOP, Viewer, seat_view
 from armarius.store import SagaReader
 from armarius.store.pictures import folder_of
 
@@ -211,6 +213,13 @@ def _answer_what_is_offered_no_more(window: MainWindow, path: Path) -> None:
         _elsewhere(window, path, replace(was, religion="Jewish"))
         press(box, "Save")
         assert "now saved for Hair." in box.error.text()
+        # Saved as they typed it, then put back: that is another's change too.
+        _elsewhere(window, path, replace(was, religion="Jewish", hair="white"))
+        press(box, "Save")
+        assert "would replace" not in box.error.text()
+        _elsewhere(window, path, replace(was, religion="Jewish", hair="grey"))
+        press(box, "Save")
+        assert "now saved for Hair." in box.error.text()
         press(box, "Save")
 
     _press(window, "Edit", DETAIL, lost_meanwhile)
@@ -249,9 +258,22 @@ def _as_their_player(
         _write_at_length(box, "Notes", "Lost.")
         press(box, "Save")
         assert "may not" in box.error.text() and not box.confirm.isEnabled()
+        assert [*rows(box)] == ["Notes"]
 
     _press(window, "Edit", NOTES, taken_from_them)
     assert _saved(path, PIA).private_notes == "They fear the dark."
+
+    def only_looked_at(box: FormWindow) -> None:
+        field = rows(box)["Notes"]
+        QTest.keyClicks(field, "x")
+        QTest.keyClick(field, Qt.Key.Key_Backspace)
+        _elsewhere(window, path, replace(pia, owner="", known=False))
+        press(box, "Save")
+        assert not box.confirm.isEnabled() and not rows(box)
+
+    _elsewhere(window, path, pia)
+    window.open_character(PIA.id)
+    _press(window, "Edit", NOTES, only_looked_at)
 
 
 def _header(window: MainWindow) -> CharacterHeader:
@@ -717,6 +739,7 @@ def _reveal_and_hide(
         assert "Hide Lineage from the players again?" in box.says.text()
         press(box, "Hide")
 
+    _revealed_unread(path, who, lineage)
     for label, drive, title in (
         ("Reveal", reveal, "Reveal the Secret"),
         ("Hide Again", hide, "Hide the Secret Again"),
@@ -730,6 +753,22 @@ def _reveal_and_hide(
         when = (now.year, now.season) if label == "Reveal" else (None, None)
         left = replace(lineage, revealed_year=when[0], revealed_season=when[1])
         assert _saved(path, who).secrets == (left,)
+
+
+def _revealed_unread(path: Path, who: Character, secret: Secret) -> None:
+    """A saga that can't be read as they agree to it leaves the season it was
+    asked in, and the writer to say what is wrong."""
+    form = RevealSecretForm(character_id=who.id, secret_id=secret.id, reveal=True)
+    with SagaReader.open(path) as reader:
+        now, asked = (
+            reader.info(),
+            form.request(reader, DESKTOP, load_definitive_edition()),
+        )
+    assert asked is not None
+    put = asked.command({})
+    assert isinstance(put, Put) and isinstance(put.record, Character)
+    (told,) = put.record.secrets
+    assert (told.revealed_year, told.revealed_season) == (now.year, now.season)
 
 
 def _split_and_delete(window: MainWindow, path: Path, lineage: Secret) -> None:
