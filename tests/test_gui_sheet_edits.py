@@ -273,7 +273,8 @@ def _as_their_player(
 
     gone = replace(pia, owner="", known=False)
     for changes in ((gone,), (replace(pia, private_notes="They hide it."), gone)):
-        _elsewhere(window, path, pia)
+        # The box itself writes these words another way.
+        _elsewhere(window, path, replace(pia, private_notes="The dark.\r\nBats.\n"))
         window.open_character(PIA.id)
         _press(window, "Edit", NOTES, only_looked_at)
 
