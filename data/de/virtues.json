@@ -38,6 +38,15 @@
           "target": "abtype_martial"
         }
       ],
+      "grants": {
+        "traits": [
+          {
+            "name": "Angry",
+            "score": 2,
+            "or_more": true
+          }
+        ]
+      },
       "modifiers": [
         {
           "total": "attack",
@@ -65,11 +74,6 @@
         }
       ],
       "not_applied": [
-        {
-          "effect": "The Personality Trait Angry at +2 or more",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
         {
           "effect": "Going berserk, and calming down",
           "moment": "Roll at the table",

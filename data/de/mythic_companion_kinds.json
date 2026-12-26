@@ -298,7 +298,13 @@
             "key": "flaw",
             "name": "Flaw",
             "entry": {
-              "id": "vf_pagan"
+              "id": "vf_major_pagan",
+              "choices": [
+                {
+                  "blank": "lore",
+                  "value": "magic"
+                }
+              ]
             },
             "size": "major",
             "substitute": true

@@ -6,6 +6,7 @@ casting Hermetic magic is the one a magus has.
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Final
 
 from ..catalog import DE_BOOK, Ability, Citation
@@ -15,7 +16,7 @@ from .context import RuleContext
 from .creation import Check
 from .ledger import listed, spends_of
 from .modifiers import has_the_gift
-from .openings import opener
+from .openings import opener, openers_so_far
 
 SUPERNATURAL_CITATION: Final = Citation(book=DE_BOOK, page=64, verified=True)
 
@@ -74,12 +75,20 @@ def _with_no_virtue(context: RuleContext) -> list[tuple[tuple[str, str], str]]:
 
 def _is_opened(context: RuleContext, ability: Ability, held: AbilityXp) -> bool:
     """Whether something they hold opens it to them at every stage whose
-    experience went into it."""
-    stages = {
-        spend.budget
-        for spend in spends_of(context.character)
-        if ability_key(spend.target, spend.detail) == ability_key(held.id, held.detail)
-    }
-    return all(
-        opener(context, ability, held.detail, stage) for stage in stages or {None}
+    experience went into it. Experience past a limit that something sets is only
+    for The Gift to cover. `check_access` marks it for whoever has none."""
+    spent: Counter[str] = Counter()
+    for spend in spends_of(context.character):
+        if ability_key(spend.target, spend.detail) == ability_key(held.id, held.detail):
+            spent[spend.budget] += spend.amount
+    if not spent:
+        return opener(context, ability, held.detail) is not None
+    unopened = sum(
+        amount
+        for stage, amount in spent.items()
+        if opener(context, ability, held.detail, stage) is None
     )
+    limited = openers_so_far(context, ability, held.detail)
+    if limited and not _most_with_no_virtue(context):
+        return True
+    return not unopened or any(unopened <= each.xp for each in limited)

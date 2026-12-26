@@ -7,8 +7,9 @@ rule, and `ability_access` puts them together.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
-from dataclasses import dataclass, replace
+from collections import Counter
+from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass, field, replace
 from typing import Final, Literal
 
 from ..catalog import (
@@ -20,8 +21,9 @@ from ..catalog import (
     GivenStage,
     House,
     folded,
+    is_among,
 )
-from ..records import AbilityXp, SupernaturalRealm
+from ..records import AbilityXp, CreationSpend, SupernaturalRealm, TakenEntry
 from .abilities import (
     USE_CITATION,
     ability_key,
@@ -29,10 +31,10 @@ from .abilities import (
     lacks_specialization,
 )
 from .context import RuleContext
-from .creation import Check
-from .ledger import label_of, listed, spends_from
-from .modifiers import has_the_gift
-from .openings import SaidBy, closer, kinds_named, opener
+from .creation import Check, Mark
+from .ledger import count, label_of, listed, spends_from
+from .modifiers import has_the_gift, held_entries
+from .openings import SaidBy, closer, kinds_named, opener, openers_so_far
 from .stage_years import is_open_to
 from .supernatural import SUPERNATURAL_CITATION, may_learn
 
@@ -75,6 +77,8 @@ class Access:
     citation: Citation
     #: What they should have first and lack, though they may learn it.
     advice: Check | None = None
+    #: What opens it to them if all that does sets a limit, the furthest first.
+    so_far: tuple[SaidBy, ...] = ()
 
     @property
     def allowed(self) -> bool:
@@ -134,36 +138,176 @@ def _access(
             words=f"{shut.label} keeps them from learning {name}.",
             citation=shut.citation,
         )
-    return (
+    said = (
         _barred(context, ability, name)
         or (None if at == "in_play" else _off_stage(context, ability, at, detail, name))
         or _open_to_them(context, ability, at, detail, name)
         or _by_type(context, ability, at, detail, name)
     )
+    if at == "in_play" or said.reason not in ("unopened", "supernatural"):
+        return said
+    return _open_so_far(context, ability, detail, name) or said
 
 
 def check_access(
     context: RuleContext, stages: Iterable[CreationStage]
 ) -> Iterator[Check]:
     """A broken limit for each Ability their creation experience went into that
-    something they hold closes to them, or that only others may learn. Where
-    a stage's own list or types bar one, the stage's check says so."""
+    something they hold closes to them, that only others may learn, or that is
+    past the score it was opened to. Where a stage's own list or types bar one,
+    the stage's check says so."""
     found: dict[tuple[str, str], Check] = {}
+    for ability, spend, access in _learned(context, stages):
+        if access.reason in ("closed", "barred"):
+            key = ability_key(ability.id, spend.detail)
+            found.setdefault(key, _barring(ability.label(spend.detail), access))
+    yield from found.values()
+    for each in _limited(context, stages):
+        if not each.is_covered and not each.pools:
+            yield _barring(each.label, each.access)
+
+
+def _barring(label: str, access: Access) -> Check:
+    return Check(step=label, mark="✘", words=access.words, citation=access.citation)
+
+
+def _learned(
+    context: RuleContext, stages: Iterable[CreationStage]
+) -> Iterator[tuple[Ability, CreationSpend, Access]]:
+    """Every line of theirs that a stage paid for an Ability with, and whether
+    they may learn it there."""
     for stage in stages:
         for spend in spends_from(context, stage.id):
             ability = context.catalog.get(spend.target)
-            if spend.buys != "abilities" or not isinstance(ability, Ability):
+            if spend.buys == "abilities" and isinstance(ability, Ability):
+                access = ability_access(context, ability, stage, spend.detail)
+                yield ability, spend, access
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Limited:
+    """The experience they put into one kind of an Ability that is open to them
+    only up to a limit."""
+
+    label: str
+    access: Access
+    xp: int
+
+    @property
+    def is_covered(self) -> bool:
+        """Whether something opens it to as high a score as that buys."""
+        return any(by.most_xp is None and self.xp <= by.xp for by in self.access.so_far)
+
+    @property
+    def pools(self) -> tuple[SaidBy, ...]:
+        """What opens it for no more than so much experience in all."""
+        return tuple(by for by in self.access.so_far if by.most_xp is not None)
+
+
+def _limited(
+    context: RuleContext, stages: Iterable[CreationStage]
+) -> tuple[_Limited, ...]:
+    found: dict[tuple[str, str], _Limited] = {}
+    for ability, spend, access in _learned(context, stages):
+        if not access.so_far:
+            continue
+        key, label = ability_key(ability.id, spend.detail), ability.label(spend.detail)
+        so_far = found.get(key) or _Limited(label=label, access=access, xp=0)
+        found[key] = replace(so_far, xp=so_far.xp + spend.amount)
+    return tuple(found.values())
+
+
+@dataclass(slots=True)
+class _Pool:
+    """What was learned only because one entry they hold opens it."""
+
+    #: Its share of the experience in each Ability, by the Ability's place among
+    #: those that draw on any.
+    shares: Counter[int] = field(default_factory=Counter[int])
+    #: What neither it nor the others that open the same have room for.
+    beyond: Counter[int] = field(default_factory=Counter[int])
+
+
+def _drawn(drawing: Sequence[_Limited]) -> dict[TakenEntry, _Pool]:
+    """How much is drawn from each entry that opens Abilities for so much
+    experience in all. It is more than the entry has only where no way of
+    sharing what they spent among such entries has room for it (a maximum flow,
+    found by augmenting paths)."""
+    pools = {by.held: _Pool() for each in drawing for by in each.pools}
+
+    def place(number: int, xp: int, tried: set[TakenEntry]) -> int:
+        """Find room for up to that much of one Ability, moving others out of
+        the way, and say how much of it found some."""
+        left = xp
+        for by in drawing[number].pools:
+            if not left or by.held in tried:
                 continue
-            access = ability_access(context, ability, stage, spend.detail)
-            if access.reason in ("closed", "barred"):
-                check = Check(
-                    step=ability.label(spend.detail),
-                    mark="✘",
-                    words=access.words,
-                    citation=access.citation,
-                )
-                found.setdefault(ability_key(ability.id, spend.detail), check)
-    yield from found.values()
+            tried.add(by.held)
+            shares = pools[by.held].shares
+            part = min(left, by.xp - shares.total())
+            for other in [each for each in shares if each != number]:
+                if part < left:
+                    moved = place(other, min(left - part, shares[other]), tried)
+                    shares[other] -= moved
+                    part += moved
+            shares[number] += part
+            left -= part
+        return xp - left
+
+    for number, each in enumerate(drawing):
+        left = each.xp
+        while left and (placed := place(number, left, set())):
+            left -= placed
+        for by in each.pools:
+            pools[by.held].beyond[number] = left
+    return pools
+
+
+def check_must_spend(
+    context: RuleContext, stages: Iterable[CreationStage]
+) -> Iterator[Check]:
+    """How each Virtue and Flaw stands that has them spend experience on
+    certain Abilities. What another one gives them to spend doesn't count
+    towards it."""
+    normal = [each for each in stages if not isinstance(each, GivenStage)]
+    spends = [spend for _, spend, _ in _learned(context, normal)]
+    drawing = [each for each in _limited(context, normal) if not each.is_covered]
+    pools = _drawn(drawing)
+    for entry, taken in held_entries(context)[0]:
+        if (must := entry.must_spend) is None:
+            continue
+        paid = sum(
+            spend.amount
+            for spend in spends
+            if is_among(must.abilities, spend.target, spend.detail)
+        )
+        points = count(must.xp, "experience point")
+        mark: Mark = "✔"
+        words = f"At least {points} spent as it asks."
+        if paid < must.xp:
+            mark = "✘" if paid else "○"
+            names = (
+                label_of(context, "abilities", each.id, each.detail)
+                for each in must.abilities
+            )
+            words = (
+                f"They must spend at least {points} on these: {listed(names)}. "
+                f"{paid} so far."
+            )
+        elif (pool := pools.get(taken)) and pool.beyond.total():
+            mark = "✘"
+            drew = pool.shares + pool.beyond
+            labels = {drawing[number].label for number in drew}
+            words = (
+                f"It opens {listed(labels)} to them for no more than {points} in "
+                f"all, not {drew.total()}."
+            )
+        yield Check(
+            step=context.catalog.label(taken),
+            mark=mark,
+            words=words,
+            citation=entry.citation,
+        )
 
 
 def check_specializations(context: RuleContext) -> Check | None:
@@ -322,6 +466,26 @@ def _open_to_them(
             citation=rule.citation if rule else ability.citation,
         )
     return None
+
+
+def _open_so_far(
+    context: RuleContext, ability: Ability, detail: str, name: str
+) -> Access | None:
+    """Yes, up to a limit, if something they hold opens it to them only so far
+    (DE pp. 122, 133, 136)."""
+    openers = openers_so_far(context, ability, detail)
+    if not openers:
+        return None
+    found = openers[0]
+    limit = f"only up to a score of {found.most_score}"
+    if found.most_score is None:
+        limit = f"for no more than {count(found.xp, 'experience point')} in all"
+    return Access(
+        reason="opened",
+        words=f"{found.label} opens {name} to them {limit}.",
+        citation=found.citation,
+        so_far=openers,
+    )
 
 
 def _by_type(

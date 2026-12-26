@@ -13,11 +13,19 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, Falls, new_saga, value_of, writer_on
+from conftest import (
+    INFO,
+    Falls,
+    assert_refused_unchanged,
+    new_saga,
+    value_of,
+    writer_on,
+)
 from creation_kit import (
     MAKING,
     checks_of,
@@ -36,7 +44,6 @@ from armarius.catalog import Ability, CreationStage, EntryRef, load_definitive_e
 from armarius.commands import (
     Applied,
     BotchDice,
-    Refused,
     Result,
     SingleWriter,
     TakeVirtueOrFlaw,
@@ -201,7 +208,7 @@ MIGHT, POWERS, BLOOD = (
     _taken(f"vf_demonic_{of}") for of in ("might", "powers", "blood")
 )
 ANGELIC = _taken("vf_strong_angelic_heritage")
-NEPHILIM = _taken("vf_blood_of_the_nephilim")
+NEPHILIM, GREEDY = _taken("vf_blood_of_the_nephilim"), _taken("vf_minor_greedy")
 FLAWED, UNAGING = _taken("vf_flawed_powers"), _taken("vf_unaging")
 FIREPROOF = _taken("vf_greater_immunity", hazard="Fire")
 FIRST = _taken("vf_major_false_power", virtue="Hex")
@@ -219,8 +226,7 @@ SEER, FAERIE_SEER = (
 @pytest.mark.parametrize(
     ("page", "amiss", "well"),
     [
-        # They need the Minor Greedy Flaw, which has no entry yet.
-        (72, ("companion", NEPHILIM), ("companion", UNAGING)),
+        (72, ("companion", NEPHILIM), ("companion", NEPHILIM, GREEDY)),
         (76, ("companion", MIGHT), ("companion", MIGHT, BLOOD)),
         (76, ("companion", POWERS), ("companion", POWERS, BLOOD)),
         (109, ("companion", ANGELIC), ("companion", ANGELIC, NEPHILIM)),
@@ -258,21 +264,20 @@ def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
     """DE pp. 94-95: the leather version is "a separate version of this Virtue".
     DE pp. 93 and 138: "exposure to the Magic realm"."""
 
-    def taken(entry: TakenEntry, **asked: str) -> Result:
+    def taking(entry: TakenEntry, **asked: str) -> Callable[[], Result]:
         ref = EntryRef(id=entry.id, choices=entry.choices)
-        return send(writer, path, TakeVirtueOrFlaw, entry=ref, **asked)
+        return lambda: send(writer, path, TakeVirtueOrFlaw, entry=ref, **asked)
+
+    def refused(command: Callable[[], Result], words: str) -> None:
+        assert_refused_unchanged(writer, path, command, match=words)
 
     edit(writer, path, virtues_and_flaws=())
     for vessels in ("vf_maker_of_textured_vessels", "vf_maker_of_water_vessels"):
-        pottery = _taken(vessels, material="pottery")
-        assert isinstance(taken(pottery), Applied)
-        assert isinstance(taken(_taken(vessels, material="leather")), Applied)
-        again = taken(pottery)
-        assert isinstance(again, Refused)
-        assert "only once for each choice" in again.words
+        pottery = taking(_taken(vessels, material="pottery"))
+        assert isinstance(pottery(), Applied)
+        assert isinstance(taking(_taken(vessels, material="leather"))(), Applied)
+        refused(pottery, "only once for each choice")
     for blood in ("vf_magical_blood", "vf_monstrous_blood"):
         human = _taken(blood, being="magic_human")
-        fallen = taken(human, realm="infernal")
-        assert isinstance(fallen, Refused)
-        assert fallen.words == "That is always of the Magic realm."
-        assert isinstance(taken(human), Applied)
+        refused(taking(human, realm="infernal"), "always of the Magic realm")
+        assert isinstance(taking(human)(), Applied)

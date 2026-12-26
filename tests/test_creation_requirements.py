@@ -575,7 +575,7 @@ HELD_TO: tuple[dict[str, object], ...] = (
                 ("vf_vain", "major", "personality"),
                 ("vf_cruel", "major", "personality"),
             ),
-            ("vf_feud", "minor", "story"),
+            ("vf_strife", "minor", "story"),
         )
     ),
     # One with a bad Reputation goes with what bars a good one.
@@ -972,13 +972,13 @@ def test_one_the_catalog_lacks_may_be_what_is_asked_for(
 @pytest.mark.parametrize(
     ("kind", "ids", "step", "page"),
     [
-        ("grog", ("vf_feud",), "Story Flaws", 63),
+        ("grog", ("vf_strife",), "Story Flaws", 63),
         ("grog", ("vf_greedy", "free vf_meek"), "Personality Flaws", 63),
         *(
             (kind, held_now, step, 63)
             for kind in ("companion", "Mythic Companion", "magus")
             for step, held_now in (
-                ("Story Flaws", ("vf_feud", "vf_plague")),
+                ("Story Flaws", ("vf_strife", "vf_plague")),
                 ("Personality Flaws", ("vf_greedy", "vf_meek", "vf_proud")),
             )
         ),

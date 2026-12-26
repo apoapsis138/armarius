@@ -16,7 +16,7 @@ from ..records import CHARACTERISTICS, ordered
 from .breakdown import Breakdown, Line
 from .context import RuleContext
 from .modifiers import collect_modifiers, held_entries
-from .personality import PERSONALITY_CITATION
+from .personality import PERSONALITY_CITATION, HeldTrait, held_traits, trait_limits
 
 #: A step done; a "must" broken; a "must" not begun; advice, for a "should"
 #: or for what only a storyguide can have set.
@@ -135,14 +135,14 @@ def check_characteristics(context: RuleContext) -> Check:
 
 
 def check_personality_traits(context: RuleContext) -> Check:
-    """Whether each Trait is within the usual range, or a Major Personality
-    Flaw goes with one that isn't."""
-    traits = context.character.personality_traits
+    """Whether each Trait they chose is within the usual range, or a Major
+    Personality Flaw goes with one that isn't."""
+    traits = held_traits(context)
     held, _ = held_entries(context)
-    beyond = ", ".join(
-        f"{trait.name} {trait.score:+d}"
+    beyond = _scores(
+        trait
         for trait in traits
-        if abs(trait.score) > USUAL_TRAIT
+        if trait.given_by is None and abs(trait.score) > USUAL_TRAIT
     )
     major = any(
         (entry.kind, entry.size) == ("flaw", "major")
@@ -163,6 +163,36 @@ def check_personality_traits(context: RuleContext) -> Check:
         words=words,
         citation=PERSONALITY_CITATION,
     )
+
+
+def check_trait_limits(context: RuleContext) -> tuple[Check, ...]:
+    """Each Virtue or Flaw that holds their Personality Traits to scores one of
+    them isn't within, as Weak Personality does (DE p. 153)."""
+    found: list[Check] = []
+    for entry, taken, limit in trait_limits(context):
+        beyond = _scores(t for t in held_traits(context) if not limit.allows(t.score))
+        if not beyond:
+            continue
+        ends = [
+            f"no {way} than {score:+d}"
+            for way, score in (("lower", limit.least), ("higher", limit.most))
+            if score is not None
+        ]
+        label = context.catalog.label(taken)
+        found.append(
+            Check(
+                step=f"What {label} requires",
+                mark="✘",
+                words=f"{label} holds every Personality Trait to {' and '.join(ends)}: "
+                f"{beyond}.",
+                citation=entry.citation,
+            )
+        )
+    return tuple(found)
+
+
+def _scores(traits: Iterable[HeldTrait]) -> str:
+    return ", ".join(f"{trait.name} {trait.score:+d}" for trait in traits)
 
 
 def check_reputations(context: RuleContext) -> Check:
