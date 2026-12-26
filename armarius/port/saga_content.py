@@ -99,7 +99,7 @@ def saga_content_view(
     seen = by_name(characters, viewer, {each.id for each in characters})
     runs = viewer.role == "storyguide"
     sources = tuple(
-        _source(source, holders(seen, source), catalog, runs) for source in own
+        _source(source, holders(seen, source, catalog), catalog, runs) for source in own
     )
     subtitle = f"What {info.name}'s pickers offer"
     empty = "No sources of its own yet. Add brings in a Content pack from its folder."
@@ -231,7 +231,7 @@ class SwitchSourceForm:
         title, says = f"Put {source.title} in play", ""
         if not self.in_play:
             title = f"Disable {source.title}"
-            held = holders(_everyone(saga), source)
+            held = holders(_everyone(saga), source, catalog)
             # One another source uses is refused, so there is nothing to agree to.
             if held and not users_of(source, saga.saga_sources(), catalog):
                 title += "?"
@@ -262,7 +262,7 @@ class RemoveSourceForm:
             return None
         title, says = f"Remove {source.title}", ""
         used = users_of(source, saga.saga_sources(), catalog)
-        if not (used or holders(_everyone(saga), source)):
+        if not (used or holders(_everyone(saga), source, catalog)):
             title += "?"
             many = len(source.entries)
             what = "one House rule leaves" if many == 1 else f"{many} House rules leave"
@@ -301,7 +301,7 @@ class PackForm:
         sources = saga.saga_sources()
         for source in sources:
             if source.prefix == self.name:
-                return self._instead_of(source, saga, viewer)
+                return self._instead_of(source, saga, viewer, catalog)
         return self._as_new(sources, viewer)
 
     def _as_new(self, sources: tuple[SagaSource, ...], viewer: Viewer) -> FormRequest:
@@ -349,10 +349,10 @@ class PackForm:
         )
 
     def _instead_of(
-        self, source: SagaSource, saga: SagaReads, viewer: Viewer
+        self, source: SagaSource, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest:
-        held = holders(_everyone(saga), source)
-        now = replacement(source, self.entries, copies_held(held))
+        held = holders(_everyone(saga), source, catalog)
+        now = replacement(source, self.entries, copies_held(held), catalog)
         command = ReplaceSource(
             actor=actor_for(viewer),
             source_id=source.id,
@@ -436,8 +436,8 @@ def _nothing_to_add(
         if source.prefix != name:
             others.append(source)
             continue
-        held = holders(_everyone(saga), source)
-        now = replacement(source, entries, copies_held(held))
+        held = holders(_everyone(saga), source, catalog)
+        now = replacement(source, entries, copies_held(held), catalog)
         if why := no_longer_fits(now, held, viewer):
             return why
         coming = replace(source, entries=now.entries)

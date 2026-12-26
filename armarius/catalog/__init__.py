@@ -110,6 +110,7 @@ from .models import (
     houses_named,
 )
 from .sources import (
+    Copies,
     Replacement,
     problem_if_played,
     replacement,
@@ -157,6 +158,7 @@ __all__ = [
     "CitedTable",
     "ColumnType",
     "Condition",
+    "Copies",
     "CreationStage",
     "CreationXp",
     "Culture",

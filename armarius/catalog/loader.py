@@ -1188,7 +1188,7 @@ class ReadPack:
     def entries(self) -> list[tuple[str, CatalogEntry]]:
         """Each entry with its file's label. CatalogError if one isn't one."""
         return [
-            (file.label, entry)
+            (file.label, unverified(entry))
             for file in self.files
             for entry in parse_entries(file.text, file.label)
         ]

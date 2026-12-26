@@ -9,11 +9,11 @@ changed.
 from __future__ import annotations
 
 import json
-from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, cast
 
-from ..records import SagaSource, SourceEntry
+from ..records import SagaSource, SourceEntry, TakenEntry
 from .loader import (
     PACK_FORMAT_VERSION,
     REFERENCE_CHECKS,
@@ -36,9 +36,12 @@ from .models import (
     PickOne,
     RequiredFlaw,
     VirtueOrFlaw,
+    ids_chosen,
 )
 
 Labelled = tuple[str, CatalogEntry]
+#: An entry by its id, if anything says what it is.
+Known = Callable[[str], CatalogEntry | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,14 +95,16 @@ def saga_catalog(books: Catalog, sources: Sequence[SagaSource]) -> Catalog:
         return books
     read = {source.id: _read(source) for source in sources}
     playing = [s for s in sources if s.in_play and not read[s.id].problem]
+    known = _known_by(books, read)
     waiting = {
-        source.id: _waits_for(source, sources, playing, read) for source in playing
+        source.id: _waits_for(source, sources, playing, read, known)
+        for source in playing
     }
     playing = [source for source in playing if not waiting[source.id]]
     try:
         catalog, broken = _with(books, playing, read), dict[str, str]()
     except CatalogError:
-        catalog, broken = _all_that_pass(books, playing, read)
+        catalog, broken = _all_that_pass(books, playing, read, known)
     broken |= {i: why for i, why in waiting.items() if why}
     out = tuple(
         OutOfPlay(
@@ -122,12 +127,18 @@ def problem_if_played(
     those it uses, or nothing if it could."""
     others = tuple(others)
     read = {each.id: _read(each) for each in (*others, source)}
-    used = _with_what_it_uses(source, others, read)
+    used = _with_what_it_uses(source, others, read, _known_by(books, read))
     beside = [replace(o, in_play=True) for o in others if o.in_play or o in used]
     tried = saga_catalog(books, [*beside, replace(source, in_play=True)])
     return next(
         (out.problem for out in tried.out_of_play if out.source_id == source.id), ""
     )
+
+
+def _known_by(books: Catalog, read: Mapping[str, _Read]) -> Known:
+    """What each id is, in the books or in any source that was `read`."""
+    own = {entry.id: entry for each in read.values() for _, entry in each.entries}
+    return lambda entry_id: own.get(entry_id) or books.known(entry_id)
 
 
 def _with(
@@ -141,7 +152,10 @@ def _with(
 
 
 def _all_that_pass(
-    books: Catalog, playing: Sequence[SagaSource], read: Mapping[str, _Read]
+    books: Catalog,
+    playing: Sequence[SagaSource],
+    read: Mapping[str, _Read],
+    known: Known,
 ) -> tuple[Catalog, dict[str, str]]:
     """The most of `playing` that pass together, the first added kept first,
     and why each of the others doesn't. Sources that use one another are tried
@@ -155,7 +169,7 @@ def _all_that_pass(
         for source in playing:
             if source in kept:
                 continue
-            group = _with_what_it_uses(source, playing, read)
+            group = _with_what_it_uses(source, playing, read, known)
             tried = [each for each in playing if each in kept or each in group]
             try:
                 catalog = _with(books, tried, read)
@@ -172,37 +186,41 @@ def _waits_for(
     sources: Sequence[SagaSource],
     playing: Sequence[SagaSource],
     read: Mapping[str, _Read],
+    known: Known,
 ) -> str:
     """What to say of `source` if one it uses, or one that does, is out of play."""
-    for used in _with_what_it_uses(source, sources, read):
+    for used in _with_what_it_uses(source, sources, read, known):
         if used not in playing:
             return f"It uses entries from {used.title}, which is out of play."
     return ""
 
 
 def _with_what_it_uses(
-    source: SagaSource, among: Sequence[SagaSource], read: Mapping[str, _Read]
+    source: SagaSource,
+    among: Sequence[SagaSource],
+    read: Mapping[str, _Read],
+    known: Known,
 ) -> list[SagaSource]:
     group = [source]
     for each in group:  # It grows as what each of them uses is found.
-        used = _prefixes_used(entry for _, entry in read[each.id].entries)
+        used = _prefixes_used((entry for _, entry in read[each.id].entries), known)
         group += [s for s in among if s.prefix in used and s not in group]
     return group
 
 
-def _ids_used(entries: Iterable[CatalogEntry]) -> set[str]:
+def _ids_used(entries: Iterable[CatalogEntry], known: Known) -> set[str]:
     """Every id the entries name, what they give or offer included."""
     ids: set[str] = set()
     for entry in entries:
         ids |= {ref.target_id for check in REFERENCE_CHECKS for ref in check(entry)}
-        # An Ability may be what fills a gift's blank. Words may too, which are
-        # no entry's id.
-        ids |= {c.value for _, ref in virtues_given(entry) for c in ref.choices}
+        for _, given in virtues_given(entry):
+            ids.update(ids_chosen(given, known(given.id)))
     return ids
 
 
-def _prefixes_used(entries: Iterable[CatalogEntry]) -> set[str]:
-    return {each.partition(":")[0] for each in _ids_used(entries) if ":" in each}
+def _prefixes_used(entries: Iterable[CatalogEntry], known: Known) -> set[str]:
+    used = _ids_used(entries, known)
+    return {each.partition(":")[0] for each in used if ":" in each}
 
 
 def users_of(
@@ -211,12 +229,17 @@ def users_of(
     """Those of `sources` with an entry that names one of `source`'s, and that
     `catalog` has in play. One that doesn't pass the checks isn't."""
     playing = (each for each in sources if each.prefix in catalog.packs)
-    return [each for each in playing if used_by(each, [source])]
+    return [each for each in playing if used_by(each, [source], catalog)]
 
 
-def used_by(source: SagaSource, sources: Iterable[SagaSource]) -> list[SagaSource]:
-    """Those of `sources` with an entry that one of `source`'s names."""
-    used = _prefixes_used(entry for _, entry in _read(source).entries)
+def used_by(
+    source: SagaSource, sources: Iterable[SagaSource], catalog: Catalog
+) -> list[SagaSource]:
+    """Those of `sources` with an entry that one of `source`'s names, where
+    `catalog` says what the rest of the saga's entries are."""
+    read = _read(source)
+    known = _known_by(catalog, {source.id: read})
+    used = _prefixes_used((entry for _, entry in read.entries), known)
     return [each for each in sources if each.id != source.id and each.prefix in used]
 
 
@@ -237,14 +260,22 @@ class Replacement:
     entries: tuple[SourceEntry, ...]
 
 
+#: One character's copies of an entry, none for one that isn't taken as a copy.
+Copies = tuple[TakenEntry, ...]
+
+
 def replacement(
-    source: SagaSource, delivered: Sequence[SourceEntry], held: Mapping[str, int]
+    source: SagaSource,
+    delivered: Sequence[SourceEntry],
+    held: Mapping[str, Collection[Copies]],
+    catalog: Catalog,
 ) -> Replacement:
     """`source` with the entries now `delivered`, while the ids in `held` are on
-    someone's sheet, each with the most copies of it one character has."""
+    someone's sheet, each with the copies every character has of it. `catalog`
+    is what the saga is played by."""
     was = {entry.id: entry for entry in source.entries}
     now = {entry.id: entry for entry in delivered}
-    staying = _with_what_they_use(held, source).keys() - now.keys()
+    staying = _with_what_they_use(held, source, catalog).keys() - now.keys()
     kept = tuple(entry for entry in source.entries if entry.id in staying)
     changed = [e for e in delivered if e.id in was and not _alike(was[e.id], e)]
     return Replacement(
@@ -262,16 +293,19 @@ def replacement(
 
 
 def _with_what_they_use(
-    ids: Collection[str], source: SagaSource
+    ids: Collection[str], source: SagaSource, catalog: Catalog
 ) -> dict[str, CatalogEntry | None]:
     """Those of `ids` that are `source`'s, and all else of it that they name."""
-    known = {entry.id: entry for _, entry in _read(source).entries}
+    read = _read(source)
+    known = {entry.id: entry for _, entry in read.entries}
+    any_known = _known_by(catalog, {source.id: read})
     found = {
         entry.id: known.get(entry.id) for entry in source.entries if entry.id in ids
     }
     waiting = [entry for entry in found.values() if entry is not None]
     while waiting:
-        more = {i: known[i] for i in _ids_used(waiting) if i in known.keys() - found}
+        used = _ids_used(waiting, any_known)
+        more = {i: known[i] for i in used if i in known.keys() - found}
         found |= more
         waiting = list(more.values())
     return found
@@ -281,9 +315,9 @@ def _alike(one: SourceEntry, other: SourceEntry) -> bool:
     return json.loads(one.entry) == json.loads(other.entry)
 
 
-def _fits(was: SourceEntry, now: SourceEntry, copies: int) -> bool:
-    """Whether what was chosen for a held entry still fits it, and one character
-    may still have as many `copies`."""
+def _fits(was: SourceEntry, now: SourceEntry, held: Collection[Copies]) -> bool:
+    """Whether what was chosen for a held entry still fits it, and each character
+    may still have the copies they do."""
     if titled(was)[0] != titled(now)[0]:
         return False
     try:
@@ -301,9 +335,7 @@ def _fits(was: SourceEntry, now: SourceEntry, copies: int) -> bool:
         _may_be_supernatural(before) != _may_be_supernatural(after)
     ):
         return False
-    if _too_many(copies, after.most_copies, before.most_copies) or _too_many(
-        copies, after.most_alike, before.most_alike
-    ):
+    if any(_too_many(after, each) and not _too_many(before, each) for each in held):
         return False
     asked = {blank.name: blank for blank in after.asks}
     return asked.keys() == {blank.name for blank in before.asks} and all(
@@ -315,10 +347,9 @@ def _may_be_supernatural(entry: VirtueOrFlaw) -> bool:
     return "supernatural" in entry.all_categories
 
 
-def _too_many(copies: int, now: int | None, was: int | None) -> bool:
-    """Whether a limit of `now` puts out some of the `copies` that one of `was`
-    didn't, where None is no limit."""
-    return now is not None and copies > now and (was is None or now < was)
+def _too_many(entry: VirtueOrFlaw, copies: Copies) -> bool:
+    """Whether one character can't have all of `copies` of `entry`."""
+    return any(not entry.has_room(copy, copies[:at]) for at, copy in enumerate(copies))
 
 
 def _still_gives(now: CatalogEntry, was: CatalogEntry) -> bool:

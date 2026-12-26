@@ -886,6 +886,14 @@ class EntryRef(Authored):
 Held = TakenEntry | EntryRef
 
 
+def ids_chosen(held: Held, entry: CatalogEntry | None) -> tuple[str, ...]:
+    """As `Catalog.chosen_ids`, where `entry` is what `held` is one of."""
+    if not isinstance(entry, VirtueOrFlaw):
+        return tuple(chosen.value for chosen in held.choices)
+    asking = {blank.name for blank in entry.asks if blank.asks_for_an_entry}
+    return tuple(c.value for c in held.choices if c.blank in asking)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PickOne(Authored):
     """A free entry chosen from a few the book names."""
@@ -1311,6 +1319,11 @@ class Blank(Authored):
                 raise ValueError("each option has an id of its own")
         if self.types and self.kind != "ability":
             raise BadField("only an Ability has a type", "types")
+
+    @property
+    def asks_for_an_entry(self) -> bool:
+        """Whether what fills it is the id of a catalog entry."""
+        return self.kind == "ability"
 
     @property
     def ids(self) -> tuple[str, ...]:
@@ -2238,6 +2251,12 @@ class Catalog:
             return entry
         out = self.set_aside(entry_id)
         return None if out is None else out.entries.get(entry_id)
+
+    def chosen_ids(self, held: Held) -> tuple[str, ...]:
+        """The id of each entry that fills a blank of `held`. Words are no
+        entry's id, whatever they say. While nothing says what `held` asks for,
+        each answer may be one."""
+        return ids_chosen(held, self.known(held.id))
 
     def set_aside(self, entry_id: str) -> OutOfPlay | None:
         """The source out of play that the id is from, if it is from one."""

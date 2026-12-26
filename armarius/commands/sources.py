@@ -3,7 +3,6 @@ it brought is put in or out of play."""
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import ClassVar, Final
@@ -11,6 +10,7 @@ from typing import ClassVar, Final
 from ..catalog import (
     BOOK_CODES,
     Catalog,
+    Copies,
     Replacement,
     problem_if_played,
     replacement,
@@ -46,19 +46,20 @@ def abbreviation_problem(abbreviation: str, sources: tuple[SagaSource, ...]) -> 
     return ""
 
 
-def held_by(character: Character, source: SagaSource) -> tuple[SourceEntry, ...]:
+def held_by(
+    character: Character, source: SagaSource, catalog: Catalog
+) -> tuple[SourceEntry, ...]:
     """The entries of `source` that `character` has, wherever on them it is. What
     someone wrote about them is no entry of theirs, whatever it says."""
-    ids = frozenset(_ids_on(character))
+    ids = frozenset(_ids_on(character, catalog))
     return tuple(entry for entry in source.entries if entry.id in ids)
 
 
-def _ids_on(character: Character) -> Iterator[str]:
+def _ids_on(character: Character, catalog: Catalog) -> Iterator[str]:
     for _, held in catalog_ids(character):
         yield held
     for taken in character.virtues_and_flaws:
-        for chosen in taken.choices:  # Words, where asked for, are no entry's id.
-            yield chosen.value
+        yield from catalog.chosen_ids(taken)
     for reputation in character.reputations:
         yield reputation.replaces_type
     for line in character.creation_ledger:
@@ -70,20 +71,22 @@ def _ids_on(character: Character) -> Iterator[str]:
 Holding = tuple[Character, tuple[SourceEntry, ...]]
 
 
-def holders(characters: Iterable[Character], source: SagaSource) -> list[Holding]:
+def holders(
+    characters: Iterable[Character], source: SagaSource, catalog: Catalog
+) -> list[Holding]:
     """Those of `characters` with an entry of `source`, and which."""
-    having = [(character, held_by(character, source)) for character in characters]
+    having = [(each, held_by(each, source, catalog)) for each in characters]
     return [each for each in having if each[1]]
 
 
-def copies_held(held: Iterable[Holding]) -> Mapping[str, int]:
-    """Each entry in `held`, with the most copies of it one character has."""
-    most: dict[str, int] = {}
+def copies_held(held: Iterable[Holding]) -> Mapping[str, Collection[Copies]]:
+    """Each entry in `held`, with the copies of it every character there has."""
+    copies: dict[str, list[Copies]] = {}
     for character, entries in held:
-        copies = Counter(taken.id for taken in character.virtues_and_flaws)
         for entry in entries:
-            most[entry.id] = max(most.get(entry.id, 1), copies[entry.id])
-    return most
+            taken = (t for t in character.virtues_and_flaws if t.id == entry.id)
+            copies.setdefault(entry.id, []).append(tuple(taken))
+    return copies
 
 
 def holder(holding: Holding) -> str:
@@ -200,7 +203,7 @@ class ReplaceSource(SourceCommand):
     def apply(self, change: Change) -> str:
         source = source_called(change.saga, self.source_id)
         held = _held(source, change)
-        now = replacement(source, self.entries, copies_held(held))
+        now = replacement(source, self.entries, copies_held(held), change.catalog)
         if why := no_longer_fits(now, held, change.viewer):
             raise Refusal(why)
         if (source.entries, tuple(entry.id for entry in now.kept)) != (
@@ -239,7 +242,7 @@ class RemoveSource(SourceCommand):
 
 def _held(source: SagaSource, change: Change) -> list[Holding]:
     everyone = (stored.record for stored in change.saga.find(Character))
-    return holders(everyone, source)
+    return holders(everyone, source, change.catalog)
 
 
 def no_longer_fits(now: Replacement, held: Iterable[Holding], viewer: Viewer) -> str:
@@ -262,7 +265,7 @@ def problem_beside(
     """Why the saga, now played by `catalog`, can't have `source` as it is given
     beside `others`, or nothing if it can. One that is disabled must be fit to
     be put in play too."""
-    if source.in_play and (why := lacking(source, others)):
+    if source.in_play and (why := lacking(source, others, catalog)):
         return why
     every = (*others, source)
     books = catalog.without({each.prefix for each in every})
@@ -299,10 +302,10 @@ def problem_of(source: SagaSource, catalog: Catalog) -> str:
     )
 
 
-def lacking(source: SagaSource, sources: Iterable[SagaSource]) -> str:
+def lacking(source: SagaSource, sources: Iterable[SagaSource], catalog: Catalog) -> str:
     """Why `source` can't be in play if its entries need those of one of
     `sources` that is disabled, or nothing if they don't."""
-    for used in used_by(source, sources):
+    for used in used_by(source, sources, catalog):
         if not used.in_play:
             return (
                 f"{source.title} can't be put in play while {used.title} is "
@@ -313,7 +316,7 @@ def lacking(source: SagaSource, sources: Iterable[SagaSource]) -> str:
 
 
 def refuse_without_what_it_uses(source: SagaSource, change: Change) -> None:
-    if why := lacking(source, change.saga.saga_sources()):
+    if why := lacking(source, change.saga.saga_sources(), change.catalog):
         raise Refusal(why)
 
 

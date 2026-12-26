@@ -12,7 +12,13 @@ import pytest
 from conftest import writer_on
 from sources_kit import FEN_LORE, MARSH_BORN, damage, pack
 
-from armarius.catalog import Catalog, VirtueOrFlaw, read_pack, source_entries
+from armarius.catalog import (
+    Catalog,
+    VirtueOrFlaw,
+    load_pack,
+    read_pack,
+    source_entries,
+)
 from armarius.commands import (
     AddSource,
     AdvanceSeason,
@@ -85,6 +91,8 @@ def test_a_source_changes_the_open_sagas_catalog_as_it_is_switched(
     folder = pack(tmp_path, {**MARSH_BORN, "verified": True}, FEN_LORE)
     with writer_on(path) as writer:
         books = played(writer, path)
+        told = load_pack(folder, base=books).entries["practice:marsh_born"]
+        assert not told.citation.verified  # whatever its author says of it
         seen: list[bool] = []
         writer.on_change(
             lambda _: seen.append("practice:fen_lore" in played(writer, path))
@@ -104,7 +112,7 @@ def test_a_source_changes_the_open_sagas_catalog_as_it_is_switched(
         assert played(writer, path).entries == books.entries
         kept = played(writer, path).known("practice:marsh_born")
         assert kept is not None and kept.name == "Marsh-Born"
-        assert not kept.citation.verified  # whatever its author says of it
+        assert not kept.citation.verified
 
         answer(writer, SwitchSource(actor=Desk(), source_id=source, in_play=True))
     # Whoever hears of a change finds the catalog already changed.
@@ -213,18 +221,21 @@ CHOOSER = {
         ]
     },
 }
+PLACE = {"name": "place", "kind": "words"}
 TWICE = {
     **REED,
     "id": "practice:twice",
     "name": "Twice",
+    "blanks": [PLACE],
     "most_copies": 2,
     "most_alike": 2,
 }
+PAIR = {**TWICE, "id": "practice:pair", "name": "Pair", "most_alike": 1}
 BOUND = {
     **MARSH_BORN,
     "id": "practice:bound",
     "name": "Bound to a {place}",
-    "blanks": [{"name": "place", "kind": "words"}],
+    "blanks": [PLACE],
     "modifiers": [],
 }
 
@@ -238,17 +249,22 @@ def holding(path: Path, *held: TakenEntry) -> None:
 
 def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path: Path):
     marsh = TakenEntry(id="practice:marsh_born", copy_id="m")
-    bound = TakenEntry(
-        id="practice:bound",
-        copy_id="b",
-        choices=(Chosen(blank="place", value="tower"),),
-    )
-    others = [
-        TakenEntry(id=f"practice:{name}", copy_id=copy)
-        for name, copy in (("chooser", "c"), ("twice", "t"), ("twice", "u"))
+    chooser = TakenEntry(id="practice:chooser", copy_id="c")
+    placed = [
+        TakenEntry(
+            id=f"practice:{name}",
+            copy_id=f"{name}{at}",
+            choices=(Chosen(blank="place", value=place),),
+        )
+        for name, places in (
+            ("bound", ["practice:fen_lore"]),  # Their own words, and no Ability.
+            ("twice", ["fen", "mere"]),
+            ("pair", ["fen", "mere"]),
+        )
+        for at, place in enumerate(places)
     ]
-    holding(path, marsh, bound, *others)
-    every = (MARSH_BORN, BOUND, REED, CHOOSER, TWICE)
+    holding(path, marsh, chooser, *placed)
+    every = (MARSH_BORN, BOUND, REED, CHOOSER, TWICE, PAIR)
     with writer_on(path) as writer:
         source = bring_in(writer, pack(tmp_path, *every, FEN_LORE))
 
@@ -292,6 +308,13 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
                 },
             },
             "copies": {**TWICE, "most_copies": 1, "most_alike": 1},
+            "alike": {
+                **PAIR,
+                "blanks": [
+                    {**PLACE, "tells_apart": False},
+                    {"name": "role", "kind": "words"},
+                ],
+            },
         }.items():
             rest = [each for each in every if each["id"] != wrong["id"]]
             refused = again(name, *rest, wrong)
@@ -302,9 +325,11 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
 
         longer = {**BOUND, "text": "Sworn to stay."}
         # What was agreed to is what is done, or nothing is.
-        early = again("early", longer, TWICE, keeping=("marsh_born", "chooser"))
+        once_each = {**TWICE, "most_alike": 1}  # Which the two they have are.
+        newer = (longer, once_each, PAIR)
+        early = again("early", *newer, keeping=("marsh_born", "chooser"))
         assert isinstance(early, Refused) and "has changed since" in early.words
-        done = again("newer", longer, TWICE, keeping=("marsh_born", "reed", "chooser"))
+        done = again("newer", *newer, keeping=("marsh_born", "reed", "chooser"))
         assert isinstance(done, Applied), done
         assert "practice:reed" in played(writer, path)  # which the Chooser offers
         assert "practice:marsh_born" in played(writer, path)
@@ -391,6 +416,24 @@ def test_a_source_in_use_is_neither_removed_nor_switched_off(
 
         on = SwitchSource(actor=Desk(), source_id=hidden, in_play=True)
         assert "while Practice Pack is disabled" in refusal(on)
+
+
+@pytest.mark.parametrize("kind", ["words", "ability"])
+def test_only_what_asks_for_an_ability_uses_the_one_it_is_filled_with(
+    tmp_path: Path, path: Path, kind: str
+):
+    bound = {**BOUND, "id": "vale:bound", "blanks": [{**PLACE, "kind": kind}]}
+    filled = {
+        "id": "vale:bound",
+        "choices": [{"blank": "place", "value": "practice:fen_lore"}],
+    }
+    warden = {**REED, "id": "vale:warden", "name": "Warden"}
+    warden["grants"] = {"entries": [filled]}
+    with writer_on(path) as writer:
+        practice = bring_in(writer, pack(tmp_path, FEN_LORE))
+        bring_in(writer, pack(tmp_path, bound, warden, name="vale"), "HV", "Vale")
+        done = answer(writer, RemoveSource(actor=Desk(), source_id=practice))
+    assert isinstance(done, Applied if kind == "words" else Refused), done
 
 
 def test_what_a_character_has_from_a_source_out_of_play_does_nothing_and_can_go(
