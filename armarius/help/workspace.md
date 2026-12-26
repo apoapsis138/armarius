@@ -167,7 +167,7 @@ Everyone who can open the sheet reads these.
 # The Character sheet: Virtues & Flaws
 <!-- help: tab-virtues-flaws -->
 
-What marks a character out, Virtues beside Flaws, each side with its points. Choose a card to read about it in the Inspector, which says why one is **Free** and whether it was gained in play.
+What marks a character out: their Virtues and Flaws, each with its points. Choose a card to read about it in the Inspector, which says why one is **Free** and whether it was gained in play.
 
 **Add** lists what the character can still take. Tick as many as you want and add them together. Choose a card for **Edit** and **Delete**: **Edit** changes the choice it asked for, such as which Ability is Puissant, and is greyed out where it asked for none. Neither works on what a House or another Virtue or Flaw gave for free, which goes when its giver does.
 
