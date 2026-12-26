@@ -38,6 +38,7 @@ from ..records import (
     check_int,
     check_pack_name,
     check_plain_id,
+    choices_text,
     in_order,
     parse_catalog_id,
 )
@@ -460,7 +461,7 @@ def check_target(total: TotalKind, target: str | None, detail: str = "") -> None
 def check_modifier_aim(total: TotalKind, affects: ModifierAim) -> None:
     """Require `affects` to be a valid aim supported by `total`."""
     if affects not in get_args(ModifierAim):
-        raise ValueError("affects should be 'total' or 'botch_dice'")
+        raise ValueError(f"affects should be {choices_text(ModifierAim)}")
     if affects == "botch_dice":
         spec = TARGETS.get(total)
         if spec is None or not spec.allows_botch_dice:
@@ -509,7 +510,7 @@ class Citation(Authored):
 class HasState(Authored):
     """True while the character holds `state` (a plain id)."""
 
-    kind: ClassVar[str] = "character_state"
+    kind: ClassVar[Literal["character_state"]] = "character_state"
     state: str
 
     def __post_init__(self) -> None:
@@ -522,7 +523,7 @@ class InCircumstance(Authored):
     """True on a roll whose roller claims `circumstance` (a plain id), such as
     one that involves sight (DE p. 88, Keen Vision)."""
 
-    kind: ClassVar[str] = "circumstance"
+    kind: ClassVar[Literal["circumstance"]] = "circumstance"
     circumstance: str
 
     def __post_init__(self) -> None:
@@ -1097,7 +1098,7 @@ class Fact(Authored):
 class IsOfType(Authored):
     """True of a character of `type`."""
 
-    kind: ClassVar[str] = "character_type"
+    kind: ClassVar[Literal["character_type"]] = "character_type"
     type: CharacterType
 
 
@@ -1105,7 +1106,7 @@ class IsOfType(Authored):
 class HasFact(Authored):
     """True of whoever holds a Virtue or Flaw that makes `fact` so."""
 
-    kind: ClassVar[str] = "fact"
+    kind: ClassVar[Literal["fact"]] = "fact"
     fact: Annotated[Fact, NotWritten("when"), NotWritten("if_chosen")]
 
     def __post_init__(self) -> None:
@@ -1119,7 +1120,7 @@ class Holds(Authored):
     sort, those they were given for free included. The sort is one entry, or
     all that are like each of the others, any of which may be left out."""
 
-    kind: ClassVar[str] = "holds"
+    kind: ClassVar[Literal["holds"]] = "holds"
     entry: str | None = None
     #: What must have been chosen as that one entry was taken; anything, if None.
     if_chosen: Answer | None = None
@@ -1173,7 +1174,7 @@ class Holds(Authored):
 class IsOfHouse(Authored):
     """True of whoever is of that House."""
 
-    kind: ClassVar[str] = "house"
+    kind: ClassVar[Literal["house"]] = "house"
     house: str
 
     def __post_init__(self) -> None:
@@ -1185,7 +1186,7 @@ class HoldsKindVirtue(Authored):
     """True of whoever holds the Virtue that names the kind of Mythic Companion
     they chose (DE p. 63)."""
 
-    kind: ClassVar[str] = "kind_virtue"
+    kind: ClassVar[Literal["kind_virtue"]] = "kind_virtue"
 
 
 #: What a condition asks that is made of no other.
@@ -1196,7 +1197,7 @@ Leaf = HasState | IsOfType | IsOfHouse | HasFact | Holds | HoldsKindVirtue
 class Not(Authored):
     """True while `condition` is not."""
 
-    kind: ClassVar[str] = "not"
+    kind: ClassVar[Literal["not"]] = "not"
     condition: Annotated[Leaf, BY_KIND]
 
     def __post_init__(self) -> None:
@@ -1208,7 +1209,7 @@ class Not(Authored):
 class AnyOf(Authored):
     """True while any of `conditions` is."""
 
-    kind: ClassVar[str] = "any_of"
+    kind: ClassVar[Literal["any_of"]] = "any_of"
     conditions: tuple[Annotated[Leaf | Not, BY_KIND], ...]
 
     def __post_init__(self) -> None:
@@ -2034,8 +2035,8 @@ def validate_table(
     checked: dict[str, ColumnType] = {}
     for name, col_type in columns.items():
         check_plain_id(name, "column name")
-        if col_type not in ("text", "number"):
-            raise ValueError("column type must be 'text' or 'number'")
+        if col_type not in get_args(ColumnType):
+            raise ValueError(f"column type must be {choices_text(ColumnType)}")
         checked[name] = col_type
     for req_name, req_type in spec.required_columns.items():
         if checked.get(req_name) != req_type:

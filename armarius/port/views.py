@@ -41,6 +41,7 @@ from ..records import (
     Characteristic,
     Covenant,
     TakenEntry,
+    ordered,
 )
 from ..rules import (
     ABILITY_STEP,
@@ -202,15 +203,18 @@ def _bought(
 
 
 #: In pairs, each beside the one it goes with.
-PAIRED: tuple[Characteristic, ...] = (
-    "intelligence",
-    "perception",
-    "strength",
-    "stamina",
-    "presence",
-    "communication",
-    "dexterity",
-    "quickness",
+PAIRED: tuple[Characteristic, ...] = ordered(
+    Characteristic,
+    (
+        "intelligence",
+        "perception",
+        "strength",
+        "stamina",
+        "presence",
+        "communication",
+        "dexterity",
+        "quickness",
+    ),
 )
 
 

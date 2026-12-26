@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Final, Literal
 
 from ..catalog import DE_BOOK, Citation
-from ..records import CHARACTERISTICS
+from ..records import CHARACTERISTICS, ordered
 from .breakdown import Breakdown, Line
 from .context import RuleContext
 from .modifiers import collect_modifiers, held_entries
@@ -25,7 +25,7 @@ Mark = Literal["✔", "✘", "○", "☞"]
 UNMET: Final[frozenset[Mark]] = frozenset({"✘", "○"})
 
 #: From best to worst: a step stands as its worst part does.
-_WORST: Final[tuple[Mark, ...]] = ("✔", "☞", "○", "✘")
+_WORST: Final[tuple[Mark, ...]] = ordered(Mark, ("✔", "☞", "○", "✘"))
 
 CHARACTERISTIC_POINTS_CITATION = Citation(book=DE_BOOK, page=48, verified=True)
 CHARACTERISTIC_POINTS: Final = 7

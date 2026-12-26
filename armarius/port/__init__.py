@@ -10,6 +10,7 @@ from .creation import (
     MoveToPlayForm,
     OneAbilityForm,
     Picked,
+    short_name,
 )
 from .forms import (
     Act,
@@ -108,5 +109,6 @@ __all__ = [
     "new_saga_form",
     "saga_content_view",
     "saga_view",
+    "short_name",
     "switch_rule",
 ]
