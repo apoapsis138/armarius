@@ -23,12 +23,15 @@ from creation_kit import (
     path_fixture,  # noqa: F401
     seed,
     send,
+    stands,
     strict_fixture,  # noqa: F401
     writer_fixture,  # noqa: F401
 )
 
 from armarius.catalog import (
     Catalog,
+    EntryRef,
+    load_definitive_edition,
 )
 from armarius.commands import (
     Applied,
@@ -43,6 +46,7 @@ from armarius.commands import (
     Refusal,
     Refused,
     SingleWriter,
+    TakeVirtueOrFlaw,
 )
 from armarius.records import (
     Character,
@@ -378,7 +382,7 @@ def test_a_check_is_told_only_what_whoever_plays_the_character_may_read(
     assert given == [whole]
 
 
-WEAK = TakenEntry(id="vf_weak_personality")
+WEAK = "vf_weak_personality"
 
 
 @pytest.mark.parametrize(
@@ -424,11 +428,13 @@ def test_a_flaw_that_limits_traits_is_marked_for_one_beyond_them(
         writer,
         path,
         stamina=1,
-        virtues_and_flaws=(*RANKED, WEAK, *(TakenEntry(id=entry) for entry in also)),
+        virtues_and_flaws=(*RANKED, *(TakenEntry(id=entry) for entry in also)),
         personality_traits=tuple(
             PersonalityTrait(name=name, score=score) for name, score in traits.items()
         ),
     )
+    taken = send(writer, path, TakeVirtueOrFlaw, entry=EntryRef(id=WEAK), picks=())
+    assert isinstance(taken, Applied)
     if strict and amiss:
         result = assert_refused_unchanged(
             writer, path, lambda: send(writer, path, FinishCreation)
@@ -436,8 +442,25 @@ def test_a_flaw_that_limits_traits_is_marked_for_one_beyond_them(
     else:
         result = send(writer, path, FinishCreation)
         assert isinstance(result, Applied)
-    assert [
-        (check.step, check.words, check.citation.page)
-        for check in result.checks
-        if check.mark == "✘"
-    ] == [("What Weak Personality requires", words, 153) for words in amiss]
+    # They are told as they take it, and again as they finish.
+    for told in (taken.checks, result.checks):
+        assert [
+            (check.step, check.words, check.citation.page)
+            for check in told
+            if check.mark == "✘"
+        ] == [("What Weak Personality requires", words, 153) for words in amiss]
+
+
+def test_a_given_trait_they_raise_past_three_needs_no_major_personality_flaw(
+    tmp_path: Path,
+):
+    """DE pp. 28, 72: Berserk gives "Angry +2 (or more)"."""
+
+    def beyond(*held: TakenEntry) -> Check:
+        angry = (PersonalityTrait(name="Angry", score=4),)
+        return stands(
+            load_definitive_edition(), virtues_and_flaws=held, personality_traits=angry
+        )["Personality Traits"]
+
+    assert beyond(TakenEntry(id="vf_berserk")).mark == "✔"
+    assert beyond().mark == "☞"

@@ -25,8 +25,8 @@ class HeldTrait:
     from."""
 
     name: str
-    #: The held Virtue or Flaw that gives it; None for one kept on the
-    #: character.
+    #: The held Virtue or Flaw that gives it, whether or not they have raised
+    #: it; None for one that is theirs alone.
     given_by: EntryRef | None
     #: What gives it, adding its score to a roll.
     line: Line
@@ -69,9 +69,14 @@ def held_traits(context: RuleContext) -> tuple[HeldTrait, ...]:
     own: dict[str, PersonalityTrait] = {}
     for trait in context.character.personality_traits:
         key = folded(trait.name)
-        own[key] = max(own.get(key, trait), trait, key=lambda each: abs(each.score))
+        own[key] = max(own.get(key, trait), trait, key=_furthest)
     kept = tuple(_counted(trait, gifts.get(key)) for key, trait in own.items())
     return kept + tuple(gift.trait for key, gift in gifts.items() if key not in own)
+
+
+def _furthest(trait: PersonalityTrait) -> tuple[int, int]:
+    """The higher counts of two as far from 0."""
+    return abs(trait.score), trait.score
 
 
 def _counted(kept: PersonalityTrait, gift: _Gift | None) -> HeldTrait:
@@ -84,7 +89,8 @@ def _counted(kept: PersonalityTrait, gift: _Gift | None) -> HeldTrait:
         amount=kept.score,
         citation=PERSONALITY_CITATION,
     )
-    return HeldTrait(name=kept.name, given_by=None, line=line)
+    given_by = gift.trait.given_by if gift else None
+    return HeldTrait(name=kept.name, given_by=given_by, line=line)
 
 
 def _gifts(context: RuleContext) -> Iterator[_Gift]:

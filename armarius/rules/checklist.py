@@ -11,7 +11,6 @@ from .creation import (
     check_characteristics,
     check_personality_traits,
     check_reputations,
-    check_trait_limits,
 )
 from .experience import check_aging_rolls, check_experience
 from .houses import check_house
@@ -32,7 +31,6 @@ CHECKS_BY_PART: Final[Mapping[CreationPart, tuple[CreationCheck, ...]]] = {
     "finishing": (
         check_aging_rolls,
         check_personality_traits,
-        check_trait_limits,
         check_reputations,
     ),
 }

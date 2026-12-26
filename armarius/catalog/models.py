@@ -704,8 +704,7 @@ class TraitLimit(Authored):
             if (score := getattr(self, name)) is not None:
                 with naming(name):
                     check_trait_score(score)
-        if self.most_roll is not None:
-            check_int(self.most_roll, "most_roll", minimum=0)
+        check_counts(self, "most_roll")
         if (self.least, self.most, self.most_roll) == (None, None, None):
             raise ValueError("it limits nothing")
         if self.least is not None and not self.allows(self.least):

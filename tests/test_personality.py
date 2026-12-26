@@ -24,11 +24,20 @@ from conftest import (
     new_saga,
     ref,
     taken_as,
+    write_content_pack,
     write_pack,
     writer_on,
 )
 
-from armarius.catalog import Catalog, CatalogError, load_definitive_edition
+from armarius.catalog import (
+    Catalog,
+    CatalogEntry,
+    CatalogError,
+    TraitLimit,
+    VirtueOrFlaw,
+    load_definitive_edition,
+    load_pack,
+)
 from armarius.commands import (
     Applied,
     Desk,
@@ -622,6 +631,9 @@ BERSERK = TakenEntry(id="vf_berserk")
         ),
         # Two kept under one name are one Trait.
         ((BERSERK,), {"Angry": 1, "angry": 3}, [("Personality Trait: angry", 3, 28)]),
+        # Of two as far from 0, the higher, whichever was kept first.
+        ((BERSERK,), {"Angry": 4, "angry": -4}, [("Personality Trait: Angry", 4, 28)]),
+        ((BERSERK,), {"angry": -4, "Angry": 4}, [("Personality Trait: Angry", 4, 28)]),
         # What isn't chosen yet names no Trait.
         (
             (TakenEntry(id="vf_fickle_nature"),),
@@ -682,6 +694,7 @@ def test_a_held_entry_gives_its_traits_while_it_is_held(
         (("vf_weak_personality",), (0, 0), 0, 0, "Weak Personality"),
         # The lowest most counts, whichever was taken first.
         ((MILD, "vf_weak_personality"), (9,), 0, 6, "Weak Personality"),
+        (("vf_weak_personality", MILD), (9,), 0, 6, "Weak Personality"),
         ((MILD,), (9,), 0, 9, "Mild"),
     ],
 )
@@ -753,10 +766,33 @@ def test_an_entry_may_hold_a_personality_roll_to_a_most(
         ({"trait_limit": {}}, "limits nothing"),
         ({"trait_limit": {"least": 2, "most": 1}}, "least"),
         ({"trait_limit": {"most": 7}}, "from -6 to"),
+        ({"trait_limit": {"least": -7}}, "from -6 to"),
+        ({"trait_limit": {"most_roll": -1}}, "trait_limit.most_roll"),
     ],
 )
 def test_a_pack_that_gives_or_limits_traits_wrongly_is_refused(
     tmp_path: Path, wrong: dict[str, object], words: str
 ):
+    """Each is refused as a Content pack brings it in, beside one that isn't."""
+    shipped = load_definitive_edition()
+
+    def loaded(name: str, **more: object) -> CatalogEntry | None:
+        cited = {"book": "House Rules", "page": 9, "verified": False}
+        entry = {**cited, **house_flaw(f"{name}:{SURLY}", "Surly", **more)}
+        folder = write_content_pack(tmp_path / name, {"x.json": [entry]}, name=name)
+        return load_pack(folder, base=shipped).get(f"{name}:{SURLY}")
+
+    good = loaded(
+        "good",
+        grants={"traits": [{"name": "Angry", "score": 1, "or_more": True}]},
+        trait_limit={"least": -3, "most_roll": 9},
+        facts=[{"name": "opens", "target": "ab_magic_lore", "most_score": 1}],
+        must_spend={"xp": 5, "abilities": [{"id": "ab_music"}]},
+    )
+    assert isinstance(good, VirtueOrFlaw)
+    assert good.trait_limit == TraitLimit(least=-3, most_roll=9)
+    assert [(t.name, t.score, t.or_more) for t in good.grants.traits] == [
+        ("Angry", 1, True)
+    ]
     with pytest.raises(CatalogError, match=words):
-        made_up_pack(tmp_path / "x", house_flaw(SURLY, "Surly", **wrong))
+        loaded("wrong", **wrong)
