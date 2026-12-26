@@ -15,10 +15,14 @@
 - DESIGN.md's package table lists exactly what is in `armarius/`.
 - No tracked doc calls the branch's work "v2", and the docs this branch
   wrote (`OWN_DOCS` and the ADRs from 0047 on) never call it a rewrite.
+- Every `tests/<file>.py::<test>` node id cited in `docs/threat-model-*.md`
+  resolves via AST to a real `test_*` function or method in that file, and
+  every built or implemented control row cites at least one such node id.
 """
 
 from __future__ import annotations
 
+import ast
 import re
 import subprocess
 from pathlib import Path
@@ -49,6 +53,12 @@ STATUS_LINE = re.compile(
 TITLE = re.compile(r"^# ")
 LOOSE_SUPERSEDED = re.compile(r"^(Status: )?Superseded by\b")
 FRONT_STATUS = re.compile(r"\A---\nstatus: ([^\n]*)\n---\n", re.MULTILINE)
+
+THREAT_MODEL_GLOB = "threat-model-*.md"
+TEST_NODE_ID = re.compile(r"`(tests/[\w./-]+\.py)::([^`\s]+)`")
+BUILT_STATUS = re.compile(r"\b(?:built|implemented)\b", re.IGNORECASE)
+TABLE_SEPARATOR = re.compile(r"^:?-{3,}:?$")
+UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
 
 
 def adr_violations(adrs: Path = ADRS) -> list[str]:
@@ -307,4 +317,153 @@ def test_adr_guard_catches_v5s_unmarked_supersessions(tmp_path: Path):
         "0007-gap.md: never names ADR 0003, which it supersedes",
         "0004-wrong-link.md: links 0007-missing.md, not ADR 0007's file 0007-gap.md",
         "0005-misplaced.md: its Status line is not the first line under its title",
+    ]
+
+
+def _defined_tests(path: Path) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    found: set[str] = set()
+    for node in tree.body:
+        if isinstance(
+            node, (ast.FunctionDef, ast.AsyncFunctionDef)
+        ) and node.name.startswith("test_"):
+            found.add(node.name)
+        elif isinstance(node, ast.ClassDef):
+            for item in node.body:
+                if isinstance(
+                    item, (ast.FunctionDef, ast.AsyncFunctionDef)
+                ) and item.name.startswith("test_"):
+                    found.add(f"{node.name}::{item.name}")
+    return found
+
+
+def _table_cells(line: str) -> list[str]:
+    stripped = line.strip().removeprefix("|")
+    if stripped.endswith("|") and not stripped.endswith(r"\|"):
+        stripped = stripped[:-1]
+    return [cell.strip() for cell in UNESCAPED_PIPE.split(stripped)]
+
+
+def _is_separator_row(cells: list[str]) -> bool:
+    return bool(cells) and all(TABLE_SEPARATOR.match(cell) for cell in cells)
+
+
+def _control_columns(header: list[str]) -> tuple[int, ...]:
+    names = [cell.lower() for cell in header]
+    if "control" not in names and "controls" not in names:
+        return ()
+    return tuple(
+        i for i, name in enumerate(names) if name in {"control", "controls", "status"}
+    )
+
+
+def _check_node_ids(
+    root: Path,
+    rel: str,
+    lineno: int,
+    line: str,
+    cache: dict[Path, set[str]],
+) -> list[str]:
+    bad: list[str] = []
+    for file_rel, node_part in TEST_NODE_ID.findall(line):
+        test_file = root / file_rel
+        if not test_file.is_file():
+            bad.append(
+                f"{rel}:{lineno}: `{file_rel}::{node_part}` names a missing test file"
+            )
+            continue
+        if test_file not in cache:
+            cache[test_file] = _defined_tests(test_file)
+        base_node = node_part.split("[", 1)[0]
+        if base_node not in cache[test_file]:
+            bad.append(
+                f"{rel}:{lineno}: `{file_rel}::{node_part}` does not resolve to a test in {file_rel}"
+            )
+    return bad
+
+
+def threat_model_citation_violations(root: Path = REPO) -> list[str]:
+    """Unresolved `tests/...::test_...` citations and built control rows without one."""
+    docs_dir = root / "docs"
+    if not docs_dir.is_dir():
+        return []
+    bad: list[str] = []
+    cache: dict[Path, set[str]] = {}
+    for path in sorted(docs_dir.glob(THREAT_MODEL_GLOB)):
+        rel = path.relative_to(root).as_posix()
+        lines = path.read_text(encoding="utf-8").splitlines()
+        control_cols: tuple[int, ...] = ()
+        for index, line in enumerate(lines):
+            lineno = index + 1
+            bad.extend(_check_node_ids(root, rel, lineno, line, cache))
+            if line.startswith("#"):
+                control_cols = ()
+                continue
+            if not line.lstrip().startswith("|"):
+                if line.strip():
+                    control_cols = ()
+                continue
+            cells = _table_cells(line)
+            next_line = lines[index + 1] if index + 1 < len(lines) else ""
+            if next_line.lstrip().startswith("|") and _is_separator_row(
+                _table_cells(next_line)
+            ):
+                control_cols = _control_columns(cells)
+                continue
+            if _is_separator_row(cells) or not control_cols:
+                continue
+            status_text = " ".join(cells[i] for i in control_cols if i < len(cells))
+            if BUILT_STATUS.search(status_text) and not TEST_NODE_ID.search(line):
+                bad.append(
+                    f"{rel}:{lineno}: built control row cites no `tests/<file>.py::test_...` node id"
+                )
+    return bad
+
+
+def test_threat_model_citations_resolve_and_built_rows_name_a_test():
+    assert list((REPO / "docs").glob(THREAT_MODEL_GLOB)), "no threat-model docs found"
+    bad = threat_model_citation_violations()
+    assert not bad, "Threat-model citation violations:\n" + "\n".join(bad)
+
+
+def test_threat_model_citation_guard(tmp_path: Path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_sample.py").write_text(
+        "import pytest\n\n"
+        "def helper_fn():\n    pass\n\n"
+        "def test_sync():\n    pass\n\n"
+        "async def test_async():\n    pass\n\n"
+        "@pytest.mark.parametrize('x', [1, 2])\n"
+        "def test_param(x):\n    pass\n\n"
+        "class TestGroup:\n"
+        "    def test_method(self):\n        pass\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "threat-model-sample.md").write_text(
+        "# Threat model: Sample\n\n"
+        "Prose may mention `tests/test_sample.py` without a node id.\n\n"
+        "| Actor | Notes |\n|---|---|\n"
+        "| A | Mentioning built outside a control table is fine |\n\n"
+        "## Threats and controls\n\n"
+        "| Boundary | Threat | Risk | Control |\n"
+        "|---|---|---|---|\n"
+        "| B1 | Sync | High | Held (built: `tests/test_sample.py::test_sync`) |\n"
+        "| B1 | Async | High | Held (built: `tests/test_sample.py::test_async`) |\n"
+        "| B1 | Param | Medium | Held (built: `tests/test_sample.py::test_param[1]`) |\n"
+        "| B1 | Method | Medium | Held (implemented: `tests/test_sample.py::TestGroup::test_method`) |\n"
+        "| B1 | Accepted | Low | Accepted (section 7) |\n"
+        "| B1 | Missing fn | High | Held (built: `tests/test_sample.py::test_missing`) |\n"
+        "| B1 | Missing file | High | Held (built: `tests/test_gone.py::test_anything`) |\n"
+        "| B1 | Helper | Low | Held (built: `tests/test_sample.py::helper_fn`) |\n"
+        "| B1 | Bare module | High | Held (built: `tests/test_sample.py`) |\n"
+        "| B1 | Bare built | High | Held (built) |\n",
+        encoding="utf-8",
+    )
+    assert threat_model_citation_violations(tmp_path) == [
+        "docs/threat-model-sample.md:18: `tests/test_sample.py::test_missing` does not resolve to a test in tests/test_sample.py",
+        "docs/threat-model-sample.md:19: `tests/test_gone.py::test_anything` names a missing test file",
+        "docs/threat-model-sample.md:20: `tests/test_sample.py::helper_fn` does not resolve to a test in tests/test_sample.py",
+        "docs/threat-model-sample.md:21: built control row cites no `tests/<file>.py::test_...` node id",
+        "docs/threat-model-sample.md:22: built control row cites no `tests/<file>.py::test_...` node id",
     ]
