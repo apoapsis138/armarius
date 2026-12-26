@@ -32,10 +32,12 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLineEdit, QWidget
 
+from armarius.catalog import load_definitive_edition
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
+from armarius.port.biography import ApprenticeshipAgeForm
 from armarius.records import AbilityXp, Character, Grant, TakenEntry
-from armarius.seats import Viewer
+from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
 BY_GUERNICUS = Grant(
@@ -257,9 +259,15 @@ def test_the_concept_step_sets_the_age_an_apprenticeship_began(
     window: MainWindow, sagas: Path
 ):
     otto = replace(OTTO, play_state="In Creation")
-    path = saga(sagas, records=(replace(PIA, apprenticed_at=10), otto))
+    ada = replace(PIA, id="ch-ada", name="Ada", play_state="In Play")
+    path = saga(sagas, records=(replace(PIA, apprenticed_at=10), otto, ada))
     window.open_saga(path)
     label, button = "Age of Apprenticeship", "Edit Age of Apprenticeship"
+    # A box asked for again, once there is nothing left to ask, isn't there.
+    with SagaReader.open(path) as reader:
+        for who in (otto.id, ada.id):
+            form = ApprenticeshipAgeForm(character_id=who)
+            assert form.request(reader, DESKTOP, load_definitive_edition()) is None
 
     # A companion with no apprenticeship ahead of them is asked nothing.
     window.open_worksheet(otto.id)

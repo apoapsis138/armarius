@@ -11,6 +11,7 @@ from typing import Final, get_args
 from ..catalog import Catalog
 from ..commands import Put
 from ..records import Character, Handedness
+from ..rules import has_apprenticeship
 from ..seats import FIELDS, Viewer
 from ..seats.fields import reaches
 from ..store import SagaReads
@@ -169,8 +170,8 @@ class ApprenticeshipAgeForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog, play_state=None)
-        if found is None or not may_write(found, "apprenticed_at"):
+        found = subject(saga, viewer, self.character_id, catalog)
+        if found is None or not has_apprenticeship(found.context):
             return None
         who = found.character
 
