@@ -112,6 +112,8 @@ class EntryReference:
     expected_kind: type[CatalogEntry] | tuple[type[CatalogEntry], ...]
     #: Optional detail that requires the referenced entry to have a `{blank}`.
     detail: str = ""
+    #: The field under `where` that gave the detail; empty to name only `where`.
+    detail_field: str = ""
     #: Whether an id no file has an entry for yet is allowed.
     may_await: bool = False
     #: Which of the two a Virtue or Flaw must be, if only one will do.
@@ -232,8 +234,6 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     # A book may grant what isn't written yet. A pack, the only source of a
     # prefixed id, has all of it to hand, so an unknown one is its mistake.
     may_await = ":" not in entry.id
-    # What someone writes as they take a Virtue or Flaw then fills this.
-    fills_blanks = isinstance(entry, VirtueOrFlaw) and bool(entry.own_words)
     for where, grants in given_by(entry).items():
         for given in grants.reputations:
             yield EntryReference(
@@ -254,7 +254,6 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         for name, refs, expected in (
             ("entries", grants.entries, VirtueOrFlaw),
             ("flaws", flaws, VirtueOrFlaw),
-            ("abilities", grants.abilities, Ability),
         ):
             for ref in refs:
                 yield EntryReference(
@@ -264,8 +263,18 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     detail=ref.detail,
                     may_await=may_await,
                     virtue_kind="flaw" if name == "flaws" else None,
-                    needs_detail=name == "abilities" and not fills_blanks,
                 )
+        for index, ref in enumerate(grants.abilities):
+            yield EntryReference(
+                where=f"{where}.abilities.{index}",
+                target_id=ref.id,
+                expected_kind=Ability,
+                # A blank of the entry's says which kind, as a detail would.
+                detail=ref.detail or ref.chosen,
+                detail_field="chosen" if ref.chosen else "",
+                may_await=may_await,
+                needs_detail=True,
+            )
 
 
 def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:
@@ -486,8 +495,9 @@ def _check_references(
                         f"{ref.category.replace('_', ' ').title()}."
                     )
                 if ref.detail and not found.has_blank:
+                    at = ".".join(filter(None, (ref.where, ref.detail_field)))
                     raise CatalogError(
-                        f"{where_source}: entry {entry.id!r} {ref.where} names a "
+                        f"{where_source}: entry {entry.id!r} {at} names a "
                         f"detail for {found.id!r}, which has no blank."
                     )
                 if (

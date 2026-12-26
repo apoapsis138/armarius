@@ -48,7 +48,7 @@ from ..seats import Viewer, can_read, readable
 from ..store import SagaReads
 from .creation import characters_by_name
 from .forms import Act, Answer, Asked, FormRequest, Question, Told, actor_for
-from .sheet import Entry, Fact, Passage, SectionView, Summary
+from .sheet import Entry, Fact, PageView, Passage, SectionView, Summary
 
 SOURCES = "saga_sources"
 OWN: Final = "The saga's own source"
@@ -87,7 +87,7 @@ class SourceView:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class SagaContentView:
+class SagaContentView(PageView):
     subtitle: str
     summary: Summary
     sources: tuple[SourceView, ...]
@@ -116,6 +116,9 @@ def saga_content_view(
     subtitle = f"What {info.name}'s pickers offer"
     empty = "No sources of its own yet. Add brings in a Content pack from its folder."
     return SagaContentView(
+        saga_name=info.name,
+        season=info.season,
+        year=info.year,
         subtitle=subtitle,
         summary=Summary(
             title="Saga Content",
@@ -237,23 +240,25 @@ class SwitchSourceForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        source = _found(saga, viewer, self.source_id)
-        if source is None:
-            return None
-        title, says = f"Put {source.title} in play", ""
-        if not self.in_play:
-            title = f"Disable {source.title}"
-            held = holders(_everyone(saga), source, catalog)
-            # One another source uses is refused, so there is nothing to agree to.
-            if held and not users_of(source, saga.saga_sources(), catalog):
-                title += "?"
-                says = (
-                    f"{source.title} goes from In play to Disabled.\n\n"
-                    "Characters with content from it\n"
-                    "They keep it, marked out of play, and it has no effect until "
-                    "the source is back in play.\n"
-                    f"{bulleted(_told(held, viewer))}"
-                )
+        with saga.snapshot():
+            source = _found(saga, viewer, self.source_id)
+            if source is None:
+                return None
+            title, says = f"Put {source.title} in play", ""
+            if not self.in_play:
+                title = f"Disable {source.title}"
+                held = holders(_everyone(saga), source, catalog)
+                # One another source uses is refused, so there is nothing to
+                # agree to.
+                if held and not users_of(source, saga.saga_sources(), catalog):
+                    title += "?"
+                    says = (
+                        f"{source.title} goes from In play to Disabled.\n\n"
+                        "Characters with content from it\n"
+                        "They keep it, marked out of play, and it has no effect "
+                        "until the source is back in play.\n"
+                        f"{bulleted(_told(held, viewer))}"
+                    )
         command = SwitchSource(
             actor=actor_for(viewer), source_id=source.id, in_play=self.in_play
         )
@@ -269,12 +274,14 @@ class RemoveSourceForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        source = _found(saga, viewer, self.source_id)
-        if source is None:
-            return None
+        with saga.snapshot():
+            source = _found(saga, viewer, self.source_id)
+            if source is None:
+                return None
+            used = users_of(source, saga.saga_sources(), catalog)
+            in_use = used or holders(_everyone(saga), source, catalog)
         title, says = f"Remove {source.title}", ""
-        used = users_of(source, saga.saga_sources(), catalog)
-        if not (used or holders(_everyone(saga), source, catalog)):
+        if not in_use:
             title += "?"
             many = len(source.entries)
             what = "one House rule leaves" if many == 1 else f"{many} House rules leave"
@@ -310,10 +317,11 @@ class PackForm:
     ) -> FormRequest | None:
         if viewer.role != "storyguide":
             return None
-        sources = saga.saga_sources()
-        for source in sources:
-            if source.prefix == self.name:
-                return self._instead_of(source, saga, viewer, catalog)
+        with saga.snapshot():
+            sources = saga.saga_sources()
+            for source in sources:
+                if source.prefix == self.name:
+                    return self._instead_of(source, saga, viewer, catalog)
         return self._as_new(sources, viewer)
 
     def _as_new(self, sources: tuple[SagaSource, ...], viewer: Viewer) -> FormRequest:
@@ -402,11 +410,15 @@ def _what_changes(now: Replacement, held: list[Holding], viewer: Viewer) -> list
 
 
 def bring_in(
-    folder: Path, saga: SagaReads, viewer: Viewer, catalog: Catalog
-) -> PackForm | Told:
-    """The Content pack in `folder`, read once and ready to be asked about, or
-    why it can't be brought into the saga."""
+    folder: Path, saga: SagaReads, viewer: Viewer, played_by: Callable[[], Catalog]
+) -> Act | Told:
+    """Adding the Content pack in `folder`, read once, or why it can't be
+    brought into the saga. `played_by` gives the saga's catalog, and is asked
+    only in the snapshot the pack is checked in: a folder may be slow to read,
+    and no snapshot is held open for it."""
     where = folder.name or str(folder)
+    if viewer.role != "storyguide":
+        return _not_added(where, "Only a storyguide may bring one in.")
     try:
         pack = read_pack(folder)
         entries = source_entries(pack)
@@ -414,9 +426,11 @@ def bring_in(
         return _not_added(where, str(error))
     if not entries:
         return _not_added(where, "It holds no House rules.")
-    if why := _nothing_to_add(pack.info.name, entries, saga, viewer, catalog):
+    with saga.snapshot():
+        why = _nothing_to_add(pack.info.name, entries, saga, viewer, played_by())
+    if why:
         return _not_added(where, why)
-    return PackForm(name=pack.info.name, entries=entries)
+    return Act(label="Add", form=PackForm(name=pack.info.name, entries=entries))
 
 
 def _not_added(name: str, why: str) -> Told:

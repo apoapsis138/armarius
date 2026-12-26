@@ -30,6 +30,7 @@ from .. import paths
 from ..catalog import Catalog
 from ..paths import APP_NAME
 from ..port import (
+    PageView,
     SheetView,
     WorksheetView,
     character_sheet,
@@ -354,27 +355,26 @@ class MainWindow(QMainWindow):
         if self.saga is not None:
             reader = self.saga.reader
             with reader.snapshot():
-                info = reader.info()
                 added = None if self._slot is None else SHELL_PAGES.get(self._slot)
                 if added is not None:
-                    self._trail = ["Sagas", info.name, added.title]
-                    self.headpiece.saga = info
-                    return added.build(self.saga, DESKTOP, self.palette_)
+                    view, page = added.build(self.saga, DESKTOP, self.palette_)
+                    self._head(view, added.title)
+                    return page
                 p, changes = self.palette_, self.changes
-                portrait, self.headpiece.saga = self.saga.portrait, info
+                portrait = self.saga.portrait
                 if self._slot == SAGA_CONTENT:
-                    self._trail = ["Sagas", info.name, "Saga Content"]
                     content = saga_content_view(reader, DESKTOP, self.loaded_catalog())
+                    self._head(content, "Saga Content")
                     acts = changes.ask_act, changes.bring_in
-                    return SagaContentPage(content, info, p, *acts, before)
+                    return SagaContentPage(content, p, *acts, before)
                 self._slot = None
                 made = self._worksheet()
                 sheet = self._sheet() if made is None else None
-                self._trail = ["Sagas", info.name]
                 if made is None and sheet is None:
+                    front = saga_view(reader, DESKTOP, self.loaded_catalog())
+                    self._head(front)
                     return SagaPage(
-                        saga_view(reader, DESKTOP, self.loaded_catalog()),
-                        info,
+                        front,
                         p,
                         self.open_character,
                         changes.ask_new,
@@ -382,24 +382,24 @@ class MainWindow(QMainWindow):
                         partial(self.open_page, SAGA_CONTENT),
                     )
             if made is not None:
-                self._trail += [made.name, "Creation Worksheet"]
+                self._head(made, made.name, "Creation Worksheet")
                 ask = partial(changes.ask_making, made)
                 return WorksheetPage(made, p, ask, changes.drafts(made.id), before)
             assert sheet is not None
-            self._trail.append(sheet.name)
+            self._head(sheet, sheet.name)
             asks = changes.switch_mode, changes.ask_act, changes.change_portrait
             return CharacterSheet(
-                sheet,
-                info,
-                p,
-                *asks,
-                self.open_worksheet,
-                portrait,
-                before,
+                sheet, p, *asks, self.open_worksheet, portrait, before
             )
         self._trail = ["Sagas"]
-        self.headpiece.saga = None
+        self.headpiece.date = None
         return joined.shelf_page(self, paths.sagas_dir())
+
+    def _head(self, view: PageView, *under: str) -> None:
+        """Put the season `view` was read in at the head of the window, and its
+        saga on the trail, with the pages `under` it."""
+        self._trail = ["Sagas", view.saga_name, *under]
+        self.headpiece.date = view.season, view.year
 
     def _worksheet(self) -> WorksheetView | None:
         """The Worksheet on show as the host may have it now. None on any other

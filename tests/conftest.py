@@ -91,6 +91,11 @@ def _die_snapshot(dice: object | None) -> object:
     )
 
 
+def refusal(reason: RefusedFor, words: str) -> Refused:
+    """A synthetic Command refusal for pure port/UI tests."""
+    return Refused(reason=reason, words=words)
+
+
 def assert_refused_unchanged(
     writer: SingleWriter,
     path: Path,

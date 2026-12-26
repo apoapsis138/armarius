@@ -17,10 +17,9 @@ from __future__ import annotations
 
 import functools
 import re
-import subprocess
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from ast_kit import REPO as ROOT
+from ast_kit import tracked_files
 
 #: The text files to read; anything else tracked (images, fonts, PDFs) is skipped.
 TEXT_SUFFIXES = {
@@ -57,13 +56,10 @@ STILL_NUMBERED: set[str] = set()
 def _tracked_text() -> dict[str, str]:
     """Each tracked text file's name and contents (undecodable bytes shown
     as replacement characters, so one bad file is named, not fatal)."""
-    names = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True
-    ).stdout.split("\0")
     texts = {}
-    for name in names:
+    for name in tracked_files(ROOT):
         path = ROOT / name
-        if name and path.suffix in TEXT_SUFFIXES and path.is_file():
+        if path.suffix in TEXT_SUFFIXES and path.is_file():
             texts[name] = path.read_bytes().decode("utf-8", errors="replace")
     return texts
 

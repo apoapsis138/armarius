@@ -714,6 +714,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             models.AbilityGroup: _f("abilities adds_to", "citation", _HEAD),
             models.EntryRef: _f("id", "choices", "detail"),
+            models.GivenAbility: _f("id", "choices", "detail chosen"),
             models.PickOne: _f(nested="options", plain="key name"),
             models.OpenSlot: _f(
                 plain="key name kind size category outside_category or_minors about"
@@ -772,7 +773,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             models.CreationStage: _f(
                 "until follows abilities apart_from lab_ability",
                 "citation lab_work minimums advice",
-                f"{_HEAD} character_types buys xp yearly_xp after_age years "
+                f"{_HEAD} character_types short buys xp yearly_xp after_age years "
                 "ability_types one_ability refused_details lab_specialty",
             ),
             models.CharacteristicEntry: _f(

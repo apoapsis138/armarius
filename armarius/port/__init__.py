@@ -12,8 +12,8 @@ from .creation import (
     Picked,
     short_name,
 )
+from .form_retry import OUT_OF_DATE, FormBaseline, Reconciled, reconcile
 from .forms import (
-    OUT_OF_DATE,
     Act,
     ActForm,
     Answer,
@@ -24,9 +24,6 @@ from .forms import (
     Question,
     Ticked,
     Told,
-    altered,
-    refused_words,
-    still_answered,
     switch_rule,
 )
 from .new_character import NewCharacterForm
@@ -47,6 +44,7 @@ from .sheet import (
     Entry,
     Fact,
     Group,
+    PageView,
     Passage,
     PortraitEdits,
     ScoreEdits,
@@ -57,7 +55,6 @@ from .sheet import (
     SheetView,
     Summary,
 )
-from .taking import DeleteVirtueForm
 from .views import SECTIONS, character_sheet
 from .worksheet import StepView, WorksheetView, character_worksheet
 from .xp_table import Budget, Phrase, Typed, XpColumn, XpRow, XpRows, XpTable
@@ -74,10 +71,10 @@ __all__ = [
     "Budget",
     "Choice",
     "Confidence",
-    "DeleteVirtueForm",
     "EditCharacteristicsForm",
     "Entry",
     "Fact",
+    "FormBaseline",
     "FormRequest",
     "Group",
     "Meter",
@@ -87,12 +84,14 @@ __all__ = [
     "NewCharacterForm",
     "OneAbilityForm",
     "PackForm",
+    "PageView",
     "Passage",
     "PersonView",
     "Phrase",
     "Picked",
     "PortraitEdits",
     "Question",
+    "Reconciled",
     "RemoveSourceForm",
     "SagaContentView",
     "SagaView",
@@ -114,17 +113,15 @@ __all__ = [
     "XpRow",
     "XpRows",
     "XpTable",
-    "altered",
     "bring_in",
     "byline",
     "character_sheet",
     "character_worksheet",
     "new_saga_form",
     "read_picture",
-    "refused_words",
+    "reconcile",
     "saga_content_view",
     "saga_view",
     "short_name",
-    "still_answered",
     "switch_rule",
 ]

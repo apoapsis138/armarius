@@ -558,7 +558,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 ]
             },
         },
-        (models.EntryRef, "id", "grant_ability"): {
+        (models.GivenAbility, "id", "grant_ability"): {
             **head,
             "id": "use:vf_ab",
             "kind": "virtue",

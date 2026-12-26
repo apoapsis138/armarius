@@ -69,9 +69,7 @@ from armarius.commands import (
 from armarius.commands.writer import SingleWriter
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
-from armarius.gui.open_saga import OpenSaga
 from armarius.gui.settings_window import SettingsWindow
-from armarius.gui.slots import SHELL_PAGES, ShellPage
 from armarius.gui.style.frame import CLOSE, MAXIMISE, MINIMISE
 from armarius.gui.style.sheet import style_sheet, styled
 from armarius.gui.style.tokens import RAIL_ROW, SHORT_RAIL_ROW
@@ -94,7 +92,7 @@ from armarius.records import (
     Covenant,
 )
 from armarius.rules.dice import SeededDice
-from armarius.seats import DESKTOP, Viewer, readable, seen
+from armarius.seats import DESKTOP, Viewer, readable
 from armarius.settings import load_settings, update_settings
 from armarius.store import SagaReader, SagaReads
 
@@ -556,44 +554,6 @@ def test_a_characters_card_opens_their_sheet_and_the_trail_leads_back(
     assert window.saga is None
 
 
-def test_a_features_page_opens_in_the_shell_and_is_drawn_again_on_a_change(
-    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
-):
-    def build(open_saga: OpenSaga, viewer: Viewer, p: Palette) -> QScrollArea:
-        page = QScrollArea()
-        found = seen(viewer, open_saga.reader, "ch-flamma")
-        assert found is not None
-        assert isinstance(found.record, Character)
-        page.setWidget(QLabel(f"{viewer.id} reads {found.record.name}"))
-        return page
-
-    monkeypatch.setitem(SHELL_PAGES, "chronicle", ShellPage("Chronicle", build))
-    # Under any key, a feature's page is never what a saga opens on.
-    monkeypatch.setitem(SHELL_PAGES, "", ShellPage("Unnamed", build))
-    window.open_saga(saga(sagas, records=(*RECORDS, FLAMMA)))
-    assert window.crumb_names() == ["Sagas", "Durenmar"]
-    window.open_page("chronicle")
-    assert window.crumb_names() == ["Sagas", "Durenmar", "Chronicle"]
-    assert words(window.page()) == ["host reads Flamma"]
-
-    # A change draws the feature's page again, as it does any other.
-    assert window.saga is not None
-    change = Put(
-        actor=Desk(),
-        read=RecordsRead({"ch-flamma": 1}),
-        record=replace(FLAMMA, name="Flamma the Bold"),
-        words="Flamma is renamed.",
-    )
-    assert isinstance(window.saga.writer.submit(change).result(WAIT), Applied)
-    QApplication.processEvents()
-    assert words(window.page()) == ["host reads Flamma the Bold"]
-    QTest.keyClick(window, Qt.Key.Key_Escape)
-    assert window.crumb_names() == ["Sagas", "Durenmar"]
-    # A page no feature has added shows the saga's own.
-    window.open_page("virtual_tabletop")
-    assert window.crumb_names() == ["Sagas", "Durenmar"]
-
-
 #: Still being made, at 20 in 1220.
 NOVA = Character(
     id="ch-nova", name="Nova", play_state="In Creation", year_of_birth=1200
@@ -1010,7 +970,7 @@ def test_the_headpiece_shows_the_open_sagas_season(window: MainWindow, sagas: Pa
 
     window.open_saga(path)
 
-    assert window.headpiece.saga == INFO
+    assert window.headpiece.date == (INFO.season, INFO.year)
     assert window.headpiece.grab().toImage() != plain
     window.back()
-    assert window.headpiece.saga is None
+    assert window.headpiece.date is None

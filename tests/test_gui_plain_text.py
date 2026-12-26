@@ -12,38 +12,18 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from ast_kit import REPO, Scope, walk_scopes
 from gui_kit import app_fixture  # noqa: F401
 from PySide6.QtGui import Qt, QTextDocument
 from PySide6.QtWidgets import QWidget
 from test_import_contracts import QUARANTINED
 
-REPO = Path(__file__).resolve().parent.parent
 GUI_ROOT = REPO / "armarius" / "gui"
 HELPER_MODULE = "armarius/gui/plain_text.py"
 
 
-def _is_qlabel_ref(node: ast.expr, aliases: set[str]) -> bool:
-    if isinstance(node, ast.Name):
-        return node.id == "QLabel" or node.id in aliases
-    return isinstance(node, ast.Attribute) and node.attr == "QLabel"
-
-
-def _qlabel_aliases(tree: ast.AST) -> set[str]:
-    aliases: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module in (
-            "PySide6.QtWidgets",
-            "QtWidgets",
-        ):
-            for alias in node.names:
-                if alias.name == "QLabel" and alias.asname:
-                    aliases.add(alias.asname)
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign) and _is_qlabel_ref(node.value, aliases):
-            for target in node.targets:
-                if isinstance(target, ast.Name):
-                    aliases.add(target.id)
-    return aliases
+def _is_qlabel_ref(node: ast.expr, scope: Scope) -> bool:
+    return scope.matches_symbol(node, "QLabel")
 
 
 def plain_text_violations(
@@ -60,11 +40,10 @@ def plain_text_violations(
         if rel in quarantined or rel == HELPER_MODULE:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        aliases = _qlabel_aliases(tree)
         found: list[tuple[int, str]] = []
-        for node in ast.walk(tree):
+        for node, scope in walk_scopes(tree):
             if isinstance(node, ast.Call):
-                if _is_qlabel_ref(node.func, aliases):
+                if _is_qlabel_ref(node.func, scope):
                     found.append(
                         (
                             node.lineno,
@@ -84,7 +63,7 @@ def plain_text_violations(
                         )
                     )
             elif isinstance(node, ast.ClassDef) and any(
-                _is_qlabel_ref(base, aliases) for base in node.bases
+                _is_qlabel_ref(base, scope) for base in node.bases
             ):
                 found.append(
                     (
@@ -143,11 +122,12 @@ def test_guard_catches_raw_qlabel_aliases_subclasses_and_tooltips(tmp_path: Path
         "Local = RawLabel\n"
         "class BadSub(RawLabel): pass\n"
         "class BadAttrSub(W.QLabel): pass\n"
-        "def bad(w):\n"
+        "def bad(w, widgets):\n"
         "    RawLabel('a')\n"
         "    Local('b')\n"
         "    W.QLabel('c')\n"
-        "    w.setToolTip('d')\n",
+        "    w.setToolTip('d')\n"
+        "    widgets.QLabel('e')\n",
         encoding="utf-8",
     )
     bad = plain_text_violations(
@@ -168,6 +148,8 @@ def test_guard_catches_raw_qlabel_aliases_subclasses_and_tooltips(tmp_path: Path
         "use plain_label() or rich_label() from armarius.gui.plain_text",
         "armarius/gui/offenders.py:10 calls .setToolTip() directly; "
         "use set_plain_tooltip() from armarius.gui.plain_text",
+        "armarius/gui/offenders.py:11 calls QLabel() directly; "
+        "use plain_label() or rich_label() from armarius.gui.plain_text",
     ]
 
 

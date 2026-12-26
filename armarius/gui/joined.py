@@ -212,7 +212,7 @@ def build_page(window: MainWindow) -> tuple[str, QScrollArea]:
     session = window.joined
     assert session is not None
     view = session.view
-    window.headpiece.saga = view.info
+    window.headpiece.date = view.info.season, view.info.year
     page = joined_page(view.info, view.covenants, view.characters, window.palette_)
     return view.info.name, page
 

@@ -11,73 +11,62 @@ and `match`/`case int():` patterns without a `bool` exclusion or explicit
 from __future__ import annotations
 
 import ast
-from pathlib import Path
 
 import pytest
+from ast_kit import REPO, Scope, walk_scopes
 from test_import_contracts import QUARANTINED
 
 from armarius.records import check_int, is_whole_number
 
-REPO = Path(__file__).resolve().parent.parent
 ARMARIUS = REPO / "armarius"
 
 
-def _type_aliases(tree: ast.AST) -> dict[str, ast.expr]:
-    aliases: dict[str, ast.expr] = {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign) and len(node.targets) == 1:
-            target = node.targets[0]
-            if isinstance(target, ast.Name):
-                aliases[target.id] = node.value
-        elif (
-            isinstance(node, ast.AnnAssign)
-            and node.value is not None
-            and isinstance(node.target, ast.Name)
-        ):
-            aliases[node.target.id] = node.value
-    return aliases
-
-
-def _is_union_subscript(node: ast.Subscript) -> bool:
-    if isinstance(node.value, ast.Name) and node.value.id == "Union":
-        return True
-    return isinstance(node.value, ast.Attribute) and node.value.attr == "Union"
+def _is_union_subscript(node: ast.Subscript, scope: Scope) -> bool:
+    return scope.matches_symbol(node.value, "Union")
 
 
 def _mentions_type(
     node: ast.AST,
     name: str,
-    aliases: dict[str, ast.expr],
-    seen: frozenset[str] = frozenset(),
+    scope: Scope,
+    seen: frozenset[tuple[int, str]] = frozenset(),
 ) -> bool:
     if isinstance(node, ast.Name):
-        if node.id == name:
+        targets = {name, f"builtins.{name}"}
+        if scope.resolve_names(node) & targets:
             return True
-        if node.id in aliases and node.id not in seen:
-            return _mentions_type(aliases[node.id], name, aliases, seen | {node.id})
+        key = (id(scope), node.id)
+        if key in seen:
+            return False
+        for expr, expr_scope in scope.resolve_exprs(node):
+            if expr is node and expr_scope is scope:
+                continue
+            if _mentions_type(expr, name, expr_scope, seen | {key}):
+                return True
         return False
+    if isinstance(node, ast.Attribute):
+        return bool(scope.resolve_names(node) & {name, f"builtins.{name}"})
     if isinstance(node, ast.Tuple):
-        return any(_mentions_type(elt, name, aliases, seen) for elt in node.elts)
+        return any(_mentions_type(elt, name, scope, seen) for elt in node.elts)
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
-        return _mentions_type(node.left, name, aliases, seen) or _mentions_type(
-            node.right, name, aliases, seen
+        return _mentions_type(node.left, name, scope, seen) or _mentions_type(
+            node.right, name, scope, seen
         )
-    if isinstance(node, ast.Subscript) and _is_union_subscript(node):
-        return _mentions_type(node.slice, name, aliases, seen)
+    if isinstance(node, ast.Subscript) and _is_union_subscript(node, scope):
+        return _mentions_type(node.slice, name, scope, seen)
     return False
 
 
 def _is_isinstance_of(
     node: ast.AST,
     type_name: str,
-    aliases: dict[str, ast.expr],
+    scope: Scope,
 ) -> ast.expr | None:
     if (
         isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == "isinstance"
+        and bool(scope.resolve_names(node.func) & {"isinstance", "builtins.isinstance"})
         and len(node.args) >= 2
-        and _mentions_type(node.args[1], type_name, aliases)
+        and _mentions_type(node.args[1], type_name, scope)
     ):
         return node.args[0]
     return None
@@ -86,44 +75,44 @@ def _is_isinstance_of(
 def _is_not_isinstance_bool(
     node: ast.AST,
     target_dump: str,
-    aliases: dict[str, ast.expr],
+    scope: Scope,
 ) -> bool:
     if not (isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not)):
         return False
-    target = _is_isinstance_of(node.operand, "bool", aliases)
+    target = _is_isinstance_of(node.operand, "bool", scope)
     return target is not None and ast.dump(target) == target_dump
 
 
 def _is_isinstance_bool(
     node: ast.AST,
     target_dump: str,
-    aliases: dict[str, ast.expr],
+    scope: Scope,
 ) -> bool:
-    target = _is_isinstance_of(node, "bool", aliases)
+    target = _is_isinstance_of(node, "bool", scope)
     return target is not None and ast.dump(target) == target_dump
 
 
 def _has_adjacent_bool_exclusion(
     call: ast.Call,
     parents: dict[ast.AST, ast.AST],
-    aliases: dict[str, ast.expr],
+    scope: Scope,
 ) -> bool:
     # Explicit `bool` in the same type list (e.g. `bool | int | str`) opts in.
-    if _mentions_type(call.args[1], "bool", aliases):
+    if _mentions_type(call.args[1], "bool", scope):
         return True
     target_dump = ast.dump(call.args[0])
     parent = parents.get(call)
     # Positive form: `isinstance(x, int) and not isinstance(x, bool)`
     if isinstance(parent, ast.BoolOp) and isinstance(parent.op, ast.And):
         return any(
-            _is_not_isinstance_bool(v, target_dump, aliases) for v in parent.values
+            _is_not_isinstance_bool(v, target_dump, scope) for v in parent.values
         )
     # Negated form: `not isinstance(x, int) or isinstance(x, bool)`
     if isinstance(parent, ast.UnaryOp) and isinstance(parent.op, ast.Not):
         grandparent = parents.get(parent)
         if isinstance(grandparent, ast.BoolOp) and isinstance(grandparent.op, ast.Or):
             return any(
-                _is_isinstance_bool(v, target_dump, aliases) for v in grandparent.values
+                _is_isinstance_bool(v, target_dump, scope) for v in grandparent.values
             )
     return False
 
@@ -200,22 +189,22 @@ def _pattern_int_targets(
 
 def _positive_bool_targets(
     node: ast.AST,
-    aliases: dict[str, ast.expr],
+    scope: Scope,
 ) -> set[str]:
     """Targets that are `bool` when `node` evaluates true (for `not (... or ...)`)."""
-    if (target := _is_isinstance_of(node, "bool", aliases)) is not None:
+    if (target := _is_isinstance_of(node, "bool", scope)) is not None:
         return {ast.dump(target)}
     if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
         out: set[str] = set()
         for value in node.values:
-            out.update(_positive_bool_targets(value, aliases))
+            out.update(_positive_bool_targets(value, scope))
         return out
     return set()
 
 
 def _excluded_bool_targets(
     guard: ast.expr | None,
-    aliases: dict[str, ast.expr],
+    scope: Scope,
 ) -> set[str]:
     """Targets guaranteed not to be `bool` when `guard` evaluates true."""
     if guard is None:
@@ -223,10 +212,10 @@ def _excluded_bool_targets(
     if isinstance(guard, ast.BoolOp) and isinstance(guard.op, ast.And):
         out: set[str] = set()
         for value in guard.values:
-            out.update(_excluded_bool_targets(value, aliases))
+            out.update(_excluded_bool_targets(value, scope))
         return out
     if isinstance(guard, ast.UnaryOp) and isinstance(guard.op, ast.Not):
-        return _positive_bool_targets(guard.operand, aliases)
+        return _positive_bool_targets(guard.operand, scope)
     if (
         isinstance(guard, ast.Call)
         and isinstance(guard.func, ast.Name)
@@ -237,47 +226,41 @@ def _excluded_bool_targets(
     return set()
 
 
-def _unguarded_match_int_checks(
-    tree: ast.AST,
-    aliases: dict[str, ast.expr],
-) -> list[int]:
+def _unguarded_match_int_checks(node: ast.Match, scope: Scope) -> list[int]:
     lines: list[int] = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Match):
+    bool_caught = False
+    for case in node.cases:
+        if case.guard is None and _match_class_is(case.pattern, "bool"):
+            bool_caught = True
             continue
-        bool_caught = False
-        for case in node.cases:
-            if case.guard is None and _match_class_is(case.pattern, "bool"):
-                bool_caught = True
-                continue
-            targets = _pattern_int_targets(
-                case.pattern, node.subject, skip_top_level=bool_caught
-            )
-            if not targets:
-                continue
-            excluded = _excluded_bool_targets(case.guard, aliases)
-            for lineno, target in targets:
-                if target is None or target not in excluded:
-                    lines.append(lineno)
+        targets = _pattern_int_targets(
+            case.pattern, node.subject, skip_top_level=bool_caught
+        )
+        if not targets:
+            continue
+        excluded = _excluded_bool_targets(case.guard, scope)
+        for lineno, target in targets:
+            if target is None or target not in excluded:
+                lines.append(lineno)
     return lines
 
 
 def _unguarded_int_checks(source: str, filename: str = "<string>") -> list[int]:
     tree = ast.parse(source, filename=filename)
-    aliases = _type_aliases(tree)
     parents: dict[ast.AST, ast.AST] = {}
     for parent in ast.walk(tree):
         for child in ast.iter_child_nodes(parent):
             parents[child] = parent
     lines: list[int] = []
-    for node in ast.walk(tree):
+    for node, scope in walk_scopes(tree):
         if (
             isinstance(node, ast.Call)
-            and _is_isinstance_of(node, "int", aliases) is not None
-            and not _has_adjacent_bool_exclusion(node, parents, aliases)
+            and _is_isinstance_of(node, "int", scope) is not None
+            and not _has_adjacent_bool_exclusion(node, parents, scope)
         ):
             lines.append(node.lineno)
-    lines.extend(_unguarded_match_int_checks(tree, aliases))
+        elif isinstance(node, ast.Match):
+            lines.extend(_unguarded_match_int_checks(node, scope))
     return sorted(set(lines))
 
 
@@ -345,6 +328,21 @@ def test_guard_catches_past_mistake_and_variants() -> None:
     assert _unguarded_int_checks("isinstance(x, int | float)") == [1]
     assert _unguarded_int_checks("isinstance(x, typing.Union[int, float])") == [1]
     assert _unguarded_int_checks("NUM = (int, float)\nisinstance(x, NUM)") == [2]
+    assert _unguarded_int_checks(
+        "from typing import Union as U\ntype Num = U[int, float]\nisinstance(x, Num)"
+    ) == [3]
+    assert _unguarded_int_checks(
+        "import typing_extensions as te\nisinstance(x, te.Union[int, str])"
+    ) == [2]
+    assert _unguarded_int_checks(
+        "def f(x: Annotated[object, V(lambda v: isinstance(v, int))]):\n    pass\n"
+    ) == [1]
+    assert (
+        _unguarded_int_checks(
+            "Num = int\ndef f():\n    Num = str\n    isinstance(x, Num)\n"
+        )
+        == []
+    )
     # Wrong polarity or different target must still be flagged:
     assert _unguarded_int_checks("isinstance(x, int) or isinstance(x, bool)") == [1]
     assert _unguarded_int_checks("isinstance(x, int) and not isinstance(y, bool)") == [

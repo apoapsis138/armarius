@@ -44,8 +44,11 @@ the core imports no UI library. The desktop, the SQLite store and the
 describes through a port the core defines (`port/`, ADR 0051): a sheet as
 sections of entries, each with its book and page and the rules' `Breakdown`
 where it has a total, worked out for one viewer; a `FormRequest` whose
-answers become one Command; and the `Act`s that viewer may use, each a label
-and the form to ask, so a page decides nothing about what may be done. The
+answers become one Command (with stale-form retries reconciled through one
+shared `FormBaseline` and `reconcile` helper in `port/form_retry.py`, so no
+front-end tracks retry diffs or access-loss redaction on its own); and the
+`Act`s that viewer may use, each a label and the form to ask, so a page
+decides nothing about what may be done. The
 port names no widget, markup or place on screen, and
 `tests/test_desktop_port.py` holds it to that. A character sheet's sections
 are a plain dict by key (`port.SECTIONS`, Strategy), which is where a later
