@@ -81,7 +81,9 @@ Who a character is: their background, personality and Reputations, and what has 
 ### Hermetic Background
 <!-- help: section-hermetic-background -->
 
-A magus's House and the age their apprenticeship began. Only a magus's sheet has it.
+The House of anyone who belongs to the Order, and the age a magus's apprenticeship began. No one else's sheet has it. A House is chosen on the Worksheet, while they are In Creation.
+
+**Voting sigil** says who holds it. Every member of the Order holds their own unless their storyguide chooses otherwise with **Edit**. Only another member of the Order can hold it for them (DE p. 224).
 
 ### Personality Traits
 <!-- help: section-personality-traits -->
@@ -170,7 +172,16 @@ The rail lists the steps: Concept, Virtues and Flaws, Characteristics, Early Chi
 
 **Rules broken** names each step with a rule broken. Click a name to go to that step. While nothing is chosen, the Inspector names the **Next step**. Choose a Virtue, a Flaw or an Ability to read its details there.
 
-Changing the type, the Year of Birth, the House, Personality Traits and Reputations comes with later versions, as do the steps of a magus's training.
+Changing the type, the Year of Birth, Personality Traits and Reputations comes with later versions, as do the steps of a magus's training.
+
+### House and status Virtue
+<!-- help: creation-worksheet-house -->
+
+**Edit House**, on the Concept step, chooses a magus's House and what that House lets them choose. Its free Virtue and any Ability it gives are added when you save. If the character had already paid for that Virtue, it becomes the free one and its points come back. Leaving a House takes off what it gave. The window says all of this before you save.
+
+Someone who isn't a magus can join only the House a Virtue opens to them: a Redcap belongs to House Mercere. They get none of its benefits as a magus would.
+
+**Choose status Virtue** says which kind of Mythic Companion a character is. If that kind has a free Virtue or a Flaw to choose, a second window asks for it.
 
 ### Virtues and Flaws on the Worksheet
 <!-- help: creation-worksheet-virtues -->

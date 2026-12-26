@@ -11,22 +11,19 @@ question its field).
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
 
 from PySide6.QtCore import (
     QEvent,
     QRegularExpression,
     QSignalBlocker,
     Qt,
-    QTimer,
 )
-from PySide6.QtGui import QFont, QKeyEvent, QRegularExpressionValidator
+from PySide6.QtGui import QFont, QRegularExpressionValidator
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
-    QComboBox,
-    QCompleter,
     QDialog,
     QGridLayout,
     QHBoxLayout,
@@ -39,7 +36,7 @@ from PySide6.QtWidgets import (
 
 from ..commands import Applied, Command, NeedsConfirmation, Refused
 from ..port import Answer, AnswerKind, Asked, FormRequest, Question
-from .choices import PickerButton
+from .choices import NarrowingPick, PickerButton
 from .listed_field import Asks, ListedField
 from .markup_html import marked, to_html
 from .style.pieces import data_font, serif, text
@@ -52,6 +49,7 @@ from .style.tokens import (
     PICKER_WIDTH,
     VALUE,
     WIDE,
+    XS,
     L,
     M,
     S,
@@ -85,78 +83,6 @@ def _mnemonic_labels(labels: list[str]) -> list[str]:
             words = words[:at] + "&" + words[at:]
         marked.append(words)
     return marked
-
-
-class _Picker(QComboBox):
-    """A drop-down that narrows as it is typed in: at rest the inked blank
-    (choices.py), and from the first letter typed a line with the choices
-    holding those letters listed under it."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.setObjectName("formPick")
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        key, typed = event.key(), event.text()
-        if self.isEditable():
-            # Enter and Esc end the search, not the box around it.
-            if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape):
-                self._rest(keep=key != Qt.Key.Key_Escape)
-                return
-        elif typed.strip() and typed.isprintable():
-            held = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier
-            if not event.modifiers() & held:
-                self._search(typed)
-                return
-        super().keyPressEvent(event)
-
-    def _search(self, typed: str) -> None:
-        self.setEditable(True)
-        self.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        # Qt's own, which goes when the line does.
-        line, completer = self.lineEdit(), self.completer()
-        assert line is not None and completer is not None
-        completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
-        completer.setFilterMode(Qt.MatchFlag.MatchContains)
-        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-        popup = completer.popup()
-        assert popup is not None  # a pop-up completer has one
-        popup.setObjectName("formChoices")
-        line.clear()
-        line.insert(typed)
-        completer.activated.connect(self._take)
-        # Once the line has finished with its own key or focus event.
-        line.editingFinished.connect(lambda: QTimer.singleShot(0, self, self._rest))
-        completer.setCompletionPrefix(typed)
-        completer.complete()
-
-    def _take(self, label: str) -> None:
-        self.setEditText(label)
-        QTimer.singleShot(0, self, self._rest)
-
-    def _rest(self, *, keep: bool = True) -> None:
-        """Back to a plain drop-down, holding the choice typed: the one of
-        that name, else the only one holding those letters, else what it
-        held before."""
-        line = self.lineEdit()
-        if line is None:
-            return
-        typed = line.text().strip().casefold()
-        holding = [
-            at
-            for at in range(self.count())
-            if self.itemData(at) and typed in self.itemText(at).casefold()
-        ]
-        named = [at for at in holding if self.itemText(at).casefold() == typed]
-        before, focused = self.currentIndex(), line.hasFocus()
-        found = named or (holding if len(holding) == 1 else [])
-        completer = self.completer()
-        if completer is not None and (popup := completer.popup()) is not None:
-            popup.hide()
-        self.setEditable(False)
-        if focused:
-            self.setFocus()
-        self.setCurrentIndex(found[0] if keep and typed and found else before)
 
 
 @dataclass(frozen=True, slots=True)
@@ -227,7 +153,7 @@ def _yes_no_field(question: Question, said: _Said) -> _Field:
 
 
 def _pick_field(question: Question, said: _Said) -> _Field:
-    combo = _Picker()
+    combo = NarrowingPick()
     drawn: list[tuple[str, str]] = []
 
     def chosen(_index: int) -> None:
@@ -353,18 +279,19 @@ class FormWindow[Built = Command, Done = Applied](Window):
         """Draw what the form asks of someone who has answered so far. A
         question still asked keeps its field, and so the focus in it."""
         asked, given = self.request.asked(self.given), dict(self.given)
-        keys = [question.key for question in asked.questions]
+        #: What the one picked in a long list asks in turn, once it is agreed to.
+        later = asked.questions[1:] if self._listing else ()
+        shown = asked.questions[: len(asked.questions) - len(later)]
+        keys = [question.key for question in shown]
         for key in [key for key in self._rows if key not in keys]:
             for widget in self._rows.pop(key).widgets():
                 self.grid.removeWidget(widget)
                 widget.hide()
                 widget.deleteLater()
         labels = _mnemonic_labels(
-            ["" if self._listing else question.label for question in asked.questions]
+            ["" if self._listing else question.label for question in shown]
         )
-        for at, (question, words) in enumerate(
-            zip(asked.questions, labels, strict=True)
-        ):
+        for at, (question, words) in enumerate(zip(shown, labels, strict=True)):
             row = self._rows.get(question.key) or self._row(question)
             row.label.setText(words)
             row.field.show(question)
@@ -388,12 +315,13 @@ class FormWindow[Built = Command, Done = Applied](Window):
         order += [self.cancel, self.confirm]
         for first, then in itertools.pairwise(order):
             QWidget.setTabOrder(first, then)
-        words = asked.problem or asked.says
+        problem = "" if later else asked.problem
+        words = problem or asked.says
         self.says.setText(to_html(marked(words), self.p))
         self._foot.setVisible(bool(words))
         self.confirm.setText(asked.confirm or self.request.confirm)
-        unmade = any(question.unmade for question in asked.questions)
-        waits = self._listing and (bool(asked.problem) or unmade)
+        unmade = any(question.unmade for question in shown)
+        waits = self._listing and (bool(problem) or unmade)
         self.confirm.setEnabled(not (self._over or waits))
         if self.isVisible() and not self.isMaximized() and not self._listing:
             self.page.updateGeometry()
@@ -427,6 +355,9 @@ class FormWindow[Built = Command, Done = Applied](Window):
             field = self._opening(question, said)
         label = text("", self.p["label"], serif(LABEL))
         label.setBuddy(field.widget)
+        # An underlined letter isn't kerned, so a label draws a little wider
+        # than Qt measures it.
+        label.setContentsMargins(0, 0, XS, 0)
         note = text("", self.p["label"], serif(HINT, italic=True), wrap=True)
         note.setTextFormat(Qt.TextFormat.PlainText)
         row = self._rows[key] = _Row(label, field, note)
@@ -469,7 +400,32 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.error.setText(words)
         self.error.show()
 
+    def _ask_the_rest(self) -> bool:
+        """Ask, in a box of its own, what the one picked in a long list asks in
+        turn; whether each question then has an answer."""
+        first, *rest = self.request.asked(self.given).questions
+        if not rest:
+            return True
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            asked = self.request.asked({**self.given, **given})
+            return replace(asked, questions=asked.questions[1:])
+
+        entries = first.listing.entries if first.listing else ()
+        names = (entry.cells[0] for entry in entries if entry.key == first.now)
+        request = FormRequest[dict[str, Answer]](
+            title=next(names, self.request.title),
+            asks=asks,
+            build=dict,
+            confirm=self.request.confirm,
+        )
+        answers = self._asked_first(request)
+        self.given |= answers or {}
+        return answers is not None
+
     def _agree(self) -> None:
+        if self._listing and not self._ask_the_rest():
+            return
         asked = self.request.asked(self.given)
         if asked.problem:  # the line over the buttons already says it
             return

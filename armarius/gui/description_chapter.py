@@ -9,11 +9,14 @@ page without one, so a viewer sees no sign of what they may not read.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from PySide6.QtWidgets import QWidget
 
 from ..markup import escape, markdown_text
-from ..port import Entry, Fact, SectionView, SheetView
+from ..port import Act, Entry, Fact, SectionView, SheetView
+from .acts import list_buttons
+from .picks import Picks
 from .score_bars import trait_list
 from .sections import dim_line, fact_grid, prose, section
 from .sheet_parts import TextBlock, subheading
@@ -24,9 +27,21 @@ from .widgets.ledgers import rows_model, rows_view
 type Sections = dict[str, SectionView]
 
 
-def _part(title: str, p: Palette, *widgets: QWidget) -> QWidget:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class On:
+    """The page a part is drawn on."""
+
+    p: Palette
+    picks: Picks
+    #: Asks what an act of the page asks.
+    ask: Callable[[Act], object]
+
+
+def _part(
+    title: str, p: Palette, *widgets: QWidget, buttons: Sequence[QWidget] = ()
+) -> QWidget:
     """A section, with room under it before the next."""
-    part = section(title, p, *widgets)
+    part = section(title, p, *widgets, buttons=buttons)
     part.setContentsMargins(0, 0, 0, S)
     return part
 
@@ -40,11 +55,14 @@ def _cells(entries: Sequence[Entry]) -> list[tuple[str, str]]:
     return [(entry.cells[0], entry.cells[1]) for entry in entries]
 
 
-def _background(listed: SectionView, p: Palette) -> QWidget:
-    return _part(listed.title, p, _facts(listed.entries, p, 3))
+def _background(listed: SectionView, on: On) -> QWidget:
+    buttons = list_buttons(listed, on.p, on.picks, on.ask)
+    facts = _facts(listed.entries, on.p, 3)
+    return _part(listed.title, on.p, facts, buttons=buttons)
 
 
-def _scores(listed: SectionView, p: Palette) -> QWidget:
+def _scores(listed: SectionView, on: On) -> QWidget:
+    p = on.p
     entries = listed.entries
     rows = [(entry.cells[0], entry.score or 0) for entry in entries]
     xp = [entry.cells[2] if len(entry.cells) > 2 else "" for entry in entries]
@@ -52,14 +70,16 @@ def _scores(listed: SectionView, p: Palette) -> QWidget:
     return _part(_counted(listed), p, shown)
 
 
-def _notes(listed: SectionView, p: Palette) -> QWidget:
+def _notes(listed: SectionView, on: On) -> QWidget:
+    p = on.p
     parts = [prose(entry.cells[0], p, initial=False) for entry in listed.entries]
     return _part(listed.title, p, *(parts or [dim_line(listed.empty, p)]))
 
 
-def _detail(listed: SectionView, p: Palette) -> QWidget:
+def _detail(listed: SectionView, on: On) -> QWidget:
     """The short facts, then each thing written at length under its heading. A
     Biography opens with a drop cap."""
+    p = on.p
     parts = [_facts([each for each in listed.entries if not each.group], p, 4)]
     for group in listed.groups:
         parts.append(subheading(group.title, p))
@@ -71,7 +91,7 @@ def _detail(listed: SectionView, p: Palette) -> QWidget:
 
 
 #: What draws each section of Description, in the order they are shown.
-PARTS: dict[str, Callable[[SectionView, Palette], QWidget]] = {
+PARTS: dict[str, Callable[[SectionView, On], QWidget]] = {
     "hermetic_background": _background,
     "personality_traits": _scores,
     "reputations": _scores,
@@ -80,12 +100,10 @@ PARTS: dict[str, Callable[[SectionView, Palette], QWidget]] = {
 }
 
 
-def description_parts(
-    sheet: SheetView, sections: Sections, p: Palette
-) -> list[QWidget]:
+def description_parts(sheet: SheetView, sections: Sections, on: On) -> list[QWidget]:
     return [
-        _part("At a Glance", p, fact_grid(sheet.glance, p, 6)),
-        *(draw(sections[key], p) for key, draw in PARTS.items() if key in sections),
+        _part("At a Glance", on.p, fact_grid(sheet.glance, on.p, 6)),
+        *(draw(sections[key], on) for key, draw in PARTS.items() if key in sections),
     ]
 
 

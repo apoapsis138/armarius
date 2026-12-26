@@ -43,6 +43,7 @@ from .creation import (
     subject,
 )
 from .forms import Act
+from .houses import concept_acts, still_to_come
 from .sheet import Entry, Fact, SectionView, Summary
 from .taking import SIDES, AddVirtuesForm, entry_acts
 from .views import PAIRED, virtues_and_flaws
@@ -148,8 +149,9 @@ def _steps(found: Subject) -> Iterator[StepView]:
     yield StepView(
         key="concept",
         title="Concept",
-        checks=checks_of(context, "concept"),
+        checks=(*checks_of(context, "concept"), *still_to_come(context)),
         facts=(*_concept(context),),
+        acts=(*concept_acts(found),),
     )
     yield StepView(
         key="virtues",
@@ -222,7 +224,7 @@ def _concept(context: RuleContext) -> Iterator[Fact]:
     character = context.character
     kind = character.type
     yield Fact(label="Type", value=f"{kind[:1].upper()}{kind[1:]}")
-    if kind == "magus":
+    if kind == "magus" or character.house is not None:
         house = context.catalog.get(character.house or "")
         named = house.label() if isinstance(house, House) else "(none)"
         yield Fact(label="House", value=named)
@@ -248,7 +250,7 @@ def _points(context: RuleContext) -> Iterator[Fact]:
     given = [
         context.catalog.label(held)
         for held in context.character.virtues_and_flaws
-        if held.grant and held.grant.by_house and held.id in context.catalog
+        if held.grant and held.grant.by_house
     ]
     if house and given:
         yield Fact(label="Free from the House", value=", ".join(given))

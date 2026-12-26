@@ -65,7 +65,13 @@ from .grants import (
     retake_with_gifts,
     take_with_gifts,
 )
-from .houses import check_house, is_of_the_order, join_house
+from .houses import (
+    check_house,
+    choices_of_house,
+    is_of_the_order,
+    join_house,
+    open_houses,
+)
 from .ledger import (
     as_art,
     bought_label,
@@ -82,7 +88,13 @@ from .modifiers import (
     has_the_gift,
     social_statuses,
 )
-from .mythic_kinds import check_mythic_kind, choose_kind
+from .mythic_kinds import (
+    check_mythic_kind,
+    choices_of_kind,
+    choose_kind,
+    is_free_from_kind,
+    open_kinds,
+)
 from .options import OPTIONS, RuleKey, is_on, switched
 from .personality import personality_roll
 from .reputations import (
@@ -214,6 +226,8 @@ __all__ = [
     "check_requirements",
     "check_supernatural_abilities",
     "check_throw",
+    "choices_of_house",
+    "choices_of_kind",
     "choose_kind",
     "collect_modifiers",
     "confidence_points",
@@ -240,6 +254,7 @@ __all__ = [
     "how_many",
     "in_points",
     "is_a",
+    "is_free_from_kind",
     "is_from_creation",
     "is_given_free",
     "is_lost",
@@ -257,6 +272,8 @@ __all__ = [
     "next_art_score_xp",
     "next_reputation_xp",
     "no_confidence",
+    "open_houses",
+    "open_kinds",
     "personality_roll",
     "points_held",
     "raise_confidence_score",

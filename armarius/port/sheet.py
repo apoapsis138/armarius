@@ -168,13 +168,13 @@ class Section:
     #: What it says when it lists nothing.
     empty: str = ""
     #: Whether this character has it, before a viewer who stands so to them.
-    given: Callable[[Character, Standing], bool] = lambda _character, _standing: True
+    given: Callable[[RuleContext, Standing], bool] = lambda _context, _standing: True
 
     def __post_init__(self) -> None:
         if not set(self.reads) <= set(FIELDS[Character].fields):
             raise ValueError(f"{self.title} reads what no character has.")
 
 
-def for_magi(character: Character, _standing: Standing) -> bool:
+def for_magi(context: RuleContext, _standing: Standing) -> bool:
     """`Section.given` for what only a magus has."""
-    return character.type == "magus"
+    return context.character.type == "magus"

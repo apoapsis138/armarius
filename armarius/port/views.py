@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Container, Iterable, Iterator, Mapping
 from dataclasses import replace
+from functools import partial
 from typing import Final
 
 from ..catalog import (
@@ -77,6 +78,7 @@ from .creation import (
 )
 from .description import DESCRIPTION, SECRETS
 from .forms import Act, actor_for
+from .houses import sigil_holder, with_sigil
 from .in_play import with_virtue_acts
 from .sheet import (
     Confidence,
@@ -122,11 +124,14 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
             entry = shown(found, held)
         else:
             name = context.catalog.label(held)
+            # What gave them one of the book's has said what it is.
+            given = isinstance(held, TakenEntry) and held.grant and held.grant.by
+            note = "" if given and held.id.startswith("vf_") else UNKNOWN
             entry = Entry(
                 key=held.id,
                 cells=(name,),
-                note=UNKNOWN,
-                details=Summary(title=name, note=UNKNOWN),
+                note=note,
+                details=Summary(title=name, note=note),
             )
         copy_id = held.copy_id if isinstance(held, TakenEntry) else ""
         # No id has a space or "#" in it, so neither kind of key can be the other.
@@ -567,6 +572,7 @@ def character_sheet(
             return None
         context, standing, version = found
         covenant = _covenant_name(context.character, saga, viewer)
+        holder = sigil_holder(saga, viewer, context.character)
     character = context.character
     may_read = FIELDS[Character].fields
     subject = Subject(
@@ -575,6 +581,8 @@ def character_sheet(
         actor=actor_for(viewer),
         standing=standing,
     )
+
+    acts = {**_ACTS, "hermetic_background": partial(with_sigil, holder=holder)}
 
     def listed(key: str, section: Section) -> SectionView:
         view = SectionView(
@@ -585,7 +593,7 @@ def character_sheet(
             groups=section.groups(context),
             empty=section.empty,
         )
-        return _ACTS[key](subject, view) if key in _ACTS else view
+        return acts[key](subject, view) if key in acts else view
 
     return SheetView(
         id=character.id,
@@ -598,7 +606,7 @@ def character_sheet(
         sections=tuple(
             listed(key, section)
             for key, section in SECTIONS.items()
-            if section.given(character, standing)
+            if section.given(context, standing)
             and all(reaches(standing, may_read[name].read) for name in section.reads)
         ),
         portrait=character.portrait or "",

@@ -1929,6 +1929,19 @@ class PackInfo(Authored):
         check_int(self.format_version, "format_version", minimum=1)
 
 
+def _spelt_out(entry_id: str) -> str:
+    """What an id no entry has is called: the name a Virtue or Flaw of the book
+    is made from, and any other as it stands."""
+    if not entry_id.startswith("vf_"):
+        return entry_id
+    words = entry_id.removeprefix("vf_").split("_")
+    small = {"a", "and", "for", "in", "of", "the", "to", "with"}
+    return " ".join(
+        word if at and word in small else word.capitalize()
+        for at, word in enumerate(words)
+    )
+
+
 def _bracketed(name: str, parts: Collection[str]) -> str:
     return f"{name} ({', '.join(parts)})" if parts else name
 
@@ -2013,7 +2026,7 @@ class Catalog:
         if entry is None:
             choices = () if isinstance(held, AbilityXp) else held.choices
             said = [held.detail, *(c.value for c in choices)]
-            return _bracketed(held.id, [each for each in said if each])
+            return _bracketed(_spelt_out(held.id), [each for each in said if each])
         if isinstance(held, AbilityXp) or not isinstance(entry, VirtueOrFlaw):
             return entry.label(held.detail)
         held = self.as_chosen(held)

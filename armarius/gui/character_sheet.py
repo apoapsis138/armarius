@@ -27,7 +27,13 @@ from .characteristic_cards import (
     confidence_box,
     layout_switch,
 )
-from .description_chapter import PARTS, description_parts, known_parts, secrets_parts
+from .description_chapter import (
+    PARTS,
+    On,
+    description_parts,
+    known_parts,
+    secrets_parts,
+)
 from .picks import Pick, Picks, Shown, mark_among
 from .pictures import PortraitSource
 from .places import at
@@ -144,7 +150,8 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
 
 
 def _description(page: CharacterSheet) -> list[QWidget]:
-    return description_parts(page.sheet, page.sections, page.p)
+    on = On(p=page.p, picks=page.picks, ask=page.ask)
+    return description_parts(page.sheet, page.sections, on)
 
 
 def _abilities(page: CharacterSheet) -> list[QWidget]:

@@ -67,11 +67,12 @@ def listing(entries: Iterable[VirtueOrFlaw], title: str) -> SectionView:
         key=title,
         title=title,
         columns=("Name", "Sort"),
-        entries=tuple(map(_listed, sorted(entries, key=unfilled))),
+        entries=tuple(map(listed_entry, sorted(entries, key=unfilled))),
     )
 
 
-def _listed(entry: VirtueOrFlaw) -> Entry:
+def listed_entry(entry: VirtueOrFlaw) -> Entry:
+    """What a long list shows of `entry`, not yet taken."""
     name, book = unfilled(entry), entry.citation.book
     source = BOOK_CODES.get(book, book)
     size = entry.size.capitalize()
@@ -285,7 +286,7 @@ class Asking:
             note=note,
             example=unmade,
         )
-        return self._picked(question)
+        return self.picked(question)
 
     def one_of(
         self, key: str, label: str, entries: Iterable[VirtueOrFlaw], what: str
@@ -301,9 +302,10 @@ class Asking:
             opens=f"Choose the {what}",
             example=f"(choose the {what}...)",
         )
-        return self._picked(question)
+        return self.picked(question)
 
-    def _picked(self, question: Question) -> str:
+    def picked(self, question: Question) -> str:
+        """Ask `question`, a pick: the one picked, or empty while none is."""
         self.questions.append(question)
         picked = text(self.given, question.key, str(question.now))
         if picked in question.values:

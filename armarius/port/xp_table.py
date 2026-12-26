@@ -302,7 +302,8 @@ class XpTable:
             row = self._row(ability)
             # Not one differing in case, if none of this one is left.
             same = (a for a in then.abilities if _name(a) == _name(ability))
-            now, was = next(same, replace(ability, xp=0)), paid.get(row, 0)
+            none = replace(ability, xp=0, granted_xp=0, grants=())
+            now, was = next(same, none), paid.get(row, 0)
             known = isinstance(context.catalog.get(ability.id), Ability)
             rows.append(
                 XpRow(

@@ -13,10 +13,15 @@ from textwrap import shorten
 
 from ..catalog import House
 from ..records import Character, Secret
-from ..rules import RuleContext, held_reputations, next_reputation_xp
+from ..rules import (
+    RuleContext,
+    held_reputations,
+    is_of_the_order,
+    next_reputation_xp,
+)
 from ..seats import Standing
 from .creation import signed
-from .sheet import Entry, Fact, Group, Section, Summary, for_magi
+from .sheet import Entry, Fact, Group, Section, Summary
 
 NOTHING = "Nothing recorded yet."
 NONE = "None recorded."
@@ -161,13 +166,13 @@ def known_secrets(context: RuleContext) -> tuple[Entry, ...]:
     return _listed(_revealed(context.character))
 
 
-def _runs_them(_character: Character, standing: Standing) -> bool:
+def _runs_them(_context: RuleContext, standing: Standing) -> bool:
     return standing == "storyguide"
 
 
-def _knows_some(character: Character, standing: Standing) -> bool:
+def _knows_some(context: RuleContext, standing: Standing) -> bool:
     """With none revealed, a player isn't told that there might be any."""
-    return bool(_revealed(character)) and standing != "storyguide"
+    return bool(_revealed(context.character)) and standing != "storyguide"
 
 
 DESCRIPTION: dict[str, Section] = {
@@ -176,7 +181,7 @@ DESCRIPTION: dict[str, Section] = {
         columns=("Fact", "Value"),
         reads=("type", "house", "apprenticed_at"),
         entries=hermetic_background,
-        given=for_magi,
+        given=lambda context, _: is_of_the_order(context),
     ),
     "personality_traits": Section(
         title="Personality Traits",

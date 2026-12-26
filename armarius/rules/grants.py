@@ -11,7 +11,6 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, replace
 
 from ..catalog import (
-    Ability,
     Catalog,
     Choice,
     EntryRef,
@@ -504,13 +503,6 @@ def how_gifts_stand(
         map(_compared, all_abilities)
     ):
         yield "✘", f"Something the {giver} gives them is missing."
-    lacking = sum(
-        not isinstance(catalog.get(ref.id), kind)
-        for refs, kind in ((all_given, VirtueOrFlaw), (all_abilities, Ability))
-        for ref in refs
-    )
-    if lacking:
-        yield "✔", f"The catalog has no entry yet for {lacking} of what it gives."
     for gift in gifts:
         for choice in gift.grants.choices:
             of_it = answers[choice.key]
@@ -573,9 +565,7 @@ def _how_answered(
     elif isinstance(choice, OpenSlot):
         yield _slot(choice, held, catalog)
     elif catalog.ref_of(held[0]) in _named(choice):
-        unknown = "the catalog has no entry yet for what they hold."
-        known = isinstance(catalog.get(held[0].id), VirtueOrFlaw)
-        yield "✔", "" if known else f"{name}: {unknown}"
+        yield "✔", ""
     elif isinstance(choice, PickOne) or not choice.substitute:
         yield "✘", f"{name}: what they hold isn't one of the options."
     else:

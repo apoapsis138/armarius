@@ -1,0 +1,399 @@
+"""The forms for what a character is in the Order and among the Mythic: their
+House (DE pp. 45-46), their status as a Mythic Companion (DE pp. 55-58) and who
+holds their voting sigil (DE pp. 16, 224). The first two say what each choice
+would give and take back before it is made."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from dataclasses import dataclass, replace
+
+from ..catalog import Catalog, House, MythicCompanionKind, VirtueOrFlaw
+from ..commands import ChooseHouse, ChooseMythicKind, Put, RecordsRead
+from ..records import Character, Grant, TakenEntry
+from ..rules import (
+    Check,
+    RuleContext,
+    check_house,
+    choices_of_house,
+    choices_of_kind,
+    choose_kind,
+    is_free_from_kind,
+    is_of_the_order,
+    join_house,
+    open_houses,
+    open_kinds,
+    with_copy_ids,
+)
+from ..seats import Viewer, readable, seen
+from ..store import SagaReads
+from .creation import Subject, character_read, subject
+from .entry_choices import Asking, GivenFor, listed_entry
+from .forms import Act, Answer, Asked, Choice, FormRequest, Question
+from .sheet import Entry, Fact, SectionView, Summary
+
+#: What a pick says for having none, which no catalog id or record id is.
+NONE = "(none)"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EditHouseForm:
+    """Which House they are in, and what they choose of what it gives."""
+
+    character_id: str
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        found = subject(saga, viewer, self.character_id, catalog)
+        if found is None or not may_choose_house(found.context):
+            return None
+        context = _with_ids(found.context)
+        character = context.character
+        houses = {house.id: house for house in open_houses(context)}
+        named = {NONE: "(none selected)"}
+        named |= {id: house.label() for id, house in houses.items()}
+        before = _given_for(character, lambda grant: grant.by_house)
+
+        def answered(given: Mapping[str, Answer]) -> tuple[Asking, ChooseHouse]:
+            asking = Asking(context, given)
+            now = character.house or NONE
+            picked = asking.pick("house", "House", named, now, unmade="(choose one)")
+            house = houses.get(picked)
+            choices = choices_of_house(character, house) if house else ()
+            picks = asking.gifts(choices, before(picked), picked)
+            return asking, ChooseHouse(
+                actor=found.actor,
+                read=found.read,
+                character_id=character.id,
+                house=house.id if house else None,
+                picks=picks,
+            )
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            asking, chosen = answered(given)
+            house = houses.get(chosen.house or "")
+
+            def says() -> Iterator[str]:
+                after = join_house(context, house, chosen.picks)
+                yield from _told(context, after)
+                for check in still_to_come(replace(context, character=after)):
+                    page = check.citation.printed
+                    yield f"{check.mark} {check.words.rstrip('.')} ({page})."
+
+            return _asked(asking, says)
+
+        return FormRequest(
+            title="Edit House",
+            asks=asks,
+            build=lambda answers: answered(answers)[1],
+            confirm="Save",
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StatusVirtueForm:
+    """Which kind of Mythic Companion they are, by the Virtue that says so,
+    and what they choose of what it gives and requires."""
+
+    character_id: str
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        found = subject(saga, viewer, self.character_id, catalog)
+        kinds = {kind.id: kind for kind in open_kinds(found.context)} if found else {}
+        if found is None or not kinds:
+            return None
+        context = _with_ids(found.context)
+        character = context.character
+        before = _given_for(character, lambda grant: grant.by_kind)
+        now = character.mythic_kind or ""
+        listing = SectionView(
+            key="Statuses",
+            title="Statuses",
+            columns=("Name", "Sort"),
+            entries=tuple(_listed_kind(catalog, kind) for kind in kinds.values()),
+        )
+
+        def answered(given: Mapping[str, Answer]) -> tuple[Asking, ChooseMythicKind]:
+            asking = Asking(context, given)
+            question = Question(
+                key="kind",
+                label="Status Virtue",
+                kind="pick",
+                now=now if now in kinds else "",
+                listing=listing,
+            )
+            kind = kinds.get(asking.picked(question))
+            choices = choices_of_kind(kind) if kind else ()
+            picks = asking.gifts(choices, before(kind.id), kind.id) if kind else ()
+            return asking, ChooseMythicKind(
+                actor=found.actor,
+                read=found.read,
+                character_id=character.id,
+                kind=kind.id if kind else None,
+                picks=picks,
+            )
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            asking, chosen = answered(given)
+            kind = kinds.get(chosen.kind or "")
+            asked = _asked(
+                asking,
+                lambda: _told(context, choose_kind(context, kind, chosen.picks), kind),
+            )
+            # The list is on its own, so it says what its box asks next.
+            later = [each.label for each in asked.questions[1:]]
+            if later and asking.unmade:
+                return replace(asked, says=f"Next, choose: {', '.join(later)}.")
+            return asked
+
+        return FormRequest(
+            title="Choose the Mythic Companion status Virtue",
+            asks=asks,
+            build=lambda answers: answered(answers)[1],
+            confirm="Choose",
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VotingSigilForm:
+    """Who holds their voting sigil, which their storyguide says."""
+
+    character_id: str
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        with saga.snapshot():
+            found = subject(saga, viewer, self.character_id, catalog, play_state=None)
+            if found is None or not may_give_sigil(found):
+                return None
+            character = found.character
+            held = character.sigil_holder_id
+            others: dict[str, tuple[str, int]] = {}
+            for each in readable(saga, Character, viewer):
+                read = character_read(saga, viewer, each.id, catalog)
+                # One who holds it already may keep it, whatever they now are.
+                if read and (
+                    each.id == held
+                    or (each.id != character.id and is_of_the_order(read[0]))
+                ):
+                    others[each.id] = (_called(read[0].character), read[2])
+        by_name = sorted(others, key=lambda id: others[id][0].casefold())
+        named = {NONE: "(they cast it)"} | {id: others[id][0] for id in by_name}
+        question = Question(
+            key="holder",
+            label="Voting sigil held by",
+            kind="pick",
+            now=held or NONE,
+            choices=tuple(Choice(value=id, label=name) for id, name in named.items()),
+            note="Only a member of the Order may hold it (DE p. 224).",
+        )
+
+        def build(answers: Mapping[str, Answer]) -> Put:
+            holder = str(answers["holder"])
+            casts = holder == NONE
+            words = (
+                f"{_called(character)} casts their own voting sigil."
+                if casts
+                else f"{named[holder]} holds {_called(character)}'s voting sigil."
+            )
+            versions = {id: others[id][1] for id in (held, holder) if id in others}
+            return Put(
+                actor=found.actor,
+                read=RecordsRead({**found.read.versions, **versions}),
+                record=replace(character, sigil_holder_id=None if casts else holder),
+                words=words,
+            )
+
+        return FormRequest(
+            title="Edit Hermetic Background",
+            asks=lambda _: Asked(questions=(question,)),
+            build=build,
+            confirm="Save",
+        )
+
+
+def may_choose_house(context: RuleContext) -> bool:
+    """Whether a House is theirs to choose, or they are in one to leave."""
+    return context.character.house is not None or bool(open_houses(context))
+
+
+def may_give_sigil(found: Subject) -> bool:
+    return found.standing == "storyguide" and is_of_the_order(found.context)
+
+
+def concept_acts(found: Subject) -> Iterator[Act]:
+    """What the Concept step chooses for them."""
+    if may_choose_house(found.context):
+        yield Act(
+            label="Edit House", form=EditHouseForm(character_id=found.character.id)
+        )
+    if open_kinds(found.context):
+        form = StatusVirtueForm(character_id=found.character.id)
+        yield Act(label="Choose status Virtue", form=form)
+
+
+def sigil_holder(saga: SagaReads, viewer: Viewer, character: Character) -> str:
+    """The name of who holds their voting sigil; empty for none `viewer` may
+    know of."""
+    stored = seen(viewer, saga, character.sigil_holder_id or "")
+    holder = stored.record if stored else None
+    return _called(holder) if isinstance(holder, Character) else ""
+
+
+def with_sigil(found: Subject, listed: SectionView, holder: str) -> SectionView:
+    """The Hermetic Background `listed`, with who holds their voting sigil and
+    whoever may change that. Before one who doesn't run them, a sigil they
+    can't name the holder of is left out: it may be held by someone they don't
+    know of, and saying which would tell them so."""
+    if not is_of_the_order(found.context):
+        return listed
+    runs = may_give_sigil(found)
+    if not holder and not runs:
+        return listed
+    said = f"{holder} holds it" if holder else "They cast it"
+    entry = Entry(key="Voting sigil", cells=("Voting sigil", said))
+    form = VotingSigilForm(character_id=found.character.id)
+    edit = Act(label="Edit", form=form, in_full="Edit Hermetic Background")
+    return replace(
+        listed, entries=(*listed.entries, entry), acts=(edit,) if runs else ()
+    )
+
+
+def still_to_come(context: RuleContext) -> Iterator[Check]:
+    """What their House gives them that isn't on their sheet yet, as Merinita's
+    Warping Point (DE p. 46)."""
+    check = check_house(context)
+    for line in check.pending if check else ():
+        house = context.catalog.get(line.source_id)
+        if isinstance(house, House) and (warping := house.warping):
+            one = warping.points == 1
+            what = (
+                "A Warping Point is" if one else f"{warping.points} Warping Points are"
+            )
+            words = f"{what} still to come, {warping.condition}."
+            yield Check(step="House", mark="☞", words=words, citation=line.citation)
+
+
+def _called(character: Character) -> str:
+    return character.name or "(unnamed)"
+
+
+def _with_ids(context: RuleContext) -> RuleContext:
+    """`context` with each copy they hold known by an id, to be told from what
+    a choice would bring."""
+    return replace(context, character=with_copy_ids(context.character))
+
+
+def _given_for(
+    character: Character, among: Callable[[Grant], bool]
+) -> Callable[[str], GivenFor]:
+    """What the giver with an id gave them already in answer to a choice."""
+
+    def given_by(giver: str) -> GivenFor:
+        def answer(choice: str) -> tuple[TakenEntry, ...]:
+            return tuple(
+                held
+                for held in character.virtues_and_flaws
+                if (grant := held.grant)
+                and among(grant)
+                and (grant.by, grant.choice) == (giver, choice)
+            )
+
+        return answer
+
+    return given_by
+
+
+def _asked(asking: Asking, says: Callable[[], Iterable[str]]) -> Asked:
+    """The questions, with what the answers would do once each has one."""
+    lines: tuple[str, ...] = ()
+    problem = asking.problem
+    if not problem and not asking.unmade:
+        try:
+            lines = tuple(says())
+        except ValueError as error:
+            problem = str(error)
+    return Asked(
+        questions=tuple(asking.questions), says="\n".join(lines), problem=problem
+    )
+
+
+def _told(
+    context: RuleContext, after: Character, kind: MythicCompanionKind | None = None
+) -> Iterator[str]:
+    """What becoming `after` gives them and takes back. What `kind` requires of
+    them isn't free."""
+    label = context.catalog.label
+    had = {held.copy_id: held for held in context.character.virtues_and_flaws}
+    has = {held.copy_id: held for held in after.virtues_and_flaws}
+    new = [held for id, held in has.items() if id not in had]
+    asked = [
+        held
+        for held in new
+        if kind
+        and held.grant
+        and held.grant.by_kind
+        and not is_free_from_kind(context.catalog, kind, held)
+    ]
+    free = [label(held) for held in new if held not in asked]
+    giver = "their status" if kind else "the House"
+    before, now = _abilities(context, context.character), _abilities(context, after)
+    abilities = [name for key, name in now.items() if key not in before]
+    if free:
+        also = f", and the Ability {_joined(abilities)}" if abilities else ""
+        yield f"They gain {_joined(free)}, free from {giver}{also}."
+    elif abilities:
+        yield f"They gain the Ability {_joined(abilities)}."
+    if asked and kind:
+        names = _joined([label(held) for held in asked])
+        yield f"They gain {names}, which every {kind.label()} must have."
+    paid = [
+        label(held)
+        for id, held in had.items()
+        if not held.grant and (id not in has or has[id].grant)
+    ]
+    if paid:
+        are, its = ("is", "its") if len(paid) == 1 else ("are", "their")
+        yield f"{_joined(paid)} {are} given by {giver} now, so {its} points come back."
+    gone = [held for id, held in had.items() if held.grant and id not in has]
+    if gone:
+        goes = "goes" if len(gone) == 1 else "go"
+        gave = next((_giver(context.catalog, held) for held in gone), "")
+        yield f"{_joined([label(held) for held in gone])} {goes}{gave}."
+
+
+def _giver(catalog: Catalog, held: TakenEntry) -> str:
+    giver = catalog.get(held.grant.by) if held.grant else None
+    if isinstance(giver, House):
+        return f", as House {giver.label()} gave it"
+    return f", as {giver.label()} gave it" if giver else ""
+
+
+def _abilities(
+    context: RuleContext, character: Character
+) -> dict[tuple[str, str], str]:
+    """The Abilities given to them that the catalog has, by id and detail."""
+    return {
+        (held.id, held.detail): context.catalog.label(held)
+        for held in character.abilities
+        if held.grants and held.id in context.catalog
+    }
+
+
+def _joined(names: list[str]) -> str:
+    *most, last = names
+    return f"{', '.join(most)} and {last}" if most else last
+
+
+def _listed_kind(catalog: Catalog, kind: MythicCompanionKind) -> Entry:
+    """The kind by the Virtue that says they are of it."""
+    virtue = catalog.get(kind.type_virtue)
+    if isinstance(virtue, VirtueOrFlaw):
+        return replace(listed_entry(virtue), key=kind.id)
+    name = kind.label()
+    facts = (Fact(label="Name", value=name),)
+    return Entry(key=kind.id, cells=(name,), details=Summary(title=name, facts=facts))

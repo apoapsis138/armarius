@@ -190,6 +190,7 @@ def test_a_sheet_says_who_a_character_is_and_leaves_what_nobody_recorded_empty(
     assert [each.cells for each in _listed(sheet, "hermetic_background")] == [
         ("House", "Criamon"),
         ("Age of Apprenticeship", "10"),
+        ("Voting sigil", "They cast it"),
     ]
     assert [
         (each.cells, each.score) for each in _listed(sheet, "personality_traits")
