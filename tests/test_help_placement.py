@@ -28,22 +28,31 @@ _UI_NOUN = (
     r"title|portrait|switch|icon|mark|dot|items?)"
 )
 
+_EDGE_NOUN = (
+    r"(?:cards?|chapters?|rail|inspector|header|bar|trail|lists?|tables?|"
+    r"rows?|columns?|buttons?|box(?:es)?|fields?|sections?|tabs?|panes?|"
+    r"panels?|window|page|sheet|grip|strip|menu|picker|lines?|heading|"
+    r"portrait|switch|icon|mark|dot|items?)"
+)
+
 PLACEMENT = re.compile(
     r"\b(?:"
+    r"(?:"
     r"(?:at|near|along)\s+the\s+(?:very\s+)?(?:top|bottom|left|right|foot)"
     r"|(?:top|bottom|foot)\s+of\s+the\s+(?:page|window|screen|sheet|panel|pane|list|table|card|form|chapter|section)"
     r"|(?:to|on)\s+the\s+(?:left|right)"
     r"|(?:top|bottom|upper|lower)[-\s](?:left|right)"
     r"|(?:top|bottom|left|right|upper|lower)\s+"
-    + _UI_NOUN
+    + _EDGE_NOUN
     + r"|in\s+(?:its|the)\s+corner"
     r"|next\s+to"
     rf"|(?:first|last)\s+{_UI_NOUN_SINGULAR}"
     r"|beside"
     rf"|(?:above|below|under|beneath|underneath)\s+(?:it|them|(?:the|this|that|each|every|its|their|a|an)\s+(?:[a-z']+\s+){{0,2}}{_UI_NOUN})"
-    r"|(?:above|below|beneath|underneath)\s+\*\*[A-Z][^*]+\*\*"
     rf"|(?:{_UI_NOUN}|shown|listed|described|seen|options|notes)\s+(?:above|below)"
-    r")\b",
+    r")\b"
+    r"|(?:above|below|beneath|underneath)\s+\*\*[A-Z][^*]+\*\*"
+    r")",
     re.IGNORECASE,
 )
 
@@ -126,6 +135,7 @@ def test_scanner_catches_screen_placement_and_allows_game_text(tmp_path: Path):
         "A magus swears under a Hermetic oath and lives under the Order.\n"
         "A score below that is not enough.\n"
         "The app first lists what changed.\n"
+        "Pick the right form for the spell.\n"
         "When the window is under 800 pixels tall, rows shorten.\n"
         "The season card sits under the chapters.\n"
         "Read the breakdown beside the Inspector.\n"
@@ -141,25 +151,27 @@ def test_scanner_catches_screen_placement_and_allows_game_text(tmp_path: Path):
         "A note appears below it.\n"
         "See the list above.\n"
         "Read the options below.\n"
-        "The summary sits beneath the header.\n",
+        "The summary sits beneath the header.\n"
+        "The totals appear above **Advancement**.\n",
         encoding="utf-8",
     )
     assert placement_violations({}, tmp_path) == [
-        "help/sample.md:6 'under the chapters'",
-        "help/sample.md:7 'beside'",
-        "help/sample.md:8 'last card'",
-        "help/sample.md:9 'above the season card'",
-        "help/sample.md:10 'at the top'",
-        "help/sample.md:11 'bottom of the page'",
-        "help/sample.md:12 'to the left'",
-        "help/sample.md:13 'top-left'",
-        "help/sample.md:14 'left column'",
-        "help/sample.md:15 'in its corner'",
-        "help/sample.md:16 'next to'",
-        "help/sample.md:17 'below it'",
-        "help/sample.md:18 'list above'",
-        "help/sample.md:19 'options below'",
-        "help/sample.md:20 'beneath the header'",
+        "help/sample.md:7 'under the chapters'",
+        "help/sample.md:8 'beside'",
+        "help/sample.md:9 'last card'",
+        "help/sample.md:10 'above the season card'",
+        "help/sample.md:11 'at the top'",
+        "help/sample.md:12 'bottom of the page'",
+        "help/sample.md:13 'to the left'",
+        "help/sample.md:14 'top-left'",
+        "help/sample.md:15 'left column'",
+        "help/sample.md:16 'in its corner'",
+        "help/sample.md:17 'next to'",
+        "help/sample.md:18 'below it'",
+        "help/sample.md:19 'list above'",
+        "help/sample.md:20 'options below'",
+        "help/sample.md:21 'beneath the header'",
+        "help/sample.md:22 'above **Advancement**'",
     ]
 
 
