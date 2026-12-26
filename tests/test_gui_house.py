@@ -30,7 +30,7 @@ from gui_kit import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QWidget
+from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLineEdit, QWidget
 
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
@@ -250,3 +250,43 @@ def test_a_storyguide_says_who_holds_a_voting_sigil(
     window.open_character(pia.id)
     _press(window, "Edit", held_by("(none)"), section="hermetic_background")
     assert _saved(path, pia.id).sigil_holder_id is None
+
+
+@pytest.mark.shows("tab/worksheet/Concept")
+def test_the_concept_step_sets_the_age_an_apprenticeship_began(
+    window: MainWindow, sagas: Path
+):
+    otto = replace(OTTO, play_state="In Creation")
+    path = saga(sagas, records=(replace(PIA, apprenticed_at=10), otto))
+    window.open_saga(path)
+    label, button = "Age of Apprenticeship", "Edit Age of Apprenticeship"
+
+    # A companion with no apprenticeship ahead of them is asked nothing.
+    window.open_worksheet(otto.id)
+    assert label not in words(_shown(window))
+    assert button not in buttons_of(_shown(window))
+
+    def says() -> str:
+        said = words(_shown(window))
+        return said[said.index(label) + 1]
+
+    def types(age: str, saves: bool = True) -> Callable[[QDialog], None]:
+        def drive(box: QDialog) -> None:
+            field = rows(box)[label]
+            assert isinstance(field, QLineEdit)
+            field.selectAll()
+            QTest.keyClick(field, Qt.Key.Key_Delete)
+            QTest.keyClicks(field, age)
+            press(box, "Save")
+            assert box.isVisible() is not saves
+
+        return drive
+
+    window.open_worksheet(PIA.id)
+    assert says() == "10"
+    _press(window, button, types("-1", saves=False))
+    assert _saved(path, PIA.id).apprenticed_at == 10
+    _press(window, button, types("12"))
+    assert (says(), _saved(path, PIA.id).apprenticed_at) == ("12", 12)
+    _press(window, button, types(""))
+    assert (says(), _saved(path, PIA.id).apprenticed_at) == ("(not set)", None)

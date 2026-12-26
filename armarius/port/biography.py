@@ -161,6 +161,45 @@ class BiographyForm:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class ApprenticeshipAgeForm:
+    """The age they began their apprenticeship at."""
+
+    character_id: str
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        found = subject(saga, viewer, self.character_id, catalog, play_state=None)
+        if found is None or not may_write(found, "apprenticed_at"):
+            return None
+        who = found.character
+
+        def answered(given: Mapping[str, Answer]) -> tuple[Asking, Character]:
+            asking = Asking(found.context, given)
+            label = "Age of Apprenticeship"
+            begun = whole_number(
+                asking, "apprenticed_at", label, who.apprenticed_at, "Unknown"
+            )
+            if begun is not None and begun < 0:
+                asking.wrong(f"{label} is a whole number, or nothing.")
+                begun = who.apprenticed_at
+            return asking, replace(who, apprenticed_at=begun)
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            asking, _ = answered(given)
+            return Asked(questions=tuple(asking.questions), problem=asking.problem)
+
+        return FormRequest(
+            title="Edit Age of Apprenticeship",
+            asks=asks,
+            build=lambda answers: _keeping(
+                found, answered(answers)[1], "Age of Apprenticeship"
+            ),
+            confirm="Save",
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class NotesForm:
     """The notes kept from everyone but their player and storyguide."""
 
