@@ -8,28 +8,34 @@ form's box, the saga's single writer and the page to turn to afterwards).
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtWidgets import QFileDialog
 
 from ..commands import Applied, Command, NeedsConfirmation, Refused
 from ..port import (
+    OUT_OF_DATE,
     Act,
+    ActForm,
     FormRequest,
     MoveToPlayForm,
     PackForm,
     Picked,
+    PortraitEdits,
     SheetView,
     Told,
     Typed,
     WorksheetView,
     bring_in,
+    read_picture,
 )
 from ..seats import DESKTOP
 from . import medallions, motion
 from .form_window import FormWindow
+from .pictures import why_not_drawn
 from .step_abilities import Drafts
 
 if TYPE_CHECKING:
@@ -47,13 +53,16 @@ class Changes:
     def ask_act(self, act: Act) -> Applied | None:
         """Make the change an act a page was handed is for, asking what it
         needs in a pop-up box: what came of it, or None if it wasn't made."""
+        return self._ask(act.form)
+
+    def _ask(self, form: ActForm) -> Applied | None:
         if self.window.saga is None:
             return None
         saga = self.window.saga.reader
 
-        def make() -> FormRequest | None:
+        def make() -> FormRequest | FormRequest[ActForm] | None:
             with saga.snapshot():
-                return act.form.request(saga, DESKTOP, self.window.loaded_catalog())
+                return form.request(saga, DESKTOP, self.window.loaded_catalog())
 
         return self.ask_form(make)
 
@@ -82,37 +91,76 @@ class Changes:
         else:
             self._tell(found)
 
-    def ask_form(self, make: Callable[[], FormRequest | None]) -> Applied | None:
+    def change_portrait(self, edits: PortraitEdits) -> None:
+        """Ask for a picture and have it kept as a portrait. For one who has a
+        portrait already, ask first, as they may want none."""
+        window, another = self.window, edits.another
+        if another is not None:
+            box = FormWindow[bool, bool](
+                another,
+                lambda: another,
+                lambda agreed: agreed,
+                window.palette_,
+                window,
+                window.ask,
+            )
+            box.offer("Remove", False)
+            window.ask(box)
+            if not box.outcome:
+                if box.outcome is not None:
+                    self.ask_act(edits.act(None))
+                return
+        folder = Path.home() / "Pictures"
+        start = folder if folder.is_dir() else folder.parent
+        kinds = "PNG files (*.png *.jpg *.jpeg *.webp)"
+        chosen = QFileDialog.getOpenFileName(window, edits.choosing, str(start), kinds)
+        if not chosen[0]:
+            return
+        picture = read_picture(Path(chosen[0]))
+        if isinstance(picture, Told):
+            self._tell(picture)
+        elif why := why_not_drawn(picture):
+            window.tell("Choose a portrait", f"{edits.keeps} {why}".strip())
+        else:
+            self.ask_act(edits.act(picture))
+
+    def ask_form(
+        self, make: Callable[[], FormRequest | FormRequest[ActForm] | None]
+    ) -> Applied | None:
         """Show the pop-up box for a change to the open saga: what came of it,
         or None if none was made. `make` asks the form from the saga as it is,
         and None shows nothing. A form with nothing to ask or say is made at
-        once."""
+        once, and one that leads on to another has that asked in its turn."""
         if self.window.saga is None or (request := self.window.reading(make)) is None:
             return None
         asked = request.asked()
         if not (asked.questions or asked.says or asked.problem):
             return self._make_now(request)
         again = partial(self.window.reading, make)
-        box = FormWindow(
+        box = FormWindow[Any, Applied | ActForm](
             request,
             again,
-            self._submit,
+            lambda made: self._submit(made) if isinstance(made, Command) else made,
             self.window.palette_,
             self.window,
             self.window.ask,
         )
         self.window.ask(box)
-        if box.outcome is not None:
+        if isinstance(box.outcome, Applied):
             self._tell(box.request.done(box.answers, box.outcome))
-        return box.outcome
+            return box.outcome
+        return self._ask(box.outcome) if box.outcome else None
 
     def _tell(self, told: Told | None) -> None:
         if told is not None:
             self.window.tell(told.title, told.words)
 
-    def _make_now(self, request: FormRequest) -> Applied | None:
+    def _make_now(self, request: FormRequest | FormRequest[ActForm]) -> Applied | None:
         """Make the change of a form that asks nothing, or tell why not."""
-        result = self._submit(request.command({}))
+        made = request.command({})
+        if not isinstance(made, Command):
+            return self._ask(made)
+        result = self._submit(made)
         if isinstance(result, Applied):
             self._tell(request.done({}, result))
             return result
@@ -124,9 +172,13 @@ class Changes:
         return None
 
     def _submit(self, command: Command) -> Applied | NeedsConfirmation | Refused:
-        """Have a Command applied to the open saga."""
+        """Have a Command applied to the open saga. One refused as out of date
+        is said in plain words, as the writer's own name records by their ids."""
         assert self.window.saga is not None  # a page of it asked
-        return self.window.saga.writer.submit(command).result()
+        result = self.window.saga.writer.submit(command).result()
+        if isinstance(result, Refused) and result.reason == "stale":
+            return replace(result, words=OUT_OF_DATE)
+        return result
 
     def switch_mode(self, sheet: SheetView) -> None:
         """Move them between In Creation and In Play. Back in creation, the

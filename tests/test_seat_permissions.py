@@ -1155,7 +1155,7 @@ def test_a_link_shown_since_isnt_cleared_by_an_edit_that_never_saw_it(
     assert outcome(put(writer, SG, replace(HIDDEN, known=True))) == "applied"
 
     assert put(writer, ANA, replace(SEEN, name="Changed")) == Refused(
-        "invalid", "'hidden' wasn't read before the link to it was cleared."
+        "invalid", "What this links to has changed since it was read."
     )
     with SagaReader.open(path) as saga:
         assert saga.get(Character, "anas").record == ANAS

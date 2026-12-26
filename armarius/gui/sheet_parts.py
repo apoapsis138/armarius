@@ -24,7 +24,7 @@ from .style.pieces import (
     serif,
     text,
 )
-from .style.tokens import LABEL, VALUE, XS, M, S
+from .style.tokens import LABEL, XS, M, S
 from .themes import Palette
 
 
@@ -48,21 +48,6 @@ class TextBlock(RichLabel):
         self.setWordWrap(True)
         self.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-
-
-class PointsLine(TextBlock):
-    """The creation points under a Characteristic card's description in
-    the inspector while `name`'s card is edited In Creation, set again
-    (show_points) at each change of the score."""
-
-    def __init__(self, name: str, palette: Palette) -> None:
-        super().__init__("", palette)
-        self.name, self.p = name, palette
-        self.setFont(serif(VALUE))
-        self.setContentsMargins(0, S, 0, 0)
-
-    def show_points(self, points: str) -> None:
-        self.setText(to_html(points, self.p))
 
 
 _ALIGNED = re.compile(r"^\[\$label\](.*?):\s*\[/\] (.*)$")

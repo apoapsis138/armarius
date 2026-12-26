@@ -479,7 +479,7 @@ def test_a_copy_dropped_takes_with_it_all_it_gave_and_what_that_gave(
         TakenEntry(id="vf_sight", copy_id="third", grant=from_copy("second")),
         TakenEntry(id="vf_scholar", copy_id="second", grant=from_copy("first")),
         TakenEntry(id="vf_slip", copy_id="loop", grant=from_copy("round")),
-        TakenEntry(id="vf_hex", copy_id="round", grant=from_copy("loop")),
+        TakenEntry(id="vf_glow", copy_id="round", grant=from_copy("loop")),
     )
     third, own = from_copy("third"), from_copy("own")
     learnt = AbilityXp(id="ab_awareness", xp=20, granted_xp=5, grants=(third,))

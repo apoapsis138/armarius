@@ -70,7 +70,7 @@ SIGHT = ("supernatural_virtue", "vf_sight", "")
 
 #: Three Minor ones in place of the Major one.
 THREE = tuple(
-    ("supernatural_virtue", key, "") for key in ("vf_hex", "vf_boon", "vf_omen")
+    ("supernatural_virtue", key, "") for key in ("vf_glow", "vf_boon", "vf_omen")
 )
 
 
@@ -253,7 +253,7 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
     [
         (None, (), "○", "None chosen yet"),
         ("kind_devil_child", (), "○", "none chosen yet"),
-        ("kind_devil_child", (("free_virtue", "vf_hex", ""),), "✘", "the options"),
+        ("kind_devil_child", (("free_virtue", "vf_glow", ""),), "✘", "the options"),
         ("kind_devil_child", (MIGHT, ("flaw", "vf_fault", "")), "☞", "is suitable"),
         ("kind_devil_child", (MIGHT, ("flaw", "vf_slip", "")), "✘", "a Major Flaw"),
         ("kind_devil_child", (MIGHT, ("flaw", "vf_sight", "")), "✘", "a Major Flaw"),
@@ -419,24 +419,24 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
     )
     now, _ = held(path)
     kept = tuple(
-        replace(taken, id="vf_hex", copy_id="")
+        replace(taken, id="vf_glow", copy_id="")
         if taken.id in ("vf_boon", "vf_omen")
         else taken
         for taken in now.virtues_and_flaws
     )
     edit(chooser, path, virtues_and_flaws=kept)
     check = checks_of(chooser, path)[0]
-    assert (check.mark, "vf_hex, which can be" in check.words) == ("✘", True)
+    assert (check.mark, "vf_glow, which can be" in check.words) == ("✘", True)
     # Three alike in all but which copy each is count once too.
-    hexed = next(taken for taken in kept if taken.id == "vf_hex")
-    rest = tuple(taken for taken in kept if taken.id != "vf_hex")
-    awry = replace(hexed, id="ab_awareness")
+    glowing = next(taken for taken in kept if taken.id == "vf_glow")
+    rest = tuple(taken for taken in kept if taken.id != "vf_glow")
+    awry = replace(glowing, id="ab_awareness")
     now, _ = held(path)
     for copies, mark, words in (
-        ((hexed,) * 3, "✘", "vf_hex, which can be taken only once"),
+        ((glowing,) * 3, "✘", "vf_glow, which can be taken only once"),
         ((awry,), "✘", "Awareness isn't one"),
         (
-            tuple(replace(hexed, id=key) for _, key, _ in (*THREE, SIGHT)),
+            tuple(replace(glowing, id=key) for _, key, _ in (*THREE, SIGHT)),
             "✘",
             "more than 3 are held",
         ),
@@ -537,7 +537,7 @@ def test_a_kind_is_only_for_a_mythic_companion_or_whoever_it_is_opened_to(
     edit(chooser, path, type="Mythic Companion", stamina=3, presence=1)
     refused("kind_elsewhere")
     refused("house_ours")
-    refused("kind_devil_child", ("elsewhere", "vf_hex", ""))
+    refused("kind_devil_child", ("elsewhere", "vf_glow", ""))
     refused("kind_devil_child", MIGHT, POWERS)
     refused("kind_devil_child", MIGHT, ("flaw", "vf_elsewhere", ""))
     refused("kind_devil_child", MIGHT, ("flaw", "ab_awareness", ""))
@@ -566,6 +566,8 @@ def test_a_kind_is_only_for_a_mythic_companion_or_whoever_it_is_opened_to(
         ),
         Applied,
     )
+    given = held(path)[0].virtues_and_flaws
+    edit(chooser, path, virtues_and_flaws=(*given, TakenEntry(id="vf_wanderer")))
     assert isinstance(send(chooser, path, FinishCreation), Applied)
     refused("kind_devil_child", MIGHT)
     refused(None)

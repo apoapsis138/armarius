@@ -12,7 +12,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from ..records import Character
-from ..seats import FIELDS, Viewer, seen
+from ..seats import DESKTOP, FIELDS, Viewer, seen
 from ..store import SagaReads
 from .abilities import RollAbility
 from .casting import CastSpell
@@ -25,7 +25,7 @@ from .creation import (
     CreationCommand,
     FinishCreation,
 )
-from .edits import Create, Put
+from .edits import Create, Put, SetPortrait
 from .experience import (
     DeclareLabSeasons,
     RefundCreationXp,
@@ -79,7 +79,7 @@ def _may_put(viewer: Viewer, asked: Put, saga: SagaReads) -> bool:
 
 def _may_act_for(
     viewer: Viewer,
-    asked: RollCommand | LatestRoll | SpendConfidence | CreationCommand,
+    asked: RollCommand | LatestRoll | SpendConfidence | CreationCommand | SetPortrait,
     saga: SagaReads,
 ) -> bool:
     """Whoever runs or plays the character, reading them not being enough."""
@@ -87,6 +87,11 @@ def _may_act_for(
     if stored is None or not isinstance(stored.record, Character):
         return False
     return viewer.standing(stored.record) != "anyone"
+
+
+def _may_set_portrait(viewer: Viewer, asked: SetPortrait, saga: SagaReads) -> bool:
+    """Only the host's own desktop, which reads the picture from its disk."""
+    return viewer == DESKTOP and _may_act_for(viewer, asked, saga)
 
 
 def _may_roll(viewer: Viewer, asked: RollCommand, saga: SagaReads) -> bool:
@@ -127,6 +132,7 @@ def _may_take(
 PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     Create: _may_create,
     Put: _may_put,
+    SetPortrait: _may_set_portrait,
     AdvanceSeason: _a_storyguide,
     UndoSeason: _a_storyguide,
     SwitchRule: _a_storyguide,

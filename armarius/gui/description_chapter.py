@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 
 from PySide6.QtWidgets import QWidget
 
@@ -23,7 +24,7 @@ from .sections import dim_line, fact_grid, prose, section
 from .sheet_parts import TextBlock, subheading
 from .style.tokens import S
 from .themes import Palette
-from .widgets.ledgers import rows_model, rows_view
+from .widgets.ledgers import mark_key, rows_model, rows_view
 
 type Sections = dict[str, SectionView]
 
@@ -83,7 +84,8 @@ def _scores(listed: SectionView, on: On) -> QWidget:
 def _notes(listed: SectionView, on: On) -> QWidget:
     p = on.p
     parts = [prose(entry.cells[0], p, initial=False) for entry in listed.entries]
-    return _part(listed.title, p, *(parts or [dim_line(listed.empty, p)]))
+    shown = parts or [dim_line(listed.empty, p)]
+    return _spaced(table_section(listed, p, on.picks, on.ask, *shown))
 
 
 def _detail(listed: SectionView, on: On) -> QWidget:
@@ -97,7 +99,7 @@ def _detail(listed: SectionView, on: On) -> QWidget:
         parts += [
             prose(words, p, initial=group.key == "Biography") for words in written
         ] or [dim_line(group.empty, p)]
-    return _part(listed.title, p, *parts)
+    return _spaced(table_section(listed, p, on.picks, on.ask, *parts))
 
 
 #: What draws each section of Description, in the order they are shown.
@@ -133,12 +135,19 @@ def _written_out(listed: SectionView, p: Palette) -> TextBlock:
     return TextBlock("\n\n".join(said), p)
 
 
-def secrets_parts(listed: SectionView, p: Palette) -> list[QWidget]:
-    if not listed.entries:
-        return [_part(_counted(listed), p, dim_line(listed.empty, p))]
-    rows = [(entry.key, entry.cells) for entry in listed.entries]
-    table = rows_view(rows_model(listed.columns, rows, ()), p, None, 0)
-    return [_part(_counted(listed), p, table), _written_out(listed, p)]
+def secrets_parts(listed: SectionView, on: On) -> list[QWidget]:
+    p, picks = on.p, on.picks
+    if listed.entries:
+        rows = [(entry.key, entry.cells) for entry in listed.entries]
+        model = rows_model(listed.columns, rows, ())
+        table = rows_view(model, p, picks.chooser(listed.key), 0)
+        picks.listed(listed.key, partial(mark_key, table))
+        shown, written = at(table, listed.key), [_written_out(listed, p)]
+    else:
+        shown, written = dim_line(listed.empty, p), []
+    title = _counted(listed)
+    chapter = table_section(listed, p, picks, on.ask, shown, title=title)
+    return [_spaced(chapter), *written]
 
 
 def known_parts(listed: SectionView, p: Palette) -> list[QWidget]:

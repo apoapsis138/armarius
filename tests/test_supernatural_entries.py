@@ -1,0 +1,286 @@
+"""What the Supernatural Virtues and Flaws give, and who may hold them.
+
+Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
+- Blood of the Nephilim: p. 72
+- Demonic Blood, Demonic Might and Demonic Powers: pp. 75-76
+- Faerie Blood, Folk Magic and Magical Blood: pp. 79, 81-82 and 93
+- Maker of Textured Vessels and Maker of Water Vessels: pp. 94-95
+- Strong Angelic Heritage and Strong Faerie Blood: pp. 109 and 110
+- Bound to (Role), Cursed Guile and False Power: pp. 121, 124 and 128-129
+- Flawed Powers, Manifest Sin and Monstrous Blood: pp. 130, 136 and 138
+- Warped by Magic: p. 151
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from conftest import (
+    INFO,
+    Falls,
+    assert_refused_unchanged,
+    new_saga,
+    value_of,
+    writer_on,
+)
+from creation_kit import (
+    MAKING,
+    checks_of,
+    drop,
+    edit,
+    held,
+    path_fixture,  # noqa: F401
+    picked,
+    send,
+    strict_fixture,  # noqa: F401
+    writer_fixture,  # noqa: F401
+)
+from rules_kit import FLAMMA, LOOK, MUNDANE, cited_line, roll_made
+
+from armarius.catalog import Ability, CreationStage, EntryRef, load_definitive_edition
+from armarius.commands import (
+    Applied,
+    BotchDice,
+    Result,
+    SingleWriter,
+    TakeVirtueOrFlaw,
+)
+from armarius.records import CHARACTERISTICS, CharacterType, Chosen, TakenEntry
+from armarius.rules import (
+    NO_AURA,
+    Breakdown,
+    Pick,
+    RuleContext,
+    ability_access,
+    check_raised_scores,
+    collect_modifiers,
+    points_held,
+    size_total,
+)
+from armarius.store import SagaReader
+
+
+@pytest.mark.parametrize(("ability", "cursed"), [("ab_guile", 1), ("ab_charm", 0)])
+def test_cursed_guile_throws_three_more_botch_dice_with_guile_alone(
+    tmp_path: Path, ability: str, cursed: int
+) -> None:
+    """DE p. 124: "three extra botch dice when using Guile"."""
+    guile = TakenEntry(id="vf_cursed_guile")
+    path = new_saga(tmp_path, replace(FLAMMA, virtues_and_flaws=(guile,)))
+    asked = replace(LOOK, ability_id=ability, place=MUNDANE)
+    # No experience of the Ability adds 3 to the one.
+    dice = Falls(0, *[5] * (4 + 3 * cursed))
+    with writer_on(path, dice=dice) as writer:
+        with SagaReader.open(path) as saga:
+            base = writer.base_botch_dice(asked, saga)
+        made, _ = roll_made(writer, asked)
+    assert isinstance(base, BotchDice)
+    line = cited_line("vf_cursed_guile", "Cursed Guile", 3, 124)
+    assert base.lines[2:] == (line,) * cursed
+    assert len(made.die.botch_faces) == 4 + 3 * cursed
+
+
+def _taken(id: str, **chosen: str) -> TakenEntry:
+    answers = (Chosen(blank=blank, value=value) for blank, value in chosen.items())
+    return TakenEntry(id=id, choices=tuple(answers))
+
+
+@pytest.mark.parametrize(
+    ("giver", "page", "gift", "picks", "points"),
+    [
+        (_taken("vf_bound_to_role", role="Watchman"), 121, "vf_unaging", (), (0, 1)),
+        (
+            _taken("vf_strong_faerie_blood", heritage="satyr_blood"),
+            110,
+            "vf_second_sight",
+            (),
+            (3, 0),
+        ),
+        # The Flaw it gives "is not balanced by a Virtue".
+        (
+            _taken("vf_warped_by_magic"),
+            151,
+            "vf_evil_eye",
+            picked(("warping_flaw", "vf_evil_eye", "")),
+            (0, 1),
+        ),
+    ],
+)
+def test_what_one_gives_is_held_for_nothing_until_it_is_dropped(
+    path: Path,
+    writer: SingleWriter,
+    giver: TakenEntry,
+    page: int,
+    gift: str,
+    picks: tuple[Pick, ...],
+    points: tuple[int, int],
+) -> None:
+    edit(writer, path, type="grog", virtues_and_flaws=())
+    entry = EntryRef(id=giver.id, choices=giver.choices)
+    taken = send(writer, path, TakeVirtueOrFlaw, entry=entry, picks=picks)
+    assert isinstance(taken, Applied)
+    now, _ = held(path)
+    (given,) = (e for e in now.virtues_and_flaws if e.id == gift)
+    assert given.grant and (given.grant.by, given.grant.page) == (giver.id, page)
+    context = RuleContext(
+        saga=INFO, character=now, place=NO_AURA, catalog=load_definitive_edition()
+    )
+    assert (points_held(context, "virtue"), points_held(context, "flaw")) == points
+    assert isinstance(drop(writer, path, giver.id, value_of(giver)), Applied)
+    assert held(path)[0].virtues_and_flaws == ()
+
+
+@pytest.mark.parametrize("blood", ["vf_faerie_blood", "vf_strong_faerie_blood"])
+@pytest.mark.parametrize(
+    ("heritage", "claimed", "saved", "added"),
+    [
+        ("sidhe_blood", (), 2, {"presence": 1}),
+        # "add +1 to your Presence, but not to more than +3"
+        ("sidhe_blood", (), 3, {}),
+        ("dwarf_blood", (), 0, {"ab_craft": 1}),
+        ("goblin_blood", ("stealth",), 0, dict.fromkeys(CHARACTERISTICS, 1)),
+        ("undine_blood", ("underwater",), 0, dict.fromkeys(CHARACTERISTICS, 2)),
+        (
+            "satyr_blood",
+            ("dealing_with_someone_sexually_compatible",),
+            0,
+            {"presence": 1, "communication": 1},
+        ),
+        ("spinnen_blood", (), 0, {}),
+    ],
+)
+def test_a_fay_heritage_adds_what_that_blood_gives_and_no_other(
+    blood: str,
+    heritage: str,
+    claimed: tuple[str, ...],
+    saved: int,
+    added: dict[str, int],
+) -> None:
+    """DE pp. 79 and 110: the types of Faerie Blood."""
+    bearer = replace(
+        MAKING, presence=saved, virtues_and_flaws=(_taken(blood, heritage=heritage),)
+    )
+    context = RuleContext(
+        saga=INFO, character=bearer, place=NO_AURA, catalog=load_definitive_edition()
+    )
+
+    def lines(context: RuleContext) -> dict[str, int]:
+        found = {
+            name: collect_modifiers(context, "characteristic", name)[0]
+            for name in CHARACTERISTICS
+        }
+        craft, _ = collect_modifiers(context, "ability", "ab_craft", detail="Potter")
+        return {
+            name: line.amount
+            for name, those in {**found, "ab_craft": craft}.items()
+            for line in those
+        }
+
+    assert lines(replace(context, claimed_circumstances=frozenset(claimed))) == added
+    assert lines(context) == ({} if claimed else added)
+    # They may be of that blood though it adds nothing.
+    assert check_raised_scores(context) == ()
+
+
+def test_the_blood_of_the_nephilim_makes_them_larger_and_opens_dominion_lore() -> None:
+    """DE p. 72: Size +1, and Dominion Lore at Character Creation."""
+    catalog = load_definitive_edition()
+    lore, later = catalog.get("ab_dominion_lore"), catalog.get("stage_later_life")
+    assert isinstance(lore, Ability) and isinstance(later, CreationStage)
+
+    def known(*held: TakenEntry) -> tuple[Breakdown, bool]:
+        character = replace(MAKING, virtues_and_flaws=held)
+        context = RuleContext(
+            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+        )
+        return size_total(context), ability_access(context, lore, later).allowed
+
+    (plain, before), (larger, after) = (
+        known(),
+        known(_taken("vf_blood_of_the_nephilim")),
+    )
+    added = [line for line in larger.lines if line not in plain.lines]
+    line = cited_line("vf_blood_of_the_nephilim", "Blood of the Nephilim", 1, 72)
+    assert (added, before, after) == ([line], False, True)
+
+
+MIGHT, POWERS, BLOOD = (
+    _taken(f"vf_demonic_{of}") for of in ("might", "powers", "blood")
+)
+ANGELIC = _taken("vf_strong_angelic_heritage")
+NEPHILIM, GREEDY = _taken("vf_blood_of_the_nephilim"), _taken("vf_minor_greedy")
+FLAWED, UNAGING = _taken("vf_flawed_powers"), _taken("vf_unaging")
+FIREPROOF = _taken("vf_greater_immunity", hazard="Fire")
+FIRST = _taken("vf_major_false_power", virtue="Hex")
+SECOND = _taken("vf_minor_false_power", virtue="Dowsing")
+WATCHMAN = _taken("vf_bound_to_role", role="Watchman")
+FAY = _taken("vf_strong_faerie_blood", heritage="satyr_blood")
+FAINTER = _taken("vf_faerie_blood", heritage="satyr_blood")
+HEALER = _taken("vf_folk_magic", magic="healing", realm="divine")
+SEER, FAERIE_SEER = (
+    _taken("vf_folk_magic", magic="divination", realm=realm)
+    for realm in ("infernal", "faerie")
+)
+
+
+@pytest.mark.parametrize(
+    ("page", "amiss", "well"),
+    [
+        (72, ("companion", NEPHILIM), ("companion", NEPHILIM, GREEDY)),
+        (76, ("companion", MIGHT), ("companion", MIGHT, BLOOD)),
+        (76, ("companion", POWERS), ("companion", POWERS, BLOOD)),
+        (109, ("companion", ANGELIC), ("companion", ANGELIC, NEPHILIM)),
+        # "at least one Major Supernatural Virtue", and Unaging is a Minor one.
+        (130, ("companion", FLAWED, UNAGING), ("companion", FLAWED, FIREPROOF)),
+        (128, ("companion", SECOND), ("companion", SECOND, FIRST)),
+        # Only for grogs (DE p. 121), which the check for their type says.
+        (63, ("companion", WATCHMAN), ("grog", WATCHMAN)),
+        (75, ("companion", BLOOD, UNAGING), ("companion", BLOOD)),
+        (110, ("companion", FAY, FAINTER), ("companion", FAY)),
+        (81, ("companion", HEALER, SEER), ("companion", HEALER, FAERIE_SEER)),
+    ],
+)
+def test_one_is_marked_with_its_page_while_what_it_asks_is_not_so(
+    path: Path,
+    writer: SingleWriter,
+    page: int,
+    amiss: tuple[CharacterType, *tuple[TakenEntry, ...]],
+    well: tuple[CharacterType, *tuple[TakenEntry, ...]],
+) -> None:
+    """What each needs, and what it can't be held with."""
+    for (kind, *taken), marked in ((amiss, True), (well, False)):
+        edit(writer, path, type=kind, virtues_and_flaws=())
+        for each in taken:
+            entry = EntryRef(id=each.id, choices=each.choices)
+            asked = send(writer, path, TakeVirtueOrFlaw, entry=entry)
+            assert isinstance(asked, Applied)
+        checks = checks_of(writer, path)
+        assert (page in {c.citation.page for c in checks if c.mark == "✘"}) is marked
+
+
+def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
+    path: Path, writer: SingleWriter
+) -> None:
+    """DE pp. 94-95: the leather version is "a separate version of this Virtue".
+    DE pp. 93 and 138: "exposure to the Magic realm"."""
+
+    def taking(entry: TakenEntry, **asked: str) -> Callable[[], Result]:
+        ref = EntryRef(id=entry.id, choices=entry.choices)
+        return lambda: send(writer, path, TakeVirtueOrFlaw, entry=ref, **asked)
+
+    def refused(command: Callable[[], Result], words: str) -> None:
+        assert_refused_unchanged(writer, path, command, match=words)
+
+    edit(writer, path, virtues_and_flaws=())
+    for vessels in ("vf_maker_of_textured_vessels", "vf_maker_of_water_vessels"):
+        pottery = taking(_taken(vessels, material="pottery"))
+        assert isinstance(pottery(), Applied)
+        assert isinstance(taking(_taken(vessels, material="leather"))(), Applied)
+        refused(pottery, "only once for each choice")
+    for blood in ("vf_magical_blood", "vf_monstrous_blood"):
+        human = _taken(blood, being="magic_human")
+        refused(taking(human, realm="infernal"), "always of the Magic realm")
+        assert isinstance(taking(human)(), Applied)

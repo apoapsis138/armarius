@@ -13,6 +13,7 @@ from .creation import (
     short_name,
 )
 from .forms import (
+    OUT_OF_DATE,
     Act,
     ActForm,
     Answer,
@@ -23,10 +24,14 @@ from .forms import (
     Question,
     Ticked,
     Told,
+    altered,
+    refused_words,
+    still_answered,
     switch_rule,
 )
 from .new_character import NewCharacterForm
 from .new_saga import new_saga_form
+from .portrait import read_picture
 from .saga import NamedView, PersonView, SagaView, byline, saga_view
 from .saga_content import (
     PackForm,
@@ -43,6 +48,8 @@ from .sheet import (
     Fact,
     Group,
     Passage,
+    PortraitEdits,
+    ScoreEdits,
     Section,
     SectionSlot,
     SectionView,
@@ -56,6 +63,7 @@ from .worksheet import StepView, WorksheetView, character_worksheet
 from .xp_table import Budget, Phrase, Typed, XpColumn, XpRow, XpRows, XpTable
 
 __all__ = [
+    "OUT_OF_DATE",
     "SECTIONS",
     "SHORT_NAMES",
     "Act",
@@ -83,10 +91,12 @@ __all__ = [
     "PersonView",
     "Phrase",
     "Picked",
+    "PortraitEdits",
     "Question",
     "RemoveSourceForm",
     "SagaContentView",
     "SagaView",
+    "ScoreEdits",
     "Section",
     "SectionSlot",
     "SectionView",
@@ -104,13 +114,17 @@ __all__ = [
     "XpRow",
     "XpRows",
     "XpTable",
+    "altered",
     "bring_in",
     "byline",
     "character_sheet",
     "character_worksheet",
     "new_saga_form",
+    "read_picture",
+    "refused_words",
     "saga_content_view",
     "saga_view",
     "short_name",
+    "still_answered",
     "switch_rule",
 ]

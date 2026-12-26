@@ -1078,6 +1078,261 @@
       "text": "Somewhere in your ancestry there is a faerie, and this relation gives you an intuitive grasp of the motivations and personalities of those supernatural folk. Faeries are more comfortable around you than around other humans, and given time, may even forget the mortal blood in your veins.\n\nYou are resistant to aging, and get –1 to all aging rolls.\n\nCharacters with Faerie Blood can learn Faerie Lore at character generation.\n\nType of Faerie Blood (pick one, or create a similar one):\n\n*Blood of the Bee King:* The descendants of Bee Kings may give simple instructions to bees they touch, and may understand the thoughts dominating hives of bees. They are unable to give bees instructions that will kill them, except to command warrior bees to attack, since warrior bees are so willing to die (Penetration 25).\n\n*Dwarf Blood:* You are descended from the master craftsmen of the fay, and get a +1 bonus to any total including a Craft Ability.\n\n*Goblin Blood:* Your ancestors were the sneaky inhabitants of the shadows underground, and you get a +1 bonus on all totals involving stealth.\n\n*Satyr Blood:* The satyrs are notoriously lecherous. You get a +1 bonus to Communication and Presence totals when dealing with sexually compatible characters.\n\n*Sidhe Blood:* You are descended from one of the noble fay who rule the lands of Summer and Sunlight. Because of the striking and unusual qualities of your nature add +1 to your Presence, but not to more than +3. Many mortals may consider you fascinating or alluring.\n\n*Spinnen Blood:* A character who has Spinnen Blood can convert his or her own body weight of fiber into cloth per day, simply by touching it. Old cloth, or products made of cloth fibers, can be unwoven using the same ability, but this counts toward the maximum weight of cloth a character can alter per day. Some Spinnen, particularly those who have served as companions to magi, create other useful objects, like tents, ropes, or sails in lieu of the same weight of cloth. These characters are from a single family line that originated near Ghent; see *The Lion and the Lily*, page 97, for details of how most of the family live.\n\n*Undine Blood:* The undines are the faeries of the water, and you get a +2 bonus to any action taken underwater, which will partially offset any penalty applied.",
       "summary": "A faerie ancestor gives the character an intuitive grasp of faeries, who are more comfortable around them than around other humans. They get -1 to all aging rolls and can learn Faerie Lore at creation. Pick a type of blood, or make up a similar one: Bee King (gives simple instructions to bees they touch), Dwarf (+1 to totals that include a Craft Ability), Goblin (+1 to totals involving stealth), Satyr (+1 to Communication and Presence totals with sexually compatible characters), Sidhe (+1 Presence, to no more than +3), Spinnen (turns up to their own body weight of fiber into cloth each day by touch) or Undine (+2 to any action underwater).",
       "realm": "faerie",
+      "modifiers": [
+        {
+          "total": "ability",
+          "target": "ab_craft",
+          "amount": 1,
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "dwarf_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "dealing_with_someone_sexually_compatible"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "satyr_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "dealing_with_someone_sexually_compatible"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "satyr_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 1,
+          "most_score": 3,
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "sidhe_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        }
+      ],
       "facts": [
         {
           "name": "opens",
@@ -1089,31 +1344,6 @@
           "effect": "–1 to Aging rolls",
           "moment": "Familiars and creatures",
           "rules": "Aging, Warping, and Twilight"
-        },
-        {
-          "effect": "Dwarf Blood: +1 to a total with a Craft Ability",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
-          "effect": "Goblin Blood: +1 to a total involving stealth",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "Satyr Blood: +1 to Communication and Presence totals with some characters",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "Sidhe Blood: +1 to Presence, to no more than +3",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "Undine Blood: +2 to any action taken underwater",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
         },
         {
           "effect": "Blood of the Bee King: commands to bees, at Penetration 25",

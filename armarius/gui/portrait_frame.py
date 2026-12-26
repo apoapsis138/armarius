@@ -3,13 +3,24 @@ or a symbol in its place."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPaintEvent, QPen, QPixmap
+from collections.abc import Callable
+
+from PySide6.QtCore import QRect, QRectF, QSize, Qt, QTimer
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+    QPen,
+    QPixmap,
+)
 from PySide6.QtWidgets import QWidget
 
 from .. import artwork
 from ..style.fonts import SERIF, SYMBOL
 from . import pictures
+from .plain_text import set_plain_tooltip
 from .style.pieces import COMPACT_PICTURE
 from .themes import Palette
 
@@ -61,6 +72,22 @@ class Frame(QWidget):
         #: right, but in the compact header, too small for it.
         self.broken = False
         self.compact = False
+        self._choose: Callable[[], object] | None = None
+
+    def offer(self, choose: Callable[[], object]) -> None:
+        """Have a click `choose` its picture."""
+        self._choose = choose
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        chosen = self.has_picture() or self.broken
+        words = "Change the portrait" if chosen else "Choose a portrait"
+        set_plain_tooltip(self, words)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        super().mousePressEvent(event)
+        if self._choose is not None and event.button() == Qt.MouseButton.LeftButton:
+            # Choosing redraws the page, and this frame with it. Gone already,
+            # it chooses nothing.
+            QTimer.singleShot(0, self, self._choose)
 
     @classmethod
     def of_symbol(cls, p: Palette, concept: artwork.Concept) -> Frame:
