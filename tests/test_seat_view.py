@@ -63,7 +63,15 @@ MARKED: dict[str, tuple[Viewer, ...]] = {
 
 
 def _known_for(content: str) -> Reputation:
-    return Reputation(content=content, type="table_reputation_local", bad=True, xp=5)
+    return Reputation(
+        content=content,
+        type="table_reputation_local",
+        bad=True,
+        xp=5,
+        reach=f"{content}-REACH",
+        replaces=f"{content}-REPLACES",
+        replaces_type="table_reputation_local",
+    )
 
 
 @pytest.fixture
@@ -195,6 +203,10 @@ def test_a_withheld_field_leaves_no_trace_of_itself(path: Path):
         ana = seen_record(views[viewer], "ana-magus")
         (known,) = cast("list[Mapping[str, object]]", ana["reputations"])
         assert (known["content"], known["bad"]) == ("ANA-REPUTATION", True)
+        assert (known["reach"], known["replaces"]) == (
+            "ANA-REPUTATION-REACH",
+            "ANA-REPUTATION-REPLACES",
+        )
 
 
 def test_a_link_to_a_hidden_record_reads_as_no_link(path: Path):

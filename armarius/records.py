@@ -501,11 +501,25 @@ class Reputation(Kept):
     bad: bool
     #: Its score is worked out from this (DE p. 386).
     xp: int
+    #: How far it is known, in the troupe's own words; empty while not said.
+    reach: str = ""
+    #: The content and type of the bad one it is meant to replace (DE p. 386);
+    #: both empty for none.
+    replaces: str = ""
+    replaces_type: str = ""
 
     def __post_init__(self) -> None:
         _check_words(self.content, "A Reputation's content")
         check_catalog_id(self.type, "Reputation type")
         check_int(self.xp, "Reputation xp", minimum=0)
+        _check_trimmed(self.reach, "How far a Reputation is known")
+        _check_trimmed(self.replaces, "The Reputation one replaces")
+        if self.replaces_type:
+            check_catalog_id(self.replaces_type, "Reputation type")
+        if bool(self.replaces) != bool(self.replaces_type):
+            raise ValueError("A Reputation replaces one of a type.")
+        if (self.replaces, self.replaces_type) == (self.content, self.type):
+            raise ValueError("A Reputation replaces one of another name or type.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -46,7 +46,12 @@ from .questions import BotchDice
 from .rolling import LatestRoll
 from .season import AdvanceSeason, UndoSeason
 from .switches import SwitchRule
-from .taking import DropVirtueOrFlaw, TakeVirtueOrFlaw
+from .taking import (
+    ChangeVirtuesAndFlaws,
+    DropVirtueOrFlaw,
+    Take,
+    TakeVirtueOrFlaw,
+)
 from .writer import SingleWriter
 
 __all__ = [
@@ -62,6 +67,7 @@ __all__ = [
     "CastSpell",
     "Change",
     "ChangeEvent",
+    "ChangeVirtuesAndFlaws",
     "ChooseHouse",
     "ChooseMythicKind",
     "Command",
@@ -94,6 +100,7 @@ __all__ = [
     "SpendConfidence",
     "SpendCreationXp",
     "SwitchRule",
+    "Take",
     "TakeStartingSpell",
     "TakeVirtueOrFlaw",
     "UndoSeason",

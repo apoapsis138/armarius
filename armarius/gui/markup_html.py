@@ -13,12 +13,34 @@ from __future__ import annotations
 
 import html
 import re
+from collections.abc import Mapping
+from typing import Final
 
 from PySide6.QtGui import Qt
 
-from ..markup import BULLET, LIST_LINE, plain
+from ..markup import BULLET, LIST_LINE, escape, plain
 from ..markup import TOKEN as _TOKEN
+from ..rules import Mark
 from .themes import Palette
+
+#: The colour each mark is drawn in.
+MARK_COLOURS: Final[Mapping[Mark, str]] = {
+    "✔": "text-success",
+    "✘": "text-error",
+    "☞": "text-warning",
+    "○": "dim",
+}
+_SAID: Final[tuple[Mark, ...]] = ("✘", "☞")
+
+
+def marked(words: str) -> str:
+    """Plain `words` as markup, a broken rule's mark or an advice's in its
+    colour where a line starts with it."""
+    words = escape(words)
+    for mark in _SAID:
+        coloured = f"[${MARK_COLOURS[mark]}]{mark}[/]"
+        words = re.sub(f"^{mark}", lambda _, it=coloured: it, words, flags=re.MULTILINE)
+    return words
 
 
 def _open(spec: str, palette: Palette) -> tuple[str, str]:

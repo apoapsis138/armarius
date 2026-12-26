@@ -1,0 +1,1 @@
+**A House, a status Virtue and a voting sigil can be chosen.** The Creation Worksheet's Concept step chooses a magus's House and a Mythic Companion's kind, and adds what each gives for free. On the sheet, the storyguide says who holds a character's voting sigil.

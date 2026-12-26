@@ -31,8 +31,11 @@ from ..records import (
 )
 from ..rules import (
     CHARACTERISTIC_COSTS,
+    CHECKS_BY_PART,
     NO_AURA,
     UNMET,
+    Check,
+    CreationPart,
     RuleContext,
     ability_access,
     ability_held,
@@ -113,6 +116,14 @@ class Subject:
         )
 
 
+def checks_of(context: RuleContext, part: CreationPart) -> tuple[Check, ...]:
+    made: list[Check] = []
+    for check in CHECKS_BY_PART[part]:
+        said = check(context)
+        made.extend((said,) if isinstance(said, Check) else said or ())
+    return tuple(made)
+
+
 def character_read(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
 ) -> tuple[RuleContext, Standing, int] | None:
@@ -140,15 +151,15 @@ def subject(
     viewer: Viewer,
     character_id: str,
     catalog: Catalog,
-    play_state: PlayState = "In Creation",
+    play_state: PlayState | None = "In Creation",
 ) -> Subject | None:
     """None if `viewer` neither runs nor plays such a character, or the
-    character is in another state."""
+    character is in another state, if one is said."""
     found = character_read(saga, viewer, character_id, catalog)
     if found is None:
         return None
     context, standing, version = found
-    if standing == "anyone" or context.character.play_state != play_state:
+    if standing == "anyone" or play_state not in (None, context.character.play_state):
         return None
     return Subject(
         context=context,
@@ -280,7 +291,7 @@ class OneAbilityForm:
                     label="Language" if ability.is_language else "Which one",
                     kind="text",
                     now=kind,
-                    example="e.g. German" if ability.is_language else _WHICH,
+                    example="e.g. German" if ability.is_language else WHICH,
                 ),
                 Question(
                     key="specialty",
@@ -382,7 +393,7 @@ def which_ability(
             return Asked(questions=(which,))
         # An answer about one Ability is never taken for another's.
         key = f"detail:{ability.id}"
-        kind = Question(key=key, label="Which one", kind="text", now="", example=_WHICH)
+        kind = Question(key=key, label="Which one", kind="text", now="", example=WHICH)
         detail = text(given, key).strip()
         problem = f"Say which {ability.blank}."
         if detail:
@@ -401,12 +412,23 @@ def which_ability(
     return FormRequest(title="Add an Ability", asks=asks, build=build, confirm="Add")
 
 
-_WHICH: Final = "e.g. the region, language or craft"
+WHICH: Final = "e.g. the region, language or craft"
+#: What a record with no name is called.
+UNNAMED: Final = "(unnamed)"
 
 
 def text(given: Mapping[str, Answer], key: str, otherwise: str = "") -> str:
     answer = given.get(key, otherwise)
     return answer if isinstance(answer, str) else otherwise
+
+
+def number(given: Mapping[str, Answer], key: str, otherwise: int) -> int:
+    answer = given.get(key, otherwise)
+    return answer if type(answer) is int else otherwise
+
+
+def called(character: Character) -> str:
+    return character.name or UNNAMED
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

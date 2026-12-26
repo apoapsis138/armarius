@@ -72,7 +72,7 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 
 Who a character is: their background, personality and Reputations, and what has been written about them. A character's sheet opens on it, or on the chapter you last left.
 
-**At a Glance** lists their Age, Covenant, Type and Size. The other parts say who they are. For now the sheet only shows them: writing and changing them comes with later versions.
+**At a Glance** lists their Age, Covenant, Type and Size. The other parts say who they are. Personality Traits, Reputations and the voting sigil are changed here. Writing the rest comes with later versions.
 
 **The sheet's header**, the same for every chapter, holds their portrait. Without one, a magus has their House's symbol and anyone else a figure. A portrait marked **✘** has a picture that can't be drawn, and the Inspector says so while nothing is chosen. **Confidence** gives their Confidence Score and a dot for each Confidence Point they have left. A character with no Confidence, such as a grog, shows none.
 
@@ -81,7 +81,9 @@ Who a character is: their background, personality and Reputations, and what has 
 ### Hermetic Background
 <!-- help: section-hermetic-background -->
 
-A magus's House and the age their apprenticeship began. Only a magus's sheet has it.
+The House of anyone who belongs to the Order, and the age a magus's apprenticeship began. No one else's sheet has it. A House is chosen on the Worksheet, while they are In Creation.
+
+**Voting sigil** says who holds it. Every member of the Order holds their own unless their storyguide chooses otherwise with **Edit**. Only another member of the Order can hold it for them (DE p. 224).
 
 ### Personality Traits
 <!-- help: section-personality-traits -->
@@ -90,12 +92,22 @@ Each Personality Trait recorded for the character, and its score. The bar grows 
 
 A new character's Traits run from -3 to +3. A Personality Flaw should have a Trait of its own: 3 for a Minor Flaw, 6 for a Major one, above or below 0 (DE p. 52). The sheet doesn't add that Trait for you.
 
+**Add** writes a new one. Choose a Trait for **Edit** and **Delete**. The character's player can change them, and so can their storyguide. The book has them change only between sessions (DE p. 28).
+
+**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. It adds the Trait and nothing else, and says whether it holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). The roll goes on no record.
+
 ### Reputations
 <!-- help: section-reputations -->
 
 What the character is known for, each with its score. A bad Reputation says **(bad)** after its name.
 
-One that grows by experience also shows the experience it has and what its next score needs, such as "7/15". One that comes from a Virtue or Flaw shows none, since its score is the one the Virtue or Flaw gives.
+One that grows by experience also shows the experience it has and what its next score needs, such as "7/15". One that comes from a Virtue or Flaw shows none, since its score is the one the Virtue or Flaw gives. It can't be edited or deleted here: it goes when the Virtue or Flaw does.
+
+**Add**, **Edit** and **Delete** are the storyguide's. A Reputation has a type, which says how far it is likely to be known, and a score of 1 or more. **Reaches** is for anything more exact, such as "the Rhine Tribunal". Choose a Reputation to read all of it in the Inspector.
+
+**Replaces** appears once the character has a bad Reputation. A spectacular deed can start a new Reputation to take a bad one's place (DE p. 386). The sheet only notes which one it is meant to replace. It doesn't take the bad one off. If the bad one goes, the note goes too.
+
+**Roll** says whether someone has heard of the character. It adds the Reputation's score to a stress die, or a simple die if the saga doesn't use stress dice, against an Ease Factor for where the listener is. The more the roll beats it by, the more they've heard (DE p. 28). A character's player can roll too. The roll goes on no record.
 
 ### Notes
 <!-- help: section-char-notes -->
@@ -108,6 +120,29 @@ The player's own notes on the character. Only the character's players and the st
 Who the character is on paper: the name of their player, their birth name, year born, race or nationality, place of origin, religion, profession, height, weight, hair, eyes and which hand they use. A dash stands for anything nobody has written yet. Their **Appearance** and **Biography** are written out in full.
 
 Everyone who can open the sheet reads these.
+
+# The Character sheet: Virtues & Flaws
+<!-- help: tab-virtues-flaws -->
+
+What marks a character out, Virtues beside Flaws, each side with its points. Choose a card to read about it in the Inspector, which says why one is **Free** and whether it was gained in play.
+
+**Add** lists what the character can still take. Tick as many as you want and add them together. Choose a card for **Edit** and **Delete**: **Edit** changes the choice it asked for, such as which Ability is Puissant, and is greyed out where it asked for none. Neither works on what a House or another Virtue or Flaw gave for free, which goes when its giver does.
+
+A player changes their own character's Virtues and Flaws only while the character is In Creation. Once they are In Play, their storyguide does.
+
+**See also:** [Virtues and Flaws on the Worksheet](help:creation-worksheet-virtues)
+
+### Gain or Lose in Play
+<!-- help: section-vf-in-play -->
+
+**Gain or Lose in Play**, under **During the Saga**, is for a character In Play. **What changes** says which of these it is:
+
+- **Gain a Flaw** or **Gain a Virtue** adds one. It doesn't count toward the points for creation. A second Major Personality Flaw is refused (DE p. 63).
+- **Lose a Flaw** takes one off.
+- **A change of Social Status** puts the new one in place of the old. Keep both only where a description says so (Grogs p. 61).
+- **Exchange one chosen wrongly** puts another in its place, as if it had been chosen at creation. The book lets an established character exchange only like for like: Minor for Minor, Major for Major. It must not change their Characteristics (Grogs p. 61). Tick **New to the saga** for a bigger change to a character who has only just joined.
+
+The window says what each change would do before you save it.
 
 # Secrets and Known
 <!-- help: tab-secrets -->
@@ -147,7 +182,23 @@ The rail lists the steps: Concept, Virtues and Flaws, Characteristics, Early Chi
 
 **Rules broken** names each step with a rule broken. Click a name to go to that step. While nothing is chosen, the Inspector names the **Next step**. Choose a Virtue, a Flaw or an Ability to read its details there.
 
-Changing the type, the Year of Birth, the House, Virtues, Flaws, Personality Traits and Reputations comes with later versions, as do the steps of a magus's training.
+Changing the type and the Year of Birth comes with later versions, as do the steps of a magus's training.
+
+### House and status Virtue
+<!-- help: creation-worksheet-house -->
+
+**Edit House**, on the Concept step, chooses a magus's House and what that House lets them choose. Its free Virtue and any Ability it gives are added when you save. If the character had already paid for that Virtue, it becomes the free one and its points come back. Leaving a House takes off what it gave. The window says all of this before you save.
+
+Someone who isn't a magus can join only the House a Virtue opens to them: a Redcap belongs to House Mercere. They get none of its benefits as a magus would.
+
+**Choose status Virtue** says which kind of Mythic Companion a character is. If that kind has a free Virtue or a Flaw to choose, a second window asks for it.
+
+### Virtues and Flaws on the Worksheet
+<!-- help: creation-worksheet-virtues -->
+
+**Add Virtues…** and **Add Flaws…** list what the character can still take. Search the list or narrow it, then tick as many as you want: they are added together. One that needs a choice, such as which Ability is Puissant, asks for it as you tick it. One that may be taken more than once has **Tick another copy**. The window says the points they would come to, and any rule that would be broken. A broken rule is saved all the same, and marked.
+
+**Edit…** changes the choice of the row you have chosen, and a row's **×** takes that one off. What a House or another Virtue or Flaw gave for free has neither, as it goes when its giver does.
 
 ### Characteristics and the Native Language
 <!-- help: creation-worksheet-forms -->
@@ -168,6 +219,15 @@ Early Childhood and Later Life show the character's Abilities as one table. A ro
 - **Undo changes** drops what you typed.
 
 What you type and don't save stays while you visit other steps and pages, until you close the saga.
+
+### Personality Traits and Reputations on the Worksheet
+<!-- help: creation-worksheet-traits -->
+
+Finishing Touches lists them together. **Add a Personality Trait** and **Add a Reputation** write new ones, and choosing a row lets you **Edit** or **Delete** it. Only the storyguide adds or changes a Reputation.
+
+The book gives a new character a Reputation only through a Virtue or Flaw. One added by hand is saved and marked **☞** in the checks.
+
+**See also:** [Personality Traits](help:section-personality-traits), [Reputations](help:section-reputations)
 
 ### In Creation and In Play
 <!-- help: creation-worksheet-modes -->

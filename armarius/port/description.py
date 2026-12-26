@@ -11,12 +11,20 @@ from collections.abc import Iterable
 from itertools import zip_longest
 from textwrap import shorten
 
-from ..catalog import House
-from ..records import Character, Secret
-from ..rules import RuleContext, held_reputations, next_reputation_xp
+from ..catalog import CitedTable, House, VirtueOrFlaw
+from ..records import Character, Reputation, Secret
+from ..rules import (
+    PERSONALITY_CITATION,
+    HeldReputation,
+    RuleContext,
+    held_reputations,
+    is_of_the_order,
+    next_reputation_xp,
+    replaced_by,
+)
 from ..seats import Standing
 from .creation import signed
-from .sheet import Entry, Fact, Group, Section, Summary, for_magi
+from .sheet import Entry, Fact, Group, Section, Summary
 
 NOTHING = "Nothing recorded yet."
 NONE = "None recorded."
@@ -48,33 +56,102 @@ def hermetic_background(context: RuleContext) -> tuple[Entry, ...]:
 def personality_traits(context: RuleContext) -> tuple[Entry, ...]:
     return tuple(
         Entry(
-            key=trait.name, cells=(trait.name, signed(trait.score)), score=trait.score
+            key=trait.name,
+            cells=(trait.name, signed(trait.score)),
+            score=trait.score,
+            details=Summary(
+                title=trait.name,
+                subtitle="Personality Trait",
+                facts=(Fact(label="Score", value=signed(trait.score)),),
+                note="Added to a stress die to see whether it decides what they do "
+                f"({PERSONALITY_CITATION.printed}).",
+            ),
         )
         for trait in context.character.personality_traits
+    )
+
+
+def keyed_reputations(
+    context: RuleContext,
+) -> dict[str, tuple[HeldReputation, Reputation | None]]:
+    """Each of their Reputations by its entry's key: those kept, as saved, then
+    those their Virtues and Flaws give, which aren't."""
+    keyed: dict[str, tuple[HeldReputation, Reputation | None]] = {}
+    kept = context.character.reputations
+    for held, saved in zip_longest(held_reputations(context), kept):
+        key = f"{held.type} {held.content}"
+        if held.given_by is not None:
+            # No type starts with "#", so one given never takes a kept one's key.
+            key = f"#{held.given_copy or held.given_by.id} {key}"
+        while key in keyed:
+            key += "#"
+        keyed[key] = (held, saved)
+    return keyed
+
+
+def reputation_name(held: HeldReputation) -> str:
+    return f"{held.content} (bad)" if held.bad else held.content
+
+
+def type_name(table: CitedTable | None, id: str) -> str:
+    """A type of Reputation in a word, such as "Local"."""
+    return table.name.removesuffix(" Reputation") if table else id
+
+
+def told_apart(held: HeldReputation, bad: Iterable[HeldReputation]) -> str:
+    """One of the `bad` Reputations by its name, with its type if another of
+    them has the same name."""
+    alike = sum(each.content == held.content for each in bad)
+    return (
+        f"{held.content} ({type_name(held.table, held.type)})"
+        if alike > 1
+        else held.content
     )
 
 
 def reputations(context: RuleContext) -> tuple[Entry, ...]:
     """Those kept, with the experience in them, then those their Virtues and
     Flaws give, which no experience buys."""
-    entries: dict[str, Entry] = {}
-    kept = context.character.reputations
-    for held, saved in zip_longest(held_reputations(context), kept):
-        name = f"{held.content} (bad)" if held.bad else held.content
-        score = held.line.amount
-        bought = f"{saved.xp}/{next_reputation_xp(saved)}" if saved else ""
-        key = f"{held.type} {held.content}"
-        if held.given_by is not None:
-            # No type starts with "#", so one given never takes a kept one's key.
-            key = f"#{held.given_copy or held.given_by.id} {key}"
-        while key in entries:
-            key += "#"
-        entries[key] = Entry(
+    return tuple(
+        Entry(
             key=key,
-            cells=(name, signed(score), bought),
-            score=score,
+            cells=(
+                reputation_name(held),
+                signed(held.line.amount),
+                f"{saved.xp}/{next_reputation_xp(saved)}" if saved else "",
+            ),
+            score=held.line.amount,
+            details=_known_for(context, held, saved),
         )
-    return tuple(entries.values())
+        for key, (held, saved) in keyed_reputations(context).items()
+    )
+
+
+def _known_for(
+    context: RuleContext, held: HeldReputation, saved: Reputation | None
+) -> Summary:
+    old = replaced_by(context, saved) if saved else None
+    bad = {(e.content, e.type): e for e in held_reputations(context) if e.bad}
+    facts = (
+        ("Score", signed(held.line.amount)),
+        ("Reaches", saved.reach if saved else ""),
+        ("Good or bad", "bad" if held.bad else "good"),
+        ("Replaces", told_apart(old, bad.values()) if old else ""),
+    )
+    note, catalog = "", context.catalog
+    if (ref := held.given_by) is not None:
+        entry = catalog.get(ref.id)
+        kind = entry.kind.capitalize() if isinstance(entry, VirtueOrFlaw) else "entry"
+        note = (
+            f"Given by: {catalog.label(ref)} ({held.line.citation.printed}), so it "
+            f"can't be edited or deleted here. It goes if that {kind} does."
+        )
+    return Summary(
+        title=held.content,
+        subtitle=held.table.name if held.table else held.type,
+        facts=tuple(Fact(label=label, value=value) for label, value in facts if value),
+        note=note,
+    )
 
 
 def notes(context: RuleContext) -> tuple[Entry, ...]:
@@ -161,22 +238,28 @@ def known_secrets(context: RuleContext) -> tuple[Entry, ...]:
     return _listed(_revealed(context.character))
 
 
-def _runs_them(_character: Character, standing: Standing) -> bool:
+def _runs_them(_context: RuleContext, standing: Standing) -> bool:
     return standing == "storyguide"
 
 
-def _knows_some(character: Character, standing: Standing) -> bool:
+def _knows_some(context: RuleContext, standing: Standing) -> bool:
     """With none revealed, a player isn't told that there might be any."""
-    return bool(_revealed(character)) and standing != "storyguide"
+    return bool(_revealed(context.character)) and standing != "storyguide"
 
 
 DESCRIPTION: dict[str, Section] = {
     "hermetic_background": Section(
         title="Hermetic Background",
         columns=("Fact", "Value"),
-        reads=("type", "house", "apprenticed_at"),
+        reads=(
+            "type",
+            "house",
+            "apprenticed_at",
+            "virtues_and_flaws",
+            "sigil_holder_id",
+        ),
         entries=hermetic_background,
-        given=for_magi,
+        given=lambda context, _: is_of_the_order(context),
     ),
     "personality_traits": Section(
         title="Personality Traits",

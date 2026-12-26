@@ -1,0 +1,1 @@
+**Virtues and Flaws are chosen on the sheet and in the Creation Worksheet.** Tick several at once and see their points, change what one was chosen for, or drop it. Once a character is In Play, Gain or Lose in Play adds, removes or exchanges one, outside the points for creation. The Inspector says why a free one is free.

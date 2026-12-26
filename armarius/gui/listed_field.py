@@ -1,0 +1,277 @@
+"""A form's question answered from a long list: search and filters over it, and
+the highlighted one's facts at its right. The highlighted one is what is
+picked, or where several may be taken each row has a tick box, and ticking one
+asks what it needs to know first.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from PySide6.QtCore import QEvent, QObject, QSignalBlocker, Qt
+from PySide6.QtGui import QFontMetrics, QKeyEvent
+from PySide6.QtWidgets import (
+    QApplication,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QScrollArea,
+    QSplitter,
+    QStyle,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..port import Answer, Entry, FormRequest, Question, SectionView, Ticked
+from ..port.filters import nothing_matches
+from .cards import edit_button
+from .filter_bar import FilterBar
+from .style.pieces import serif, text
+from .style.tokens import VALUE, XS, M
+from .themes import Palette
+
+#: The keys the search box hands to the list.
+_LIST_KEYS = (Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp, Qt.Key.Key_PageDown)
+_KEY = Qt.ItemDataRole.UserRole
+_TICKED, _UNTICKED = Qt.CheckState.Checked, Qt.CheckState.Unchecked
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Asks:
+    """What the field asks of the window it is in."""
+
+    #: Told of an answer the person gave.
+    said: Callable[[Answer], None]
+    #: Told why one couldn't be ticked.
+    refused: Callable[[str], None]
+    #: Asks what ticking one needs to know; None if that was cancelled.
+    tick: Callable[[FormRequest[Ticked]], Ticked | None]
+    #: Agrees to the answers as they stand.
+    agree: Callable[[], None]
+
+
+class ListedField(QWidget):
+    def __init__(
+        self, question: Question, listing: SectionView, asks: Asks, p: Palette
+    ) -> None:
+        super().__init__()
+        self.question, self.listing, self.asks, self.p = question, listing, asks, p
+        self._picks = question.kind == "pick"
+        self._on_show = False
+        self.column = QVBoxLayout(self)
+        self.column.setContentsMargins(0, 0, 0, 0)
+        self.bar = self._bar(listing)
+        self.column.addWidget(self.bar)
+        self.list = self._list()
+        split = QSplitter()
+        split.addWidget(self.list)
+        split.addWidget(self._facts_pane())
+        split.setSizes([360, 320])
+        self.column.addWidget(split, 1)
+        self.empty = text("", p["dim"], serif(VALUE, italic=True))
+        self.column.addWidget(self.empty)
+        self.refilter()
+
+    def _bar(self, listing: SectionView) -> FilterBar:
+        bar = FilterBar(listing, f"add {listing.key}", self.p, self.refilter)
+        bar.search.setClearButtonEnabled(True)
+        bar.search.installEventFilter(self)
+        self.setFocusProxy(bar.search)
+        return bar
+
+    def _list(self) -> QListWidget:
+        """One line a row, one too long for it ending in "…" with the whole of
+        it as its tooltip."""
+        listed = QListWidget()
+        listed.setObjectName("chooseList")
+        listed.setAccessibleName(self.listing.title)
+        listed.setFont(serif(VALUE))
+        listed.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        listed.setTextElideMode(Qt.TextElideMode.ElideRight)
+        listed.setWordWrap(False)
+        listed.viewport().installEventFilter(self)
+        listed.currentRowChanged.connect(self._highlight)
+        if self._picks:
+            listed.itemDoubleClicked.connect(self._agree)
+        else:
+            listed.itemChanged.connect(self._tick)
+        return listed
+
+    def _facts_pane(self) -> QWidget:
+        self.facts = QLabel()
+        self.facts.setTextFormat(Qt.TextFormat.PlainText)
+        self.facts.setWordWrap(True)
+        self.facts.setAlignment(Qt.AlignmentFlag.AlignTop)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(self.facts)
+        self.again = edit_button("Tick another copy", self.p, self._tick_again, "add")
+        self.again.hide()
+        pane = QWidget()
+        column = QVBoxLayout(pane)
+        # A gutter between the list's scroll bar and the words.
+        column.setContentsMargins(M, 0, 0, 0)
+        column.addWidget(scroll, 1)
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.again)
+        buttons.addStretch(1)
+        column.addLayout(buttons)
+        return pane
+
+    def show_question(self, question: Question) -> None:
+        """Show the question as it now stands, its list drawn again only if
+        that has changed."""
+        self.question, self._on_show = question, True
+        if question.listing is not None and question.listing != self.listing:
+            words = self.bar.search.text()
+            self.listing = question.listing
+            old, self.bar = self.bar, self._bar(self.listing)
+            self.column.replaceWidget(old, self.bar)
+            old.hide()
+            old.deleteLater()
+            self.bar.search.setText(words)
+            self.refilter()
+            return
+        if self._picks:
+            self._say_picked()
+            return
+        with QSignalBlocker(self.list):
+            for item in self._items():
+                item.setCheckState(self._state(str(item.data(_KEY))))
+        self._show_again()
+
+    def refilter(self) -> None:
+        """List what the search and filters let through, those with the words
+        in their name first."""
+        asked, before = self.bar.asked, self._highlighted()
+        was = before.key if before else self.question.now
+        words = asked.words.lower().split()
+        entries = sorted(
+            filter(asked.lets_through, self.listing.entries),
+            key=lambda entry: any(w not in entry.cells[0].lower() for w in words),
+        )
+        with QSignalBlocker(self.list):
+            self.list.clear()
+            for entry in entries:
+                name, *rest = entry.cells
+                item = QListWidgetItem("  ".join((name, *(f"[{it}]" for it in rest))))
+                item.setData(_KEY, entry.key)
+                if not self._picks:
+                    item.setCheckState(self._state(entry.key))
+                self.list.addItem(item)
+        self._tip_long_rows()
+        self.bar.show_count(len(entries))
+        self.empty.setText("" if entries else nothing_matches(asked))
+        self.empty.setVisible(not entries)
+        keys = [entry.key for entry in entries]
+        at = keys.index(was) if was in keys else 0
+        self.list.setCurrentRow(at if entries else -1)
+        self._highlight()
+
+    def _items(self) -> list[QListWidgetItem]:
+        return [self.list.item(row) for row in range(self.list.count())]
+
+    @property
+    def _ticks(self) -> tuple[Ticked, ...]:
+        now = self.question.now
+        return now if isinstance(now, tuple) else ()
+
+    def _state(self, key: str) -> Qt.CheckState:
+        return _TICKED if any(t.value == key for t in self._ticks) else _UNTICKED
+
+    def _highlighted(self) -> Entry | None:
+        item = self.list.currentItem()
+        # Nothing is current in a list just emptied, whatever its stubs say.
+        key = item.data(_KEY) if self.list.currentRow() >= 0 else ""
+        return next((e for e in self.listing.entries if e.key == key), None)
+
+    def _highlight(self, _row: int = 0) -> None:
+        entry = self._highlighted()
+        facts = entry.details.facts if entry and entry.details else ()
+        self.facts.setText("\n".join(f"{it.label}: {it.value}" for it in facts))
+        self._show_again()
+        if self._picks:
+            self._say_picked()
+
+    def _say_picked(self) -> None:
+        """Have the highlighted one be the answer, once the window shows the
+        question."""
+        entry = self._highlighted()
+        picked = entry.key if entry else ""
+        if self._on_show and picked != self.question.now:
+            self.asks.said(picked)
+
+    def _show_again(self) -> None:
+        entry = self._highlighted()
+        self.again.setVisible(
+            entry is not None
+            and entry.key in self.question.again
+            and self._state(entry.key) == _TICKED
+        )
+
+    def _agree(self, _item: QListWidgetItem) -> None:
+        self.asks.agree()
+
+    def _tick(self, item: QListWidgetItem) -> None:
+        key = str(item.data(_KEY))
+        if item.checkState() == _UNTICKED:
+            self.asks.said(tuple(t for t in self._ticks if t.value != key))
+        elif self._state(key) == _UNTICKED and not self._take(key):
+            with QSignalBlocker(self.list):
+                item.setCheckState(_UNTICKED)
+
+    def _tick_again(self) -> None:
+        if (entry := self._highlighted()) is not None:
+            self._take(entry.key)
+
+    def _take(self, key: str) -> bool:
+        """Tick the one with that key, once it has been asked what it needs to
+        be; whether it was."""
+        assert self.question.tick is not None  # only a ticked list has boxes
+        request = self.question.tick(key, self._ticks)
+        asked = request.asked()
+        if asked.questions:
+            ticked = self.asks.tick(request)
+        elif asked.problem:
+            self.asks.refused(asked.problem)
+            return False
+        else:
+            ticked = request.command({})
+        if ticked is not None:
+            self.asks.said((*self._ticks, ticked))
+        return ticked is not None
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Up, Down, PgUp and PgDn typed in the search box move the list, so the
+        keyboard chooses without leaving the box."""
+        if (
+            isinstance(event, QKeyEvent)
+            and watched is self.bar.search
+            and event.type() == QEvent.Type.KeyPress
+            and event.key() in _LIST_KEYS
+            and event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+            == Qt.KeyboardModifier.NoModifier
+        ):
+            QApplication.sendEvent(self.list, event)
+            return True
+        if event.type() == QEvent.Type.Resize and watched is self.list.viewport():
+            self._tip_long_rows()
+        return super().eventFilter(watched, event)
+
+    def _tip_long_rows(self) -> None:
+        # Each side loses the row's padding (XS on the left, the gutter M on
+        # the right) and the style's margin, a chosen row its left border
+        # (within another XS), and the tick box its own width and margin.
+        style = self.list.style()
+        margin = style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
+        box = style.pixelMetric(QStyle.PixelMetric.PM_IndicatorWidth) + margin
+        lost = 2 * (self.list.spacing() + margin) + 2 * XS + M + box
+        room = self.list.viewport().width() - lost
+        metrics = QFontMetrics(self.list.font())
+        with QSignalBlocker(self.list):
+            for item in self._items():
+                words = item.text()
+                too_long = metrics.horizontalAdvance(words) > room
+                item.setToolTip(words if too_long else "")

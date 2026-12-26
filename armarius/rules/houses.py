@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
-from ..catalog import DE_BOOK, Citation, House
+from ..catalog import DE_BOOK, Choice, Citation, House
 from ..records import Character, Grant
 from .breakdown import Line
 from .context import RuleContext
@@ -47,6 +47,21 @@ def _is_let_into_a_house(context: RuleContext) -> bool:
     character = remove_grants(context.character, _by_house)
     opened = fact_targets(replace(context, character=character), "opens")
     return any(isinstance(context.catalog.get(key), House) for key in opened)
+
+
+def open_houses(context: RuleContext) -> tuple[House, ...]:
+    """The Houses they may join, by name. What a House gave them opens none."""
+    without = replace(context, character=remove_grants(context.character, _by_house))
+    houses = (e for e in context.catalog.entries.values() if isinstance(e, House))
+    found = (house for house in houses if may_join(without, house.id))
+    return tuple(sorted(found, key=House.label))
+
+
+def choices_of_house(character: Character, house: House) -> tuple[Choice, ...]:
+    """What they choose among what the House gives them, as `join_house`'s
+    picks answer it."""
+    gifts = _gifts(character, house)
+    return tuple(choice for gift in gifts for choice in gift.grants.choices)
 
 
 def join_house(

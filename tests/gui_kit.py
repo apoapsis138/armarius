@@ -5,7 +5,7 @@ records a saga is made of and what a page says. A file imports a fixture by its
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -18,8 +18,11 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QDialog,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QPushButton,
     QTableView,
     QTreeView,
@@ -79,13 +82,24 @@ def sagas_fixture(tmp_path: Path) -> Path:
 
 
 @pytest.fixture(name="window")
-def window_fixture(app: QApplication, sagas: Path) -> Iterator[MainWindow]:
+def window_fixture(
+    app: QApplication, sagas: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[MainWindow]:
+    # Qt only prints what is raised in a slot, such as a check on an open box.
+    raised: list[BaseException] = []
+
+    def keep(_: object, error: BaseException, __: object) -> None:
+        raised.append(error)
+
+    monkeypatch.setattr("sys.excepthook", keep)
     made = MainWindow()
     made.show()
     made.activateWindow()
     assert QTest.qWaitForWindowActive(made)  # or its keys do nothing
     yield made
     made.close()
+    if raised:
+        raise raised[0]
 
 
 def saga(
@@ -174,3 +188,49 @@ def typed(box: FormWindow, label: str, words: str) -> None:
 def press(box: FormWindow, button: str) -> None:
     found = [b for b in box.findChildren(QPushButton) if b.text() == button]
     QTest.mouseClick(found[0], Qt.MouseButton.LeftButton)
+
+
+def buttons_of(within: QWidget, section: str = "") -> dict[str, list[QPushButton]]:
+    """The buttons of the section with that key, or of all, by what they say."""
+    found: dict[str, list[QPushButton]] = {}
+    for each in within.findChildren(QPushButton):
+        if not section or str(each.property("place")).startswith(f"('{section}'"):
+            found.setdefault(each.text().strip(), []).append(each)
+    return found
+
+
+def button_of(within: QWidget, label: str, section: str = "") -> QPushButton:
+    (button,) = buttons_of(within, section).get(label, [])
+    return button
+
+
+def press_on(within: QWidget, label: str, section: str = "") -> None:
+    button = button_of(within, label, section)
+    assert button.isEnabled()
+    button.click()
+    QApplication.processEvents()  # the page is drawn again once it is saved
+
+
+def answers(window: MainWindow, *drives: Callable[[QDialog], None]) -> list[str]:
+    """Have each box shown next driven by the next of `drives`; what each is
+    titled, as it is shown."""
+    titles: list[str] = []
+    waiting = list(drives)
+
+    def answer(box: QDialog) -> int:
+        titles.append(box.windowTitle())
+        box.show()
+        waiting.pop(0)(box)
+        box.close()
+        return box.result()
+
+    window.ask = answer
+    return titles
+
+
+def listed_in(box: QDialog) -> dict[str, QListWidgetItem]:
+    """What a picker lists now, by its name alone."""
+    listed = box.findChild(QListWidget, "chooseList")
+    assert listed is not None
+    items = [listed.item(row) for row in range(listed.count())]
+    return {item.text().split("  [")[0]: item for item in items}

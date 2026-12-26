@@ -13,8 +13,9 @@ from ..commands import Command, Create
 from ..records import Character, CharacterType, Covenant
 from ..seats import Viewer, readable
 from ..store import SagaReads
+from .creation import UNNAMED
 from .forms import Answer, Asked, Choice, FormRequest, Question, actor_for
-from .views import UNNAMED, by_name
+from .views import by_name
 
 #: The types whose creation can be finished.
 _TYPES: Final[Mapping[str, CharacterType]] = {

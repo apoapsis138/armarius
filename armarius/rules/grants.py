@@ -7,19 +7,18 @@ Pattern: Strategy reduced to a catalog entry. Each giver is data in the one
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, replace
 
 from ..catalog import (
-    Ability,
     Catalog,
     Choice,
     EntryRef,
     Grants,
+    Held,
     OpenSlot,
     PickOne,
     RequiredFlaw,
-    VirtueCategory,
     VirtueOrFlaw,
 )
 from ..records import AbilityXp, Character, Grant, SupernaturalRealm, TakenEntry
@@ -30,9 +29,12 @@ from .modifiers import held_entries
 from .scores import xp_for_score
 from .taking import (
     as_created,
+    choose_again,
     drop_entry,
     free_copy,
+    in_place_of,
     limit_reached,
+    own_copy,
     paid_copies,
     realm_held,
     remove_grants,
@@ -115,13 +117,61 @@ def take_with_gifts(
     what it gives outright is left out. ValueError where `take_entry`,
     `check_picks` or `give` has one."""
     character = take_entry(context, entry, grant, realm)
-    copy, known = character.virtues_and_flaws[-1], context.catalog.get(entry.id)
+    copy = character.virtues_and_flaws[-1]
+    return _with_its_gifts(replace(context, character=character), copy, picks)
+
+
+def retake_with_gifts(
+    context: RuleContext,
+    copy_id: str,
+    entry: EntryRef,
+    picks: tuple[Pick, ...] = (),
+    realm: SupernaturalRealm | None = None,
+) -> Character:
+    """The character with that copy as `choose_again` has it, as if it had been
+    chosen so in the first place. What it gives now and gave before stays as it
+    was, and the rest of what it gave goes. ValueError where `choose_again`,
+    `check_picks` or `give` has one."""
+    character = choose_again(context, copy_id, entry, realm)
+    copy = own_copy(character, copy_id)
+    given = _with_its_gifts(_not_gained_now(context, character), copy, picks)
+    return replace(given, play_state=character.play_state)
+
+
+def exchange_with_gifts(
+    context: RuleContext,
+    copy_id: str,
+    entry: EntryRef,
+    picks: tuple[Pick, ...] = (),
+    realm: SupernaturalRealm | None = None,
+) -> Character:
+    """The character with `entry`, and what it gives, as if it had been chosen
+    in place of that copy, which goes with all it gave (Grogs p. 61). ValueError
+    where `take_with_gifts` or `own_copy` has one."""
+    # A copy in a damaged save may have no id to keep its place by.
+    before = with_copy_ids(context.character)
+    old = own_copy(before, copy_id)
+    now = _not_gained_now(context, drop_entry(before, copy_id))
+    after = take_with_gifts(now, entry, picks, old.grant, realm)
+    return in_place_of(before, copy_id, replace(after, play_state=before.play_state))
+
+
+def _not_gained_now(context: RuleContext, character: Character) -> RuleContext:
+    """`context` for filling the place of a copy they have already, whose own
+    mark says when it was gained: nothing is marked as gained today."""
+    return replace(context, character=replace(character, play_state="In Creation"))
+
+
+def _with_its_gifts(
+    context: RuleContext, copy: TakenEntry, picks: tuple[Pick, ...]
+) -> Character:
+    """The character with all that `copy`, which they hold, gives them."""
+    known = context.catalog.get(copy.id)
     if not isinstance(known, VirtueOrFlaw):
-        return character
+        return context.character
     gifts = _gifts_of(context.catalog, known, copy)
     check_picks(context.catalog, known.kind.capitalize(), gifts, picks)
-    now = replace(context, character=character)
-    return give(now, gifts, picks, lambda mark: mark.by_copy == copy.copy_id)
+    return give(context, gifts, picks, lambda mark: mark.by_copy == copy.copy_id)
 
 
 def check_gifts(context: RuleContext) -> tuple[Check, ...]:
@@ -450,13 +500,6 @@ def how_gifts_stand(
         map(_compared, all_abilities)
     ):
         yield "✘", f"Something the {giver} gives them is missing."
-    lacking = sum(
-        not isinstance(catalog.get(ref.id), kind)
-        for refs, kind in ((all_given, VirtueOrFlaw), (all_abilities, Ability))
-        for ref in refs
-    )
-    if lacking:
-        yield "✔", f"The catalog has no entry yet for {lacking} of what it gives."
     for gift in gifts:
         for choice in gift.grants.choices:
             of_it = answers[choice.key]
@@ -519,9 +562,7 @@ def _how_answered(
     elif isinstance(choice, OpenSlot):
         yield _slot(choice, held, catalog)
     elif catalog.ref_of(held[0]) in _named(choice):
-        unknown = "the catalog has no entry yet for what they hold."
-        known = isinstance(catalog.get(held[0].id), VirtueOrFlaw)
-        yield "✔", "" if known else f"{name}: {unknown}"
+        yield "✔", ""
     elif isinstance(choice, PickOne) or not choice.substitute:
         yield "✘", f"{name}: what they hold isn't one of the options."
     else:
@@ -538,15 +579,9 @@ def has_required(flaw: RequiredFlaw, held: list[TakenEntry], catalog: Catalog) -
 
 
 def _slot(slot: OpenSlot, held: list[TakenEntry], catalog: Catalog) -> tuple[Mark, str]:
-    sizes = {slot.size, "minor"} if slot.or_minors else {slot.size}
     known = [(t, entry) for t in held if (entry := catalog.get(t.id)) is not None]
     for taken, entry in known:
-        if (
-            not isinstance(entry, VirtueOrFlaw)
-            or entry.kind != slot.kind
-            or entry.size not in sizes
-            or not _is_among(slot, entry.categories(taken))
-        ):
+        if not isinstance(entry, VirtueOrFlaw) or not fits_slot(slot, entry, taken):
             return "✘", f"{slot.name}: {catalog.label(taken)} isn't one."
     whole = sum(
         isinstance(entry, VirtueOrFlaw) and entry.size == slot.size
@@ -564,11 +599,26 @@ def _slot(slot: OpenSlot, held: list[TakenEntry], catalog: Catalog) -> tuple[Mar
     return "✔", ""
 
 
-def _is_among(slot: OpenSlot, categories: Collection[VirtueCategory]) -> bool:
-    """Whether what is of each of `categories` is of the type `slot` is for."""
-    return (
-        slot.category is None or slot.category in categories
-    ) and slot.outside_category not in categories
+def fits_slot(
+    choice: OpenSlot | RequiredFlaw, entry: VirtueOrFlaw, held: Held | None = None
+) -> bool:
+    """Whether `entry` is of the sort that may answer `choice`: as it is `held`,
+    or in one of the ways it may be taken."""
+    if isinstance(choice, RequiredFlaw):
+        return (entry.kind, entry.size) == ("flaw", choice.size)
+    sizes = {choice.size, "minor"} if choice.or_minors else {choice.size}
+    if entry.kind != choice.kind or entry.size not in sizes:
+        return False
+    if held is not None:
+        types = [entry.categories(held)]
+    elif entry.or_categories:
+        types = [(each,) for each in entry.all_categories]
+    else:
+        types = [entry.all_categories]
+    return any(
+        choice.category in (None, *each) and choice.outside_category not in each
+        for each in types
+    )
 
 
 def _substitute(
@@ -578,10 +628,7 @@ def _substitute(
     if entry is None:
         return "☞", f"{flaw.name}: what they hold isn't in the catalog."
     label = catalog.label(taken)
-    if not isinstance(entry, VirtueOrFlaw) or (entry.kind, entry.size) != (
-        "flaw",
-        flaw.size,
-    ):
+    if not isinstance(entry, VirtueOrFlaw) or not fits_slot(flaw, entry):
         size = flaw.size.capitalize()
         return "✘", f"{flaw.name}: a substitute is a {size} Flaw, and {label} isn't."
     return "☞", f"{flaw.name}: the troupe agrees whether {label} is suitable."

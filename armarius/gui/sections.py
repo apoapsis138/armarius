@@ -22,12 +22,17 @@ from .themes import Palette
 #: two ("A nice place") reads better plain.
 DROP_CAP_LENGTH = 120
 
+#: How wide the buttons beside a heading may be, and each line of them under
+#: it: a chapter beside the Inspector in a window 1280 wide is about 720.
+SIDE_WIDTH, LINE_WIDTH = 440, 680
+
 
 def section(
     title: str, p: Palette, *widgets: QWidget, buttons: Sequence[QWidget] = ()
 ) -> QWidget:
     """A titled part of a chapter, with its `buttons` on the title's own line,
-    above its rule, so they read as this part's and not the one above."""
+    above its rule, so they read as this part's and not the one above. Those
+    there is no room for go on lines under it, so no page scrolls sideways."""
     box = QWidget()
     column = QVBoxLayout(box)
     column.setContentsMargins(0, 0, 0, 0)
@@ -38,9 +43,17 @@ def section(
         row = QHBoxLayout()
         row.setSpacing(XS)
         row.addWidget(chapter_title(title, p, rule=False), 1)
-        for button in buttons:
+        beside, *under = _lines_of(buttons)
+        for button in beside:
             row.addWidget(button, 0, Qt.AlignmentFlag.AlignBottom)
         head.addLayout(row)
+        for line in under:
+            more = QHBoxLayout()
+            more.setSpacing(XS)
+            more.addStretch(1)
+            for button in line:
+                more.addWidget(button)
+            head.addLayout(more)
         head.addWidget(FleuronRule(p))
         column.addLayout(head)
     else:
@@ -48,6 +61,22 @@ def section(
     for widget in widgets:
         column.addWidget(widget)
     return box
+
+
+def _lines_of(buttons: Sequence[QWidget]) -> list[list[QWidget]]:
+    """`buttons` as the line beside a heading, then each line under it. One
+    that is hidden for now counts too, as it may be shown later."""
+    lines: list[list[QWidget]] = [[]]
+    used = 0
+    for button in buttons:
+        width = button.sizeHint().width()
+        most = SIDE_WIDTH if len(lines) == 1 else LINE_WIDTH
+        if lines[-1] and used + width > most:
+            lines.append([])
+            used = 0
+        lines[-1].append(button)
+        used += width
+    return lines
 
 
 def hint_line(words: str, p: Palette) -> QLabel:

@@ -178,12 +178,59 @@ def held_copy(character: Character, copy_id: str) -> TakenEntry | None:
     return next(copies, None) if copy_id else None
 
 
+def own_copy(character: Character, copy_id: str) -> TakenEntry:
+    """The copy they hold with that id, which they took themselves. ValueError
+    if they don't hold it, or if something gave it to them, which only the
+    giver may change."""
+    held = held_copy(character, copy_id)
+    if held is None:
+        raise ValueError("They don't have that Virtue or Flaw.")
+    if held.grant and held.grant.by:
+        raise ValueError("They were given that, so it can't be changed here.")
+    return held
+
+
 def drop_entry(character: Character, copy_id: str) -> Character:
     """The character without that copy and all it gave them. ValueError if
     they don't hold it."""
     if held_copy(character, copy_id) is None:
         raise ValueError("They don't have that Virtue or Flaw.")
     return remove_grants(character, copy_ids={copy_id})
+
+
+def choose_again(
+    context: RuleContext,
+    copy_id: str,
+    entry: EntryRef,
+    realm: SupernaturalRealm | None = None,
+) -> Character:
+    """The character with that copy filled in as `entry`, still the same copy
+    in the same place, gained when it was. ValueError where `take_entry` or
+    `own_copy` has one, or if `entry` is another Virtue or Flaw."""
+    before = own_copy(context.character, copy_id)
+    if before.id != entry.id:
+        raise ValueError("That is another Virtue or Flaw.")
+    held = context.character.virtues_and_flaws
+    others = tuple(each for each in held if each is not before)
+    without = replace(context.character, virtues_and_flaws=others)
+    taken = take_entry(replace(context, character=without), entry, realm=realm)
+    made = replace(taken.virtues_and_flaws[-1], copy_id=copy_id, grant=before.grant)
+    now = tuple(made if each is before else each for each in held)
+    return replace(context.character, virtues_and_flaws=now)
+
+
+def in_place_of(before: Character, copy_id: str, after: Character) -> Character:
+    """`after` with what it holds that `before` didn't moved to where the copy
+    with that id was, which it no longer holds."""
+    ids = [held.copy_id for held in before.virtues_and_flaws]
+    ahead = set(ids[: ids.index(copy_id)])
+    held = sorted(
+        after.virtues_and_flaws,
+        key=lambda each: (
+            0 if each.copy_id in ahead else 2 if each.copy_id in ids else 1
+        ),
+    )
+    return replace(after, virtues_and_flaws=tuple(held))
 
 
 def paid_copies(

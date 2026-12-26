@@ -69,6 +69,8 @@ class Entry:
     breakdown: Breakdown | None = None
     #: What the entry says in full when chosen.
     details: Summary | None = None
+    #: What the viewer may do with it.
+    acts: tuple[Act, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -79,6 +81,11 @@ class Group:
     title: str
     #: What is said under it when it has no entries.
     empty: str = ""
+    #: What the viewer may do there with none of its entries in particular.
+    acts: tuple[Act, ...] = ()
+    #: The labels of what they may do with one of its entries, though not with
+    #: every one: an entry has the acts open for it.
+    entry_acts: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -93,6 +100,13 @@ class SectionView:
     groups: tuple[Group, ...] = ()
     #: What it says when it lists nothing.
     empty: str = ""
+    #: What the viewer may do there with none of its entries in particular.
+    acts: tuple[Act, ...] = ()
+    #: As `Group.entry_acts`, for a list of no groups.
+    entry_acts: tuple[str, ...] = ()
+    #: As `acts`, but shown after what may be done with one entry. An entry
+    #: with an act of the same label has that one done while it is chosen.
+    then: tuple[Act, ...] = ()
 
     def __post_init__(self) -> None:
         keys = [entry.key for entry in self.entries]
@@ -159,13 +173,13 @@ class Section:
     #: What it says when it lists nothing.
     empty: str = ""
     #: Whether this character has it, before a viewer who stands so to them.
-    given: Callable[[Character, Standing], bool] = lambda _character, _standing: True
+    given: Callable[[RuleContext, Standing], bool] = lambda _context, _standing: True
 
     def __post_init__(self) -> None:
         if not set(self.reads) <= set(FIELDS[Character].fields):
             raise ValueError(f"{self.title} reads what no character has.")
 
 
-def for_magi(character: Character, _standing: Standing) -> bool:
+def for_magi(context: RuleContext, _standing: Standing) -> bool:
     """`Section.given` for what only a magus has."""
-    return character.type == "magus"
+    return context.character.type == "magus"
