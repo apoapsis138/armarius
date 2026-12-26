@@ -7,16 +7,16 @@ A topic is a heading with its id on the line under it:
     <!-- help: saga-troupe -->
 
 `#` begins a page and `##` a child page of the `#` above it, each shown on its
-own. A deeper heading is a section of the page it is on. A topic whose id
-begins `guide-` is a how-to guide. About this App is made here, from the
-version, the source link and NOTICE.md.
+own. A deeper heading is a section of the page it is on. A page whose id begins
+`guide-` is a how-to guide. About this App is made here, from the version, the
+source link and NOTICE.md.
 """
 
 from __future__ import annotations
 
 import functools
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from itertools import batched
 from pathlib import Path
@@ -28,6 +28,8 @@ from . import ROOT, SOURCE_URL, __version__
 HELP_DIR: Final = Path(__file__).resolve().parent / "help"
 #: The id of the page made here, which no file may use.
 ABOUT: Final = "about"
+KEYS: Final = "keys"
+GUIDE: Final = "guide-"
 #: What a link to a topic begins with, before its id.
 HELP_LINK: Final = "help:"
 
@@ -40,9 +42,9 @@ _ID_LINE: Final = re.compile(
 _ANY_ID: Final = re.compile(r"<!--\s*help", re.IGNORECASE)
 #: What Markdown may draw as something other than itself. A title is listed as
 #: plain text, and found on its page by the same words.
-_MARKUP: Final = re.compile(r"[*_`~\[\]<>\\#]")
-#: A link to a file of the repo, such as `(LICENSE)`.
-_REPO_LINK: Final = re.compile(r"\]\((?!https?://)([^)\s]+)\)")
+_MARKUP: Final = re.compile(r"[*_`~\[\]<>\\#]|&#?\w+;")
+_WEB: Final = re.compile(r"https?://[^/\s]")
+_LINK: Final = re.compile(r"\]\(([^)\s]+)\)")
 
 
 class HelpError(ValueError):
@@ -69,6 +71,19 @@ class HelpBook:
     topics: Mapping[str, HelpTopic]
 
 
+@dataclass(frozen=True, slots=True)
+class HelpEntry:
+    topic: HelpTopic
+    #: Whether it is a child page listed under its parent.
+    indented: bool
+
+
+@dataclass(frozen=True, slots=True)
+class HelpGroup:
+    heading: str
+    entries: tuple[HelpEntry, ...]
+
+
 @functools.cache
 def help_book() -> HelpBook:
     """The app's own Help, read once a run."""
@@ -80,14 +95,14 @@ def read_help(folder: Path) -> HelpBook:
     Raises HelpError on the first that is badly written."""
     about = _about()
     topics = {about.id: about}
-    for path in sorted(folder.rglob("*.md")):
-        for topic in _topics_in(path.name, path.read_text(encoding="utf-8")):
+    files = {p.relative_to(folder).as_posix(): p for p in folder.rglob("*.md")}
+    if not files:
+        raise HelpError(f"no Help files in {folder}")
+    for file, path in sorted(files.items()):
+        for topic in _topics_in(file, path.read_text(encoding="utf-8")):
             if used := topics.get(topic.id):
-                raise _error(
-                    path.name,
-                    topic.title,
-                    f'the id {topic.id} is already on "{used.title}"',
-                )
+                wrong = f'the id {topic.id} is already on "{used.title}"'
+                raise _error(file, topic.title, wrong)
             topics[topic.id] = topic
     return HelpBook(MappingProxyType(topics))
 
@@ -102,10 +117,63 @@ def page_text(book: HelpBook, topic_id: str) -> str | None:
     return "\n\n".join(t.text for t in on_page)
 
 
+def topic_list(
+    book: HelpBook, here: Iterable[str] = (), typed: str = ""
+) -> tuple[HelpGroup, ...]:
+    """The groups of the topic list, leaving out an empty one. THIS SCREEN has
+    the topics `here` names, in its order, and the rest have every page. With
+    words `typed`, a topic stays if each is in its title or, for a page, in
+    the title of one of its sections."""
+    words = typed.casefold().split()
+
+    def matches(topic: HelpTopic) -> bool:
+        titles = [
+            t.title for t in book.topics.values() if topic.id in (t.id, t.page_id)
+        ]
+        found = "\n".join(titles).casefold()
+        return all(word in found for word in words)
+
+    this_screen = [book.topics[i] for i in dict.fromkeys(here) if i in book.topics]
+    reference: list[HelpTopic] = []
+    guides: list[HelpTopic] = []
+    pages: list[HelpTopic] = []
+    for topic in book.topics.values():
+        if topic.page_id != topic.id:
+            continue
+        top_id = topic.parent_id or topic.id
+        if top_id in (ABOUT, KEYS):
+            reference.append(topic)
+        elif top_id.startswith(GUIDE):
+            guides.append(topic)
+        else:
+            pages.append(topic)
+    groups = (
+        ("THIS SCREEN", this_screen),
+        ("REFERENCE", reference),
+        ("HOW-TO GUIDES", guides),
+        ("ALL PAGES", pages),
+    )
+    return tuple(
+        HelpGroup(heading, _entries(kept))
+        for heading, topics in groups
+        if (kept := [topic for topic in topics if matches(topic)])
+    )
+
+
+def _entries(topics: list[HelpTopic]) -> tuple[HelpEntry, ...]:
+    """Each topic, indented if its parent is listed above it."""
+    above: set[str] = set()
+    entries: list[HelpEntry] = []
+    for topic in topics:
+        entries.append(HelpEntry(topic, topic.parent_id in above))
+        above.add(topic.id)
+    return tuple(entries)
+
+
 def leads_to(book: HelpBook, link: str) -> HelpTopic | str | None:
     """Where a link in a topic leads: a topic, for `help:` and its id; a web
     address, as it is; or None for one that leads nowhere."""
-    if link.startswith(("https://", "http://")):
+    if _WEB.match(link):
         return link
     if link.startswith(HELP_LINK):
         return book.topics.get(link.removeprefix(HELP_LINK))
@@ -151,8 +219,15 @@ def _topics_in(file: str, text: str) -> Iterator[HelpTopic]:
             level,
             page_id,
             parent_id if level == 2 else None,
-            f"{marks} {title}\n\n{body.strip()}".rstrip(),
+            f"{marks} {title}\n\n{body.strip('\n')}".rstrip(),
         )
+
+
+def _in_repo(link: re.Match[str]) -> str:
+    """A link in NOTICE.md to a file beside it, led to that file on the web."""
+    if not (ROOT / link[1]).is_file():
+        return link[0]
+    return f"]({SOURCE_URL}/blob/main/{link[1]})"
 
 
 def _about() -> HelpTopic:
@@ -161,7 +236,7 @@ def _about() -> HelpTopic:
     title = "About this App"
     notice = (ROOT / "NOTICE.md").read_text(encoding="utf-8").strip()
     notice = re.sub(r"^(?=#+ )", "#", notice, flags=re.MULTILINE)
-    notice = _REPO_LINK.sub(rf"]({SOURCE_URL}/blob/main/\1)", notice)
+    notice = _LINK.sub(_in_repo, notice)
     text = (
         f"# {title}\n\nArmarius {__version__}\n\n"
         f"[Armarius's source code]({SOURCE_URL})\n\n{notice}"

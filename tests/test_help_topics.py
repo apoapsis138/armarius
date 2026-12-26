@@ -8,14 +8,18 @@ from pathlib import Path
 import pytest
 from gui_kit import app_fixture  # noqa: F401 - the text document needs an app
 from PySide6.QtGui import QTextDocument
+from screen_registry import Part, Screen, load, load_parts
 
+from armarius import __version__
 from armarius.help_topics import (
+    ABOUT,
     HelpBook,
     HelpError,
     help_book,
     leads_to,
     page_text,
     read_help,
+    topic_list,
 )
 
 SAGA = """\
@@ -91,6 +95,7 @@ def test_a_topic_is_read_by_its_id_with_the_page_it_is_on(tmp_path: Path):
             '"Two": holds an id that is under no heading',
         ),
         ("# **Two**\n<!-- help: two -->\n", '"**Two**": a heading is plain words'),
+        ("# A &amp; B\n<!-- help: two -->\n", '"A &amp; B": a heading is plain words'),
         ("#\n<!-- help: two -->\n", '"": a heading is plain words'),
         ("## Two\n<!-- help: two -->\n", '"Two": a file begins with a # heading'),
         (
@@ -110,54 +115,136 @@ def test_a_badly_written_topic_is_refused_by_file_and_heading(
     assert named in str(refused.value)
 
 
+def test_a_folder_with_no_help_in_it_is_refused(tmp_path: Path):
+    with pytest.raises(HelpError, match="no Help files"):
+        read_help(tmp_path)
+
+
 def test_a_link_leads_to_a_topic_the_web_or_nowhere(tmp_path: Path):
     book = read_help(help_folder(tmp_path, saga=SAGA))
     assert leads_to(book, "help:troupe") is book.topics["troupe"]
     for web in ("https://redcap.org/page/Help", "http://example.org"):
         assert leads_to(book, web) == web
-    for dead in ("help:no-such-topic", "help:", "troupe", "#troupe", "file:///c:/x"):
+    for dead in ("help:no-such-topic", "help:", "troupe", "file:///c:/x", "https://"):
         assert leads_to(book, dead) is None, dead
 
 
-def dead_links(book: HelpBook) -> list[str]:
-    """Links that lead nowhere, and any not drawn as a link at all. A page is
-    laid out as the Help window lays it out, so a link counts however it is
-    written."""
+def listed(book: HelpBook, *here: str, typed: str = "") -> dict[str, list[str]]:
+    """The list as it reads, a child page set in from its parent."""
+    return {
+        group.heading: ["  " * e.indented + e.topic.title for e in group.entries]
+        for group in topic_list(book, here, typed)
+    }
+
+
+def test_the_topics_are_listed_in_groups_and_filtered_by_typed_words(tmp_path: Path):
+    keys = "# Keys\n<!-- help: keys -->\n\n## More keys\n<!-- help: more-keys -->\n"
+    book = read_help(help_folder(tmp_path, keys=keys, saga=SAGA))
+    rest = {
+        "REFERENCE": ["About this App", "Keys", "  More keys"],
+        "HOW-TO GUIDES": ["How to begin"],
+        "ALL PAGES": ["The saga", "  Books"],
+    }
+    assert listed(book) == rest
+    assert listed(book, "troupe", "books", "no-topic-yet", "saga", "books") == {
+        "THIS SCREEN": ["The Troupe", "Books", "The saga"],
+        **rest,
+    }
+    assert listed(book, "troupe", "guide-begin", typed=" TROUPE  the ") == {
+        "THIS SCREEN": ["The Troupe"],
+        "ALL PAGES": ["The saga"],
+    }
+    assert listed(book, typed="secrets") == {"ALL PAGES": ["Books"]}
+    assert listed(book, "troupe", typed="troupe nothing") == {}
+
+
+def misdrawn(book: HelpBook) -> list[str]:
+    """Links that lead nowhere or are drawn as text, and headings drawn that
+    aren't the page's topics. Each page is laid out as the Help window lays it
+    out, so a link or a heading counts however it is written."""
     bad: list[str] = []
     for page_id in {topic.page_id for topic in book.topics.values()}:
         page = QTextDocument()
         page.setMarkdown(page_text(book, page_id) or "")
+        drawn: list[str] = []
         block = page.begin()
         while block.isValid():
+            if block.blockFormat().headingLevel():
+                drawn.append(block.text())
             pieces = block.begin()
             while not pieces.atEnd():
-                link = pieces.fragment().charFormat().anchorHref()
-                if link and leads_to(book, link) is None:
-                    bad.append(f"{page_id}: {link}")
+                look = pieces.fragment().charFormat()
+                if look.isAnchor() and leads_to(book, look.anchorHref()) is None:
+                    bad.append(f"{page_id}: dead link {look.anchorHref()!r}")
                 pieces += 1
             block = block.next()
-        if "help:" in page.toPlainText():
-            bad.append(f"{page_id}: a help: link that is drawn as text")
+        if "[" in page.toPlainText():
+            bad.append(f"{page_id}: a link drawn as text")
+        titles = [t.title for t in book.topics.values() if t.page_id == page_id]
+        if page_id != ABOUT and drawn != titles:
+            bad.append(f"{page_id}: draws the headings {drawn}, not {titles}")
     return sorted(bad)
 
 
 @pytest.mark.usefixtures("app")
-def test_every_link_in_the_help_leads_somewhere(tmp_path: Path):
-    assert dead_links(help_book()) == []
+def test_every_help_page_draws_its_own_headings_and_links_that_lead_somewhere(
+    tmp_path: Path,
+):
+    assert misdrawn(help_book()) == []
 
     lost = """\
 # Lost
 <!-- help: lost -->
 
 [One](help:gone), [two][ref], <a href="help:html-gone">three</a>, [four](saga),
-[five](help:lost), [six] (help:lost).
+[five](help:lost), [six]().
 
 [ref]: help:ref-gone
+
+# Undrawn
+<!-- help: undrawn -->
+
+[One] (help:lost).
+
+# Extra
+<!-- help: extra -->
+
+Lost
+----
 """
-    assert dead_links(read_help(help_folder(tmp_path, lost=lost))) == [
-        "lost: a help: link that is drawn as text",
-        "lost: help:gone",
-        "lost: help:html-gone",
-        "lost: help:ref-gone",
-        "lost: saga",
+    assert misdrawn(read_help(help_folder(tmp_path, lost=lost))) == [
+        "extra: draws the headings ['Extra', 'Lost'], not ['Extra']",
+        "lost: dead link ''",
+        "lost: dead link 'help:gone'",
+        "lost: dead link 'help:html-gone'",
+        "lost: dead link 'help:ref-gone'",
+        "lost: dead link 'saga'",
+        "undrawn: a link drawn as text",
     ]
+
+
+def test_about_this_app_gives_the_version_the_source_and_the_notices():
+    about = page_text(help_book(), ABOUT) or ""
+    assert about.startswith(f"# About this App\n\nArmarius {__version__}\n")
+    assert "(https://github.com/apoapsis138/Armarius)" in about
+    assert "\n## Licences, credits and trademarks\n" in about
+    assert "/apoapsis138/Armarius/blob/main/LICENSE)" in about
+
+
+def topics_ahead_of_their_screen(
+    book: HelpBook, screens: list[Screen], parts: list[Part]
+) -> list[str]:
+    """Topics about a screen of the Screen Registry that isn't there to read
+    about. A topic several screens share needs one on screen, and a screen
+    still waiting counts once a part of it is."""
+    partly = {p["screen"] for p in parts if "on_screen" in p}
+    about = {s["help"] for s in screens}
+    ready = {s["help"] for s in screens if "on_screen" in s or s["screen"] in partly}
+    return sorted((about - ready) & set(book.topics))
+
+
+def test_no_topic_is_about_a_screen_still_waiting():
+    book, screens, parts = help_book(), load(), load_parts()
+    assert topics_ahead_of_their_screen(book, screens, parts) == []
+    # The Compendium waits, but a player's Saga Content card is on it.
+    assert topics_ahead_of_their_screen(book, screens, []) == ["saga-compendium"]
