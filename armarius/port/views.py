@@ -625,6 +625,9 @@ def character_sheet(
         return acts[key](subject, view) if key in acts else view
 
     return SheetView(
+        saga_name=viewed.saga.name,
+        season=viewed.saga.season,
+        year=viewed.saga.year,
         id=character.id,
         play_state=character.play_state,
         move=_move(viewed.seen),

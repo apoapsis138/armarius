@@ -10,10 +10,20 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from ..catalog import Catalog, Citation
-from ..records import Art, Character, Characteristic, PlayState, SagaInfo
+from ..records import Art, Character, Characteristic, PlayState, SagaInfo, Season
 from ..rules import NO_AURA, Breakdown, Place, RuleContext
 from ..seats import FIELDS, SeenCharacter, Standing
 from .forms import Act, FormRequest
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PageView:
+    """What every page says of its saga, as it was when the page was read: a
+    front-end that asked for it again might draw a later season over it."""
+
+    saga_name: str
+    season: Season
+    year: int
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -168,7 +178,7 @@ class PortraitEdits:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class SheetView:
+class SheetView(PageView):
     """A record's sheet as one viewer may have it."""
 
     id: str

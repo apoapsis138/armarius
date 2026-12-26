@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import assert_refused_unchanged, writer_on
+from conftest import assert_refused_unchanged, new_saga, writer_on
 from sources_kit import CITED, FEN_LORE, MARSH_BORN, damage, pack
 
+from armarius import port
 from armarius.catalog import (
     Catalog,
     VirtueOrFlaw,
@@ -33,6 +34,7 @@ from armarius.commands import (
     Desk,
     DropVirtueOrFlaw,
     NeedsConfirmation,
+    Put,
     RecordsRead,
     Refused,
     RemoveSource,
@@ -44,7 +46,17 @@ from armarius.commands import (
     UndoSeason,
     WholeSaga,
 )
-from armarius.port import SheetView, character_sheet, character_worksheet
+from armarius.port import (
+    PackForm,
+    PageView,
+    RemoveSourceForm,
+    SheetView,
+    SwitchSourceForm,
+    character_sheet,
+    character_worksheet,
+    saga_content_view,
+    saga_view,
+)
 from armarius.records import AbilityXp, Character, Chosen, SagaSource, TakenEntry
 from armarius.rules import (
     Place,
@@ -667,3 +679,91 @@ def test_source_holder_queries_and_refusal_line_cap(tmp_path: Path, path: Path):
         )
         rep_bullets = [ln for ln in replaced.words.splitlines() if ln.startswith("• ")]
         assert len(rep_bullets) == 13 and rep_bullets[-1] == "• and 1 more"
+
+
+#: What a storyguide is asked or told of the practice source, as `(title, words)`
+#: by what they mean to do; the last two bring in a copy without Marsh-Born.
+ASKED: Mapping[str, Callable[[SagaReader, str, Path, Catalog], object]] = {
+    "disable": lambda saga, source, _, catalog: _words(
+        SwitchSourceForm(source_id=source, in_play=False), saga, catalog
+    ),
+    "remove": lambda saga, source, _, catalog: _words(
+        RemoveSourceForm(source_id=source), saga, catalog
+    ),
+    "replace": lambda saga, _, folder, catalog: _words(
+        PackForm(name="practice", entries=source_entries(read_pack(folder))),
+        saga,
+        catalog,
+    ),
+    "bring in": lambda saga, _, folder, catalog: port.bring_in(
+        folder, saga, DESKTOP, catalog
+    ),
+}
+
+
+def _words(form: port.ActForm, saga: SagaReader, catalog: Catalog) -> tuple[str, str]:
+    asked = form.request(saga, DESKTOP, catalog)
+    assert asked is not None
+    return asked.title, asked.asked().says
+
+
+@pytest.mark.parametrize("ask", ASKED.values(), ids=ASKED.keys())
+def test_a_source_is_asked_about_as_one_commit_left_it(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ask: Callable[[SagaReader, str, Path, Catalog], object],
+):
+    """Whoever takes something of it while the question is made is in all of
+    the question or in none of it."""
+    alys = Character(id="ch-alys", name="Alys")
+    path = new_saga(tmp_path, alys)
+    marsh = TakenEntry(id="practice:marsh_born")
+    takes = Put(
+        actor=Desk(),
+        read=RecordsRead({alys.id: 1}),
+        record=replace(alys, virtues_and_flaws=(marsh,)),
+        words="Alys was born on the marsh.",
+    )
+    first_read = SagaReader.saga_sources
+    with writer_on(path) as writer, SagaReader.open(path) as saga:
+        source = bring_in(writer, pack(tmp_path, MARSH_BORN, FEN_LORE))
+        less = pack(tmp_path / "less", FEN_LORE)
+        catalog = played(writer, path)
+        waiting = [takes]
+
+        def read_then_taken(reader: SagaReader) -> tuple[SagaSource, ...]:
+            found = first_read(reader)
+            if reader is saga and waiting:
+                assert isinstance(answer(writer, waiting.pop()), Applied)
+            return found
+
+        before = ask(saga, source, less, catalog)
+        monkeypatch.setattr(SagaReader, "saga_sources", read_then_taken)
+        during = ask(saga, source, less, catalog)
+        assert not waiting
+        after = ask(saga, source, less, catalog)
+
+    assert during == before != after
+
+
+def test_every_page_says_which_saga_and_season_it_was_read_in(tmp_path: Path):
+    alys = Character(id="ch-alys", name="Alys", play_state="In Creation")
+    path = new_saga(tmp_path, alys)
+
+    def pages(saga: SagaReader) -> list[PageView | None]:
+        books = load_definitive_edition()
+        return [
+            saga_view(saga, DESKTOP, books),
+            saga_content_view(saga, DESKTOP, books),
+            character_sheet(saga, DESKTOP, alys.id, books),
+            character_worksheet(saga, DESKTOP, alys.id, books),
+        ]
+
+    def heads(views: list[PageView | None]) -> set[tuple[str, str, int]]:
+        assert None not in views
+        return {(v.saga_name, v.season, v.year) for v in views if v is not None}
+
+    with writer_on(path) as writer, SagaReader.open(path) as saga:
+        assert heads(pages(saga)) == {("Durenmar", "Spring", 1220)}
+        answer(writer, AdvanceSeason(actor=Desk(), read=WholeSaga(saga.change_counter)))
+        assert heads(pages(saga)) == {("Durenmar", "Summer", 1220)}

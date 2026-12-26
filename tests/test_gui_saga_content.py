@@ -351,7 +351,6 @@ def test_a_player_sees_the_sources_and_changes_none(window: MainWindow, sagas: P
         catalog = window.loaded_catalog()
         shown = SagaContentPage(
             saga_content_view(saga, ana, catalog),
-            INFO,
             window.palette_,
             tried.append,
             lambda: tried.append("Add"),

@@ -95,7 +95,10 @@ def test_a_saga_lists_whom_its_viewer_may_know_of(
         view = saga_view(reader, viewer, CATALOG)
         asked = NewCharacterForm().request(reader, viewer, CATALOG)
 
-    assert (view.name, view.subtitle) == ("Matrix", "Storyguide Alex  ·  Spring 1220")
+    assert (view.saga_name, view.subtitle) == (
+        "Matrix",
+        "Storyguide Alex  ·  Spring 1220",
+    )
     assert view.description == "A young covenant in the Black Forest."
     # Nothing says that another storyguide's were left out: they aren't
     # counted, and one who lives in a hidden covenant is in none.

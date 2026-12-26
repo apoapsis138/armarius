@@ -13,6 +13,7 @@ from typing import Protocol
 
 from PySide6.QtWidgets import QScrollArea
 
+from ..port import PageView
 from ..seats import Viewer
 from .open_saga import OpenSaga
 from .themes import Palette
@@ -20,9 +21,12 @@ from .themes import Palette
 
 class PageSlot(Protocol):
     """A feature's page over the open saga, as `viewer` may have it, in the
-    theme `p`. It is asked for again on every change to the saga."""
+    theme `p`, with the view it was drawn from, which the window heads itself
+    by. It is asked for again on every change to the saga."""
 
-    def __call__(self, saga: OpenSaga, viewer: Viewer, p: Palette) -> QScrollArea: ...
+    def __call__(
+        self, saga: OpenSaga, viewer: Viewer, p: Palette
+    ) -> tuple[PageView, QScrollArea]: ...
 
 
 @dataclass(frozen=True, slots=True)

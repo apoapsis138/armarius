@@ -44,7 +44,15 @@ from .description import house_marked, personality_traits, reputations
 from .forms import Act
 from .houses import still_to_come
 from .identity import concept_step_acts
-from .sheet import Entry, Fact, Passage, SectionView, SeenContext, Summary
+from .sheet import (
+    Entry,
+    Fact,
+    PageView,
+    Passage,
+    SectionView,
+    SeenContext,
+    Summary,
+)
 from .taking import SIDES, AddVirtuesForm, entry_acts
 from .traits import finishing_list
 from .views import PAIRED, virtues_and_flaws
@@ -77,7 +85,7 @@ class StepView:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorksheetView:
+class WorksheetView(PageView):
     """The Worksheet as one who runs or plays the character may have it."""
 
     id: str
@@ -100,6 +108,9 @@ def character_worksheet(
     done = sum(step.mark in ("✔", "☞") for step in steps)
     name = found.character.name
     return WorksheetView(
+        saga_name=found.viewed.saga.name,
+        season=found.viewed.saga.season,
+        year=found.viewed.saga.year,
         id=character_id,
         name=name,
         subtitle=" · ".join(

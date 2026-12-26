@@ -22,7 +22,6 @@ from ..port import (
     ActForm,
     FormRequest,
     MoveToPlayForm,
-    PackForm,
     Picked,
     PortraitEdits,
     SheetView,
@@ -80,14 +79,14 @@ class Changes:
             return
         saga = self.window.saga.reader
 
-        def read() -> PackForm | Told:
+        def read() -> Act | Told:
             with saga.snapshot():
                 catalog = self.window.loaded_catalog()
                 return bring_in(Path(chosen), saga, DESKTOP, catalog)
 
         found = self.window.reading(read)
-        if isinstance(found, PackForm):
-            self.ask_act(Act(label="Add", form=found))
+        if isinstance(found, Act):
+            self.ask_act(found)
         else:
             self._tell(found)
 
