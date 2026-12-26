@@ -191,6 +191,9 @@ def test_what_they_hold_opens_an_ability_and_what_closes_it_wins(
         ("vf_wise_one", "martial", set[str]()),
         # DE p. 113.
         ("vf_templar_specialist", "martial", {"ab_single_weapon"}),
+        # DE pp. 76, 93, 94: a doctor is a master of arts already.
+        ("vf_doctor_in_faculty", "", {"ab_dead_language", "ab_medicine"}),
+        ("vf_magister_in_medicina", "", {"ab_dead_language", "ab_medicine"}),
         # DE pp. 88, 167.
         ("vf_knight", "", {"ab_single_weapon"}),
         ("vf_rabbi", "", {"ab_judaic_lore"}),

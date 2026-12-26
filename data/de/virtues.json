@@ -2550,6 +2550,12 @@
       "page": 94,
       "verified": true,
       "text": "The character has achieved a doctorate in medicine from one of the medical schools of Europe (Salerno, Cremona, Montpellier, or Bologna), and completed his two years' compulsory teaching. This Virtue offers the same benefits as Doctor in (Faculty). This Virtue is compatible with the Hermetic Magus, and Priest Virtues. Note that this Virtue is available to female characters, although they must have graduated from Salerno; male characters may have graduated from any of the medical schools.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
       "grants": {
         "reputations": [
           {
@@ -3803,6 +3809,12 @@
       "verified": true,
       "text": "The character has graduated from one of the higher faculties of a university, in medicine, civil or canon law, or theology, having already received his magister in artibus license, and may instruct fellow students. The character may teach anywhere, even at a university that he did not attend. This is the highest educational license in Mythic Europe. A doctor of medicine is also titled magister in medicina, having typically been taught in one of the southern universities.\n\nA character starting the game with this Virtue must be at least (27 – Intelligence) years old. He must have a score of 5 in Latin, Artes Liberales, and the Ability that correlates to his faculty degree. The character has spent ten years at a university and receives an additional 300 experience points, which must be spent on Latin and Academic Abilities. He also begins the game with an Academic Reputation of 3.\n\nLike other working characters, he must spend two seasons a year practicing his profession, either teaching or working in a secular or ecclesiastical court. Both the Wealthy Virtue and the Poor Flaw are allowable, but players must decide what calamity befell such an erudite scholar if he is Poor, for which he receives a Bad Reputation at a level of 2.\n\nThis Virtue is compatible with the Hermetic Magus, Mendicant Friar, and Priest Virtues. It is only available to male characters, with the exception of Doctors in Medicine who graduated from Salerno. That university does train female physicians.",
       "summary": "A graduate in medicine, civil or canon law, or theology, already a magister in artibus, who may teach anywhere. They must be at least (27 – Int) years old, with 5 in Latin, Artes Liberales and their faculty's Ability. Ten years at a university give 300 extra experience points for Latin and Academic Abilities, and they have an Academic Reputation of 3. They spend two seasons a year teaching or working in a court. Wealthy and Poor are both allowed, but Poor needs a calamity to explain it and gives a Bad Reputation of 2. It may be held with Hermetic Magus, Mendicant Friar and Priest. Only for male characters, except Doctors in Medicine from Salerno.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
       "grants": {
         "reputations": [
           {
