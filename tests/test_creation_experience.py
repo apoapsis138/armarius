@@ -766,6 +766,7 @@ def test_each_later_year_gives_experience_that_entries_change(stages: Catalog):
     assert [(line.source_id, line.amount) for line in changed.budget.lines] == [
         *((LATER, 300), ("vf_wealthy", 100), ("vf_taught", 60))
     ]
+    assert left(later(1195, "vf_poor")) == 200  # DE p. 141
     assert (later(1195, spent=300).mark, later(1196, spent=300).mark) == ("✔", "✘")
     assert later(1195, "vf_taught", spent=360).mark == "✔"
     unknown = later(None)

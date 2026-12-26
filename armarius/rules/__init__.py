@@ -95,6 +95,7 @@ from .mythic_kinds import (
     is_free_from_kind,
     open_kinds,
 )
+from .openings import covered
 from .options import OPTIONS, RuleKey, is_on, switched
 from .personality import (
     PERSONALITY_CITATION,
@@ -136,6 +137,7 @@ from .stage_years import (
     declare_lab_seasons,
     how_many,
     is_open_to,
+    is_theirs,
     year_left,
     yearly_vis,
     yearly_xp,
@@ -243,6 +245,7 @@ __all__ = [
     "confidence_points",
     "confidence_score",
     "count",
+    "covered",
     "creation_ability_cap",
     "creation_stages",
     "declare_lab_seasons",
@@ -273,6 +276,7 @@ __all__ = [
     "is_of_the_order",
     "is_on",
     "is_open_to",
+    "is_theirs",
     "is_unmet",
     "join_house",
     "label_of",

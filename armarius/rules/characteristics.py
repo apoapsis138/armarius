@@ -3,7 +3,7 @@ being a child does to the first two (DE p. 44)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from ..catalog import DE_BOOK, Citation
@@ -11,7 +11,7 @@ from ..records import CHARACTERISTICS, Characteristic
 from .breakdown import Breakdown, Line
 from .context import RuleContext
 from .dice import DieSource
-from .modifiers import collect_modifiers
+from .modifiers import collect_modifiers, held_down
 from .rolls import DieMode, Roll, roll
 from .rolls import ease_factor as roll_ease_factor
 
@@ -55,9 +55,10 @@ def characteristic_total(
     citation: Citation = CHARACTERISTIC_CITATION,
 ) -> Breakdown:
     """What the character's `characteristic` counts as: the saved score and
-    what changes it. Every rule reads a Characteristic from here. A larger
-    total takes its `lines`, with the score's `citation` the page that adds it
-    to that total, and leaves its `notes` here."""
+    what changes it, held to the most it may be, with the botch dice a roll of
+    it has. Every rule reads a Characteristic from here. A larger total takes
+    its `lines`, with the score's `citation` the page that adds it to that
+    total, and leaves its `notes` here."""
     if characteristic not in CHARACTERISTICS:
         raise ValueError(f"{characteristic!r} is not a Characteristic.")
     saved = Line(
@@ -66,7 +67,16 @@ def characteristic_total(
         amount=getattr(context.character, characteristic),
         citation=citation,
     )
-    return _total(context, "characteristic", saved, characteristic)
+    counted = _total(context, "characteristic", saved, characteristic)
+    botch_dice, _ = collect_modifiers(
+        context, "characteristic", characteristic, affects="botch_dice"
+    )
+    lines = counted.lines
+    return replace(
+        counted,
+        lines=(*lines, *held_down(context, characteristic, lines)),
+        botch_dice=botch_dice,
+    )
 
 
 def characteristic_roll(
@@ -80,7 +90,7 @@ def characteristic_roll(
     cant_botch: bool = False,
 ) -> Roll:
     """Roll a bare Characteristic total plus a die against an Ease Factor
-    (DE p. 7, p. 27), with no untrained botch dice and no Ability Modifiers."""
+    (DE p. 7, p. 27), with nothing that an Ability would bring to it."""
     breakdown = characteristic_total(context, characteristic)
     target = (
         None if ease_factor is None else roll_ease_factor(ease_factor, context.catalog)

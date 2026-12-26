@@ -1,6 +1,26 @@
 {
   "entries": [
     {
+      "id": "abgroup_logic",
+      "kind": "ability_group",
+      "name": "Abilities of Logic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "abilities": [
+        "ab_artes_liberales",
+        "ab_civil_and_canon_law",
+        "ab_common_law",
+        "ab_islamic_law",
+        "ab_medicine",
+        "ab_philosophiae",
+        "ab_rabbinic_law",
+        "ab_theology_christian",
+        "ab_theology_islam",
+        "ab_theology_judaism"
+      ]
+    },
+    {
       "id": "abgroup_social",
       "kind": "ability_group",
       "name": "Social Abilities",

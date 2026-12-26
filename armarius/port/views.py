@@ -547,6 +547,7 @@ SECTIONS: dict[str, Section] = {
             *CHARACTERISTICS,
             "year_of_birth",
             "abilities",
+            "creation_ledger",
             "personality_traits",
             "reputations",
             *_MODIFIED,

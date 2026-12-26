@@ -1,0 +1,4576 @@
+{
+  "entries": [
+    {
+      "id": "vf_ability_block",
+      "kind": "flaw",
+      "name": "Ability Block",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "abilities",
+          "kind": "list",
+          "options": [
+            {
+              "id": "martial",
+              "name": "Martial Abilities"
+            },
+            {
+              "id": "logic",
+              "name": "Logic"
+            },
+            {
+              "id": "languages",
+              "name": "Languages"
+            },
+            {
+              "id": "named",
+              "name": "A group you name"
+            }
+          ]
+        },
+        {
+          "name": "name of the group",
+          "kind": "words",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "named"
+          }
+        },
+        {
+          "name": "abilities in it",
+          "kind": "ability",
+          "several": true,
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "named"
+          }
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "You are completely unable to learn a certain class of Abilities, for some reason. This may be Martial Abilities, or a more limited set of the others. A profound inability to master logic would rule out Artes Liberales, Philosophiae, any Law, Medicine, and Theology. Alternatively, you might be unable to learn any languages other than your native tongue. It must be possible for your character to learn the abilities in question in the absence of this Flaw, but she need have no intention of doing so. You may only take this Flaw once.",
+      "facts": [
+        {
+          "name": "closes",
+          "target": "abtype_martial",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "martial"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "abgroup_logic",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "logic"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_living_language",
+          "apart_from": "stage_native_language",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "languages"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_dead_language",
+          "apart_from": "stage_native_language",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "languages"
+          }
+        },
+        {
+          "name": "closes",
+          "chosen": "abilities in it",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "named"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_afflicted_tongue",
+      "kind": "flaw",
+      "name": "Afflicted Tongue",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "You have a speech impediment, such as a lisp, stutter, or missing teeth. You suffer a –2 penalty to all rolls involving the voice, and all Casting Scores if you cast the spell using words. If you are a magus, you must also roll an extra botch die when casting a spell using words.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "voice"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "voice"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "voice"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "voice"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "voice"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "voice"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "voice"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "voice"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–2 to every Casting Score with words",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "One more botch die, for a magus casting with words",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_anchored_to_the_land",
+      "kind": "flaw",
+      "name": "Anchored to the {land}",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "land",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "The character suffers from feelings of loneliness and depression when she cannot see or hear a particular type of environment. In game terms, the character has a –3 penalty to all rolls when traveling through any other sort of environment (it is assumed that once the character has time to recover from the journey, she will find some reminder of her natural environment to help her rest). For example, a character who is Anchored to the Sea would suffer the penalty when traveling overland, but once settled can easily comfort herself — with the sound of the sea heard in a seashell, perhaps.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "traveling_elsewhere"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "traveling_elsewhere"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "traveling_elsewhere"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "traveling_elsewhere"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "traveling_elsewhere"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "traveling_elsewhere"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "traveling_elsewhere"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "traveling_elsewhere"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "When they have settled enough for the penalty to end",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_apostate",
+      "kind": "flaw",
+      "name": "Apostate",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "previous faith",
+          "kind": "words"
+        },
+        {
+          "name": "known among",
+          "kind": "list",
+          "options": [
+            {
+              "id": "local",
+              "name": "Local"
+            },
+            {
+              "id": "ecclesiastical",
+              "name": "Ecclesiastical"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "You have converted from one faith to another or from one set of beliefs to another. You have a bad Reputation at 4 among members of your previous faith, and you may receive some slight distrust from your new faith as well, depending upon how sincere your conversion seems.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 4,
+            "content": "Apostate from {previous faith}",
+            "if_chosen": {
+              "blank": "known among",
+              "value": "local"
+            }
+          },
+          {
+            "type": "table_reputation_ecclesiastical",
+            "bad": true,
+            "score": 4,
+            "content": "Apostate from {previous faith}",
+            "if_chosen": {
+              "blank": "known among",
+              "value": "ecclesiastical"
+            }
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "The Reputation holds only among their previous faith, and their new one may distrust them",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_arthritis",
+      "kind": "flaw",
+      "name": "Arthritis",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "Your joints are stiff and often painful, making almost any prolonged movement difficult. You are at –3 to rolls involving repetitive movement, sustained over time. Occasionally, the pain is so great that you are seriously disabled. On any movement or combat botch, one of your joints may \"lock up,\" making the limb effectively useless (–6 to all rolls involving it) until you have a chance to rest it for a day or two.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "repetitive_movement"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "repetitive_movement"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "repetitive_movement"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "repetitive_movement"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "repetitive_movement"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "repetitive_movement"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "repetitive_movement"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "repetitive_movement"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A joint that locks up on a movement or combat botch, with –6 to rolls with that limb until it has rested a day or two",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_blind",
+      "kind": "flaw",
+      "name": "Blind",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 120,
+      "verified": true,
+      "text": "You have little or no sight. Using missile weapons is futile, reading is impossible, and navigation in unknown territory is difficult to say the least. Blind magi can detect targets by other senses, and thus are less limited than people trying to use missile weapons. However, blind magi cannot aim spells without magical aid.",
+      "not_applied": [
+        {
+          "effect": "What they can't do without sight, such as reading",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Missile weapons are futile",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "No spell can be aimed without magical aid",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_careless_with_ability",
+      "kind": "flaw",
+      "name": "Careless with {ability}",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "ability",
+          "kind": "ability"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "The character is particularly reckless when it comes to a particular Ability, chosen when this Virtue is taken. This Ability should be one that is important to the character, or the troupe may veto the choice of this Flaw. When she fails, she does so dramatically. Whenever she rolls a zero when using the Ability, that zero is treated as a botch. She may need to roll extra botch dice depending on the circumstances, but she always suffer the effects of at least a single botch. This Flaw may be taken more than once; each time, it applies to a different Ability.",
+      "most_copies": null,
+      "most_alike": 1,
+      "facts": [
+        {
+          "name": "zero_always_botches",
+          "chosen": "ability"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The Ability should be one that is important to them",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_castratus",
+      "kind": "flaw",
+      "name": "Castratus",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "You were castrated before puberty, leaving you beardless and somewhat effeminate compared to most men. Social rolls involving characters from Latin culture suffer a –3 penalty. Under Byzantine law you may not marry, although you may adopt children. In Byzantine culture, this may have been an astute career move on your guardians' part, as eunuchs can attain positions of power. Elsewhere, it was probably the result of an accident or an assault. This Flaw is only available to characters who were born with testicles.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_latin_culture"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_latin_culture"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_latin_culture"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_latin_culture"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_latin_culture"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_latin_culture"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_latin_culture"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_latin_culture"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Only for a character who was born with testicles",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "What the law and customs around them allow a eunuch",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_clumsy",
+      "kind": "flaw",
+      "name": "Clumsy",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "You are not very graceful and tend to drop things — you are at –3 in all related rolls. Furthermore, roll an extra botch die when taking actions related to Dexterity. Roleplay your clumsiness.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "clumsiness"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "clumsiness"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "clumsiness"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "clumsiness"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "clumsiness"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "clumsiness"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "clumsiness"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "clumsiness"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "affects": "botch_dice",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "vf_craving_for_travel",
+      "kind": "flaw",
+      "name": "Craving for Travel",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 124,
+      "verified": true,
+      "text": "The character suffers from feelings of loneliness, boredom, and depression if he does not expose himself to new experiences. He can stave off the boredom for a while, but if he remains in one place for more than a season, he suffers a –1 penalty to all rolls and totals until he experiences a change in scene. This penalty rises to –3 after a year of boredom. This character is probably the first to volunteer for a mission beyond the covenant gates, and may even spend part of each year in a different location such as the nearby wood. This Flaw might seem to make the character unsuitable for life at a covenant, so you should decide what it is at the covenant that means he keeps coming back. Perhaps it is the love of his life, the camaraderie, or perhaps just the feeling that he fits in here.",
+      "summary": "Without new experiences they suffer from loneliness, boredom and depression. After more than a season in one place they take -1 to all rolls and totals until they have a change of scene, and after a year of boredom it is -3. They are probably the first to volunteer for a mission beyond the covenant, and may spend part of each year somewhere else, such as the nearby wood. Decide what keeps them coming back to the covenant: the love of their life, the camaraderie, or just the feeling that they fit in there.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_season_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_season_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_season_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_season_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_season_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_season_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_season_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_season_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_year_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_year_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_year_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_year_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_year_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_year_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_year_in_one_place"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_year_in_one_place"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The same penalty to totals that aren't rolled, such as a Lab Total",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_crippled",
+      "kind": "flaw",
+      "name": "Crippled",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 124,
+      "verified": true,
+      "text": "You either have no legs, or your legs are completely useless. You may have lost them in an accident or as a punishment. You cannot walk, although you may drag yourself along the ground, or push a trolley around with a stick.",
+      "not_applied": [
+        {
+          "effect": "They can't walk, only drag themselves or push a trolley around with a stick",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_deaf",
+      "kind": "flaw",
+      "name": "Deaf",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 125,
+      "verified": true,
+      "text": "You cannot hear at all. You may be able to speak, but you cannot understand spoken language, which makes communication difficult. Magi with this Flaw must roll an extra two botch dice when casting spells with a spoken component, as they cannot hear what they are saying.",
+      "not_applied": [
+        {
+          "effect": "What they can't do without hearing, such as understand speech",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Two more botch dice for a magus casting a spell with a spoken component",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_devoted_parent_child",
+      "kind": "flaw",
+      "name": "Devoted Parent/Child",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "The character is extremely attached to a parent or child. Where he goes, she goes also. Separation of more than a day causes anxiety, and gives a –1 penalty to all rolls due to stress.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "parted_for_more_than_a_day"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "parted_for_more_than_a_day"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "parted_for_more_than_a_day"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "parted_for_more_than_a_day"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "parted_for_more_than_a_day"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "parted_for_more_than_a_day"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "parted_for_more_than_a_day"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "parted_for_more_than_a_day"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_dhimmi",
+      "kind": "flaw",
+      "name": "Dhimmi",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "You are a non-Muslim living under Muslim rule. If you are adult and male, you must pay the jizya head tax, and all dhimmis must abide by certain social restrictions (described in the sourcebooks for these areas of Mythic Europe — see Realms of Power: The Divine Revised Edition, The Cradle and the Crescent, Between Sand and Sea, and Lands of the Nile), in return for which they receive tolerance and protection from the Muslim authorities. The actual amount a dhimmi has to pay in jizya varies, but rarely exceeds a dinar (a gold coin) per year.",
+      "not_applied": [
+        {
+          "effect": "The jizya, the restrictions they live under and the protection they have for it",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_disfigured",
+      "kind": "flaw",
+      "name": "Disfigured",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "A visible disfigurement makes you ugly and easy to recognize. Presence rolls that involve good looks and gaining respect from most people are at –3. You probably have a cruel nickname that refers to your unfortunate appearance. You might have a large, visible burn scar, or an enlarged and deformed eye (an 'evil eye'), or even be albino.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "good_looks_or_respect"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How easily they are recognized",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_enfeebled",
+      "kind": "flaw",
+      "name": "Enfeebled",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 127,
+      "verified": true,
+      "text": "You cannot exert yourself for longer than a few seconds. Any need for rapid movement, such as combat or a chase, leaves you helpless. Long hikes are likewise beyond your capability. You are unable to learn Martial Abilities or any other skills involving physical exertion, since you cannot train in them. If you are a magus, you lose double the normal number of Fatigue levels from casting spells, but you may carry out Laboratory activities as normal.",
+      "facts": [
+        {
+          "name": "closes",
+          "target": "abtype_martial"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Any other Ability that takes physical exertion is closed to them too",
+          "at_table": "The troupe judges which those are."
+        },
+        {
+          "effect": "They are helpless when rapid movement is needed, and can't make long hikes",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Twice the Fatigue levels lost from casting spells",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_environmental_sensitivity",
+      "kind": "flaw",
+      "name": "Environmental Sensitivity",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "environment",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 127,
+      "verified": true,
+      "text": "The character is unusually sensitive to an uncommon environmental feature, such as bad air, salt water, or extreme temperatures. Whenever the character is exposed to these conditions, he has a –3 penalty to his Stamina for any debilitation checks (page 406).",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "debilitation_from_their_environment"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_failed_student",
+      "kind": "flaw",
+      "name": "Failed Student",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 128,
+      "verified": true,
+      "text": "The character has studied for a specific university license and failed his final examination. If he passed earlier exams, he may have a scholastic Social Status Virtue showing how far he got. (Obviously, this cannot be Doctor in (Faculty).) The character has a Bad Academic Reputation of 2.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_academic",
+            "bad": true,
+            "score": 2,
+            "content": "Failed Student"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_doctor_in_faculty",
+              "least": 1
+            }
+          },
+          "words": "Whoever failed their examination can't be a Doctor."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "It may not be the faculty of a Social Status they passed for",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_the_falling_evil",
+      "kind": "flaw",
+      "name": "The Falling Evil",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 128,
+      "verified": true,
+      "text": "The character occasionally suffers convulsions and blackouts. Convulsions occur randomly and infrequently; for any given event, the storyguide should secretly roll a stress die, and if the result is 9 or more then a convulsion will occur at some point during that event, as chosen by the storyguide. This spasm causes random movements and hallucinations, leaving the character temporarily Incapacitated. She collapses to the ground and twitches, and you can make a Stamina roll against an Ease Factor of 9 every round; success means that the convulsion ends, although the character is reduced to the Dazed Fatigue level following a fit. The Falling Evil is usually caused by possession by demons (Art & Academe, page 48), but that form of the illness is usually temporary in nature. The character does not seem to have a disease, and cannot naturally recover from this affliction. It may be that it stems from a different source. In Ancient Greece and Rome, it was called the \"divine illness,\" as it was believed that the gods spoke to those who had such fits.",
+      "summary": "Now and then they have convulsions and blackouts. For any given event the storyguide secretly rolls a stress die, and on 9 or more a convulsion comes at some point during it. They collapse, twitching and hallucinating, and are Incapacitated for the time being. Each round they make a Stamina roll against an Ease Factor of 9. Success ends the convulsion and leaves them at the Dazed Fatigue level. Possession by demons is the usual cause (Art & Academe, p. 48), though that form is usually temporary. Theirs doesn't seem to be a disease and can't be recovered from naturally, so it may stem from a different source. In Ancient Greece and Rome it was called the \"divine illness\", as the gods were believed to speak to those who had such fits.",
+      "not_applied": [
+        {
+          "effect": "Whether a convulsion comes during an event",
+          "at_table": "The storyguide rolls it in secret."
+        },
+        {
+          "effect": "Incapacitated by a convulsion, with a Stamina roll against 9 each round to end it, and Dazed after it",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_feral_scent",
+      "kind": "flaw",
+      "name": "Feral Scent",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 129,
+      "verified": true,
+      "text": "Perhaps due to his beast blood or feral upbringing, the character has the strong natural smell of a wild animal. Humans tend to avoid being too close to him, and may be on edge in his vicinity without knowing why. He may well spook domesticated animals if he surprises them. He suffers a –1 penalty to social interactions (which stacks with the penalties imposed by The Gift, if he has it), and develops a negative Reputation of Unclean at level 2. However, if he has Initiated the Sensory Magic Mystery (described in Houses of Hermes: Mystery Cults, page 27), any spells he casts with a Scent Target have twice their normal area of effect.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_interaction"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_interaction"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_interaction"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_interaction"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_interaction"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_interaction"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_interaction"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_interaction"
+          }
+        }
+      ],
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 2,
+            "content": "Unclean"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Domesticated animals they surprise may be spooked",
+          "at_table": "The storyguide judges it."
+        },
+        {
+          "effect": "Twice the area of a spell with a Scent Target, for an Initiate of Sensory Magic",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_feral_upbringing",
+      "kind": "flaw",
+      "name": "Feral Upbringing",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 129,
+      "verified": true,
+      "text": "You grew up in the wilderness, either raised by wild animals or surviving on your own. For much of your life you could not speak, and knew nothing of human ways. Now that you have joined human society (or the covenant), you have learned to understand some basic spoken phrases, but civilized life is still a mystery you want little part of. You may only choose beginning Abilities that you could have learned in the wilds. In particular, you may not start with a score in a Language. In your first five years you gain 120 experience points, which must be split between (Area) Lore, Animal Handling, Athletics, Awareness, Brawl, Hunt, Stealth, Survival, and Swim.",
+      "facts": [
+        {
+          "name": "closes",
+          "target": "ab_living_language",
+          "creation_only": true
+        },
+        {
+          "name": "closes",
+          "target": "ab_dead_language",
+          "creation_only": true
+        }
+      ],
+      "creation_xp": {
+        "xp": 120,
+        "abilities": [
+          {
+            "id": "ab_area_lore"
+          },
+          {
+            "id": "ab_animal_handling"
+          },
+          {
+            "id": "ab_athletics"
+          },
+          {
+            "id": "ab_awareness"
+          },
+          {
+            "id": "ab_brawl"
+          },
+          {
+            "id": "ab_hunt"
+          },
+          {
+            "id": "ab_stealth"
+          },
+          {
+            "id": "ab_survival"
+          },
+          {
+            "id": "ab_swim"
+          }
+        ]
+      },
+      "replaces_stages": [
+        "stage_native_language",
+        "stage_childhood"
+      ],
+      "not_applied": [
+        {
+          "effect": "Later beginning Abilities only if they could be learned in the wilds",
+          "at_table": "The troupe judges which those are."
+        }
+      ]
+    },
+    {
+      "id": "vf_fish_out_of_water_terrain",
+      "kind": "flaw",
+      "name": "Fish Out of Water ({terrain})",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "terrain",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 130,
+      "verified": true,
+      "text": "This character has an affinity with one type of terrain, whether this is at sea, in the woods, the rolling hills, or in the urban landscape of towns and cities, and feels uncomfortable and awkward when away from where he wants to be. The character suffers a –1 penalty to all stress rolls taken outside of their favored terrain and also rolls one more botch dice than normal in those situations.\n\nAppropriate areas may be Cities & Towns, Villages, Rivers, The Sea, Mountains, Woodland, Desert, etc.\n\nThis Flaw may only be taken once, because taking it more than once makes it less serious, rather than more.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          },
+          "affects": "botch_dice"
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          },
+          "affects": "botch_dice"
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          },
+          "affects": "botch_dice"
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          },
+          "affects": "botch_dice"
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          },
+          "affects": "botch_dice"
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          },
+          "affects": "botch_dice"
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          },
+          "affects": "botch_dice"
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "a_stress_roll_outside_their_terrain"
+          },
+          "affects": "botch_dice"
+        }
+      ]
+    },
+    {
+      "id": "vf_flashbacks",
+      "kind": "flaw",
+      "name": "Flashbacks",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 130,
+      "verified": true,
+      "text": "When engaged in combat, or a similar violent and tense situation, the stress might trigger a flashback to the horrors of past battles, which left this character mentally scarred. The hallucinations seem so real that it is hard to avoid reacting to them. When an event appropriate for the Flashbacks occurs, roll a stress die against an Ease Factor of 9. On a failure, the character panics and reverts to his past nightmares. At the storyguide's discretion, modifiers from –1 to –5 could apply, for things like full-scale battle, fires, or stampeding animals. In addition, add or subtract any relevant Personality Traits, depending on whether they might lessen or worsen the effects of this Flaw.\n\nBear in mind that positive traits like loyal, reliable, law-abiding, or calm should be helpful in avoiding this affliction. Similarly, negative traits like selfish, angry, or corrupt subtract from the roll, making him more likely to succumb. Often, his actions hurt, embarrass, or offend comrades, employers, or other important people, and might have social repercussions. On a botch, he'll get into real trouble — it could result in someone being seriously hurt or killed, in valuables being broken or in him failing in his duty at a critical time.\n\nFor magi, this Flaw should not involve flashbacks to Twilight episodes, spell botches or laboratory disasters. Since most of these situations won't get worse by applying a penalty to the rest of the scene, it won't be enough of a Flaw. But magi can be affected by combat, house fires, or cave-ins just as much as other character types.",
+      "summary": "Combat, or something as violent and tense, can bring back the horrors of past battles, in hallucinations so real that it is hard not to react. When it might, roll a stress die against an Ease Factor of 9. The storyguide may apply -1 to -5 for things like full-scale battle, fires or stampeding animals. Add Personality Traits that would help, such as loyal or calm, and subtract those that would hurt, such as selfish or angry. On a failure they panic and relive the nightmare, often hurting or offending comrades or employers. On a botch someone may be seriously hurt or killed, valuables broken, or a duty failed at a critical time. For magi it shouldn't involve Twilight episodes, spell botches or laboratory disasters.",
+      "not_applied": [
+        {
+          "effect": "A stress roll against 9, with their Personality Traits, not to panic",
+          "at_table": "The storyguide asks for it."
+        }
+      ]
+    },
+    {
+      "id": "vf_fragile_constitution",
+      "kind": "flaw",
+      "name": "Fragile Constitution",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 131,
+      "verified": true,
+      "text": "You are sickly and weak. You suffer a –3 penalty on all rolls to recover from wounds and diseases.",
+      "not_applied": [
+        {
+          "effect": "–3 to rolls to recover from wounds and diseases",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_frail",
+      "kind": "flaw",
+      "name": "Frail",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 131,
+      "verified": true,
+      "text": "The character is weak of build and easily hurt when undertaking physical activities. He has a –3 penalty to his Soak score.",
+      "modifiers": [
+        {
+          "total": "soak",
+          "amount": -3
+        }
+      ]
+    },
+    {
+      "id": "vf_gullible",
+      "kind": "flaw",
+      "name": "Gullible",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "There is one born every minute - and it is this character! He is an easy victim of ruses, stories and teasing lies. People lying to him get a bonus to their Guile rolls of +1 to +3. Depending on how bright or sharp-witted he is, he might not fall for obvious lies, denials of things that are evident or common knowledge. However, he most likely falls for lies that are even remotely plausible, and if he has no idea whether or not something is true, he is almost certain to believe it. This could, for instance, be whether or not there are mischievous faeries under the bridge. If you really want the character to not fall for something, make an Intelligence + Folk Ken Stress roll against an Ease Factor equal to the Communication + Guile roll of the person telling the tall tale. Recommended modifiers to the Ease Factor are +0 for obvious lies (ones that someone without the Flaw would certainly not believe), +6 for outlandish tales and +9 for things which could be true, or lies told by someone in authority, or who has expert knowledge of the subject at hand.",
+      "summary": "An easy victim of ruses, stories and teasing lies. People lying to them add +1 to +3 to their Guile rolls. If they are bright they might not fall for obvious lies or for denials of common knowledge, but they most likely believe anything remotely plausible, and almost certainly anything they can't judge. If they really shouldn't fall for something, make an Intelligence + Folk Ken stress roll against an Ease Factor equal to the liar's Communication + Guile roll. The Ease Factor is changed by +0 for an obvious lie, +6 for an outlandish tale, and +9 for something that could be true or that comes from someone in authority or with expert knowledge.",
+      "not_applied": [
+        {
+          "effect": "+1 to +3 to the Guile rolls of whoever lies to them",
+          "at_table": "The storyguide adds it to those characters' rolls."
+        },
+        {
+          "effect": "An Intelligence + Folk Ken roll against the liar's own, not to fall for it",
+          "at_table": "The storyguide asks for it."
+        }
+      ]
+    },
+    {
+      "id": "vf_hallucinations",
+      "kind": "flaw",
+      "name": "Hallucinations",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "The character is afflicted by vivid hallucinations which seem to be true visions, but rather than coming from a higher power, they are figments of her imagination and fantasy. She finds these visions particularly troublesome, and seeks meaning in them where there is none to be had. Coincidence might mean that some part of her hallucinations comes to pass, which only furthers her belief that there is meaning within them. If the character also has the Visions Flaw, then some of her visions are true, but most of them are meaningless jumbles of nonsense generated from within her mind.",
+      "not_applied": [
+        {
+          "effect": "What they see that isn't so, and what they make of it",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_hobbled",
+      "kind": "flaw",
+      "name": "Hobbled",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 133,
+      "verified": true,
+      "text": "Both of the character's legs are severely damaged. She may not walk unless assisted by crutches or other devices, with which she can only move a mere half mile per hour. Any roll that requires moving quickly is penalized by –9. Her Dodge and other combat rolls are penalized by –6, and you roll double the normal botch dice in combat situations.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -9,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -9,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -9,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -9,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -9,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -9,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -9,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -9,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Walking only with crutches or the like, at half a mile an hour",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "–6 to Dodge and other combat rolls, and twice the botch dice in combat",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_hunchback",
+      "kind": "flaw",
+      "name": "Hunchback",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 133,
+      "verified": true,
+      "text": "You have a deformed body that gives you a grotesque appearance and hinders your movements. You are at –3 to all rolls involving agility and balance. Communication rolls that involve good looks are at –3.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "agility_or_balance"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "agility_or_balance"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "agility_or_balance"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "agility_or_balance"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "agility_or_balance"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "agility_or_balance"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "agility_or_balance"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "agility_or_balance"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "good_looks"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_incomprehensible",
+      "kind": "flaw",
+      "name": "Incomprehensible",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 134,
+      "verified": true,
+      "text": "You are almost completely unable to convey the knowledge and understanding that you have. Anyone trying to learn from you or from a book you have written must halve their Advancement Total (or Lab Total, if you are a magus and have written Lab Texts on some spells or enchanted items). If you are a magus teaching spells, halve all applicable Lab Totals, both yours and the student's.",
+      "not_applied": [
+        {
+          "effect": "Half the Advancement Total of whoever learns from them or from a book they wrote",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "Half the Lab Total of whoever learns from their Lab Texts, and of both when they teach a spell",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_independent_craftsman",
+      "kind": "flaw",
+      "name": "Independent Craftsman",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 134,
+      "verified": true,
+      "text": "This character has his own way of working and doesn't like other people getting in his way. This character always treats his Leadership and Craft or Profession Abilities as three levels lower when working with others on a given task. For Craftsmen, this means that whether he is working as an assistant or working with assistants his Craft Ability has a penalty of –3. This affects the number of assistants he can employ in the workshop and the benefit that he provides when working as an assistant. If you are not using the rules in City and Guild (page 73), treat this is a Personality Flaw.",
+      "modifiers": [
+        {
+          "total": "ability",
+          "target": "ab_leadership",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "working_with_others_on_a_task"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_craft",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "working_with_others_on_a_task"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_profession",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "working_with_others_on_a_task"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How many assistants they can employ, and what they add as one",
+          "at_table": "They are in City & Guild."
+        },
+        {
+          "effect": "It is a Personality Flaw if the rules of City & Guild aren't used",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_infamous",
+      "kind": "flaw",
+      "name": "Infamous",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "reputation",
+          "kind": "words"
+        },
+        {
+          "name": "kind of reputation",
+          "kind": "list",
+          "options": [
+            {
+              "id": "local",
+              "name": "Local"
+            },
+            {
+              "id": "ecclesiastical",
+              "name": "Ecclesiastical"
+            },
+            {
+              "id": "hermetic",
+              "name": "Hermetic"
+            },
+            {
+              "id": "academic",
+              "name": "Academic"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 134,
+      "verified": true,
+      "text": "People know you well and curse you in their prayers. You have a level 4 bad Reputation, specifying the horrible deeds that earned you such ill will.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 4,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "kind of reputation",
+              "value": "local"
+            }
+          },
+          {
+            "type": "table_reputation_ecclesiastical",
+            "bad": true,
+            "score": 4,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "kind of reputation",
+              "value": "ecclesiastical"
+            }
+          },
+          {
+            "type": "table_reputation_hermetic",
+            "bad": true,
+            "score": 4,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "kind of reputation",
+              "value": "hermetic"
+            }
+          },
+          {
+            "type": "table_reputation_academic",
+            "bad": true,
+            "score": 4,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "kind of reputation",
+              "value": "academic"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_jinxed",
+      "kind": "flaw",
+      "name": "Jinxed",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 134,
+      "verified": true,
+      "text": "The character is a magnet for any bad luck. He is not personally the cause of the bad luck, and so need not roll any extra botch dice or suffer any penalty to die rolls. However, whenever chance determines who will be affected by misfortune, the odds are biased against him to be the one affected. For example, if it has been determined that a rope used for climbing will break, it is more likely to do so when the jinxed character makes the climb. If determining when the bandits will attack the camp at night, it is more likely to happen right at the moment when the character is relieving himself. If the storyguide is rolling dice to determine the target of a random event, a jinxed character should be affected half of the time, and his comrades between them the other half. His bad luck does not tend to spill over onto others; in fact, other characters may prefer to keep him around to deflect any bad luck from themselves.",
+      "summary": "They draw bad luck, but don't cause it, so they roll no extra botch dice and take no penalty to die rolls. Whenever chance decides who is struck by misfortune, the odds are against them: a climbing rope that is going to break is more likely to do it on their climb, and bandits are more likely to attack the camp just when they are relieving themselves. If the storyguide rolls for the target of a random event, it is them half of the time, and one of their comrades the other half. Their bad luck doesn't tend to spill over onto others, who may even keep them around to deflect it.",
+      "not_applied": [
+        {
+          "effect": "Whom bad luck strikes when chance decides it, half the time them",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_lame",
+      "kind": "flaw",
+      "name": "Lame",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true,
+      "text": "One of your legs is weakened, whether since birth or through some accident. You move slowly and clumsily. Your base speed is a mere one mile per hour, and anyone can outrun you. You suffer a –6 penalty on rolls involving moving quickly or with agility, –3 on Dodge, and –1 on other combat scores.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_with_agility"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_with_agility"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_with_agility"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_with_agility"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_with_agility"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_with_agility"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_with_agility"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_with_agility"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A base speed of one mile an hour, so that anyone can outrun them",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "–3 to Dodge, and –1 to other combat scores",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_lingering_injury",
+      "kind": "flaw",
+      "name": "Lingering Injury",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true,
+      "text": "The character suffers from an old injury that won't heal properly, resulting in a –1 penalty to all rolls involving physical activity. If he botches a physical action, he aggravates the injury and the penalty becomes –3 (recovery from aggravation is as for a Light Wound). This condition worsens with age, so multiply whatever the penalty is by 1 + (Decrepitude Score).",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "physical_activity"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "physical_activity"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "physical_activity"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "physical_activity"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "physical_activity"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "physical_activity"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "physical_activity"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "physical_activity"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–3 in place of –1 once a botch has aggravated it, until it has recovered as a Light Wound does",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "The penalty multiplied by 1 + their Decrepitude Score",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        }
+      ]
+    },
+    {
+      "id": "vf_low_self_esteem",
+      "kind": "flaw",
+      "name": "Low Self-Esteem",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true,
+      "text": "You have a deflated opinion of your own self-worth. You begin the game with no Confidence Score, and never have any Confidence Points.",
+      "facts": [
+        {
+          "name": "removes_confidence"
+        }
+      ]
+    },
+    {
+      "id": "vf_low_tolerance",
+      "kind": "flaw",
+      "name": "Low Tolerance",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true,
+      "text": "The character cannot easily withstand pain and fatigue. Increase the penalties for reduced Fatigue levels by one point, and increase the total penalty from wounds the character has received by one point. You also suffer a –3 penalty on rolls for the character to resist pain.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Penalties for lost Fatigue levels and for wounds each 1 greater",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_magical_air",
+      "kind": "flaw",
+      "name": "Magical Air",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 136,
+      "verified": true,
+      "text": "People and animals react to you as if you had The Gift. You may not take this Flaw if you actually do have The Gift; see The Blatant Gift (page 120) instead.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "fact",
+              "fact": {
+                "name": "has_the_gift"
+              }
+            }
+          },
+          "words": "A character who has The Gift can't take it. The Blatant Gift is for them."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "People and animals react to them as if they had The Gift",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
+        }
+      ]
+    },
+    {
+      "id": "vf_master_of_none",
+      "kind": "flaw",
+      "name": "Master of None",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 136,
+      "verified": true,
+      "text": "Either by choice or circumstance, this character never seems to be able to stick at a task or job for longer than a season, usually following the work as it moves through the year. As a result, this character can't apply any experience points earned through an Advancement Total to an Ability or Art that they have already applied experience points to this year. Where they can't be applied to a different Ability or Art, the experience points are lost.\n\nExperience points gained through other means, such as Secondary Insight, are unaffected and may be applied normally.",
+      "not_applied": [
+        {
+          "effect": "No experience from an Advancement Total for an Ability or Art that has had some from one that year",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_missing_ear",
+      "kind": "flaw",
+      "name": "Missing Ear",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 137,
+      "verified": true,
+      "text": "You cannot accurately locate the direction of sounds, and suffer a penalty of –3 to hearing rolls.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "They can't tell where a sound comes from",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_missing_eye",
+      "kind": "flaw",
+      "name": "Missing Eye",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 137,
+      "verified": true,
+      "text": "You cannot judge close distances easily and get –3 on Attack rolls for missiles and targeting rolls for spells. In melee combat you suffer –1 on Attack rolls because your field of vision is limited. You also have a blind side from which people can approach unseen. This Flaw can be combined with Poor Eyesight, but the penalties are cumulative.",
+      "not_applied": [
+        {
+          "effect": "–3 to Attack with missile weapons, and –1 in melee",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "–3 to targeting rolls for spells",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "A blind side, from which they can be approached unseen",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_missing_hand",
+      "kind": "flaw",
+      "name": "Missing Hand",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 137,
+      "verified": true,
+      "text": "Perhaps it was an accident or a punishment in your past that cost you one of your hands. Climbing, combat, and other activities normally requiring both hands are at a penalty of –3 or greater.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "needing_both_hands"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "needing_both_hands"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "needing_both_hands"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "needing_both_hands"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "needing_both_hands"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "needing_both_hands"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "needing_both_hands"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "needing_both_hands"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A greater penalty where one hand is worse than that",
+          "at_table": "The storyguide allows for it as they ask for the roll."
+        },
+        {
+          "effect": "–3 or worse in combat that needs both hands",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_motion_sickness",
+      "kind": "flaw",
+      "name": "Motion Sickness",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 138,
+      "verified": true,
+      "text": "Riding a horse, in a cart, or sailing on a ship makes you violently ill. When not traveling on foot, you suffer double the fatigue loss on long journeys, with a minimum loss of two Fatigue levels. Violent jostling over a period of a few hours could conceivably lead to unconsciousness.",
+      "not_applied": [
+        {
+          "effect": "Twice the Fatigue lost on a long journey not made on foot, and two levels at least",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_mute",
+      "kind": "flaw",
+      "name": "Mute",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 138,
+      "verified": true,
+      "text": "You cannot speak; perhaps your tongue was cut out. You probably use rudimentary hand gestures and grunts to communicate your needs. You can still understand languages perfectly well, and may learn to read and write if you have an appropriate Virtue. Note that magi with this Flaw get a –10 penalty to all spellcasting, although this may be offset by taking the Quiet Magic Virtue (page 105). A magus with this Flaw can be assumed to be able to make sounds, which are sufficient to allow normal use of the Voice Range.",
+      "not_applied": [
+        {
+          "effect": "They can't speak, only gesture and grunt",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "–10 to all spellcasting",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_night_terrors",
+      "kind": "flaw",
+      "name": "Night Terrors",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 138,
+      "verified": true,
+      "text": "This character is plagued far too often by horrible nightmares and fits of screaming in his sleep. The character must make a Stress Roll against an Ease Factor of 9 in order to avoid suffering terrors. The storyguide may call for modifiers of –1 to –3 if he has faced eerie or terrifying events recently, like meeting a demon or battling the undead.\n\nSuffering from terrors means that the character wakes up often and in a panic during the night. Situations might occur where he overreacts or reacts in unfortunate ways, if forced awake during such nights. The morning leaves him with a Long-Term Fatigue Level lost. These Long-Term Fatigue Levels are cumulative, so several bad nights leave him in bad shape. Subtract the character's Fatigue penalty from the Ease Factor to avoid night terrors, to represent how a truly exhausted victim will at some point sleep through the nightmares due to sheer exhaustion. If a night of terrors renders the character Unconscious, he slips into deep, dreamless sleep. He sleeps for an entire day and night, and wakes up at Winded, ending the string of Night Terrors. A character with this Flaw may not also take the Sleep Disorder Flaw\n\nThis Flaw normally makes seasonal Laboratory work impossible, and so is not suitable for magi.",
+      "summary": "Plagued by horrible nightmares and fits of screaming. To avoid them they make a stress roll against an Ease Factor of 9, and the storyguide may apply -1 to -3 after eerie or terrifying events. Subtract their Fatigue penalty from the Ease Factor. In a night of terrors they often wake in a panic, may overreact if forced awake, and have lost a Long-Term Fatigue level by the morning. These add up over several nights. If one leaves them Unconscious, they sleep without dreams for a whole day and night and wake up at Winded, which ends the string of terrors. It can't be taken with Sleep Disorder. It normally makes seasonal laboratory work impossible, so it isn't suitable for magi.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_sleep_disorder",
+              "least": 1
+            }
+          },
+          "words": "It can't be held with Sleep Disorder."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "character_type",
+              "type": "magus"
+            }
+          },
+          "strength": "should",
+          "words": "It isn't suitable for a magus, who could do no seasonal laboratory work."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A stress roll against 9 each night, less their Fatigue penalty",
+          "at_table": "The storyguide asks for it."
+        },
+        {
+          "effect": "A Long-Term Fatigue level lost to each night of terrors",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "No season in the laboratory, normally",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_no_hands",
+      "kind": "flaw",
+      "name": "No Hands",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 139,
+      "verified": true,
+      "text": "You have no hands. Any activity requiring hands is impossible, and magi with this Flaw take a –5 penalty to all Casting Scores. This may be offset by taking the Subtle Magic Virtue (page 110) or the Still Casting Spell Mastery ability.",
+      "not_applied": [
+        {
+          "effect": "They can't do what needs hands",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "–5 to all Casting Scores",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_no_sense_of_direction",
+      "kind": "flaw",
+      "name": "No Sense of Direction",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 139,
+      "verified": true,
+      "text": "You are completely unable to follow directions. North, south, east, and west have no meaning to you, and you often confuse right and left. You frequently get lost while traveling unfamiliar paths by yourself, or with others following your lead, and often have to reason your way home or to your destination from first principles. This Flaw is incompatible with the Well-Traveled Virtue.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_well_traveled",
+              "least": 1
+            }
+          },
+          "words": "It can't be held with Well-Traveled."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How often they get lost",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_nocturnal",
+      "kind": "flaw",
+      "name": "Nocturnal",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 139,
+      "verified": true,
+      "text": "Your natural body rhythms try to keep you sleeping until noon. You are at –1 on all rolls made between dawn and midday. Conversely, you have little difficulty staying up at night. Though you enjoy no special benefits in the dark, your companions may decide to saddle you with night guard duty on a regular basis to use your attributes to best effect.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "between_dawn_and_midday"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "between_dawn_and_midday"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "between_dawn_and_midday"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "between_dawn_and_midday"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "between_dawn_and_midday"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "between_dawn_and_midday"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "between_dawn_and_midday"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "between_dawn_and_midday"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_obese",
+      "kind": "flaw",
+      "name": "Obese",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 139,
+      "verified": true,
+      "text": "You are large because of fat, not muscle. You are at –1 to all rolls that involve moving quickly or gracefully and at –3 to all Fatigue rolls. You are not so large that your Size is increased, and you may take this Flaw along with the Virtues and Flaws that change your Size.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_gracefully"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_gracefully"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_gracefully"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_gracefully"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_gracefully"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_gracefully"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_gracefully"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "moving_quickly_or_gracefully"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–3 to Fatigue rolls",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_palsied_hands",
+      "kind": "flaw",
+      "name": "Palsied Hands",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "Your hands shake uncontrollably, which makes casting spells or holding objects difficult. All rolls involving holding or wielding an object are made at –2, including weapon skills. Magi and others who rely on hand gestures to work magic must roll an extra botch die when casting a spell.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "holding_an_object"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "holding_an_object"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "holding_an_object"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "holding_an_object"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "holding_an_object"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "holding_an_object"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "holding_an_object"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "holding_an_object"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–2 with weapons",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "One more botch die for casting a spell, if they rely on gestures",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_poor",
+      "kind": "flaw",
+      "name": "Poor",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 141,
+      "verified": true,
+      "text": "You are a poor member of your social class. You must work three seasons per year in order to make ends meet, and can afford only the necessities of life, as measured by your status. This also means that you have one fewer season available for any form of advancement other than exposure, which is a major hindrance. You cannot take this Flaw if you are supported by the covenant. In particular, this Flaw is not available to magi.",
+      "modifiers": [
+        {
+          "total": "creation_yearly_xp",
+          "target": "stage_later_life",
+          "amount": -5
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "character_type",
+              "type": "magus"
+            }
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Three seasons a year spent working",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "Only for a character the covenant doesn't support",
+          "at_table": "The troupe judges it."
+        },
+        {
+          "effect": "They can afford only the necessities of life",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_poor_characteristic",
+      "kind": "flaw",
+      "name": "Poor {characteristic}",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "characteristic",
+          "kind": "characteristic"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 141,
+      "verified": true,
+      "text": "You have an exceedingly bad Characteristic — lower one which is already –3 or lower by one point. Describe what it is about you that makes this obvious, such as a feeble stature, hideous visage, or slack-jawed stupidity. You may take this Flaw twice for a single Characteristic, lowering it to –5, and multiple times for different Characteristics.",
+      "most_copies": null,
+      "most_alike": 2,
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "chosen": "characteristic",
+          "amount": -1,
+          "least_score": -5,
+          "most_score": -3
+        }
+      ]
+    },
+    {
+      "id": "vf_poor_concentration",
+      "kind": "flaw",
+      "name": "Poor Concentration",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 141,
+      "verified": true,
+      "text": "While the character may have a mind that is quick to make decisions, he has a short attention span. The character has a –3 penalty to Concentration rolls.",
+      "modifiers": [
+        {
+          "total": "ability",
+          "target": "ab_concentration",
+          "amount": -3
+        }
+      ]
+    },
+    {
+      "id": "vf_poor_eyesight",
+      "kind": "flaw",
+      "name": "Poor Eyesight",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 141,
+      "verified": true,
+      "text": "Bleary vision impedes your performance. Rolls involving sight, including rolls to attack and defend, are at –3. New environments are disorienting and perhaps frightening for you. This Flaw can be combined with Missing Eye, but the penalties are cumulative.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–3 to rolls to attack and defend",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_poor_hearing",
+      "kind": "flaw",
+      "name": "Poor Hearing",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 141,
+      "verified": true,
+      "text": "Subtract 3 from rolls involving hearing. Speech that is hard for others to understand because of language, dialect, or accent is almost impossible for you to follow. You often pretend to be listening to people when in fact you are not.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "They can hardly follow speech that is hard to understand",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_poor_living_conditions",
+      "kind": "flaw",
+      "name": "Poor Living Conditions",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 141,
+      "verified": true,
+      "text": "Either because of this character's own poor living conditions, or those of people he is in frequent contact with, he is more susceptible to the rigors of daily life. The character has an additional –1 Living Conditions Modifier. This is cumulative with the character's base Living Conditions Modifier.",
+      "not_applied": [
+        {
+          "effect": "–1 to their Living Conditions Modifier",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        }
+      ]
+    },
+    {
+      "id": "vf_poor_student",
+      "kind": "flaw",
+      "name": "Poor Student",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 141,
+      "verified": true,
+      "text": "You are bad at learning new things. Subtract 3 from all Advancement Totals derived from teaching and books (that is, you have no penalty to adventure experience, exposure, practice, studying from vis, or training), but do not reduce a total below one. If you could learn something without this Flaw, you still learn a bit.",
+      "not_applied": [
+        {
+          "effect": "–3 to Advancement Totals from teaching and books, to no less than one",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_primitive_equipment",
+      "kind": "flaw",
+      "name": "Primitive Equipment",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 141,
+      "verified": true,
+      "text": "The character is capable of using only the simplest tools and equipment. Perhaps her training was incomplete, or she has been affected by some sort of curse, or maybe she originates from a less technologically capable society and refuses to adapt. She is restricted to Inexpensive weapons and armor only, regardless of what is made available to her. If forced by order or necessity to use other equipment, her Burden is one point higher when she uses anything other than Inexpensive weapons, and one point higher when she uses anything other than Inexpensive armor. She suffers a –1 penalty to Attack and Defense if using inappropriate weapons, and a –1 penalty to Initiative and Protection if using inappropriate armor. If the character works as a laborer or craftsman, she uses simple tools and primitive procedures. Unless working with simple tasks, the base Craft Value (see City & Guild, page 67) is raised by 1–3 at the storyguide's discretion, based on complexity. Further, her workshop may not be improved with regards to Innovation (City & Guild, page 65). Other Profession Abilities dependent on tools and equipment suffer a similar penalty for complex tasks. You should only take this Flaw if the character belongs to a profession that relies heavily on equipment, such as a smith, mason, or soldier.",
+      "summary": "They can use only the simplest tools and equipment, and are restricted to Inexpensive weapons and armor. If they must use others, their Burden is 1 higher for the weapons and 1 higher for the armor. Such weapons give -1 to Attack and Defense, and such armor -1 to Initiative and Protection. As a laborer or craftsman they use simple tools and primitive procedures. Unless the task is simple, the base Craft Value (City & Guild, p. 67) is 1 to 3 higher at the storyguide's discretion. Their workshop may not be improved with regards to Innovation (p. 65). Other Profession Abilities that depend on tools suffer much the same for complex tasks. Take it only if they rely heavily on equipment, as a smith, mason or soldier does.",
+      "not_applied": [
+        {
+          "effect": "With any but Inexpensive weapons, 1 more Burden, and –1 to Attack and Defense",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "With any but Inexpensive armor, 1 more Burden, and –1 to Initiative and Protection",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "A base Craft Value 1 to 3 higher, and no innovation in their workshop",
+          "at_table": "They are in City & Guild."
+        },
+        {
+          "effect": "Only for a character whose profession relies on equipment",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_raised_in_the_gutter",
+      "kind": "flaw",
+      "name": "Raised in the Gutter",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 142,
+      "verified": true,
+      "text": "This character was raised on the margins of society. She is able to use her social abilities normally with those of the lower and middle classes, but doesn't know how to act among her \"betters.\" When using Charm or Guile, it is obvious that she's from the bad part of town, and this makes convincing people to do what she wants harder (–3 on rolls). She can use Etiquette normally if she's holding her social place (which means staying silent and doing exactly what she's told) but suffers a –3 penalty if she tries to go beyond this.",
+      "modifiers": [
+        {
+          "total": "ability",
+          "target": "ab_charm",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_betters"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_guile",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_betters"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_etiquette",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_betters"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_regular",
+      "kind": "flaw",
+      "name": "Regular",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 143,
+      "verified": true,
+      "text": "The character lives according to a strict religious rule, which leaves little time for other activities. The character must spend one of his free seasons on the seasonal activity of worship. This is particularly suitable for monk and canon characters, but it is not compulsory. The Regular Flaw is compatible with Wealthy and Poor, but a Poor Regular character effectively has no free seasons and may be unsuitable as a player character. Magi can be Regular.",
+      "not_applied": [
+        {
+          "effect": "One of their free seasons each year spent on worship",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_repellent",
+      "kind": "flaw",
+      "name": "Repellent",
+      "size": "major",
+      "category": "general",
+      "tainted": true,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 143,
+      "verified": true,
+      "text": "The character has developed one of the physical characteristics of his demonic creator, which causes fear and revulsion among normal humans. The character makes all rolls requiring trust with a –6 penalty. The character also gains a minor advantage from the repellent feature. As examples, a character with horns, claws, or fangs could learn to use them in melee, a scaled character might have a Soak bonus of +3, and a character with demonic eyes might see in the dark.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "trust"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "trust"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "trust"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "trust"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "trust"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "trust"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "trust"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "trust"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The demonic feature itself, and the minor advantage it gives",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_restricted_learning",
+      "kind": "flaw",
+      "name": "Restricted Learning",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "five abilities",
+          "kind": "ability",
+          "several": true
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 143,
+      "verified": true,
+      "text": "The character is incapable of learning new things without assistance. Pick five Abilities at character creation; you can only apply experience points to these Abilities. The character cannot learn any new Abilities on her own; she must receive experience points from Teaching or Training to develop a new Ability or to improve one that is not part of the initial five. Furthermore, she cannot use an Ability with no score, even if it can normally be used untrained. Any Supernatural Abilities from Virtues she possesses are added to the list of Abilities to which she can apply experience points. All mundane animals are required to take this Flaw. A character with Intelligence rather than Cunning is not a mundane animal for these purposes.",
+      "not_applied": [
+        {
+          "effect": "That they pick five Abilities, no more and no fewer",
+          "at_table": "The troupe sees to it."
+        },
+        {
+          "effect": "Experience for any other Ability only from Teaching or Training, but for Supernatural Abilities from their Virtues",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "They can't use an Ability they have no score in",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "All mundane animals must take it",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        }
+      ]
+    },
+    {
+      "id": "vf_rolling_stone",
+      "kind": "flaw",
+      "name": "Rolling Stone",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 143,
+      "verified": true,
+      "text": "The rolling stone gathers no moss, and neither does this character. She has moved from village to village so often that she finds it difficult to create attachments in the community. All social rolls have a –1 penalty within the community.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_in_their_community"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_in_their_community"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_in_their_community"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_in_their_community"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_in_their_community"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_in_their_community"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_in_their_community"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_in_their_community"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_savantism",
+      "kind": "flaw",
+      "name": "Savantism",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "favored ability",
+          "kind": "ability"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 143,
+      "verified": true,
+      "text": "The character's family was cursed by faeries; his mother tripped over a hare while pregnant with him; or he was born on horseback. He is physically capable, but simple-minded and slow-witted. He has half the standard experience points at character generation, all future Advancement Totals are halved, and he may not begin with an Ability above 3. However, with one favored Ability, he is exceptionally gifted. This Ability can improve normally, is limited to a score of 6 as a starting character, and has +3 to all rolls related to its specialization rather than just +1. The Ability must be something he could reasonably have access to learn; there would need to be an extraordinary background story for a savant who is a master of the longsword!\n\nMost savants will be like the tragic fool whose precocious skill with horses has gone forever unnoticed, but some may have more esoteric talents. If the favored Ability requires a Virtue, such as Academic or Martial Abilities, then he must have that Virtue as normal; a mathematical savant would need a Virtue such as Educated to learn Artes Liberales. Magi may well desire the company of certain specialists: a Jerbiton maga would appreciate an artistic savant, for example. Similarly, a Failed Apprentice may have been left stricken with savantism when his Gift abandoned him, but he retained remarkable clarity on the Code of Hermes, becoming a valued clerk to a Quaesitor.",
+      "summary": "Physically capable, but simple-minded and slow-witted. They have half the standard experience points at character generation, all their future Advancement Totals are halved, and they may not begin with an Ability above 3. With one favored Ability they are exceptionally gifted. It improves normally, may start at up to 6, and gets +3 to all rolls related to its specialization rather than +1. It must be something they could reasonably have learned, and if it requires a Virtue, as Academic and Martial Abilities do, they must have that Virtue. Most savants go unnoticed, but magi may desire the company of certain specialists, such as an artistic savant or a Failed Apprentice with remarkable clarity on the Code of Hermes.",
+      "not_applied": [
+        {
+          "effect": "Half the experience points at creation, no Ability above 3, and the favored one no higher than 6",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Half of every Advancement Total but for the favored Ability",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "+3 in place of +1 for the specialty of the favored Ability",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        }
+      ]
+    },
+    {
+      "id": "vf_short_of_breath",
+      "kind": "flaw",
+      "name": "Short of Breath",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 144,
+      "verified": true,
+      "text": "The character cannot last as long as others when exerting himself and quickly tires during extended physical activity. He receives a –3 penalty to all Stamina rolls to avoid fatigue, including rolls to maintain Concentration.",
+      "not_applied": [
+        {
+          "effect": "–3 to Stamina rolls to avoid Fatigue",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "–3 to rolls to maintain Concentration",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_sleep_disorder",
+      "kind": "flaw",
+      "name": "Sleep Disorder",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 144,
+      "verified": true,
+      "text": "More often than not, this character is unable to sleep soundly during the night. The resulting deprivation means that he is likely to nod off in periods of quiet and boredom. When the character is alone, comfortable, bored, or otherwise at risk of falling asleep, he needs to make a suitable Personality roll to avoid nodding off. Loyal, Reliable, and Lazy (for a penalty in the last case) are all appropriate. The character's current Fatigue penalty applies to the roll.\n\nRegardless of whether he manages to stay awake, the following night you must make a stress roll (no botch) against an Ease Factor of 6 to see if the character sleeps well. Every night he has slept poorly, he loses a Long-Term Fatigue Level. Continue this until he sleeps soundly for a whole night. Once he has lost 3 Long-Term Fatigue Levels, he automatically sleeps through the night, due to sheer exhaustion. This Flaw is not compatible with the Night Terrors Flaw.",
+      "summary": "More often than not they can't sleep soundly at night, so they are likely to nod off in periods of quiet and boredom. When they are alone, comfortable or bored, they make a suitable Personality roll to stay awake, such as Loyal, Reliable or, as a penalty, Lazy. Their current Fatigue penalty applies. Whether or not they manage it, the following night they make a stress roll (no botch) against an Ease Factor of 6 to sleep well. Every night they sleep poorly costs a Long-Term Fatigue level, and this goes on until they sleep soundly for a whole night. Once they have lost 3, they automatically sleep through the night from sheer exhaustion. It isn't compatible with Night Terrors.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_night_terrors",
+              "least": 1
+            }
+          },
+          "words": "It can't be held with Night Terrors."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A Personality roll not to nod off, with their Fatigue penalty",
+          "at_table": "The storyguide asks for it."
+        },
+        {
+          "effect": "A stress roll with no botch against 6 each night, to sleep well",
+          "at_table": "The storyguide asks for it."
+        },
+        {
+          "effect": "A Long-Term Fatigue level lost to each bad night, until three are lost",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_slow_reflexes",
+      "kind": "flaw",
+      "name": "Slow Reflexes",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 145,
+      "verified": true,
+      "text": "The character does not react well to surprises. He receives a –3 to his Initiative total in situations warranting a quick response.",
+      "not_applied": [
+        {
+          "effect": "–3 to Initiative when a quick response is needed",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_social_handicap",
+      "kind": "flaw",
+      "name": "Social Handicap",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "handicap",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 145,
+      "verified": true,
+      "text": "You have some trait that keeps you from interacting easily with other people. This impairs your dealings with most of society, causing penalties of –3 on appropriate rolls. Examples include morose temperament, unworldliness, an unpleasant odor, or tactlessness.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_their_handicap"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_their_handicap"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_their_handicap"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_their_handicap"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_their_handicap"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_their_handicap"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_their_handicap"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_their_handicap"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_stuck_in_your_ways",
+      "kind": "flaw",
+      "name": "Stuck in Your Ways",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 145,
+      "verified": true,
+      "text": "Having come from a covenant, this character knows how things must be done to best serve the needs of covenfolk and magi alike. Only, his new home does things differently. And they're wrong. When making Stress Rolls against his Profession Abilities or any Ability concerning his new covenant, such as Leadership or Folk Ken, this character uses the lower of that Ability score and his current Covenant Lore Ability for his current covenant. Note that bonuses from Puissant or other Virtues still apply to the roll. This Flaw can also be applied to organizations other than covenants, such as abbeys, universities, guilds, or churches.",
+      "not_applied": [
+        {
+          "effect": "The lower of the Ability and their Lore of the new covenant on stress rolls for a Profession, or an Ability about the covenant",
+          "at_table": "The storyguide allows for it as they ask for the roll."
+        }
+      ]
+    },
+    {
+      "id": "vf_uncertain_faith",
+      "kind": "flaw",
+      "name": "Uncertain Faith",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 148,
+      "verified": true,
+      "text": "Whether through a flaw in the character's understanding of doctrine, a moral turmoil, the disheartening absolution of repeated sins, or exposure to conflicting philosophies, he finds it hard to fully express devotion to his faith. Some element of doubt stands between him and the Divine, and all rolls for holy influence, tempering an aura, invoking God's aid, or invoking a saint or baraka (see Realms of Power: The Divine Revised Edition, pages 38–41, 87, and 103) suffer a –3 penalty.\n\nThe character also has an \"Uncertain Faith\" Personality Trait at +1 that describes this conflict or doubt, which always provides demons with an opportunity to sow further doubt through their Obsession power (Realms of Power: The Infernal, page 31).\n\nSupernatural Abilities originating from the Divine, including Methods and Powers, are not penalized. This Flaw is not compatible with the True Faith Virtue.",
+      "summary": "Whether from a flaw in their understanding of doctrine, moral turmoil, absolution for sins they repeat, or conflicting philosophies, they find it hard to fully express devotion to their faith. All rolls for holy influence, tempering an aura, invoking God's aid, or invoking a saint or baraka take -3 (Realms of Power: The Divine Revised Edition, pp. 38-41, 87 and 103). They have the Personality Trait Uncertain Faith at +1, which always gives demons an opportunity to sow further doubt through their Obsession power (Realms of Power: The Infernal, p. 31). Supernatural Abilities that come from the Divine, including Methods and Powers, aren't penalized. It isn't compatible with True Faith.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "invoking_the_divine"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "invoking_the_divine"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "invoking_the_divine"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "invoking_the_divine"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "invoking_the_divine"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "invoking_the_divine"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "invoking_the_divine"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "invoking_the_divine"
+          }
+        }
+      ],
+      "grants": {
+        "traits": [
+          {
+            "name": "Uncertain Faith",
+            "score": 1
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_true_faith",
+              "least": 1
+            }
+          },
+          "words": "It can't be held with True Faith."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How demons use the doubt",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_uncontrollable_strength",
+      "kind": "flaw",
+      "name": "Uncontrollable Strength",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 148,
+      "verified": true,
+      "text": "This character doesn't know his own strength, and at times he has trouble controlling it. This Flaw may not be taken if the character's Strength is below 0. Whenever he handles delicate or fragile objects, whenever care must be taken to knock somebody out gently, and so on, he risks overdoing it, severely. The character must make a stress roll against an Ease Factor of 6 to avoid using too much power and causing damage of some kind. In addition to this, any Strength Stress Roll uses one extra botch die.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "affects": "botch_dice",
+          "amount": 1,
+          "least_score": 0
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A stress roll against 6 not to use too much power where care is needed",
+          "at_table": "The storyguide asks for it."
+        }
+      ]
+    },
+    {
+      "id": "vf_uninspirational",
+      "kind": "flaw",
+      "name": "Uninspirational",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 148,
+      "verified": true,
+      "text": "This character is bland, boring, and simple, with almost no chance of ever getting noticed or enticing anyone. His Presence and Communication may not be greater than 0. Any use of Abilities like Leadership, Charm, Intrigue, Etiquette or similar — as well as Personality Rolls — to stir or impress people suffers a –3 penalty.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 0,
+          "most_score": 0
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 0,
+          "most_score": 0
+        },
+        {
+          "total": "ability",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stirring_or_impressing_people"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–3 to Personality Rolls to stir or impress people",
+          "at_table": "The storyguide allows for it as they ask for the roll."
+        }
+      ]
+    },
+    {
+      "id": "vf_unlucky",
+      "kind": "flaw",
+      "name": "Unlucky",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 149,
+      "verified": true,
+      "text": "The character is exceptionally unlucky, and is frequently dealt a bad hand by the forces of chance. He gets a –1 to –3 penalty (at storyguide's discretion) on rolls in situations based on luck rather than skill or talent, depending on how much luck is involved. It would be wise for him not to take part in games of chance.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": -3
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": -3
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": -3
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": -3
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": -3
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": -3
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": -3
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": -3
+        }
+      ]
+    },
+    {
+      "id": "vf_unspecialized",
+      "kind": "flaw",
+      "name": "Unspecialized",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 149,
+      "verified": true,
+      "text": "The character does not have any specialties for any of her Abilities.",
+      "facts": [
+        {
+          "name": "ignores_specialties"
+        }
+      ]
+    },
+    {
+      "id": "vf_warped_senses",
+      "kind": "flaw",
+      "name": "Warped Senses",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "change",
+          "kind": "list",
+          "options": [
+            {
+              "id": "sensitive",
+              "name": "Sensitive (Sense)"
+            },
+            {
+              "id": "weak",
+              "name": "Weak (Sense)"
+            },
+            {
+              "id": "cold",
+              "name": "Sensitive to Cold"
+            },
+            {
+              "id": "heat",
+              "name": "Sensitive to Heat"
+            }
+          ]
+        },
+        {
+          "name": "sensitive sense",
+          "kind": "list",
+          "options": [
+            {
+              "id": "sight",
+              "name": "Sensitive Sight"
+            },
+            {
+              "id": "hearing",
+              "name": "Sensitive Hearing"
+            },
+            {
+              "id": "taste",
+              "name": "Sensitive Taste"
+            },
+            {
+              "id": "smell",
+              "name": "Sensitive Smell"
+            },
+            {
+              "id": "touch",
+              "name": "Sensitive Touch"
+            }
+          ],
+          "if_chosen": {
+            "blank": "change",
+            "value": "sensitive"
+          }
+        },
+        {
+          "name": "weak sense",
+          "kind": "list",
+          "options": [
+            {
+              "id": "sight",
+              "name": "Weak Sight"
+            },
+            {
+              "id": "hearing",
+              "name": "Weak Hearing"
+            },
+            {
+              "id": "taste",
+              "name": "Weak Taste"
+            },
+            {
+              "id": "smell",
+              "name": "Weak Smell"
+            },
+            {
+              "id": "touch",
+              "name": "Weak Touch"
+            }
+          ],
+          "if_chosen": {
+            "blank": "change",
+            "value": "weak"
+          }
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 151,
+      "verified": true,
+      "text": "The character has become overly sensitive to environmental conditions, which affects his behavior in certain uncommon circumstances. Some examples include:\n\nSensitive (Sense): One of your senses is so sensitive that it is overwhelmed under circumstances that others find normal. If it is sight, normal daylight dazzles you. If it is hearing, sounds above normal speaking volume hurt your ears. If it is taste, only bland food is tolerable. If it is smell, strong odors, good or bad, are nauseating. You suffer a –2 penalty on all activities under relevant circumstances. (It is inadvisable to combine Sensitive Sight with Keen Vision, and Sensitive Hearing with Sharp Ears, and these are incompatible with Blind and Deaf, respectively.)\n\nWeak (Sense): One of your senses is so weak that it is useless under circumstances that others find normal. If it is sight, you can only see well in good illumination (e.g. broad daylight). If it is hearing, you can only hear sounds above normal speaking volume. If taste, only highly flavored food is palatable. If smell, you can only detect strong odors. You suffer a –2 penalty on all activities under relevant circumstances. (Weak Sight is incompatible with Sensitive Sight, Keen Vision, and Blind and you cannot take Weak Hearing with Sensitive Hearing, Sharp Ears, or Deaf.)\n\nSensitive to Cold: You function normally at temperatures considerably above the norm for your part of the world. You lose 1 Fatigue level for every hour you spend in an environment two steps or more below your accustomed conditions on the Environmental Temperatures chart (see sidebar). Your responses to heat are reduced in intensity by 2 (page 407).\n\nSensitive to Heat: You function normally at temperatures considerably below the norm for your part of the world. You lose 1 Fatigue level for every hour you spend in an environment two steps or more above your habituated conditions on the Environmental Temperatures chart (see sidebar). Your response to ice is reduced in intensity to 0 (page 407).\n\nThis is a common Flaw for characters who become Warped by a strong magic environment.\n\n**Environmental Temperatures**\n\n- Unnaturally hot\n- As hot as being next to a raging fire, molten lava, or molten iron\n- Tropical mid-day\n- As warm as a fine summer's day in southern Europe\n- Comfortable for a normal inhabitant of the Normandy, Rhine, Stonehenge, and Hibernia Tribunals\n- As cold as a chilly winter's day in Western Europe\n- Arctic winter\n- Unnaturally cold",
+      "summary": "A warping that shows in certain uncommon circumstances. Sensitive (Sense): what others find normal overwhelms it, such as daylight, sounds above speaking volume, all but bland food, or strong odors. Weak (Sense): it is useless where others find it normal, such as sight in anything but good light. Either gives -2 on all activities under relevant circumstances. Neither fits with being blind or deaf in that sense, nor well with a Virtue that sharpens it. Sensitive to Cold or to Heat: they lose 1 Fatigue level for every hour spent two steps or more below, or above, what they are used to on the Environmental Temperatures chart. Their response to the other extreme is weaker (p. 407): heat 2 less intense for the first, ice 0 for the second.",
+      "most_copies": null,
+      "most_alike": 1,
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitive_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "sensitive"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitive_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "sensitive"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitive_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "sensitive"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitive_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "sensitive"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitive_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "sensitive"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitive_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "sensitive"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitive_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "sensitive"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sensitive_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "sensitive"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_weak_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "weak"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_weak_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "weak"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_weak_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "weak"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_weak_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "weak"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_weak_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "weak"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_weak_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "weak"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_weak_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "weak"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_weak_sense"
+          },
+          "if_chosen": {
+            "blank": "change",
+            "value": "weak"
+          }
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_blind",
+              "least": 1
+            }
+          },
+          "if_chosen": {
+            "blank": "sensitive sense",
+            "value": "sight"
+          },
+          "words": "Sensitive Sight can't be held with Blind."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_deaf",
+              "least": 1
+            }
+          },
+          "if_chosen": {
+            "blank": "sensitive sense",
+            "value": "hearing"
+          },
+          "words": "Sensitive Hearing can't be held with Deaf."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_keen_vision",
+              "least": 1
+            }
+          },
+          "if_chosen": {
+            "blank": "sensitive sense",
+            "value": "sight"
+          },
+          "words": "Sensitive Sight is best not held with Keen Vision.",
+          "strength": "should"
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_sharp_ears",
+              "least": 1
+            }
+          },
+          "if_chosen": {
+            "blank": "sensitive sense",
+            "value": "hearing"
+          },
+          "words": "Sensitive Hearing is best not held with Sharp Ears.",
+          "strength": "should"
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_keen_vision",
+              "least": 1
+            }
+          },
+          "if_chosen": {
+            "blank": "weak sense",
+            "value": "sight"
+          },
+          "words": "Weak Sight can't be held with Keen Vision."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_blind",
+              "least": 1
+            }
+          },
+          "if_chosen": {
+            "blank": "weak sense",
+            "value": "sight"
+          },
+          "words": "Weak Sight can't be held with Blind."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_sharp_ears",
+              "least": 1
+            }
+          },
+          "if_chosen": {
+            "blank": "weak sense",
+            "value": "hearing"
+          },
+          "words": "Weak Hearing can't be held with Sharp Ears."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_deaf",
+              "least": 1
+            }
+          },
+          "if_chosen": {
+            "blank": "weak sense",
+            "value": "hearing"
+          },
+          "words": "Weak Hearing can't be held with Deaf."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_warped_senses",
+              "least": 1,
+              "if_chosen": {
+                "blank": "sensitive sense",
+                "value": "sight"
+              }
+            }
+          },
+          "if_chosen": {
+            "blank": "weak sense",
+            "value": "sight"
+          },
+          "words": "Weak Sight can't be held with Sensitive Sight."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_warped_senses",
+              "least": 1,
+              "if_chosen": {
+                "blank": "sensitive sense",
+                "value": "hearing"
+              }
+            }
+          },
+          "if_chosen": {
+            "blank": "weak sense",
+            "value": "hearing"
+          },
+          "words": "Weak Hearing can't be held with Sensitive Hearing."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A Fatigue level lost each hour, two steps or more below or above the temperature they are used to",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "Ice or heat of less intensity to them, for the other extreme",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "Any other oversensitivity of the same sort",
+          "at_table": "The troupe makes up what it does."
+        }
+      ]
+    },
+    {
+      "id": "vf_weak_characteristics",
+      "kind": "flaw",
+      "name": "Weak Characteristics",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 152,
+      "verified": true,
+      "text": "You have three fewer points to spend buying Characteristics than most characters. You may take this Flaw twice, leaving you with only one point to spend.",
+      "most_copies": 2,
+      "most_alike": 2,
+      "modifiers": [
+        {
+          "total": "characteristic_points",
+          "amount": -3
+        }
+      ]
+    },
+    {
+      "id": "vf_witch_marks",
+      "kind": "flaw",
+      "name": "Witch Marks",
+      "size": "minor",
+      "category": "general",
+      "tainted": true,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 154,
+      "verified": true,
+      "text": "The character has minor disfigurements that those skilled in folk lore recognize as belonging to diabolists. These marks can be hidden with clothing. Characters who are thought of as witches are blamed for misfortunes and may be hounded from towns or killed.",
+      "not_applied": [
+        {
+          "effect": "Who knows the marks for what they are, and what they do about it",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    }
+  ]
+}

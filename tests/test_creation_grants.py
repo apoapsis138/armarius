@@ -19,6 +19,8 @@ from typing import Any
 import pytest
 from conftest import made_up_pack, ref, writer_on
 from creation_kit import (
+    AFTER,
+    LATER,
     drop,
     edit,
     everything,
@@ -45,7 +47,13 @@ from armarius.commands import (
     SpendCreationXp,
     TakeVirtueOrFlaw,
 )
-from armarius.records import AbilityXp, Chosen, CreationSpend, TakenEntry
+from armarius.records import (
+    AbilityXp,
+    Chosen,
+    CreationSpend,
+    LabSeasons,
+    TakenEntry,
+)
 
 HOLDS: dict[str, Any] = {"kind": "virtue", "size": "minor", "category": "general"}
 SIGHT = "ab_second_sight"
@@ -207,6 +215,32 @@ def test_a_pack_gives_experience_by_the_year_and_for_supernatural_abilities(
             made_up_pack(tmp_path / f"bad{number}", bad, base=shipped)
 
 
+@pytest.mark.parametrize("apprenticed_at", [1, None])
+def test_a_stage_that_is_replaced_gives_none_of_its_years(
+    tmp_path: Path, apprenticed_at: int | None
+):
+    """What was spent and worked in them stays, and each is marked."""
+    wild = {"id": "vf_wild", "name": "Wild", **HOLDS, "replaces_stages": [AFTER]}
+    wild["creation_xp"] = {"xp": 30, "abilities": [{"id": "ab_swim"}]}
+    checks = stands(
+        made_up_pack(tmp_path / "wild", wild, base=load_definitive_edition()),
+        type="magus",
+        apprenticed_at=apprenticed_at,
+        virtues_and_flaws=(TakenEntry(id="vf_wild"),),
+        abilities=(AbilityXp(id="ab_swim", xp=5),),
+        creation_ledger=(
+            CreationSpend(budget=AFTER, target="ab_swim", amount=5, age=18),
+            LabSeasons(budget=AFTER, age=19, seasons=2),
+        ),
+    )
+    marks = {
+        name.removeprefix("After Apprenticeship"): check.mark
+        for name, check in checks.items()
+        if name.startswith("After Apprenticeship")
+    }
+    assert marks == {"": "✘", ": age 18": "✘", ": age 19": "✘"}
+
+
 def test_two_blanks_filled_alike_give_an_ability_once(tmp_path: Path, path: Path):
     """Each blank says which kind of it one gift is, and two that say the same
     kind, whatever their case, are one gift."""
@@ -260,6 +294,20 @@ def test_a_pack_adds_to_the_social_abilities_a_shadchan_buys(tmp_path: Path):
         assert step.budget and step.budget.total == 45
         return step.mark
 
+    # An Ability Block of logic closes what a pack adds to logic (DE p. 119).
+    law = {"kind": "ability_group", "id": "abgroup_law", "name": "More law"}
+    law |= {"adds_to": "abgroup_logic", "abilities": ["ab_music"]}
+    logical = made_up_pack(tmp_path / "logic", law, base=shipped)
+    logic = (Chosen(blank="abilities", value="logic"),)
+    for catalog, closed in ((shipped, False), (logical, True)):
+        checks = stands(
+            catalog,
+            virtues_and_flaws=(TakenEntry(id="vf_ability_block", choices=logic),),
+            abilities=(AbilityXp(id="ab_music", xp=5),),
+            creation_ledger=(CreationSpend(budget=LATER, target="ab_music", amount=5),),
+        )
+        assert ("Music" in checks) == closed
+
     listed = "bargain carouse charm etiquette folk_ken guile intrigue leadership"
     for ability in listed.split():
         assert bought(shipped, f"ab_{ability}") == "✔"
@@ -275,6 +323,15 @@ def test_a_pack_adds_to_the_social_abilities_a_shadchan_buys(tmp_path: Path):
             (
                 {**seer, "creation_xp": {"xp": 5, "ability_groups": ["ab_charm"]}},
                 "creation_xp.ability_groups.0 names unknown AbilityGroup",
+            ),
+            (
+                {
+                    **seer,
+                    "facts": [
+                        {"name": "zero_always_botches", "target": "abgroup_social"}
+                    ],
+                },
+                "facts.0.target names unknown Ability",
             ),
         )
     ):

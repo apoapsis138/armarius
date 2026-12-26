@@ -20,10 +20,13 @@ def _die(die: Die) -> str:
 
 
 def _botch_dice(roll: Roll) -> str:
-    faces, zeros = roll.die.botch_faces, roll.botches
-    if not faces:
-        return ""
+    faces = roll.die.botch_faces
+    zeros, always = faces.count(0), roll.breakdown.always_botches
     came = f"botch, {zeros} zero{'s' if zeros > 1 else ''}" if zeros else "no zeros"
+    if roll.botched and not zeros and always is not None:
+        came = f"botch all the same ({always.label})"
+    if not faces:
+        return f"; {came}" if roll.botched else ""
     dice = "die" if len(faces) == 1 else "dice"
     return f"; {len(faces)} botch {dice} {', '.join(map(str, faces))}: {came}"
 

@@ -347,23 +347,28 @@ class FormWindow[Built = Command, Done = Applied](Window):
         return row
 
     def _opening(self, question: Question, said: Said) -> Field:
-        """A blank with what was picked in a long list, which opens it."""
-        button, shown = PickerButton(), question
+        """A blank with what was picked or ticked in a long list, which opens
+        it."""
+        button, key = PickerButton(), question.key
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            asked = self.request.asked({**self.given, **given})
+            return Asked(questions=tuple(q for q in asked.questions if q.key == key))
 
         def choose() -> None:
-            now = shown
-            request = FormRequest[str](
-                title=now.opens,
-                asks=lambda _: Asked(questions=(now,)),
-                build=lambda answers: str(answers[now.key]),
+            request = FormRequest[Answer](
+                title=question.opens,
+                asks=asks,
+                build=lambda answers: answers[key],
                 confirm="Choose",
             )
             if picked := self._asked_first(request):
                 said(picked)
 
         def show(now: Question) -> None:
-            nonlocal shown
-            shown = now
+            if now.kind == "several":
+                button.setText(now.ticked or now.example)
+                return
             entries = now.listing.entries if now.listing else ()
             named = {entry.key: entry.cells[0] for entry in entries}
             button.setText(named.get(str(now.now), now.example))

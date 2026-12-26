@@ -48,6 +48,7 @@ from armarius.records import (
     AbilityXp,
     ArtXp,
     Character,
+    Chosen,
     Covenant,
     Grant,
     PersonalityTrait,
@@ -347,8 +348,9 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
 ) -> None:
     """Magic Items is only for a Redcap (DE p. 92), a Bard should be Educated in
     it (DE p. 71), no one but a magus is a Hermetic Magus (DE p. 85), and no two
-    Social Statuses go together unless one says so (DE p. 63). What is gained in
-    play answers to no rule of creation."""
+    Social Statuses go together unless one says so (DE p. 63), and an Ability
+    Block closes only what they could have learned (DE p. 119). What is gained
+    in play answers to no rule of creation."""
     gained = Grant(reason="A story", book=DE_BOOK, page=272, gained="In Play")
     alys = Character(
         id="ch-alys",
@@ -373,6 +375,15 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
                 id="vf_great_characteristic", detail="Strength", copy_id="great"
             ),
             TakenEntry(id="vf_weak_personality", copy_id="weak", grant=gained),
+            TakenEntry(
+                id="vf_ability_block",
+                copy_id="block",
+                choices=(
+                    Chosen(blank="abilities", value="named"),
+                    Chosen(blank="name of the group", value="Beasts"),
+                    Chosen(blank="abilities in it", value="ab_heartbeast"),
+                ),
+            ),
         ),
         personality_traits=(PersonalityTrait(name="Brave", score=2),),
     )
@@ -427,10 +438,16 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
                 Remark(
                     mark="✘",
                     words="Great (Strength) is for a score of at least +3, and their "
-                    "Strength is +0.",
+                    "Strength is 0.",
                 ),
             ),
             "#weak": (),
+            "#block": (
+                Remark(
+                    mark="✘",
+                    words="It must close Abilities that they could learn without it.",
+                ),
+            ),
         }
         items, berserk = shown["#items"], shown["#berserk"]
         assert items is not None and berserk is not None

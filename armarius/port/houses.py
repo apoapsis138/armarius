@@ -29,7 +29,7 @@ from ..rules import (
 from ..seats import SeenCharacter, Viewer, as_seen, readable, seen
 from ..store import SagaReads
 from .creation import Subject, called, character_read, subject
-from .entry_choices import Asking, GivenFor, listed_entry
+from .entry_choices import Asking, GivenFor, joined, listed_entry
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary
 
@@ -354,12 +354,12 @@ def _told(
     before, now = _abilities(context, context.character), _abilities(context, after)
     abilities = [name for key, name in now.items() if key not in before]
     if free:
-        also = f", and the Ability {_joined(abilities)}" if abilities else ""
-        yield f"They gain {_joined(free)}, free from {giver}{also}."
+        also = f", and the Ability {joined(abilities)}" if abilities else ""
+        yield f"They gain {joined(free)}, free from {giver}{also}."
     elif abilities:
-        yield f"They gain the Ability {_joined(abilities)}."
+        yield f"They gain the Ability {joined(abilities)}."
     if asked and kind:
-        names = _joined([label(held) for held in asked])
+        names = joined([label(held) for held in asked])
         yield f"They gain {names}, which every {kind.label()} must have."
     paid = [
         label(held)
@@ -368,17 +368,17 @@ def _told(
     ]
     if paid:
         are, its = ("is", "its") if len(paid) == 1 else ("are", "their")
-        yield f"{_joined(paid)} {are} given by {giver} now, so {its} points come back."
+        yield f"{joined(paid)} {are} given by {giver} now, so {its} points come back."
     gone = [held for id, held in had.items() if held.grant and id not in has]
     kept = {(held.id, held.detail) for held in after.abilities}
     lost = [name for key, name in before.items() if key not in kept]
     if gone:
         goes = "goes" if len(gone) == 1 else "go"
         gave = next((_giver(context.catalog, held) for held in gone), "")
-        also = f", and so does the Ability {_joined(lost)}" if lost else ""
-        yield f"{_joined([label(held) for held in gone])} {goes}{gave}{also}."
+        also = f", and so does the Ability {joined(lost)}" if lost else ""
+        yield f"{joined([label(held) for held in gone])} {goes}{gave}{also}."
     elif lost:
-        yield f"They lose the Ability {_joined(lost)}."
+        yield f"They lose the Ability {joined(lost)}."
 
 
 def _giver(catalog: Catalog, held: TakenEntry) -> str:
@@ -397,11 +397,6 @@ def _abilities(
         for held in character.abilities
         if held.grants and held.id in context.catalog
     }
-
-
-def _joined(names: list[str]) -> str:
-    *most, last = names
-    return f"{', '.join(most)} and {last}" if most else last
 
 
 def _listed_kind(catalog: Catalog, kind: MythicCompanionKind) -> Entry:
