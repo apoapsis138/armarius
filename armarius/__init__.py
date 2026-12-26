@@ -15,11 +15,16 @@ FROZEN: bool = bool(getattr(sys, "frozen", False))
 #: those files from here, so neither layout is known anywhere else.
 ROOT = Path(getattr(sys, "_MEIPASS", None) or Path(__file__).resolve().parent.parent)
 
+_PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
+    "project"
+]
+
 #: The app's version, MAJOR.MINOR.PATCH. pyproject.toml is the one place
 #: it's set (see CHANGELOG.md); a Build carries a copy of it.
-__version__: str = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
-    "project"
-]["version"]
+__version__: str = _PROJECT["version"]
+
+#: Where the app's source code is, set in pyproject.toml too.
+SOURCE_URL: str = _PROJECT["urls"]["Repository"]
 
 #: The app's data/ folder: the shared catalogs, packs and tutorials. The
 #: user's own data (sagas, backups, exports, settings) is in
