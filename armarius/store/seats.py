@@ -22,6 +22,7 @@ from typing import Literal, cast, get_args
 
 from ..records import (
     NOT_PLAYER_IDS,
+    ROLES,
     Character,
     Record,
     Role,
@@ -31,7 +32,6 @@ from ..records import (
 from .errors import InvalidRecord, LinkError, MissingRecord, UnreadableSaga
 from .reader import readable
 
-PlayerRole = Role
 JoinRequestState = Literal["waiting", "rejected"]
 
 _HEX32 = re.compile(r"^[0-9a-f]{32}$")
@@ -63,11 +63,10 @@ def _check_name(value: str, what: str) -> str:
     return value
 
 
-def _check_role(value: str) -> PlayerRole:
-    for role in get_args(PlayerRole):
-        if value == role:
-            return cast("PlayerRole", role)
-    raise InvalidRecord(f"Player role must be {choices_text(PlayerRole)}.")
+def _check_role(value: str) -> Role:
+    if value in ROLES:
+        return value
+    raise InvalidRecord(f"Player role must be {choices_text(Role)}.")
 
 
 def _check_hex(value: str, pattern: re.Pattern[str], what: str) -> str:
@@ -107,7 +106,7 @@ class SavedPlayer:
 
     id: str
     name: str
-    role: PlayerRole
+    role: Role
     passcode_salt: str | None = None
     passcode_digest: str | None = field(default=None, repr=False)
 
@@ -211,7 +210,7 @@ class RevokedDevice:
     """Result of marking one saved device revoked in the saga file."""
 
     player_id: str
-    role: PlayerRole
+    role: Role
     has_remaining: bool
     cleared_reset: bool
 
@@ -442,7 +441,7 @@ class SeatRepository:
     def create_player(
         self,
         name: str,
-        role: PlayerRole,
+        role: Role,
         passcode_salt: str | None = None,
         passcode_digest: str | None = None,
     ) -> SavedPlayer:
@@ -485,7 +484,7 @@ class SeatRepository:
             if not changed:
                 raise MissingRecord(f"Unknown seat {player_id!r}.")
 
-    def set_role(self, player_id: str, role: PlayerRole) -> None:
+    def set_role(self, player_id: str, role: Role) -> None:
         """Update a Player's role, refusing storyguide demotion while any
         record names them as `storyguide_id`."""
         _check_role(role)

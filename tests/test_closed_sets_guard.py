@@ -1,40 +1,47 @@
 """Closed vocabularies in `armarius/` stay strictly typed and single-sourced.
 
 Scans every non-quarantined module under `armarius/`:
-- Closed sets declared as `Literal`, `type X = Literal[...]`, or `StrEnum` are
-  derived via `get_args` / `ordered`, never re-typed as `tuple[str, ...]` or
-  sliced/indexed by a fixed position.
-- Tables keyed by a closed set's words (bare dicts, `MappingProxyType`,
-  `dict.fromkeys`, `zip`, comprehensions) are typed by that alias.
-- Validation checks and error messages derive their allowed words from the
-  alias (`get_args` / `choices_text`) instead of listing them by hand.
+- Module-level closed sets (`Literal`, `type X = Literal[...]`, `StrEnum`) are
+  derived with `closed_words` / `get_args` / `ordered`, never re-typed as
+  `tuple[str, ...]` / `frozenset[str]` / `set[str]` / `list[str]` /
+  `Sequence[str]` or sliced/indexed by a fixed position.
+- Discriminated-union `kind` class tags are typed with `Literal[...]`, not
+  plain `str`.
+- Module-level tables (bare dicts, nested dicts, `MappingProxyType`,
+  `dict.fromkeys`, `zip`, comprehensions) keyed by a closed set's words are
+  typed by that alias.
+- Validation `in`/`not in` checks and error strings derive their allowed words
+  from the alias (`closed_words` / `get_args` / `choices_text`).
+
+Immutable SQLite DDL in `armarius/store/schema.py` is checked separately so
+its `CHECK (... IN (...))` clauses stay aligned with the closed-set aliases.
 """
 
 from __future__ import annotations
 
 import ast
+import re
 from enum import StrEnum
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 import pytest
+from pydantic import ValidationError
 from test_import_contracts import QUARANTINED
 
-from armarius.records import choices_text, ordered
+from armarius.port import short_name
+from armarius.records import Role, Season, choices_text, closed_words, ordered
+from armarius.remote.protocol import CommandRefusedMsg
+from armarius.store.pictures import PictureKindName
+from armarius.store.seats import JoinRequestState
 
 REPO = Path(__file__).resolve().parent.parent
 PACKAGE = REPO / "armarius"
 QUARANTINED_PATHS = frozenset(REPO / path for path in QUARANTINED)
 
-#: A list or table of one word is no set.
+#: Minimum words required for the guard to infer a vocabulary from an untyped
+#: list or table; singleton aliases are still supported by `closed_words`.
 FEWEST_WORDS = 2
-REASONS = ("a pack or the user can add words", "display only")
-SUBSET = "a subset of "
-
-#: Saved-record fixed word lists that stay plain text, by name and reason.
-EXEMPT: dict[str, str] = {}
-#: Tables keyed by a closed set's words that stay plain text, by `<module>.<NAME>`.
-TABLE_EXEMPT: dict[str, str] = {}
 
 
 def _named(node: ast.expr | None) -> str | None:
@@ -236,7 +243,7 @@ def _every_alias(
 def _written_words(value: ast.expr | None) -> list[str] | None:
     if (
         isinstance(value, ast.Call)
-        and _named(value.func) in ("tuple", "frozenset", "set")
+        and _named(value.func) in ("tuple", "frozenset", "set", "list")
         and len(value.args) == 1
         and not value.keywords
     ):
@@ -251,6 +258,21 @@ def _written_words(value: ast.expr | None) -> list[str] | None:
     return words if len(words) == len(value.elts) else None
 
 
+def _derived_call(value: ast.expr | None) -> bool:
+    if isinstance(value, ast.Call) and _named(value.func) in (
+        "tuple",
+        "frozenset",
+        "set",
+        "list",
+    ):
+        value = value.args[0] if value.args else value
+    return isinstance(value, ast.Call) and _named(value.func) in (
+        "get_args",
+        "ordered",
+        "closed_words",
+    )
+
+
 def _list_words(tree: ast.Module, known: dict[str, set[str]]) -> dict[str, set[str]]:
     found: dict[str, set[str]] = {}
     for node in tree.body:
@@ -260,11 +282,9 @@ def _list_words(tree: ast.Module, known: dict[str, set[str]]) -> dict[str, set[s
         name, value = assigned[0], assigned[2]
         if isinstance(value, ast.Call) and _named(value.func) in ("tuple", "frozenset"):
             value = value.args[0] if value.args else value
-        if isinstance(value, ast.Call) and _named(value.func) == "get_args":
-            words = _alias_words(value.args[0], known) if value.args else None
-        elif (
+        if (
             isinstance(value, ast.Call)
-            and _named(value.func) == "ordered"
+            and _named(value.func) in ("get_args", "ordered", "closed_words")
             and value.args
         ):
             words = _alias_words(value.args[0], known)
@@ -301,20 +321,8 @@ def _closed_tuples(tree: ast.Module) -> set[str]:
     names: set[str] = set()
     for node in tree.body:
         assigned = _assigned(node)
-        if assigned is None:
-            continue
-        target, _, value = assigned
-        if isinstance(value, ast.Call) and _named(value.func) in (
-            "tuple",
-            "frozenset",
-            "set",
-        ):
-            value = value.args[0] if value.args else value
-        if isinstance(value, ast.Call) and _named(value.func) in (
-            "get_args",
-            "ordered",
-        ):
-            names.add(target)
+        if assigned is not None and _derived_call(assigned[2]):
+            names.add(assigned[0])
     return names
 
 
@@ -346,7 +354,7 @@ def _element_alias(annotation: ast.expr | None) -> str | None:
     inner = annotation.slice
     if container == "tuple" and isinstance(inner, ast.Tuple) and len(inner.elts) == 2:
         return _named(inner.elts[0])
-    if container in ("frozenset", "set"):
+    if container in ("frozenset", "set", "list", "Sequence"):
         return _named(inner)
     return None
 
@@ -369,7 +377,7 @@ def _picked_from(value: ast.expr, closed: set[str]) -> bool:
         return _named(value.value) in closed
     if not (
         isinstance(value, ast.Call)
-        and _named(value.func) in ("tuple", "frozenset", "set")
+        and _named(value.func) in ("tuple", "frozenset", "set", "list")
         and len(value.args) == 1
         and isinstance(value.args[0], ast.GeneratorExp)
     ):
@@ -385,11 +393,32 @@ def _picked_from(value: ast.expr, closed: set[str]) -> bool:
     )
 
 
+def _matching_alias(
+    keys: set[str], every: dict[str, set[str]]
+) -> tuple[str, bool] | None:
+    """Best-matching alias for `keys`, plus whether `keys` drifted outside it."""
+    subsets = sorted(
+        (len(words), alias) for alias, words in every.items() if keys <= words
+    )
+    if subsets:
+        return subsets[0][1], False
+    drifted = sorted(
+        (-len(keys & words), len(words), alias)
+        for alias, words in every.items()
+        if len(keys & words) >= FEWEST_WORDS
+        and len(keys & words) * 2 >= len(keys)
+        and len(keys & words) * 2 >= len(words)
+    )
+    if drifted:
+        return drifted[0][2], True
+    return None
+
+
 def misuses(
-    source: str, closed: set[str], words: list[set[str]]
+    source: str, closed: set[str], sets: dict[str, set[str]]
 ) -> list[tuple[int, str]]:
-    """Where `source` slices/indexes a closed tuple by fixed place, or types a
-    collection of a closed set's words as plain `str`."""
+    """Fixed-place slicing/indexing of a closed tuple, plain-`str` collections
+    of a closed set's words, and plain-`str` class `kind` tags."""
     found: list[tuple[int, str]] = []
     tree = ast.parse(source)
     closed = (closed - _own_names(tree)) | _closed_tuples(tree)
@@ -406,16 +435,36 @@ def misuses(
                 )
             )
     for node in tree.body:
+        if isinstance(node, ast.ClassDef):
+            for stmt in node.body:
+                if (
+                    isinstance(stmt, ast.AnnAssign)
+                    and isinstance(stmt.target, ast.Name)
+                    and stmt.target.id == "kind"
+                    and isinstance(stmt.value, ast.Constant)
+                    and isinstance(stmt.value.value, str)
+                    and _named(_unwrap_annotation(stmt.annotation)) == "str"
+                ):
+                    found.append(
+                        (
+                            stmt.lineno,
+                            f"{node.name}.kind is typed as str; type it as Literal[{stmt.value.value!r}]",
+                        )
+                    )
+            continue
         assigned = _assigned(node)
         if assigned is None or assigned[2] is None:
             continue
         name, annotation, value = assigned
         if _element_alias(annotation) != "str":
             continue
-        from_closed = _picked_from(value, closed)
         written = _written_words(value)
-        of_a_set = bool(written) and any(set(written) <= w for w in words)
-        if from_closed or of_a_set:
+        matched = (
+            _matching_alias(set(written), sets)
+            if written and len(written) >= FEWEST_WORDS
+            else None
+        )
+        if _derived_call(value) or _picked_from(value, closed) or matched is not None:
             found.append(
                 (
                     node.lineno,
@@ -428,12 +477,12 @@ def misuses(
 def unclosed(
     source: str,
     aliases: dict[str, set[str]],
-    exempt: dict[str, str] | None = None,
     *,
     saved: bool = False,
 ) -> list[tuple[int, str]]:
-    """Module-level word lists that duplicate an alias by hand instead of
-    deriving with `get_args` / `ordered`, plus fixed word lists in `records.py`."""
+    """Module-level word lists that duplicate or drift from an alias instead of
+    deriving with `closed_words` / `get_args` / `ordered`, plus fixed word lists
+    in `records.py`."""
     tree = ast.parse(source)
     known = own_aliases(tree, aliases)
     found: list[tuple[int, str]] = []
@@ -446,18 +495,23 @@ def unclosed(
         if words is None:
             continue
         alias = _element_alias(annotation)
-        if alias in known and set(words) == known[alias]:
-            found.append(
-                (
-                    node.lineno,
-                    f"{name} lists {alias}'s words by hand; derive with get_args({alias}) or ordered({alias}, ...)",
+        if alias in known:
+            word_set = set(words)
+            overlap = len(word_set & known[alias])
+            if word_set == known[alias] or (
+                overlap >= FEWEST_WORDS and overlap * 2 > len(known[alias])
+            ):
+                found.append(
+                    (
+                        node.lineno,
+                        f"{name} lists {alias}'s words by hand; derive with closed_words({alias}), get_args({alias}), or ordered({alias}, ...)",
+                    )
                 )
-            )
-        elif saved and len(words) >= FEWEST_WORDS and name not in (exempt or {}):
+        elif saved and len(words) >= FEWEST_WORDS:
             found.append(
                 (
                     node.lineno,
-                    f"{name} is a fixed word list in records; declare a Literal/StrEnum and derive with get_args",
+                    f"{name} is a fixed word list in records; declare a Literal/StrEnum and derive with closed_words or get_args",
                 )
             )
     return found
@@ -466,8 +520,12 @@ def unclosed(
 def _collection_words(
     over: ast.expr, known: dict[str, set[str]], lists: dict[str, set[str]]
 ) -> set[str] | None:
-    if isinstance(over, ast.Call) and _named(over.func) == "get_args":
-        return _alias_words(over.args[0], known) if over.args else None
+    if (
+        isinstance(over, ast.Call)
+        and _named(over.func) in ("get_args", "closed_words")
+        and over.args
+    ):
+        return _alias_words(over.args[0], known)
     return lists.get(_dotted(over) or "")
 
 
@@ -519,7 +577,7 @@ def _key_words(
     return None
 
 
-def _key_annotation(annotation: ast.expr | None) -> ast.expr | None:
+def _mapping_args(annotation: ast.expr | None) -> tuple[ast.expr, ast.expr] | None:
     annotation = _unwrap_annotation(annotation)
     if (
         isinstance(annotation, ast.Subscript)
@@ -527,74 +585,76 @@ def _key_annotation(annotation: ast.expr | None) -> ast.expr | None:
         and isinstance(annotation.slice, ast.Tuple)
         and len(annotation.slice.elts) == 2
     ):
-        return annotation.slice.elts[0]
+        return annotation.slice.elts[0], annotation.slice.elts[1]
     return None
 
 
-def _matching_alias(
-    keys: set[str], every: dict[str, set[str]]
-) -> tuple[str, bool] | None:
-    """Best-matching alias for `keys`, plus whether `keys` drifted outside it."""
-    subsets = sorted(
-        (len(words), alias) for alias, words in every.items() if keys <= words
-    )
-    if subsets:
-        return subsets[0][1], False
-    drifted = sorted(
-        (-len(keys & words), len(words), alias)
-        for alias, words in every.items()
-        if len(keys & words) >= FEWEST_WORDS
-        and len(keys & words) * 2 >= len(keys)
-        and len(keys & words) * 2 >= len(words)
-    )
+def _check_table(
+    lineno: int,
+    name: str,
+    annotation: ast.expr | None,
+    keys: set[str],
+    known: dict[str, set[str]],
+    every: dict[str, set[str]],
+) -> tuple[int, str] | None:
+    args = _mapping_args(annotation)
+    key_type = _alias_words(args[0], known) if args is not None else None
+    if key_type is not None and keys <= key_type:
+        return None
+    matched = _matching_alias(keys, every)
+    if matched is None:
+        return None
+    alias, drifted = matched
     if drifted:
-        return drifted[0][2], True
-    return None
+        return (
+            lineno,
+            f"{name} looks drifted from {alias}; type its keys with {alias}",
+        )
+    return (
+        lineno,
+        f"{name} is keyed by {alias}'s words; type its keys with {alias}",
+    )
 
 
 def untyped_tables(
     source: str,
     aliases: dict[str, set[str]],
     lists: dict[str, set[str]] | None = None,
-    exempt: dict[str, str] | None = None,
     *,
     sets: dict[str, set[str]] | None = None,
 ) -> list[tuple[int, str]]:
-    """Module-level tables keyed by a closed set's words without typing keys by
-    that alias (including drifted tables that share a majority of its words)."""
+    """Module-level tables (and nested dicts) keyed by a closed set's words
+    without typing keys by that alias."""
     tree = ast.parse(source)
     known = own_aliases(tree, aliases)
     every = (sets or {}) | known
     found: list[tuple[int, str]] = []
     for node in tree.body:
         assigned = _assigned(node)
-        if assigned is None or assigned[0] in (exempt or {}):
+        if assigned is None:
             continue
         name, annotation, value = assigned
         keys = _key_words(value, known, lists or {})
-        if keys is None:
-            continue
-        matched = _matching_alias(keys, every)
-        if matched is None:
-            continue
-        alias, drifted = matched
-        key_type = _alias_words(_key_annotation(annotation), known)
-        if not drifted and key_type is not None and keys <= key_type:
-            continue
-        if drifted:
-            found.append(
-                (
-                    node.lineno,
-                    f"{name} looks drifted from {alias}; type its keys with {alias}",
+        fault = (
+            _check_table(node.lineno, name, annotation, keys, known, every)
+            if keys is not None
+            else None
+        )
+        if fault is not None:
+            found.append(fault)
+        elif isinstance(value, ast.Dict):
+            args = _mapping_args(annotation)
+            inner_ann = args[1] if args is not None else None
+            for nested in value.values:
+                inner_keys = _key_words(nested, known, lists or {})
+                if inner_keys is None:
+                    continue
+                inner_fault = _check_table(
+                    nested.lineno, name, inner_ann, inner_keys, known, every
                 )
-            )
-        else:
-            found.append(
-                (
-                    node.lineno,
-                    f"{name} is keyed by {alias}'s words; type its keys with {alias}",
-                )
-            )
+                if inner_fault is not None:
+                    found.append(inner_fault)
+                    break
     return found
 
 
@@ -605,8 +665,8 @@ def _quoted_words_in(text: str, words: set[str]) -> list[str]:
 def hand_kept_error_lists(
     source: str, sets: dict[str, set[str]]
 ) -> list[tuple[int, str]]:
-    """String error lists and inline `in (...)` checks that repeat a closed
-    set's words by hand instead of deriving them with `get_args` / `choices_text`."""
+    """String error lists and inline `in (...)` checks that repeat or drift from
+    a closed set's words instead of deriving with `closed_words` / `choices_text`."""
     tree = ast.parse(source)
     found: list[tuple[int, str]] = []
     seen_lines: set[int] = set()
@@ -638,8 +698,6 @@ def hand_kept_error_lists(
             isinstance(node, ast.Constant)
             and isinstance(node.value, str)
             and node.lineno not in seen_lines
-            and "CREATE TABLE" not in node.value
-            and "ALTER TABLE" not in node.value
             and (" or " in node.value or ", " in node.value)
         ):
             for _, alias, words in aliases:
@@ -648,7 +706,7 @@ def hand_kept_error_lists(
                     found.append(
                         (
                             node.lineno,
-                            f"string lists {alias}'s words by hand; derive with choices_text({alias}) or get_args({alias})",
+                            f"string lists {alias}'s words by hand; derive with choices_text({alias}) or closed_words({alias})",
                         )
                     )
                     break
@@ -661,27 +719,23 @@ def hand_kept_error_lists(
                     continue
                 word_set = set(written)
                 for _, alias, words in aliases:
-                    if word_set == words:
+                    overlap = len(word_set & words)
+                    if word_set == words or (
+                        overlap >= FEWEST_WORDS
+                        and overlap * 2 > len(words)
+                        and overlap * 2 >= len(word_set)
+                    ):
                         found.append(
                             (
                                 comp.lineno,
-                                f"membership check repeats {alias}'s words by hand; use get_args({alias})",
+                                f"membership check repeats {alias}'s words by hand; use closed_words({alias}) or get_args({alias})",
                             )
                         )
                         break
     return sorted(found)
 
 
-def _table_exempt(path: Path) -> dict[str, str]:
-    module = _module(path).removeprefix("armarius.")
-    return {
-        key.removeprefix(f"{module}."): reason
-        for key, reason in TABLE_EXEMPT.items()
-        if key.rsplit(".", 1)[0] == module
-    }
-
-
-def test_ordered_and_choices_text_enforce_single_source() -> None:
+def test_helpers_and_boundary_types_enforce_single_source() -> None:
     Kind = Literal["alpha", "beta", "gamma"]
     Left = Literal["alpha", "beta"]
     Right = Literal["beta", "gamma"]
@@ -700,6 +754,9 @@ def test_ordered_and_choices_text_enforce_single_source() -> None:
         ordered(Kind, ("alpha", "beta"))
     with pytest.raises(ValueError, match="does not match"):
         ordered(Kind, ("alpha", "alpha", "beta"))
+    assert closed_words(list[Literal["alpha", "beta"]]) == ()
+    with pytest.raises(ValueError, match="no closed string choices"):
+        choices_text(list[Literal["alpha", "beta"]])
     assert choices_text(Literal["only"]) == "'only'"
     assert choices_text(Literal["simple", "stress"]) == "'simple' or 'stress'"
     assert choices_text(Kind) == "'alpha', 'beta' or 'gamma'"
@@ -707,16 +764,25 @@ def test_ordered_and_choices_text_enforce_single_source() -> None:
     assert choices_text(Color) == "'red' or 'blue'"
     assert choices_text(Aliased) == "'east' or 'west'"
 
+    assert short_name("quickness") == "Qik"
+    with pytest.raises(KeyError):
+        short_name("not_a_characteristic")
+    with pytest.raises(ValidationError):
+        CommandRefusedMsg(
+            request_id="r",
+            reason=cast("Literal['invalid']", "nonsense"),
+            words="x",
+        )
+
 
 def test_no_closed_set_taken_by_place_or_typed_as_str() -> None:
     trees = _package()
-    imported = package_aliases(trees)
+    sets = _every_alias(trees, package_aliases(trees))
     closed = set().union(*(_closed_tuples(t) for t in trees.values()))
-    words = list(_every_alias(trees, imported).values())
     found = [
         f"{path.relative_to(REPO).as_posix()}:{line}: {why}"
         for path in trees
-        for line, why in misuses(path.read_text(encoding="utf-8"), closed, words)
+        for line, why in misuses(path.read_text(encoding="utf-8"), closed, sets)
     ]
     assert not found, "\n".join(found)
 
@@ -730,7 +796,6 @@ def test_every_closed_word_list_is_derived_from_its_alias() -> None:
         for line, why in unclosed(
             path.read_text(encoding="utf-8"),
             aliases[path],
-            EXEMPT if path == PACKAGE / "records.py" else None,
             saved=path == PACKAGE / "records.py",
         )
     ]
@@ -749,7 +814,6 @@ def test_every_table_keyed_by_a_closed_set_is_typed_by_it() -> None:
             path.read_text(encoding="utf-8"),
             reach[path],
             lists[path],
-            _table_exempt(path),
             sets=sets,
         )
     ]
@@ -759,38 +823,32 @@ def test_every_table_keyed_by_a_closed_set_is_typed_by_it() -> None:
 def test_no_hand_kept_closed_set_error_or_validation_lists() -> None:
     trees = _package()
     sets = _every_alias(trees, package_aliases(trees))
+    schema_path = PACKAGE / "store" / "schema.py"
     found = [
         f"{path.relative_to(REPO).as_posix()}:{line}: {why}"
         for path in trees
+        if path != schema_path
         for line, why in hand_kept_error_lists(path.read_text(encoding="utf-8"), sets)
     ]
     assert not found, "\n".join(found)
 
-
-def test_exemptions_are_valid_and_live() -> None:
-    trees = _package()
-    record_names = {
-        assigned[0]
-        for node in trees[PACKAGE / "records.py"].body
-        if (assigned := _assigned(node)) is not None
+    # Immutable SQLite DDL in schema.py cannot interpolate Python helpers, so
+    # verify its CHECK (... IN (...)) clauses match their closed-set aliases.
+    schema_text = schema_path.read_text(encoding="utf-8")
+    expected_checks: dict[str, tuple[str, ...]] = {
+        "season": closed_words(Season),
+        "kind": closed_words(PictureKindName),
+        "role": closed_words(Role),
+        "state": closed_words(JoinRequestState),
     }
-    table_names = {
-        f"{_module(path).removeprefix('armarius.')}.{assigned[0]}"
-        for path, tree in trees.items()
-        for node in tree.body
-        if (assigned := _assigned(node)) is not None
-    }
-    faults = [
-        f"EXEMPT[{key}]: missing or invalid reason"
-        for key, reason in EXEMPT.items()
-        if key not in record_names
-        or (reason not in REASONS and not reason.startswith(SUBSET))
-    ] + [
-        f"TABLE_EXEMPT[{key}]: missing or invalid reason"
-        for key, reason in TABLE_EXEMPT.items()
-        if key not in table_names or reason not in REASONS
-    ]
-    assert not faults, "\n".join(faults)
+    for column, expected in expected_checks.items():
+        matches = re.findall(rf"CHECK \({column} IN \(([^)]+)\)\)", schema_text)
+        assert matches, f"schema.py has no CHECK ({column} IN (...)) clause"
+        for clause in matches:
+            listed = tuple(re.findall(r"'([^']+)'", clause))
+            assert set(listed) == set(expected), (
+                f"schema.py CHECK ({column} IN ({clause})) drifted from {expected}"
+            )
 
 
 def test_guard_catches_past_mistakes_and_drifted_lists() -> None:
@@ -812,47 +870,65 @@ def test_guard_catches_past_mistakes_and_drifted_lists() -> None:
             "virtue",
         }
     }
-    # Plain-str closed set and fixed-place slicing.
     assert misuses(
         '_SEASONS: frozenset[str] = frozenset({"Spring", "Summer", "Autumn", "Winter"})\n'
-        "FIRST = SEASONS[0]\n",
+        'TYPO: tuple[str, ...] = ("Spring", "Summer", "Autumn", "Wintre")\n'
+        "WIDENED: tuple[str, ...] = get_args(Season)\n"
+        "FIRST = SEASONS[0]\n"
+        'class Holds:\n    kind: ClassVar[str] = "holds"\n',
         {"SEASONS"},
-        list(seasons.values()),
+        seasons,
     ) == [
-        (2, "SEASONS taken by fixed place; name its words instead"),
+        (4, "SEASONS taken by fixed place; name its words instead"),
         (1, "_SEASONS is typed with plain str; use its closed-set alias"),
-    ]
-    assert misuses("IDX = SEASONS.index(s) + 1\n", {"SEASONS"}, []) == []
-
-    # Hand-kept duplicate list vs derived list.
-    assert unclosed(
-        'Mark = Literal["a", "b"]\n_WORST: tuple[Mark, ...] = ("a", "b")\n', {}
-    ) == [
-        (
-            2,
-            "_WORST lists Mark's words by hand; derive with get_args(Mark) or ordered(Mark, ...)",
-        )
+        (2, "TYPO is typed with plain str; use its closed-set alias"),
+        (3, "WIDENED is typed with plain str; use its closed-set alias"),
+        (6, "Holds.kind is typed as str; type it as Literal['holds']"),
     ]
     assert (
+        misuses(
+            "IDX = SEASONS.index(s) + 1\n"
+            'class Holds:\n    kind: ClassVar[Literal["holds"]] = "holds"\n',
+            {"SEASONS"},
+            seasons,
+        )
+        == []
+    )
+
+    assert [
+        line
+        for line, _ in unclosed(
+            'Mark = Literal["a", "b"]\n'
+            '_WORST: tuple[Mark, ...] = ("a", "b")\n'
+            'Mode = Literal["simple", "stress", "ritual"]\n'
+            'STALE: tuple[Mode, ...] = ("simple", "stress")\n',
+            {},
+        )
+    ] == [2, 4]
+    assert (
         unclosed(
-            'Mark = Literal["a", "b"]\n_WORST: tuple[Mark, ...] = ordered(Mark, ("b", "a"))\n',
+            'Mark = Literal["a", "b"]\n'
+            '_WORST: tuple[Mark, ...] = ordered(Mark, ("b", "a"))\n',
             {},
         )
         == []
     )
 
-    # Untyped tables: bare dict, MappingProxyType, drifted table, type alias, StrEnum.
     assert [
         line
         for line, _ in untyped_tables(
             '_FIELDS: dict[str, object] = {"text": 1, "number": 2, "yes_no": 3, "pick": 4}\n'
             'PROXY: Mapping[str, int] = MappingProxyType({"text": 1, "number": 2})\n'
             'DRIFTED: dict[str, int] = {"text": 1, "number": 2, "yes_no": 3, "gone": 4}\n'
+            'NESTED: dict[str, dict[str, int]] = {"a": {"text": 1, "number": 2}}\n'
+            'INLINE: dict[Literal["text", "number", "yes_no", "custom"], int] = {\n'
+            '    "text": 1, "number": 2, "yes_no": 3, "custom": 4\n'
+            "}\n"
             'GOOD: Mapping[AnswerKind, int] = MappingProxyType({"text": 1, "number": 2})\n',
             {"AnswerKind": answer_kind["port.forms.AnswerKind"]},
             sets=answer_kind,
         )
-    ] == [1, 2, 3]
+    ] == [1, 2, 3, 4]
     assert [
         line
         for line, _ in untyped_tables(
@@ -864,21 +940,22 @@ def test_guard_catches_past_mistakes_and_drifted_lists() -> None:
         )
     ] == [2, 6]
 
-    # Hand-kept error list (both raise and tag-invalid string) and inline `not in`.
     assert [
         line
         for line, _ in hand_kept_error_lists(
             "def check(x: str) -> None:\n"
             '    if x not in ("simple", "stress"):\n'
             "        raise ValueError(\"mode must be 'simple' or 'stress'\")\n"
+            '    if x not in ("Spring", "Summer", "Autumn"):\n'
+            "        pass\n"
             "MSG = \"kind should be 'ability', 'allowance', 'characteristic' or 'virtue'\"\n",
-            {"DieMode": {"simple", "stress"}, **entry_kind},
+            {"DieMode": {"simple", "stress"}, **seasons, **entry_kind},
         )
-    ] == [2, 3, 4]
+    ] == [2, 3, 4, 6]
     assert (
         hand_kept_error_lists(
             "def check(x: str) -> None:\n"
-            "    if x not in get_args(DieMode):\n"
+            "    if x not in closed_words(DieMode):\n"
             '        raise ValueError(f"mode must be {choices_text(DieMode)}")\n',
             {"DieMode": {"simple", "stress"}},
         )

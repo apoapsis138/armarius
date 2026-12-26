@@ -122,8 +122,9 @@ can hold yet are listed at the end with what will hold them.
   (`tests/test_bool_as_int_guard.py`).
 - **Closed sets stay strictly typed and single-sourced.** Declare closed
   vocabularies as `Literal` or `StrEnum`, derive tuples and error lists with
-  `get_args`, `ordered`, or `choices_text`, and type tables keyed by their
-  words with the alias (`tests/test_closed_sets_guard.py`).
+  `get_args` (for plain `Literal`), `closed_words`, `ordered`, or
+  `choices_text`, and type tables keyed by their words with the alias
+  (`tests/test_closed_sets_guard.py`).
 - **A saved field is never renamed or dropped without a converter entry.**
 - **No generative-AI art.** Every image, icon, symbol, texture or font is
   drawn in code or taken from a source under a free licence, with its

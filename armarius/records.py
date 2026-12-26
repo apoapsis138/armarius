@@ -12,7 +12,17 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import Field, dataclass
 from enum import StrEnum
-from typing import Any, ClassVar, Literal, TypeAliasType, TypeGuard, get_args
+from types import UnionType
+from typing import (
+    Any,
+    ClassVar,
+    Literal,
+    TypeAliasType,
+    TypeGuard,
+    Union,
+    get_args,
+    get_origin,
+)
 
 Season = Literal["Spring", "Summer", "Autumn", "Winter"]
 SEASONS: tuple[Season, ...] = get_args(Season)
@@ -62,30 +72,38 @@ REALMS: tuple[Realm, ...] = get_args(Realm)
 
 #: What a creation budget can buy.
 Purchase = Literal["abilities", "arts", "spells"]
-#: The role a Player or viewer holds in a saga.
 Role = Literal["player", "storyguide"]
+ROLES: tuple[Role, ...] = get_args(Role)
 
 
-def _closed_words(alias: object) -> tuple[str, ...]:
+def closed_words(alias: object) -> tuple[str, ...]:
+    """Words of a closed `Literal`, `StrEnum`, union of them, or `type` alias."""
     if isinstance(alias, TypeAliasType):
-        return _closed_words(alias.__value__)
+        return closed_words(alias.__value__)
     if isinstance(alias, type) and issubclass(alias, StrEnum):
         return tuple(member.value for member in alias)
+    origin = get_origin(alias)
+    if origin is Literal:
+        args = get_args(alias)
+        return (
+            tuple(dict.fromkeys(args))
+            if args and all(isinstance(item, str) for item in args)
+            else ()
+        )
+    if origin not in (Union, UnionType):
+        return ()
     words: list[str] = []
     for item in get_args(alias):
-        if isinstance(item, str):
-            words.append(item)
-        else:
-            nested = _closed_words(item)
-            if not nested:
-                return ()
-            words.extend(nested)
+        nested = closed_words(item)
+        if not nested:
+            return ()
+        words.extend(nested)
     return tuple(dict.fromkeys(words))
 
 
 def ordered[T: str](alias: object, items: tuple[T, ...]) -> tuple[T, ...]:
     """`items` as a tuple of `alias`'s words, checked to hold every word once."""
-    expected = _closed_words(alias)
+    expected = closed_words(alias)
     if not expected or len(items) != len(expected) or set(items) != set(expected):
         raise ValueError(f"{items!r} does not match {alias}")
     return items
@@ -93,7 +111,7 @@ def ordered[T: str](alias: object, items: tuple[T, ...]) -> tuple[T, ...]:
 
 def choices_text(alias: object) -> str:
     """Format the words of a closed `Literal` or `StrEnum` alias for an error."""
-    words = [repr(w) for w in _closed_words(alias)]
+    words = [repr(w) for w in closed_words(alias)]
     if not words:
         raise ValueError(f"{alias!r} has no closed string choices")
     if len(words) == 1:

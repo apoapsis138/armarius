@@ -177,6 +177,13 @@ SHORT_NAMES: Final[Mapping[Characteristic, str]] = {
 }
 
 
+def short_name(key: str) -> str:
+    """Abbreviation for a Characteristic key; raises KeyError for unknown keys."""
+    if key in CHARACTERISTICS:
+        return SHORT_NAMES[key]
+    raise KeyError(key)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class EditCharacteristicsForm:
     """What score to buy each of a character's Characteristics at."""

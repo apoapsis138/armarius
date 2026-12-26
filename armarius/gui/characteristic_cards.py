@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 
 from .. import settings
 from ..artwork import Concept
-from ..port import SHORT_NAMES, Confidence, SectionView, SheetView
+from ..port import Confidence, SectionView, SheetView, short_name
 from . import pictures
 from .cards import ClickableCard, stat_box
 from .places import at
@@ -114,11 +114,7 @@ class CharacteristicCards(QWidget):
         fellows: list[Caption] = []
         for entry in section.entries:
             name, score = entry.cells
-            short = next(
-                (label for key, label in SHORT_NAMES.items() if key == entry.key),
-                entry.key[:3].capitalize(),
-            )
-            caption = Caption(name, short, p["label"], fellows)
+            caption = Caption(name, short_name(entry.key), p["label"], fellows)
             card = stat_box(score, caption, p, partial(choose, entry.key))
             card.setAccessibleName(f"{name} {score}")
             card.setFixedHeight(CARD_HEIGHT)
