@@ -140,6 +140,12 @@ can hold yet are listed at the end with what will hold them.
   display casing is preserved and saved/wire fields stay plain strings.
   `Citation.book` uses `NonBlankText` for trimming and non-blank validation
   with exact title lookup in `BOOK_CODES`.
+- **Every record and catalog field classifies entry-id references vs plain data.**
+  Classify every field on `Kept` records and `Authored` catalog models in
+  `FIELD_ROLES` (`armarius/catalog/sources.py`,
+  `tests/test_field_classification.py`) as `"entry_id"` (wired into holder or
+  dependency extraction), `"nested"`, or `"plain"` (never walked as an entry
+  id).
 - **A saved field is never renamed or dropped without a converter entry.**
 - **No generative-AI art.** Every image, icon, symbol, texture or font is
   drawn in code or taken from a source under a free licence, with its

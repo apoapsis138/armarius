@@ -54,7 +54,9 @@ from .models import (
     CreationStage,
     Culture,
     EntryRef,
+    Fact,
     Grants,
+    HasFact,
     Holds,
     House,
     InCircumstance,
@@ -318,6 +320,8 @@ def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     may_await=True,
                     answer=leaf.if_chosen,
                 )
+            elif isinstance(leaf, HasFact):
+                yield from _fact_references(f"{where}.fact", leaf.fact, may_await=True)
 
 
 def _house_references(entry: CatalogEntry) -> Iterable[EntryReference]:
@@ -325,32 +329,40 @@ def _house_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         yield EntryReference(where="house", target_id=entry.house, expected_kind=House)
 
 
+def _fact_references(
+    where: str, fact: Fact, *, may_await: bool = False
+) -> Iterable[EntryReference]:
+    if fact.name not in ("opens", "closes") or fact.target is None:
+        return
+    others = (House, MythicCompanionKind, CreationStage)
+    expected: tuple[type[CatalogEntry], ...] = (Ability,)
+    if not fact.detail:
+        expected += (AbilityTypeEntry,)
+        if fact.name == "opens" and not fact.stage and not fact.most_score:
+            expected += others
+    yield EntryReference(
+        where=f"{where}.target",
+        target_id=fact.target,
+        expected_kind=expected,
+        detail=fact.detail,
+        may_await=may_await,
+    )
+    if fact.stage:
+        yield EntryReference(
+            where=f"{where}.stage",
+            target_id=fact.stage,
+            expected_kind=CreationStage,
+            may_await=may_await,
+        )
+
+
 def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     """What an entry's facts open and close. Only an Ability has kinds, and only
     one or a whole type of them is learned at a stage."""
     if not isinstance(entry, VirtueOrFlaw):
         return
-    others = (House, MythicCompanionKind, CreationStage)
     for index, fact in enumerate(entry.facts):
-        if fact.name not in ("opens", "closes") or fact.target is None:
-            continue
-        expected: tuple[type[CatalogEntry], ...] = (Ability,)
-        if not fact.detail:
-            expected += (AbilityTypeEntry,)
-            if fact.name == "opens" and not fact.stage and not fact.most_score:
-                expected += others
-        yield EntryReference(
-            where=f"facts.{index}.target",
-            target_id=fact.target,
-            expected_kind=expected,
-            detail=fact.detail,
-        )
-        if fact.stage:
-            yield EntryReference(
-                where=f"facts.{index}.stage",
-                target_id=fact.stage,
-                expected_kind=CreationStage,
-            )
+        yield from _fact_references(f"facts.{index}", fact)
 
 
 def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:

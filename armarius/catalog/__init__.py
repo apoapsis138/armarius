@@ -113,9 +113,11 @@ from .models import (
     is_among,
 )
 from .sources import (
+    FIELD_ROLES,
     HIDDEN_HOLDER,
     MOST_LINES,
     Copies,
+    FieldRole,
     Holding,
     Replacement,
     abbreviation_problem,
@@ -150,6 +152,7 @@ __all__ = [
     "DEFAULT_PACK_LIMITS",
     "DE_BOOK",
     "FACTS",
+    "FIELD_ROLES",
     "HIDDEN_HOLDER",
     "MAX_PACK_NAME_LENGTH",
     "MOST_BOTCH_MODIFIER",
@@ -189,6 +192,7 @@ __all__ = [
     "EntryReference",
     "Fact",
     "FactName",
+    "FieldRole",
     "GivenStage",
     "Grants",
     "HandlerName",
