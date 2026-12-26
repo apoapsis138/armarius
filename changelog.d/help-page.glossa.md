@@ -1,0 +1,1 @@
+**Help on every page.** **Help** in the title bar, `?` or `F1` opens the topic for the page and chapter on show. Filter the topics, follow the links, and look up the keys. **Go there** opens the chapter a topic is about, and `Esc` goes back to the page as you left it.

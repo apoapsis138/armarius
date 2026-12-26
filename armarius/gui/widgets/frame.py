@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QScrollArea, QWidget
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtWidgets import QApplication, QScrollArea, QWidget
 
 from .codex import Codex
 
@@ -46,6 +46,19 @@ def scroll_area_of(page: QWidget | None) -> QScrollArea | None:
     codex = codex_of(page)
     current = codex.pages.currentWidget() if codex is not None else None
     return current if isinstance(current, QScrollArea) else None
+
+
+def scrolled(page: QWidget | None) -> int:
+    """How far down `page` is scrolled."""
+    area = scroll_area_of(page)
+    return area.verticalScrollBar().value() if area is not None else 0
+
+
+def scroll_to(page: QWidget | None, value: int) -> None:
+    """Scroll a page drawn just now to `value`, once it is laid out."""
+    if (area := scroll_area_of(page)) is not None:
+        QApplication.sendPostedEvents(area, QEvent.Type.LayoutRequest)
+        area.verticalScrollBar().setValue(value)
 
 
 def chapter_of(page: QWidget | None) -> str | None:

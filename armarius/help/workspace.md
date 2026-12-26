@@ -7,8 +7,21 @@ Armarius shows one page at a time, like a book: the Saga list, an open saga, or 
 - **The chapter rail** lists the chapters of a record's page. Click a chapter, or use **Up** and **Down** while the rail has focus, to turn to it. A chapter longer than the window scrolls. Leave a record's page and come back, and it reopens on the chapter you left it at while the app stays open. The season card shows the saga's current season and year.
 - **Choosing an item.** Click a row or card, or press **Enter** or **Space** on it, to choose it. A card for a saga or a character opens its page; a row on a character's sheet shows its rule or worked total in the Inspector.
 - **The Inspector** shows a brief summary of the page when nothing is chosen, and shows the chosen entry's details, worked total and page citation once you choose one. Use the Inspector's fold grip to collapse it into a narrow strip and give the chapter more room; click the strip to open it again. Whether the Inspector is folded is remembered on this computer across pages, never in the saga. Choosing an entry while the Inspector is folded pulses the strip once (unless motion is reduced) without unfolding it.
-- **Keyboard.** **Tab** moves through the chapter rail, the chapter on show, the Inspector (or its folded strip), the page header, the trail and Settings, and the window controls last. **Shift+Tab** goes back. Whatever Tab lands on wears a focus ring in the theme's heading ink. **Esc** cancels an open form or goes back a page; `q` quits when no form is open and focus is not in a text field.
+- **Keyboard.** **Tab** moves through the chapter rail, the chapter on show, the Inspector (or its folded strip), the page header, the trail, Help and Settings, and the window controls last. **Shift+Tab** goes back. Whatever Tab lands on wears a focus ring in the theme's heading ink. **Esc** cancels an open form or goes back a page; `q` quits when no form is open and focus is not in a text field. [Keys](help:keys) lists them all.
 - **Moving and sizing.** Drag the app's name in the title bar to move the window, double-click it to maximise or restore, and drag any edge or corner to resize.
+
+### Using Help
+<!-- help: workspace-help -->
+
+Click **Help**, or press `?` or `F1`, for help on the page and chapter on show. A page with no topic yet opens Help on [Keys](help:keys).
+
+- **The topics.** THIS SCREEN comes first, then the REFERENCE pages, the HOW-TO GUIDES and ALL PAGES. The reference pages are About this App and Keys.
+- **Filter topics** finds the topics that mention every word you type, those with the words in their title first.
+- **Links.** Click a topic to read it, and a link in it to follow it. A web link opens in your browser. A title too long for the list ends in "…", and pointing at it shows the full title.
+- **Go there** closes Help and opens the chapter the topic is about. It's greyed out for a topic about any other page.
+- **Going back.** `Esc`, or the trail, leads back to the page as you left it. If the saga changed while you read, the page shows the change.
+
+This help is also on the [Armarius docs](https://docs.armarius.apoapsis.me/), with how to install the app and answers to common setup questions.
 
 ### On a short screen
 <!-- help: workspace-compact -->
