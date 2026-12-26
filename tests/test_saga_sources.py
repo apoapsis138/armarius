@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import writer_on
+from conftest import assert_refused_unchanged, writer_on
 from sources_kit import CITED, FEN_LORE, MARSH_BORN, damage, pack
 
 from armarius.catalog import (
@@ -44,7 +44,6 @@ from armarius.commands import (
     UndoSeason,
     WholeSaga,
 )
-from armarius.commands import sources as source_commands
 from armarius.port import SheetView, character_sheet, character_worksheet
 from armarius.records import AbilityXp, Character, Chosen, SagaSource, TakenEntry
 from armarius.rules import (
@@ -587,20 +586,7 @@ def test_only_a_storyguide_changes_the_sagas_sources(
             assert unchanged == (role == "player")
 
 
-def test_source_holder_queries_live_in_catalog_and_not_commands(tmp_path: Path):
-    """Read-only source holder queries (`holders`, `copies_held`, `problem_of`,
-    `held_by`) live in `armarius.catalog`, leaving `armarius.commands.sources`
-    focused on Commands and writer application."""
-    for moved in (
-        "holders",
-        "copies_held",
-        "problem_of",
-        "held_by",
-        "MOST_LINES",
-        "bulleted",
-    ):
-        assert not hasattr(source_commands, moved)
-
+def test_source_holder_queries_and_refusal_line_cap(tmp_path: Path, path: Path):
     read = read_pack(pack(tmp_path, MARSH_BORN, FEN_LORE))
     entries = source_entries(read)
     source = SagaSource(
@@ -641,3 +627,40 @@ def test_source_holder_queries_live_in_catalog_and_not_commands(tmp_path: Path):
     )
     broken_catalog = saga_catalog(books, [broken])
     assert problem_of(broken, broken_catalog) != ""
+
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        for i in range(13):
+            tx.put(
+                Character(
+                    id=f"ch-{i:02d}",
+                    name=f"Holder {i:02d}",
+                    virtues_and_flaws=(
+                        TakenEntry(id="practice:marsh_born", copy_id=f"c{i}"),
+                    ),
+                )
+            )
+    with writer_on(path) as writer:
+        src_id = bring_in(writer, pack(tmp_path, MARSH_BORN))
+        with SagaReader.open(path) as saga:
+            saved_entries = saga.saga_sources()[-1].entries
+        removed = assert_refused_unchanged(
+            writer, path, RemoveSource(actor=Desk(), source_id=src_id), reason="invalid"
+        )
+        bullets = [ln for ln in removed.words.splitlines() if ln.startswith("• ")]
+        assert len(bullets) == 13 and bullets[-1] == "• and 1 more"
+
+        unfit_pack = read_pack(pack(tmp_path / "unfit", {**MARSH_BORN, "kind": "flaw"}))
+        replaced = assert_refused_unchanged(
+            writer,
+            path,
+            ReplaceSource(
+                actor=Desk(),
+                source_id=src_id,
+                instead_of=saved_entries,
+                entries=source_entries(unfit_pack),
+                keeping=(),
+            ),
+            reason="invalid",
+        )
+        rep_bullets = [ln for ln in replaced.words.splitlines() if ln.startswith("• ")]
+        assert len(rep_bullets) == 13 and rep_bullets[-1] == "• and 1 more"

@@ -3,11 +3,10 @@ it brought is put in or out of play."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 from .. import catalog as catalog_queries
-from ..markup import BULLET
+from ..markup import bulleted
 from ..records import Character, SagaSource, SourceEntry
 from ..seats import can_read
 from ..store import SagaReads
@@ -20,10 +19,6 @@ def _source_called(saga: SagaReads, source_id: str) -> SagaSource:
         if source.id == source_id:
             return source
     raise Refusal("The saga no longer has that source.")
-
-
-def _bulleted_lines(lines: Sequence[str]) -> str:
-    return "\n".join(f"{BULLET} {line}" for line in lines)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -109,7 +104,7 @@ class ReplaceSource(SourceCommand):
         )
         unfit = catalog_queries.unfit_holdings(now, held)
         lines = catalog_queries.told_of(unfit, lambda who: can_read(change.viewer, who))
-        if why := catalog_queries.unfit_message(lines, _bulleted_lines):
+        if why := catalog_queries.unfit_message(lines):
             raise Refusal(why)
         if (source.entries, tuple(entry.id for entry in now.kept)) != (
             self.instead_of,
@@ -137,7 +132,7 @@ class RemoveSource(SourceCommand):
             lines = catalog_queries.told_of(
                 held, lambda who: can_read(change.viewer, who)
             )
-            who = _bulleted_lines(lines)
+            who = bulleted(lines)
             raise Refusal(
                 f"{source.title} can't be removed while a character has an entry "
                 f"from it.\n\n{who}\n\nTake the entry off them first, or disable the "

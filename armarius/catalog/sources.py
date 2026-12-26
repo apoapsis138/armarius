@@ -13,6 +13,7 @@ from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, S
 from dataclasses import dataclass, replace
 from typing import Any, Final, cast
 
+from ..markup import bulleted
 from ..records import (
     UNNAMED,
     Character,
@@ -524,14 +525,12 @@ def unfit_holdings(now: Replacement, held: Iterable[Holding]) -> list[Holding]:
     return [each for each in having if each[1]]
 
 
-def unfit_message(
-    lines: Sequence[str], format_lines: Callable[[Sequence[str]], str]
-) -> str:
+def unfit_message(lines: Sequence[str]) -> str:
     """Why a pack replacement can't land while characters hold unfit entries,
     or nothing when `lines` is empty."""
     return (
         "The pack's copy is another kind of entry now, asks for other choices or "
-        f"may be had fewer times, than one a character has.\n\n{format_lines(lines)}"
+        f"may be had fewer times, than one a character has.\n\n{bulleted(lines)}"
         "\n\nTake the entry off them first."
         if lines
         else ""

@@ -40,7 +40,7 @@ from ..commands import (
     ReplaceSource,
     SwitchSource,
 )
-from ..markup import BULLET
+from ..markup import MOST_LINES, bulleted
 from ..records import Character, SagaSource, SourceEntry
 from ..rules import count
 from ..seats import Viewer, can_read, readable
@@ -54,15 +54,6 @@ OWN: Final = "The saga's own source"
 UNFIT: Final = "✘ Doesn't pass this version's checks"
 NOT_ADDED: Final = "Pack not added"
 KEPT: Final = "No longer in the pack, kept because a character has it"
-#: The most lines of a list a notice or a box has room for.
-MOST_LINES: Final = 12
-
-
-def bulleted(lines: Sequence[str], most: int = MOST_LINES) -> str:
-    """`lines` as a list, the first `most` of a long one and how many more."""
-    left = len(lines) - most
-    shown = lines if left <= 0 else (*lines[:most], f"and {left} more")
-    return "\n".join(f"{BULLET} {line}" for line in shown)
 
 
 def _told(
@@ -458,7 +449,7 @@ def _nothing_to_add(
             continue
         held = holders(_everyone(saga), source, catalog)
         now = replacement(source, entries, copies_held(held), catalog)
-        if why := unfit_message(_told(unfit_holdings(now, held), viewer), bulleted):
+        if why := unfit_message(_told(unfit_holdings(now, held), viewer)):
             return why
         coming = replace(source, entries=now.entries)
         if not (now.added or now.changed or now.removed):
