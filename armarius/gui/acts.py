@@ -18,7 +18,11 @@ from .sections import section
 from .themes import Palette
 
 #: The icon of a button, by the first word of its label.
-_ICONS: Mapping[str, Concept] = {"Add": "add", "Delete": "delete"}
+_ICONS: Mapping[str, Concept] = {
+    "Add": "add",
+    "Delete": "delete",
+    "Remove": "delete",
+}
 
 
 def act_button(

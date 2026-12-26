@@ -25,16 +25,16 @@ KINDS = {"page": 18, "tab": 219, "dialog": 169}
 #: Waiting places for each moment. A port lowers its moment's number; no new
 #: place may start waiting, so the sum never rises.
 WAITING = {
-    "1": 3,
-    "2": 18,
+    "1": 2,
+    "2": 16,
     "3": 34,
     "4": 17,
-    "5": 21,
+    "5": 20,
     "6": 28,
     "7": 41,
     "8": 21,
     "9": 4,
-    "hosting": 4,
+    "hosting": 5,
 }
 
 #: How many parts of each kind are listed, so none can drop out. A part split
@@ -42,22 +42,22 @@ WAITING = {
 PART_KINDS = {
     "section": 651,
     "action": 251,
-    "control": 750,
+    "control": 751,
     "dialog-part": 95,
     "inspector": 99,
 }
 
 #: How many of 5.x's add, edit, remove and restore buttons the sections carry.
 #: One moved to a part of its own lowers this and raises "control".
-VERBS = 1522
+VERBS = 1521
 
 #: Waiting parts for each moment, lowered as WAITING is.
 WAITING_PARTS = {
-    "1": 34,
+    "1": 33,
     "2": 84,
     "3": 90,
     "4": 55,
-    "5": 147,
+    "5": 146,
     "6": 153,
     "7": 173,
     "8": 193,
@@ -72,7 +72,7 @@ REPO = Path(__file__).resolve().parent.parent
 PAGE_MODULES = {
     "armarium": "stores",
     "character": "character_sheet",
-    "content": "saga_content",
+    "content": "content_page",
     "covenant": "covenant",
     "creature": "bestiary",
     "custodia": "stores",

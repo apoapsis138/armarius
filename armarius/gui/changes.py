@@ -9,18 +9,23 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import partial
+from pathlib import Path
 from typing import TYPE_CHECKING
+
+from PySide6.QtWidgets import QFileDialog
 
 from ..commands import Applied, Command, NeedsConfirmation, Refused
 from ..port import (
     Act,
     FormRequest,
     MoveToPlayForm,
+    PackForm,
     Picked,
     SheetView,
     Told,
     Typed,
     WorksheetView,
+    bring_in,
 )
 from ..seats import DESKTOP
 from . import medallions, motion
@@ -57,6 +62,25 @@ class Changes:
         opened, done = self.window.saga, self.ask_act(act)
         if done is not None and done.created_id and self.window.saga is opened:
             self.window.open_character(done.created_id)
+
+    def bring_in(self) -> None:
+        """Ask which folder a Content pack is in, and copy it into the saga."""
+        title = "Choose the Content Pack's Folder"
+        chosen = QFileDialog.getExistingDirectory(self.window, title)
+        if not chosen or self.window.saga is None:
+            return
+        saga = self.window.saga.reader
+
+        def read() -> PackForm | Told:
+            with saga.snapshot():
+                catalog = self.window.loaded_catalog()
+                return bring_in(Path(chosen), saga, DESKTOP, catalog)
+
+        found = self.window.reading(read)
+        if isinstance(found, PackForm):
+            self.ask_act(Act(label="Add", form=found))
+        else:
+            self._tell(found)
 
     def ask_form(self, make: Callable[[], FormRequest | None]) -> Applied | None:
         """Show the pop-up box for a change to the open saga: what came of it,

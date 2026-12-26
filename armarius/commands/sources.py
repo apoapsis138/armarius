@@ -3,15 +3,21 @@ it brought is put in or out of play."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Collection, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, fields, is_dataclass, replace
-from typing import ClassVar
+from typing import ClassVar, Final
 
 from ..catalog import BOOK_CODES, Catalog, replacement, titled, used_by, users_of
-from ..records import Character, SagaSource, SourceEntry
-from ..seats import can_read
+from ..markup import BULLET
+from ..records import UNNAMED, Character, SagaSource, SourceEntry
+from ..seats import Viewer, can_read
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal
+
+#: What stands for a character whoever asked may not know of.
+HIDDEN_HOLDER: Final = "A character another storyguide runs"
+#: The most lines of a list a notice or a box has room for.
+MOST_LINES: Final = 12
 
 
 def abbreviation_problem(abbreviation: str, sources: tuple[SagaSource, ...]) -> str:
@@ -55,6 +61,37 @@ def _words_of(kept: object) -> Iterator[str]:
             yield from _words_of(getattr(kept, each.name))
 
 
+Holding = tuple[Character, tuple[SourceEntry, ...]]
+
+
+def holders(characters: Iterable[Character], source: SagaSource) -> list[Holding]:
+    """Those of `characters` with an entry of `source`, and which."""
+    having = [(character, held_by(character, source)) for character in characters]
+    return [each for each in having if each[1]]
+
+
+def has_what(holding: Holding) -> str:
+    """As "Alys: Marsh-Born"."""
+    character, entries = holding
+    names = ", ".join(titled(entry)[1] for entry in entries)
+    return f"{character.name or UNNAMED}: {names}"
+
+
+def who_has_what(held: Collection[Holding], viewer: Viewer) -> tuple[str, ...]:
+    """A line for each of `held`, as `viewer` may be told: a character they may
+    not know of is not named."""
+    known = [each for each in held if can_read(viewer, each[0])]
+    hidden = [HIDDEN_HOLDER] if len(known) < len(held) else []
+    return (*map(has_what, known), *hidden)
+
+
+def bulleted(lines: Sequence[str], most: int = MOST_LINES) -> str:
+    """`lines` as a list, the first `most` of a long one and how many more."""
+    left = len(lines) - most
+    shown = lines if left <= 0 else (*lines[:most], f"and {left} more")
+    return "\n".join(f"{BULLET} {line}" for line in shown)
+
+
 def source_called(saga: SagaReads, source_id: str) -> SagaSource:
     """Refusal if the saga has no such source."""
     for source in saga.saga_sources():
@@ -79,6 +116,7 @@ class AddSource(SourceCommand):
     #: The pack's own name.
     prefix: str
     abbreviation: str
+    #: Empty for one known by its abbreviation alone.
     title: str
     entries: tuple[SourceEntry, ...]
 
@@ -88,12 +126,10 @@ class AddSource(SourceCommand):
             raise Refusal(f"The saga already has the pack {self.prefix}.")
         if said := abbreviation_problem(self.abbreviation, sources):
             raise Refusal(said)
-        if not self.title.strip():
-            raise Refusal("Give the source a title.")
         added = SagaSource(
             id="",
             prefix=self.prefix,
-            title=self.title.strip(),
+            title=self.title.strip() or self.abbreviation.strip(),
             abbreviation=self.abbreviation.strip(),
             in_play=True,
             entries=self.entries,
@@ -175,27 +211,35 @@ class RemoveSource(SourceCommand):
         return f"{source.title} was removed from the saga's sources."
 
 
-Held = tuple[Character, tuple[SourceEntry, ...]]
+def _held(source: SagaSource, change: Change) -> list[Holding]:
+    everyone = (stored.record for stored in change.saga.find(Character))
+    return holders(everyone, source)
 
 
-def _held(source: SagaSource, change: Change) -> list[Held]:
-    """Each character with an entry of `source`, and which."""
-    characters = [stored.record for stored in change.saga.find(Character)]
-    having = [(character, held_by(character, source)) for character in characters]
-    return [each for each in having if each[1]]
+def _named(held: list[Holding], change: Change) -> str:
+    return bulleted(who_has_what(held, change.viewer))
 
 
-def _named(held: list[Held], change: Change) -> str:
-    """Who has what, to whoever asked: a character they may not know of is not
-    named."""
-    known = [each for each in held if can_read(change.viewer, each[0])]
-    lines = [
-        f"• {character.name}: {', '.join(titled(entry)[1] for entry in entries)}"
-        for character, entries in known
-    ]
-    if len(known) < len(held):
-        lines.append("• A character another storyguide runs")
-    return "\n".join(lines)
+def unfit(
+    now: Catalog,
+    before: Catalog,
+    sources: Iterable[SagaSource],
+    changed: Collection[str],
+) -> str:
+    """Why `now` can't take the place of `before`, or nothing if it can: a
+    source of those `changed`, or one that passed the checks `before`, is meant
+    to be in play and doesn't pass. One that already didn't is no reason to
+    refuse another."""
+    already = {out.source_id for out in before.out_of_play if out.problem}
+    meant = {source.id for source in sources if source.in_play}
+    return next(
+        (
+            out.problem
+            for out in now.out_of_play
+            if out.problem and out.source_id in (meant - already) | (meant & {*changed})
+        ),
+        "",
+    )
 
 
 def problem_of(source: SagaSource, catalog: Catalog) -> str:
@@ -205,15 +249,22 @@ def problem_of(source: SagaSource, catalog: Catalog) -> str:
     )
 
 
-def refuse_without_what_it_uses(source: SagaSource, change: Change) -> None:
-    """Refusal if `source`'s entries need those of a source out of play."""
-    for used in used_by(source, change.saga.saga_sources()):
+def lacking(source: SagaSource, sources: Iterable[SagaSource]) -> str:
+    """Why `source` can't be in play if its entries need those of one of
+    `sources` that is disabled, or nothing if they don't."""
+    for used in used_by(source, sources):
         if not used.in_play:
-            raise Refusal(
+            return (
                 f"{source.title} can't be put in play while {used.title} is "
                 f"disabled, because it uses entries from it.\n\nPut {used.title} in "
                 "play first."
             )
+    return ""
+
+
+def refuse_without_what_it_uses(source: SagaSource, change: Change) -> None:
+    if why := lacking(source, change.saga.saga_sources()):
+        raise Refusal(why)
 
 
 def refuse_if_used(source: SagaSource, change: Change, done: str) -> None:

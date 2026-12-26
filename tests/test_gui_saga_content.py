@@ -1,0 +1,333 @@
+"""The Saga Content page: Content packs brought into a saga, switched in and out
+of play, and removed."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import new_saga, writer_on
+from gui_kit import (
+    answers,
+    app_fixture,
+    button_of,
+    buttons_of,
+    click_rail,
+    press,
+    press_on,
+    rows,
+    sagas_fixture,
+    typed,
+    window_fixture,
+    words,
+)
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QWidget
+from sources_kit import FEN_LORE, MARSH_BORN, pack
+
+from armarius.catalog import read_pack, source_entries
+from armarius.commands import AddSource, Applied, Desk
+from armarius.gui.cards import ClickableCard
+from armarius.gui.content_page import SAGA_CONTENT, SagaContentPage
+from armarius.gui.form_window import FormWindow
+from armarius.gui.notice import Notice
+from armarius.gui.saga_page import SagaPage
+from armarius.gui.widgets.switches import StateSwitch
+from armarius.gui.window import MainWindow
+from armarius.port import saga_content_view, saga_view
+from armarius.records import Character, SagaInfo, SagaSource, TakenEntry
+from armarius.seats import Viewer
+from armarius.store import SagaReader
+
+__all__ = ["app_fixture", "sagas_fixture", "window_fixture"]
+
+INFO = SagaInfo(name="Matrix", year=1220, season="Spring")
+MARSH = TakenEntry(id="practice:marsh_born", copy_id="m")
+ALYS = Character(id="alys", name="Alys", known=True, virtues_and_flaws=(MARSH,))
+GUNNAR = Character(id="gunnar", name="Gunnar", virtues_and_flaws=(MARSH,))
+OFTEN = {**MARSH_BORN, "id": "practice:restless", "name": "Restless", "kind": "flaw"}
+WARDEN = {
+    **MARSH_BORN,
+    "id": "vale:warden",
+    "name": "Warden",
+    "grants": {"abilities": [{"id": "practice:fen_lore"}]},
+}
+
+
+def made(folder: Path, *people: Character) -> Path:
+    return new_saga(folder, *people, info=INFO)
+
+
+def with_sources(path: Path, folder: Path, *packs: tuple[str, str, Path]) -> None:
+    """Have `packs` in the saga at `path`, each with its abbreviation and title."""
+    with writer_on(path) as writer:
+        for abbreviation, title, where in packs:
+            read = read_pack(where)
+            command = AddSource(
+                actor=Desk(),
+                prefix=read.info.name,
+                abbreviation=abbreviation,
+                title=title,
+                entries=source_entries(read),
+            )
+            assert isinstance(writer.submit(command).result(5), Applied)
+
+
+def practice(path: Path, folder: Path, *entries: Mapping[str, Any]) -> None:
+    """Have the Practice Pack in the saga."""
+    chosen = entries or (MARSH_BORN, FEN_LORE)
+    with_sources(path, folder, ("PP", "Practice Pack", pack(folder, *chosen)))
+
+
+def sources(path: Path) -> dict[str, SagaSource]:
+    with SagaReader.open(path) as saga:
+        return {source.title: source for source in saga.saga_sources()}
+
+
+def content(window: MainWindow, path: Path) -> SagaContentPage:
+    window.open_saga(path)
+    window.open_page(SAGA_CONTENT)
+    return page(window)
+
+
+def page(window: MainWindow) -> SagaContentPage:
+    shown = window.page()
+    assert isinstance(shown, SagaContentPage)
+    return shown
+
+
+def card(within: QWidget, title: str) -> ClickableCard:
+    found = within.findChildren(ClickableCard)
+    [one] = [each for each in found if each.accessibleName().startswith(title)]
+    return one
+
+
+def choose(window: MainWindow, title: str) -> str:
+    """Click that source's card; what the Inspector says of it."""
+    QTest.mouseClick(card(page(window), title), Qt.MouseButton.LeftButton)
+    return inspected(window)
+
+
+def inspected(window: MainWindow) -> str:
+    return "\n".join(words(page(window).codex.inspector))
+
+
+def flip(window: MainWindow, title: str) -> None:
+    """Move that source's switch to its other stop."""
+    [switch] = card(page(window), title).findChildren(StateSwitch)
+    key = Qt.Key.Key_Left if switch.state == "In play" else Qt.Key.Key_Right
+    QTest.keyClick(switch, key)
+    QApplication.processEvents()
+
+
+def told(*said: str) -> Callable[[QDialog], None]:
+    """Reads a notice."""
+
+    def drive(box: QDialog) -> None:
+        assert isinstance(box, Notice)
+        whole = "\n".join(words(box))
+        assert all(each in whole for each in said), whole
+
+    return drive
+
+
+def asked(go: str, *said: str) -> Callable[[QDialog], None]:
+    """Reads a yes or no and agrees with `go`, or cancels."""
+
+    def drive(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        whole = re.sub(r"(<[^>]*>)+", "\n", "\n".join(words(box)))
+        assert all(each in whole for each in said), whole
+        press(box, go)
+
+    return drive
+
+
+@pytest.fixture(name="from_folder")
+def from_folder_fixture(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> Callable[[Path], None]:
+    """Presses Add and chooses that folder."""
+
+    def bring(folder: Path) -> None:
+        def chosen(*_: object) -> str:
+            return str(folder)
+
+        monkeypatch.setattr(QFileDialog, "getExistingDirectory", chosen)
+        press_on(page(window), "Add")
+
+    return bring
+
+
+@pytest.mark.shows("page/content")
+@pytest.mark.shows("tab/content/Books")
+@pytest.mark.shows("tab/saga/Saga Settings")
+@pytest.mark.shows("tab/saga/Saga Settings | Saga Content card")
+def test_a_storyguide_brings_a_pack_in_from_the_sagas_page(
+    window: MainWindow, sagas: Path, from_folder: Callable[[Path], None]
+):
+    path = made(sagas)
+    window.open_saga(path)
+    front = window.page()
+    assert isinstance(front, SagaPage)
+    assert "Compendium" not in front.codex.chapters()
+    click_rail(front.codex, "Saga Settings")
+    assert "0" in words(card(front, "Saga Content"))
+    QTest.mouseClick(card(front, "Saga Content"), Qt.MouseButton.LeftButton)
+    assert window.crumb_names() == ["Sagas", "Matrix", "Saga Content"]
+    assert "Saga Sources (0)" in words(page(window))
+    assert "Remove" not in buttons_of(page(window))
+
+    def fill(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert "Adds 2 House rules" in "\n".join(words(box))
+        assert list(rows(box)) == ["Abbreviation", "Title"]
+        typed(box, "Abbreviation", "DE")
+        press(box, "Add")
+        assert box.isVisible()
+        typed(box, "Abbreviation", "PP")
+        typed(box, "Title", "Practice Pack")
+        press(box, "Add")
+
+    titles = answers(window, fill)
+    from_folder(pack(sagas, MARSH_BORN, FEN_LORE))
+    assert titles == ["Add a Saga Source"]
+    assert "Saga Sources (1 of 1 in play)" in words(page(window))
+    shown = words(card(page(window), "Practice Pack"))
+    assert {"PP", "In play", "1 Virtue, 1 Ability"} <= {*shown}
+    said = choose(window, "Practice Pack")
+    assert "Virtue: Marsh-Born" in said and "Held by" not in said
+    window.back()
+    assert "1 of 1 in play" in words(window.page())
+
+
+@pytest.mark.shows("page/saga | Switch a Saga source in or out of play")
+def test_switching_a_source_off_warns_of_who_has_something_from_it(
+    window: MainWindow, sagas: Path
+):
+    path = made(sagas, ALYS)
+    practice(path, sagas)
+    with_sources(path, sagas, ("HV", "The Vale", pack(sagas, WARDEN, name="vale")))
+    content(window, path)
+    assert "Alys: Marsh-Born" in choose(window, "Practice Pack")
+
+    needed = "can't be disabled while The Vale is in play"
+    titles = answers(
+        window,
+        told(needed),
+        asked("Cancel", "Alys: Marsh-Born"),
+        asked("Go ahead"),
+        told("while Practice Pack is disabled"),
+    )
+    flip(window, "Practice Pack")
+    flip(window, "The Vale")  # no one has anything of it, so it isn't asked
+    flip(window, "Practice Pack")
+    assert sources(path)["Practice Pack"].in_play
+    flip(window, "Practice Pack")
+    assert not sources(path)["Practice Pack"].in_play
+    assert "Still held by 1 character" in words(card(page(window), "Practice Pack"))
+    assert "Disabled." in inspected(window)  # it stays the one chosen
+    flip(window, "The Vale")
+    flip(window, "Practice Pack")
+    assert sources(path)["Practice Pack"].in_play
+    ask = "Disable Practice Pack"
+    assert titles == [ask, f"{ask}?", f"{ask}?", "Put The Vale in play"]
+
+
+def test_a_pack_brought_in_again_lists_what_changes(
+    window: MainWindow, sagas: Path, from_folder: Callable[[Path], None]
+):
+    path = made(sagas, ALYS)
+    practice(path, sagas, MARSH_BORN, OFTEN)
+    content(window, path)
+    newer = pack(sagas / "newer", {**MARSH_BORN, "text": "Changed."}, FEN_LORE)
+    agree = asked(
+        "Replace",
+        "New\n•\nAbility: Fen Lore",
+        "Changed\n•\nVirtue: Marsh-Born (held by Alys)",
+        "No longer in the pack, removed\n•\nFlaw: Restless",
+    )
+    titles = answers(window, agree, told("The saga already has this copy of it."))
+    from_folder(newer)
+    entries = {each.id for each in sources(path)["Practice Pack"].entries}
+    assert entries == {"practice:marsh_born", "practice:fen_lore"}
+    from_folder(newer)
+    assert titles == ["Replace Practice Pack?", "Pack not added"]
+
+
+@pytest.mark.shows("tab/content/Books | Books > Saga Sources")
+def test_a_source_is_removed_once_no_one_has_anything_from_it(
+    window: MainWindow, sagas: Path
+):
+    path = made(sagas, ALYS)
+    practice(path, sagas)
+    with_sources(path, sagas, ("HV", "The Vale", pack(sagas, WARDEN, name="vale")))
+    content(window, path)
+    assert not button_of(page(window), "Remove").isEnabled()
+    titles = answers(
+        window, told("• Alys: Marsh-Born"), asked("Remove", "its one House rule")
+    )
+    for title in ("Practice Pack", "The Vale"):
+        choose(window, title)
+        press_on(page(window), "Remove")
+    assert titles == ["Remove Practice Pack", "Remove The Vale?"]
+    assert [*sources(path)] == ["Practice Pack"]
+
+
+@pytest.mark.parametrize(
+    ("entry", "why"),
+    [
+        ({"id": "ab_fen_lore"}, "ab_fen_lore"),
+        ({"type": "no such type"}, "entries.0.ability.type"),
+        (None, "holds no House rules"),
+    ],
+)
+def test_a_pack_that_cannot_be_played_by_is_not_added(
+    window: MainWindow,
+    sagas: Path,
+    from_folder: Callable[[Path], None],
+    entry: dict[str, Any] | None,
+    why: str,
+):
+    path = made(sagas)
+    content(window, path)
+    wrong = pack(sagas, *([] if entry is None else [{**FEN_LORE, **entry}]))
+    titles = answers(
+        window, told("practice wasn't added, and nothing has changed.", why)
+    )
+    from_folder(wrong)
+    assert titles == ["Pack not added"] and not sources(path)
+
+
+def test_a_player_sees_the_sources_and_changes_none(window: MainWindow, sagas: Path):
+    """Nor who has something from them, of whom they may not know."""
+    path = made(sagas, ALYS, GUNNAR)
+    practice(path, sagas)
+    ana, tried = Viewer("ana", "player"), list[object]()
+    window.open_saga(path)
+    assert window.saga is not None
+    with SagaReader.open(path) as saga:
+        catalog = window.loaded_catalog()
+        shown = SagaContentPage(
+            saga_content_view(saga, ana, catalog),
+            INFO,
+            window.palette_,
+            tried.append,
+            lambda: tried.append("Add"),
+        )
+        front = saga_view(saga, ana, catalog)
+    assert (front.runs, front.saga_sources) == (False, "1 of 1 in play")
+    assert shown.codex.open_chapter("Books")
+    assert not {"Add", "Remove"} & {*buttons_of(shown)}
+    one = card(shown, "Practice Pack")
+    [switch] = one.findChildren(StateSwitch)
+    assert switch.read_only
+    QTest.mouseClick(switch, Qt.MouseButton.LeftButton)  # on to the card
+    said = "\n".join(words(shown.codex.inspector))
+    assert "Alys: Marsh-Born" in said and "1 character" in said
+    assert "Gunnar" not in said and "another" not in said
+    assert not tried

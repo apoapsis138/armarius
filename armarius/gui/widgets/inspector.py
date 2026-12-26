@@ -21,8 +21,8 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from ...catalog import Citation
-from ...markup import escape, markdown_text
-from ...port import Summary
+from ...markup import BULLET, escape, markdown_text
+from ...port import Passage, Summary
 from ...rules import Breakdown
 from .. import motion, pictures
 from ..cards import as_written
@@ -123,7 +123,12 @@ def summary_markup(
     named = f"[b]{escape(summary.title)}[/] [dim]{escape(summary.subtitle)}[/]"
     if manner.under:
         facts.insert(0, named)
+    passages = [
+        [_opening(each), *(f"{BULLET} {escape(line)}" for line in each.lines)]
+        for each in summary.passages
+    ]
     parts = [
+        *passages,
         *((terms, facts) if manner.total_last else (facts, terms)),
         description,
         [f"[dim]{LONG_ENTRY_HINT}[/]"] if description and summary.abridged else [],
@@ -134,6 +139,15 @@ def summary_markup(
     if idle:
         parts.append([f"[dim]{IDLE_HINT}[/]"])
     return "\n\n".join("\n".join(part) for part in parts if part)
+
+
+def _opening(passage: Passage) -> str:
+    """Its title in bold, or in red if it is a broken rule's, and what ends the
+    sentence it opens."""
+    if not passage.title:
+        return escape(passage.lead)
+    ink = "$text-error" if passage.title.startswith("✘") else "b"
+    return f"[{ink}]{escape(passage.title)}[/]{escape(passage.lead)}"
 
 
 class InkingIn(QWidget):

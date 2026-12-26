@@ -24,6 +24,7 @@ from ..commands import (
 from ..records import (
     CHARACTERISTICS,
     MOST_CHARACTERISTIC,
+    UNNAMED,
     AbilityXp,
     Character,
     Characteristic,
@@ -413,8 +414,6 @@ def which_ability(
 
 
 WHICH: Final = "e.g. the region, language or craft"
-#: What a record with no name is called.
-UNNAMED: Final = "(unnamed)"
 
 
 def text(given: Mapping[str, Answer], key: str, otherwise: str = "") -> str:

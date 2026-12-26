@@ -81,6 +81,7 @@ from .permissions import PERMISSIONS, Rule
 from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
 from .season import UndoSeason
+from .sources import unfit
 
 Request = Command | UndoSeason
 
@@ -643,16 +644,11 @@ class SingleWriter:
         self, changed: Collection[str], store: SagaStore, before: Catalog
     ) -> Catalog:
         """The catalog the open change leaves, having `changed` those sources.
-        Refusal if one of them, or one that passed the checks `before`, is meant
-        to be in play and doesn't pass. One that already didn't is no reason to
-        refuse another."""
+        Refusal if one doesn't fit the saga any more."""
         sources = store.saga_sources()
         now = saga_catalog(self._books, sources)
-        unfit = {out.source_id for out in before.out_of_play if out.problem}
-        meant = {source.id for source in sources if source.in_play}
-        for out in now.out_of_play:
-            if out.problem and out.source_id in (meant - unfit) | (meant & {*changed}):
-                raise Refusal(out.problem)
+        if why := unfit(now, before, sources, changed):
+            raise Refusal(why)
         return now
 
     def _drop_rolls(self, dropped: Callable[[str, Viewer], bool]) -> None:

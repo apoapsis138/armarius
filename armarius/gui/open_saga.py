@@ -56,6 +56,9 @@ class OpenSaga(QObject):
         self._emit_committed = self._committed.emit
         self.writer.on_change(self._emit_committed)
 
+    def portrait(self, name: str) -> bytes | None:
+        return self.reader.picture(name, "portraits")
+
     def on_close(self, callback: Callable[[], None]) -> None:
         """Register a cleanup callback (such as `RemoteHost.stop`) to run when
         this saga closes."""

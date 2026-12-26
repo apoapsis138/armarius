@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import write_content_pack, writer_on
+from conftest import writer_on
+from sources_kit import FEN_LORE, MARSH_BORN, pack
 
 from armarius.catalog import Catalog, VirtueOrFlaw, read_pack, source_entries
 from armarius.commands import (
@@ -35,32 +36,6 @@ from armarius.records import AbilityXp, Character, Chosen, TakenEntry
 from armarius.rules import Place, RuleContext, points_held, soak_total
 from armarius.seats import DESKTOP, Role
 from armarius.store import SagaReader, SagaStore, export_saga, import_saga
-
-CITED = {"book": "Practice Pack", "page": 1, "verified": False}
-MARSH_BORN = {
-    "id": "practice:marsh_born",
-    "kind": "virtue",
-    "name": "Marsh-Born",
-    "size": "minor",
-    "category": "general",
-    "text": "You grew up on the fen.",
-    "modifiers": [{"total": "soak", "amount": 1}],
-    **CITED,
-}
-FEN_LORE = {
-    "id": "practice:fen_lore",
-    "kind": "ability",
-    "name": "Fen Lore",
-    "type": "general",
-    "needs_experience": False,
-    "specialties": ["reeds"],
-    "text": "Knowledge of the fen.",
-    **CITED,
-}
-
-
-def pack(folder: Path, *entries: Mapping[str, Any], name: str = "practice") -> Path:
-    return write_content_pack(folder / name, {"entries.json": entries}, name=name)
 
 
 def bring_in(

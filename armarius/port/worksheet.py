@@ -44,19 +44,11 @@ from .creation import (
 from .description import personality_traits, reputations
 from .forms import Act
 from .houses import concept_acts, still_to_come
-from .sheet import Entry, Fact, SectionView, Summary
+from .sheet import Entry, Fact, Passage, SectionView, Summary
 from .taking import SIDES, AddVirtuesForm, entry_acts
 from .traits import finishing_list
 from .views import PAIRED, virtues_and_flaws
 from .xp_table import Phrase, XpTable, budget_of, xp_steps, xp_table
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Passage:
-    """Lines of plain words under a title of their own."""
-
-    title: str
-    lines: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

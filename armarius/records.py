@@ -68,6 +68,8 @@ HOST = "host"
 TROUPE = "troupe"
 #: What a record may name in place of a Player, so no Player's id is one.
 NOT_PLAYER_IDS = frozenset({"", HOST, TROUPE})
+#: What a record with no name is called.
+UNNAMED = "(unnamed)"
 
 #: Plain id (ADR 0028).
 PLAIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,199}$")

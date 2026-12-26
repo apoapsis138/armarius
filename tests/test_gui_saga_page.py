@@ -143,7 +143,11 @@ def test_the_troupe_lists_every_character_and_a_card_opens_their_sheet(
     window.open_saga(path)
 
     assert window.crumb_names() == ["Sagas", "Durenmar"]
-    assert codex(window.page()).chapters() == ["The Troupe", "The Covenants"]
+    assert codex(window.page()).chapters() == [
+        "The Troupe",
+        "The Covenants",
+        "Saga Settings",
+    ]
     shown = words(window.page())
     assert {"Storyguide Alex  ·  Spring 1220", "A young covenant."} <= set(shown)
     listed = words(chapter(window))
@@ -445,6 +449,7 @@ def test_a_players_page_lists_who_they_know_and_offers_new_character(
             opened.append,
             lambda act: asked.append(act.label),
             lambda _name: None,
+            lambda: opened.append("Saga Content"),
         )
     found = codex(page)
     for name, title in (
@@ -456,6 +461,9 @@ def test_a_players_page_lists_who_they_know_and_offers_new_character(
         assert shown is not None and title in words(shown)
         for card in [*shown.findChildren(Card), *shown.findChildren(NewCard)]:
             QTest.mouseClick(card, Qt.MouseButton.LeftButton)
+    assert found.open_chapter("Compendium")
+    shown = found.pages.currentWidget()
+    assert shown is not None and "Content in Play" in words(shown)
     # Theirs on each chapter; the covenant's card does nothing.
     assert "Known" in words(page) and opened == ["ch-leandro"] * 2
     assert asked == ["New Character"] * 2
