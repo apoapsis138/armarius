@@ -55,8 +55,10 @@ LOOSE_SUPERSEDED = re.compile(r"^(Status: )?Superseded by\b")
 FRONT_STATUS = re.compile(r"\A---\nstatus: ([^\n]*)\n---\n", re.MULTILINE)
 
 THREAT_MODEL_GLOB = "threat-model-*.md"
-TEST_NODE_ID = re.compile(r"`(tests/[\w./-]+\.py)::([^`\s]+)`")
-BUILT_STATUS = re.compile(r"\b(?:built|implemented)\b", re.IGNORECASE)
+TEST_NODE_ID = re.compile(
+    r"`(tests/[\w./-]+\.py)::([^`]*)`|(?<!`)(tests/[\w./-]+\.py)::([^\s`),;]*)"
+)
+BUILT_MARKER = re.compile(r"\(\s*(?:built|implemented)\b([^)]*)\)", re.IGNORECASE)
 TABLE_SEPARATOR = re.compile(r"^:?-{3,}:?$")
 UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
 
@@ -348,13 +350,18 @@ def _is_separator_row(cells: list[str]) -> bool:
     return bool(cells) and all(TABLE_SEPARATOR.match(cell) for cell in cells)
 
 
-def _control_columns(header: list[str]) -> tuple[int, ...]:
-    names = [cell.lower() for cell in header]
-    if "control" not in names and "controls" not in names:
-        return ()
-    return tuple(
-        i for i, name in enumerate(names) if name in {"control", "controls", "status"}
-    )
+def _control_column(header: list[str]) -> int | None:
+    for i, cell in enumerate(header):
+        if cell.lower() == "control":
+            return i
+    return None
+
+
+def _iter_node_ids(text: str) -> list[tuple[str, str]]:
+    return [
+        (m.group(1), m.group(2)) if m.group(1) is not None else (m.group(3), m.group(4))
+        for m in TEST_NODE_ID.finditer(text)
+    ]
 
 
 def _check_node_ids(
@@ -365,7 +372,7 @@ def _check_node_ids(
     cache: dict[Path, set[str]],
 ) -> list[str]:
     bad: list[str] = []
-    for file_rel, node_part in TEST_NODE_ID.findall(line):
+    for file_rel, node_part in _iter_node_ids(line):
         test_file = root / file_rel
         if not test_file.is_file():
             bad.append(
@@ -392,31 +399,33 @@ def threat_model_citation_violations(root: Path = REPO) -> list[str]:
     for path in sorted(docs_dir.glob(THREAT_MODEL_GLOB)):
         rel = path.relative_to(root).as_posix()
         lines = path.read_text(encoding="utf-8").splitlines()
-        control_cols: tuple[int, ...] = ()
+        control_col: int | None = None
         for index, line in enumerate(lines):
             lineno = index + 1
             bad.extend(_check_node_ids(root, rel, lineno, line, cache))
             if line.startswith("#"):
-                control_cols = ()
+                control_col = None
                 continue
             if not line.lstrip().startswith("|"):
                 if line.strip():
-                    control_cols = ()
+                    control_col = None
                 continue
             cells = _table_cells(line)
             next_line = lines[index + 1] if index + 1 < len(lines) else ""
             if next_line.lstrip().startswith("|") and _is_separator_row(
                 _table_cells(next_line)
             ):
-                control_cols = _control_columns(cells)
+                control_col = _control_column(cells)
                 continue
-            if _is_separator_row(cells) or not control_cols:
+            if _is_separator_row(cells) or control_col is None:
                 continue
-            status_text = " ".join(cells[i] for i in control_cols if i < len(cells))
-            if BUILT_STATUS.search(status_text) and not TEST_NODE_ID.search(line):
-                bad.append(
-                    f"{rel}:{lineno}: built control row cites no `tests/<file>.py::test_...` node id"
-                )
+            control_text = cells[control_col] if control_col < len(cells) else ""
+            for marker in BUILT_MARKER.finditer(control_text):
+                if not TEST_NODE_ID.search(marker.group(1)):
+                    bad.append(
+                        f"{rel}:{lineno}: built control row cites no `tests/<file>.py::test_...` node id"
+                    )
+                    break
     return bad
 
 
@@ -450,20 +459,27 @@ def test_threat_model_citation_guard(tmp_path: Path):
         "|---|---|---|---|\n"
         "| B1 | Sync | High | Held (built: `tests/test_sample.py::test_sync`) |\n"
         "| B1 | Async | High | Held (built: `tests/test_sample.py::test_async`) |\n"
-        "| B1 | Param | Medium | Held (built: `tests/test_sample.py::test_param[1]`) |\n"
+        "| B1 | Param | Medium | Held (built: `tests/test_sample.py::test_param[a b]`) |\n"
         "| B1 | Method | Medium | Held (implemented: `tests/test_sample.py::TestGroup::test_method`) |\n"
-        "| B1 | Accepted | Low | Accepted (section 7) |\n"
+        "| B1 | Accepted | Low | Accepted (section 7); catalog is built again |\n"
+        "| B1 | Unbuilt | Low | Not built yet |\n"
         "| B1 | Missing fn | High | Held (built: `tests/test_sample.py::test_missing`) |\n"
         "| B1 | Missing file | High | Held (built: `tests/test_gone.py::test_anything`) |\n"
         "| B1 | Helper | Low | Held (built: `tests/test_sample.py::helper_fn`) |\n"
+        "| B1 | Spaced bad | High | Held (built: `tests/test_sample.py::test_sync`, `tests/test_sample.py::test_gone, x`) |\n"
+        "| B1 | Unquoted bad | High | Held (built: `tests/test_sample.py::test_sync`, tests/test_sample.py::test_gone) |\n"
         "| B1 | Bare module | High | Held (built: `tests/test_sample.py`) |\n"
-        "| B1 | Bare built | High | Held (built) |\n",
+        "| B1 | Bare built | High | Held (built) |\n"
+        "| B1 | Second bare | High | One (built: `tests/test_sample.py::test_sync`); two (built) |\n",
         encoding="utf-8",
     )
     assert threat_model_citation_violations(tmp_path) == [
-        "docs/threat-model-sample.md:18: `tests/test_sample.py::test_missing` does not resolve to a test in tests/test_sample.py",
-        "docs/threat-model-sample.md:19: `tests/test_gone.py::test_anything` names a missing test file",
-        "docs/threat-model-sample.md:20: `tests/test_sample.py::helper_fn` does not resolve to a test in tests/test_sample.py",
-        "docs/threat-model-sample.md:21: built control row cites no `tests/<file>.py::test_...` node id",
-        "docs/threat-model-sample.md:22: built control row cites no `tests/<file>.py::test_...` node id",
+        "docs/threat-model-sample.md:19: `tests/test_sample.py::test_missing` does not resolve to a test in tests/test_sample.py",
+        "docs/threat-model-sample.md:20: `tests/test_gone.py::test_anything` names a missing test file",
+        "docs/threat-model-sample.md:21: `tests/test_sample.py::helper_fn` does not resolve to a test in tests/test_sample.py",
+        "docs/threat-model-sample.md:22: `tests/test_sample.py::test_gone, x` does not resolve to a test in tests/test_sample.py",
+        "docs/threat-model-sample.md:23: `tests/test_sample.py::test_gone` does not resolve to a test in tests/test_sample.py",
+        "docs/threat-model-sample.md:24: built control row cites no `tests/<file>.py::test_...` node id",
+        "docs/threat-model-sample.md:25: built control row cites no `tests/<file>.py::test_...` node id",
+        "docs/threat-model-sample.md:26: built control row cites no `tests/<file>.py::test_...` node id",
     ]

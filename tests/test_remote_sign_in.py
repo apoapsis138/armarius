@@ -450,6 +450,9 @@ async def test_a_changed_passcode_signs_the_players_other_computers_out(
     first_in = next(entry for entry in asked if entry["event"] == "sign_in")
     assert (kept["seat_id"], kept["outcome"]) == ("ana", "ok")
     assert kept["computer_id"] == first_in["computer_id"] != ""
+    assert any(
+        entry["event"] == "sign_in" and entry["outcome"] == "refused" for entry in asked
+    )
     for secret in (PASSCODE, NEW_PASSCODE, new.salt, new.digest):
         assert secret not in entries
 
