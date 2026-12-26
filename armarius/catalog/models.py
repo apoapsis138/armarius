@@ -1448,7 +1448,8 @@ def is_among(refs: tuple[EntryRef, ...], ability: str, detail: str) -> bool:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MustSpend(Authored):
     """Experience that whoever holds the entry must spend on certain Abilities
-    from what anyone is made with. It opens them for that much and no more."""
+    from what anyone is made with. It opens them for that much and no more. None
+    may be a Supernatural Ability: an `opens` with a `most_score` is for those."""
 
     xp: int
     #: The Abilities it may go into, each of the one kind it says if it says one.

@@ -682,8 +682,9 @@ def _check_source(
 def _check_virtues_and_flaws(
     entries: Iterable[tuple[str, CatalogEntry]], catalog: Catalog
 ) -> None:
-    """Refuse a Reputation of a type no table has, and a state nothing lets a
-    character be in. What each needs may be in any file, so every one is loaded."""
+    """Refuse a Reputation of a type no table has, a Supernatural Ability that
+    experience must be spent on, and a state nothing lets a character be in.
+    What each needs may be in any file, so every one is loaded."""
     offered = {
         fact.target
         for entry in catalog.entries.values()
@@ -698,6 +699,16 @@ def _check_virtues_and_flaws(
                 raise CatalogError(
                     f"{rel}: entry {entry.id!r} gives a Reputation of a type "
                     f"no table has, {given.type!r}."
+                )
+        for index, ref in enumerate(
+            entry.must_spend.abilities if entry.must_spend else ()
+        ):
+            ability = catalog.get(ref.id)
+            if isinstance(ability, Ability) and ability.type == "supernatural":
+                raise CatalogError(
+                    f"{rel}: entry {entry.id!r} must_spend.abilities.{index} names "
+                    f"{ref.id!r}, a Supernatural Ability, which only a Virtue or "
+                    "The Gift opens."
                 )
         for what, items in (("modifiers", entry.modifiers), ("facts", entry.facts)):
             for index, item in enumerate(items):

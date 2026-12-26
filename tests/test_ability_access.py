@@ -465,6 +465,13 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
             _virtue("vf_x", must_spend={"xp": 5, "abilities": [{"id": "vf_tough"}]}),
             "must_spend.abilities.0 names unknown Ability",
         ),
+        (
+            _virtue(
+                "vf_x",
+                must_spend={"xp": 5, "abilities": [LATIN, {"id": "ab_second_sight"}]},
+            ),
+            "must_spend.abilities.1 names 'ab_second_sight', a Supernatural Ability",
+        ),
         (_virtue("vf_x", {"name": "closes"}), "closes needs a target"),
         (
             _virtue("vf_x", _closes("ab_swim"), _closes("ab_swim", creation_only=True)),

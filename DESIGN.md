@@ -336,7 +336,8 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     (`armarius/rules/personality.py`, `check_trait_limits`).
   - **Abilities opened only so far:** an `opens` fact may name a highest score
     (`most_score`), and an entry may ask for experience to be spent on certain
-    Abilities (`MustSpend`), which opens them for that much and no more. Both
+    Abilities (`MustSpend`), which opens them for that much and no more. A
+    `MustSpend` that names a Supernatural Ability refuses the pack. Both
     count only while the character is made, and only for experience that
     nothing else lets them spend so. A spend past either is saved and marked
     (`armarius/rules/access.py`, `check_access`, `check_must_spend`).
