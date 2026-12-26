@@ -5,6 +5,7 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Baccalaureus: p. 71
 - Falconer: p. 80
 - Magister in Artibus: p. 93
+- Mentored by Demons, whose experience is for any Ability: p. 98
 - Shadchan: p. 107
 - What Later Life gives, 15 points a year from the age of 5: p. 49
 """
@@ -182,6 +183,15 @@ def test_a_pack_gives_experience_by_the_year_and_for_supernatural_abilities(
         step = checks["Seer"]
         assert step.budget and step.budget.total == 30 * years - 30
         assert "Supernatural Abilities" not in checks
+    mentored = "vf_mentored_by_demons"
+    checks = stands(
+        shipped,
+        virtues_and_flaws=(TakenEntry(id=mentored),),
+        abilities=(AbilityXp(id=SIGHT, xp=50),),
+        creation_ledger=(CreationSpend(budget=mentored, target=SIGHT, amount=50),),
+    )
+    assert checks["Mentored by Demons"].mark == "✔"
+    assert "Supernatural Abilities" not in checks
 
     latin = {"id": "ab_dead_language", "detail": "Latin"}
     chosen = {"id": SIGHT, "choices": [{"blank": "x", "value": "y"}]}

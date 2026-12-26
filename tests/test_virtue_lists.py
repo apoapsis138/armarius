@@ -39,7 +39,7 @@ LISTS: dict[str, dict[str, list[str]]] = json.loads(
     (Path(__file__).parent / "printed_virtue_lists.json").read_text("utf-8")
 )
 #: How many printed there have no entry yet. It may only shrink.
-NOT_YET = {"virtue": 206, "flaw": 174}
+NOT_YET = {"virtue": 120, "flaw": 174}
 #: Each printed in one place in a list and another in its own entry, which is
 #: right: where the entry says it belongs, and the entry's page. The lists leave
 #: the last three out, and Folk Magic is a Virtue and no Flaw.
@@ -53,6 +53,11 @@ DIFFERS: dict[tuple[str, str], tuple[set[str], int]] = {
     ("virtue", "Lupus (the Wolf)"): ({"Social Status, Minor"}, 92),
     ("virtue", "Minor Enchantments"): ({"Supernatural, Minor"}, 98),
     ("virtue", "Turb Trained"): ({"Social Status, Minor"}, 114),
+}
+#: Each the lists print by another name than its own entry does, which is what
+#: it goes by, with the entry's page.
+NAMED_OTHERWISE = {
+    ("virtue", "Latent Magical Ability"): ("Latent Magic Ability", 89),
 }
 SHIPPED = [
     entry
@@ -96,6 +101,9 @@ def test_each_entry_is_of_the_sizes_and_types_the_lists_print():
     """An entry printed at two sizes is two here, and one of several types is
     listed under each. Whatever a list and an entry disagree on is named."""
     printed = _printed()
+    for (kind, listed), (named, page) in NAMED_OTHERWISE.items():
+        printed[kind, named] = printed.pop((kind, listed))
+        assert page
     for key, (own, page) in DIFFERS.items():
         assert printed.pop(key, set()) != own and page
         if own:
@@ -164,27 +172,19 @@ AWAITING = {
     "vf_demonic_might",
     "vf_demonic_powers",
     "vf_dowsing",
-    "vf_educated_bardic",
-    "vf_educated_hebrew",
     "vf_faerie_magic",
     "vf_gentle_gift",
     "vf_greater_immunity",
     "vf_heartbeast",
-    "vf_improved_characteristics",
     "vf_life_boost",
     "vf_magical_air",
     "vf_poor",
     "vf_prohibition",
-    "vf_self_confident",
     "vf_sense_holiness_and_unholiness",
-    "vf_social_contacts",
     "vf_spiritual_pact",
     "vf_strong_angelic_heritage",
-    "vf_temporal_influence",
     "vf_the_enigma",
     "vf_verditius_magic",
-    "vf_wealthy",
-    "vf_well_traveled",
 }
 
 

@@ -13,7 +13,15 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import Falls, bare, holding, made_up_pack, taken_as, writer_on
+from conftest import (
+    Falls,
+    assert_refused_unchanged,
+    bare,
+    holding,
+    made_up_pack,
+    taken_as,
+    writer_on,
+)
 from rules_kit import (
     CAST,
     FLAMMA,
@@ -24,6 +32,8 @@ from rules_kit import (
     create_record,
     dice_fixture,  # noqa: F401
     put_record,
+    roll_made,
+    seed,
     switch_rule,
     tens_fixture,  # noqa: F401
 )
@@ -54,6 +64,7 @@ from armarius.records import (
     AbilityXp,
     ArtXp,
     Character,
+    CharacterType,
     TakenEntry,
 )
 from armarius.rules import (
@@ -735,6 +746,66 @@ def test_supernatural_ability_with_no_experience_is_refused_by_type(
         ).result(10)
     assert isinstance(rolled, Applied)
     assert dice.thrown == 1
+
+
+JACK = "vf_jack_of_all_trades"
+UNSCHOOLED = "Flamma has no experience in Magic Lore."
+
+
+@pytest.mark.parametrize(
+    ("holds", "kind", "ability_id", "outcome"),
+    [
+        ((JACK,), "companion", "ab_awareness", 0),
+        ((), "companion", "ab_awareness", 3),
+        # Asterisked, and of a type they can or can't take.
+        ((JACK,), "companion", "ab_chirurgy", 3),
+        ((JACK,), "magus", "ab_magic_lore", 3),
+        ((JACK,), "companion", "ab_magic_lore", UNSCHOOLED),
+        ((), "magus", "ab_magic_lore", UNSCHOOLED),
+        ((JACK, "vf_arcane_lore"), "companion", "ab_magic_lore", 3),
+        # Closed to them as they are made, and no longer.
+        ((JACK, "vf_unschooled"), "companion", "ab_chirurgy", 3),
+        # Experience for it, which doesn't let them take that type (DE p. 85).
+        ((JACK, "vf_hermetic_experience"), "companion", "ab_magic_lore", UNSCHOOLED),
+        (
+            (JACK,),
+            "magus",
+            "ab_second_sight",
+            "Flamma has no experience in Second Sight (Supernatural Abilities need "
+            "experience, DE p. 157).",
+        ),
+    ],
+)
+def test_jack_of_all_trades_uses_an_ability_untrained(
+    path: Path,
+    tmp_path: Path,
+    holds: tuple[str, ...],
+    kind: CharacterType,
+    ability_id: str,
+    outcome: int | str,
+) -> None:
+    """DE p. 87: no additional botch dice, or 3 for an asterisked Ability of a
+    type they can normally take, and never a Supernatural one."""
+    held = tuple(TakenEntry(id=each) for each in holds)
+    shut = {"name": "closes", "target": "ab_chirurgy", "creation_only": True}
+    unschooled = {"id": "vf_unschooled", "kind": "flaw", "name": "Unschooled"}
+    unschooled |= {"size": "minor", "category": "general", "facts": [shut]}
+    catalog = made_up_pack(tmp_path / "p", unschooled, base=load_definitive_edition())
+    character = replace(FLAMMA, type=kind, virtues_and_flaws=held)
+    seed(path, character)
+    asked = replace(LOOK, ability_id=ability_id, place=MUNDANE)
+    extra = outcome if isinstance(outcome, int) else 0
+    dice = Falls(0, *[5] * (1 + extra))
+    with writer_on(path, dice=dice, catalog=catalog) as writer:
+        if isinstance(outcome, str):
+            refused = assert_refused_unchanged(
+                writer, path, asked, reason="invalid", dice=dice
+            )
+            assert refused.words == outcome
+            return
+        made, _ = roll_made(writer, asked)
+    # Stamina 1 and a score of 0.
+    assert (made.total, len(made.die.botch_faces)) == (1, 1 + outcome)
 
 
 def test_bare_characteristic_roll_command_and_refusals(

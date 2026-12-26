@@ -70,7 +70,7 @@ SIGHT = ("supernatural_virtue", "vf_sight", "")
 
 #: Three Minor ones in place of the Major one.
 THREE = tuple(
-    ("supernatural_virtue", key, "") for key in ("vf_hex", "vf_luck", "vf_omen")
+    ("supernatural_virtue", key, "") for key in ("vf_hex", "vf_boon", "vf_omen")
 )
 
 
@@ -420,7 +420,7 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
     now, _ = held(path)
     kept = tuple(
         replace(taken, id="vf_hex", copy_id="")
-        if taken.id in ("vf_luck", "vf_omen")
+        if taken.id in ("vf_boon", "vf_omen")
         else taken
         for taken in now.virtues_and_flaws
     )
@@ -455,7 +455,7 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
         kind="kind_spirit_votary",
         picks=picked(*THREE[:2]),
     )
-    left = Catalog({k: e for k, e in houses.entries.items() if k != "vf_luck"})
+    left = Catalog({k: e for k, e in houses.entries.items() if k != "vf_boon"})
     context = RuleContext(
         saga=INFO, character=held(path)[0], place=NO_AURA, catalog=left
     )

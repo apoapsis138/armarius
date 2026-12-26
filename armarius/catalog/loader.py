@@ -42,6 +42,7 @@ from .models import (
     Ability,
     AbilityGroup,
     AbilityTypeEntry,
+    Answer,
     Asked,
     BadField,
     Catalog,
@@ -53,6 +54,7 @@ from .models import (
     Culture,
     EntryRef,
     Grants,
+    Holds,
     House,
     InCircumstance,
     MythicCompanionKind,
@@ -115,6 +117,8 @@ class EntryReference:
     category: VirtueCategory | None = None
     #: Whether nothing else can fill the referenced entry's blank.
     needs_detail: bool = False
+    #: The answer one of its blanks must be able to have.
+    answer: Answer | None = None
 
     @property
     def expected(self) -> str:
@@ -299,6 +303,15 @@ def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                 yield EntryReference(
                     where=where, target_id=named, expected_kind=expected, may_await=True
                 )
+        for leaf in leaves(condition):
+            if isinstance(leaf, Holds) and leaf.entry and leaf.if_chosen:
+                yield EntryReference(
+                    where=where,
+                    target_id=leaf.entry,
+                    expected_kind=VirtueOrFlaw,
+                    may_await=True,
+                    answer=leaf.if_chosen,
+                )
 
 
 def _house_references(entry: CatalogEntry) -> Iterable[EntryReference]:
@@ -399,6 +412,20 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
 )
 
 
+def _may_answer(
+    entry: VirtueOrFlaw, answer: Answer, loaded: Mapping[str, CatalogEntry]
+) -> bool:
+    """Whether a blank of `entry` may have that answer. One in the player's own
+    words is none that can be asked for."""
+    for blank in entry.asks:
+        if blank.name == answer.blank:
+            if blank.asks_for_an_entry:
+                ability = loaded.get(answer.value)
+                return isinstance(ability, Ability) and blank.takes(ability)
+            return answer.value in blank.ids
+    return False
+
+
 def _check_references(
     entries: Iterable[tuple[str, CatalogEntry]],
     loaded: Mapping[str, CatalogEntry],
@@ -444,6 +471,15 @@ def _check_references(
                     raise CatalogError(
                         f"{where_source}: entry {entry.id!r} {ref.where} names a "
                         f"detail for {found.id!r}, which has no blank."
+                    )
+                if (
+                    ref.answer
+                    and isinstance(found, VirtueOrFlaw)
+                    and not _may_answer(found, ref.answer, loaded)
+                ):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} asks for an "
+                        f"answer that {found.id!r} can't have."
                     )
                 if ref.needs_detail and found.has_blank and not ref.detail:
                     raise CatalogError(

@@ -301,12 +301,14 @@
         {
           "total": "characteristic",
           "target": "strength",
-          "amount": 1
+          "amount": 1,
+          "most_score": 6
         },
         {
           "total": "characteristic",
           "target": "stamina",
-          "amount": 1
+          "amount": 1,
+          "most_score": 6
         }
       ],
       "requires": [
@@ -2984,7 +2986,13 @@
       "grants": {
         "entries": [
           {
-            "id": "vf_social_contacts"
+            "id": "vf_social_contacts",
+            "choices": [
+              {
+                "blank": "social circle",
+                "value": "Jewish communities with a yeshivah"
+              }
+            ]
           }
         ],
         "reputations": [
@@ -4855,6 +4863,3973 @@
           "at_table": "The storyguide judges what they may do."
         }
       ]
+    },
+    {
+      "id": "vf_keen_vision",
+      "kind": "virtue",
+      "name": "Keen Vision",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 88,
+      "verified": true,
+      "text": "You can see farther and more clearly than most. You get a +3 bonus to all rolls involving sight, not including attacks with missile weapons.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "It never counts on attacks with missile weapons",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_sharp_ears",
+      "kind": "virtue",
+      "name": "Sharp Ears",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 108,
+      "verified": true,
+      "text": "You hear better than most. You get a +3 bonus to all rolls involving hearing.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_perfect_balance",
+      "kind": "virtue",
+      "name": "Perfect Balance",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 100,
+      "verified": true,
+      "text": "You are skilled at keeping your balance, especially on narrow ledges or tightropes. Add +6 to any roll to avoid falling or tripping.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_luck",
+      "kind": "virtue",
+      "name": "Luck",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 92,
+      "verified": true,
+      "text": "You perform well in situations where luck is more of a factor than skill or talent. You get +1 to +3 (storyguide's discretion) on rolls in such situations, depending upon how much luck is involved. You do well at games of chance, but may be labeled a cheater if you play them too often.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Being called a cheater at games of chance",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_light_touch",
+      "kind": "virtue",
+      "name": "Light Touch",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 91,
+      "verified": true,
+      "text": "You have especially good hand-eye coordination and great proficiency for using your hands in precise, fast ways. You gain +1 to all rolls involving subtle manipulation of objects (like picking pockets) and roll one less botch die than you normally would in such activities (minimum of one). This bonus does not apply to archery, but does apply to playing musical instruments.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "ability",
+          "affects": "botch_dice",
+          "floor": 1,
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "It never counts on archery",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "One less botch die on a roll of a Characteristic with no Ability",
+          "moment": "Roll at the table",
+          "rules": "Virtue and Flaw entries"
+        }
+      ]
+    },
+    {
+      "id": "vf_cautious_with_ability",
+      "kind": "virtue",
+      "name": "Cautious with {ability}",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "ability",
+          "kind": "ability"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 73,
+      "verified": true,
+      "text": "You are very careful with a specific Ability, and are less likely to fail spectacularly if you do fail when using it. You roll two fewer botch dice than normal whenever you are required to roll botch dice for that Ability. This may mean that you roll no botch dice. This Virtue may apply to any Ability, even one you cannot learn at character creation.",
+      "modifiers": [
+        {
+          "total": "ability",
+          "chosen": "ability",
+          "affects": "botch_dice",
+          "amount": -2
+        }
+      ]
+    },
+    {
+      "id": "vf_ways_of_the_land",
+      "kind": "virtue",
+      "name": "Ways of the {land}",
+      "size": "major",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "land",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 115,
+      "verified": true,
+      "text": "You have a deep understanding of a type of terrain, feeling more natural and at home there than anywhere else. Examples include Ways of the Forest, Ways of the Mountain, Ways of the Steppe or Ways of the Town. You get a +3 bonus to all rolls, including combat and Casting Scores, that directly involve that area and its inhabitants; mundane, magical, or faerie. In addition, you roll one fewer botch die than normal (which may mean you roll no botch dice) in rolls that pertain to your area of understanding. You are not normally molested by animals of the terrain, and though particularly vicious creatures may still attack you, at least they'll accord you proper respect. (For Ways of the Town, this still applies to town animals, of which there are plenty in the medieval world, rather than people. The +3 bonus does apply to people.) You may choose this Virtue multiple times, for different types of terrain.",
+      "summary": "Deep understanding of one type of terrain, such as the Forest, the Mountain, the Steppe or the Town, where they feel more at home than anywhere else. They have +3 to all rolls, including combat and Casting Scores, that directly involve that area and its inhabitants, mundane, magical or faerie, and roll one fewer botch die there, which may mean none. Animals of the terrain don't normally molest them; particularly vicious ones may still attack, but accord them proper respect. For the Town that covers town animals, not people, though the +3 does apply to people. It may be taken again for different types of terrain.",
+      "most_copies": null,
+      "modifiers": [
+        {
+          "total": "ability",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_land"
+          }
+        },
+        {
+          "total": "ability",
+          "affects": "botch_dice",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_land"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "+3 and one fewer botch die in combat there",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "+3 to Casting Scores there, and one fewer botch die",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "The same on a roll of a Characteristic with no Ability",
+          "at_table": "The storyguide allows for it as they ask for the roll."
+        },
+        {
+          "effect": "Animals of the terrain leave them alone",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_jack_of_all_trades",
+      "kind": "virtue",
+      "name": "Jack-of-All-Trades",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 87,
+      "verified": true,
+      "text": "The character is capable of turning his hand to almost anything. He suffers no additional botch dice for attempting an Ability roll for an Ability that he has no score in (see page 157). If it is an asterisked Ability, then he can attempt a roll as if he had a score of zero with three extra botch dice, if and only if he is normally able to take Abilities of that type. Characters without this Virtue cannot even attempt rolls on an asterisked Ability without at least one experience point in it. For example, he must have a Virtue permitting him to take Arcane Abilities to attempt an unskilled Magic Lore roll. Some Abilities are excepted from this Virtue, including those that are not rolled (such as Parma Magica or Penetration), and all Supernatural Abilities (which require a specific Virtue for each Ability, rather than the type). The troupe may make other exceptions on a case-by-case basis, but this Virtue is supposed to allow the character to attempt things that would normally require training.",
+      "summary": "Can turn their hand to almost anything. They have no additional botch dice for rolling an Ability they have no score in. They can try an asterisked Ability as if they had a score of 0, with 3 extra botch dice, but only if they are normally able to take Abilities of that type: an unskilled Magic Lore roll needs a Virtue that permits Arcane Abilities. Without this Virtue, no one can roll an asterisked Ability without at least one experience point in it. Abilities that are not rolled, such as Parma Magica and Penetration, and all Supernatural Abilities are excepted, and the troupe may make other exceptions.",
+      "facts": [
+        {
+          "name": "uses_untrained"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Not for an Ability that is never rolled, such as Parma Magica or Penetration, or for any other the troupe excepts",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_academic_concentration",
+      "kind": "virtue",
+      "name": "Academic Concentration ({subject})",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "subject",
+          "kind": "list",
+          "options": [
+            {
+              "id": "arithmetic",
+              "name": "Arithmetic"
+            },
+            {
+              "id": "astronomy",
+              "name": "Astronomy"
+            },
+            {
+              "id": "geometry",
+              "name": "Geometry"
+            },
+            {
+              "id": "grammar",
+              "name": "Grammar"
+            },
+            {
+              "id": "logic",
+              "name": "Logic"
+            },
+            {
+              "id": "music",
+              "name": "Music"
+            },
+            {
+              "id": "rhetoric",
+              "name": "Rhetoric"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 69,
+      "verified": true,
+      "text": "The character has concentrated in one of the seven subjects of Artes Liberales, in preference to the other six. He may add +3 to his Artes Liberales score for that subject. However, he must subtract 1 from Artes Liberales rolls and totals for the subjects he did not concentrate in. Include the bonus and penalty modifier in every total that Artes Liberales is used for, including writing books. This Virtue is incompatible with the Virtue Puissant Artes Liberales. Puissant Artes Liberales means a character is particularly adept with all seven liberal arts, while Academic Concentration means the character focused on one liberal art in preference to the others.\n\nWith troupe approval, this Virtue could be extended to Philosophiae. It is not allowed for any other Ability besides Artes Liberales and Philosophiae.",
+      "summary": "Has concentrated on one of the seven subjects of Artes Liberales in preference to the others: +3 to Artes Liberales for that subject, and –1 to rolls and totals for the other six, in every total it is used for, including writing books. It can't be taken with Puissant Artes Liberales, which is for someone adept with all seven. With the troupe's approval it may be for Philosophiae, but for no other Ability.",
+      "modifiers": [
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_subject"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "another_subject"
+          }
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_puissant_ability",
+              "least": 1,
+              "if_chosen": {
+                "blank": "ability",
+                "value": "ab_artes_liberales"
+              }
+            }
+          },
+          "words": "No one may have both Academic Concentration and Puissant Artes Liberales."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The same change when they write a book or teach",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "Taking it for Philosophiae",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_affinity_with_ability",
+      "kind": "virtue",
+      "name": "Affinity with {ability}",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "ability",
+          "kind": "ability"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 69,
+      "verified": true,
+      "text": "All Advancement Totals for one Ability are increased by half, rounded up, as are any experience points you put in that Ability at character creation. You may only take this Virtue once for a given Ability, but may take it again for different Abilities. If you take this Virtue for an Ability, you may exceed the normal age-based cap during character generation (see page 48) by two points for that Ability.",
+      "most_copies": null,
+      "not_applied": [
+        {
+          "effect": "Half as much again, rounded up, to Advancement Totals for the Ability",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "Half as much again, rounded up, from creation experience put in the Ability, and its limit by age 2 higher",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        }
+      ]
+    },
+    {
+      "id": "vf_all_according_to_plan",
+      "kind": "virtue",
+      "name": "All According to Plan",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 69,
+      "verified": true,
+      "text": "Once per session, a player whose character has this Virtue can reroll a botch die. The character has prepared, in advance, for this exact failure and has a contingency plan, which the player must describe.",
+      "not_applied": [
+        {
+          "effect": "Rolling a botch die again, once each session",
+          "at_table": "The player describes the plan and throws that die again."
+        }
+      ]
+    },
+    {
+      "id": "vf_alluring_to_beings",
+      "kind": "virtue",
+      "name": "Alluring to {beings}",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "beings",
+          "kind": "list",
+          "options": [
+            {
+              "id": "animals",
+              "name": "Animals"
+            },
+            {
+              "id": "faeries",
+              "name": "Faeries"
+            },
+            {
+              "id": "magical_creatures",
+              "name": "Magical Beings"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 69,
+      "verified": true,
+      "text": "This Virtue is associated with one of three classes of beings: mundane animals, faeries, or magical beings. These last two include characters associated with Faerie or the Magic realms, respectively, through Supernatural Virtues or Flaws, as well as beings with Faerie or Magic Might.\n\nThese beings are strangely drawn to the character, and generally trust or obey her without thinking. She gets +3 on Communication and Presence rolls to affect them. Characters who are Offensive to beings of this sort cannot take this Virtue, including those who have The Gift or Magical Air, though characters who are Inoffensive to them or have the Gentle Gift may.\n\nNote that while Alluring to Magical Beings can affect Hermetic magi, the Parma Magica protects against this effect as part of resisting the social penalties of The Gift. Might and other forms of general Magic Resistance do not hinder this effect.",
+      "summary": "One class of beings, mundane animals, faeries or magical beings, is strangely drawn to them, and generally trusts or obeys them without thinking: +3 on Communication and Presence rolls to affect them. Faeries and magical beings include characters associated with those realms through Supernatural Virtues or Flaws, as well as beings with Might. It isn't for a character who is Offensive to those beings, which includes one with The Gift or Magical Air, unless they are Inoffensive to them or have the Gentle Gift. Alluring to Magical Beings can affect Hermetic magi, but the Parma Magica protects against it. Might and other general Magic Resistance do not.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "influencing_animals"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "animals"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "influencing_animals"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "animals"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "influencing_faeries"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "faeries"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "influencing_faeries"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "faeries"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "influencing_magical_beings"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "magical_creatures"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "influencing_magical_beings"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "magical_creatures"
+          }
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_offensive_to_beings",
+              "least": 1,
+              "if_chosen": {
+                "blank": "beings",
+                "value": "animals"
+              }
+            }
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "animals"
+          },
+          "words": "No one may be both Alluring and Offensive to Animals."
+        },
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "not",
+                "condition": {
+                  "kind": "fact",
+                  "fact": {
+                    "name": "has_the_gift"
+                  }
+                }
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_gentle_gift",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_inoffensive_to_beings",
+                "least": 1,
+                "if_chosen": {
+                  "blank": "beings",
+                  "value": "animals"
+                }
+              }
+            ]
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "animals"
+          },
+          "words": "A character who has The Gift needs the Gentle Gift, or to be Inoffensive to Animals, to take it."
+        },
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "not",
+                "condition": {
+                  "kind": "holds",
+                  "entry": "vf_magical_air",
+                  "least": 1
+                }
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_gentle_gift",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_inoffensive_to_beings",
+                "least": 1,
+                "if_chosen": {
+                  "blank": "beings",
+                  "value": "animals"
+                }
+              }
+            ]
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "animals"
+          },
+          "words": "A character who has Magical Air needs the Gentle Gift, or to be Inoffensive to Animals, to take it."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_offensive_to_beings",
+              "least": 1,
+              "if_chosen": {
+                "blank": "beings",
+                "value": "faeries"
+              }
+            }
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "faeries"
+          },
+          "words": "No one may be both Alluring and Offensive to Faeries."
+        },
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "not",
+                "condition": {
+                  "kind": "fact",
+                  "fact": {
+                    "name": "has_the_gift"
+                  }
+                }
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_gentle_gift",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_inoffensive_to_beings",
+                "least": 1,
+                "if_chosen": {
+                  "blank": "beings",
+                  "value": "faeries"
+                }
+              }
+            ]
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "faeries"
+          },
+          "words": "A character who has The Gift needs the Gentle Gift, or to be Inoffensive to Faeries, to take it."
+        },
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "not",
+                "condition": {
+                  "kind": "holds",
+                  "entry": "vf_magical_air",
+                  "least": 1
+                }
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_gentle_gift",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_inoffensive_to_beings",
+                "least": 1,
+                "if_chosen": {
+                  "blank": "beings",
+                  "value": "faeries"
+                }
+              }
+            ]
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "faeries"
+          },
+          "words": "A character who has Magical Air needs the Gentle Gift, or to be Inoffensive to Faeries, to take it."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_offensive_to_beings",
+              "least": 1,
+              "if_chosen": {
+                "blank": "beings",
+                "value": "magical_creatures"
+              }
+            }
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "magical_creatures"
+          },
+          "words": "No one may be both Alluring and Offensive to Magical Beings."
+        },
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "not",
+                "condition": {
+                  "kind": "fact",
+                  "fact": {
+                    "name": "has_the_gift"
+                  }
+                }
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_gentle_gift",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_inoffensive_to_beings",
+                "least": 1,
+                "if_chosen": {
+                  "blank": "beings",
+                  "value": "magical_creatures"
+                }
+              }
+            ]
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "magical_creatures"
+          },
+          "words": "A character who has The Gift needs the Gentle Gift, or to be Inoffensive to Magical Beings, to take it."
+        },
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "not",
+                "condition": {
+                  "kind": "holds",
+                  "entry": "vf_magical_air",
+                  "least": 1
+                }
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_gentle_gift",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_inoffensive_to_beings",
+                "least": 1,
+                "if_chosen": {
+                  "blank": "beings",
+                  "value": "magical_creatures"
+                }
+              }
+            ]
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "magical_creatures"
+          },
+          "words": "A character who has Magical Air needs the Gentle Gift, or to be Inoffensive to Magical Beings, to take it."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The beings trust or obey them, but for one a Parma Magica protects",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_apt_student",
+      "kind": "virtue",
+      "name": "Apt Student",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 70,
+      "verified": true,
+      "text": "You are particularly good at learning from others. When being taught or trained by someone else, add five to the Source Quality.",
+      "not_applied": [
+        {
+          "effect": "+5 to the Source Quality when someone else teaches or trains them",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_aptitude_for_sin",
+      "kind": "virtue",
+      "name": "Aptitude for {sin}",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "sin",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 70,
+      "verified": true,
+      "text": "This catch-all Virtue is for those minor effects which demons grant to their victims to allow them to sin more effectively, and so more often. Each Aptitude for a particular sin adds +3 to all rolls in a very limited circumstance linked to a demon's Obsession. As examples, characters may have aptitudes for picking pockets, for committing adultery skillfully, or for poisoning people.",
+      "tainted": true,
+      "most_copies": null,
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sin"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sin"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sin"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sin"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sin"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sin"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sin"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_sin"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_arcane_lore",
+      "kind": "virtue",
+      "name": "Arcane Lore",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 70,
+      "verified": true,
+      "text": "You may take Arcane Abilities during character generation. Unless you have The Gift, you cannot learn Parma Magica. You get an additional 50 experience points, which must be spent on Arcane Abilities.\n\nA Gifted character who is not a Hermetic magus and knows Parma Magica must take the Major Story Flaw Enemy: Entire Order of Hermes, as magi are bound by their Oath to slay the character on sight, unless he immediately joins the Order. Such a character cannot be played in a normal saga, as the other player characters have to kill him.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_arcane"
+        }
+      ],
+      "creation_xp": {
+        "xp": 50,
+        "ability_types": [
+          "arcane"
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Parma Magica only with The Gift, and then an Enemy in the Order of Hermes unless they are a magus or join it",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_aristotelian_training",
+      "kind": "virtue",
+      "name": "Aristotelian Training",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 70,
+      "verified": true,
+      "text": "The character is trained in the New Aristotle, having received his instruction from a teacher using recently translated texts of Aristotle in preference to the normal curriculum. The character gains a +1 bonus on Artes Liberales rolls for grammar, logic, and rhetoric, as well as a +1 bonus when calculating Disputatio Totals (see *Art and Academe*, page 103, for details). A magus with this Virtue may add +1 to his Lab Totals if attempting to synthesize the New Aristotle with Magic Theory (as described on page 11 of *Art and Academe*). This Virtue is compatible with Puissant Artes Liberales.",
+      "modifiers": [
+        {
+          "total": "ability",
+          "target": "ab_artes_liberales",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "grammar_logic_or_rhetoric"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "+1 to Disputatio Totals, and to a magus's Lab Totals for the New Aristotle",
+          "at_table": "They are in another book."
+        }
+      ]
+    },
+    {
+      "id": "vf_book_learner",
+      "kind": "virtue",
+      "name": "Book Learner",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 72,
+      "verified": true,
+      "text": "You have a talent for comprehending the writings of others. When studying from books, treat them as if they were three Quality levels higher than they actually are.",
+      "not_applied": [
+        {
+          "effect": "Books count as 3 Quality higher when they study from them",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_clear_thinker",
+      "kind": "virtue",
+      "name": "Clear Thinker",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 74,
+      "verified": true,
+      "text": "You think logically and rationally. You get a +3 bonus on all rolls to resist lies, confusion, befuddlement, and subterfuge — whether magical or mundane.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_deception"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_deception"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_deception"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_deception"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_deception"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_deception"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_deception"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_deception"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_common_sense",
+      "kind": "virtue",
+      "name": "Common Sense",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 74,
+      "verified": true,
+      "text": "Whenever you are about to do something contrary to what is sensible in the game setting, common sense (the storyguide) alerts you to the error. This is an excellent Virtue for a beginning player, as it legitimizes any help the storyguide may give.",
+      "not_applied": [
+        {
+          "effect": "A warning when they are about to do something senseless",
+          "at_table": "The storyguide gives it."
+        }
+      ]
+    },
+    {
+      "id": "vf_convoluted_mind",
+      "kind": "virtue",
+      "name": "Convoluted Mind",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 74,
+      "verified": true,
+      "text": "The character has been exposed to the machinations of demons so often that he has developed a sense of how their minds work. The character gains a +3 bonus on all Infernal Lore rolls to determine what a demon will do, and has a feeling, similar to the Common Sense Virtue, that prevents him from doing stupid things when dealing with demons.",
+      "tainted": true,
+      "modifiers": [
+        {
+          "total": "ability",
+          "target": "ab_infernal_lore",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "foreseeing_a_demon"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A feeling that stops them doing something stupid with demons",
+          "at_table": "The storyguide gives it."
+        }
+      ]
+    },
+    {
+      "id": "vf_craft_guild_training",
+      "kind": "virtue",
+      "name": "Craft Guild Training",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 75,
+      "verified": true,
+      "text": "This character has received above-average training during his apprenticeship, from a craft master or professional guild. Like Warrior and Educated, this Virtue gives a bonus of 50 experience points. These must be spent on any Craft or Profession Abilities, Bargain, or Organization Lore: Guild.",
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_craft"
+          },
+          {
+            "id": "ab_profession"
+          },
+          {
+            "id": "ab_bargain"
+          },
+          {
+            "id": "ab_organization_lore",
+            "detail": "Guild"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_death_prophecy",
+      "kind": "virtue",
+      "name": "Death Prophecy",
+      "size": "major",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "condition",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 75,
+      "verified": true,
+      "text": "You have been blessed or cursed as to your fate. Someone (a magician, a faerie, or other supernatural creature) has put a condition on your death, and until the condition is met, you will not die, though you can be seriously injured. You heal normally, but cannot die as a result of wounds or old age. Unfortunately for you, fate or bad planning can bring about the conditions in unexpected ways. If, for instance, your death condition is to fear only boars, you should be wary of men bearing boars on their coats of arms or of inns named after boars, in addition to the purely mundane creature. This symbolism may not be obvious: a man known as a pig in his village might also count as a boar.\n\nThe storyguide must keep the prophecy in mind and give fair warning of items related to the prophecy. This is a Major Virtue because the character knows he can get away with insane risks; sneaking his prophecy up on him is an unfair way of negating the value of the Virtue. Players may only take this Virtue with the agreement of the storyguide or troupe.",
+      "summary": "A condition has been put on their death by a magician, a faerie or another supernatural creature. Until it is met they can't die of wounds or old age, though they can be seriously injured, and they heal normally. Fate or bad planning can bring it about in unexpected and symbolic ways: someone told to fear only boars should be wary of coats of arms and inns that bear one. The storyguide must keep the prophecy in mind and give fair warning of what relates to it. It may be taken only if the storyguide or troupe agrees.",
+      "not_applied": [
+        {
+          "effect": "No death from wounds until the condition is met",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "No death from old age until the condition is met",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "Fair warning of what meets the condition",
+          "at_table": "The storyguide gives it."
+        },
+        {
+          "effect": "Whether it may be taken",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_educated",
+      "kind": "virtue",
+      "name": "Educated",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 77,
+      "verified": true,
+      "text": "You have been educated in a grammar school, and may have attended a university or cathedral school. You may purchase Academic Abilities during character generation. During character generation you get an additional 50 experience points, which must be spent on Latin and Artes Liberales.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_dead_language",
+            "detail": "Latin"
+          },
+          {
+            "id": "ab_artes_liberales"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_educated_bardic",
+      "kind": "virtue",
+      "name": "Educated (Bardic)",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 77,
+      "verified": true,
+      "text": "The character has attended one of the great bardic schools in Hibernia, either to receive an education (in which case he need not have attempted the punishing examination) or to commence training as a bard (in which case you should also take an appropriate bardic Social Status Virtue). For Senior or Master Bards this Virtue represents additional years of study. You receive 50 extra experience points to spend on Art of Memory, Profession: Storyteller, Profession: Poet, any Area Lore, or any Organization Lore.",
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_art_of_memory"
+          },
+          {
+            "id": "ab_profession",
+            "detail": "Storyteller"
+          },
+          {
+            "id": "ab_profession",
+            "detail": "Poet"
+          },
+          {
+            "id": "ab_area_lore"
+          },
+          {
+            "id": "ab_organization_lore"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "A bardic Social Status Virtue too, if they are training as a bard",
+          "at_table": "The app doesn't record why they went there."
+        }
+      ]
+    },
+    {
+      "id": "vf_educated_islamic",
+      "kind": "virtue",
+      "name": "Educated (Islamic)",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 77,
+      "verified": true,
+      "text": "You have been educated in a mosque or Qur'an school, and may purchase Academic Abilities during character generation. You get an extra 50 experience points at character creation, which must be spent on some or all of Arabic, Persian, Greek, Latin, Theology: Islam, Islamic Law, and Artes Liberales.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_living_language",
+            "detail": "Arabic"
+          },
+          {
+            "id": "ab_living_language",
+            "detail": "Persian"
+          },
+          {
+            "id": "ab_living_language",
+            "detail": "Greek"
+          },
+          {
+            "id": "ab_dead_language",
+            "detail": "Latin"
+          },
+          {
+            "id": "ab_theology_islam"
+          },
+          {
+            "id": "ab_islamic_law"
+          },
+          {
+            "id": "ab_artes_liberales"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_educated_hebrew",
+      "kind": "virtue",
+      "name": "Educated (Hebrew)",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 77,
+      "verified": true,
+      "text": "Your character has been educated in a beit ha-midrash or yeshivah and may purchase Academic Abilities at character generation. Your character gains 50 extra experience points to be spent on some or all of the following: Hebrew, Aramaic, Theology: Judaism, and Judaic Lore. Characters from Iberia or the East may also spend some of these points on Arabic.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_dead_language",
+            "detail": "Hebrew"
+          },
+          {
+            "id": "ab_dead_language",
+            "detail": "Aramaic"
+          },
+          {
+            "id": "ab_living_language",
+            "detail": "Aramaic"
+          },
+          {
+            "id": "ab_theology_judaism"
+          },
+          {
+            "id": "ab_judaic_lore"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Some of the points for Arabic, if they are from Iberia or the East",
+          "at_table": "The app doesn't record where they are from."
+        }
+      ]
+    },
+    {
+      "id": "vf_educated_vernacular",
+      "kind": "virtue",
+      "name": "Educated (Vernacular)",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 77,
+      "verified": true,
+      "text": "This form of secular instruction, given by tutors to the scions of merchant houses, emphasizes practical skills likely to make the student suited to a leadership role in the family business. The character may purchase Academic Abilities during character creation. She also gains 50 additional experience points, which must be spent on Academic Abilities, Bargain, the Organization Lore of the character's company, Profession Merchant, or the language of trade in the company's region (usually Latin, Greek, or Arabic).",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_bargain"
+          },
+          {
+            "id": "ab_organization_lore"
+          },
+          {
+            "id": "ab_profession",
+            "detail": "Merchant"
+          },
+          {
+            "id": "ab_living_language"
+          }
+        ],
+        "ability_types": [
+          "academic"
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Only their own company's Organization Lore and its region's language of trade",
+          "at_table": "The app doesn't record which those are."
+        }
+      ]
+    },
+    {
+      "id": "vf_enduring_constitution",
+      "kind": "virtue",
+      "name": "Enduring Constitution",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 78,
+      "verified": true,
+      "text": "You can withstand pain and fatigue. Decrease the penalties for reduced Fatigue levels by one point, and reduce your total penalty from wounds by one point (but not below zero). You also get +3 on rolls to resist pain.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "resisting_pain"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Penalties for lost Fatigue levels and for wounds each 1 less",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_enticer_of_multitudes",
+      "kind": "virtue",
+      "name": "Enticer of Multitudes",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 78,
+      "verified": true,
+      "text": "The character has a version of the Inspirational Virtue that can only be used to manipulate people toward evil acts. The character appears demagogic rather than heroic, and cannot control a group once he has whipped it into a frenzy. The enticer forces individuals in a group to make Personality Trait rolls for the particular sin they are attempting to evoke, with a bonus of +5 or more.",
+      "tainted": true,
+      "not_applied": [
+        {
+          "effect": "+5 or more to a crowd's Personality Trait rolls for a sin",
+          "at_table": "The storyguide adds it to those characters' rolls."
+        },
+        {
+          "effect": "No control of the crowd once it is in a frenzy",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_falls_like_a_cat",
+      "kind": "virtue",
+      "name": "Falls Like a Cat",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 80,
+      "verified": true,
+      "text": "The character is not injured by falls of up to three times his height, or six times his height if he can soften his fall by catching on windowsills, breaking through awnings, or hitting branches on the way down. At greater heights the character suffers Impact damage of +1 for every additional foot, if landing on a hard surface, or for every additional four feet, if landing on a soft surface.",
+      "not_applied": [
+        {
+          "effect": "No injury from a fall of up to 3 or 6 times their height, and less from a longer one",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_famous",
+      "kind": "virtue",
+      "name": "Famous",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "reputation",
+          "kind": "words"
+        },
+        {
+          "name": "kind of reputation",
+          "kind": "list",
+          "options": [
+            {
+              "id": "local",
+              "name": "Local"
+            },
+            {
+              "id": "ecclesiastical",
+              "name": "Ecclesiastical"
+            },
+            {
+              "id": "hermetic",
+              "name": "Hermetic"
+            },
+            {
+              "id": "academic",
+              "name": "Academic"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 80,
+      "verified": true,
+      "text": "You have a good Reputation of level 4. Choose any reputation you like (it need not be justified), and one type.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": false,
+            "score": 4,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "kind of reputation",
+              "value": "local"
+            }
+          },
+          {
+            "type": "table_reputation_ecclesiastical",
+            "bad": false,
+            "score": 4,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "kind of reputation",
+              "value": "ecclesiastical"
+            }
+          },
+          {
+            "type": "table_reputation_hermetic",
+            "bad": false,
+            "score": 4,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "kind of reputation",
+              "value": "hermetic"
+            }
+          },
+          {
+            "type": "table_reputation_academic",
+            "bad": false,
+            "score": 4,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "kind of reputation",
+              "value": "academic"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_finding_hidden_loot",
+      "kind": "virtue",
+      "name": "Finding Hidden Loot",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 81,
+      "verified": true,
+      "text": "A character with this Virtue gains a +9 bonus to Awareness rolls when searching a confined space for hidden items, provided they can move the contents of the space about undisturbed.",
+      "modifiers": [
+        {
+          "total": "ability",
+          "target": "ab_awareness",
+          "amount": 9,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "searching_a_confined_space"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_forgettable_face",
+      "kind": "virtue",
+      "name": "Forgettable Face",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 82,
+      "verified": true,
+      "text": "Never will this character be the one noticed or picked out of a crowd. Moments after speaking with him, very few people can give an adequate description of him. He often gets away with things because people are not sure it was actually him. If other characters must make a roll to identify him, it is at –3. On the downside, this trait is incompatible with great beauty, charisma, or commanding presence. Virtues like Venus' Blessing or Inspirational are prohibited, although Curse of Venus could work.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_venus_blessing",
+              "least": 1
+            }
+          },
+          "words": "No one may have both a Forgettable Face and Venus' Blessing."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_inspirational",
+              "least": 1
+            }
+          },
+          "words": "No one may have both a Forgettable Face and Inspirational."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–3 to a roll to identify them",
+          "at_table": "The storyguide takes it from the other character's roll."
+        },
+        {
+          "effect": "Nor any other Virtue of great beauty, charisma or commanding presence",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_free_expression",
+      "kind": "virtue",
+      "name": "Free Expression",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 82,
+      "verified": true,
+      "text": "You have the imagination and creativity needed to compose a new ballad or to paint an original picture, and have the potential to be a great artist. You get a +3 bonus on all rolls to create a new work of art.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "creating_a_work_of_art"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "creating_a_work_of_art"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "creating_a_work_of_art"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "creating_a_work_of_art"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "creating_a_work_of_art"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "creating_a_work_of_art"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "creating_a_work_of_art"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "creating_a_work_of_art"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_ghostly_warder",
+      "kind": "virtue",
+      "name": "Ghostly Warder",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 83,
+      "verified": true,
+      "text": "A ghost watches over you. It might be a grandparent, a childhood friend, or anyone else who cares for you enough to stay around after death. The ghost is invisible and silent to all but you and those with Second Sight (see page 170). It can see and hear what is going on around you and makes an excellent spy, since it can leave your presence once per day for up to half an hour. However, death does not leave people in their normal state of mind, so the ghost probably has some quirks that make it less than dependable — it might even encourage you to join it on the other side. The ghost has 300 experience points in various Abilities that it can use to advise you, and ghosts may take any Abilities. See page 457 for an example of a ghostly warder. This is a more specific version of Magical Warder (see later), and is an example of that Virtue.",
+      "summary": "A ghost, such as a grandparent or a childhood friend, watches over them. It is invisible and silent to all but them and those with Second Sight. It sees and hears what goes on around them, and makes an excellent spy, since once a day it can leave them for up to half an hour. It has 300 experience points in any Abilities, which it can use to advise them. Death leaves it with quirks that make it less than dependable, and it might even encourage them to join it. It is a more specific version of Magical Warder.",
+      "not_applied": [
+        {
+          "effect": "The ghost, with 300 experience points in any Abilities",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "What the ghost advises, sees and wants",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_good_teacher",
+      "kind": "virtue",
+      "name": "Good Teacher",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 83,
+      "verified": true,
+      "text": "You can explain new concepts and skills with great facility. Add three to the Quality of any books that you write, and five to the Source Quality for anyone who studies with you.",
+      "not_applied": [
+        {
+          "effect": "+3 to the Quality of books they write, and +5 to the Source Quality for those who study with them",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_gossip",
+      "kind": "virtue",
+      "name": "Gossip",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 83,
+      "verified": true,
+      "text": "You have regular social contacts in the area that provide you with all kinds of information about local social and political goings-on. On a simple roll of 6+, you hear interesting news before almost everyone else. You treat all local Reputations as twice their actual level. With some well-placed words, you may be able to bestow new Reputations (whether deserved or not). You quite likely have a Reputation too — as a gossip.",
+      "not_applied": [
+        {
+          "effect": "Hearing news first on a simple roll of 6+",
+          "at_table": "The storyguide asks for it."
+        },
+        {
+          "effect": "Local Reputations count as twice their level",
+          "at_table": "The storyguide judges it."
+        },
+        {
+          "effect": "Giving others a Reputation, and having one as a gossip",
+          "at_table": "The storyguide sets its score, and adds it."
+        }
+      ]
+    },
+    {
+      "id": "vf_guardian_angel",
+      "kind": "virtue",
+      "name": "Guardian Angel",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 84,
+      "verified": true,
+      "text": "You have learned to hear the words of a divine watcher who gives you practical and spiritual advice. The angel whispers in your ear and tells you what is best for you spiritually, rather than materially. He approves of violence only when there is a holy reason — often difficult to demonstrate. If you act against the angel's advice, he may leave you until you correct your ways. The angel has only a limited awareness of your thoughts, but when you speak aloud, he can hear and converse with you.\n\nYour guardian angel can also help in two practical ways. First, he can grant you a +5 bonus to Soak. Second, he can grant you a Magic Resistance of 15. This Magic Resistance is not compatible with a magus's Parma Magica, or Magic Resistance from most other sources, but it does add to the Magic Resistance resulting from Faith Points (see page 419). The angel only grants you these bonuses if you are acting in accordance with God's will.",
+      "summary": "Hears a divine watcher who whispers practical and spiritual advice about what is best for them spiritually, not materially. He approves of violence only for a holy reason, and may leave until they correct their ways if they act against his advice. He knows little of their thoughts, but hears them speak aloud and can converse. While they act in accordance with God's will he can grant +5 to Soak and a Magic Resistance of 15, which isn't compatible with the Parma Magica or most other Magic Resistance, but adds to that from Faith Points.",
+      "not_applied": [
+        {
+          "effect": "+5 to Soak while they do God's will",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "Magic Resistance of 15 while they do God's will",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        },
+        {
+          "effect": "What the angel advises, and whether he stays",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_hermetic_experience",
+      "kind": "virtue",
+      "name": "Hermetic Experience",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 85,
+      "verified": true,
+      "text": "The character has experience with the magi of the Order of Hermes. Maybe he is currently employed by a covenant, once served in the retinue of a magus, or has had other dealings or disputes with them. In any case, you have an additional 50 experience points to spend on Order of Hermes Lore, Magic Lore, or Latin. You cannot spend other experience points on Magic Lore or Latin unless the character has another Virtue or Flaw permitting this. This Virtue may be taken by any grog or covenfolk, or those who have had an exceptionally close relationship with the Order of Hermes. It may be taken by a magus, but there is usually no point.",
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_organization_lore",
+            "detail": "Order of Hermes"
+          },
+          {
+            "id": "ab_magic_lore"
+          },
+          {
+            "id": "ab_dead_language",
+            "detail": "Latin"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Only for a grog, one of the covenfolk, or someone very close to the Order",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_improved_characteristics",
+      "kind": "virtue",
+      "name": "Improved Characteristics",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 86,
+      "verified": true,
+      "text": "You have an additional three points to spend on buying Characteristics, but you are still limited to a maximum score of +3 in any single characteristic unless you take the Virtue Great Characteristic. You may take this Virtue multiple times.",
+      "most_copies": null,
+      "most_alike": null,
+      "modifiers": [
+        {
+          "total": "characteristic_points",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "vf_indescribable_face",
+      "kind": "virtue",
+      "name": "Indescribable Face",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "form",
+          "kind": "list",
+          "options": [
+            {
+              "id": "average",
+              "name": "Average"
+            },
+            {
+              "id": "distracting_prop",
+              "name": "Distracting prop"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 86,
+      "verified": true,
+      "text": "After meeting this character, other characters usually find it hard to describe him sufficiently well to separate him from others. Some forgettable characters are just average height and weight, with unremarkable features. Others have a particular feature which is so striking it crowds out other memories. He has an ostentatious hat. She was carrying a little dog. The characters can recall the striking feature, but little else. A player who selects this Virtue for his character needs to select which form of the Virtue his character has.\n\nA character who is simply average is always forgettable. He can't turn the ability off and may use props when building a Reputation among other criminals. He may be \"that guy in the black gloves who strangles people,\" for example, although no-one recalls precisely what he looks like. Intimately related characters can eventually become sufficiently used to the character's forgettable face that they remember it.\n\nA character who distracts with a prop is memorable when she wishes to be. She can simply not use her devices of distraction if she wishes to make an impression. She can also switch her distracting prop. For example if she hears that someone is looking for a lady with a curious dog, she might switch to a baby, or a curious hat. A character who distracts with props is usually not recognized by random people in crowds (whose eyes also follow the prop, not the face), but this protection is less perfect than a truly forgettable face.",
+      "summary": "After meeting them, others usually find it hard to describe them well enough to tell them from others. The player chooses one of two forms. One who is simply average is always forgettable and can't turn it off, though intimates can come to remember the face, and may use props to build a Reputation. One who distracts with a striking prop, such as a hat or a little dog, can put it aside to make an impression or switch to another. They are not usually recognized by random people in crowds, but this protects them less perfectly than a truly forgettable face.",
+      "not_applied": [
+        {
+          "effect": "Whether anyone can describe them",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_independent_study",
+      "kind": "virtue",
+      "name": "Independent Study",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 86,
+      "verified": true,
+      "text": "The character develops new skills extremely quickly on his own. When he is studying through Practice, add two to the Source Quality, and add three to the Source Quality of his Adventure experience.",
+      "not_applied": [
+        {
+          "effect": "+2 to the Source Quality of Practice, and +3 to that of Adventure",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_inspirational",
+      "kind": "virtue",
+      "name": "Inspirational",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 87,
+      "verified": true,
+      "text": "You are a stirring speaker or a heroic figure, and can urge people to great efforts. You give targets a +3 bonus to rolls for appropriate Personality Traits.",
+      "not_applied": [
+        {
+          "effect": "+3 to others' rolls for the Personality Traits they appeal to",
+          "at_table": "The storyguide adds it to those characters' rolls."
+        }
+      ]
+    },
+    {
+      "id": "vf_intuition",
+      "kind": "virtue",
+      "name": "Intuition",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 87,
+      "verified": true,
+      "text": "You have a natural sensitivity that allows you to make the right decisions more often than luck can account for. Whenever you are given a choice in which luck plays a major role (such as deciding which of three unexplored paths to follow), you have a good chance of choosing correctly. The storyguide should secretly roll a simple die. On a 6+, your intuition kicks in and you make whatever might be considered the \"right\" decision. Otherwise, you fail to get any flash of insight and must make the decision without aid.",
+      "not_applied": [
+        {
+          "effect": "The right choice on a simple die of 6+, when luck decides",
+          "at_table": "The storyguide rolls it in secret."
+        }
+      ]
+    },
+    {
+      "id": "vf_just_an_instant",
+      "kind": "virtue",
+      "name": "Just an Instant",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 87,
+      "verified": true,
+      "text": "A character with this Virtue, who has had a few seconds to look about a room, does not need to make Awareness checks to detect or remember anything of interest on the room's exposed surfaces. Some characters use this Virtue to discover the layout of a space so they can navigate it in the dark, while others use it to save time while stealing. Characters with this Virtue are also useful lab assistants, because they know where everything is, and are aware of experiments about to critically fail.",
+      "not_applied": [
+        {
+          "effect": "Noticing what is on a room's exposed surfaces without a roll",
+          "at_table": "The storyguide asks for none."
+        }
+      ]
+    },
+    {
+      "id": "vf_keen_sense_of_smell",
+      "kind": "virtue",
+      "name": "Keen Sense of Smell",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 88,
+      "verified": true,
+      "text": "The character's nose is more sensitive than normal for a human. He gets a +3 bonus to all rolls involving his sense of smell, including following tracks with the Hunt Ability.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "smell"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "smell"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "smell"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "smell"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "smell"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "smell"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "smell"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "smell"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_knows_people",
+      "kind": "virtue",
+      "name": "Knows People",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 88,
+      "verified": true,
+      "text": "Your social contacts are not important for what they give you directly: they are important because they allow you to match up the desires of your various friends. A skilled socialite is a middleman, who is owed gratitude for bringing opportunities to his friends, not someone who demands favors based on friendship.\n\nOnce per story or session, a character with this Virtue may ask for a bait for a non-player character. A bait is the beginning of a scene or short, secondary story, outside the main story being told, which if completed allows the character to gain aid from the nominated target. For example, if the player characters are unable to gain the assistance of a nobleman, a player may demand a bait. In the game, this means the character uses his social skills to determine the needs of the nobleman, and to hint that he may know a third person with a solution. If the troupe then plays out a brief scene in which the nobleman's problem is sorted out, he becomes more biddable.\n\nTroupes may veto any use of these connections which spoils the tension and pace of the game.",
+      "summary": "Social contacts let them match up the desires of their various friends. Once per story or session, the player may ask for a bait for a non-player character: the beginning of a scene or short secondary story, outside the main one, which gains them that character's aid if it is completed. They might learn what a nobleman needs, hint that they know someone with a solution, and find him more biddable once his problem is sorted out. The troupe may veto a use that spoils the tension and pace of the game.",
+      "not_applied": [
+        {
+          "effect": "A bait for a non-player character, once each story or session",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_latent_magic_ability",
+      "kind": "virtue",
+      "name": "Latent Magic Ability",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 89,
+      "verified": true,
+      "text": "You have a magical quality that has not yet manifested itself. You probably do not realize you have this capacity; if you are a magus, your master failed to detect it during your apprenticeship. At the storyguide's discretion, this quality might appear spontaneously or because of some relevant event (like drinking faerie wine). This is not The Gift, and the latent ability is more limited than that.",
+      "not_applied": [
+        {
+          "effect": "What the ability is, and when it appears",
+          "at_table": "The storyguide decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_learn_ability_from_mistakes",
+      "kind": "virtue",
+      "name": "Learn {ability} From Mistakes",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "ability",
+          "kind": "ability"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 89,
+      "verified": true,
+      "text": "You are able to improve a particular Ability through the expedient of repeated failure. The first time in a given game session that you botch a roll or fail by exactly one point, you gain five experience points in the Ability. The roll must have come up naturally in the course of the story. You may take this Virtue several times, once for each Ability chosen.",
+      "most_copies": null,
+      "not_applied": [
+        {
+          "effect": "5 experience points for the first roll each session that botches or fails by exactly 1, if it came up naturally in the story",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_license_of_absence",
+      "kind": "virtue",
+      "name": "License of Absence",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 91,
+      "verified": true,
+      "text": "This priest character has a license of absence that relieves him from some duties. The license might be valid for only a few years or it could be valid indefinitely. The character has an extra free season each year, but sometimes it is expected that the extra season is used for study. This Virtue is compatible with the Wealthy Virtue and Poor Flaw. A Wealthy priest with a license of absence thus has the whole year free; a character can never have more than four free seasons in a year. A license of absence may only be taken by a character with the Priest Social Status. It may not be taken by Senior Clergy.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_priest",
+            "least": 1
+          },
+          "words": "License of Absence is only for a Priest."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_senior_clergy",
+              "least": 1
+            }
+          },
+          "words": "One of the Senior Clergy can't take License of Absence."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "One more free season each year, to 4 at most",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "How long the license lasts, and what is expected of them",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_lightning_reflexes",
+      "kind": "virtue",
+      "name": "Lightning Reflexes",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 91,
+      "verified": true,
+      "text": "You respond to surprises almost instantly. In fact, your reflexes are sometimes so fast that you don't have a chance to think about how you are going to respond. Whenever you are surprised or startled, roll a stress die + Quickness. If you get a 3 or better, you respond reflexively. You must tell the storyguide on each occasion what one type of action (attacking, blocking, running, etc.) you would like to respond with. If attacking in response, you gain +9 to your Initiative Total. The storyguide is the final arbiter of what happens (though it is always in the best interests of your immediate self-preservation). You only react to threats that you are not fully aware of, so you don't get a bonus against an assassin you watch sneak up on you. Note that you do not get a choice about whether to react. You could just as easily skewer a friend sneaking up in fun as you would an assassin about to strike. Also note that you must perceive an action to react to it — you can still be easily killed in your sleep. This Virtue gives you no special powers of perception.",
+      "summary": "Responds to surprises almost instantly. Whenever they are surprised or startled, they roll a stress die + Quickness: on 3 or better they respond reflexively, with the one type of action they told the storyguide they would like, such as attacking, blocking or running, and +9 to their Initiative Total if they attack. The storyguide has the last word on what happens. They have no choice about reacting, so might skewer a friend sneaking up in fun. It works only against threats they are not fully aware of, and only if they perceive them: it gives no special powers of perception, and they can still be killed in their sleep.",
+      "not_applied": [
+        {
+          "effect": "+9 to Initiative when they attack in response",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "What they do when a stress die + Quickness is 3 or more",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_linguist",
+      "kind": "virtue",
+      "name": "Linguist",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 91,
+      "verified": true,
+      "text": "You are extremely proficient learning new languages. All Advancement Totals for any Language are increased by a quarter, rounded up, as are any experience points you put into any language at character generation. Both Living and Dead languages are augmented with this Virtue.",
+      "not_applied": [
+        {
+          "effect": "A quarter as much again, rounded up, to Advancement Totals for any language",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "A quarter as much again, rounded up, from creation experience put in any language",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        }
+      ]
+    },
+    {
+      "id": "vf_long_winded",
+      "kind": "virtue",
+      "name": "Long-Winded",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 92,
+      "verified": true,
+      "text": "You can last longer when exerting yourself than most, and gain +3 on all your Fatigue rolls. This bonus does not apply to casting spells.",
+      "not_applied": [
+        {
+          "effect": "+3 to Fatigue rolls, but not for casting spells",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_magical_mount",
+      "kind": "virtue",
+      "name": "Magical Mount",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 93,
+      "verified": true,
+      "text": "The character has a mount, beast-of-burden, or \"guard dog,\" a creature that has Cunning instead of Intelligence and a Magic Might Score of up to 25. It has an extra Personality Trait (Loyal 0) and will obey simple verbal commands. If it has a positive Cunning score, the creature is also able to perform limited acts on its own initiative. If the character is incapable of training the creature himself, it must have been a gift from another character (probably a powerful magus) and the character must take a Major Story Flaw to represent the consequences: Favors, to represent his debt to his patron, is the simplest, but Enemies, if the mount was lured away, is also a possibility. In this case, only a companion or magus-level character can take this Virtue.",
+      "summary": "Has a mount, beast of burden or \"guard dog\" with Cunning instead of Intelligence, a Magic Might Score of up to 25 and the extra Personality Trait Loyal 0. It obeys simple verbal commands, and can do limited things on its own initiative if its Cunning is positive. If they couldn't train it themselves, it must have been a gift from another character, probably a powerful magus, and they must take a Major Story Flaw for the consequences, such as Favors or Enemies. In that case only a companion or magus-level character can take it.",
+      "not_applied": [
+        {
+          "effect": "The creature",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "If they can't train it, a Major Story Flaw, and only for a companion or a magus",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_magical_warder",
+      "kind": "virtue",
+      "name": "Magical Warder",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 93,
+      "verified": true,
+      "text": "The character has a magical being that accompanies him, watches over him, and sees that he comes to no harm. It does not require anything from the character in return for its service, but note that the more powerful the warder, the less willing or able it is to help the character, and the less often it is available to protect him.\n\nA classic example is the ghost of someone close to the character. The ghost is invisible and silent to anyone but you, unless they have Second Sight or some other supernatural means of detecting it. It can see and hear what is going on around you, and leave your presence for up to half a day, so it makes a good spy. See page 457 for example statistics for such a Magical Warder.\n\nDesign this being as a magic character, using the guidelines in Chapter 13, or in *Realms of Power: Magic* — a ghostly warder is a good example of a companion character; it is less powerful and basically an extension of the character's will, while a more powerful Warder's assistance is rarer and even more circumstantial.",
+      "summary": "A magical being accompanies them, watches over them and sees that they come to no harm, asking nothing in return. The more powerful it is, the less willing or able it is to help, and the less often it is available. A classic example is the ghost of someone close to them, invisible and silent to anyone else without Second Sight or the like. It sees and hears what goes on around them, and can leave them for up to half a day, so it makes a good spy. The being is designed as a magic character.",
+      "not_applied": [
+        {
+          "effect": "The being, designed as a magic character",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "When it helps",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_mentored_by_demons",
+      "kind": "virtue",
+      "name": "Mentored by Demons",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 98,
+      "verified": true,
+      "text": "A character mentored by demons learns faster than is possible for those studying with human teachers, but demons only teach those Abilities that suit their plans for the character. Characters trained by demons may exceed the maximum skill level for a given age provided by the character creation rules. Students of demons may also have Abilities that are usually restricted to suitable backgrounds. People mentored by demons do not recognize the supernatural nature of their teachers — many consider their exceptional skills an expression of their innate superiority to others. This attitude is particularly common in children afflicted with Pride. Mentored characters have an additional 50 experience points to spend on any Ability. Characters may purchase this Virtue multiple times, and gain 50 further experience points each time. Characters trained to this extreme know that their teachers are supernatural figures, but often have the Manufactured Ignorance Flaw.",
+      "summary": "Learned faster than is possible with human teachers, though demons teach only what suits their plans. They have 50 additional experience points for any Ability, may exceed the age-based limits on Abilities at creation, and may have Abilities usually restricted to suitable backgrounds. They don't recognize the supernatural nature of their teachers, and many think their skill shows their innate superiority, especially children afflicted with Pride. It may be taken again for 50 more points each time; characters trained to that extreme know what their teachers are, but often have the Manufactured Ignorance Flaw.",
+      "tainted": true,
+      "most_copies": null,
+      "most_alike": null,
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        },
+        {
+          "name": "opens",
+          "target": "abtype_arcane"
+        },
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "creation_xp": {
+        "xp": 50,
+        "ability_types": [
+          "general",
+          "academic",
+          "arcane",
+          "martial",
+          "supernatural"
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "No limit by age on Abilities at creation",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Whether they know what their teachers are",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_mild_aging",
+      "kind": "virtue",
+      "name": "Mild Aging",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 98,
+      "verified": true,
+      "text": "The character's aging rolls benefit from a +1 bonus to the Living Conditions Modifier, in addition to whatever his social standing normally offers him. Furthermore, he receives a +3 bonus to rolls to survive an aging crisis. He may be dedicated to living a healthy life, or else have been blessed by some supernatural being.",
+      "not_applied": [
+        {
+          "effect": "+1 to their Living Conditions Modifier, and +3 to survive an aging crisis",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        }
+      ]
+    },
+    {
+      "id": "vf_natural_leader",
+      "kind": "virtue",
+      "name": "Natural Leader",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 99,
+      "verified": true,
+      "text": "The character is a dominant person with a demeanor that encourages others to do what he says. His self-assured manner gives him a +3 bonus to rolls in social situations in which he takes the lead; people are more likely to follow his orders or do as he suggests. If he is Gifted, this bonus can temporarily help to overcome the social penalty of The Gift, due to the strength of his domineering personality.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "taking_the_lead"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "taking_the_lead"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "taking_the_lead"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "taking_the_lead"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "taking_the_lead"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "taking_the_lead"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "taking_the_lead"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "taking_the_lead"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Overcoming the social penalty of The Gift for a while",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_perfect_eye_for_commodity",
+      "kind": "virtue",
+      "name": "Perfect Eye for {commodity}",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "commodity",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 100,
+      "verified": true,
+      "text": "For one commodity, and products manufactured from it, the character never fails to make an accurate assessment of value. A character who has a perfect eye for wool, for example, can class wool by touch and always estimate its price accurately. The character can also price woolen cloth and woolen embroidery. A character with a perfect eye for gemstones can always spot fake, cracked, and illusory stones. Characters with this Virtue are prized employees, and are occasionally paid as consultants by other merchants. So long as they trade exclusively in the commodity that matches this Virtue, the character is very successful. If you are using the trading rules in *City and Guild*, they gain an extra (3 x Wealth Multiplier) Labor Points per year.",
+      "not_applied": [
+        {
+          "effect": "Always knowing what it is worth, without a roll",
+          "at_table": "The storyguide judges it."
+        },
+        {
+          "effect": "3 x Wealth Multiplier more Labor Points a year, while they trade in that commodity alone",
+          "at_table": "It is for the trading rules of City & Guild, which the app doesn't have yet."
+        }
+      ]
+    },
+    {
+      "id": "vf_physician_of_salerno",
+      "kind": "virtue",
+      "name": "Physician of Salerno",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 103,
+      "verified": true,
+      "text": "The character has attended the famed School of Salerno, the pre-eminent source of medical learning. Not only does he carry the reputation of the school with him (granting a Reputation of Physician of Salerno 2), but he has also learned some unique medical procedures such as the preparation of anesthetics. This Virtue grants an additional 50 experience points to spend on Medicine, Philosophiae, and medical formulae (if you are using the rules in *Art and Academe*, Chapter Five). To take this Virtue, you must be able to take Academic Abilities.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_academic",
+            "bad": false,
+            "score": 2,
+            "content": "Physician of Salerno"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "fact",
+                "fact": {
+                  "name": "opens",
+                  "target": "abtype_academic"
+                }
+              },
+              {
+                "kind": "character_type",
+                "type": "magus"
+              }
+            ]
+          },
+          "words": "They must be able to take Academic Abilities."
+        }
+      ],
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_medicine"
+          },
+          {
+            "id": "ab_philosophiae"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Medical formulae, for some of the points",
+          "at_table": "They are in another book."
+        },
+        {
+          "effect": "Unique procedures, such as preparing anesthetics",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_piercing_gaze",
+      "kind": "virtue",
+      "name": "Piercing Gaze",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 103,
+      "verified": true,
+      "text": "By staring intently at people you make them feel uneasy, as if you are peering into their souls. Those with ulterior motives, uneasy consciences, or lying tongues must make rolls against an appropriate Personality Trait, Guile, or whatever the storyguide deems appropriate, to remain calm. Furthermore, you gain a +3 to rolls involving intimidation. Faeries and demons are unfazed by your power.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "intimidation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "intimidation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "intimidation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "intimidation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "intimidation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "intimidation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "intimidation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "intimidation"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Others' rolls to stay calm under it, but for faeries and demons",
+          "at_table": "The storyguide asks for them."
+        }
+      ]
+    },
+    {
+      "id": "vf_powerful_relic",
+      "kind": "virtue",
+      "name": "Powerful Relic",
+      "size": "major",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "power",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 104,
+      "verified": true,
+      "text": "You own an unusually powerful relic with a True Faith score of 3. The relic also has one power, which should be agreed upon with the storyguide (see Relics, page 419). As with the Minor General Virtue Relic, the item may be built into any other item that you possess, like a sword or a pendant.\n\nOwning such a powerful relic is a great responsibility, and your character should behave in an appropriate manner. If you ever behave impiously (as judged by the storyguide) your relic will cease to function until suitable penance is made.",
+      "not_applied": [
+        {
+          "effect": "A relic with a True Faith Score of 3, and its power",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        },
+        {
+          "effect": "It stops working while they are impious",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_prestigious_student",
+      "kind": "virtue",
+      "name": "Prestigious Student",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 104,
+      "verified": true,
+      "text": "The character is a son of a nobleman or a prosperous merchant, matriculated in a university that specializes in either Civil Law or Medicine. He has a small group of retainers with him, two or three servants who attend to his needs while at the university. He was trained in Artes Liberales and Latin by a private tutor, and may purchase Academic Abilities at character generation. The character must take a Social Status Virtue to reflect where he is in the educational process.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_academic"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "category": "social_status",
+            "least": 1,
+            "of_kind": "virtue"
+          },
+          "words": "They must take a Social Status Virtue for where they are in their studies."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Two or three servants, and tuition from a private tutor",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Only for a son of a nobleman or a prosperous merchant",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_privileged_upbringing",
+      "kind": "virtue",
+      "name": "Privileged Upbringing",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 104,
+      "verified": true,
+      "text": "You grew up in an environment where you had access to teachers and free time for study. You have an additional 50 experience points, which may be spent on General, Academic, or Martial Abilities. You may not, however, buy Academic or Martial Abilities with your normal pool of experience points unless you have another Virtue or Flaw permitting that. The most common reason for this Virtue is that your family was wealthy while you were a child, but if you are wealthy now, you should take the Wealthy Virtue (page 115).",
+      "creation_xp": {
+        "xp": 50,
+        "ability_types": [
+          "general",
+          "academic",
+          "martial"
+        ]
+      }
+    },
+    {
+      "id": "vf_protection",
+      "kind": "virtue",
+      "name": "Protection",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "protector",
+          "kind": "words"
+        },
+        {
+          "name": "reputation",
+          "kind": "list",
+          "options": [
+            {
+              "id": "good",
+              "name": "Good"
+            },
+            {
+              "id": "bad",
+              "name": "Bad"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 105,
+      "verified": true,
+      "text": "You are under the aegis of a powerful person, usually a noble or high-ranking Church official (though other options are possible, if the storyguide approves). Those who know of your favored status treat you carefully; those who do not often pay the price. You have a Reputation (good or bad, your choice) of level 3, which could be higher if your protector is particularly great or well-known.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": false,
+            "score": 3,
+            "content": "Protected by {protector}",
+            "if_chosen": {
+              "blank": "reputation",
+              "value": "good"
+            }
+          },
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 3,
+            "content": "Protected by {protector}",
+            "if_chosen": {
+              "blank": "reputation",
+              "value": "bad"
+            }
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "A higher score for a particularly great protector",
+          "at_table": "The storyguide sets its score, and adds it."
+        },
+        {
+          "effect": "A Reputation of another type than Local, as a protector in the Church may give",
+          "at_table": "The storyguide adds it."
+        },
+        {
+          "effect": "How those who know of the protector treat them",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_rapid_convalescence",
+      "kind": "virtue",
+      "name": "Rapid Convalescence",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 105,
+      "verified": true,
+      "text": "Your body can heal quickly. You get a +3 bonus on all rolls to recover from wounds.",
+      "not_applied": [
+        {
+          "effect": "+3 to rolls to recover from wounds",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_rat_up_a_drainpipe",
+      "kind": "virtue",
+      "name": "Rat Up a Drainpipe",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 105,
+      "verified": true,
+      "text": "Using a mixture of acrobatics, climbing and dodging, this character can run through urban areas as if unobstructed. This gives a substantial advantage in opposed Athletics rolls which represent being chased.",
+      "not_applied": [
+        {
+          "effect": "A substantial advantage in Athletics rolls when chased through a town",
+          "at_table": "The storyguide sets what it adds."
+        }
+      ]
+    },
+    {
+      "id": "vf_relic",
+      "kind": "virtue",
+      "name": "Relic",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 105,
+      "verified": true,
+      "text": "You own a holy relic, such as the finger bone of a saint, with a True Faith Score of one. This can be built into any other item you possess (a sword, for instance). The relic does not possess any additional powers. See Chapter 12: Realms for rules for relics and True Faith.",
+      "not_applied": [
+        {
+          "effect": "A relic with a True Faith Score of 1",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        }
+      ]
+    },
+    {
+      "id": "vf_reserves_of_strength",
+      "kind": "virtue",
+      "name": "Reserves of Strength",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 106,
+      "verified": true,
+      "text": "Once per day, when in need, you can perform an incredible feat of strength. For the duration of the action, add +3 to your effective Strength score. Afterwards, though, you must make two Fatigue rolls.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "feat_of_strength"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Two Fatigue rolls afterwards",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "Only once a day",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_schooled_in_crime",
+      "kind": "virtue",
+      "name": "Schooled in Crime",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 106,
+      "verified": true,
+      "text": "The character has been trained extensively in the criminal arts, and has 50 additional experience to spend on Abilities related to thievery. Area Lore, Athletics, Awareness, Bargain, Brawl, Charm, Guile, Legerdemain and Stealth are all suitable, and other Abilities may be added to this list with troupe approval.",
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_area_lore"
+          },
+          {
+            "id": "ab_athletics"
+          },
+          {
+            "id": "ab_awareness"
+          },
+          {
+            "id": "ab_bargain"
+          },
+          {
+            "id": "ab_brawl"
+          },
+          {
+            "id": "ab_charm"
+          },
+          {
+            "id": "ab_guile"
+          },
+          {
+            "id": "ab_legerdemain"
+          },
+          {
+            "id": "ab_stealth"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "The points for any other Ability related to thievery",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_self_confident",
+      "kind": "virtue",
+      "name": "Self-Confident",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 107,
+      "verified": true,
+      "text": "You have firm confidence in your own abilities, and have a Confidence Score of two. You also start with five Confidence Points, rather than the usual three. (See page 52 for Confidence rules.)",
+      "modifiers": [
+        {
+          "total": "confidence_score",
+          "amount": 1
+        },
+        {
+          "total": "confidence_points",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "vf_skilled_smuggler",
+      "kind": "virtue",
+      "name": "Skilled Smuggler",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 108,
+      "verified": true,
+      "text": "The character can hide one item on his person, and attempts to find it suffer a –9 penalty on Awareness rolls. The item cannot be larger than a dagger, and the character may swap which items are hidden with a few minutes of work. Wealthy characters often procure collapsible tools to use in conjunction with this Virtue.",
+      "not_applied": [
+        {
+          "effect": "–9 to an Awareness roll to find the one item they hide",
+          "at_table": "The storyguide takes it from the other character's roll."
+        }
+      ]
+    },
+    {
+      "id": "vf_social_contacts",
+      "kind": "virtue",
+      "name": "Social Contacts",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "social circle",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 108,
+      "verified": true,
+      "text": "You have a broad range of acquaintances in a specific social circle (specified when this Virtue is purchased), accumulated over years of travel and socializing. Almost everywhere you go, you meet someone you know, or can get in touch with someone who can help you. Whenever you are somewhere new, you can contact someone on a simple Presence roll against an Ease Factor of 6. The storyguide may modify this target number upward for very small areas or areas where it is extremely unlikely that you would know someone. You may purchase this Virtue more than once, each time specifying a different social group.",
+      "most_copies": null,
+      "not_applied": [
+        {
+          "effect": "Someone to contact, on a simple roll of Presence against 6",
+          "at_table": "The storyguide asks for it."
+        }
+      ]
+    },
+    {
+      "id": "vf_strong_willed",
+      "kind": "virtue",
+      "name": "Strong-Willed",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 110,
+      "verified": true,
+      "text": "You cannot easily be coerced into activities, beliefs, or feelings. You get +3 on any roll which may require strength of will.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "strength_of_will"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "strength_of_will"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "strength_of_will"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "strength_of_will"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "strength_of_will"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "strength_of_will"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "strength_of_will"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "strength_of_will"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "+3 on a roll of a Personality Trait",
+          "at_table": "The storyguide allows for it as they ask for the roll."
+        }
+      ]
+    },
+    {
+      "id": "vf_student_of_realm",
+      "kind": "virtue",
+      "name": "Student of {realm}",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "realm",
+          "kind": "realm"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 110,
+      "verified": true,
+      "text": "You have been trained in the mystical aspects of one of the four realms of power (Divine, Faerie, Infernal, or Magic), and you have a +2 bonus on all uses of the appropriate Lore. You may take that Lore at character generation even if you cannot learn other Arcane Abilities. You may take this Virtue multiple times, for a different realm each time. You may not take Student of (Realm) and Puissant Ability for the same Lore.",
+      "most_copies": null,
+      "modifiers": [
+        {
+          "total": "ability",
+          "target": "ab_dominion_lore",
+          "amount": 2,
+          "if_chosen": {
+            "blank": "realm",
+            "value": "divine"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_faerie_lore",
+          "amount": 2,
+          "if_chosen": {
+            "blank": "realm",
+            "value": "faerie"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_infernal_lore",
+          "amount": 2,
+          "if_chosen": {
+            "blank": "realm",
+            "value": "infernal"
+          }
+        },
+        {
+          "total": "ability",
+          "target": "ab_magic_lore",
+          "amount": 2,
+          "if_chosen": {
+            "blank": "realm",
+            "value": "magic"
+          }
+        }
+      ],
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_dominion_lore",
+          "if_chosen": {
+            "blank": "realm",
+            "value": "divine"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore",
+          "if_chosen": {
+            "blank": "realm",
+            "value": "faerie"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_infernal_lore",
+          "if_chosen": {
+            "blank": "realm",
+            "value": "infernal"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_magic_lore",
+          "if_chosen": {
+            "blank": "realm",
+            "value": "magic"
+          }
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_puissant_ability",
+              "least": 1,
+              "if_chosen": {
+                "blank": "ability",
+                "value": "ab_dominion_lore"
+              }
+            }
+          },
+          "if_chosen": {
+            "blank": "realm",
+            "value": "divine"
+          },
+          "words": "No one may have both Student of Divine and Puissant Dominion Lore."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_puissant_ability",
+              "least": 1,
+              "if_chosen": {
+                "blank": "ability",
+                "value": "ab_faerie_lore"
+              }
+            }
+          },
+          "if_chosen": {
+            "blank": "realm",
+            "value": "faerie"
+          },
+          "words": "No one may have both Student of Faerie and Puissant Faerie Lore."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_puissant_ability",
+              "least": 1,
+              "if_chosen": {
+                "blank": "ability",
+                "value": "ab_infernal_lore"
+              }
+            }
+          },
+          "if_chosen": {
+            "blank": "realm",
+            "value": "infernal"
+          },
+          "words": "No one may have both Student of Infernal and Puissant Infernal Lore."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_puissant_ability",
+              "least": 1,
+              "if_chosen": {
+                "blank": "ability",
+                "value": "ab_magic_lore"
+              }
+            }
+          },
+          "if_chosen": {
+            "blank": "realm",
+            "value": "magic"
+          },
+          "words": "No one may have both Student of Magic and Puissant Magic Lore."
+        }
+      ]
+    },
+    {
+      "id": "vf_templar_prestige",
+      "kind": "virtue",
+      "name": "Templar Prestige",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 112,
+      "verified": true,
+      "text": "A member of the Poor Knights of the Temple of Solomon, the character enjoys great respect and admiration among his fellow brothers. This may be because of a great act of heroism or piety, or because of the rank or station he possessed before he joined the order. He starts with a Reputation of level 4 within the Templars.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_ecclesiastical",
+            "bad": false,
+            "score": 4,
+            "content": "Templar Prestige"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "holds",
+                "entry": "vf_brother_chaplain",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_brother_knight",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_brother_sergeant",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_templar_administrator",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_templar_commander",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_templar_servant",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_templar_specialist",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_templar_confrere_consoeur",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_templar_office_holder",
+                "least": 1
+              }
+            ]
+          },
+          "words": "Templar Prestige is only for a member of the Templars."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The Reputation holds only among the Templars",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_temporal_influence",
+      "kind": "virtue",
+      "name": "Temporal Influence",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 113,
+      "verified": true,
+      "text": "Through blood or a position of trust, you enjoy some political weight in society. You have the ear of a leader and may yourself lead common folk at times, if they respect your position. The more influence you have, the more responsibility, and the harder it is to work unopposed with magi. Grogs may not take this Virtue.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "character_type",
+              "type": "grog"
+            }
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The ear of a leader, and leading common folk",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_trained_assassin",
+      "kind": "virtue",
+      "name": "Trained Assassin",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 113,
+      "verified": true,
+      "text": "This Virtue is only available to characters with one of the Social Status Virtues of the Nizaris. He has completed several missions on behalf of his masters, giving him 50 additional experience points that may be spent on any Martial Abilities as well as Athletics, Guile, or Stealth.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "holds",
+                "entry": "vf_lasiq",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_fidai",
+                "least": 1
+              }
+            ]
+          },
+          "words": "Trained Assassin is only for one of the Nizaris."
+        }
+      ],
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_athletics"
+          },
+          {
+            "id": "ab_guile"
+          },
+          {
+            "id": "ab_stealth"
+          }
+        ],
+        "ability_types": [
+          "martial"
+        ]
+      }
+    },
+    {
+      "id": "vf_troupe_upbringing",
+      "kind": "virtue",
+      "name": "Troupe Upbringing",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "area",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 113,
+      "verified": true,
+      "text": "You were raised among a group of entertainers, spending much of your childhood traveling from town to town. Rolls involving Abilities in a selected area (which you should have approved by the storyguide) receive a +2 modifier. Examples might include tumbling and acrobatics, knife throwing and juggling, or storytelling and acting.",
+      "modifiers": [
+        {
+          "total": "ability",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_troupe_skills"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Which Abilities are in the area",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_true_faith",
+      "kind": "virtue",
+      "name": "True Faith",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 113,
+      "verified": true,
+      "text": "Through piety and holy devotion you have faith that can move mountains. You have a True Faith score of 1 and can gain more. For more about True Faith, see page 419.",
+      "not_applied": [
+        {
+          "effect": "A True Faith Score of 1, and gaining more",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        }
+      ]
+    },
+    {
+      "id": "vf_true_love_pc",
+      "kind": "virtue",
+      "name": "True Love (PC)",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "bond",
+          "kind": "list",
+          "options": [
+            {
+              "id": "true_love",
+              "name": "True Love"
+            },
+            {
+              "id": "true_friend",
+              "name": "True Friend"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 113,
+      "verified": true,
+      "text": "You have found the one person meant for you in all of creation, and the bond between the two of you cannot be sundered. Whenever you are suffering, in danger, or dejected, the thought of your love gives you strength to persevere. Thus, you may add +3 to appropriate Personality Trait rolls, and add additional bonuses as allowed by the storyguide (never in excess of +3) to activities that will return you to your love, or save her life. In dire need, she may even come to rescue you. On the other hand, you are tied to your lover, to whom you must return frequently. If you do not, you may suffer penalties to most actions requiring spirit due to melancholy. If any enchantment keeps you from your true love's side, the power of your devotion can probably break it. Your True Love is another player character, who must also have this Virtue. True Love is never one-sided.\n\nThis Virtue may be renamed 'True Friend' to cover equally close attachments which are not romantic.",
+      "summary": "Has found the one person meant for them in all of creation, another player character who must also have this Virtue. The thought of their love gives them strength when they are suffering, in danger or dejected: +3 to appropriate Personality Trait rolls, and a bonus the storyguide allows, never over +3, to whatever will return them to their love or save their love's life. In dire need, their love may even come to the rescue. They must return to their love often, or may suffer penalties from melancholy to most actions requiring spirit. Their devotion can probably break an enchantment that keeps them apart. It may be renamed True Friend for an equally close bond that isn't romantic.",
+      "not_applied": [
+        {
+          "effect": "+3 to appropriate Personality Trait rolls, and up to +3 to reach or save their love",
+          "at_table": "The storyguide says when it counts, and allows for it."
+        },
+        {
+          "effect": "Penalties while they are kept apart",
+          "at_table": "The storyguide judges it."
+        },
+        {
+          "effect": "The other character must have this Virtue too",
+          "at_table": "The app doesn't record who it is."
+        },
+        {
+          "effect": "Their devotion can probably break an enchantment that keeps them apart",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_unaffected_by_the_gift",
+      "kind": "virtue",
+      "name": "Unaffected by The Gift",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 114,
+      "verified": true,
+      "text": "The character is not affected by the negative effects of The Gift or Magical Air in others. Even a Blatant Gift does not especially bother the character.",
+      "not_applied": [
+        {
+          "effect": "The Gift and Magical Air of others have no bad effect on them",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
+        }
+      ]
+    },
+    {
+      "id": "vf_venus_blessing",
+      "kind": "virtue",
+      "name": "Venus' Blessing",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 114,
+      "verified": true,
+      "text": "People are often attracted to you. You get +3 on Communication and Presence rolls with sexually compatible characters in appropriate situations. At times you can put this to good use. At other times it's an annoyance.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "attraction"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "attraction"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The attention they would rather not have",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_warrior",
+      "kind": "virtue",
+      "name": "Warrior",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 115,
+      "verified": true,
+      "text": "You have been trained to fight, and may have spent some time campaigning, perhaps on one of the Crusades. You may acquire Martial Abilities during character creation, and gain an additional 50 experience points which must be spent on Martial Abilities.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "abtype_martial"
+        }
+      ],
+      "creation_xp": {
+        "xp": 50,
+        "ability_types": [
+          "martial"
+        ]
+      }
+    },
+    {
+      "id": "vf_wealthy",
+      "kind": "virtue",
+      "name": "Wealthy",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 115,
+      "verified": true,
+      "text": "You are a rich member of your class. You may spend three seasons per year on study or adventuring, as you can pay people to look after your interests, and these seasons are genuinely free. Exactly how wealthy you are depends on your social class; a noble would have at least a dozen servants, including some bodyguards, while a wealthy townsman would have a good house and maybe three servants. Whatever your class, you are wealthy enough to afford goods generally associated with a higher class, and thus risk being labeled a vulgar social climber. Wealthy characters may live at a covenant, but they are not supported by the covenant. As all Hermetic magi are supported by their covenant, no magi may take this Virtue.",
+      "modifiers": [
+        {
+          "total": "creation_yearly_xp",
+          "target": "stage_later_life",
+          "amount": 5
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "character_type",
+              "type": "magus"
+            }
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Three free seasons a year for study or adventuring",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "What their wealth buys, by their social class",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_well_traveled",
+      "kind": "virtue",
+      "name": "Well-Traveled",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 116,
+      "verified": true,
+      "text": "You have journeyed extensively in this part of the world and find it easy to get along with people throughout the area. You have fifty bonus experience points to spend on living languages, Area Lores, and Bargain, Carouse, Charm, Etiquette, Folk Ken, or Guile.",
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_living_language"
+          },
+          {
+            "id": "ab_area_lore"
+          },
+          {
+            "id": "ab_bargain"
+          },
+          {
+            "id": "ab_carouse"
+          },
+          {
+            "id": "ab_charm"
+          },
+          {
+            "id": "ab_etiquette"
+          },
+          {
+            "id": "ab_folk_ken"
+          },
+          {
+            "id": "ab_guile"
+          }
+        ]
+      }
     }
   ]
 }
