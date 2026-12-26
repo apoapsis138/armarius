@@ -12,7 +12,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import MISSING, dataclass, fields, replace
 from typing import Any, cast
 
-from ..records import Kept, Record, Season, is_whole_number
+from ..records import Kept, Record, Season
 from ..store import KINDS, DiaryEntry, SagaReads, Stored
 from .fields import FIELDS, Field, Table, can_read, reaches
 from .viewer import Standing, Viewer
@@ -79,11 +79,7 @@ class _Projection:
         return self._value(value, standing)
 
     def _value(self, value: object, standing: Standing) -> object:
-        if (
-            value is None
-            or isinstance(value, bool | str | float)
-            or is_whole_number(value)
-        ):
+        if value is None or isinstance(value, bool | str | int | float):
             return value
         if isinstance(value, Kept):
             shape = self.table.get(type(value))

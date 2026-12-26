@@ -152,7 +152,7 @@ def check_catalog_id(value: object, what: str = "catalog id") -> str:
 
 
 def is_whole_number(value: object) -> TypeGuard[int]:
-    """Return True for an exact integer, rejecting `bool`."""
+    """Whether `value` is an integer and not a `bool`."""
     return isinstance(value, int) and not isinstance(value, bool)
 
 
