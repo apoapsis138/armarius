@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 from conftest import INFO, made_up_pack, writer_on
-from creation_kit import (  # noqa: F401
+from creation_kit import (
     APPRENTICE,
     CHILDHOOD,
     LATER,
@@ -23,10 +23,10 @@ from creation_kit import (  # noqa: F401
     drawn,
     edit,
     everything,
-    path_fixture,
+    path_fixture,  # noqa: F401
     send,
     stands,
-    strict_fixture,
+    strict_fixture,  # noqa: F401
 )
 
 from armarius.catalog import (

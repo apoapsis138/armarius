@@ -23,18 +23,18 @@ from typing import Any
 
 import pytest
 from conftest import INFO, made_up_pack, ref, taken_as, writer_on
-from creation_kit import (  # noqa: F401 - pytest finds the fixtures by name
+from creation_kit import (
     checks_of,
     drop,
     edit,
     everything,
     held,
-    path_fixture,
+    path_fixture,  # noqa: F401
     picked,
     seed,
     send,
     step_of,
-    strict_fixture,
+    strict_fixture,  # noqa: F401
 )
 
 from armarius.catalog import (

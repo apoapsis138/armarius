@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from conftest import INFO, bare, ref, taken_as, value_of
-from creation_kit import (  # noqa: F401
+from creation_kit import (
     ANA,
     APART,
     LEAST,
@@ -16,19 +16,19 @@ from creation_kit import (  # noqa: F401
     SUITED,
     UNSPENT,
     checks_of,
-    chooser_fixture,
+    chooser_fixture,  # noqa: F401
     drop,
     edit,
     everything,
     from_copy,
     held,
-    houses_fixture,
+    houses_fixture,  # noqa: F401
     marks,
-    path_fixture,
+    path_fixture,  # noqa: F401
     picked,
     seed,
     send,
-    strict_fixture,
+    strict_fixture,  # noqa: F401
 )
 
 from armarius.catalog import (
