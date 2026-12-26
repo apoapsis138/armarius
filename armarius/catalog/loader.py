@@ -333,7 +333,16 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         return
     others = (House, MythicCompanionKind, CreationStage)
     for index, fact in enumerate(entry.facts):
-        if fact.name == "may_enter" or fact.target is None:
+        if fact.name == "may_enter":
+            continue
+        for field, stage in (("stage", fact.stage), ("apart_from", fact.apart_from)):
+            if stage:
+                yield EntryReference(
+                    where=f"facts.{index}.{field}",
+                    target_id=stage,
+                    expected_kind=CreationStage,
+                )
+        if fact.target is None:
             continue
         expected: tuple[type[CatalogEntry], ...] = (Ability,)
         if not fact.detail and fact.name != "zero_always_botches":
@@ -346,13 +355,6 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             expected_kind=expected,
             detail=fact.detail,
         )
-        for field, stage in (("stage", fact.stage), ("apart_from", fact.apart_from)):
-            if stage:
-                yield EntryReference(
-                    where=f"facts.{index}.{field}",
-                    target_id=stage,
-                    expected_kind=CreationStage,
-                )
     for index, stage in enumerate(entry.replaces_stages):
         yield EntryReference(
             where=f"replaces_stages.{index}",

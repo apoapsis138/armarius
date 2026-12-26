@@ -131,19 +131,21 @@ def _learned_apart(
     in_play: bool,
 ) -> bool:
     """Whether they learn that kind of the Ability at the one stage the closing
-    `fact` is apart from, or did. In play, where no line of the ledger says what
-    that stage taught them, it is whatever kinds they have."""
+    `fact` is apart from, or did. Of someone first made in play no ledger says
+    what that stage taught them, so it is whatever they have that it teaches."""
     if fact.apart_from is None:
         return False
-    learned = {
-        ability_key(spend.target, spend.detail)
-        for spend in spends_from(context, fact.apart_from)
-    }
-    if in_play and not learned:
-        learned = {
-            ability_key(a.id, a.detail) for a in context.character.abilities if a.xp
-        }
-    return stage == fact.apart_from or ability_key(ability.id, detail) in learned
+    if stage == fact.apart_from and not in_play:
+        return True
+    if in_play and not context.character.creation_ledger:
+        taught = context.catalog.budget(fact.apart_from)
+        known = [(a.id, a.detail) for a in context.character.abilities if a.xp]
+        if not (taught and taught.lists(ability, detail)):
+            return False
+    else:
+        spent = spends_from(context, fact.apart_from)
+        known = [(spend.target, spend.detail) for spend in spent]
+    return ability_key(ability.id, detail) in {ability_key(*each) for each in known}
 
 
 def kinds_named(context: RuleContext, ability: Ability) -> set[str]:

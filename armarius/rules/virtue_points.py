@@ -10,7 +10,7 @@ has those in place of its type's (DE pp. 56, 58).
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final
 
 from ..catalog import (
@@ -45,7 +45,7 @@ from .requirements import (
     check_requirements,
     check_social_statuses,
 )
-from .taking import as_created
+from .taking import as_created, with_copy_ids
 
 #: What one of each size costs, or pays for if it is a Flaw (DE p. 61).
 SIZE_POINTS: Final[dict[VirtueSize, int]] = {"free": 0, "minor": 1, "major": 3}
@@ -341,7 +341,8 @@ def _check(
 
 def check_closed_abilities(context: RuleContext) -> tuple[Check, ...]:
     """What they were made with that closes Abilities they never could learn."""
-    created = as_created(context)
+    # A copy in a damaged save may have no id to leave it out by.
+    created = as_created(replace(context, character=with_copy_ids(context.character)))
     return tuple(check_closed_classes(created, creation_stages(created)))
 
 

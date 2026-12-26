@@ -28,7 +28,12 @@ from creation_kit import (
 )
 from rules_kit import MUNDANE
 
-from armarius.catalog import EntryRef, load_definitive_edition
+from armarius.catalog import (
+    Ability,
+    EntryRef,
+    VirtueOrFlaw,
+    load_definitive_edition,
+)
 from armarius.commands import (
     Applied,
     Desk,
@@ -39,13 +44,24 @@ from armarius.commands import (
     SpendCreationXp,
     TakeVirtueOrFlaw,
 )
-from armarius.records import AbilityXp, Characteristic, Chosen, TakenEntry
+from armarius.records import (
+    AbilityXp,
+    Characteristic,
+    Chosen,
+    CreationSpend,
+    TakenEntry,
+)
+from armarius.remote.protocol import RollSummary
 from armarius.rules import (
     NO_AURA,
     RuleContext,
+    ability_access,
+    ability_total,
     characteristic_total,
     check_raised_scores,
 )
+from armarius.rules.rolls import base_botch_dice
+from armarius.rules.virtue_points import check_closed_abilities
 
 SHIPPED = load_definitive_edition()
 BRAWL = "ab_brawl"
@@ -63,6 +79,10 @@ def flaw(key: str, *choices: tuple[str, ...]) -> TakenEntry:
     """It held with each (blank, answer), or (blank, answer, kind), chosen."""
     chosen = (Chosen(blank=b, value=v, detail="".join(d)) for b, v, *d in choices)
     return TakenEntry(id=f"vf_{key}", choices=tuple(chosen))
+
+
+POOR_STRENGTH = flaw("poor_characteristic", ("characteristic", "strength"))
+AT_SEA = flaw("fish_out_of_water_terrain", ("terrain", "The Sea"))
 
 
 def take(writer: SingleWriter, path: Path, wanted: TakenEntry) -> Applied | Refused:
@@ -124,6 +144,10 @@ def test_any_zero_with_an_ability_they_are_careless_with_is_a_botch(
     assert isinstance(rolled, Applied)
     [roll] = rolled.rolls
     assert (roll.botches, roll.botched) == (botches, botches > 0)
+    always = RollSummary.of(roll, "r1").always_botches
+    assert (always and always.label) == (
+        "Careless with Brawl" if ability == BRAWL else None
+    )
 
 
 @pytest.mark.parametrize(
@@ -133,6 +157,14 @@ def test_any_zero_with_an_ability_they_are_careless_with_is_a_botch(
         ((flaw("uninspirational"),), {"presence": 2}, "presence", 0, 1),
         ((flaw("uninspirational"),), {"presence": 2}, "stamina", 0, 1),
         ((flaw("uninspirational"),), {"communication": -2}, "communication", -2, 0),
+        # DE p. 141: from -3 or lower, twice at most, and no lower than -5.
+        ((POOR_STRENGTH,), {"strength": -2}, "strength", -3, 1),
+        ((POOR_STRENGTH,) * 2, {"strength": -3}, "strength", -5, 0),
+        # DE p. 126.
+        ((flaw("dwarf"), *(POOR_STRENGTH,) * 2), {"strength": -3}, "strength", -6, 0),
+        # DE p. 148: not for a Strength below 0.
+        ((flaw("uncontrollable_strength"),), {"strength": -1}, "strength", -1, 1),
+        ((flaw("uncontrollable_strength"),), {}, "strength", 0, 0),
     ],
 )
 def test_a_flaw_holds_a_characteristic_to_its_limit(
@@ -172,6 +204,8 @@ def test_a_feral_upbringing_takes_the_place_of_the_first_five_years(
     for replaced in ("Native Language", "Early Childhood"):
         assert steps[replaced].mark == "✘"
         assert "Feral Upbringing" in steps[replaced].words
+    childhood = steps["Early Childhood"].budget
+    assert childhood is not None and childhood.total == -30
     own = steps["Feral Upbringing"].budget
     assert own is not None and own.total == 120
     assert steps["Living Language: Occitan"].mark == "✘"
@@ -230,3 +264,116 @@ def test_an_ability_block_closes_its_whole_group_and_marks_what_was_spent(
         for _, key, detail in (closed, left)
     ]
     assert [name in marked for name in names] == [True, False]
+
+
+@pytest.mark.parametrize(
+    ("holds", "marked"),
+    [
+        # Saved with no copy id, it still isn't what closes them to itself.
+        ((flaw("warrior"), flaw("ability_block", *MARTIAL)), False),
+        ((flaw("ability_block", *STREET[:2]),), True),
+        # What they never chose needn't have been open to them (DE p. 129).
+        ((flaw("enfeebled"),), False),
+    ],
+)
+def test_only_a_chosen_group_must_hold_what_they_could_have_learned(
+    holds: tuple[TakenEntry, ...], *, marked: bool
+):
+    """DE p. 119."""
+    assert bool(check_closed_abilities(whoever(*holds))) == marked
+
+
+@pytest.mark.parametrize(
+    ("spent", "ability", "kind", "opened"),
+    [
+        (True, "ab_living_language", "Occitan", True),
+        (True, "ab_living_language", "French", False),
+        # A character first made In Play has no line that says which is native.
+        (False, "ab_living_language", "French", True),
+        (False, "ab_living_language", "German", False),
+        (False, "ab_dead_language", "Latin", False),
+    ],
+)
+def test_a_block_of_languages_leaves_their_native_one_open_in_play(
+    ability: str, kind: str, *, spent: bool, opened: bool
+):
+    """DE p. 119, where Jack-of-All-Trades (DE p. 87) would let them try others."""
+    native = CreationSpend(
+        budget=NATIVE, target="ab_living_language", detail="Occitan", amount=75
+    )
+    held = (("ab_living_language", "Occitan"), ("ab_living_language", "French"))
+    context = whoever(
+        flaw("jack_of_all_trades"), flaw("ability_block", ("abilities", "languages"))
+    )
+    character = replace(
+        context.character,
+        play_state="In Play",
+        abilities=tuple(
+            AbilityXp(id=key, detail=detail, xp=75)
+            for key, detail in (*held, ("ab_dead_language", "Latin"))
+        ),
+        creation_ledger=(native,) if spent else (),
+    )
+    asked = SHIPPED.get(ability)
+    native_stage = SHIPPED.budget(NATIVE)
+    assert isinstance(asked, Ability) and native_stage is not None
+    now = replace(context, character=character)
+    assert ability_access(now, asked, "in_play", kind).allowed == opened
+    if ability == "ab_living_language":
+        again = ability_access(now, asked, native_stage, kind, creation_over=True)
+        assert again.allowed == opened
+
+
+def test_copies_of_a_group_are_alike_whatever_an_edit_left_in_them():
+    """The answers count that it asks for now, in any order and any case."""
+    block = SHIPPED.get("vf_ability_block")
+    assert isinstance(block, VirtueOrFlaw)
+    martial = flaw("ability_block", *MARTIAL)
+    left = flaw("ability_block", *MARTIAL, *STREET[1:])
+    assert block.are_alike(martial, left)
+    lore = "ab_area_lore"
+    one, other = (
+        flaw("ability_block", *STREET[:2], *(("abilities in it", lore, k) for k in ks))
+        for ks in (("Beta", "alpha"), ("Alpha", "beta"))
+    )
+    assert block.are_alike(one, other)
+
+
+@pytest.mark.parametrize(
+    ("held", "claimed", "asked", "added", "botch_dice"),
+    [
+        # DE p. 122.
+        (flaw("clumsy"), "", "dexterity", 0, 1),
+        (flaw("clumsy"), "", "quickness", 0, 0),
+        (flaw("clumsy"), "clumsiness", "quickness", -3, 0),
+        # DE p. 130.
+        (AT_SEA, "", "stamina", 0, 0),
+        (AT_SEA, "outside_their_terrain", "stamina", -1, 1),
+        # DE p. 148.
+        (flaw("uncontrollable_strength"), "", "strength", 0, 1),
+        # DE p. 149, picked from -1 to -3.
+        (flaw("unlucky"), "luck", "stamina", -2, 0),
+        # DE p. 91.
+        (flaw("light_touch"), "subtle_manipulation", "dexterity", 1, -1),
+    ],
+)
+def test_a_flaw_counts_once_with_an_ability_and_without(
+    held: TakenEntry,
+    claimed: str,
+    asked: Characteristic,
+    added: int,
+    botch_dice: int,
+):
+    context = replace(
+        whoever(held),
+        claimed_circumstances=frozenset({claimed} - {""}),
+        picked_amounts={"vf_unlucky": -2},
+    )
+    swim = SHIPPED.get("ab_swim")
+    assert isinstance(swim, Ability)
+    bare = characteristic_total(context, asked)
+    used = ability_total(context, swim, characteristic=asked, specialty=False)
+    for rolled, untrained in ((bare, 0), (used, 3)):
+        assert rolled.total == added
+        dice = base_botch_dice(rolled, adjustment=1)
+        assert sum(line.amount for line in dice) == 1 + untrained + botch_dice

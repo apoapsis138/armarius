@@ -605,8 +605,13 @@ class Modifier(Authored):
             check_modifier_aim(self.total, self.affects)
         with naming("amount"):
             check_modifier_amount(self.affects, self.amount)
-        if self.amount == 0 and self.least_score is not None:
-            raise BadField("what adds nothing has only a most_score", "least_score")
+        least, most = self.least_score, self.most_score
+        if self.amount == 0 and (self.chosen or self.when or least is not None):
+            raise ValueError("0 only holds one Characteristic to a most_score, always")
+        if self.affects == "botch_dice" and self.limit is not None:
+            raise ValueError("botch dice are raised or lowered to no score")
+        if least is not None and most is not None and most < least:
+            raise BadField("it is less than the least", "most_score")
         check_counts(self, "floor")
         if self.floor and not (self.affects == "botch_dice" and self.amount < 0):
             raise BadField("only what takes botch dice away has a floor", "floor")
@@ -1684,6 +1689,8 @@ class VirtueOrFlaw(CatalogEntry):
         check_status(self.all_categories, self.status_class, self.requires)
         if self.replaces_stages and self.creation_xp is None:
             raise BadField("it has no experience in their place", "replaces_stages")
+        if len(set(self.replaces_stages)) != len(self.replaces_stages):
+            raise BadField("each is named once", "replaces_stages")
         check_realm(self.realm, tainted=self.tainted)
         if self.creation_xp and (named := self.creation_xp.years_chosen):
             ids = {id for b in self.blanks if b.name == named for id in b.ids}
@@ -1821,10 +1828,10 @@ class VirtueOrFlaw(CatalogEntry):
 
     def are_alike(self, one: Held, other: Held) -> bool:
         """Whether two copies of it count as the same choice."""
-        telling = {blank.name for blank in self.asks if blank.tells_apart}
 
-        def told(copy: Held) -> tuple[tuple[str, str, str], ...]:
-            return tuple(folded_choice(c) for c in copy.choices if c.blank in telling)
+        def told(copy: Held) -> list[tuple[str, str, str]]:
+            telling = {blank.name for blank in self.asked_of(copy) if blank.tells_apart}
+            return sorted(folded_choice(c) for c in copy.choices if c.blank in telling)
 
         return told(one) == told(other)
 
@@ -2695,7 +2702,7 @@ class Catalog:
         for chosen in new:
             self._check_choice(asks[chosen.blank], chosen)
         if entry.choices_differ:
-            own = {blank.name for blank in entry.blanks}
+            own = {blank.name for blank in entry.blanks if blank.name in asks}
             said = [folded_choice(c)[1:] for c in held.choices if c.blank in own]
             if any(said.count(folded_choice(c)[1:]) > 1 for c in new if c.blank in own):
                 raise ValueError("Its choices must differ.")

@@ -159,16 +159,20 @@ def may_ever_learn(
 def check_closed_classes(
     context: RuleContext, stages: Sequence[CreationStage]
 ) -> Iterator[Check]:
-    """Each Virtue and Flaw that closes Abilities to them for good though they
-    could have learned none of those without it (DE p. 119)."""
+    """Each Virtue and Flaw that closes Abilities of their choice to them though
+    they could have learned none of those without it (DE p. 119)."""
     abilities = [e for e in context.catalog.entries.values() if isinstance(e, Ability)]
-    shut: dict[TakenEntry, bool] = {}
+    shut = {
+        taken: False
+        for entry, taken in held_entries(context)[0]
+        if any(fact.chosen or fact.if_chosen for fact in entry.facts_named("closes"))
+    }
     for _, taken, fact in facts_in_force(context, "closes"):
-        if not fact.creation_only and not shut.get(taken):
+        if shut.get(taken) is False:
             shut[taken] = any(
                 may_ever_learn(
                     context,
-                    stages,
+                    [stage for stage in stages if stage.id != fact.apart_from],
                     ability,
                     fact.detail or None,
                     leaving_out=taken.copy_id,

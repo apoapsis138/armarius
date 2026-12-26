@@ -287,7 +287,6 @@ def held_down(
         if modifier.target == characteristic
         and modifier.amount == 0
         and (most := modifier.limit) is not None
-        and matches(modifier.when, context)
     ]
     if not ceilings:
         return ()

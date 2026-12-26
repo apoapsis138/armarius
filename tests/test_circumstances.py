@@ -473,9 +473,9 @@ TOWN = taken_as("vf_ways_of_the_land", "Town", copy_id="b")
     ("held", "claims", "adjustment", "lines", "thrown"),
     [
         # No experience of Awareness adds 3 to the one.
-        ([LIGHT], ["subtle_manipulation"], 0, [1, 3, -1], 3),
+        ([LIGHT], ["subtle_manipulation"], 0, [1, -1, 3], 3),
         ([LIGHT], ["subtle_manipulation"], -3, [1, 3], 1),
-        ([LIGHT], ["subtle_manipulation"], -2, [1, 3, -1], 1),
+        ([LIGHT], ["subtle_manipulation"], -2, [1, -1, 3], 1),
         ([CAUTIOUS], [], -2, [1, 3, -2], 0),
         # Light Touch leaves one, and the others then take that too.
         ([CAUTIOUS, LIGHT], ["subtle_manipulation"], -3, [1, 3, -2], 0),

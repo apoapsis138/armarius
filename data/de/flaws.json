@@ -18,12 +18,14 @@
         {
           "total": "characteristic",
           "target": "strength",
-          "amount": -1
+          "amount": -1,
+          "least_score": -6
         },
         {
           "total": "characteristic",
           "target": "stamina",
-          "amount": -1
+          "amount": -1,
+          "least_score": -6
         }
       ],
       "requires": [

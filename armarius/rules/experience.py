@@ -195,12 +195,13 @@ def _given(context: RuleContext, stage: GivenStage) -> Iterator[Line]:
 def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     """The points left of the stage's, less than 0 if too many are
     spent. The years it gives them for are counted from the character's age,
-    and none are while that isn't known."""
+    and none are while that isn't known. One that is replaced gives none."""
     modifiers, unknown = collect_modifiers(context, "creation_xp", stage.id)
     lines: list[Line] = []
+    replaced = replacement_of(context, stage)
     if isinstance(stage, GivenStage):
         lines.extend(_given(context, stage))
-    elif stage.xp:
+    elif stage.xp and not replaced:
         lines.append(
             Line(
                 source_id=stage.id,
@@ -210,7 +211,9 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
             )
         )
     notes: tuple[str, ...] = ()
-    if yearly := yearly_xp(context, stage).lines:
+    if replaced:
+        modifiers = ()
+    elif yearly := yearly_xp(context, stage).lines:
         years, notes = years_given(context, stage)
         # No budget yet, or no year of one, so nothing to add to.
         if (notes and not stage.xp) or (stage.follows and not years):

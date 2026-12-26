@@ -125,7 +125,8 @@ def _bare(ability: Ability) -> str:
     return NAME_BLANK.sub("", ability.name).rstrip(": ")
 
 
-def _listed(names: Sequence[str]) -> str:
+def joined(names: Sequence[str]) -> str:
+    """The names in a sentence: "Bows, Brawl and Swim"."""
     *most, last = names
     return f"{', '.join(most)} and {last}" if most else last
 
@@ -270,8 +271,8 @@ class Asking:
             return ""
         apart = {fact.apart_from: None for fact in closing if fact.apart_from}
         steps = [stage.name for id in apart if (stage := self._catalog.get(id))]
-        but = f", but not what {_listed(steps)} teaches" if steps else ""
-        return f"It covers {_listed(sorted(set(names)))}{but}."
+        but = f", but not what {joined(steps)} teaches" if steps else ""
+        return f"It covers {joined(sorted(set(names)))}{but}."
 
     def _several(
         self, blank: Blank, was: Sequence[Chosen], key: str

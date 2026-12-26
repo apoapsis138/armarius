@@ -605,9 +605,25 @@ def test_a_score_rises_no_further_than_an_entry_says(path: Path, tmp_path: Path)
         now = replace(now_of(path), catalog=pack, character=strong)
         assert characteristic_total(now, "strength").total == total
         assert len(check_raised_scores(now)) == over
-    holds_down = raises | {"target": "strength", "amount": 0}
-    with pytest.raises(CatalogError, match="least_score"):
-        made_up_pack(tmp_path / "held", _marked(id="vf_held", modifiers=[holds_down]))
+    on_strength = raises | {"target": "strength"}
+    ceiling = {"total": "characteristic", "amount": 0, "most_score": 4}
+    for at, (wrong, words) in enumerate(
+        (
+            (on_strength | {"amount": 0}, "one Characteristic"),
+            (on_strength | {"most_score": 1}, "less than the least"),
+            (on_strength | {"affects": "botch_dice"}, "botch dice"),
+            (ceiling | {"chosen": "one"}, "one Characteristic"),
+            (
+                ceiling | {"target": "strength"} | lifting,
+                "one Characteristic",
+            ),
+        )
+    ):
+        with pytest.raises(CatalogError, match=words):
+            made_up_pack(
+                tmp_path / f"held{at}",
+                _marked(id="vf_held", blanks=[blank], modifiers=[wrong]),
+            )
 
 
 def test_two_blanks_may_be_filled_alike_unless_the_entry_says(

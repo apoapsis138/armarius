@@ -79,10 +79,10 @@ def ability_score_total(
     """An Ability's score with all that changes it, for another total to add:
     1 more when the roller says the character's `specialty` applies, each
     Modifier that reaches the Ability, the botch dice of having no experience
-    in it (DE p. 157), and what makes any 0 with it a botch. `detail` picks one of several with a blank
-    in the name, as each Area Lore is. ValueError for an Ability that can't be
-    used untrained, a specialty the character doesn't have, or a `detail` for
-    an Ability with no blank."""
+    in it (DE p. 157), and what makes any 0 with it a botch. `detail` picks one
+    of several with a blank in the name, as each Area Lore is. ValueError for an
+    Ability that can't be used untrained, a specialty the character doesn't
+    have, or a `detail` for an Ability with no blank."""
     held, label = _resolve_held_ability(
         context, ability, detail=detail, specialty=specialty
     )

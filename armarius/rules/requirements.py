@@ -111,9 +111,8 @@ def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
         added = amounts_added([each[2] for each in raising], saved_score(created, name))
         for (entry, taken, modifier), amount in zip(raising, added, strict=True):
             if not amount and modifier.limit is not None:
-                does, bound = ("raises", "more")
-                if modifier.amount < 0:
-                    does, bound = ("lowers", "less")
+                raises = modifier.amount > 0
+                does, bound = ("raises", "more") if raises else ("lowers", "less")
                 mark(
                     entry,
                     taken,

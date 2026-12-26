@@ -537,6 +537,14 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
             "facts.0.apart_from names unknown",
         ),
         (
+            _virtue(
+                "vf_x",
+                {"name": "closes", "chosen": "group", "apart_from": "stage_no"},
+                blanks=[GROUP],
+            ),
+            "facts.0.apart_from names unknown",
+        ),
+        (
             _virtue("vf_x", _opens("ab_swim", apart_from=CHILDHOOD)),
             "opens is apart from no stage",
         ),
@@ -551,6 +559,14 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
         (
             _virtue("vf_x", replaces_stages=[CHILDHOOD]),
             "it has no experience in their place",
+        ),
+        (
+            _virtue(
+                "vf_x",
+                replaces_stages=[CHILDHOOD, CHILDHOOD],
+                creation_xp={"xp": 5, "abilities": [LATIN]},
+            ),
+            "replaces_stages: Value error, each is named once",
         ),
         (
             _virtue(
