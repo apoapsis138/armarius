@@ -186,7 +186,7 @@ Everyone who can open the sheet reads these.
 # The Character sheet: Abilities
 <!-- help: tab-abilities -->
 
-Every Ability the character has, by category, with its Specialty, its score and its experience. A score in brackets is the one in use, where something changes it. Choose an Ability to read about it in the Inspector.
+Every Ability the character has, by category, with its Specialty, its score and its experience. A score in brackets is the one in use, where something changes it. Choose an Ability to read about it in the Inspector. A long one has [Read in full](help:read-in-full).
 
 - **Add** lists the Abilities they don't have yet. Search the list or narrow it by category. One such as Area Lore asks which region it is for. Then type its experience and, if you want one, its Specialty.
 - **Edit** changes the experience and the Specialty. The window says the score it comes to, and what the next one takes.
@@ -204,13 +204,22 @@ The spells a magus knows. Choose one for **Delete**, which is their storyguide's
 # The Character sheet: Virtues & Flaws
 <!-- help: tab-virtues-flaws -->
 
-What marks a character out: their Virtues and Flaws, each with its points. Choose a card to read about it in the Inspector, which says why one is **Free** and whether it was gained in play.
+What marks a character out: their Virtues and Flaws, each with its points. A card shows how its text begins. Choose it to read the rest in the Inspector, which says why one is **Free** and whether it was gained in play.
+
+On a card, **✘** says which rule of creation it breaks, such as "Magic Items is only for a Redcap." **☞** says what the book advises, such as another Virtue to take with it. Neither takes the Virtue or Flaw away. One gained in play isn't held to the rules of creation.
 
 **Add** lists what the character can still take. Tick as many as you want and add them together. Choose a card for **Edit** and **Delete**: **Edit** changes the choice it asked for, such as which Ability is Puissant, and is greyed out where it asked for none. Neither works on what a House or another Virtue or Flaw gave for free, which goes when its giver does.
 
 A player changes their own character's Virtues and Flaws only while the character is In Creation. Once they are In Play, their storyguide does.
 
 **See also:** [Virtues and Flaws on the Worksheet](help:creation-worksheet-virtues)
+
+### Read in full
+<!-- help: read-in-full -->
+
+A Virtue, a Flaw or an Ability with a long entry, over 750 characters, shows a summary. **Read in full**, in the Inspector, opens the whole of it in a window of its own. **Close** closes it. It changes nothing, and a player can read it too.
+
+A list you add or choose from shows the same text for the highlighted entry, with its own **Read in full**. Closing the window takes you back to the list as you left it.
 
 ### Gain or Lose in Play
 <!-- help: section-vf-in-play -->
@@ -285,7 +294,7 @@ Someone who isn't a magus can join only the House a Virtue opens to them: a Redc
 ### Virtues and Flaws on the Worksheet
 <!-- help: creation-worksheet-virtues -->
 
-**Add Virtues…** and **Add Flaws…** list what the character can still take. Search the list or narrow it, then tick as many as you want: they are added together. One that needs a choice, such as which Ability is Puissant, asks for it as you tick it. One that may be taken more than once has **Tick another copy**. The window says the points they would come to, and any rule that would be broken. A broken rule is saved all the same, and marked.
+**Add Virtues…** and **Add Flaws…** list what the character can still take. Search the list or narrow it, then tick as many as you want: they are added together. One that needs a choice, such as which Ability is Puissant, asks for it as you tick it. Where the choice is itself a Virtue or Flaw, such as the Story Flaw a Sufi has, its button opens a list of those that fit. **Cancel** there keeps what was chosen before. One that may be taken more than once has **Tick another copy**. The window says the points they would come to, and any rule that would be broken. A broken rule is saved all the same, and marked.
 
 **Edit…** changes the choice of the row you have chosen, and a row's **×** takes that one off. What a House or another Virtue or Flaw gave for free has neither, as it goes when its giver does.
 

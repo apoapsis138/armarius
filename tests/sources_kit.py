@@ -8,7 +8,10 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from conftest import write_content_pack
+from conftest import write_content_pack, writer_on
+
+from armarius.catalog import read_pack, source_entries
+from armarius.commands import AddSource, Applied, Desk
 
 CITED = {"book": "Practice Pack", "page": 1, "verified": False}
 MARSH_BORN = {
@@ -48,3 +51,24 @@ def damage(path: Path, entry_id: str, entry: Mapping[str, Any]) -> None:
             )
     finally:
         raw.close()
+
+
+def with_sources(path: Path, folder: Path, *packs: tuple[str, str, Path]) -> None:
+    """Have `packs` in the saga at `path`, each with its abbreviation and title."""
+    with writer_on(path) as writer:
+        for abbreviation, title, where in packs:
+            read = read_pack(where)
+            command = AddSource(
+                actor=Desk(),
+                prefix=read.info.name,
+                abbreviation=abbreviation,
+                title=title,
+                entries=source_entries(read),
+            )
+            assert isinstance(writer.submit(command).result(5), Applied)
+
+
+def practice(path: Path, folder: Path, *entries: Mapping[str, Any]) -> None:
+    """Have the Practice Pack in the saga."""
+    chosen = entries or (MARSH_BORN, FEN_LORE)
+    with_sources(path, folder, ("PP", "Practice Pack", pack(folder, *chosen)))

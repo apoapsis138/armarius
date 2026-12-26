@@ -30,7 +30,7 @@ from ..records import Chosen, TakenEntry
 from ..rules import Pick, RuleContext, covered, fits_slot, limit_reached
 from .creation import WHICH, number, text
 from .forms import Answer, Asked, Choice, FormRequest, Question, Ticked
-from .sheet import Entry, Fact, SectionView, Summary
+from .sheet import Entry, Fact, SectionView, Summary, with_text
 
 #: What a list of each kind of thing to choose is headed.
 LISTS: Final[Mapping[str, str]] = {
@@ -88,14 +88,18 @@ def listed_entry(entry: VirtueOrFlaw) -> Entry:
             ),
             Fact(label="Book", value=source),
         ),
-        details=Summary(
-            title=name,
-            facts=(
-                Fact(label="Name", value=name),
-                Fact(label="Category", value=types_of(entry)),
-                Fact(label="Tier", value=size),
-                Fact(label="Source", value=source),
+        citation=entry.citation,
+        details=with_text(
+            Summary(
+                title=name,
+                facts=(
+                    Fact(label="Name", value=name),
+                    Fact(label="Category", value=types_of(entry)),
+                    Fact(label="Tier", value=size),
+                    Fact(label="Source", value=source),
+                ),
             ),
+            entry,
         ),
     )
 
@@ -109,13 +113,17 @@ def _listed_ability(ability: Ability) -> Entry:
         key=ability.id,
         cells=(name, sort),
         facets=(Fact(label="Type", value=sort), Fact(label="Book", value=source)),
-        details=Summary(
-            title=name,
-            facts=(
-                Fact(label="Name", value=name),
-                Fact(label="Type", value=sort),
-                Fact(label="Source", value=source),
+        citation=ability.citation,
+        details=with_text(
+            Summary(
+                title=name,
+                facts=(
+                    Fact(label="Name", value=name),
+                    Fact(label="Type", value=sort),
+                    Fact(label="Source", value=source),
+                ),
             ),
+            ability,
         ),
     )
 
@@ -337,7 +345,7 @@ class Asking:
         """What answers each of `choices`, starting from what they hold."""
         made: list[Pick] = []
         for choice in choices:
-            held = before(choice.key)
+            held = tuple(map(self._catalog.as_chosen, before(choice.key)))
             # No blank has a "+" in its name, so neither's key can be the other's.
             key = f"{under}+{choice.key}"
             for ref in self._gift(choice, held, key):
@@ -360,22 +368,27 @@ class Asking:
             return  # It comes by itself.
         fitting = self._fitting(choice)
         own = choice.entry if isinstance(choice, RequiredFlaw) else None
-        named = {each.id: unfilled(each) for each in fitting.values()}
-        if own is not None:
-            others = {id: name for id, name in named.items() if id != own.id}
-            named = {own.id: self._catalog.label(own), **others}
-        if not named:
+        if own is not None and held and held[0].id == own.id and held[0].choices:
+            # The answer they gave stands before the one the book prints.
+            own = replace(own, choices=held[0].choices)
+        if not fitting and own is None:
             return  # The books in play have none, so it is left to be done.
         most = choice.or_minors if isinstance(choice, OpenSlot) else 0
         note = choice.about if isinstance(choice, OpenSlot) else ""
         for nth in range(max(1, most)):
             was = held[nth] if nth < len(held) else None
             start = was.id if was else own.id if own else ""
-            if nth:
-                named = {i: n for i, n in named.items() if fitting[i].size == "minor"}
             here = f"{key}:{nth}"
-            label = f"{choice.name} {nth + 1}" if nth else choice.name
-            picked = self.pick(here, label, named, start, note if not nth else "")
+            picked = self._from_list(
+                here,
+                f"{choice.name} {nth + 1}" if nth else choice.name,
+                choice.name,
+                self._offered(
+                    (e for e in fitting.values() if not nth or e.size == "minor"), own
+                ),
+                start,
+                note if not nth else "",
+            )
             if own is not None and picked == own.id:
                 yield own
                 return
@@ -389,6 +402,23 @@ class Asking:
                 yield ref
             if entry.size != "minor":
                 return
+
+    def _offered(
+        self, entries: Iterable[VirtueOrFlaw], own: EntryRef | None
+    ) -> SectionView:
+        """The list of `entries`, after the one that comes by itself, if one
+        does, as it comes."""
+        listed = listing(entries, "Virtues and Flaws")
+        if own is None:
+            return listed
+        known = self._catalog.get(own.id)
+        name = self._catalog.label(own)
+        first = Entry(key=own.id, cells=(name,))
+        if isinstance(known, VirtueOrFlaw):
+            entry = listed_entry(known)
+            first = replace(entry, cells=(name, *entry.cells[1:]))
+        others = (each for each in listed.entries if each.key != own.id)
+        return replace(listed, entries=(first, *others))
 
     def _fitting(self, choice: OpenSlot | RequiredFlaw) -> dict[str, VirtueOrFlaw]:
         """Each entry that may answer it, but one with a choice of its own,
@@ -433,14 +463,27 @@ class Asking:
     ) -> str:
         """Ask for one of `entries`, a long list, each of them a `what`: the id
         of the one picked, or empty while none is."""
+        return self._from_list(key, label, what, listing(entries, LISTS[what]))
+
+    def _from_list(
+        self,
+        key: str,
+        label: str,
+        what: str,
+        listed: SectionView,
+        now: str = "",
+        note: str = "",
+    ) -> str:
+        """Ask for the `what` among those `listed`, in a box of their own."""
         question = Question(
             key=key,
             label=label,
             kind="pick",
-            now="",
-            listing=listing(entries, LISTS[what]),
+            now=now if any(now == each.key for each in listed.entries) else "",
+            listing=listed,
             opens=f"Choose the {what}",
             example=f"(choose the {what}...)",
+            note=note,
         )
         return self.picked(question)
 

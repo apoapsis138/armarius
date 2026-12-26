@@ -209,6 +209,9 @@ def _gives_way(window: MainWindow, path: Path, key: str) -> None:
 @pytest.mark.shows(
     "tab/worksheet/Early Childhood | Abilities table (xp boxes, scores, Specialty)"
 )
+@pytest.mark.shows(
+    "tab/worksheet/Virtues and Flaws | Inspector: Virtue and Flaw text on the worksheet"
+)
 def test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed(
     window: MainWindow, sagas: Path
 ):
@@ -233,6 +236,7 @@ def test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed(
     }
     click_row(_step(window), "Tough")
     assert page.codex.inspector.title.text() == "Tough"
+    assert "bonus on your Soak score" in page.codex.inspector.body.text()
 
     click_rail(page.codex, "Concept")
     assert {"Type", "Companion", "Age", "20 (born 1200)"} <= {*words(_step(window))}
