@@ -185,7 +185,11 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         )
     refs += [
         EntryReference(where=where, target_id=stage, expected_kind=CreationStage)
-        for where, stage in (("until", entry.until), ("follows", entry.follows))
+        for where, stage in (
+            ("until", entry.until),
+            ("follows", entry.follows),
+            ("interrupts", entry.interrupts),
+        )
         if stage
     ]
     refs += [
@@ -408,6 +412,26 @@ def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         )
 
 
+def _creation_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    """What the rules of creation an entry changes are about."""
+    if not isinstance(entry, VirtueOrFlaw):
+        return
+    for index, increase in enumerate(entry.creation.xp_increases):
+        where = f"creation.xp_increases.{index}"
+        for at, group in enumerate(increase.ability_groups):
+            yield EntryReference(
+                where=f"{where}.ability_groups.{at}",
+                target_id=group,
+                expected_kind=AbilityGroup,
+            )
+        if increase.apart_from:
+            yield EntryReference(
+                where=f"{where}.apart_from",
+                target_id=increase.apart_from,
+                expected_kind=CreationStage,
+            )
+
+
 def _group_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     if not isinstance(entry, AbilityGroup):
         return
@@ -444,6 +468,7 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _house_references,
     _opening_references,
     _creation_xp_references,
+    _creation_references,
     _group_references,
     _culture_references,
 )

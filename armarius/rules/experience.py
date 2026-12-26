@@ -29,7 +29,7 @@ from ..records import (
     Purchase,
     check_int,
 )
-from .abilities import ability_held, ability_row, ability_score
+from .abilities import ability_held, ability_row
 from .access import (
     ability_access,
     check_access,
@@ -40,6 +40,7 @@ from .access import (
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import age
 from .context import RuleContext
+from .counted_xp import ability_score
 from .creation import Check, Mark, worst
 from .ledger import (
     as_art,
@@ -58,7 +59,6 @@ from .modifiers import collect_modifiers, held_entries
 from .stage_abilities import check_stage_abilities
 from .stage_years import (
     check_years,
-    how_many,
     is_open_to,
     is_theirs,
     lab_work_lines,
@@ -171,12 +171,12 @@ def set_xp(
 def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
     """Every stage there is, in the catalog's order, then what each Virtue and
     Flaw they hold, or have spent from, gives them to spend."""
-    entries = context.catalog.entries.values()
-    stages = [entry for entry in entries if isinstance(entry, CreationStage)]
     ids = [entry.id for entry, _ in held_entries(context)[0]]
     ids += (spend.budget for spend in spends_of(context.character))
     given = [context.catalog.budget(id) for id in dict.fromkeys(ids)]
-    return *stages, *(each for each in given if isinstance(each, GivenStage))
+    return *context.catalog.creation_stages, *(
+        each for each in given if isinstance(each, GivenStage)
+    )
 
 
 def has_apprenticeship(context: RuleContext) -> bool:
@@ -233,8 +233,8 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
                 replace(
                     line,
                     label=f"{line.label}, {line.amount:+d} for each of "
-                    f"{count(how_many(years), 'year')}",
-                    amount=line.amount * how_many(years),
+                    f"{count(years.count, 'year')}",
+                    amount=line.amount * years.count,
                 )
                 for line in yearly
             )
@@ -246,16 +246,21 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     )
 
 
-def creation_ability_cap(context: RuleContext) -> Breakdown | None:
-    """The highest score an Ability may have while the character is being made
-    (DE p. 48), which nothing limits once they are played. None without their
-    age, or where no table has a limit for it."""
+def creation_ability_cap(
+    context: RuleContext, ability: str | None = None, detail: str = ""
+) -> Breakdown | None:
+    """The highest score that kind of the Ability may have while the character
+    is being made (DE p. 48), which nothing limits once they are played, or any
+    they have nothing for if it is None. None without their age, or where no
+    table has a limit for it."""
     table = context.catalog.table_for("creation_ability_cap")
     reached = age(context)
     row = None if table is None or reached is None else table.lookup(reached)
     if table is None or row is None:
         return None
-    modifiers, unknown = collect_modifiers(context, "creation_ability_cap")
+    modifiers, unknown = collect_modifiers(
+        context, "creation_ability_cap", ability, detail=detail
+    )
     by_age = entry_line(table, f"At age {reached}", row.number("cap"))
     return Breakdown(
         total_kind="creation_ability_cap", lines=(by_age, *modifiers), unknown=unknown
@@ -406,16 +411,24 @@ def _check_cap(context: RuleContext) -> Check | None:
     elif cap is None:
         return None
     else:
-        over = {
-            f"{label_of(context, 'abilities', held.id, held.detail)} "
-            f"{ability_score(held)}"
-            for held in context.character.abilities
-            if ability_score(held) > cap.total
-        }
+        over: dict[int, set[str]] = {}
+        raised = False
+        for held in context.character.abilities:
+            most = creation_ability_cap(context, held.id, held.detail)
+            limit = most.total if most else cap.total
+            raised |= limit != cap.total
+            if (score := ability_score(context, held)) > limit:
+                name = label_of(context, "abilities", held.id, held.detail)
+                over.setdefault(limit, set()).add(f"{name} {score}")
         words = f"No Ability is above {cap.total}."
+        if raised:
+            words = "No Ability is above its limit."
         if over:
             mark = "✘"
-            words = f"An Ability may be at most {cap.total}: {listed(over)}."
+            words = " ".join(
+                f"An Ability may be at most {limit}: {listed(over[limit])}."
+                for limit in sorted(over)
+            )
     return Check(
         step="Highest Ability",
         mark=mark,

@@ -753,10 +753,14 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "abilities",
                 "xp yearly_xp years years_chosen ability_types",
             ),
+            models.XpIncrease: _f(
+                "ability_groups apart_from", plain="numerator denominator chosen"
+            ),
+            models.CreationRules: _f(nested="xp_increases"),
             models.VirtueOrFlaw: _f(
                 "replaces_stages",
                 "citation blanks not_applied modifiers grants facts requires "
-                "creation_xp must_spend trait_limit",
+                "creation_xp must_spend trait_limit creation",
                 f"{_HEAD} kind size category and_categories or_categories "
                 "choices_differ text summary status_class most_copies most_alike "
                 "realm tainted handler",
@@ -776,10 +780,10 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             models.StageAdvice: _f(nested="citation recommended seldom_above"),
             models.LabWork: _f(nested="citation", plain="season_points vis_per_score"),
             models.CreationStage: _f(
-                "until follows abilities apart_from lab_ability",
+                "until follows interrupts abilities apart_from lab_ability",
                 "citation lab_work minimums advice",
-                f"{_HEAD} character_types short buys xp yearly_xp after_age years "
-                "ability_types one_ability refused_details lab_specialty",
+                f"{_HEAD} character_types only_if_opened short buys xp yearly_xp "
+                "after_age years ability_types one_ability refused_details lab_specialty",
             ),
             models.CharacteristicEntry: _f(
                 nested="citation", plain=f"{_HEAD} description"

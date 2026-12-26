@@ -4,7 +4,7 @@ magus's years after apprenticeship, which are gone through one by one."""
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from ..catalog import Ability, CreationStage, GivenStage
 from ..records import Character, LabSeasons, check_int
@@ -18,13 +18,51 @@ from .options import is_on
 from .starting_spells import score_in_use
 
 
+@dataclass(frozen=True, slots=True)
+class Years:
+    """Ages they reached in years of their life, in runs from the lowest with a
+    gap after each. They are counted and never gone through, as nothing limits a
+    year of birth."""
+
+    runs: tuple[range, ...] = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "runs", tuple(run for run in self.runs if run))
+
+    def __bool__(self) -> bool:
+        return bool(self.runs)
+
+    def __contains__(self, at_age: int | None) -> bool:
+        # A range is searched from end to end for anything but a number.
+        return at_age is not None and any(at_age in run for run in self.runs)
+
+    @property
+    def count(self) -> int:
+        """How many there are. `len` fails past 64 bits."""
+        return sum(run.stop - run.start for run in self.runs)
+
+    @property
+    def first(self) -> int:
+        return self.runs[0].start
+
+    @property
+    def last(self) -> int:
+        return self.runs[-1].stop - 1
+
+    def before(self, at_age: int) -> Years:
+        return Years(
+            tuple(range(run.start, min(run.stop, at_age)) for run in self.runs)
+        )
+
+
 def is_open_to(context: RuleContext, stage: CreationStage) -> bool:
     """Whether the stage is for the character's type, or something they hold
     gives it or opens it to them."""
     if isinstance(stage, GivenStage):
         return any(entry.id == stage.id for entry, _ in held_entries(context)[0])
     types = stage.character_types
-    return not types or context.character.type in types or is_opened(context, stage.id)
+    anyone = not types and not stage.only_if_opened
+    return anyone or context.character.type in types or is_opened(context, stage.id)
 
 
 def replacement_of(context: RuleContext, stage: CreationStage) -> str:
@@ -45,50 +83,63 @@ def is_theirs(context: RuleContext, stage: CreationStage) -> bool:
     return is_open_to(context, stage) and not replacement_of(context, stage)
 
 
+def interrupting(context: RuleContext, stage: CreationStage) -> CreationStage | None:
+    """The stage open to them whose years this one's stop for, and the longest
+    if there are several, as all of them begin at one age."""
+    found = (
+        each
+        for each in context.catalog.creation_stages
+        if each.interrupts == stage.id and is_open_to(context, each)
+    )
+    return max(found, key=lambda each: each.years, default=None)
+
+
+def ending(context: RuleContext, stage: CreationStage) -> CreationStage | None:
+    """The stage open to them that this one's years end at, if one does."""
+    ends = _stage(context, stage.until)
+    return ends if ends and is_open_to(context, ends) else None
+
+
 def years_given(
     context: RuleContext, stage: CreationStage
-) -> tuple[range, tuple[str, ...]]:
+) -> tuple[Years, tuple[str, ...]]:
     """The ages they reached in the years the stage gives points for, none if
     it is replaced, and why none is counted if that isn't known."""
     if replacement_of(context, stage):
-        return range(0), ()
+        return Years(), ()
     reached = age(context)
     begun = context.character.apprenticed_at
     before = _stage(context, stage.follows)
     if stage.follows:
         if before is None or not is_open_to(context, stage):
-            return range(0), ()
+            return Years(), ()
         if not is_open_to(context, before):
-            return range(0), (
+            return Years(), (
                 f"{before.label()} isn't open to them, so no year after it is counted.",
             )
-    ends = _stage(context, stage.until)
-    if ends and not is_open_to(context, ends):
-        ends = None
+    ends, break_for = ending(context, stage), interrupting(context, stage)
     first = stage.after_age + 1
     since = f"after {before.label() if before else stage.after_age}"
     if reached is None:
-        return range(0), (
+        return Years(), (
             f"Their age isn't known, so no year {since} is counted. "
             "Their year of birth gives it.",
         )
-    if named := before or ends:
+    if named := before or ends or break_for:
         if begun is None:
-            return range(0), (
+            return Years(), (
                 f"The age they began {named.label()} at isn't known, so no year "
                 f"{since} is counted.",
             )
         if before:
             first = begun + before.years + 1
         else:
-            reached = min(reached, begun)
-    return range(first, reached + 1), ()
-
-
-def how_many(years: range) -> int:
-    """How many years there are, for any age: `len` fails past 64 bits, and
-    nothing limits a year of birth."""
-    return max(0, years.stop - years.start)
+            until = range(first, min(reached, begun) + 1)
+            if ends or break_for is None:
+                return Years((until,)), ()
+            again = max(first, begun + break_for.years + 1)
+            return Years((until, range(again, reached + 1))), ()
+    return Years((range(first, reached + 1),)), ()
 
 
 def yearly_xp(context: RuleContext, stage: CreationStage) -> Breakdown:
@@ -120,7 +171,7 @@ def year_left(
     spends = [s for s in spends_from(context, stage.id) if s.age == at_age]
     lines: tuple[Line, ...] = ()
     if at_age is not None and at_age in years:
-        once = given_once(context, stage) if at_age == years[0] else ()
+        once = given_once(context, stage) if at_age == years.first else ()
         lines = (*_from_before(context, stage, at_age), *yearly.lines, *once)
     return Breakdown(
         total_kind="creation_yearly_xp",
@@ -146,18 +197,16 @@ def _from_before(
     """What the stage's years before that one left, or are over by. Added up
     and not gone through, as nothing limits how many there are."""
     years, _ = years_given(context, stage)
-    before = range(years.start, at_age)
+    before = years.before(at_age)
     if not before:
         return
-    left = how_many(before) * yearly_xp(context, stage).total
+    left = before.count * yearly_xp(context, stage).total
     left += sum(line.amount for line in given_once(context, stage))
     left += sum(
         line.amount for at, line in lab_work_lines(context, stage) if at in before
     )
     left -= sum(
-        spend.amount
-        for spend in spends_from(context, stage.id)
-        if _is_one(before, spend.age)
+        spend.amount for spend in spends_from(context, stage.id) if spend.age in before
     )
     if left:
         yield Line(
@@ -248,7 +297,7 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
             held.age for held in lab_seasons(context, stage.id) if held.age not in years
         }
     elif years and given_once(context, stage):
-        used.add(years[0])
+        used.add(years.first)
     before = _stage(context, stage.follows)
     may_have = before and is_theirs(context, stage) and is_open_to(context, before)
     dates = age(context), context.character.apprenticed_at
@@ -258,17 +307,17 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
         points = count(abs(left), stage.unit)
         mark: Mark = "✔"
         words = "Every point is spent."
-        if left and years and at_age == years[-1]:
+        if left and years and at_age == years.last:
             words = f"{points} left to spend."
         elif left:
             words = f"{points} left, which go into the next year."
-        if not _is_one(years, at_age):
+        if at_age not in years:
             mark = "☞" if may_have and None in dates else "✘"
             words = " ".join(unknown) or "The step doesn't give them this year."
         if left < 0:
             mark = "✘"
             over = f"{points} too many spent."
-            words = over if _is_one(years, at_age) else f"{words} {over}"
+            words = over if at_age in years else f"{words} {over}"
         yield Check(
             step=f"{stage.label()}: "
             + ("no year" if at_age is None else f"age {at_age}"),
@@ -278,13 +327,13 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
             budget=budget,
         )
     # Told of together, since how many there are is up to whoever set the ages.
-    others = how_many(years) - sum(_is_one(years, at) for at in used)
+    others = years.count - sum(at in years for at in used)
     if others and not as_one:
         yearly = yearly_xp(context, stage)
         yield Check(
             step=f"{stage.label()}: other years",
             mark="✔",
-            words=f"{count(others, 'year')} from age {years[0]} to {years[-1]} with "
+            words=f"{count(others, 'year')} from age {years.first} to {years.last} with "
             "nothing spent or declared: "
             f"{count(max(0, yearly.total), stage.unit)} in each. What a year "
             "leaves goes into the next.",
@@ -301,12 +350,6 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
             citation=stage.lab_work.citation,
             limit=vis,
         )
-
-
-def _is_one(years: range, at_age: int | None) -> bool:
-    """Whether it is one of the years. A range is searched from end to end for
-    anything but a number, and nothing limits how long one is."""
-    return at_age is not None and at_age in years
 
 
 def _stage(context: RuleContext, stage_id: str | None) -> CreationStage | None:

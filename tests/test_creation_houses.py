@@ -514,7 +514,8 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     refused("vf_redcap")
     refused("house_mercere", ("virtue", "vf_puissant_art", "creo"))
 
-    assert checklist(chooser, path) == ["☞", "○", *UNSPENT, "✔", "✔"]
+    # With the experience of a Redcap's apprenticeship to spend.
+    assert checklist(chooser, path) == ["☞", "○", *UNSPENT, "✔", "✔", "✔"]
     assert marks(send(chooser, path, ChooseHouse, house="house_mercere")) == ["✔"]
     now, _ = held(path)
     assert now.house == "house_mercere"
@@ -575,9 +576,9 @@ def test_what_a_house_gave_a_magus_is_marked_once_it_isnt_theirs(
     turned = replace(now, type="companion")
     asked = Put(actor=ANA, read=read, record=turned, words="Set.")
     assert isinstance(chooser.submit(asked).result(10), Applied)
-    assert checklist(chooser, path) == ["✘", "✔", *UNSPENT, "✔", "✔"]
+    assert checklist(chooser, path) == ["✘", "✔", *UNSPENT, "✔", "✔", "✔"]
     edit(chooser, path, house=None)
-    assert checklist(chooser, path) == ["✘", "✔", *UNSPENT, "✔", "✔"]
+    assert checklist(chooser, path) == ["✘", "✔", *UNSPENT, "✔", "✔", "✔"]
     if strict:
         assert isinstance(send(chooser, path, FinishCreation), Refused)
 

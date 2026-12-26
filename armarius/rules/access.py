@@ -33,10 +33,10 @@ from ..records import (
 from .abilities import (
     USE_CITATION,
     ability_key,
-    ability_score,
     lacks_specialization,
 )
 from .context import RuleContext
+from .counted_xp import ability_score, counted_when_spent
 from .creation import Check, Mark
 from .ledger import count, label_of, listed, spends_from
 from .modifiers import facts_in_force, has_the_gift, held_entries
@@ -265,11 +265,14 @@ class _Limited:
     label: str
     access: Access
     xp: int
+    #: What all of that counts for.
+    counted: int = 0
 
     @property
     def is_covered(self) -> bool:
         """Whether something opens it to as high a score as that buys."""
-        return any(by.most_xp is None and self.xp <= by.xp for by in self.access.so_far)
+        so_far = self.access.so_far
+        return any(by.most_xp is None and self.counted <= by.xp for by in so_far)
 
     @property
     def pools(self) -> tuple[SaidBy, ...]:
@@ -281,13 +284,18 @@ def _limited(
     context: RuleContext, stages: Iterable[CreationStage]
 ) -> tuple[_Limited, ...]:
     found: dict[AbilityKey, _Limited] = {}
+    spends: dict[AbilityKey, list[CreationSpend]] = {}
     for ability, spend, access in _learned(context, stages):
         if not access.so_far:
             continue
         key, label = ability_key(ability.id, spend.detail), ability.label(spend.detail)
         so_far = found.get(key) or _Limited(label=label, access=access, xp=0)
         found[key] = replace(so_far, xp=so_far.xp + spend.amount)
-    return tuple(found.values())
+        spends.setdefault(key, []).append(spend)
+    return tuple(
+        replace(each, counted=counted_when_spent(context, key, spends[key]))
+        for key, each in found.items()
+    )
 
 
 @dataclass(slots=True)
@@ -429,7 +437,7 @@ def _language_advice(
         and ability.is_language
         and bool(held.detail)
         and NonBlankText(held.detail) in tongues
-        and ability_score(held) >= rule.language_score
+        and ability_score(context, held) >= rule.language_score
         for held in context.character.abilities
     ):
         return None

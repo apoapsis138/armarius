@@ -766,6 +766,46 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "yearly_xp": 30,
             "follows": stage_id,
         },
+        (models.CreationStage, "interrupts", "interrupts"): {
+            **head,
+            "id": "use:stage_interrupts",
+            "kind": "creation_stage",
+            "name": "Stage Interrupts",
+            "xp": 45,
+            "years": 3,
+            "interrupts": stage_id,
+        },
+        (models.XpIncrease, "ability_groups", "ability_groups"): {
+            **head,
+            "id": "use:vf_inc_grp",
+            "kind": "virtue",
+            "name": "Inc Grp",
+            "size": "minor",
+            "category": "general",
+            "creation": {
+                "xp_increases": [
+                    {"numerator": 1, "denominator": 2, "ability_groups": [group_id]}
+                ]
+            },
+        },
+        (models.XpIncrease, "apart_from", "increase_apart_from"): {
+            **head,
+            "id": "use:vf_inc_apart",
+            "kind": "virtue",
+            "name": "Inc Apart",
+            "size": "minor",
+            "category": "general",
+            "creation": {
+                "xp_increases": [
+                    {
+                        "numerator": 1,
+                        "denominator": 2,
+                        "ability_groups": ["abgroup_languages"],
+                        "apart_from": stage_id,
+                    }
+                ]
+            },
+        },
         (models.CreationStage, "apart_from", "apart_from"): {
             **head,
             "id": "use:stage_apart",

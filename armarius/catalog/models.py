@@ -21,6 +21,7 @@ from collections.abc import (
 )
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field, fields, replace
+from fractions import Fraction
 from types import MappingProxyType
 from typing import Annotated, Any, ClassVar, Final, Literal, cast, get_args
 
@@ -982,6 +983,9 @@ TARGETS: Final[Mapping[TotalKind, TargetSpec]] = MappingProxyType(
             allows_detail=True,
             allows_botch_dice=True,
         ),
+        "creation_ability_cap": TargetSpec(
+            entry_kind=Ability, required=False, allows_detail=True
+        ),
     }
 )
 
@@ -992,6 +996,7 @@ AIMED_BY: Final[Mapping[TotalKind, frozenset[BlankKind]]] = MappingProxyType(
         "art": frozenset({"art", "form", "technique"}),
         "characteristic": frozenset({"characteristic"}),
         "ability": frozenset({"ability"}),
+        "creation_ability_cap": frozenset({"ability"}),
     }
 )
 
@@ -1665,6 +1670,43 @@ class CreationXp(Authored):
         return self.xp + self.yearly_xp * self.years
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class XpIncrease(Authored):
+    """A part as much again that experience counts for in what an entry is
+    about, once spent on it as its holder is made: a half for an Affinity (DE
+    p. 69) and a quarter for a Linguist (p. 91). It is taken of all that was
+    spent on one Art or Ability, and rounded up."""
+
+    numerator: int
+    denominator: int
+    #: The blank whose answer is the Art or Ability it is about, or the ids of
+    #: the `AbilityGroup`s it is about every Ability of.
+    chosen: str = ""
+    ability_groups: tuple[str, ...] = ()
+    #: The creation stage whose experience it adds nothing to.
+    apart_from: str | None = None
+
+    def __post_init__(self) -> None:
+        check_counts(self, "numerator", "denominator", least=1)
+        if bool(self.chosen) == bool(self.ability_groups):
+            raise ValueError("it is about a blank or some groups, and not both")
+        if len(set(self.ability_groups)) != len(self.ability_groups):
+            raise BadField("each is named once", "ability_groups")
+        if self.apart_from is not None:
+            check_catalog_id(self.apart_from, "apart_from")
+
+    @property
+    def part(self) -> Fraction:
+        return Fraction(self.numerator, self.denominator)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreationRules(Authored):
+    """What an entry changes of the rules its holder is made by."""
+
+    xp_increases: tuple[XpIncrease, ...] = ()
+
+
 def folded_choice(chosen: Chosen) -> tuple[str, str, str]:
     """`chosen` as it compares, whatever its spaces and case."""
     return chosen.blank, folded(chosen.value), folded(chosen.detail)
@@ -1714,6 +1756,7 @@ class VirtueOrFlaw(CatalogEntry):
     replaces_stages: tuple[str, ...] = ()
     must_spend: MustSpend | None = None
     trait_limit: TraitLimit | None = None
+    creation: CreationRules = CreationRules()
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
@@ -1727,6 +1770,7 @@ class VirtueOrFlaw(CatalogEntry):
         check_texts(self, "text", "summary")
         self._check_categories()
         self._check_blanks()
+        self._check_creation()
         told = any(blank.tells_apart for blank in self.asks)
         check_copies(self.most_copies, self.most_alike, blank=told)
         check_status(self.all_categories, self.status_class, self.requires)
@@ -1751,6 +1795,23 @@ class VirtueOrFlaw(CatalogEntry):
         if len(set(every)) != len(every):
             joined = "and_categories" if self.and_categories else "or_categories"
             raise BadField("each type is named once", joined)
+
+    def _check_creation(self) -> None:
+        """ValueError for a rule of creation about a blank the entry hasn't, or
+        that isn't always filled once, or that can't name what the rule is of."""
+        kinds = {
+            blank.name: blank.kind
+            for blank in self.blanks
+            if not (blank.several or blank.if_chosen)
+        }
+        for index, increase in enumerate(self.creation.xp_increases):
+            if not increase.chosen:
+                continue
+            with naming("creation", "xp_increases", index, "chosen"):
+                if increase.chosen not in kinds:
+                    raise ValueError("the entry has no such blank")
+                if kinds[increase.chosen] not in AIMED_BY["ability"] | AIMED_BY["art"]:
+                    raise ValueError("that blank can't name an Art or an Ability")
 
     def _check_blanks(self) -> None:
         """ValueError for a blank that its name, a Reputation or a Personality
@@ -2120,6 +2181,8 @@ class CreationStage(CatalogEntry):
     #: The character types it is for; empty for any. A Virtue or Flaw that
     #: `opens` the stage lets its holder in as well.
     character_types: tuple[CharacterType, ...] = ()
+    #: Whether only what they hold opens it, whatever type they are.
+    only_if_opened: bool = False
     #: Its name over a narrow column; empty for its whole name.
     short: str = ""
     buys: tuple[Purchase, ...] = ("abilities",)
@@ -2135,6 +2198,9 @@ class CreationStage(CatalogEntry):
     #: The stage this one's years come after. Each of them is then a budget of
     #: its own, and a spend says which year it is from.
     follows: str | None = None
+    #: The stage whose years stop for this one's and go on after them, for
+    #: whoever this one is open to.
+    interrupts: str | None = None
     lab_work: LabWork | None = None
     #: Ids of the only Abilities it may be spent on; empty for any.
     abilities: tuple[str, ...] = ()
@@ -2175,13 +2241,17 @@ class CreationStage(CatalogEntry):
             raise ValueError("a stage that buys spells needs the Ability they count")
         if not self.ability_types:
             raise ValueError("a creation stage needs an Ability type")
-        for other in (self.apart_from, self.until, self.follows):
+        if self.only_if_opened and self.character_types:
+            raise ValueError("a stage only an entry opens is for no type")
+        for other in (self.apart_from, self.until, self.follows, self.interrupts):
             if other is not None:
                 check_catalog_id(other, "stage id")
                 if other == self.id:
                     raise ValueError("a creation stage can't name itself")
         if self.follows and (self.xp or self.after_age or self.until):
             raise ValueError("a stage that follows another gives only yearly_xp")
+        if self.interrupts and not self.years:
+            raise ValueError("a stage that interrupts another takes some years")
         if self.lab_work and not (self.follows and self.lab_ability):
             raise ValueError("lab work needs a stage to follow and an Ability")
         for detail in self.refused_details:
@@ -2514,6 +2584,10 @@ class Catalog:
     _ability_groups: tuple[AbilityGroup, ...] = field(
         init=False, repr=False, compare=False
     )
+    #: Every creation stage, in the order they are loaded.
+    creation_stages: tuple[CreationStage, ...] = field(
+        init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         frozen = MappingProxyType(dict(self.entries))
@@ -2555,6 +2629,8 @@ class Catalog:
         object.__setattr__(self, "_ability_types", MappingProxyType(ability_types))
         groups = tuple(e for e in frozen.values() if isinstance(e, AbilityGroup))
         object.__setattr__(self, "_ability_groups", groups)
+        stages = tuple(e for e in frozen.values() if isinstance(e, CreationStage))
+        object.__setattr__(self, "creation_stages", stages)
         object.__setattr__(
             self,
             "_tables_by_measure",

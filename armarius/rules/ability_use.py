@@ -6,11 +6,12 @@ from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation
 from ..records import AbilityKey, AbilityXp, Characteristic
-from .abilities import USE_CITATION, ability_held, ability_score, specialty_in_use
+from .abilities import USE_CITATION, ability_held, specialty_in_use
 from .access import may_ever_learn
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
+from .counted_xp import ability_score
 from .experience import creation_stages
 from .modifiers import collect_modifiers, facts_in_force
 
@@ -82,7 +83,7 @@ def ability_score_total(
     have, or a `detail` for an Ability with no blank."""
     key = AbilityKey(ability.id, detail)
     held, label = _resolve_held_ability(context, ability, key=key, specialty=specialty)
-    lines = [entry_line(ability, label, ability_score(held))]
+    lines = [entry_line(ability, label, ability_score(context, held))]
     if specialty:
         lines.append(
             _use_line("specialty", f"Specialty: {held.specialty}", SPECIALTY_BONUS)

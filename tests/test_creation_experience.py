@@ -364,12 +364,10 @@ def test_more_experience_never_lowers_a_score(
 
     def standing_now() -> tuple[int, int]:
         now, _ = held(path)
+        context = RuleContext(saga=INFO, character=now, place=NO_AURA, catalog=drawn())
         if art:
-            context = RuleContext(
-                saga=INFO, character=now, place=NO_AURA, catalog=drawn()
-            )
             return now.arts[0].xp, art_total(context, "creo", P48).total
-        return now.abilities[0].xp, ability_score(now.abilities[0])
+        return now.abilities[0].xp, ability_score(context, now.abilities[0])
 
     target = "creo" if art else "ab_awareness"
     with tempfile.TemporaryDirectory() as folder:

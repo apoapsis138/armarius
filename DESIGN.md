@@ -353,6 +353,16 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     count only while the character is made, and only for experience that
     nothing else lets them spend so. A spend past either is saved and marked
     (`armarius/rules/access.py`, `check_access`, `check_must_spend`).
+  - **Rules of creation an entry changes** are its `creation` field
+    (`CreationRules`), about the Ability or Art its blank names or every
+    Ability of a group. An `XpIncrease` makes experience spent there count for
+    a part as much again. The saved experience and the ledger keep only what
+    was paid. What it counts for is worked out from both each time, and every
+    score is read from that (`armarius/rules/counted_xp.py`).
+  - **A stage only an entry opens** (`CreationStage.only_if_opened`) is for no
+    character type. One may stop another's years for its own, which go on
+    after it (`interrupts`), so ages are kept as runs with gaps between them
+    (`Years` in `armarius/rules/stage_years.py`).
   - **Allowances:** what Virtues and Flaws a character's type may start
     with is one entry for each type (`Catalog.allowance_for`), and a pack
     can't replace one or add a second.

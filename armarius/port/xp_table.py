@@ -23,10 +23,11 @@ from ..rules import (
     ability_score,
     bought_label,
     count,
+    counted_xp,
     creation_ability_cap,
     creation_stages,
-    how_many,
-    is_open_to,
+    ending,
+    interrupting,
     is_theirs,
     label_of,
     set_xp,
@@ -140,13 +141,15 @@ def _years(context: RuleContext, stage: CreationStage, own: Meter) -> list[Phras
     said: list[Phrase] = []
     years, _ = years_given(context, stage)
     if years and not stage.follows:
-        ends = context.catalog.get(stage.until or "")
-        ended = isinstance(ends, CreationStage) and is_open_to(context, ends)
-        until = ends.label().lower() if ends and ended else "now"
+        ends = ending(context, stage)
+        if ends is None and years.last == context.character.apprenticed_at:
+            ends = interrupting(context, stage)
+        until = ends.label().lower() if ends else "now"
+        ages = " and ".join(f"{run.start - 1} to {run.stop - 1}" for run in years.runs)
         said.append(
             Phrase(
-                words=f"{stage.label()}: age {years.start - 1} to {years.stop - 1} "
-                f"({until}), {count(how_many(years), 'year')} at "
+                words=f"{stage.label()}: age {ages} "
+                f"({until}), {count(years.count, 'year')} at "
                 f"{yearly_xp(context, stage).total} xp = {own.total} xp, ",
                 stressed=f"{own.spent} spent, {own.left_words}",
             )
@@ -309,9 +312,9 @@ class XpTable:
                         sum(each.get(row, 0) for each in stages) for stages in before
                     ),
                     xp=typed.xp_of(key, was),
-                    total=now.xp,
-                    was=ability_score(ability),
-                    score=ability_score(now),
+                    total=counted_xp(after, now),
+                    was=ability_score(context, ability),
+                    score=ability_score(after, now),
                     specialty=typed.specialty_of(key, ability.specialty),
                     is_open=known and (was > 0 or self._buys(ability)),
                     is_known=known,
@@ -415,8 +418,8 @@ def _details(context: SeenContext, held: AbilityXp) -> Summary:
     entry = ability_entry(context, ability, held)
     assert entry.details
     facts = list(entry.details.facts)
-    if cap := creation_ability_cap(rules):
-        over = " (over it)" if ability_score(held) > cap.total else ""
+    if cap := creation_ability_cap(rules, held.id, held.detail):
+        over = " (over it)" if ability_score(rules, held) > cap.total else ""
         facts.append(Fact(label="Creation cap", value=f"{cap.total}{over}"))
     if spent := _spent_on(rules, held):
         facts.append(Fact(label="Spent on it", value=spent))

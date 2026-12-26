@@ -16,6 +16,7 @@ from ..rules import (
     ability_row,
     ability_score,
     ability_score_total,
+    counted_xp,
     next_ability_score_xp,
     spends_of,
 )
@@ -275,9 +276,10 @@ def _knowing(found: Subject, made: AbilityXp) -> Character:
 def _score_line(found: Subject, made: AbilityXp) -> str:
     """The score its experience buys, and what the next one takes."""
     then = replace(found.context, character=_knowing(found, made))
-    ability, score = then.catalog.get(made.id), ability_score(made)
+    ability, score = then.catalog.get(made.id), ability_score(then, made)
     used = ability_in_use(then, ability, made) if isinstance(ability, Ability) else None
-    next_xp = next_ability_score_xp(made)
+    # A point typed here counts for itself alone.
+    next_xp = made.xp + next_ability_score_xp(then, made) - counted_xp(then, made)
     return f"Score {score_cell(score, used)} · Score {score + 1} at {next_xp} xp"
 
 

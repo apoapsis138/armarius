@@ -173,6 +173,10 @@
         {
           "name": "opens",
           "target": "abtype_martial"
+        },
+        {
+          "name": "opens",
+          "target": "stage_redcap_apprenticeship"
         }
       ],
       "grants": {
@@ -219,11 +223,6 @@
         }
       ],
       "not_applied": [
-        {
-          "effect": "300 experience points from fifteen years as an apprentice",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
         {
           "effect": "Fifty levels of enchanted devices, and two more each year",
           "moment": "A laboratory season",
@@ -4270,6 +4269,10 @@
         {
           "name": "opens",
           "target": "house_mercere"
+        },
+        {
+          "name": "opens",
+          "target": "stage_redcap_apprenticeship"
         }
       ],
       "grants": {
@@ -4321,11 +4324,6 @@
         }
       ],
       "not_applied": [
-        {
-          "effect": "300 experience points from fifteen years as an apprentice",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
         {
           "effect": "Two seasons a year spent serving the Order, three if Poor and one if Wealthy",
           "moment": "Play a season",
@@ -5854,16 +5852,27 @@
       "verified": true,
       "text": "All Advancement Totals for one Ability are increased by half, rounded up, as are any experience points you put in that Ability at character creation. You may only take this Virtue once for a given Ability, but may take it again for different Abilities. If you take this Virtue for an Ability, you may exceed the normal age-based cap during character generation (see page 48) by two points for that Ability.",
       "most_copies": null,
+      "modifiers": [
+        {
+          "total": "creation_ability_cap",
+          "chosen": "ability",
+          "amount": 2
+        }
+      ],
+      "creation": {
+        "xp_increases": [
+          {
+            "numerator": 1,
+            "denominator": 2,
+            "chosen": "ability"
+          }
+        ]
+      },
       "not_applied": [
         {
           "effect": "Half as much again, rounded up, to Advancement Totals for the Ability",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
-          "effect": "Half as much again, rounded up, from creation experience put in the Ability, and its limit by age 2 higher",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
         }
       ]
     },
@@ -7694,16 +7703,23 @@
       "page": 91,
       "verified": true,
       "text": "You are extremely proficient learning new languages. All Advancement Totals for any Language are increased by a quarter, rounded up, as are any experience points you put into any language at character generation. Both Living and Dead languages are augmented with this Virtue.",
+      "creation": {
+        "xp_increases": [
+          {
+            "numerator": 1,
+            "denominator": 4,
+            "ability_groups": [
+              "abgroup_languages"
+            ],
+            "apart_from": "stage_native_language"
+          }
+        ]
+      },
       "not_applied": [
         {
           "effect": "A quarter as much again, rounded up, to Advancement Totals for any language",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
-          "effect": "A quarter as much again, rounded up, from creation experience put in any language",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
         }
       ]
     },

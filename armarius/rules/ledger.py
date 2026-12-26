@@ -52,13 +52,18 @@ def as_they_were(
     context: RuleContext, stage: CreationStage, at_age: int | None
 ) -> Character:
     """The character without the experience they put in Arts and Abilities
-    after the year of the stage they reached `at_age` in. None is no year: all
+    after the year of the stage they reached `at_age` in, or the lines that
+    say so. None is no year: all
     they have for a stage that follows another, and for any other what they had
     before one that does."""
     character = context.character
     later_arts: Counter[str] = Counter()
     later_abilities: Counter[tuple[str, str]] = Counter()
-    for spend in spends_of(character):
+    ledger: list[CreationSpend | LabSeasons] = []
+    for spend in character.creation_ledger:
+        if isinstance(spend, LabSeasons):
+            ledger.append(spend)
+            continue
         if stage.follows:
             is_later = (
                 at_age is not None and spend.age is not None and spend.age > at_age
@@ -66,15 +71,16 @@ def as_they_were(
         else:
             paid_by = context.catalog.get(spend.budget)
             is_later = isinstance(paid_by, CreationStage) and bool(paid_by.follows)
-        if is_later:
-            if spend.buys == "arts":
-                later_arts[spend.target] += spend.amount
-            elif spend.buys == "abilities":
-                later_abilities[ability_row(character, spend.target, spend.detail)] += (
-                    spend.amount
-                )
+        if not is_later or spend.buys == "spells":
+            ledger.append(spend)
+        elif spend.buys == "arts":
+            later_arts[spend.target] += spend.amount
+        else:
+            row = ability_row(character, spend.target, spend.detail)
+            later_abilities[row] += spend.amount
     return replace(
         character,
+        creation_ledger=tuple(ledger),
         arts=tuple(
             replace(held, xp=max(0, held.xp - later_arts[held.art]))
             for held in character.arts

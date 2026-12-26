@@ -57,6 +57,8 @@ from ..rules import (
     characteristic_total,
     confidence_points,
     confidence_score,
+    counted_art_xp,
+    counted_xp,
     in_points,
     is_given_free,
     next_ability_score_xp,
@@ -248,10 +250,12 @@ def characteristics(context: SeenContext) -> tuple[Entry, ...]:
 def ability_entry(context: SeenContext, ability: Ability, held: AbilityXp) -> Entry:
     """An Ability at the experience `held` has in it."""
     label = ability.label(held.detail)
-    score, next_xp = ability_score(held), next_ability_score_xp(held)
+    rules = context.rules
+    score, xp = ability_score(rules, held), counted_xp(rules, held)
+    next_xp = next_ability_score_xp(rules, held)
     kind_line = f"{plain_label(ability.type)} Ability"
     subtitle = f"{kind_line}  ·  {held.specialty}" if held.specialty else kind_line
-    made = ability_in_use(context.rules, ability, held)
+    made = ability_in_use(rules, ability, held)
     description, abridged, full_description = _abridged(ability.text, ability.summary)
     return Entry(
         key=ability.id,
@@ -259,16 +263,16 @@ def ability_entry(context: SeenContext, ability: Ability, held: AbilityXp) -> En
             label,
             held.specialty,
             score_cell(score, made),
-            f"{held.xp} / {next_xp} xp",
+            f"{xp} / {next_xp} xp",
         ),
         group=ability.type,
-        progress=score_progress(held.xp, ABILITY_STEP),
+        progress=score_progress(xp, ABILITY_STEP),
         citation=ability.citation,
         breakdown=made,
         details=Summary(
             title=label,
             subtitle=subtitle,
-            facts=_bought(score, held.xp, next_xp, made),
+            facts=_bought(score, xp, next_xp, made),
             description=description,
             abridged=abridged,
             full_description=full_description,
@@ -354,11 +358,10 @@ def _virtue_and_flaw_groups(context: SeenContext) -> tuple[Group, ...]:
 def arts(context: SeenContext) -> tuple[Entry, ...]:
     """All fifteen, whether or not the character has studied each."""
     rules = context.rules
-    studied = {held.art: held.xp for held in context.character.arts}
     entries: list[Entry] = []
     for art in ARTS:
-        score, xp = art_score(context.character, art), studied.get(art, 0)
-        next_xp = next_art_score_xp(context.character, art)
+        score, xp = art_score(rules, art), counted_art_xp(rules, art)
+        next_xp = next_art_score_xp(rules, art)
         made = changed(art_total(rules, art, ADVANCEMENT))
         kind = "technique" if art in TECHNIQUES else "form"
         name = art.capitalize()
