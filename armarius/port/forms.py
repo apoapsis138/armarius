@@ -8,10 +8,19 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Final, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Final, Literal, Protocol
 
 from ..catalog import Catalog
-from ..commands import Actor, Applied, Command, Desk, Refused, Seat, SwitchRule
+from ..commands import (
+    Actor,
+    Applied,
+    Command,
+    Desk,
+    NeedsConfirmation,
+    Refused,
+    Seat,
+    SwitchRule,
+)
 from ..records import SagaInfo
 from ..rules import OPTIONS, RuleKey, is_on
 from ..seats import DESKTOP, Viewer
@@ -30,9 +39,10 @@ class Ticked:
 
 
 Answer = str | int | bool | tuple[Ticked, ...]
-AnswerKind = Literal["text", "number", "yes_no", "pick", "several"]
+AnswerKind = Literal["text", "long_text", "number", "yes_no", "pick", "several"]
 _TYPES: Final[Mapping[AnswerKind, type]] = {
     "text": str,
+    "long_text": str,
     "number": int,
     "yes_no": bool,
     "pick": str,
@@ -41,6 +51,8 @@ _TYPES: Final[Mapping[AnswerKind, type]] = {
 #: What an answer is while nothing is picked or ticked, which leaves the
 #: question open.
 _UNMADE: Final[Mapping[AnswerKind, Answer]] = {"pick": "", "several": ()}
+#: What is said of a change to something changed since it was asked about.
+OUT_OF_DATE: Final = "This has changed since it was opened, so nothing was saved."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -202,6 +214,36 @@ class FormRequest[Built = Command]:
         if asked.problem:
             raise ValueError(asked.problem)
         return self.build(answers)
+
+
+def refused_words(
+    result: Refused | NeedsConfirmation,
+    was: FormRequest[Any],
+    newer: FormRequest[Any] | None,
+    given: Mapping[str, Answer],
+) -> str:
+    """What to say of a refusal over a form that `was` answered with `given`
+    and is `newer` now, or None with nothing left to ask. Out of date, it says
+    which of those answers would replace what has been saved meanwhile."""
+    if not isinstance(result, Refused) or result.reason != "stale":
+        return result.words
+    if newer is None:
+        return f"{OUT_OF_DATE} There is nothing left here to change."
+    before = {each.key: each.now for each in was.asked().questions}
+    both = [
+        each.label
+        for each in newer.asked().questions
+        if each.key in given
+        and each.now not in (before.get(each.key, each.now), given[each.key])
+    ]
+    said = [OUT_OF_DATE]
+    if given:
+        said.append("What you answered is still here.")
+    if both:
+        said.append(f"It would replace what is now saved for {', '.join(both)}.")
+    confirm = newer.asked(given).confirm or newer.confirm
+    said.append(f"Press {confirm} again if it is still right.")
+    return " ".join(said)
 
 
 def _answered(question: Question, given: Mapping[str, Answer]) -> Question:

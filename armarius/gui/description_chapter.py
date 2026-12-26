@@ -83,7 +83,8 @@ def _scores(listed: SectionView, on: On) -> QWidget:
 def _notes(listed: SectionView, on: On) -> QWidget:
     p = on.p
     parts = [prose(entry.cells[0], p, initial=False) for entry in listed.entries]
-    return _part(listed.title, p, *(parts or [dim_line(listed.empty, p)]))
+    shown = parts or [dim_line(listed.empty, p)]
+    return _spaced(table_section(listed, p, on.picks, on.ask, *shown))
 
 
 def _detail(listed: SectionView, on: On) -> QWidget:
@@ -97,7 +98,7 @@ def _detail(listed: SectionView, on: On) -> QWidget:
         parts += [
             prose(words, p, initial=group.key == "Biography") for words in written
         ] or [dim_line(group.empty, p)]
-    return _part(listed.title, p, *parts)
+    return _spaced(table_section(listed, p, on.picks, on.ask, *parts))
 
 
 #: What draws each section of Description, in the order they are shown.

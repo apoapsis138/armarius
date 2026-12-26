@@ -341,5 +341,13 @@ class Asking:
             self.wrong(unsaid)
         return said
 
+    def long_words(self, key: str, label: str, now: str, note: str = "") -> str:
+        """Ask for words of any length, on as many lines as they take."""
+        self.questions.append(
+            Question(key=key, label=label, kind="long_text", now=now, note=note)
+        )
+        said = text(self.given, key, now)
+        return now if said == now else said.rstrip()
+
     def wrong(self, words: str) -> None:
         self.problem = self.problem or words

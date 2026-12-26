@@ -14,29 +14,23 @@ import itertools
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 
-from PySide6.QtCore import (
-    QEvent,
-    QRegularExpression,
-    QSignalBlocker,
-    Qt,
-)
-from PySide6.QtGui import QFont, QRegularExpressionValidator
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QApplication,
-    QCheckBox,
     QDialog,
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QPushButton,
     QScrollArea,
     QWidget,
 )
 
 from ..commands import Applied, Command, NeedsConfirmation, Refused
-from ..port import Answer, AnswerKind, Asked, FormRequest, Question
-from .choices import NarrowingPick, PickerButton
+from ..port import Answer, Asked, FormRequest, Question, refused_words
+from .choices import PickerButton
+from .form_fields import FIELDS, Field, Rows, Said
 from .listed_field import Asks, ListedField
 from .markup_html import marked, to_html
 from .style.pieces import data_font, serif, text
@@ -57,9 +51,10 @@ from .style.tokens import (
 from .style.window_frame import Window
 from .themes import Palette
 
-_NONE_PICKED = "(choose one)"
 #: How high what a long list's answers would do is, in pixels.
 _SUMMARY = 111
+#: How high a box may be before its questions scroll, in pixels.
+_TALLEST = 820
 
 
 def _mnemonic_labels(labels: list[str]) -> list[str]:
@@ -86,102 +81,13 @@ def _mnemonic_labels(labels: list[str]) -> list[str]:
 
 
 @dataclass(frozen=True, slots=True)
-class _Field:
-    widget: QWidget
-    show: Callable[[Question], None]
-
-
-@dataclass(frozen=True, slots=True)
 class _Row:
     label: QLabel
-    field: _Field
+    field: Field
     note: QLabel
 
     def widgets(self) -> tuple[QWidget, ...]:
         return self.label, self.field.widget, self.note
-
-
-#: Told of an answer the person gave.
-_Said = Callable[[Answer], None]
-
-
-def _text_field(question: Question, said: _Said) -> _Field:
-    line = QLineEdit()
-    line.textEdited.connect(said)
-
-    def show(now: Question) -> None:
-        line.setPlaceholderText(now.example)
-        if line.text() != now.now:
-            line.setText(str(now.now))
-
-    return _Field(line, show)
-
-
-def _number_field(question: Question, said: _Said) -> _Field:
-    line = QLineEdit()
-    digits = QRegularExpression(r"-?\d{0,6}")
-    line.setValidator(QRegularExpressionValidator(digits, line))
-
-    def number() -> int:
-        """What the line says; nothing, or a sign alone, is zero."""
-        words = line.text()
-        return int(words) if words.strip("-") else 0
-
-    def edited(_words: str) -> None:
-        said(number())
-
-    line.textEdited.connect(edited)
-
-    def show(now: Question) -> None:
-        # An empty box shows its 0, unless it was just cleared to type in.
-        emptied = not line.text() and not line.hasFocus()
-        if number() != now.now or emptied:
-            line.setText(str(now.now))
-
-    return _Field(line, show)
-
-
-def _yes_no_field(question: Question, said: _Said) -> _Field:
-    tick = QCheckBox()
-    tick.toggled.connect(said)
-
-    def show(now: Question) -> None:
-        with QSignalBlocker(tick):
-            tick.setChecked(bool(now.now))
-
-    return _Field(tick, show)
-
-
-def _pick_field(question: Question, said: _Said) -> _Field:
-    combo = NarrowingPick()
-    drawn: list[tuple[str, str]] = []
-
-    def chosen(_index: int) -> None:
-        said(str(combo.currentData() or ""))
-
-    combo.currentIndexChanged.connect(chosen)
-
-    def show(now: Question) -> None:
-        items = [(choice.label, choice.value) for choice in now.choices]
-        if now.now == "":
-            items.insert(0, (now.example or _NONE_PICKED, ""))
-        with QSignalBlocker(combo):
-            if items != drawn:
-                combo.clear()
-                for label, value in items:
-                    combo.addItem(label, value)
-                drawn[:] = items
-            combo.setCurrentIndex(combo.findData(now.now))
-
-    return _Field(combo, show)
-
-
-_FIELDS: dict[AnswerKind, Callable[[Question, _Said], _Field]] = {
-    "text": _text_field,
-    "number": _number_field,
-    "yes_no": _yes_no_field,
-    "pick": _pick_field,
-}
 
 
 class FormWindow[Built = Command, Done = Applied](Window):
@@ -216,7 +122,6 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.grid.setHorizontalSpacing(L)
         self.grid.setVerticalSpacing(S)
         self.grid.setColumnStretch(1, 1)
-        self.column.addLayout(self.grid)
         # A form that asks nothing is a yes or no, its words in the book face.
         questions = request.asked().questions
         confirming = not questions
@@ -228,6 +133,13 @@ class FormWindow[Built = Command, Done = Applied](Window):
             and questions[0].listing is not None
             and (len(questions) == 1 or not questions[0].opens)
         )
+        #: What scrolls the questions; None for one long list, which scrolls itself.
+        self._scrolls = None if self._listing else Rows(self.grid)
+        if self._scrolls is None:
+            self.column.addLayout(self.grid)
+        else:
+            self.column.addWidget(self._scrolls, 1)
+            self._scrolls.setVisible(not confirming)
         if not confirming:
             self.column.addSpacing(M)
         self._add_words(serif(VALUE, symbols=True) if confirming else data_font(DATA))
@@ -336,10 +248,22 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.resize(self.width(), self._height(self.width()))
 
     def _height(self, width: int) -> int:
-        """How high it is at `width`: Qt says so only while a line on it
-        wraps."""
-        wraps = self.hasHeightForWidth()
-        return self.heightForWidth(width) if wraps else self.sizeHint().height()
+        """How high it is at `width`, its questions scrolling past `_TALLEST`.
+        Qt says so only while a line on it wraps."""
+
+        def now() -> int:
+            wraps = self.hasHeightForWidth()
+            return self.heightForWidth(width) if wraps else self.sizeHint().height()
+
+        if self._scrolls is None or self._scrolls.isHidden():
+            return now()
+        sides = self.column.contentsMargins()
+        inside = width - sides.left() - sides.right()
+        self._scrolls.fit(inside)
+        most = min(_TALLEST, self.screen().availableGeometry().height())
+        if (over := now() - most) > 0:
+            self._scrolls.fit(inside, over)
+        return now()
 
     def _row(self, question: Question) -> _Row:
         key = question.key
@@ -348,7 +272,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self._answered(key, answer)
 
         if question.listing is None:
-            field = _FIELDS[question.kind](question, said)
+            field = FIELDS[question.kind](question, said)
         elif self._listing:
             asks = Asks(
                 said=said,
@@ -357,7 +281,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 agree=self._agree,
             )
             listed = ListedField(question, question.listing, asks, self.p)
-            field = _Field(listed, listed.show_question)
+            field = Field(listed, listed.show_question)
         else:
             field = self._opening(question, said)
         label = text("", self.p["label"], serif(LABEL))
@@ -365,12 +289,15 @@ class FormWindow[Built = Command, Done = Applied](Window):
         # An underlined letter isn't kerned, so a label draws a little wider
         # than Qt measures it.
         label.setContentsMargins(0, 0, XS, 0)
+        if question.kind == "long_text":  # beside its first line
+            label.setAlignment(Qt.AlignmentFlag.AlignTop)
+            label.setContentsMargins(0, S, XS, 0)
         note = text("", self.p["label"], serif(HINT, italic=True), wrap=True)
         note.setTextFormat(Qt.TextFormat.PlainText)
         row = self._rows[key] = _Row(label, field, note)
         return row
 
-    def _opening(self, question: Question, said: _Said) -> _Field:
+    def _opening(self, question: Question, said: Said) -> Field:
         """A blank with what was picked in a long list, which opens it."""
         button, shown = PickerButton(), question
 
@@ -393,7 +320,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             button.setText(named.get(str(now.now), now.example))
 
         button.clicked.connect(choose)
-        return _Field(button, show)
+        return Field(button, show)
 
     def _asked_first[Picked](self, request: FormRequest[Picked]) -> Picked | None:
         """What a box over this one answers with; None if it was cancelled."""
@@ -449,6 +376,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.accept()
             return
         newer = self.again()
+        self._refused(refused_words(result, self.request, newer, self.given))
         if newer is None:
             self._over = True
         else:
@@ -461,4 +389,3 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 if question.key in self.given
             }
         self._draw()
-        self._refused(result.words)

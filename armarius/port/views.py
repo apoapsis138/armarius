@@ -70,6 +70,7 @@ from ..rules import (
 from ..seats import FIELDS, Standing, Viewer, as_seen, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
+from .biography import with_biography_act, with_notes_act
 from .creation import (
     MoveToCreationForm,
     MoveToPlayForm,
@@ -579,6 +580,8 @@ _ACTS: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
     "virtues_and_flaws": with_virtue_acts,
     "personality_traits": with_trait_acts,
     "reputations": with_reputation_acts,
+    "notes": with_notes_act,
+    "biographical_detail": with_biography_act,
 }
 
 

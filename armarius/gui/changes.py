@@ -8,6 +8,7 @@ form's box, the saga's single writer and the page to turn to afterwards).
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import QFileDialog
 
 from ..commands import Applied, Command, NeedsConfirmation, Refused
 from ..port import (
+    OUT_OF_DATE,
     Act,
     FormRequest,
     MoveToPlayForm,
@@ -124,9 +126,13 @@ class Changes:
         return None
 
     def _submit(self, command: Command) -> Applied | NeedsConfirmation | Refused:
-        """Have a Command applied to the open saga."""
+        """Have a Command applied to the open saga. One refused as out of date
+        is said in plain words, as the writer's own name records by their ids."""
         assert self.window.saga is not None  # a page of it asked
-        return self.window.saga.writer.submit(command).result()
+        result = self.window.saga.writer.submit(command).result()
+        if isinstance(result, Refused) and result.reason == "stale":
+            return replace(result, words=OUT_OF_DATE)
+        return result
 
     def switch_mode(self, sheet: SheetView) -> None:
         """Move them between In Creation and In Play. Back in creation, the
