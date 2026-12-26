@@ -126,12 +126,10 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.answers: dict[str, Answer] = {}
         #: Refused, and there is no form left to agree to.
         self._over = False
-        #: The form as it was first asked, which the answers were given to.
-        self._opened = request
-        #: What has been answered, by the question's key, and the keys of what
-        #: the person answered themselves.
+        #: What has been answered, by the question's key, and for each the
+        #: person answered themselves, the form as it was when they first did.
         self.given: dict[str, Answer] = {}
-        self._touched: set[str] = set()
+        self._opened: dict[str, FormRequest[Built]] = {}
         #: What came of agreeing to it; None until it is done.
         self.outcome: Done | None = None
         #: Each question on show, by its key.
@@ -219,7 +217,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
 
     def _answered(self, key: str, answer: Answer) -> None:
         self.given[key] = answer
-        self._touched.add(key)
+        self._opened.setdefault(key, self.request)
         if not self._over:  # else it is why the button is greyed out
             self.error.hide()
         self._draw()
@@ -231,6 +229,10 @@ class FormWindow[Built = Command, Done = Applied](Window):
         #: What the one picked in a long list asks in turn, once it is agreed to.
         later = asked.questions[1:] if self._listing else ()
         shown = asked.questions[: len(asked.questions) - len(later)]
+        if self._over and not self._listing:
+            # What they wrote can still be copied. The rest may be of something
+            # they can no longer read.
+            shown = tuple(each for each in shown if each.key in self._opened)
         keys = [question.key for question in shown]
         for key in [key for key in self._rows if key not in keys]:
             for widget in self._rows.pop(key).widgets():
@@ -387,7 +389,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
         )
         answers = self._asked_first(request)
         self.given |= answers or {}
-        self._touched |= (answers or {}).keys()
+        for key in answers or {}:
+            self._opened.setdefault(key, self.request)
         return answers is not None
 
     def _agree(self) -> None:
@@ -409,10 +412,11 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.accept()
             return
         newer = self.again()
-        given = {key: self.given[key] for key in self.given if key in self._touched}
+        given = {key: self.given[key] for key in self.given if key in self._opened}
         self._refused(refused_words(result, self._opened, newer, given))
         if newer is None:
             self._over = True
         else:
             self.request, self.given = newer, still_answered(newer, given)
+            self._opened = {key: self._opened[key] for key in self.given}
         self._draw()
