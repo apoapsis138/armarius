@@ -215,7 +215,7 @@ def _answered(question: Question, given: Mapping[str, Answer]) -> Question:
 
 
 class ActForm(Protocol):
-    """Which form an act asks: a frozen dataclass of only the ids and numbers
+    """Which form an act asks: a frozen dataclass of only the ids and values
     the page was made from."""
 
     def request(

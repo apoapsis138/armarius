@@ -87,8 +87,8 @@ SECRET = Secret(id="s-1", title="Lineage", text="Merinita's.")
 PILUM = TakenEntry(id="spell_pilum_of_fire")
 BRAVE = PersonalityTrait(name="Brave", score=3)
 KNOWN_FOR = Reputation(content="Art", type="table_reputation_local", bad=False, xp=5)
-BAD = replace(KNOWN_FOR, bad=True)
-RESAID = ({"xp": 15}, {"bad": True}, {"reach": "Rome"}, {"replaces": "Greed"})
+GREED = {"replaces": "Greed", "replaces_type": KNOWN_FOR.type}
+RESAID = ({"xp": 15}, {"bad": True}, {"reach": "Rome"}, GREED)
 #: Ana's magus, run by no storyguide in particular.
 ANAS = Character(
     id="anas",
@@ -327,7 +327,7 @@ NEW = Character(id="new", name="Trianoma")
             for known in ((), *((replace(KNOWN_FOR, **said),) for said in RESAID))
         ),
         (ANA, replace(MAKING, reputations=(KNOWN_FOR,)), 1, "invalid"),
-        (SG, replace(BENS, reputations=(BAD,)), 1, "applied"),
+        (SG, replace(BENS, reputations=(replace(KNOWN_FOR, bad=True),)), 1, "applied"),
         (SG, replace(MAKING, reputations=(KNOWN_FOR,)), 1, "applied"),
         (SG, replace(BENS, reputations=()), 1, "applied"),
         (OTHER_SG, replace(BENS, reputations=()), 1, "not permitted"),

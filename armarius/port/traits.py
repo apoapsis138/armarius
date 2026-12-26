@@ -16,6 +16,7 @@ from ..rules import (
     Roll,
     RuleContext,
     mode_thrown,
+    replaced_by,
     reputation_at,
     reputation_score,
     reputation_types,
@@ -23,7 +24,7 @@ from ..rules import (
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import Subject, signed, subject
+from .creation import Subject, called, number, signed, subject
 from .description import keyed_reputations
 from .entry_choices import Asking
 from .forms import Act, ActForm, Answer, Asked, FormRequest, Told
@@ -36,19 +37,15 @@ NONE: Final = " "
 USUAL_STEP: Final = 6
 
 
-def _called(character: Character) -> str:
-    return character.name or "(unnamed)"
-
-
 def _saving(found: Subject, character: Character, did: str) -> Put:
-    words = f"{_called(character)} {did}."
+    words = f"{called(character)} {did}."
     return Put(actor=found.actor, read=found.read, record=character, words=words)
 
 
 def _deleting(found: Subject, name: str, what: str, left: Character) -> FormRequest:
     return FormRequest(
         title=f"Delete {name}?",
-        asks=lambda _: Asked(questions=(), says=f"{_called(left)} loses the {what}."),
+        asks=lambda _: Asked(questions=(), says=f"{called(left)} loses the {what}."),
         build=lambda _: _saving(found, left, f"lost the {what}"),
         confirm="Delete",
     )
@@ -57,27 +54,23 @@ def _deleting(found: Subject, name: str, what: str, left: Character) -> FormRequ
 # --- Personality Traits ---
 
 
-def _trait(found: Subject | None, name: str) -> PersonalityTrait | None:
-    held = found.character.personality_traits if found else ()
-    return next((trait for trait in held if trait.name == name), None)
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TraitForm:
     """A Personality Trait of theirs, changed or new."""
 
     character_id: str
-    #: The one to change, by name; empty for a new one.
-    trait: str = ""
+    #: The one to change, as the page had it: another of its name isn't it.
+    #: None for a new one.
+    trait: PersonalityTrait | None = None
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = subject(saga, viewer, self.character_id, catalog, play_state=None)
-        before = _trait(found, self.trait)
-        if found is None or (self.trait and before is None):
+        held = found.character.personality_traits if found else ()
+        before = self.trait
+        if found is None or (before and before not in held):
             return None
-        held = found.character.personality_traits
         others = {trait.name for trait in held if trait != before}
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, str, int]:
@@ -133,16 +126,16 @@ class DeleteTraitForm:
     """Whether to take a Personality Trait off."""
 
     character_id: str
-    trait: str
+    #: As the page had it: another of its name isn't it.
+    trait: PersonalityTrait
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = subject(saga, viewer, self.character_id, catalog, play_state=None)
-        gone = _trait(found, self.trait)
-        if found is None or gone is None:
+        held, gone = found.character.personality_traits if found else (), self.trait
+        if found is None or gone not in held:
             return None
-        held = found.character.personality_traits
         kept = tuple(trait for trait in held if trait != gone)
         what = f"Personality Trait {gone.name} {signed(gone.score)}"
         left = replace(found.character, personality_traits=kept)
@@ -171,7 +164,7 @@ class TraitRollForm:
             asking = Asking(found.context, given)
             start = self.trait if self.trait in named else next(iter(named))
             trait = asking.pick("trait", "Personality Trait", named, start)
-            step = _number_so_far(given, "ease_factor", USUAL_STEP)
+            step = number(given, "ease_factor", USUAL_STEP)
             row = table.lookup(step)
             column = trait.casefold()
             column = column if column in ("brave", "loyal") else "general"
@@ -212,17 +205,12 @@ class TraitRollForm:
             )
 
         return FormRequest(
-            title=f"Roll: {_called(found.character)}",
+            title=f"Roll: {called(found.character)}",
             asks=asks,
             build=build,
             confirm="Roll",
             done=done,
         )
-
-
-def _number_so_far(given: Mapping[str, Answer], key: str, otherwise: int) -> int:
-    answer = given.get(key, otherwise)
-    return answer if type(answer) is int else otherwise
 
 
 def _or(words: Iterable[str]) -> str:
@@ -245,8 +233,8 @@ def _fell(
     met = roll.outcome is not None and roll.outcome.met
     means = botched if roll.botched else held if met else failed
     return Told(
-        title=f"{name}: {_called(found.character)}",
-        words=f"{dice_line(roll, f'{name} {score:+d}')}.\n\n{means}",
+        title=f"{name}: {called(found.character)}",
+        words=f"{dice_line(roll, f'{name} {signed(score)}')}.\n\n{means}",
     )
 
 
@@ -270,18 +258,16 @@ class ReputationForm:
     """A Reputation of theirs that no Virtue or Flaw gives, changed or new."""
 
     character_id: str
-    #: The key of the one to change, as `keyed_reputations` has it; empty for
-    #: a new one.
-    reputation: str = ""
+    #: The one to change, as the page had it: another of its name isn't it.
+    #: None for a new one.
+    reputation: Reputation | None = None
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = _runs(saga, viewer, self.character_id, catalog)
-        if found is None:
-            return None
-        before = _kept(found.context, self.reputation)
-        if self.reputation and before is None:
+        before = self.reputation
+        if found is None or (before and before not in found.character.reputations):
             return None
 
         def asks(given: Mapping[str, Answer]) -> Asked:
@@ -304,10 +290,6 @@ class ReputationForm:
             build=build,
             confirm="Save",
         )
-
-
-def _kept(context: RuleContext, key: str) -> Reputation | None:
-    return keyed_reputations(context).get(key, (None, None))[1]
 
 
 def _reputation(
@@ -340,7 +322,7 @@ def _reputation(
         example="e.g. the Rhine Tribunal",
     )
     bad = asking.yes("bad", "Bad Reputation?", now=before.bad if before else False)
-    replaces = _replaced(asking, before)
+    replaces, replaces_type = _replaced(asking, before)
     others = [held for held in context.character.reputations if held != before]
     if any((held.content, held.type) == (content, type) for held in others):
         asking.wrong(f"They have the {types[type]} Reputation {content} already.")
@@ -354,30 +336,40 @@ def _reputation(
         if before is not None and as_it_was
         else reputation_at(score, content=content, type=type, bad=bad)
     )
-    return asking, replace(made, reach=reach, replaces=replaces)
+    return asking, replace(
+        made, reach=reach, replaces=replaces, replaces_type=replaces_type
+    )
 
 
-def _replaced(asking: Asking, before: Reputation | None) -> str:
-    """Ask which bad Reputation it is meant to replace, if there is one."""
-    named = {
-        held.content: held.content
-        for held, saved in keyed_reputations(asking.context).values()
-        if held.bad and (saved is None or saved != before)
+def _replaced(asking: Asking, before: Reputation | None) -> tuple[str, str]:
+    """Ask which bad Reputation it is meant to replace, if there is one: its
+    content and type, both empty for none."""
+    own = (before.content, before.type) if before else None
+    others = {
+        f"{held.type} {held.content}": held
+        for held, _ in keyed_reputations(asking.context).values()
+        if held.bad and (held.content, held.type) != own
     }
-    now = before.replaces if before else ""
-    if now:
-        named.setdefault(now, now)
-    if not named:
-        return ""
+    if not others:
+        return "", ""
+    names = [held.content for held in others.values()]
+    named = {
+        key: held.content
+        if names.count(held.content) == 1
+        else f"{held.content} ({_type_name(held.table, held.type)})"
+        for key, held in others.items()
+    }
+    now = replaced_by(asking.context, before) if before else None
     picked = asking.pick(
         "replaces",
         "Replaces",
         {NONE: "(no bad Reputation)", **named},
-        now or NONE,
+        f"{now.type} {now.content}" if now else NONE,
         "A new Reputation started by a spectacular deed can replace a bad one: "
         "deeds that support it count toward it (DE p. 386).",
     )
-    return "" if picked == NONE else picked
+    found = others.get(picked)
+    return (found.content, found.type) if found else ("", "")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -385,15 +377,15 @@ class DeleteReputationForm:
     """Whether to take off a Reputation that no Virtue or Flaw gives."""
 
     character_id: str
-    #: Its key, as `keyed_reputations` has it.
-    reputation: str
+    #: As the page had it: another of its name isn't it.
+    reputation: Reputation
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = _runs(saga, viewer, self.character_id, catalog)
-        gone = _kept(found.context, self.reputation) if found else None
-        if found is None or gone is None:
+        gone = self.reputation
+        if found is None or gone not in found.character.reputations:
             return None
         kind = "bad Reputation" if gone.bad else "Reputation"
         what = f"{kind} {gone.content} {signed(reputation_score(gone))}"
@@ -489,7 +481,7 @@ class ReputationRollForm:
             )
 
         return FormRequest(
-            title=f"Reputation Roll: {_called(found.character)}",
+            title=f"Reputation Roll: {called(found.character)}",
             asks=asks,
             build=build,
             confirm="Roll",
@@ -519,24 +511,26 @@ def _act(label: str, form: ActForm, name: str) -> Act:
 
 def _trait_acts(found: Subject, name: str) -> tuple[Act, ...]:
     id = found.character.id
+    held = {trait.name: trait for trait in found.character.personality_traits}
+    trait = held[name]
     return (
-        _act("Edit", TraitForm(character_id=id, trait=name), name),
-        _act("Delete", DeleteTraitForm(character_id=id, trait=name), name),
+        _act("Edit", TraitForm(character_id=id, trait=trait), name),
+        _act("Delete", DeleteTraitForm(character_id=id, trait=trait), name),
     )
 
 
 def _reputation_acts(found: Subject, key: str) -> tuple[Act, ...]:
     """None for one a Virtue or Flaw gives, or for anyone but their
     storyguide."""
-    held = _kept(found.context, key)
+    _, held = keyed_reputations(found.context)[key]
     if held is None or found.standing != "storyguide":
         return ()
     id = found.character.id
     return (
-        _act("Edit", ReputationForm(character_id=id, reputation=key), held.content),
+        _act("Edit", ReputationForm(character_id=id, reputation=held), held.content),
         _act(
             "Delete",
-            DeleteReputationForm(character_id=id, reputation=key),
+            DeleteReputationForm(character_id=id, reputation=held),
             held.content,
         ),
     )

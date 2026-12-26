@@ -413,11 +413,22 @@ def which_ability(
 
 
 WHICH: Final = "e.g. the region, language or craft"
+#: What a record with no name is called.
+UNNAMED: Final = "(unnamed)"
 
 
 def text(given: Mapping[str, Answer], key: str, otherwise: str = "") -> str:
     answer = given.get(key, otherwise)
     return answer if isinstance(answer, str) else otherwise
+
+
+def number(given: Mapping[str, Answer], key: str, otherwise: int) -> int:
+    answer = given.get(key, otherwise)
+    return answer if type(answer) is int else otherwise
+
+
+def called(character: Character) -> str:
+    return character.name or UNNAMED
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

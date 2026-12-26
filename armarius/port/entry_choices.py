@@ -27,7 +27,7 @@ from ..catalog import (
 )
 from ..records import Chosen, TakenEntry
 from ..rules import Pick, RuleContext, fits_slot, limit_reached
-from .creation import WHICH, text
+from .creation import WHICH, number, text
 from .forms import Answer, Choice, Question
 from .sheet import Entry, Fact, SectionView, Summary
 
@@ -326,8 +326,7 @@ class Asking:
         self.questions.append(
             Question(key=key, label=label, kind="number", now=now, note=note)
         )
-        answer = self.given.get(key, now)
-        return answer if type(answer) is int else now
+        return number(self.given, key, now)
 
     def words(
         self, key: str, label: str, now: str, unsaid: str = "", example: str = ""

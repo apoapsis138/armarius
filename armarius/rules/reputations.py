@@ -104,31 +104,46 @@ def reputation_types(catalog: Catalog) -> tuple[CitedTable, ...]:
     )
 
 
+def replaced_by(context: RuleContext, held: Reputation) -> HeldReputation | None:
+    """The bad Reputation that `held`, which is kept on them, is meant to
+    replace (DE p. 386); None if they have no such one now."""
+    named = (held.replaces, held.replaces_type)
+    if named == (held.content, held.type):
+        return None
+    return next(
+        (
+            each
+            for each in held_reputations(context)
+            if each.bad and (each.content, each.type) == named
+        ),
+        None,
+    )
+
+
 def with_reputation(
     context: RuleContext, before: Reputation | None, after: Reputation | None
 ) -> Character:
     """The character with `after` kept in place of `before`: one gained if
     there is nothing before, and lost if there is nothing after. Another that
-    is meant to replace `before` (DE p. 386) follows it to its new name, and
+    is meant to replace `before` follows it to its new name and type, and
     replaces nothing once it is no longer a bad one."""
-    character = context.character
-    kept = [after if held == before else held for held in character.reputations]
+    now = after if after is not None and after.bad else None
+    was = (before.content, before.type) if before and before.bad else None
+
+    def following(other: Reputation) -> Reputation:
+        if (other.replaces, other.replaces_type) != was:
+            return other
+        return replace(
+            other,
+            replaces=now.content if now else "",
+            replaces_type=now.type if now else "",
+        )
+
+    held = context.character.reputations
+    kept = [after if each == before else following(each) for each in held]
     if before is None:
         kept.append(after)
-    changed = replace(character, reputations=tuple(filter(None, kept)))
-    if before is None:
-        return changed
-    now = held_reputations(replace(context, character=changed))
-    if any(each.bad and each.content == before.content for each in now):
-        return changed
-    name = after.content if after is not None and after.bad else ""
-    return replace(
-        changed,
-        reputations=tuple(
-            replace(held, replaces=name) if held.replaces == before.content else held
-            for held in changed.reputations
-        ),
-    )
+    return replace(context.character, reputations=tuple(filter(None, kept)))
 
 
 def reputation_roll(

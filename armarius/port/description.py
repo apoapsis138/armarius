@@ -20,6 +20,7 @@ from ..rules import (
     held_reputations,
     is_of_the_order,
     next_reputation_xp,
+    replaced_by,
 )
 from ..seats import Standing
 from .creation import signed
@@ -113,11 +114,12 @@ def reputations(context: RuleContext) -> tuple[Entry, ...]:
 def _known_for(
     context: RuleContext, held: HeldReputation, saved: Reputation | None
 ) -> Summary:
+    old = replaced_by(context, saved) if saved else None
     facts = (
         ("Score", signed(held.line.amount)),
         ("Reaches", saved.reach if saved else ""),
         ("Good or bad", "bad" if held.bad else "good"),
-        ("Replaces", saved.replaces if saved else ""),
+        ("Replaces", old.content if old else ""),
     )
     note, catalog = "", context.catalog
     if (ref := held.given_by) is not None:
@@ -232,7 +234,13 @@ DESCRIPTION: dict[str, Section] = {
     "hermetic_background": Section(
         title="Hermetic Background",
         columns=("Fact", "Value"),
-        reads=("type", "house", "apprenticed_at"),
+        reads=(
+            "type",
+            "house",
+            "apprenticed_at",
+            "virtues_and_flaws",
+            "sigil_holder_id",
+        ),
         entries=hermetic_background,
         given=lambda context, _: is_of_the_order(context),
     ),

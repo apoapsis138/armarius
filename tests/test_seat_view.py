@@ -70,6 +70,7 @@ def _known_for(content: str) -> Reputation:
         xp=5,
         reach=f"{content}-REACH",
         replaces=f"{content}-REPLACES",
+        replaces_type="table_reputation_local",
     )
 
 
