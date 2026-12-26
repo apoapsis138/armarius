@@ -9,11 +9,19 @@ from __future__ import annotations
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import replace
+from itertools import permutations
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import Falls, assert_refused_unchanged, made_up_pack, taken_as, writer_on
+from conftest import (
+    INFO,
+    Falls,
+    assert_refused_unchanged,
+    made_up_pack,
+    taken_as,
+    writer_on,
+)
 from rules_kit import CAST, FLAMMA, LOOK, MUNDANE, cited_line, roll_made
 
 from armarius.catalog import (
@@ -33,6 +41,7 @@ from armarius.records import (
     CHARACTERISTICS,
     ArtXp,
     Character,
+    Chosen,
     TakenEntry,
 )
 from armarius.remote.protocol import RollSummary
@@ -40,6 +49,8 @@ from armarius.rules import (
     Breakdown,
     Line,
     RuleContext,
+    check_picked,
+    collect_modifiers,
 )
 from armarius.store import SagaReader, SagaStore
 
@@ -387,7 +398,7 @@ IDLE = "An amount picked for this roll changes nothing on it."
             ("luck",),
             {"vf_luck": True},
             LOOK.actor,
-            "Modifier amount must be an integer.",
+            "Line amount must be an integer.",
         ),
         (("luck",), {}, LOOK.actor, OUTSIDE),
         ((), {"vf_luck": 2}, LOOK.actor, IDLE),
@@ -411,9 +422,12 @@ def test_the_storyguide_picks_what_luck_adds_within_its_printed_range(
 ) -> None:
     """DE p. 92: "a +1 to +3 bonus on rolls in situations where luck, rather
     than skill or talent, is a factor"."""
+    amounts = dict(picked)
     asked = replace(
-        BARE, actor=actor, claimed_circumstances=claims, picked_amounts=picked
+        BARE, actor=actor, claimed_circumstances=claims, picked_amounts=amounts
     )
+    # What was asked for is kept, whatever becomes of what it was made from.
+    amounts["vf_luck"] = 9
     dice = Falls(5)
     with _holding(path, TakenEntry(id="vf_luck"), dice=dice) as writer:
         if isinstance(outcome, str):
@@ -424,7 +438,8 @@ def test_the_storyguide_picks_what_luck_adds_within_its_printed_range(
             return
         made, _ = roll_made(writer, asked)
     line = cited_line("vf_luck", "Luck", outcome, 92)
-    assert replace(line, circumstance="luck") in made.lines
+    line = replace(line, circumstance="luck", picked_from=range(1, 4))
+    assert line in made.lines
 
 
 LIGHT = TakenEntry(id="vf_light_touch")
@@ -477,3 +492,55 @@ def test_a_floor_stops_only_the_entry_that_prints_one(
         1: ["Ways of the Forest"],
         2: ["Ways of the land"],
     }.get(sum(taken in (FOREST, TOWN) for taken in held), [])
+
+
+def test_a_claim_counts_by_the_lines_it_adds_to_the_roll_made(tmp_path: Path) -> None:
+    """Where an entry has a range and is held several times over, a roll it adds
+    no range to takes no pick, and one claim is for one land (DE p. 115)
+    whichever was taken first."""
+    windy = {"kind": "circumstance", "circumstance": "windy"}
+    roamer = {
+        "id": "vf_roamer",
+        "kind": "virtue",
+        "name": "Roamer of the {land}",
+        "size": "minor",
+        "category": "general",
+        "blanks": [{"name": "land", "kind": "words"}],
+        "most_copies": None,
+        "most_alike": 2,
+        "modifiers": [
+            {"total": "characteristic", "target": "stamina", "amount": 1}
+            | {"when": windy},
+            {"total": "ability", "target": "ab_swim", "amount": 1, "amount_to": 3}
+            | {"when": windy},
+        ],
+    }
+    catalog = made_up_pack(tmp_path / "p", roamer, base=load_definitive_edition())
+    for lands in permutations(("Forest", "Forest", "Town")):
+        copies = (
+            TakenEntry(
+                id="vf_roamer",
+                copy_id=str(at),
+                choices=(Chosen(blank="land", value=land),),
+            )
+            for at, land in enumerate(lands)
+        )
+        context = RuleContext(
+            saga=INFO,
+            character=replace(FLAMMA, virtues_and_flaws=tuple(copies)),
+            place=MUNDANE,
+            catalog=catalog,
+            claimed_circumstances=frozenset({"windy"}),
+            picked_amounts={"vf_roamer": 2},
+        )
+        plain, _ = collect_modifiers(context, "characteristic", "stamina")
+        ranged, _ = collect_modifiers(context, "ability", "ab_swim")
+        assert [(line.label, line.amount) for line in (*plain, *ranged)] == [
+            *[("Roamer of the land", 1)] * 2,
+            *[("Roamer of the land", 2)] * 2,
+        ]
+        check_picked({"vf_roamer": 2}, (*plain, *ranged))
+        check_picked({}, plain)
+        for picked, lines in (({"vf_roamer": 2}, plain), ({}, ranged)):
+            with pytest.raises(ValueError, match="picked for this roll|picks what"):
+                check_picked(picked, lines)

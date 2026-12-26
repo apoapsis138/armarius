@@ -181,6 +181,9 @@ def test_floored_lines_take_the_same_botch_dice_in_either_order() -> None:
         breakdown = replace(_sum(0), botch_dice=(*more, *floored))
         base = base_botch_dice(breakdown, adjustment=0)
         assert sum(line.amount for line in base) == 1
+    for wrong in ({"floor": -1}, {"amount": 1}):
+        with pytest.raises(ValueError, match="floor"):
+            replace(high, **wrong)
 
 
 @pytest.mark.parametrize(

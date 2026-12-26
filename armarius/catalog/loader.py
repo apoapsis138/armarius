@@ -42,6 +42,7 @@ from .models import (
     Ability,
     AbilityGroup,
     AbilityTypeEntry,
+    Answer,
     Asked,
     BadField,
     Catalog,
@@ -116,8 +117,8 @@ class EntryReference:
     category: VirtueCategory | None = None
     #: Whether nothing else can fill the referenced entry's blank.
     needs_detail: bool = False
-    #: The blank it must have, if what was chosen for one is asked about.
-    blank: str = ""
+    #: The answer one of its blanks must be able to have.
+    answer: Answer | None = None
 
     @property
     def expected(self) -> str:
@@ -309,7 +310,7 @@ def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     target_id=leaf.entry,
                     expected_kind=VirtueOrFlaw,
                     may_await=True,
-                    blank=leaf.if_chosen.blank,
+                    answer=leaf.if_chosen,
                 )
 
 
@@ -405,6 +406,19 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
 )
 
 
+def _may_answer(
+    entry: VirtueOrFlaw, answer: Answer, loaded: Mapping[str, CatalogEntry]
+) -> bool:
+    """Whether a blank of `entry` may have that answer. One in the player's own
+    words is none that can be asked for."""
+    for blank in entry.asks:
+        if blank.name == answer.blank:
+            if blank.asks_for_an_entry:
+                return isinstance(loaded.get(answer.value), Ability)
+            return answer.value in blank.ids
+    return False
+
+
 def _check_references(
     entries: Iterable[tuple[str, CatalogEntry]],
     loaded: Mapping[str, CatalogEntry],
@@ -452,13 +466,13 @@ def _check_references(
                         f"detail for {found.id!r}, which has no blank."
                     )
                 if (
-                    ref.blank
+                    ref.answer
                     and isinstance(found, VirtueOrFlaw)
-                    and ref.blank not in {blank.name for blank in found.asks}
+                    and not _may_answer(found, ref.answer, loaded)
                 ):
                     raise CatalogError(
-                        f"{where_source}: entry {entry.id!r} {ref.where} asks what "
-                        f"was chosen for a blank that {found.id!r} doesn't have."
+                        f"{where_source}: entry {entry.id!r} {ref.where} asks for an "
+                        f"answer that {found.id!r} can't have."
                     )
                 if ref.needs_detail and found.has_blank and not ref.detail:
                     raise CatalogError(

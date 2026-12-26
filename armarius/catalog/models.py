@@ -542,6 +542,10 @@ class Answer(Authored):
     blank: str
     value: str
 
+    def was_given(self, held: Held) -> bool:
+        """Whether `held` has it."""
+        return any((c.blank, c.value) == (self.blank, self.value) for c in held.choices)
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Modifier(Authored):
@@ -599,6 +603,8 @@ class Modifier(Authored):
                 raise ValueError("a range is picked from in a circumstance")
             if self.most_score is not None:
                 raise ValueError("a range takes no most_score")
+            if self.floor:
+                raise ValueError("a range takes no floor")
 
     def _check_chosen(self) -> None:
         if self.total not in AIMED_BY:
@@ -1661,10 +1667,7 @@ class VirtueOrFlaw(CatalogEntry):
 
     def was_chosen(self, asked: Answer | None, held: Held) -> bool:
         """Whether `held` has that answer, or none is asked for."""
-        if asked is None:
-            return True
-        chosen = self.answer(held, asked.blank)
-        return chosen is not None and chosen.value == asked.value
+        return asked is None or asked.was_given(held)
 
     def modifiers_of(self, held: Held) -> tuple[Modifier, ...]:
         """Its Modifiers that are for what was chosen, as it is held so."""

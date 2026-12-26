@@ -168,6 +168,11 @@ def _row(**fields: Any) -> dict[str, Any]:
                 ({"amount_to": 3}, "picked from in a circumstance"),
                 ({"amount_to": 1, "when": SIGHT}, "further from 0"),
                 ({"amount_to": -3, "when": SIGHT}, "further from 0"),
+                (
+                    {"amount": -1, "amount_to": -3, "when": SIGHT, "floor": 1}
+                    | {"affects": "botch_dice"},
+                    "takes no floor",
+                ),
             )
         ),
         (

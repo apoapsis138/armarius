@@ -10,6 +10,7 @@ from __future__ import annotations
 from abc import abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
+from types import MappingProxyType
 from typing import ClassVar
 
 from ..catalog import Catalog
@@ -66,6 +67,10 @@ class RollCommand(Command):
     #: What the asker's app calls this request, to find the roll by if the
     #: answer is lost.
     request_id: str = ""
+
+    def __post_init__(self) -> None:
+        frozen = MappingProxyType(dict(self.picked_amounts))
+        object.__setattr__(self, "picked_amounts", frozen)
 
     @abstractmethod
     def terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
@@ -132,7 +137,7 @@ class RollCommand(Command):
                     "A circumstance claimed on this roll changes nothing on it."
                 )
             shown = (*breakdown.lines, *breakdown.botch_dice, *breakdown.passed_over)
-            check_picked(context, shown)
+            check_picked(self.picked_amounts, shown)
             return WorkedOut(context, breakdown, target)
         except ValueError as error:
             raise Refusal(str(error)) from error

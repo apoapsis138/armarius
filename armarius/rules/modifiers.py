@@ -9,7 +9,7 @@ missing from the catalog are reported in `unknown` rather than dropped.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from typing import Literal
 
@@ -99,9 +99,13 @@ def _how_many(asked: Holds, context: RuleContext) -> Standing:
     if asked.most is not None and count > asked.most:
         return "broken"
     if asked.entry in unknown:
-        # One the catalog has yet to have is still known by its id.
-        held_now = context.character.virtues_and_flaws
-        count = sum(taken.id == asked.entry for taken in held_now)
+        # One the catalog has yet to have is still known by its id, and by
+        # what was chosen for it.
+        chosen = asked.if_chosen
+        count = sum(
+            taken.id == asked.entry and (chosen is None or chosen.was_given(taken))
+            for taken in context.character.virtues_and_flaws
+        )
     if count >= asked.least:
         return "met"
     return "unknown" if unknown and not asked.entry else "lacking"
@@ -251,26 +255,27 @@ def _one_of_unlike_copies(
     found: Sequence[tuple[VirtueOrFlaw, TakenEntry, Modifier]],
 ) -> list[tuple[VirtueOrFlaw, TakenEntry, Modifier]]:
     """`found` with each claimed Modifier of an entry counted for one choice
-    alone: a roll is made in one of the lands, or tempted by one of the sins,
-    that unlike copies are for (DE pp. 70, 115). Nothing says which, so that
-    copy is named with no choice."""
-    first: dict[tuple[str, Modifier], TakenEntry] = {}
-    unlike: set[tuple[str, Modifier]] = set()
+    alone, the one most copies have: a roll is made in one of the lands, or
+    tempted by one of the sins, that unlike copies are for (DE pp. 70, 115).
+    Nothing says which, so that copy is named with no choice."""
+    choices: dict[tuple[str, Modifier], list[list[TakenEntry]]] = {}
+    for entry, taken, modifier in found:
+        if modifier.circumstance:
+            groups = choices.setdefault((entry.id, modifier), [])
+            for alike in groups:
+                if entry.are_alike(alike[0], taken):
+                    alike.append(taken)
+                    break
+            else:
+                groups.append([taken])
     kept: list[tuple[VirtueOrFlaw, TakenEntry, Modifier]] = []
     for entry, taken, modifier in found:
-        same = first.setdefault((entry.id, modifier), taken)
-        if modifier.circumstance and not entry.are_alike(same, taken):
-            unlike.add((entry.id, modifier))
-        else:
+        groups = choices.get((entry.id, modifier), [])
+        if len(groups) < 2:
             kept.append((entry, taken, modifier))
-    return [
-        (
-            entry,
-            replace(taken, choices=()) if (entry.id, modifier) in unlike else taken,
-            modifier,
-        )
-        for entry, taken, modifier in kept
-    ]
+        elif any(taken is each for each in max(groups, key=len)):
+            kept.append((entry, replace(taken, choices=()), modifier))
+    return kept
 
 
 def collect_modifiers(
@@ -298,9 +303,6 @@ def collect_modifiers(
                 and _matches_target(modifier, total_kind, target, detail, chosen)
                 and matches(modifier.when, context)
             ):
-                if modifier.amount_to is not None:
-                    picked = context.picked_amounts.get(entry.id, modifier.amount)
-                    modifier = replace(modifier, amount=picked, amount_to=None)
                 found.append((entry, taken, modifier))
     found = _one_of_unlike_copies(found)
     score = saved_score(context, target) if total_kind == "characteristic" else 0
@@ -308,29 +310,34 @@ def collect_modifiers(
     for (entry, taken, modifier), amount in zip(
         found, amounts_added([each[2] for each in found], score), strict=True
     ):
+        ranged = modifier.amount_to is not None
+        if ranged:
+            amount = context.picked_amounts.get(entry.id, amount)
         if amount or modifier.most_score is None:
             line = entry_line(entry, context.catalog.label(taken), amount)
             lines.append(
-                replace(line, circumstance=modifier.circumstance, floor=modifier.floor)
+                replace(
+                    line,
+                    circumstance=modifier.circumstance,
+                    floor=modifier.floor,
+                    picked_from=modifier.amounts if ranged else None,
+                )
             )
     return tuple(lines), unknown
 
 
-def check_picked(context: RuleContext, lines: Iterable[Line]) -> None:
-    """ValueError unless the storyguide picked an amount for each of a roll's
-    `lines` that the book prints as a range, within it, and for nothing else."""
-    shown = {(line.source_id, line.circumstance) for line in lines}
-    ranged = {
-        entry.id: (context.catalog.label(taken), modifier.amounts)
-        for entry, taken in held_entries(context)[0]
-        for modifier in entry.modifiers_of(taken)
-        if modifier.amount_to is not None and (entry.id, modifier.circumstance) in shown
-    }
-    if context.picked_amounts.keys() - ranged.keys():
+def check_picked(picked: Mapping[str, int], lines: Iterable[Line]) -> None:
+    """ValueError unless the storyguide `picked` an amount, by entry id, for each
+    of a roll's `lines` that the book prints as a range, within it, and for
+    nothing else."""
+    ranged = {line.source_id: line for line in lines if line.picked_from}
+    if picked.keys() - ranged.keys():
         raise ValueError("An amount picked for this roll changes nothing on it.")
-    for entry_id, (label, amounts) in ranged.items():
-        if context.picked_amounts.get(entry_id) not in amounts:
+    for entry_id, line in ranged.items():
+        amounts = line.picked_from
+        if amounts and picked.get(entry_id) not in amounts:
             least, most = sorted((amounts[0], amounts[-1]), key=abs)
             raise ValueError(
-                f"The storyguide picks what {label} adds, from {least:+} to {most:+}."
+                f"The storyguide picks what {line.label} adds, from {least:+} to"
+                f" {most:+}."
             )
