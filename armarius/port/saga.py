@@ -11,15 +11,15 @@ from dataclasses import dataclass
 
 from ..catalog import Catalog
 from ..records import UNNAMED, Character, Covenant, SagaInfo
-from ..rules import NO_AURA, RuleContext, age
+from ..rules import age
 from ..seats import SeenCharacter, Viewer, readable
 from ..store import SagaReads
 from .creation import called
 from .forms import Act
 from .new_character import NewCharacterForm
 from .saga_content import in_play
-from .sheet import Fact, Summary
-from .views import by_name, what_they_are
+from .sheet import Fact, SeenContext, Summary
+from .views import characters_by_name, covenants_by_name, what_they_are
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -75,9 +75,9 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
         covenants = readable(saga, Covenant, viewer)
         characters = readable(saga, Character, viewer)
     known = {record.id for record in (*covenants, *characters)}
-    read = by_name(characters, viewer, known)
+    read = characters_by_name(characters, viewer, known)
     people = tuple(_person(each, info, catalog) for each in read)
-    named = by_name(covenants, viewer, known)
+    named = covenants_by_name(covenants, viewer, known)
     subtitle = byline(info)
     return SagaView(
         name=info.name,
@@ -109,13 +109,12 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
 def _person(
     seen_character: SeenCharacter, info: SagaInfo, catalog: Catalog
 ) -> PersonView:
-    character = seen_character.character
-    years = age(
-        RuleContext(saga=info, character=character, place=NO_AURA, catalog=catalog)
-    )
+    viewed = SeenContext(saga=info, seen=seen_character, catalog=catalog)
+    character = viewed.character
+    years = age(viewed.rules)
     return PersonView(
         id=character.id,
-        name=called(character),
+        name=called(seen_character),
         subtitle=what_they_are(seen_character, catalog),
         detail="" if years is None else f"Age {years}",
         house=character.house or "" if character.type == "magus" else "",

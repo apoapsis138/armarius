@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable, Container, Iterable, Iterator, Mapping
 from dataclasses import replace
 from functools import partial
-from typing import Final, overload
+from typing import Final
 
 from ..catalog import (
     ABILITY_TYPES,
@@ -442,45 +442,30 @@ def spells(context: SeenContext) -> tuple[Entry, ...]:
     return _listed(context, context.character.spells, Spell, shown)
 
 
-@overload
-def by_name(
-    records: Iterable[Character], viewer: Viewer, known: Container[str]
-) -> list[SeenCharacter]: ...
-
-
-@overload
-def by_name(
-    records: Iterable[Covenant], viewer: Viewer, known: Container[str]
-) -> list[Covenant]: ...
-
-
-def by_name(
-    records: Iterable[Character] | Iterable[Covenant],
-    viewer: Viewer,
-    known: Container[str],
-) -> list[SeenCharacter] | list[Covenant]:
-    """What `viewer` may read of `records`, by name; two of one name go by
-    id, so they keep one order. A link to a record whose id isn't
-    `known` is left out."""
-    items = list(records)
-    if not items:
-        return []
-    if isinstance(items[0], Character):
-        seen_chars = [
-            as_seen(each, viewer.standing(each), known.__contains__)
-            for each in items
-            if isinstance(each, Character)
-        ]
-        return sorted(
-            seen_chars,
-            key=lambda each: (each.character.name.casefold(), each.character.id),
-        )
-    seen_covs = [
-        as_seen(each, viewer.standing(each), known.__contains__)
-        for each in items
-        if isinstance(each, Covenant)
+def characters_by_name(
+    characters: Iterable[Character], viewer: Viewer, known: Container[str]
+) -> list[SeenCharacter]:
+    """What `viewer` may read of `characters`, by name; two of one name go by
+    id, so they keep one order. A link to a record whose id isn't `known` is
+    left out."""
+    read = [
+        as_seen(each, viewer.standing(each), known.__contains__) for each in characters
     ]
-    return sorted(seen_covs, key=lambda each: (each.name.casefold(), each.id))
+    return sorted(
+        read, key=lambda each: (each.character.name.casefold(), each.character.id)
+    )
+
+
+def covenants_by_name(
+    covenants: Iterable[Covenant], viewer: Viewer, known: Container[str]
+) -> list[Covenant]:
+    """What `viewer` may read of `covenants`, by name; two of one name go by
+    id, so they keep one order. A link to a record whose id isn't `known` is
+    left out."""
+    read = [
+        as_seen(each, viewer.standing(each), known.__contains__) for each in covenants
+    ]
+    return sorted(read, key=lambda each: (each.name.casefold(), each.id))
 
 
 def what_they_are(seen_character: SeenCharacter, catalog: Catalog) -> str:
@@ -503,7 +488,7 @@ def _character_summary(context: SeenContext) -> Summary:
     character = context.character
     work = character.title_profession if character.type != "magus" else ""
     return Summary(
-        title=called(character),
+        title=called(context.seen),
         facts=(
             Fact(label="Age", value=_aged(context)),
             *((Fact(label="Profession", value=work),) if work else ()),

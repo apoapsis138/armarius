@@ -110,7 +110,7 @@ def character_worksheet(
             )
         ),
         summary=Summary(
-            title=called(found.character),
+            title=called(found.seen),
             facts=(Fact(label="Next step", value=_next_step(steps)),),
         ),
         steps=steps,
@@ -186,7 +186,7 @@ def _experience(found: Subject) -> Iterator[StepView]:
     """A step for each budget of experience, the checks about no one of them
     on the last."""
     context = found.context
-    checks, steps = checks_of(context, "experience"), xp_steps(context)
+    checks, steps = checks_of(context, "experience"), xp_steps(found.viewed)
     for step in steps:
         ids = {stage.id for stage in step.stages}
         if step == steps[-1]:

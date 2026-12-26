@@ -14,7 +14,7 @@ from ..records import UNNAMED, Character, CharacterType, Covenant
 from ..seats import Viewer, readable
 from ..store import SagaReads
 from .forms import Answer, Asked, Choice, FormRequest, Question, actor_for
-from .views import by_name
+from .views import covenants_by_name
 
 #: The types whose creation can be finished.
 _TYPES: Final[tuple[CharacterType, ...]] = ("companion", "grog")
@@ -32,7 +32,7 @@ class NewCharacterForm:
         with saga.snapshot():
             reached = saga.info().year
             found = readable(saga, Covenant, viewer)
-        covenants = by_name(found, viewer, {each.id for each in found})
+        covenants = covenants_by_name(found, viewer, {each.id for each in found})
         questions = (
             Question(
                 key="name", label="Name", kind="text", now="", example="e.g. Leandro"

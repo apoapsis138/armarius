@@ -92,14 +92,15 @@ class XpStep:
         return self.stage.buys == ("abilities",) and not self.stage.follows
 
 
-def xp_steps(context: RuleContext) -> tuple[XpStep, ...]:
+def xp_steps(context: SeenContext) -> tuple[XpStep, ...]:
     """The steps that give the character experience, in the book's order,
     with one no longer open to them while anything is spent from it."""
+    rules = context.rules
     spent = {line.budget for line in context.character.creation_ledger}
     stages = {
         stage.id: stage
-        for stage in creation_stages(context)
-        if stage.id in spent or is_open_to(context, stage)
+        for stage in creation_stages(rules)
+        if stage.id in spent or is_open_to(rules, stage)
     }
     beside = {
         stage.id: before
@@ -383,7 +384,7 @@ class XpTable:
 def xp_table(found: Subject, step: XpStep) -> XpTable:
     """The table of a step that `is_typed`."""
     earlier: list[tuple[XpColumn, tuple[CreationStage, ...]]] = []
-    for each in xp_steps(found.context):
+    for each in xp_steps(found.viewed):
         if each == step:
             break
         earlier.append((_column(each.stage), each.stages))

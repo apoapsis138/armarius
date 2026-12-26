@@ -115,10 +115,11 @@ class SeenCharacter:
     """A `Character` projected through `as_seen` for one viewer: every field
     they may not read is at its default, and every hidden link is None.
 
-    Pattern: Proxy / Wrapper (branded Value Object). Only `as_seen` holds the
-    private token needed to construct one, so strict pyright refuses a raw
-    `Character` at any seam that asks for `SeenCharacter`, and `InitVar`
-    prevents `dataclasses.replace` from forging one with a stored token.
+    Pattern: Branded Value Object, minted by one factory (`as_seen`). Only
+    `as_seen` holds the private token needed to construct one, so strict
+    pyright refuses a raw `Character` at any seam that asks for
+    `SeenCharacter`, and `InitVar` prevents `dataclasses.replace` from forging
+    one with a stored token.
     """
 
     character: Character

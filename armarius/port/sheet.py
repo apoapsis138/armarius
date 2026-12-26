@@ -215,7 +215,7 @@ class Section:
     groups: Callable[[SeenContext], tuple[Group, ...]] = lambda _: ()
     #: What it says when it lists nothing.
     empty: str = ""
-    #: Whether this character has it, before the viewer `context` was built for.
+    #: Whether this section applies to the projected character in `context`.
     given: Callable[[SeenContext], bool] = lambda _context: True
 
     def __post_init__(self) -> None:

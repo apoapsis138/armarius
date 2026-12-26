@@ -444,8 +444,8 @@ def number(given: Mapping[str, Answer], key: str, otherwise: int) -> int:
     return answer if type(answer) is int else otherwise
 
 
-def called(character: Character) -> str:
-    return character.name or UNNAMED
+def called(seen_character: SeenCharacter) -> str:
+    return seen_character.character.name or UNNAMED
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
