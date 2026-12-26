@@ -7,6 +7,7 @@ with. No type, Virtue or Flaw is named here.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from itertools import combinations
 from typing import Final
 
@@ -25,6 +26,8 @@ from .modifiers import (
     standing,
 )
 from .taking import as_created
+
+type _Status = tuple[VirtueOrFlaw, TakenEntry]
 
 STATUS_CITATION = Citation(book=DE_BOOK, page=63, verified=True)
 
@@ -122,7 +125,7 @@ def check_social_statuses(context: RuleContext) -> Check | None:
     apart = [
         f"{context.catalog.label(one[1])} and {context.catalog.label(other[1])}"
         for one, other in combinations(held, 2)
-        if one[0].id != other[0].id and not _go_together(one, other)
+        if one[0].id != other[0].id and not _go_together(one, other, held)
     ]
     return Check(
         step="Social Statuses together",
@@ -142,7 +145,7 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
     giving = [
         context.catalog.label(taken)
         for entry, taken in held_entries(created)[0]
-        if not all(reputation.bad for reputation in entry.grants.reputations)
+        if not all(reputation.bad for reputation in entry.reputations(taken))
     ]
     if not giving:
         return ()
@@ -158,13 +161,29 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
     )
 
 
-def _go_together(
-    one: tuple[VirtueOrFlaw, TakenEntry], other: tuple[VirtueOrFlaw, TakenEntry]
-) -> bool:
+def _go_together(one: _Status, other: _Status, held: Iterable[_Status]) -> bool:
+    """Whether either may be held with the other, or lets a class of status be
+    held with it and the other goes with one of that class they hold, as what
+    goes with a status goes with the Paid Rights to it (DE p. 100)."""
     return any(
-        need.allows_beside and need.condition.is_of(*second)
+        _lets(first, second)
+        or any(
+            _lets(first, third, by_class=True)
+            and (_lets(third, second) or _lets(second, third))
+            for third in held
+        )
         for first, second in ((one, other), (other, one))
-        for need in first[0].requires
+    )
+
+
+def _lets(one: _Status, other: _Status, *, by_class: bool = False) -> bool:
+    """Whether `one` says the other may be held with it, for its class alone if
+    `by_class`."""
+    return any(
+        need.allows_beside
+        and need.condition.is_of(*other)
+        and (need.condition.status_class is not None or not by_class)
+        for need in one[0].requires
         if isinstance(need.condition, Holds)
     )
 

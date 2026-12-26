@@ -11,7 +11,14 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import replace
 
-from ..catalog import DE_BOOK, Ability, Citation, CreationStage, folded
+from ..catalog import (
+    DE_BOOK,
+    Ability,
+    Citation,
+    CreationStage,
+    GivenStage,
+    folded,
+)
 from ..records import (
     AbilityXp,
     Art,
@@ -46,7 +53,7 @@ from .ledger import (
     spends_from,
     spends_of,
 )
-from .modifiers import collect_modifiers
+from .modifiers import collect_modifiers, held_entries
 from .stage_abilities import check_stage_abilities
 from .stage_years import (
     check_years,
@@ -159,9 +166,28 @@ def set_xp(
 
 
 def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
-    """Every creation budget there is, in the catalog's order."""
+    """Every stage there is, in the catalog's order, then what each Virtue and
+    Flaw they hold, or have spent from, gives them to spend."""
     entries = context.catalog.entries.values()
-    return tuple(entry for entry in entries if isinstance(entry, CreationStage))
+    stages = [entry for entry in entries if isinstance(entry, CreationStage)]
+    ids = [entry.id for entry, _ in held_entries(context)[0]]
+    ids += (spend.budget for spend in spends_of(context.character))
+    given = [context.catalog.budget(id) for id in dict.fromkeys(ids)]
+    return *stages, *(each for each in given if isinstance(each, GivenStage))
+
+
+def _given(context: RuleContext, stage: GivenStage) -> Iterator[Line]:
+    """What each copy they hold of the stage's Virtue or Flaw gives them."""
+    gives = stage.gives
+    for entry, taken in held_entries(context)[0]:
+        if entry.id != stage.id:
+            continue
+        if gives.xp:
+            yield entry_line(entry, context.catalog.label(taken), gives.xp)
+        if years := entry.years_of(taken):
+            each = f"{gives.yearly_xp:+d} for each of {count(years, 'year')}"
+            label = f"{context.catalog.label(taken)}, {each}"
+            yield entry_line(entry, label, gives.yearly_xp * years)
 
 
 def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
@@ -170,7 +196,9 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     and none are while that isn't known."""
     modifiers, unknown = collect_modifiers(context, "creation_xp", stage.id)
     lines: list[Line] = []
-    if stage.xp:
+    if isinstance(stage, GivenStage):
+        lines.extend(_given(context, stage))
+    elif stage.xp:
         lines.append(
             Line(
                 source_id=stage.id,

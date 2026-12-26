@@ -20,6 +20,7 @@ from ..rules import (
     reputation_at,
     reputation_score,
     reputation_types,
+    rollable_type,
     with_reputation,
 )
 from ..seats import Viewer
@@ -415,13 +416,12 @@ class ReputationRollForm:
             held = keyed.get(asking.pick("reputation", "Reputation", named, start))
             if held is None:
                 return asking, None, 0, ""
-            if held.table is None:
-                asking.wrong(
-                    "That Reputation's type isn't one this app has, so it can't be "
-                    "rolled."
-                )
+            try:
+                table = rollable_type(held)
+            except ValueError as error:
+                asking.wrong(str(error))
                 return asking, held, 0, ""
-            steps = {str(row.low): row.text("distance") for row in held.table.rows}
+            steps = {str(row.low): row.text("distance") for row in table.rows}
             usual = str(USUAL_STEP)
             # Asked of each type apart, as each has its own distances.
             step = asking.pick(
@@ -436,7 +436,7 @@ class ReputationRollForm:
             says = (
                 f"{die} {_added(held.line.amount)} against {step} ({where}): equal or "
                 f"beat it and they've heard of {held.content}; the more it beats it "
-                f"by, the more they know ({held.table.citation.printed})."
+                f"by, the more they know ({table.citation.printed})."
             )
             return asking, held, int(step), says
 

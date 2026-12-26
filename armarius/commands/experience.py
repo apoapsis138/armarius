@@ -4,6 +4,7 @@ is saved and marked."""
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, replace
 
 from ..catalog import Ability, Catalog, CreationStage, Spell
@@ -103,17 +104,18 @@ class SetCreationXp(CreationCommand):
 
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
-        stage = _stage(context, self.budget)
+        stage, unopened = _asked_stage(context, self.budget)
+        character, said = context.character, list[str]()
+        paid = Counter[tuple[str, str]]()
+        for line in spends_of(character):
+            if (line.budget, line.buys) == (self.budget, "abilities"):
+                paid[ability_row(character, line.target, line.detail)] += line.amount
+        if unopened and not paid:
+            raise Refusal(unopened)
         if stage.follows:
             raise Refusal(f"{stage.label()} is spent year by year.")
         if not self.spends:
             raise Refusal("No Ability was named.")
-        character, said = context.character, list[str]()
-        paid = {
-            ability_row(character, line.target, line.detail)
-            for line in spends_of(character)
-            if (line.budget, line.buys) == (self.budget, "abilities")
-        }
         named: set[tuple[str, str]] = set()
         for spend in self.spends:
             buys = _purchase(change.catalog, spend.target, spend.detail)
@@ -122,6 +124,8 @@ class SetCreationXp(CreationCommand):
             label = label_of(context, buys, spend.target, spend.detail)
             key = ability_row(context.character, spend.target, spend.detail)
             # What it already pays for can still be taken back.
+            if unopened and (key not in paid or spend.amount > paid[key]):
+                raise Refusal(unopened)
             if stage.refuses(spend.detail) and (spend.amount or key not in paid):
                 raise Refusal(f"{stage.label()} can't be spent on that.")
             if key in named:
@@ -228,26 +232,34 @@ class RefundCreationXp(CreationCommand):
                 f"The lab seasons of {character.name} at age {spend.age} "
                 "were taken back."
             )
-        stage = change.catalog.get(spend.budget)
+        stage = change.catalog.budget(spend.budget)
         lost = is_lost(context, spend)
         bought = "" if lost else f" spent on {bought_label(context, spend)}"
-        found = isinstance(stage, CreationStage)
-        budget, unit = (stage.label(), stage.unit) if found else ("their step", "point")
+        budget, unit = (stage.label(), stage.unit) if stage else ("their step", "point")
         return (
             f"{_points(spend.amount, unit)}{bought} went back to {budget} "
             f"for {character.name}."
         )
 
 
-def _stage(context: RuleContext, budget: str) -> CreationStage:
-    """The creation stage with that id. Refusal if there is none, or it isn't
-    open to the character."""
-    stage = context.catalog.get(budget)
-    if not isinstance(stage, CreationStage):
+def _asked_stage(context: RuleContext, budget: str) -> tuple[CreationStage, str]:
+    """The creation stage with that id, or what the Virtue or Flaw with it gives
+    to spend, and what to say if it isn't open to the character. Refusal if
+    there is neither."""
+    stage = context.catalog.budget(budget)
+    if stage is None:
         raise Refusal("The catalog has no such creation budget.")
-    if not is_open_to(context, stage):
-        name = context.character.name
-        raise Refusal(f"Nothing {name} is or holds opens {stage.label()} to them.")
+    if is_open_to(context, stage):
+        return stage, ""
+    name = context.character.name
+    return stage, f"Nothing {name} is or holds opens {stage.label()} to them."
+
+
+def _stage(context: RuleContext, budget: str) -> CreationStage:
+    """What `_asked_stage` finds, for what only an open budget may do."""
+    stage, unopened = _asked_stage(context, budget)
+    if unopened:
+        raise Refusal(unopened)
     return stage
 
 

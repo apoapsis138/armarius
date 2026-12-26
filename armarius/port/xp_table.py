@@ -431,6 +431,6 @@ def _spent_on(context: RuleContext, held: AbilityXp) -> str:
     row, said = ability_row(character, held.id, held.detail), list[str]()
     for line in spends_of(character):
         if ability_row(character, line.target, line.detail) == row:
-            stage = context.catalog.get(line.budget)
+            stage = context.catalog.budget(line.budget)
             said.append(f"{stage.label() if stage else 'Another step'} {line.amount}")
     return ", ".join(said)

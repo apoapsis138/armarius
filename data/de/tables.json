@@ -315,6 +315,19 @@
       ]
     },
     {
+      "id": "table_reputation_academic",
+      "kind": "table",
+      "name": "Academic Reputation",
+      "measures": "reputation_type",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 71,
+      "verified": true,
+      "columns": {
+        "distance": "text"
+      },
+      "rows": []
+    },
+    {
       "id": "table_creation_ability_cap",
       "kind": "table",
       "name": "Age and Ability Cap",

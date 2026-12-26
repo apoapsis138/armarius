@@ -107,6 +107,7 @@ from .reputations import (
     reputation_roll,
     reputation_score,
     reputation_types,
+    rollable_type,
     with_reputation,
 )
 from .requirements import check_raised_scores, check_requirements
@@ -291,6 +292,7 @@ __all__ = [
     "reputation_types",
     "retake_with_gifts",
     "roll",
+    "rollable_type",
     "round_down",
     "round_up",
     "score_progress",

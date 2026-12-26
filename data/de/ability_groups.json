@@ -1,0 +1,22 @@
+{
+  "entries": [
+    {
+      "id": "abgroup_social",
+      "kind": "ability_group",
+      "name": "Social Abilities",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 107,
+      "verified": true,
+      "abilities": [
+        "ab_bargain",
+        "ab_carouse",
+        "ab_charm",
+        "ab_etiquette",
+        "ab_folk_ken",
+        "ab_guile",
+        "ab_intrigue",
+        "ab_leadership"
+      ]
+    }
+  ]
+}

@@ -330,6 +330,8 @@ class TableMeasureSpec:
     #: Whether each row is one Ease Factor a roll may be made against, and so
     #: a single number and never a range.
     ease_factors: bool = False
+    #: Whether one may have no rows, for what the book names and gives none.
+    may_be_empty: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -363,6 +365,7 @@ TABLE_MEASURES: Final[Mapping[TableMeasure, TableMeasureSpec]] = MappingProxyTyp
             multiplicity="several",
             required_columns={"distance": "text"},
             ease_factors=True,
+            may_be_empty=True,
         ),
     }
 )
@@ -619,6 +622,14 @@ class CatalogEntry(Authored):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Answer(Authored):
+    """One answer to one blank of the entry that has it."""
+
+    blank: str
+    value: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class GivenReputation(Authored):
     """A Reputation that whoever holds an entry has because of it, at a score
     of its own (DE p. 52)."""
@@ -631,6 +642,8 @@ class GivenReputation(Authored):
     #: What the character is known for. It may hold one `{blank}` that the entry
     #: declares.
     content: str
+    #: What must have been chosen as the entry was taken; anything, if None.
+    if_chosen: Answer | None = None
 
     def __post_init__(self) -> None:
         check_catalog_id(self.type, "Reputation type")
@@ -638,15 +651,19 @@ class GivenReputation(Authored):
         check_blank(_check_non_blank(self.content, "Reputation content"))
 
 
+def _never_both(one: Answer | None, other: Answer | None) -> bool:
+    """Whether those are two answers to one blank, which no copy has both of."""
+    return bool(one and other and one.blank == other.blank and one != other)
+
+
 def check_given(given: Iterable[GivenReputation]) -> None:
     """ValueError if one entry could give the same Reputation twice: a blank
     may be filled with any words, so it needs a type of its own."""
-    by_type: dict[str, list[str]] = {}
-    for reputation in given:
-        by_type.setdefault(reputation.type, []).append(reputation.content)
-    for contents in by_type.values():
-        blank = any(NAME_BLANK.search(content) for content in contents)
-        if len(contents) > 1 and (blank or len(set(contents)) != len(contents)):
+    for one, other in itertools.combinations(given, 2):
+        if _never_both(one.if_chosen, other.if_chosen):
+            continue
+        blank = NAME_BLANK.search(one.content) or NAME_BLANK.search(other.content)
+        if one.type == other.type and (blank or one.content == other.content):
             raise ValueError("the same Reputation could be given twice")
 
 
@@ -773,6 +790,30 @@ class AbilityTypeEntry(CatalogEntry):
         check_counts(self, "language_score")
         check_texts(self, "text", "summary")
         _check_languages(self.languages, self.language_score)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AbilityGroup(CatalogEntry):
+    """Abilities the book names together and doesn't list, such as its social
+    ones (DE p. 107). `Catalog.grouped` says all that are in one."""
+
+    #: The id of each.
+    abilities: tuple[str, ...]
+    #: The id of a group these are in too, as a pack adds to one it didn't write.
+    adds_to: str | None = None
+
+    def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        with naming("abilities"):
+            if not self.abilities:
+                raise ValueError("it needs an Ability")
+            if len(set(self.abilities)) != len(self.abilities):
+                raise ValueError("each is named once")
+            for ability in self.abilities:
+                check_catalog_id(ability, "Ability id")
+        if self.adds_to is not None:
+            with naming("adds_to"):
+                check_catalog_id(self.adds_to, "group id")
 
 
 def _check_languages(languages: Collection[str], score: int) -> None:
@@ -978,6 +1019,8 @@ class Fact(Authored):
     creation_only: bool = False
     #: When it is so; always, if it doesn't say.
     when: Annotated[Asked, BY_KIND] | None = None
+    #: What must have been chosen as the entry was taken; anything, if None.
+    if_chosen: Answer | None = None
 
     def __post_init__(self) -> None:
         check_trimmed(self.detail, "detail")
@@ -1023,10 +1066,10 @@ class HasFact(Authored):
     """True of whoever holds a Virtue or Flaw that makes `fact` so."""
 
     kind: ClassVar[str] = "fact"
-    fact: Annotated[Fact, NotWritten("when")]
+    fact: Annotated[Fact, NotWritten("when"), NotWritten("if_chosen")]
 
     def __post_init__(self) -> None:
-        if self.fact.when is not None:
+        if self.fact.when is not None or self.fact.if_chosen is not None:
             raise ValueError("a fact asked for has no condition of its own")
 
 
@@ -1157,9 +1200,11 @@ def houses_named(condition: Asked) -> tuple[str, ...]:
 
 
 def check_facts(facts: Collection[Fact]) -> None:
-    """ValueError if one entry says the same thing twice, whenever it is so."""
-    if len({fact.said for fact in facts}) != len(facts):
-        raise ValueError("the same fact is given twice")
+    """ValueError if one copy of an entry could say the same thing twice,
+    whenever it is so."""
+    for one, other in itertools.combinations(facts, 2):
+        if one.said == other.said and not _never_both(one.if_chosen, other.if_chosen):
+            raise ValueError("the same fact is given twice")
 
 
 def check_steps(names: Collection[str]) -> None:
@@ -1299,6 +1344,50 @@ class NotApplied(Authored):
             raise ValueError("say what will apply it, or why it stays at the table")
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreationXp(Authored):
+    """The experience a Virtue or Flaw gives its holder to spend as they are
+    made, over what the years of their life give (DE pp. 71-116)."""
+
+    #: Points whatever they have done, and more for each of up to so many years.
+    xp: int = 0
+    yearly_xp: int = 0
+    years: int = 0
+    #: The blank that says how many of those years there were: a list whose ids
+    #: are the numbers from 0 to all of them. Empty if there were always as many.
+    years_chosen: str = ""
+    #: What it may be spent on: the Abilities named, each of the one kind it
+    #: says if it says one, and any of these types or `AbilityGroup`s.
+    abilities: tuple[EntryRef, ...] = ()
+    ability_types: tuple[AbilityType, ...] = ()
+    ability_groups: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        check_counts(self, "xp", "yearly_xp", "years")
+        if bool(self.yearly_xp) != bool(self.years):
+            raise ValueError("yearly_xp and years go together")
+        if self.years_chosen and not self.years:
+            raise BadField("it gives nothing for a year", "years_chosen")
+        if not self.most:
+            raise ValueError("it needs xp or yearly_xp")
+        if not (self.abilities or self.ability_types or self.ability_groups):
+            raise ValueError("it needs an Ability, a type or a group to be spent on")
+        if any(ref.choices for ref in self.abilities):
+            raise BadField("an Ability has a detail and no choices", "abilities")
+        for name, named in (
+            ("abilities", [(ref.id, folded(ref.detail)) for ref in self.abilities]),
+            ("ability_types", self.ability_types),
+            ("ability_groups", self.ability_groups),
+        ):
+            if len(set(named)) != len(named):
+                raise BadField("each is named once", name)
+
+    @property
+    def most(self) -> int:
+        """All it can give."""
+        return self.xp + self.yearly_xp * self.years
+
+
 def folded_choice(chosen: Chosen) -> tuple[str, str, str]:
     """`chosen` as it compares, whatever its spaces and case."""
     return chosen.blank, folded(chosen.value), folded(chosen.detail)
@@ -1343,6 +1432,7 @@ class VirtueOrFlaw(CatalogEntry):
     facts: tuple[Fact, ...] = ()
     #: What must or should be so of whoever holds it, all of it.
     requires: tuple[Requirement, ...] = ()
+    creation_xp: CreationXp | None = None
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
@@ -1360,6 +1450,14 @@ class VirtueOrFlaw(CatalogEntry):
         check_copies(self.most_copies, self.most_alike, blank=told)
         check_status(self.all_categories, self.status_class, self.requires)
         check_realm(self.realm, tainted=self.tainted)
+        if self.creation_xp and (named := self.creation_xp.years_chosen):
+            ids = {id for b in self.blanks if b.name == named for id in b.ids}
+            if ids != {str(years) for years in range(self.creation_xp.years + 1)}:
+                raise BadField(
+                    "the ids of that blank's list aren't the numbers from 0 to all",
+                    "creation_xp",
+                    "years_chosen",
+                )
 
     def _check_categories(self) -> None:
         if self.and_categories and self.or_categories:
@@ -1392,6 +1490,20 @@ class VirtueOrFlaw(CatalogEntry):
                     raise ValueError("the entry has no such blank")
                 if kinds[modifier.chosen] not in AIMED_BY[modifier.total]:
                     raise ValueError("that blank can't name what this total is of")
+        answers = {(blank.name, each) for blank in self.asks for each in blank.ids}
+        for path, items in (
+            (("facts",), self.facts),
+            (("grants", "reputations"), self.grants.reputations),
+        ):
+            for index, item in enumerate(items):
+                asked = item.if_chosen
+                if asked and (asked.blank, asked.value) not in answers:
+                    raise BadField(
+                        "that isn't an answer to a list of the entry's",
+                        *path,
+                        index,
+                        "if_chosen",
+                    )
 
     @property
     def all_categories(self) -> tuple[VirtueCategory, ...]:
@@ -1431,6 +1543,16 @@ class VirtueOrFlaw(CatalogEntry):
         return tuple(
             each for each in self.all_categories if chosen and each == chosen.value
         ) or (self.category,)
+
+    def years_of(self, held: Held) -> int:
+        """The years its experience counts, as `held` has it; none while that
+        isn't chosen."""
+        gives = self.creation_xp
+        if gives is None or not gives.years_chosen:
+            return gives.years if gives else 0
+        chosen = self.answer(held, gives.years_chosen)
+        every = range(gives.years + 1)
+        return next((n for n in every if chosen and chosen.value == str(n)), 0)
 
     def are_alike(self, one: Held, other: Held) -> bool:
         """Whether two copies of it count as the same choice."""
@@ -1481,6 +1603,18 @@ class VirtueOrFlaw(CatalogEntry):
             for each in self.modifiers
             if each.when is None and each.affects == "total"
         )
+
+    def was_chosen(self, asked: Answer | None, held: Held) -> bool:
+        """Whether `held` has that answer, or none is asked for."""
+        if asked is None:
+            return True
+        chosen = self.answer(held, asked.blank)
+        return chosen is not None and chosen.value == asked.value
+
+    def reputations(self, held: Held) -> tuple[GivenReputation, ...]:
+        """The Reputations it gives while it is held so."""
+        given = self.grants.reputations
+        return tuple(each for each in given if self.was_chosen(each.if_chosen, held))
 
     def facts_named(self, name: FactName) -> tuple[Fact, ...]:
         """Its facts called `name`, in the order the entry gives them, whether
@@ -1595,6 +1729,25 @@ class MythicCompanionKind(CatalogEntry):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Culture(CatalogEntry):
+    """A society and the Social Statuses it offers (DE pp. 64-65). Nothing
+    holds a character to theirs, and they keep no record of it."""
+
+    #: The id of each, in the order the book lists them.
+    statuses: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        with naming("statuses"):
+            if not self.statuses:
+                raise ValueError("a culture offers at least one")
+            if len(set(self.statuses)) != len(self.statuses):
+                raise ValueError("each is named once")
+            for status in self.statuses:
+                check_catalog_id(status, "status")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class StageAdvice(Authored):
     """What the book advises on a creation stage's Abilities and doesn't ask
     for, with its own page."""
@@ -1701,6 +1854,39 @@ class CreationStage(CatalogEntry):
 
     def refuses(self, detail: str) -> bool:
         return folded(detail) in {folded(each) for each in self.refused_details}
+
+    def lists(self, ability: Ability, detail: str) -> bool:
+        """Whether that kind of the Ability is among those it may be spent on,
+        as every one is of a stage that names none."""
+        return not self.abilities or ability.id in self.abilities
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GivenStage(CreationStage):
+    """What a Virtue or Flaw gives its holders to spend, as a stage that only
+    they have. Its id is the entry's, and no author writes one."""
+
+    gives: CreationXp
+    #: The id of every Ability in the groups it may be spent on.
+    grouped: frozenset[str] = frozenset()
+
+    def lists(self, ability: Ability, detail: str) -> bool:
+        return (
+            ability.type in self.gives.ability_types
+            or ability.id in self.grouped
+            or any(
+                ref.id == ability.id and folded(ref.detail) in ("", folded(detail))
+                for ref in self.gives.abilities
+            )
+        )
+
+    def kinds(self, ability: Ability) -> set[str]:
+        """Each kind of the Ability it names."""
+        return {
+            ref.detail
+            for ref in self.gives.abilities
+            if ref.id == ability.id and ref.detail
+        }
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1814,7 +2000,7 @@ def validate_table(
                     f"to {MOST_EASE_FACTOR}"
                 )
         bounds.append(row_bounds)
-    if not bounds:
+    if not bounds and not spec.may_be_empty:
         raise ValueError("a table must hold at least one row")
     ordered = sorted(bounds, key=lambda pair: (pair[0] is not None, pair[0] or 0))
     for (_, prev_high), (curr_low, _) in itertools.pairwise(ordered):
@@ -1962,6 +2148,9 @@ class Catalog:
     _ability_types: Mapping[AbilityType, AbilityTypeEntry] = field(
         init=False, repr=False, compare=False
     )
+    _ability_groups: tuple[AbilityGroup, ...] = field(
+        init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         frozen = MappingProxyType(dict(self.entries))
@@ -2001,6 +2190,8 @@ class Catalog:
         object.__setattr__(self, "packs", frozen_packs)
         object.__setattr__(self, "_allowances", MappingProxyType(allowances))
         object.__setattr__(self, "_ability_types", MappingProxyType(ability_types))
+        groups = tuple(e for e in frozen.values() if isinstance(e, AbilityGroup))
+        object.__setattr__(self, "_ability_groups", groups)
         object.__setattr__(
             self,
             "_tables_by_measure",
@@ -2017,6 +2208,34 @@ class Catalog:
 
     def get(self, entry_id: str) -> CatalogEntry | None:
         return self.entries.get(entry_id)
+
+    def budget(self, entry_id: str) -> CreationStage | None:
+        """The creation budget with that id: a stage, or what the Virtue or Flaw
+        gives its holders to spend. None if it is neither."""
+        entry = self.get(entry_id)
+        if isinstance(entry, VirtueOrFlaw) and (gives := entry.creation_xp):
+            return GivenStage(
+                id=entry.id,
+                name=NAME_BLANK.sub(r"\1", entry.name),
+                citation=entry.citation,
+                xp=gives.most,
+                gives=gives,
+                grouped=self.grouped(*gives.ability_groups),
+            )
+        return entry if isinstance(entry, CreationStage) else None
+
+    def grouped(self, *groups: str) -> frozenset[str]:
+        """The id of every Ability in those `AbilityGroup`s, with those of each
+        group that adds to one of them."""
+        inside = [*groups]
+        found: set[str] = set()
+        for name in inside:  # It grows as what adds to each is found.
+            for group in self._ability_groups:
+                if group.id == name:
+                    found.update(group.abilities)
+                elif group.adds_to == name and group.id not in inside:
+                    inside.append(group.id)
+        return frozenset(found)
 
     def label(self, held: Held | AbilityXp) -> str:
         """What a held thing is called, each of its blanks filled by what was

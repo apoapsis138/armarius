@@ -59,6 +59,7 @@ from armarius.rules import (
 from armarius.rules.dice import SeededDice
 
 MIGHT = ("free_virtue", "vf_demonic_might", "")
+WISE = ("social_status", "vf_wise_one", "arcane")
 
 
 POWERS = ("free_virtue", "vf_demonic_powers", "")
@@ -107,10 +108,10 @@ KINDS: dict[
     ),
     "faerie_doctor": (
         57,
-        (),
+        (WISE,),
         {("", "vf_faerie_doctor", ""), ("", "vf_dowsing", "")},
         {
-            ("", "vf_wise_one", ""),
+            WISE,
             ("", "vf_curse_throwing", ""),
             ("story_flaw", "vf_faerie_friend", ""),
             ("personality_flaw", "vf_dutybound", ""),

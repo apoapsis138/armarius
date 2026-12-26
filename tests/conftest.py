@@ -139,6 +139,7 @@ BLANKS = {
     "vf_puissant_ability": "ability",
     "vf_puissant_art": "art",
     "vf_unbearable_to_beings": "beings",
+    "vf_wise_one": "abilities",
 }
 
 

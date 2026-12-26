@@ -1,0 +1,1 @@
+**Social Status Virtues and Flaws, with what they bring.** Each gives its own experience, Virtues and Reputations, opens the Abilities it allows at creation, and takes them back when it is dropped. Two are marked `✘` when held together unless the book lets them. A Culture lists the statuses found in it.

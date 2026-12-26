@@ -1,0 +1,200 @@
+{
+  "entries": [
+    {
+      "id": "culture_all_cultures",
+      "kind": "culture",
+      "name": "All Cultures",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 65,
+      "verified": true,
+      "statuses": [
+        "vf_apprentice",
+        "vf_covenfolk",
+        "vf_craftsman",
+        "vf_domestic_animal",
+        "vf_hermetic_magus",
+        "vf_laborer",
+        "vf_merchant",
+        "vf_paid_rights",
+        "vf_peasant",
+        "vf_wanderer",
+        "vf_custos",
+        "vf_factor",
+        "vf_failed_apprentice",
+        "vf_forge_companion",
+        "vf_gentleman_woman",
+        "vf_lone_redcap",
+        "vf_mercenary_captain",
+        "vf_merchant_adventurer",
+        "vf_wise_one",
+        "vf_capo",
+        "vf_partner",
+        "vf_redcap",
+        "vf_venditor",
+        "vf_branded_criminal",
+        "vf_companion_animal",
+        "vf_outcast",
+        "vf_outlaw_leader",
+        "vf_minor_outsider",
+        "vf_usurer",
+        "vf_outlaw",
+        "vf_major_outsider"
+      ]
+    },
+    {
+      "id": "culture_western_christendom",
+      "kind": "culture",
+      "name": "Western Christendom",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 65,
+      "verified": true,
+      "statuses": [
+        "vf_baccalaureus",
+        "vf_beadle",
+        "vf_brother_chaplain",
+        "vf_brother_knight",
+        "vf_brother_sergeant",
+        "vf_clerk",
+        "vf_falconer",
+        "vf_guild_apprentice",
+        "vf_guild_master",
+        "vf_journeyman",
+        "vf_jurist",
+        "vf_knight",
+        "vf_marshal",
+        "vf_master_of_kennels",
+        "vf_mendicant_friar",
+        "vf_notary",
+        "vf_priest",
+        "vf_religious",
+        "vf_simple_student",
+        "vf_templar_administrator",
+        "vf_templar_office_holder",
+        "vf_templar_specialist",
+        "vf_town_magistrate",
+        "vf_university_grammar_teacher",
+        "vf_male_guild_sponsor",
+        "vf_nuntius",
+        "vf_templar_confrere_consoeur",
+        "vf_templar_servant",
+        "vf_cathedral_school_master",
+        "vf_doctor_in_faculty",
+        "vf_guild_dean",
+        "vf_landed_noble",
+        "vf_magister_in_artibus",
+        "vf_magister_in_medicina",
+        "vf_senior_clergy",
+        "vf_senior_master",
+        "vf_templar_commander",
+        "vf_failed_journeyman",
+        "vf_failed_master",
+        "vf_failed_monk_nun",
+        "vf_surgical_empiricus"
+      ]
+    },
+    {
+      "id": "culture_eastern_christendom",
+      "kind": "culture",
+      "name": "Eastern Christendom",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 65,
+      "verified": true,
+      "statuses": [
+        "vf_clerk",
+        "vf_eunuch",
+        "vf_falconer",
+        "vf_jurist",
+        "vf_knight",
+        "vf_marshal",
+        "vf_master_of_kennels",
+        "vf_mendicant_friar",
+        "vf_notary",
+        "vf_priest",
+        "vf_religious",
+        "vf_archieunuch",
+        "vf_landed_noble",
+        "vf_senior_clergy"
+      ]
+    },
+    {
+      "id": "culture_islamic",
+      "kind": "culture",
+      "name": "Islamic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 65,
+      "verified": true,
+      "statuses": [
+        "vf_alim",
+        "vf_bureaucrat",
+        "vf_emir",
+        "vf_fidai",
+        "vf_mamluk",
+        "vf_sufi",
+        "vf_lasiq",
+        "vf_muqta"
+      ]
+    },
+    {
+      "id": "culture_hibernia",
+      "kind": "culture",
+      "name": "Hibernia",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 65,
+      "verified": true,
+      "statuses": [
+        "vf_bard",
+        "vf_senior_bard",
+        "vf_master_bard"
+      ]
+    },
+    {
+      "id": "culture_iberia",
+      "kind": "culture",
+      "name": "Iberia",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 65,
+      "verified": true,
+      "statuses": [
+        "vf_almogaten",
+        "vf_almogavar"
+      ]
+    },
+    {
+      "id": "culture_north_africa",
+      "kind": "culture",
+      "name": "North Africa",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 65,
+      "verified": true,
+      "statuses": [
+        "vf_mazdean_priest"
+      ]
+    },
+    {
+      "id": "culture_provencal",
+      "kind": "culture",
+      "name": "Provençal",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 65,
+      "verified": true,
+      "statuses": [
+        "vf_perfectus",
+        "vf_troubadour_trobairitz"
+      ]
+    },
+    {
+      "id": "culture_jewish",
+      "kind": "culture",
+      "name": "Jewish",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 65,
+      "verified": true,
+      "statuses": [
+        "vf_shamash",
+        "vf_sofer",
+        "vf_rabbi",
+        "vf_shadchan"
+      ]
+    }
+  ]
+}

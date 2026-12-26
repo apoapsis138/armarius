@@ -837,42 +837,6 @@ def test_an_entry_is_marked_while_what_it_needs_is_gone(
         assert isinstance(result, Applied) and not amiss(result.checks)
 
 
-@pytest.mark.parametrize(
-    ("ids", "apart"),
-    [
-        (("vf_knight", "vf_landed_noble"), ""),
-        (("vf_paid_rights", "vf_knight"), ""),
-        # Her own fief is what p. 100 says a woman may pay to hold.
-        (("vf_paid_rights", "vf_landed_noble"), ""),
-        (("vf_landed_noble", "vf_knight", "vf_paid_rights"), ""),
-        (("vf_rank", "vf_knight"), "Rank and Knight"),
-        (
-            ("vf_paid_rights", "vf_templar_administrator"),
-            "Paid Rights and Templar Administrator",
-        ),
-        (
-            ("vf_knight", "vf_landed_noble", "vf_rank"),
-            "Knight and Rank, Landed Noble and Rank",
-        ),
-    ],
-)
-def test_more_than_one_social_status_only_where_the_book_says_so(
-    path: Path, asked: SingleWriter, strict: bool, ids: tuple[str, ...], apart: str
-):
-    """DE pp. 63, 88, 100 and 111."""
-    holding(asked, path, "companion", ids[0], *PAYING)
-    step = "Social Statuses together"
-    assert all(check.step != step for check in checks_of(asked, path))
-    for key in ids[1:]:
-        result = take(asked, path, key)
-        assert isinstance(result, Applied)
-    found = the(checks_of(asked, path), step)
-    assert (found.mark, found.citation.page) == ("✘" if apart else "✔", 63)
-    assert found.words.endswith(f": {apart.replace('Rank', 'vf_rank')}.") or not apart
-    refused = strict and apart
-    assert isinstance(finish(asked, path), Refused if refused else Applied)
-
-
 def test_the_gift_is_what_their_virtues_say_and_is_missed_once_dropped(
     path: Path, asked: SingleWriter, strict: bool
 ):

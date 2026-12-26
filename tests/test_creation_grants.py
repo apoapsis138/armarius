@@ -1,0 +1,246 @@
+"""The experience a Virtue gives as a character is made, which is a budget of
+its own beside those of the stages of their life.
+
+Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
+- Baccalaureus: p. 71
+- Falconer: p. 80
+- Magister in Artibus: p. 93
+- Shadchan: p. 107
+- What Later Life gives, 15 points a year from the age of 5: p. 49
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import made_up_pack, ref
+from creation_kit import (  # noqa: F401
+    drop,
+    edit,
+    everything,
+    held,
+    path_fixture,
+    send,
+    stands,
+    step_of,
+    strict_fixture,
+    writer_fixture,
+)
+
+from armarius.catalog import Catalog, CatalogError, load_definitive_edition
+from armarius.commands import (
+    AbilitySpend,
+    Applied,
+    Command,
+    FinishCreation,
+    RefundCreationXp,
+    Refused,
+    Result,
+    SetCreationXp,
+    SingleWriter,
+    SpendCreationXp,
+    TakeVirtueOrFlaw,
+)
+from armarius.records import AbilityXp, Chosen, CreationSpend, TakenEntry
+
+HOLDS: dict[str, Any] = {"kind": "virtue", "size": "minor", "category": "general"}
+SIGHT = "ab_second_sight"
+LATIN = ("ab_dead_language", "Latin")
+BRAWL = ("ab_brawl", "")
+
+Ask = Callable[..., Result]
+
+
+@pytest.fixture(name="ask")
+def ask_fixture(path: Path, writer: SingleWriter) -> Ask:
+    def ask(command: Callable[..., Command], **asked: Any) -> Result:
+        return send(writer, path, command, **asked)
+
+    return ask
+
+
+def spend(ask: Ask, budget: str, ability: tuple[str, str], amount: int) -> Result:
+    target, detail = ability
+    return ask(
+        SpendCreationXp, budget=budget, target=target, detail=detail, amount=amount
+    )
+
+
+def finish(ask: Ask, writer: SingleWriter, path: Path, strict: bool) -> Result:
+    """Ask to finish what stands amiss, which only a strict saga refuses, and
+    leave the character In Creation."""
+    ended = ask(FinishCreation)
+    assert isinstance(ended, Refused if strict else Applied)
+    edit(writer, path, play_state="In Creation")
+    return ended
+
+
+@pytest.mark.parametrize(
+    ("status", "name", "gives", "page", "buys", "never"),
+    [
+        ("vf_magister_in_artibus", "Magister in Artibus", 240, 93)
+        + (("ab_teaching", ""), BRAWL),
+        ("vf_baccalaureus", "Baccalaureus", 90, 71)
+        + (LATIN, ("ab_dead_language", "Ancient Greek")),
+        ("vf_falconer", "Falconer", 50, 80)
+        + (("ab_profession", "falconer"), ("ab_profession", "Marshal")),
+    ],
+)
+def test_a_virtues_experience_is_a_budget_of_its_own(
+    ask: Ask,
+    writer: SingleWriter,
+    path: Path,
+    strict: bool,
+    status: str,
+    name: str,
+    gives: int,
+    page: int,
+    buys: tuple[str, str],
+    never: tuple[str, str],
+):
+    """What it buys takes nothing from a stage. What it may not buy is saved and
+    marked, and so is all it bought once the Virtue is dropped."""
+    unheld = everything(path)
+    refused = spend(ask, status, buys, 5)
+    assert isinstance(refused, Refused) and name in refused.words
+    none, unknown = (spend(ask, i, buys, 5) for i in ("vf_tough", "vf_nothing"))
+    assert isinstance(none, Refused) and isinstance(unknown, Refused)
+    assert none.words == unknown.words and "vf_" not in none.words
+    assert everything(path) == unheld
+
+    assert isinstance(ask(TakeVirtueOrFlaw, entry=ref(status)), Applied)
+    result = spend(ask, status, buys, gives)
+    step, later = step_of(result, name), step_of(result, "Later Life")
+    assert step and step.mark == "✔" and step.citation.page == page
+    assert step.budget and step.budget.total == 0
+    # He is 20 as the saga starts.
+    assert later and later.budget and later.budget.total == 15 * (20 - 5)
+
+    over = step_of(spend(ask, status, buys, 1), name)
+    assert over and over.mark == "✘" and "1 experience point too many" in over.words
+    assert isinstance(ask(RefundCreationXp, line=1), Applied)
+    assert isinstance(ask(RefundCreationXp, line=0), Applied)
+
+    result = spend(ask, status, never, gives)
+    step = step_of(result, name)
+    assert step and step.mark == "✘" and "can't be spent on" in step.words
+    finish(ask, writer, path, strict)
+
+    row = AbilitySpend(target=never[0], detail=never[1], amount=0)
+    cleared = ask(SetCreationXp, budget=status, spends=(row,))
+    assert (step := step_of(cleared, name)) and step.mark == "✔"
+    spend(ask, status, buys, 10)
+    assert isinstance(drop(writer, path, status), Applied)
+    before = held(path)[0]
+    dropped = step_of(finish(ask, writer, path, strict), name)
+    assert dropped and dropped.mark == "✘" and dropped.budget
+    assert dropped.budget.total == -10
+    assert held(path)[0].creation_ledger == before.creation_ledger
+
+    def left(amount: int, bought: tuple[str, str] = buys) -> Result:
+        """Have the dropped Virtue pay for just this much."""
+        row = AbilitySpend(target=bought[0], detail=bought[1], amount=amount)
+        return ask(SetCreationXp, budget=status, spends=(row,))
+
+    before = everything(path)
+    assert isinstance(left(11), Refused) and isinstance(left(0, never), Refused)
+    assert everything(path) == before
+    lower = step_of(left(4), name)
+    assert lower and lower.budget and lower.budget.total == -4
+    returned = left(0)
+    assert step_of(returned, name) is None
+    now, _ = held(path)
+    assert not now.creation_ledger and not now.abilities
+
+
+def test_a_pack_gives_experience_by_the_year_and_for_supernatural_abilities(
+    tmp_path: Path,
+):
+    """An answer says how many years it is, wherever it is listed, and what the
+    experience is for needs no other Virtue to open it."""
+    counts = [{"id": str(years), "name": f"{years} years"} for years in (2, 0, 1)]
+    gives: dict[str, Any] = {"yearly_xp": 30, "years": 2, "years_chosen": "years"}
+    seer: dict[str, Any] = {"id": "vf_seer", "name": "Seer", **HOLDS}
+    seer["blanks"] = [{"name": "years", "kind": "list", "options": counts}]
+    seer["creation_xp"] = {**gives, "abilities": [{"id": SIGHT}]}
+    shipped = load_definitive_edition()
+    catalog = made_up_pack(tmp_path / "good", seer, base=shipped)
+    for years in range(3):
+        checks = stands(
+            catalog,
+            virtues_and_flaws=(
+                TakenEntry(
+                    id="vf_seer", choices=(Chosen(blank="years", value=str(years)),)
+                ),
+            ),
+            abilities=(AbilityXp(id=SIGHT, xp=30),),
+            creation_ledger=(CreationSpend(budget="vf_seer", target=SIGHT, amount=30),),
+        )
+        step = checks["Seer"]
+        assert step.budget and step.budget.total == 30 * years - 30
+        assert "Supernatural Abilities" not in checks
+
+    latin = {"id": "ab_dead_language", "detail": "Latin"}
+    chosen = {"id": SIGHT, "choices": [{"blank": "x", "value": "y"}]}
+    for number, (changed, words) in enumerate(
+        (
+            ({"abilities": [chosen]}, "an Ability has a detail and no choices"),
+            ({"abilities": [latin, {**latin, "detail": "latin"}]}, "named once"),
+            ({"abilities": [latin], "years": 3}, "from 0 to all"),
+        )
+    ):
+        bad = {**seer, "creation_xp": {**gives, **changed}}
+        with pytest.raises(CatalogError, match=words):
+            made_up_pack(tmp_path / f"bad{number}", bad, base=shipped)
+
+
+def test_a_pack_adds_to_the_social_abilities_a_shadchan_buys(tmp_path: Path):
+    """DE p. 107 names social Abilities and doesn't list them, so a pack may
+    say that one of its own, or one the book has, is among them."""
+    shipped = load_definitive_edition()
+    social = {"kind": "ability_group", "adds_to": "abgroup_social"}
+    wit = {"id": "ab_wit", "kind": "ability", "name": "Wit", "type": "general"}
+    more = {**social, "id": "abgroup_more", "name": "More social Abilities"}
+    more["abilities"] = ["ab_wit"]
+    # What adds to a group that adds to another adds to both.
+    most = {**social, "id": "abgroup_most", "name": "Most", "adds_to": "abgroup_more"}
+    most["abilities"] = ["ab_music"]
+    added = made_up_pack(
+        tmp_path / "good", {**wit, "needs_experience": False}, more, most, base=shipped
+    )
+
+    def bought(catalog: Catalog, ability: str) -> str:
+        spent = CreationSpend(budget="vf_shadchan", target=ability, amount=5)
+        checks = stands(
+            catalog,
+            virtues_and_flaws=(TakenEntry(id="vf_shadchan"),),
+            abilities=(AbilityXp(id=ability, xp=5),),
+            creation_ledger=(spent,),
+        )
+        step = checks["Shadchan"]
+        assert step.budget and step.budget.total == 45
+        return step.mark
+
+    listed = "bargain carouse charm etiquette folk_ken guile intrigue leadership"
+    for ability in listed.split():
+        assert bought(shipped, f"ab_{ability}") == "✔"
+    assert bought(shipped, "ab_music") == "✘"
+    assert bought(added, "ab_music") == bought(added, "ab_wit") == "✔"
+
+    seer = {"id": "vf_seer", "name": "Seer", **HOLDS}
+    for number, (bad, words) in enumerate(
+        (
+            ({**more, "abilities": ["vf_knight"]}, "abilities.0 names unknown Ability"),
+            ({**most, "adds_to": "ab_charm"}, "adds_to names unknown AbilityGroup"),
+            ({**more, "abilities": []}, "it needs an Ability"),
+            (
+                {**seer, "creation_xp": {"xp": 5, "ability_groups": ["ab_charm"]}},
+                "creation_xp.ability_groups.0 names unknown AbilityGroup",
+            ),
+        )
+    ):
+        with pytest.raises(CatalogError, match=words):
+            made_up_pack(tmp_path / f"bad{number}", bad, base=shipped)

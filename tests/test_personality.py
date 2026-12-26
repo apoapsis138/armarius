@@ -11,11 +11,12 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from conftest import INFO, Falls, made_up_pack, new_saga, ref, taken_as, write_pack
 
-from armarius.catalog import Catalog, load_definitive_edition
+from armarius.catalog import Catalog, CatalogError, load_definitive_edition
 from armarius.commands import (
     Applied,
     Desk,
@@ -28,11 +29,14 @@ from armarius.commands import (
     SingleWriter,
     SwitchRule,
 )
+from armarius.port.traits import ReputationRollForm
 from armarius.records import (
     Character,
+    Chosen,
     Grant,
     PersonalityTrait,
     Reputation,
+    TakenEntry,
 )
 from armarius.rules import (
     NO_AURA,
@@ -43,11 +47,14 @@ from armarius.rules import (
     reputation_score,
     with_reputation,
 )
+from armarius.rules.requirements import check_good_reputations
+from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
 LOCAL = "table_reputation_local"
 CHURCH = "table_reputation_ecclesiastical"
 ORDER = "table_reputation_hermetic"
+ACADEMIC = "table_reputation_academic"
 DRAGONS = "Killing dragons"
 DARIUS = Character(
     id="ch",
@@ -62,6 +69,7 @@ DARIUS = Character(
         reputation_at(3, content=DRAGONS, type=CHURCH, bad=True),
         reputation_at(3, content=DRAGONS, type=ORDER, bad=False),
         reputation_at(3, content=DRAGONS, type="table_from_elsewhere", bad=False),
+        reputation_at(3, content=DRAGONS, type=ACADEMIC, bad=False),
     ),
 )
 READ = RecordsRead({"ch": 1})
@@ -177,12 +185,31 @@ def test_either_roll_takes_the_choices_and_the_switch_every_stress_roll_does(
             replace(HEARD, reputation_type="table_from_elsewhere"),
             "That Reputation's type isn't one this app has, so it can't be rolled.",
         ),
+        (
+            replace(HEARD, reputation_type=ACADEMIC),
+            "The book gives Academic Reputation no Ease Factors, so the storyguide "
+            "says who has heard of it.",
+        ),
     ],
 )
 def test_a_reputation_that_cant_be_rolled_throws_nothing(
     path: Path, asked: RollReputation, words: str
 ):
     assert ask(path, asked) == Refused("invalid", words)
+
+
+@pytest.mark.parametrize("kind", ["table_from_elsewhere", ACADEMIC])
+def test_the_roll_form_says_why_a_reputation_cant_be_rolled(path: Path, kind: str):
+    """The form opens on it and gives the refusal the Command would."""
+    with SagaReader.open(path) as saga:
+        form = ReputationRollForm(
+            character_id="ch", reputation=f"{kind} {DRAGONS}"
+        ).request(saga, DESKTOP, load_definitive_edition())
+    assert form is not None
+    asked = form.asks({})
+    refused = ask(path, replace(HEARD, reputation_type=kind))
+    assert refused == Refused("invalid", asked.problem)
+    assert [question.key for question in asked.questions] == ["reputation"]
 
 
 def test_a_reputation_is_kept_as_experience_and_reopens_at_its_score(path: Path):
@@ -440,3 +467,41 @@ def test_a_trait_is_kept_from_minus_six_to_six_and_no_further(path: Path):
         PersonalityTrait(name=" ", score=1)
     with pytest.raises(ValueError, match="duplicate"):
         replace(DARIUS, personality_traits=(traits[0], replace(traits[0], score=1)))
+
+
+def test_an_answer_says_which_reputation_an_entry_gives(tmp_path: Path):
+    """DE p. 107: one a player says is good or bad, among two sorts of people."""
+    names = {"good": "Good", "bad": "Bad"}
+    options = [{"id": key, "name": name} for key, name in names.items()]
+
+    def bishop(*answers: str) -> dict[str, Any]:
+        given = [
+            {"type": type, "score": 4, "content": "Bishop", "bad": answer == "bad"}
+            | {"if_chosen": {"blank": "standing", "value": answer}}
+            for answer in answers
+            for type in (LOCAL, CHURCH)
+        ]
+        entry = {"id": "vf_bishop", "kind": "virtue", "name": "Bishop"}
+        entry |= {"size": "major", "category": "social_status"}
+        entry["blanks"] = [{"name": "standing", "kind": "list", "options": options}]
+        return {**entry, "grants": {"reputations": given}}
+
+    barred = {"id": "vf_barred", "kind": "flaw", "name": "Barred", "size": "minor"}
+    barred |= {"category": "general", "facts": [{"name": "bars_positive_reputation"}]}
+    shipped = load_definitive_edition()
+    catalog = made_up_pack(tmp_path / "x", bishop("good", "bad"), barred, base=shipped)
+
+    for chosen, said in (("good", [False] * 2), ("bad", [True] * 2), ("", [])):
+        choices = (Chosen(blank="standing", value=chosen),) if chosen else ()
+        entries = (TakenEntry(id="vf_bishop", choices=choices),)
+        entries += (TakenEntry(id="vf_barred"),)
+        character = replace(DARIUS, virtues_and_flaws=entries, reputations=())
+        context = RuleContext(
+            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+        )
+        assert [known.bad for known in held_reputations(context)] == said
+        assert bool(check_good_reputations(context)) is (chosen == "good")
+
+    for number, answers in enumerate((("good", "good"), ("fair",))):
+        with pytest.raises(CatalogError):
+            made_up_pack(tmp_path / str(number), bishop(*answers), base=shipped)

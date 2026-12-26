@@ -38,6 +38,7 @@ from .models import (
     DE_BOOK,
     TARGETS,
     Ability,
+    AbilityGroup,
     AbilityTypeEntry,
     Asked,
     BadField,
@@ -46,11 +47,13 @@ from .models import (
     CharacteristicEntry,
     CitedTable,
     CreationStage,
+    Culture,
     House,
     InCircumstance,
     MythicCompanionKind,
     PackInfo,
     Spell,
+    VirtueCategory,
     VirtueFlawAllowance,
     VirtueKind,
     VirtueOrFlaw,
@@ -103,6 +106,8 @@ class EntryReference:
     may_await: bool = False
     #: Which of the two a Virtue or Flaw must be, if only one will do.
     virtue_kind: VirtueKind | None = None
+    #: The type a Virtue or Flaw must be of, or be able to be of.
+    category: VirtueCategory | None = None
     #: Whether nothing else can fill the referenced entry's blank.
     needs_detail: bool = False
 
@@ -269,6 +274,49 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             )
 
 
+def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, VirtueOrFlaw) or entry.creation_xp is None:
+        return
+    for index, ref in enumerate(entry.creation_xp.abilities):
+        yield EntryReference(
+            where=f"creation_xp.abilities.{index}",
+            target_id=ref.id,
+            expected_kind=Ability,
+            detail=ref.detail,
+        )
+    for index, group in enumerate(entry.creation_xp.ability_groups):
+        yield EntryReference(
+            where=f"creation_xp.ability_groups.{index}",
+            target_id=group,
+            expected_kind=AbilityGroup,
+        )
+
+
+def _group_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, AbilityGroup):
+        return
+    for index, ability in enumerate(entry.abilities):
+        yield EntryReference(
+            where=f"abilities.{index}", target_id=ability, expected_kind=Ability
+        )
+    if entry.adds_to:
+        yield EntryReference(
+            where="adds_to", target_id=entry.adds_to, expected_kind=AbilityGroup
+        )
+
+
+def _culture_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, Culture):
+        return
+    for index, status in enumerate(entry.statuses):
+        yield EntryReference(
+            where=f"statuses.{index}",
+            target_id=status,
+            expected_kind=VirtueOrFlaw,
+            category="social_status",
+        )
+
+
 #: Built-in cross-reference extractors run by `load_catalog`. New entry fields
 #: that reference another catalog entry add their extractor here.
 REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
@@ -279,6 +327,9 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _condition_references,
     _house_references,
     _opening_references,
+    _creation_xp_references,
+    _group_references,
+    _culture_references,
 )
 
 
@@ -312,6 +363,16 @@ def _check_references(
                     raise CatalogError(
                         f"{where_source}: entry {entry.id!r} {ref.where} names "
                         f"{found.id!r}, which is no {ref.virtue_kind.capitalize()}."
+                    )
+                if (
+                    ref.category
+                    and isinstance(found, VirtueOrFlaw)
+                    and ref.category not in found.all_categories
+                ):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} names "
+                        f"{found.id!r}, which is no "
+                        f"{ref.category.replace('_', ' ').title()}."
                     )
                 if ref.detail and not found.has_blank:
                     raise CatalogError(
@@ -440,10 +501,12 @@ _AnyEntry = Annotated[
     Annotated[VirtueOrFlaw, _kept(VirtueOrFlaw), Tag("virtue")]
     | Annotated[VirtueOrFlaw, _kept(VirtueOrFlaw), Tag("flaw")]
     | Annotated[Ability, _kept(Ability), Tag("ability")]
+    | Annotated[AbilityGroup, _kept(AbilityGroup), Tag("ability_group")]
     | Annotated[AbilityTypeEntry, _kept(AbilityTypeEntry), Tag("ability_type")]
     | Annotated[VirtueFlawAllowance, _kept(VirtueFlawAllowance), Tag("allowance")]
     | Annotated[CharacteristicEntry, _kept(CharacteristicEntry), Tag("characteristic")]
     | Annotated[CreationStage, _kept(CreationStage), Tag("creation_stage")]
+    | Annotated[Culture, _kept(Culture), Tag("culture")]
     | Annotated[House, _kept(House), Tag("house")]
     | Annotated[
         MythicCompanionKind, _kept(MythicCompanionKind), Tag("mythic_companion_kind")
