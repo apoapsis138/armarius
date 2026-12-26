@@ -362,7 +362,12 @@ def entry_acts(found: Subject, held: TakenEntry, edit: str = "Edit") -> tuple[Ac
     own = own_entry(found, held.copy_id)
     ids = {"character_id": found.character.id, "copy_id": held.copy_id}
     name = found.context.catalog.label(held)
-    delete = Act(label="Delete", form=DeleteVirtueForm(**ids), in_full=f"Delete {name}")
+    delete = Act(
+        label="Delete",
+        form=DeleteVirtueForm(**ids),
+        in_full=f"Delete {name}",
+        intent="take_off",
+    )
     if own is None or not _asks(own[0]):
         return (delete,)
     change = Act(label=edit, form=EditVirtueForm(**ids), in_full=f"Edit {name}")

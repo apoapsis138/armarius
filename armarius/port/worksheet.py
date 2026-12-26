@@ -330,6 +330,7 @@ def _finishing(found: Subject, steps: tuple[StepView, ...]) -> StepView:
             Act(
                 label="Move to In Play",
                 form=MoveToPlayForm(character_id=character.id),
+                intent="move_to_play",
             ),
         ),
     )

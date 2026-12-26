@@ -21,7 +21,6 @@ from ..port import (
     Act,
     ActForm,
     FormRequest,
-    MoveToPlayForm,
     Picked,
     PortraitEdits,
     SheetView,
@@ -186,7 +185,7 @@ class Changes:
     def ask_making(self, made: WorksheetView, act: Act) -> None:
         """Make a change from their Worksheet. Moved to In Play, their sheet
         gets a wax seal with their initial."""
-        if self.ask_act(act) and isinstance(act.form, MoveToPlayForm):
+        if self.ask_act(act) and act.intent == "move_to_play":
             initial = made.name.strip()[:1].upper() or "A"
             motion.press_seal(
                 self.window.body,

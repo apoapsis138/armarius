@@ -230,8 +230,6 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     # A book may grant what isn't written yet. A pack, the only source of a
     # prefixed id, has all of it to hand, so an unknown one is its mistake.
     may_await = ":" not in entry.id
-    # What someone writes as they take a Virtue or Flaw then fills this.
-    fills_blanks = isinstance(entry, VirtueOrFlaw) and bool(entry.own_words)
     for where, grants in given_by(entry).items():
         for given in grants.reputations:
             yield EntryReference(
@@ -252,7 +250,6 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         for name, refs, expected in (
             ("entries", grants.entries, VirtueOrFlaw),
             ("flaws", flaws, VirtueOrFlaw),
-            ("abilities", grants.abilities, Ability),
         ):
             for ref in refs:
                 yield EntryReference(
@@ -262,8 +259,17 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     detail=ref.detail,
                     may_await=may_await,
                     virtue_kind="flaw" if name == "flaws" else None,
-                    needs_detail=name == "abilities" and not fills_blanks,
                 )
+        for ref in grants.abilities:
+            yield EntryReference(
+                where=f"{where}.abilities",
+                target_id=ref.id,
+                expected_kind=Ability,
+                # A blank of the entry's says which kind, as a detail would.
+                detail=ref.detail or ref.chosen,
+                may_await=may_await,
+                needs_detail=True,
+            )
 
 
 def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:

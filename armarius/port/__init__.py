@@ -58,7 +58,6 @@ from .sheet import (
     SheetView,
     Summary,
 )
-from .taking import DeleteVirtueForm
 from .views import SECTIONS, character_sheet
 from .worksheet import StepView, WorksheetView, character_worksheet
 from .xp_table import Budget, Phrase, Typed, XpColumn, XpRow, XpRows, XpTable
@@ -75,7 +74,6 @@ __all__ = [
     "Budget",
     "Choice",
     "Confidence",
-    "DeleteVirtueForm",
     "EditCharacteristicsForm",
     "Entry",
     "Fact",

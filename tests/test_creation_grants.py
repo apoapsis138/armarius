@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import made_up_pack, ref
+from conftest import made_up_pack, ref, writer_on
 from creation_kit import (
     drop,
     edit,
@@ -31,7 +31,7 @@ from creation_kit import (
     writer_fixture,  # noqa: F401
 )
 
-from armarius.catalog import Catalog, CatalogError, load_definitive_edition
+from armarius.catalog import Catalog, CatalogError, EntryRef, load_definitive_edition
 from armarius.commands import (
     AbilitySpend,
     Applied,
@@ -205,6 +205,32 @@ def test_a_pack_gives_experience_by_the_year_and_for_supernatural_abilities(
         bad = {**seer, "creation_xp": {**gives, **changed}}
         with pytest.raises(CatalogError, match=words):
             made_up_pack(tmp_path / f"bad{number}", bad, base=shipped)
+
+
+def test_two_blanks_filled_alike_give_an_ability_once(tmp_path: Path, path: Path):
+    """Each blank says which kind of it one gift is. The Ability is given while
+    any blank that names one is filled."""
+    lore = "ab_area_lore"
+    roamer: dict[str, Any] = {"id": "vf_roamer", "name": "Roamer", **HOLDS}
+    roamer["blanks"] = [{"name": name, "kind": "words"} for name in ("home", "road")]
+    roamer["grants"] = {
+        "abilities": [{"id": lore, "chosen": name} for name in ("home", "road")]
+    }
+    catalog = made_up_pack(tmp_path / "pack", roamer, base=load_definitive_edition())
+
+    def given(**filled: str) -> tuple[list[tuple[str, int]], str]:
+        choices = tuple(Chosen(blank=b, value=v) for b, v in filled.items())
+        with writer_on(path, catalog=catalog) as writer:
+            writer.admit("ana", "player")
+            edit(writer, path, abilities=(), virtues_and_flaws=())
+            taken = EntryRef(id="vf_roamer", choices=choices)
+            result = send(writer, path, TakeVirtueOrFlaw, entry=taken)
+        assert isinstance(result, Applied)
+        (step,) = (c for c in result.checks if c.step.startswith("What Roamer"))
+        return [(a.detail, a.granted_xp) for a in held(path)[0].abilities], step.mark
+
+    assert given(home="Rhine", road="Alps") == ([("Rhine", 5), ("Alps", 5)], "✔")
+    assert given(home="Rhine", road="rhine") == ([("Rhine", 5)], "✔")
 
 
 def test_a_pack_adds_to_the_social_abilities_a_shadchan_buys(tmp_path: Path):

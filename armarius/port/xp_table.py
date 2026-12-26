@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
-from typing import Final
 
 from ..catalog import Ability, CreationStage
 from ..commands import AbilitySpend, Command
@@ -46,13 +45,6 @@ from .creation import (
 from .forms import FormRequest
 from .sheet import Fact, SeenContext, Summary
 from .views import ability_entry
-
-#: A step's name over a narrow column.
-_SHORT: Final[Mapping[str, str]] = {
-    "stage_native_language": "Native",
-    "stage_childhood": "Child.",
-    "stage_later_life": "Later",
-}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -399,7 +391,7 @@ def xp_table(found: Subject, step: XpStep) -> XpTable:
 
 
 def _column(stage: CreationStage) -> XpColumn:
-    return XpColumn(title=stage.label(), short=_SHORT.get(stage.id, stage.label()))
+    return XpColumn(title=stage.label(), short=stage.short or stage.label())
 
 
 def _name(ability: AbilityXp) -> tuple[str, str]:
