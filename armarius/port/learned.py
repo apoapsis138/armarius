@@ -21,7 +21,7 @@ from ..rules import (
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import Subject, called, subject, text
+from .creation import Subject, deleting, saving, subject, text
 from .entry_choices import Asking
 from .forms import Act, ActForm, Answer, Asked, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary
@@ -62,20 +62,6 @@ def _learns(found: Subject) -> bool:
     character is being made, a player spends on the rest."""
     in_play = found.character.play_state == "In Play"
     return found.standing == "storyguide" or in_play
-
-
-def _saving(found: Subject, then: Character, did: str) -> Put:
-    words = f"{called(then)} {did}."
-    return Put(actor=found.actor, read=found.read, record=then, words=words)
-
-
-def _deleting(found: Subject, name: str, then: Character, what: str) -> FormRequest:
-    return FormRequest(
-        title="Are you sure?",
-        asks=lambda _: Asked(questions=(), says=f"Delete {name}?"),
-        build=lambda _: _saving(found, then, f"lost the {what} {name}"),
-        confirm="Delete",
-    )
 
 
 def _learner(
@@ -248,7 +234,7 @@ class AbilityForm:
 
         def build(answers: Mapping[str, Answer]) -> Put:
             _, made = answered(answers)
-            return _saving(found, _knowing(found, made), f"has {name} at {made.xp} xp")
+            return saving(found, _knowing(found, made), f"has {name} at {made.xp} xp")
 
         return FormRequest(
             title=name,
@@ -314,7 +300,8 @@ class DeleteAbilityForm:
             return None
         who = found.character
         then = replace(who, abilities=tuple(a for a in who.abilities if a != gone))
-        return _deleting(found, catalog.label(gone), then, "Ability")
+        name = catalog.label(gone)
+        return deleting(found, name, then, f"Ability {name}")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -332,7 +319,8 @@ class DeleteSpellForm:
         who = found.character
         at = who.spells.index(gone)
         then = replace(who, spells=who.spells[:at] + who.spells[at + 1 :])
-        return _deleting(found, catalog.label(gone), then, "spell")
+        name = catalog.label(gone)
+        return deleting(found, name, then, f"spell {name}")
 
 
 def with_ability_acts(found: Subject, listed: SectionView) -> SectionView:
@@ -358,7 +346,6 @@ def with_ability_acts(found: Subject, listed: SectionView) -> SectionView:
         listed,
         entries=tuple(replace(entry, acts=of[entry.key]) for entry in listed.entries),
         acts=(add,) if learns else (),
-        entry_acts=("Edit", "Delete") if learns else ("Edit",),
     )
 
 
@@ -377,4 +364,4 @@ def with_spell_acts(found: Subject, listed: SectionView) -> SectionView:
         )
         for entry, spell in zip(listed.entries, found.character.spells, strict=True)
     )
-    return replace(listed, entries=entries, entry_acts=("Delete",))
+    return replace(listed, entries=entries)

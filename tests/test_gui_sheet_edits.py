@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
@@ -12,6 +13,7 @@ from conftest import assert_refused_unchanged
 from creation_kit import TAUGHT
 from gui_kit import (
     FLAMMA,
+    INFO,
     WAIT,
     answers,
     app_fixture,  # noqa: F401
@@ -579,7 +581,9 @@ def _said(window: MainWindow) -> str:
 
 @pytest.mark.shows("tab/character/Secrets | Secrets: Add, Edit and Remove")
 @pytest.mark.shows("page/character | split_secret (More action)")
-def test_a_storyguide_writes_splits_and_deletes_secrets_no_player_is_told_of(
+@pytest.mark.shows("page/character | reveal_secret (More action)")
+@pytest.mark.shows("page/character | conceal_secret (More action)")
+def test_a_storyguide_writes_reveals_and_deletes_secrets_no_player_is_told_of(
     window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ):
     path = saga(sagas, records=(PIA, TOM))
@@ -601,7 +605,7 @@ def test_a_storyguide_writes_splits_and_deletes_secrets_no_player_is_told_of(
     assert lineage.revealed_year is None and "Not revealed" in _said(window)
 
     # One of a single paragraph has nothing to split.
-    assert list(_secrets(window)) == ["Add", "Edit", "Delete"]
+    assert list(_secrets(window)) == ["Add", "Edit", "Delete", "Reveal"]
     assert not button_of(_shown(window), "Edit", "secrets").isEnabled()
     click_row(_shown(window), "Lineage")
 
@@ -614,6 +618,8 @@ def test_a_storyguide_writes_splits_and_deletes_secrets_no_player_is_told_of(
     titles = _press(window, "Edit", "secrets", gone_meanwhile)
     assert titles == ["Edit Secret of Pia"] and not _saved(path, PIA).secrets
 
+    _reveal_and_hide(window, path, TOM, lineage)
+    _reveal_and_hide(window, path, PIA, lineage)
     _split_and_delete(window, path, lineage)
     with SagaReader.open(path) as reader:
         diary = " ".join(entry.words for entry in reader.diary())
@@ -625,6 +631,37 @@ def test_a_storyguide_writes_splits_and_deletes_secrets_no_player_is_told_of(
     codex = window.page().findChild(Codex)
     assert codex is not None and codex.open_chapter("Known")
     assert not buttons_of(_shown(window))
+
+
+def _reveal_and_hide(
+    window: MainWindow, path: Path, who: Character, lineage: Secret
+) -> None:
+    _elsewhere(window, path, replace(who, secrets=(lineage,)))
+    window.open_character(who.id)
+    _secrets(window)
+
+    def reveal(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        said = html.unescape(box.says.text())
+        assert f"Reveal Lineage to the players? It shows in {who.name}'s" in said
+        assert (f"They don't know of {who.name} yet" in said) is not who.known
+        press(box, "Reveal")
+
+    def hide(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert "Hide Lineage from the players again?" in box.says.text()
+        press(box, "Hide")
+
+    revealed = replace(lineage, revealed_year=INFO.year, revealed_season=INFO.season)
+    for label, drive, title, left in (
+        ("Reveal", reveal, "Reveal the Secret", revealed),
+        ("Hide Again", hide, "Hide the Secret Again", lineage),
+    ):
+        click_row(_shown(window), "Lineage")
+        shown = answers(window, drive, lambda _: None)
+        press_on(_shown(window), label, "secrets")
+        assert shown == [title, title]
+        assert _saved(path, who).secrets == (left,)
 
 
 def _split_and_delete(window: MainWindow, path: Path, lineage: Secret) -> None:

@@ -127,6 +127,22 @@ def checks_of(context: RuleContext, part: CreationPart) -> tuple[Check, ...]:
     return tuple(made)
 
 
+def saving(found: Subject, then: Character, did: str) -> Put:
+    """The character kept as `then`, with what they did for the Diary."""
+    words = f"{called(then)} {did}."
+    return Put(actor=found.actor, read=found.read, record=then, words=words)
+
+
+def deleting(found: Subject, name: str, then: Character, what: str) -> FormRequest:
+    """Whether to delete `name`, which leaves them as `then`."""
+    return FormRequest(
+        title="Are you sure?",
+        asks=lambda _: Asked(questions=(), says=f"Delete {name}?"),
+        build=lambda _: saving(found, then, f"lost the {what}"),
+        confirm="Delete",
+    )
+
+
 def character_read(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
 ) -> tuple[RuleContext, Standing, int] | None:

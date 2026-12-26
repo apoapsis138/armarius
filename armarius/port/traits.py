@@ -9,7 +9,7 @@ from typing import Final
 
 from ..catalog import Catalog
 from ..commands import Applied, Command, Put, RollPersonality, RollReputation
-from ..records import MOST_TRAIT, Character, PersonalityTrait, Reputation
+from ..records import MOST_TRAIT, PersonalityTrait, Reputation
 from ..rules import (
     PERSONALITY_CITATION,
     HeldReputation,
@@ -25,7 +25,16 @@ from ..rules import (
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import Subject, called, number, run_by, signed, subject
+from .creation import (
+    Subject,
+    called,
+    deleting,
+    number,
+    run_by,
+    saving,
+    signed,
+    subject,
+)
 from .description import keyed_reputations, told_apart, type_name
 from .entry_choices import Asking
 from .forms import Act, ActForm, Answer, Asked, FormRequest, Told
@@ -36,20 +45,6 @@ from .sheet import Entry, Group, SectionView
 NONE: Final = " "
 #: What a Personality or Reputation roll is made against at first.
 USUAL_STEP: Final = 6
-
-
-def _saving(found: Subject, character: Character, did: str) -> Put:
-    words = f"{called(character)} {did}."
-    return Put(actor=found.actor, read=found.read, record=character, words=words)
-
-
-def _deleting(found: Subject, name: str, what: str, left: Character) -> FormRequest:
-    return FormRequest(
-        title=f"Delete {name}?",
-        asks=lambda _: Asked(questions=(), says=f"{called(left)} loses the {what}."),
-        build=lambda _: _saving(found, left, f"lost the {what}"),
-        confirm="Delete",
-    )
 
 
 # --- Personality Traits ---
@@ -110,7 +105,7 @@ class TraitForm:
                 if before
                 else (*held, made)
             )
-            return _saving(
+            return saving(
                 found,
                 replace(found.character, personality_traits=kept),
                 f"has the Personality Trait {name} {signed(score)}",
@@ -140,7 +135,7 @@ class DeleteTraitForm:
         kept = tuple(trait for trait in held if trait != gone)
         what = f"Personality Trait {gone.name} {signed(gone.score)}"
         left = replace(found.character, personality_traits=kept)
-        return _deleting(found, gone.name, what, left)
+        return deleting(found, gone.name, left, what)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -267,7 +262,7 @@ class ReputationForm:
             _, made = _reputation(found.context, before, answers)
             assert made is not None  # `asks` found nothing wrong with them
             kind = "bad Reputation" if made.bad else "Reputation"
-            return _saving(
+            return saving(
                 found,
                 with_reputation(found.context, before, made),
                 f"has the {kind} {made.content} {signed(reputation_score(made))}",
@@ -374,7 +369,7 @@ class DeleteReputationForm:
         kind = "bad Reputation" if gone.bad else "Reputation"
         what = f"{kind} {gone.content} {signed(reputation_score(gone))}"
         left = with_reputation(found.context, gone, None)
-        return _deleting(found, gone.content, what, left)
+        return deleting(found, gone.content, left, what)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -185,6 +185,57 @@ class SplitSecretForm:
         )
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RevealSecretForm:
+    """Whether to let the players read a Secret, or to hide it again."""
+
+    character_id: str
+    secret_id: str
+    reveal: bool
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        found = run_by(saga, viewer, self.character_id, catalog)
+        held = _held(found, self.secret_id) if found else None
+        if (
+            found is None
+            or held is None
+            or self.reveal == (held.revealed_year is not None)
+        ):
+            return None
+        name, who, now = secret_name(held), found.character, found.context.saga
+        if self.reveal:
+            title, confirm, did = "Reveal the Secret", "Reveal", "revealed"
+            says = (
+                f"Reveal {name} to the players? It shows in {called(who)}'s "
+                "Known section."
+            )
+            if not who.known:
+                says += (
+                    f" They don't know of {called(who)} yet, so it shows only once "
+                    "that is revealed too."
+                )
+            told = f"Revealed {name}."
+            made = replace(held, revealed_year=now.year, revealed_season=now.season)
+        else:
+            title, confirm, did = "Hide the Secret Again", "Hide", "hidden again"
+            says = f"Hide {name} from the players again?"
+            told = f"{name} is the storyguide's again."
+            made = replace(held, revealed_year=None, revealed_season=None)
+        return FormRequest(
+            title=title,
+            asks=lambda _: Asked(questions=(), says=says),
+            build=lambda _: _put(found, held.id, (made,), did),
+            confirm=confirm,
+            done=lambda _answers, _: Told(title=title, words=told),
+        )
+
+
+#: What may be done with a Secret, in the order it is offered.
+_ORDER: Final = ("Edit", "Delete", "Reveal", "Hide Again", "Split")
+
+
 def with_secret_acts(found: Subject, listed: SectionView) -> SectionView:
     """All their Secrets, which are listed for their storyguide alone, with
     what may be done with each."""
@@ -194,9 +245,12 @@ def with_secret_acts(found: Subject, listed: SectionView) -> SectionView:
         edit = SecretForm(character_id=id, secret_id=secret.id)
         delete = DeleteSecretForm(character_id=id, secret_id=secret.id)
         split = SplitSecretForm(character_id=id, secret_id=secret.id)
+        hidden = secret.revealed_year is None
+        turn = RevealSecretForm(character_id=id, secret_id=secret.id, reveal=hidden)
         return (
             Act(label="Edit", form=edit),
             Act(label="Delete", form=delete),
+            Act(label="Reveal" if hidden else "Hide Again", form=turn),
             *(
                 (Act(label="Split", form=split),)
                 if len(_paragraphs(secret)) > 1
@@ -207,4 +261,10 @@ def with_secret_acts(found: Subject, listed: SectionView) -> SectionView:
     of = {secret.id: acts(secret) for secret in found.character.secrets}
     add = Act(label="Add", form=SecretForm(character_id=id), in_full="Add a Secret")
     entries = tuple(replace(entry, acts=of[entry.key]) for entry in listed.entries)
-    return replace(listed, entries=entries, acts=(add,))
+    offered = {act.label for entry in entries for act in entry.acts}
+    return replace(
+        listed,
+        entries=entries,
+        acts=(add,),
+        entry_acts=tuple(label for label in _ORDER if label in offered),
+    )

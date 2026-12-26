@@ -227,7 +227,7 @@ The window says what each change would do before you save it.
 
 What only the storyguide should know about a character, such as a magus's true master. They're kept apart from the Biography, so that can be shown to the players as it is.
 
-The storyguide's sheet has them all, in a chapter called **Secrets**. Anyone else's has only the revealed ones, in a chapter called **Known**. Only their storyguide adds or changes one.
+The storyguide's sheet has them all, in a chapter called **Secrets**. Anyone else's has only the revealed ones, in a chapter called **Known**. Only their storyguide adds, changes or reveals one.
 
 ### Secrets
 <!-- help: section-secrets -->
@@ -236,6 +236,7 @@ Every Secret by its title, or by its first words if it has none, and whether it 
 
 - **Add** and **Edit** ask for a **Title**, which is optional, and the **Secret** itself. It can have **bold** and *italic* words.
 - **Delete** takes one off.
+- **Reveal** lets the players read it, marked with the current season and year. They find it under Known. If they don't know of the character yet, it shows only once they do. **Hide Again** takes it back.
 - **Split** is for a Secret of several paragraphs. It shows them first, then makes each a Secret of its own. The first keeps the title, and each counts as revealed if the whole did.
 
 ### Known
