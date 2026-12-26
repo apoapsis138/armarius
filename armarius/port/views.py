@@ -587,7 +587,7 @@ def has_worksheet(seen_character: SeenCharacter) -> bool:
 def _move(seen_character: SeenCharacter) -> Act | None:
     if has_worksheet(seen_character):
         form = MoveToPlayForm(character_id=seen_character.character.id)
-        return Act(label="Move to In Play", form=form)
+        return Act(label="Move to In Play", form=form, intent="move_to_play")
     if seen_character.standing == "storyguide":
         back = MoveToCreationForm(character_id=seen_character.character.id)
         return Act(label="Move back to In Creation", form=back)
@@ -641,6 +641,9 @@ def character_sheet(
         return acts[key](subject, view) if key in acts else view
 
     return SheetView(
+        saga_name=viewed.saga.name,
+        season=viewed.saga.season,
+        year=viewed.saga.year,
         id=character.id,
         play_state=character.play_state,
         move=_move(viewed.seen),

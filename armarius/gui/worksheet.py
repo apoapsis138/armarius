@@ -29,11 +29,9 @@ from ..markup import escape
 from ..port import (
     Act,
     Budget,
-    DeleteVirtueForm,
     Entry,
     Fact,
     Meter,
-    MoveToPlayForm,
     Passage,
     Phrase,
     SectionView,
@@ -181,7 +179,7 @@ class WorksheetPage(QWidget):
         return list_buttons(listed, p, picks, self.ask, labels=listed.entry_acts)
 
     def _act(self, step: StepView, act: Act) -> QPushButton:
-        icon: Concept = "saga" if isinstance(act.form, MoveToPlayForm) else "edit"
+        icon: Concept = "saga" if act.intent == "move_to_play" else "edit"
         button = edit_button(act.label, self.p, partial(self.ask, act), icon)
         return at(button, step.key, act.label)
 
@@ -220,7 +218,7 @@ class WorksheetPage(QWidget):
 
 
 def _takes_off(act: Act) -> bool:
-    return isinstance(act.form, DeleteVirtueForm)
+    return act.intent == "take_off"
 
 
 def step_mark(mark: Mark, p: Palette) -> QIcon:

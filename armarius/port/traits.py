@@ -178,7 +178,8 @@ class TraitRollForm:
             step = number(given, "ease_factor", USUAL_STEP)
             row = table.lookup(step)
             column = trait.casefold()
-            column = column if column in ("brave", "loyal") else "general"
+            if table.columns.get(column) != "text":
+                column = "general"
             note = row.text(column) if row else ""
             asking.number("ease_factor", "Ease Factor", USUAL_STEP, note)
             if row is None:

@@ -10,7 +10,6 @@ from typing import Final
 from PySide6.QtWidgets import QGraphicsOpacityEffect, QHBoxLayout, QVBoxLayout, QWidget
 
 from ..port import Act, SagaContentView, SourceView
-from ..records import SagaInfo
 from .acts import act_button, list_buttons
 from .cards import ClickableCard, PageHeader, as_written
 from .picks import Pick, Picks, mark_among
@@ -38,7 +37,6 @@ class SagaContentPage(QWidget):
     def __init__(
         self,
         view: SagaContentView,
-        info: SagaInfo,
         p: Palette,
         ask: Callable[[Act], object],
         bring_in: Callable[[], None],
@@ -50,7 +48,7 @@ class SagaContentPage(QWidget):
         self.view, self.p = view, p
         self.ask, self.bring_in = ask, bring_in
         self.codex = Codex(p, view.summary)
-        self.codex.set_foot(SeasonPanel(info, p))
+        self.codex.set_foot(SeasonPanel(view.season, view.year, p))
         listed = view.listed
         entries = {Pick(listed.key, entry.key): entry for entry in listed.entries}
         self.picks = Picks(self.codex, entries, {})

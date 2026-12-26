@@ -599,7 +599,8 @@
       "grants": {
         "abilities": [
           {
-            "id": "ab_enchanting"
+            "id": "ab_enchanting",
+            "chosen": "ability"
           }
         ]
       }

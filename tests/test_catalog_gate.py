@@ -807,7 +807,7 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
         ),
         (
             {"id": "vf_house_which", "grants": {"abilities": [{"id": "ab_area_lore"}]}},
-            "pack.json: entry 'vf_house_which' grants.abilities gives 'ab_area_lore' "
+            "pack.json: entry 'vf_house_which' grants.abilities.0 gives 'ab_area_lore' "
             "and doesn't say which.",
         ),
         (  # Nothing fills a blank in a House's name.
@@ -815,7 +815,7 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
                 **_house(abilities=[{"id": "ab_area_lore"}]),
                 "name": "House of {place}",
             },
-            "pack.json: entry 'house_sample' grants.abilities gives 'ab_area_lore' "
+            "pack.json: entry 'house_sample' grants.abilities.0 gives 'ab_area_lore' "
             "and doesn't say which.",
         ),
         (  # The kinds are those it could have been.

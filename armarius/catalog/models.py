@@ -1063,6 +1063,22 @@ Choice = PickOne | OpenSlot | RequiredFlaw
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class GivenAbility(EntryRef):
+    """An Ability that whoever holds an entry is given, by its catalog id."""
+
+    #: The blank of that entry, one for the player's own words, that fills the
+    #: Ability's own; empty if `detail` says which it is or it has none.
+    chosen: str = ""
+
+    def __post_init__(self) -> None:
+        EntryRef.__post_init__(self)
+        if self.choices:
+            raise BadField("an Ability has a detail and no choices", "choices")
+        if self.chosen and self.detail:
+            raise BadField("use 'chosen' or 'detail', not both", "chosen")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Grants(Authored):
     """What an entry gives whoever chooses it."""
 
@@ -1071,7 +1087,7 @@ class Grants(Authored):
     slots: tuple[OpenSlot, ...] = ()
     flaws: tuple[RequiredFlaw, ...] = ()
     #: Abilities given at a score of 1.
-    abilities: tuple[EntryRef, ...] = ()
+    abilities: tuple[GivenAbility, ...] = ()
     #: Reputations its holder has while they hold it.
     reputations: tuple[GivenReputation, ...] = ()
     #: Personality Traits its holder has while they hold it.
@@ -1088,7 +1104,7 @@ class Grants(Authored):
         for named, what in (
             (keys, "choice keys"),
             (self.entries, "entries"),
-            ([ref.ability_key for ref in self.abilities], "abilities"),
+            ([(ref.ability_key, ref.chosen) for ref in self.abilities], "abilities"),
         ):
             if len(set(named)) != len(named):
                 raise ValueError(f"{what} must not repeat")
@@ -1681,6 +1697,14 @@ class VirtueOrFlaw(CatalogEntry):
                     raise ValueError("the entry has no such blank")
                 if kinds[modifier.chosen] not in AIMED_BY[modifier.total]:
                     raise ValueError("that blank can't name what this total is of")
+        for index, given in enumerate(self.grants.abilities):
+            if not given.chosen:
+                continue
+            with naming("grants", "abilities", index, "chosen"):
+                if given.chosen not in kinds:
+                    raise ValueError("the entry has no such blank")
+                if kinds[given.chosen] != "words":
+                    raise ValueError("that blank doesn't take the player's own words")
         ranges = {m.amounts for m in self.modifiers if m.amount_to is not None}
         if len(ranges) > 1:
             raise BadField("one range is picked from for all of them", "modifiers")
@@ -1718,14 +1742,6 @@ class VirtueOrFlaw(CatalogEntry):
         )
         chosen = Blank(name=TYPE_BLANK, kind="list", options=types, tells_apart=False)
         return (*self.blanks, chosen)
-
-    @property
-    def own_words(self) -> str:
-        """The one blank that takes the player's own words, which is what fills
-        the blank of an Ability it gives without saying which. Empty if it has
-        none, or several."""
-        names = [blank.name for blank in self.blanks if blank.kind == "words"]
-        return names[0] if len(names) == 1 else ""
 
     def answer(self, held: Held, blank: str) -> Chosen | None:
         """What fills that blank as `held` has it, if anything does."""
@@ -1845,7 +1861,7 @@ class PendingWarping(Authored):
 
 def check_chosen(entry: CatalogEntry, *names: str) -> None:
     """ValueError if what a House or a kind of Mythic Companion gives has a
-    Reputation or a Personality Trait in it."""
+    Reputation or a Personality Trait in it, or an Ability named by a blank."""
     for name in names:
         with naming(name):
             given: Grants = getattr(entry, name)
@@ -1853,6 +1869,8 @@ def check_chosen(entry: CatalogEntry, *names: str) -> None:
                 raise ValueError(
                     "only a Virtue or Flaw may give Reputations or Personality Traits"
                 )
+            if any(ability.chosen for ability in given.abilities):
+                raise ValueError("it has no blanks for 'chosen' to name")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1990,6 +2008,8 @@ class CreationStage(CatalogEntry):
     #: The character types it is for; empty for any. A Virtue or Flaw that
     #: `opens` the stage lets its holder in as well.
     character_types: tuple[CharacterType, ...] = ()
+    #: Its name over a narrow column; empty for its whole name.
+    short: str = ""
     buys: tuple[Purchase, ...] = ("abilities",)
     #: Points whatever their age, and more for each year past `after_age`.
     xp: int = 0
@@ -2025,6 +2045,7 @@ class CreationStage(CatalogEntry):
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
+        check_texts(self, "short")
         check_counts(self, "xp", "yearly_xp", "after_age", "years")
         if not self.xp and not self.yearly_xp:
             raise ValueError("a creation stage needs xp or yearly_xp")
