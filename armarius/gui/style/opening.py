@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Final
 
-from PySide6.QtCore import QSize
-from PySide6.QtGui import QFont, QFontMetricsF, QResizeEvent
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QFont, QFontMetricsF
 
 from .pieces import EndLine
 
@@ -19,19 +19,25 @@ def opening_lines(words: str, metrics: QFontMetricsF, width: float) -> list[str]
     def fits(line: str) -> bool:
         return metrics.horizontalAdvance(line) <= width
 
+    def cut(line: str) -> str:
+        """`line`, too wide by its last word, without what there is no room for."""
+        first, *more = line.split()
+        kept = [first, *more[:-1]]
+        while len(kept) > 1 and not fits(f"{' '.join(kept)}…"):
+            kept.pop()
+        ended = f"{' '.join(kept).rstrip(',;:.')}…"
+        return metrics.elidedText(ended, Qt.TextElideMode.ElideRight, width)
+
     lines = [""]
     for word in words.split():
         longer = f"{lines[-1]} {word}".lstrip()
-        if fits(longer) or not lines[-1]:
-            lines[-1] = longer
-        elif len(lines) < LINES:
-            lines.append(word)
-        else:
-            kept = lines[-1].split()
-            while len(kept) > 1 and not fits(f"{' '.join(kept)}…"):
-                kept.pop()
-            lines[-1] = f"{' '.join(kept).rstrip(',;:.')}…"
+        if not fits(longer) and lines[-1] and len(lines) < LINES:
+            lines.append("")
+            longer = word
+        if not fits(longer):
+            lines[-1] = cut(longer)
             break
+        lines[-1] = longer
     return lines
 
 
@@ -56,10 +62,6 @@ class Opening(EndLine):
 
     def sizeHint(self) -> QSize:
         return self.minimumSizeHint()
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        super().resizeEvent(event)
-        self._fit()
 
     def _fit(self) -> None:
         shown = "\n".join(self._lines(self.width()))

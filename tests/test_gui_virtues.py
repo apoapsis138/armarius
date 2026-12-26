@@ -33,7 +33,7 @@ from gui_kit import (
     words,
 )
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QTextDocumentFragment
+from PySide6.QtGui import QFontMetricsF, QTextDocumentFragment
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -50,6 +50,7 @@ from armarius.commands import Applied, Desk, DropVirtueOrFlaw, RecordsRead
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.listed_field import ListedField
+from armarius.gui.style.opening import opening_lines
 from armarius.gui.widgets import Codex
 from armarius.gui.widgets.reading import Reading
 from armarius.gui.window import MainWindow
@@ -251,7 +252,6 @@ def _read_in_full(within: QWidget, reading: Reading) -> str:
 
 @pytest.mark.shows("dialog/read-in-full")
 @pytest.mark.shows("page/character | read_in_full (More action)")
-@pytest.mark.shows("tab/character/Abilities | Ability: Read in full")
 @pytest.mark.shows("tab/character/Virtues & Flaws | Virtue or Flaw: Read in full")
 @pytest.mark.shows(
     "tab/character/Virtues & Flaws | Virtue or Flaw card: problem mark and advice"
@@ -301,6 +301,10 @@ def test_a_card_opens_its_text_and_says_what_is_wrong(
         assert "Fen folk. A long entry:" in _plain(inspector.body)
         whole = _read_in_full(inspector, inspector.reading)
         assert "<far>" in unescape(whole) and "Practice Pack" in whole
+
+    metrics = QFontMetricsF(window.font())
+    (line,) = opening_lines("x" * 200, metrics, 120)
+    assert line.endswith("…") and metrics.horizontalAdvance(line) <= 120
 
     monkeypatch.setattr("armarius.gui.window.DESKTOP", DESKTOP)
     window.redraw()
