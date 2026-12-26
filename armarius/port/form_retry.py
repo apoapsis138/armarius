@@ -102,9 +102,12 @@ class FormBaseline[Built = Command]:
     seen: tuple[FormRequest[Built], ...] = ()
     #: Answers the person genuinely changed, each paired with its form history.
     entries: tuple[Touched[Built], ...] = ()
-    #: Untouched or reverted values kept in `given` for local validation and
-    #: deliberate whitespace trims, but discarded on `reconcile`.
-    _untouched: tuple[tuple[str, Answer], ...] = ()
+    #: Values the person explicitly typed that currently match the form's
+    #: starting value (kept in `given` for local validation and trims).
+    _reverted: tuple[tuple[str, Answer], ...] = ()
+    #: Untouched defaults filled in by `reveal()` after a local validation
+    #: problem; never promoted to `entries` and discarded on `reconcile`.
+    _revealed: tuple[tuple[str, Answer], ...] = ()
     #: Keys allowed to stay visible once `over`; None while the form is open.
     _visible: frozenset[str] | None = None
 
@@ -119,74 +122,95 @@ class FormBaseline[Built = Command]:
 
     @property
     def given(self) -> dict[str, Answer]:
-        """All answers passed to `request.asked(...)`, including untouched or
-        reverted values held locally."""
-        return {**dict(self._untouched), **self.touched}
+        """All answers passed to `request.asked(...)`, including revealed
+        defaults and reverted values held locally."""
+        return {**dict(self._revealed), **dict(self._reverted), **self.touched}
 
     def asked(self) -> Asked:
         """What the current form asks given the answers so far. Once `over`,
         only fields in `_visible` stay in `questions` (so the person can copy
-        their edit while untouched or reverted saved fields are dropped) and,
-        for forms with questions, `says`, `problem` and `advice` are blanked."""
+        their edit while untouched or reverted saved fields are dropped) and
+        `says`, `problem` and `advice` are blanked."""
         asked = self.request.asked(self.given)
         if not self.over:
             return asked
         allowed: frozenset[str] = (
             self._visible if self._visible is not None else frozenset()
         )
-        has_questions = bool(self.request.asked().questions)
         return replace(
             asked,
             questions=tuple(q for q in asked.questions if q.key in allowed),
-            says="" if has_questions else asked.says,
-            problem="" if has_questions else asked.problem,
-            advice="" if has_questions else asked.advice,
+            says="",
+            problem="",
+            advice="",
         )
 
     def answer(self, key: str, value: Answer) -> FormBaseline[Built]:
         """Record one answer from the person. Reverting a field back to what
         the current form started from (including line-ending or trailing
-        whitespace-only differences) moves it out of `touched` into
-        `_untouched` while keeping the exact value in `given`."""
+        whitespace-only differences) moves it out of `entries` into `_reverted`
+        while keeping the exact value in `given`."""
         entries = {entry.key: entry for entry in self.entries}
-        untouched = dict(self._untouched)
+        reverted = dict(self._reverted)
+        revealed = dict(self._revealed)
+        revealed.pop(key, None)
         if self.over:
             prior = entries.get(key)
             forms = prior.forms if prior is not None else (self.request,)
             entries[key] = Touched(key=key, answer=value, forms=forms)
-            untouched.pop(key, None)
+            reverted.pop(key, None)
             return replace(
                 self,
                 entries=tuple(entries.values()),
-                _untouched=tuple(untouched.items()),
+                _reverted=tuple(reverted.items()),
+                _revealed=tuple(revealed.items()),
             )
-        context = {**untouched, **{k: e.answer for k, e in entries.items()}}
+        context = {**revealed, **reverted, **{k: e.answer for k, e in entries.items()}}
         start = _starts_from(self.request, context, key)
         if start is not None and _same_saved_text(value, start):
             entries.pop(key, None)
-            untouched[key] = value
+            reverted[key] = value
         else:
-            untouched.pop(key, None)
+            reverted.pop(key, None)
             prior = entries.get(key)
             forms = prior.forms if prior is not None else (self.request,)
             entries[key] = Touched(key=key, answer=value, forms=forms)
-        # Re-check untouched values whose default moved because `key` changed.
-        next_context = {**untouched, **{k: e.answer for k, e in entries.items()}}
-        for other_key, other_value in list(untouched.items()):
+        # Re-check user-typed values (both directions) and drop stale revealed
+        # defaults if `key` moved another question's starting value.
+        next_context = {
+            **revealed,
+            **reverted,
+            **{k: e.answer for k, e in entries.items()},
+        }
+        for other_key, other_value in list(reverted.items()):
             if other_key == key:
                 continue
             other_start = _starts_from(self.request, next_context, other_key)
             if other_start is not None and not _same_saved_text(
                 other_value, other_start
             ):
-                untouched.pop(other_key)
+                reverted.pop(other_key)
                 entries[other_key] = Touched(
                     key=other_key, answer=other_value, forms=(self.request,)
                 )
+        for other_key, entry in list(entries.items()):
+            if other_key == key:
+                continue
+            other_start = _starts_from(self.request, next_context, other_key)
+            if other_start is not None and _same_saved_text(entry.answer, other_start):
+                entries.pop(other_key)
+                reverted[other_key] = entry.answer
+        for other_key, other_value in list(revealed.items()):
+            other_start = _starts_from(self.request, next_context, other_key)
+            if other_start is not None and not _same_saved_text(
+                other_value, other_start
+            ):
+                revealed.pop(other_key)
         return replace(
             self,
             entries=tuple(entries.values()),
-            _untouched=tuple(untouched.items()),
+            _reverted=tuple(reverted.items()),
+            _revealed=tuple(revealed.items()),
         )
 
     def answer_many(self, answers: Mapping[str, Answer]) -> FormBaseline[Built]:
@@ -200,12 +224,12 @@ class FormBaseline[Built = Command]:
     def reveal(self, answers: Mapping[str, Answer]) -> FormBaseline[Built]:
         """Reveal untouched defaults after a local validation problem so the
         form names what is wrong, without marking them as touched."""
-        touched = self.touched
-        untouched = dict(self._untouched)
+        typed = set(self.touched) | {key for key, _ in self._reverted}
+        revealed = dict(self._revealed)
         for key, value in answers.items():
-            if key not in touched:
-                untouched[key] = value
-        return replace(self, _untouched=tuple(untouched.items()))
+            if key not in typed:
+                revealed[key] = value
+        return replace(self, _revealed=tuple(revealed.items()))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

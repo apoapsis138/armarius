@@ -240,7 +240,8 @@ def test_reverted_field_and_whitespace_revert_do_not_count_as_touched() -> None:
     assert cleared.touched == {}
     assert "Name" in cleared.asked().problem
 
-    # A reverted value whose default moves when another answer changes becomes touched.
+    # A reverted value whose default moves becomes touched, and returns to
+    # untouched when the default moves back.
     moved = (
         FormBaseline(request=_dependent_default_form())
         .answer("xp", 6)
@@ -251,6 +252,19 @@ def test_reverted_field_and_whitespace_revert_do_not_count_as_touched() -> None:
     retried = reconcile(moved, STALE, _dependent_default_form())
     assert retried.kept == frozenset({"kind", "xp"})
     assert {q.key: q.now for q in retried.baseline.asked().questions}["xp"] == 5
+
+    moved_back = moved.answer("kind", "a")
+    assert moved_back.touched == {}
+
+    # A default filled in by `reveal()` is never promoted to touched when
+    # another answer moves its default.
+    revealed_moved = (
+        FormBaseline(request=_dependent_default_form())
+        .reveal({"kind": "a", "xp": 5})
+        .answer("kind", "b")
+    )
+    assert revealed_moved.touched == {"kind": "b"}
+    assert {q.key: q.now for q in revealed_moved.asked().questions}["xp"] == 9
 
 
 def test_access_loss_drops_saved_notes_across_reverts_and_keeps_locked_edits_editable() -> (
@@ -371,15 +385,15 @@ def test_non_stale_refusal_locks_confirming_box_and_keeps_valid_dependent_answer
     None
 ):
     confirm_only = FormRequest[dict[str, Answer]](
-        title="Delete Secret",
-        asks=lambda _: Asked(questions=(), says="Delete Debt?"),
+        title="Split Secret",
+        asks=lambda _: Asked(questions=(), says="Secret excerpt."),
         build=dict,
-        confirm="Delete",
+        confirm="Split",
     )
     locked = reconcile(FormBaseline(request=confirm_only), NOT_PERMITTED, None)
     assert locked.baseline.over is True
     assert locked.words == NOT_PERMITTED.words
-    assert locked.baseline.asked().says == "Delete Debt?"
+    assert locked.baseline.asked().says == ""
 
     cond0 = _conditional_form(has=False, year="1190")
     filled = FormBaseline(request=cond0).answer("has", True).answer("year", "1195")

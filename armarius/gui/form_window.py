@@ -149,6 +149,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             and questions[0].listing is not None
             and (len(questions) == 1 or not questions[0].opens)
         )
+        self._listing_key: str | None = questions[0].key if self._listing else None
         #: What scrolls the questions; None for one long list, which scrolls itself.
         self._scrolls = None if self._listing else Rows(self.grid)
         if self._scrolls is None:
@@ -236,13 +237,15 @@ class FormWindow[Built = Command, Done = Applied](Window):
         question still asked keeps its field, and so the focus in it."""
         asked, given = self._baseline.asked(), self._baseline.given
         if self._listing:
-            first = (
-                asked.questions[0]
-                if asked.questions and asked.questions[0].listing is not None
-                else None
+            first = next(
+                (q for q in asked.questions if q.key == self._listing_key), None
             )
             shown = (first,) if first is not None else ()
-            later = asked.questions[1:] if first is not None else ()
+            later = (
+                tuple(q for q in asked.questions if q.key != self._listing_key)
+                if first is not None
+                else ()
+            )
         else:
             shown, later = asked.questions, ()
         keys = [question.key for question in shown]
