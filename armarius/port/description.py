@@ -11,13 +11,15 @@ from collections.abc import Iterable
 from itertools import zip_longest
 from textwrap import shorten
 
-from ..catalog import Catalog, CitedTable, House, VirtueOrFlaw
-from ..records import Reputation, Secret
+from ..catalog import Catalog, CitedTable, EntryRef, House, VirtueOrFlaw
+from ..records import MOST_TRAIT, Reputation, Secret
 from ..rules import (
     PERSONALITY_CITATION,
     HeldReputation,
+    HeldTrait,
     RuleContext,
     held_reputations,
+    held_traits,
     is_of_the_order,
     next_reputation_xp,
     replaced_by,
@@ -63,7 +65,45 @@ def hermetic_background(context: SeenContext) -> tuple[Entry, ...]:
     )
 
 
+def _given(catalog: Catalog, ref: EntryRef) -> tuple[str, str]:
+    """That a held entry gives a thing, and that it goes with that entry."""
+    entry = catalog.known(ref.id)
+    page = f" ({entry.citation.printed})" if entry else ""
+    kind = entry.kind.capitalize() if isinstance(entry, VirtueOrFlaw) else "entry"
+    return (
+        f"Given by: {catalog.label(ref)}{page}",
+        f", so it can't be edited or deleted here. It goes if that {kind} does.",
+    )
+
+
+def _of_a_trait(context: SeenContext, trait: HeldTrait) -> str:
+    """What to know of a Personality Trait: what it does, or else what gives it
+    and, for whoever may change it, what of it is theirs to change."""
+    if trait.given_by is None:
+        return (
+            "Added to a stress die to see whether it decides what they do "
+            f"({PERSONALITY_CITATION.printed})."
+        )
+    giver, fixed = _given(context.catalog, trait.given_by)
+    if context.standing == "anyone":
+        return f"{giver}."
+    if trait.kept is not None:
+        return (
+            f"{giver}. It is also recorded at {signed(trait.kept.score)}: Edit and "
+            "Delete change only that."
+        )
+    if not trait.or_more or abs(trait.score) >= MOST_TRAIT:
+        return giver + fixed
+    way, change = ("higher", "raise") if trait.score > 0 else ("lower", "lower")
+    a = "an" if trait.name[0].casefold() in "aeiou" else "a"
+    return (
+        f"{giver}{fixed} It may be {way}: add {a} {trait.name} of your own to "
+        f"{change} it."
+    )
+
+
 def personality_traits(context: SeenContext) -> tuple[Entry, ...]:
+    """Those kept, then those only their Virtues and Flaws give."""
     return tuple(
         Entry(
             key=trait.name,
@@ -73,11 +113,10 @@ def personality_traits(context: SeenContext) -> tuple[Entry, ...]:
                 title=trait.name,
                 subtitle="Personality Trait",
                 facts=(Fact(label="Score", value=signed(trait.score)),),
-                note="Added to a stress die to see whether it decides what they do "
-                f"({PERSONALITY_CITATION.printed}).",
+                note=_of_a_trait(context, trait),
             ),
         )
-        for trait in context.character.personality_traits
+        for trait in held_traits(context.rules)
     )
 
 
@@ -149,14 +188,7 @@ def _known_for(
         ("Good or bad", "bad" if held.bad else "good"),
         ("Replaces", told_apart(old, bad.values()) if old else ""),
     )
-    note, catalog = "", context.catalog
-    if (ref := held.given_by) is not None:
-        entry = catalog.known(ref.id)
-        kind = entry.kind.capitalize() if isinstance(entry, VirtueOrFlaw) else "entry"
-        note = (
-            f"Given by: {catalog.label(ref)} ({held.line.citation.printed}), so it "
-            f"can't be edited or deleted here. It goes if that {kind} does."
-        )
+    note = "".join(_given(context.catalog, held.given_by)) if held.given_by else ""
     return Summary(
         title=held.content,
         subtitle=held.table.name if held.table else held.type,
@@ -277,7 +309,7 @@ DESCRIPTION: dict[str, Section] = {
     "personality_traits": Section(
         title="Personality Traits",
         columns=("Personality Trait", "Score"),
-        reads=("personality_traits",),
+        reads=("personality_traits", "virtues_and_flaws"),
         entries=personality_traits,
         empty=NONE,
     ),

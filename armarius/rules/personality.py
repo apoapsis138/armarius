@@ -30,30 +30,14 @@ class HeldTrait:
     given_by: EntryRef | None
     #: What gives it, adding its score to a roll.
     line: Line
+    #: The one kept on them under its name, whether or not its score counts.
+    kept: PersonalityTrait | None = None
+    #: Whether what gives it lets one kept count in its place, further from 0.
+    or_more: bool = False
 
     @property
     def score(self) -> int:
         return self.line.amount
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class _Gift:
-    trait: HeldTrait
-    or_more: bool
-
-    @property
-    def rank(self) -> tuple[int, bool, int, str]:
-        """The highest counts of those that give one Trait: the furthest from 0,
-        then one they may raise. The rest only keeps the order they are held in
-        from choosing."""
-        score = self.trait.score
-        return abs(score), self.or_more, score, self.trait.line.source_id
-
-    def yields_to(self, kept: PersonalityTrait) -> bool:
-        """Whether one they keep of the same name counts in its place: only one
-        further from 0 the same way, where the entry lets them raise it."""
-        given = self.trait.score
-        return self.or_more and given * kept.score > 0 and abs(kept.score) > abs(given)
 
 
 def held_traits(context: RuleContext) -> tuple[HeldTrait, ...]:
@@ -62,16 +46,23 @@ def held_traits(context: RuleContext) -> tuple[HeldTrait, ...]:
     One kept that an entry gives too stays under the name it is kept by, at the
     entry's score unless they may raise it. Of several kept or given under one
     name, that furthest from 0 counts."""
-    gifts: dict[str, _Gift] = {}
+    gifts: dict[str, HeldTrait] = {}
     for gift in _gifts(context):
-        key = folded(gift.trait.name)
-        gifts[key] = max(gifts.get(key, gift), gift, key=lambda each: each.rank)
+        key = folded(gift.name)
+        gifts[key] = max(gifts.get(key, gift), gift, key=_rank)
     own: dict[str, PersonalityTrait] = {}
     for trait in context.character.personality_traits:
         key = folded(trait.name)
         own[key] = max(own.get(key, trait), trait, key=_furthest)
     kept = tuple(_counted(trait, gifts.get(key)) for key, trait in own.items())
-    return kept + tuple(gift.trait for key, gift in gifts.items() if key not in own)
+    return kept + tuple(gift for key, gift in gifts.items() if key not in own)
+
+
+def _rank(gift: HeldTrait) -> tuple[int, bool, int, str]:
+    """The highest counts of those that give one Trait: the furthest from 0,
+    then one they may raise. The rest only keeps the order they are held in
+    from choosing."""
+    return abs(gift.score), gift.or_more, gift.score, gift.line.source_id
 
 
 def _furthest(trait: PersonalityTrait) -> tuple[int, int]:
@@ -79,21 +70,29 @@ def _furthest(trait: PersonalityTrait) -> tuple[int, int]:
     return abs(trait.score), trait.score
 
 
-def _counted(kept: PersonalityTrait, gift: _Gift | None) -> HeldTrait:
+def _yields(gift: HeldTrait, kept: PersonalityTrait) -> bool:
+    """Whether one they keep of the same name counts in its place: only one
+    further from 0 the same way, where the entry lets them raise it."""
+    same_way = gift.score * kept.score > 0
+    return gift.or_more and same_way and abs(kept.score) > abs(gift.score)
+
+
+def _counted(kept: PersonalityTrait, gift: HeldTrait | None) -> HeldTrait:
     """The Trait they keep as it counts beside what gives them one like it."""
-    if gift is not None and not gift.yields_to(kept):
-        return replace(gift.trait, name=kept.name)
+    if gift is not None and not _yields(gift, kept):
+        return replace(gift, name=kept.name, kept=kept)
     line = Line(
         source_id="personality_trait",
         label=f"Personality Trait: {kept.name}",
         amount=kept.score,
         citation=PERSONALITY_CITATION,
     )
-    given_by = gift.trait.given_by if gift else None
-    return HeldTrait(name=kept.name, given_by=given_by, line=line)
+    if gift is not None:
+        return replace(gift, name=kept.name, line=line, kept=kept)
+    return HeldTrait(name=kept.name, given_by=None, line=line, kept=kept)
 
 
-def _gifts(context: RuleContext) -> Iterator[_Gift]:
+def _gifts(context: RuleContext) -> Iterator[HeldTrait]:
     catalog = context.catalog
     for entry, taken in held_entries(context)[0]:
         for given in entry.grants.traits:
@@ -101,8 +100,12 @@ def _gifts(context: RuleContext) -> Iterator[_Gift]:
             if name is None:
                 continue
             line = entry_line(entry, f"{catalog.label(taken)}: {name}", given.score)
-            trait = HeldTrait(name=name, given_by=catalog.ref_of(taken), line=line)
-            yield _Gift(trait=trait, or_more=given.or_more)
+            yield HeldTrait(
+                name=name,
+                given_by=catalog.ref_of(taken),
+                line=line,
+                or_more=given.or_more,
+            )
 
 
 def trait_limits(

@@ -7,7 +7,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ..catalog import Catalog
+from ..catalog import Catalog, folded
 from ..commands import Applied, Command, Put, RollPersonality, RollReputation
 from ..records import MOST_TRAIT, Character, PersonalityTrait, Reputation
 from ..rules import (
@@ -15,6 +15,7 @@ from ..rules import (
     HeldReputation,
     Roll,
     RuleContext,
+    held_traits,
     mode_thrown,
     replaced_by,
     reputation_at,
@@ -74,7 +75,7 @@ class TraitForm:
         before = self.trait
         if found is None or (before and before not in held):
             return None
-        others = {trait.name for trait in held if trait != before}
+        others = {folded(trait.name) for trait in held if trait != before}
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, str, int]:
             asking = Asking(found.context, given)
@@ -92,7 +93,7 @@ class TraitForm:
                 f"From -{MOST_TRAIT} to +{MOST_TRAIT}; beyond 3 either way needs a "
                 f"Major Personality Flaw ({PERSONALITY_CITATION.printed}).",
             )
-            if name in others:
+            if folded(name) in others:
                 asking.wrong(f"They have a Personality Trait called {name} already.")
             if abs(score) > MOST_TRAIT:
                 asking.wrong(
@@ -158,9 +159,11 @@ class TraitRollForm:
     ) -> FormRequest | None:
         found = subject(saga, viewer, self.character_id, catalog, play_state=None)
         table = catalog.table_for("personality_ease_factor")
-        if found is None or table is None or not found.character.personality_traits:
+        if found is None or table is None:
             return None
-        held = {trait.name: trait for trait in found.character.personality_traits}
+        held = {trait.name: trait for trait in held_traits(found.context)}
+        if not held:
+            return None
         named = {name: f"{name} {signed(each.score)}" for name, each in held.items()}
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, str, int]:
@@ -503,9 +506,12 @@ def _act(label: str, form: ActForm, name: str) -> Act:
 
 
 def _trait_acts(found: Subject, name: str) -> tuple[Act, ...]:
+    """None for one that only a Virtue or Flaw gives."""
     id = found.character.id
-    held = {trait.name: trait for trait in found.character.personality_traits}
+    held = {trait.name: trait.kept for trait in held_traits(found.context)}
     trait = held[name]
+    if trait is None:
+        return ()
     return (
         _act("Edit", TraitForm(character_id=id, trait=trait), name),
         _act("Delete", DeleteTraitForm(character_id=id, trait=trait), name),

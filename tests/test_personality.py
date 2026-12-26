@@ -51,7 +51,9 @@ from armarius.commands import (
     SpendConfidence,
     SwitchRule,
 )
-from armarius.port.traits import ReputationRollForm
+from armarius.port.sheet import Entry, SectionView
+from armarius.port.traits import ReputationRollForm, TraitForm, TraitRollForm
+from armarius.port.views import character_sheet
 from armarius.records import (
     Character,
     Chosen,
@@ -72,7 +74,7 @@ from armarius.rules import (
     with_reputation,
 )
 from armarius.rules.requirements import check_good_reputations
-from armarius.seats import DESKTOP
+from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
 LOCAL = "table_reputation_local"
@@ -681,6 +683,98 @@ def test_a_held_entry_gives_its_traits_while_it_is_held(
         assert_refused_unchanged(
             writer, path, gone, match="Darius has no such Personality Trait."
         )
+
+
+GIVEN = "Given by: Berserk (DE p. 72)"
+FIXED = ", so it can't be edited or deleted here. It goes if that"
+BOTH = "Edit and Delete change only that."
+
+
+@pytest.mark.parametrize(
+    ("entry", "kept", "shown", "note"),
+    [
+        (
+            BERSERK,
+            {},
+            ("Angry", "+2"),
+            f"{GIVEN}{FIXED} Virtue does. It may be higher: add an Angry of your "
+            "own to raise it.",
+        ),
+        (
+            taken_as(SURLY),
+            {"Angry": 6},
+            ("Kind", "-2"),
+            f"Given by: Surly (House Rules, p. 9){FIXED} Flaw does. It may be lower: add a "
+            "Kind of your own to lower it.",
+        ),
+        (
+            FICKLE,
+            {"Happy": 1},
+            ("Sad", "+4"),
+            f"Given by: Fickle Nature (Happy, Sad) (DE p. 130){FIXED} Flaw does.",
+        ),
+        # What they keep is still theirs to change, whether or not it counts.
+        (
+            BERSERK,
+            {"angry": 4},
+            ("angry", "+4"),
+            f"{GIVEN}. It is also recorded at +4: {BOTH}",
+        ),
+        (
+            BERSERK,
+            {"Angry": 1},
+            ("Angry", "+2"),
+            f"{GIVEN}. It is also recorded at +1: {BOTH}",
+        ),
+        (
+            BERSERK,
+            {"Brave": 3, "Angry": 0},
+            ("Angry", "+2"),
+            f"{GIVEN}. It is also recorded at 0: {BOTH}",
+        ),
+    ],
+)
+def test_the_sheet_shows_what_gives_a_trait_and_what_of_it_is_theirs(
+    tmp_path: Path,
+    entry: TakenEntry,
+    kept: dict[str, int],
+    shown: tuple[str, str],
+    note: str,
+):
+    catalog = tempers(tmp_path / "pack")
+    own = tuple(PersonalityTrait(name=n, score=score) for n, score in kept.items())
+    now = replace(DARIUS, virtues_and_flaws=(entry,), personality_traits=own)
+
+    def trait_row(viewer: Viewer) -> tuple[SectionView, Entry]:
+        sheet = character_sheet(saga, viewer, "ch", catalog)
+        assert sheet is not None
+        (listed,) = (s for s in sheet.sections if s.key == "personality_traits")
+        return listed, next(e for e in listed.entries if e.cells[0] == shown[0])
+
+    with SagaReader.open(new_saga(tmp_path, replace(now, known=True))) as saga:
+        # Who can't change it is told of nothing they can't do.
+        _, read_only = trait_row(Viewer("ben", "player"))
+        assert (read_only.cells, read_only.acts) == (shown, ())
+        assert read_only.details is not None
+        page = note.rindex("p. ")
+        assert read_only.details.note == note[: note.index(")", page) + 1] + "."
+        listed, row = trait_row(DESKTOP)
+        assert row.cells == shown and row.details is not None
+        assert row.details.note == note
+        *changes, rolls = row.acts
+        edits = [act.form for act in changes]
+        assert [act.label for act in changes] == (["Edit", "Delete"] if edits else [])
+        assert bool(edits) == (BOTH in note)
+        if edits:
+            assert isinstance(edits[0], TraitForm)
+            assert edits[0].trait in own
+        assert isinstance(rolls.form, TraitRollForm)
+        form = rolls.form.request(saga, DESKTOP, catalog)
+    assert form is not None
+    trait = form.asks({}).questions[0]
+    assert trait.now == shown[0]
+    names = [each.cells[0] for each in listed.entries]
+    assert [choice.value for choice in trait.choices] == names
 
 
 @pytest.mark.parametrize(
