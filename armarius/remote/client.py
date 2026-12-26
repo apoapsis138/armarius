@@ -2024,6 +2024,7 @@ __all__ = [
     "StoredCredential",
     "UnreadableReply",
     "VersionMismatchError",
+    "WaitFn",
     "WireOpener",
     "decode_server_message",
     "normalize_host_url",

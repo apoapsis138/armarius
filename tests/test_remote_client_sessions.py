@@ -648,7 +648,7 @@ async def _handle_keepalive_peer(
     server_wire: LoopPipe,
 ) -> None:
     if attempt_no != 1:
-        await ch.receive()
+        await asyncio.Event().wait()
         return
     req1 = json.loads((await ch.receive()).decode("utf-8"))
     assert req1["type"] == "get_view"

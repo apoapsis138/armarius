@@ -8,7 +8,6 @@ import asyncio
 import base64
 import json
 import threading
-import time
 from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -226,6 +225,10 @@ def _assert_authenticated_tampering_stops_session(
     signed_in_opens = 0
     oversize_err: list[Exception] = []
     oversize_ev = threading.Event()
+    retry_waits: list[float] = []
+
+    async def _record_wait(delay: float) -> None:
+        retry_waits.append(delay)
 
     async def _send_oversize(ch: SecureChannel) -> None:
         nonlocal signed_in_opens
@@ -246,14 +249,15 @@ def _assert_authenticated_tampering_stops_session(
         callbacks=ClientCallbacks(on_error=_on_oversize_err),
         backoff_base=0.02,
         backoff_max=0.05,
+        wait=_record_wait,
     ) as oclient:
         oclient.sign_in("https://saga.example.org", identity.pin, "s1", PASSCODE)
         assert oversize_ev.wait(timeout=3.0)
         assert isinstance(oversize_err[0], UnreadableReply)
         assert not oclient.signed_in and oclient.view is None
         assert not oclient.has_derived_key
-        time.sleep(0.08)
-        assert signed_in_opens == 1
+    assert signed_in_opens == 1
+    assert not retry_waits
 
     async def _bad_passcode_reply(ch: SecureChannel) -> None:
         req = json.loads((await ch.receive()).decode("utf-8"))
