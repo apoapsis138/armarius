@@ -156,7 +156,11 @@ def test_a_new_character_is_made_in_creation(
         form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
         asked = {each.key: each for each in form.asked().questions}
         assert {key: each.now for key, each in asked.items()} == UNANSWERED
-        assert [each.label for each in asked["type"].choices] == ["Companion", "Grog"]
+        assert [each.label for each in asked["type"].choices] == [
+            "Companion",
+            "Mythic Companion",
+            "Grog",
+        ]
         # The host isn't told of the covenant another storyguide hides.
         assert asked["covenant"].choices == (
             Choice(value="none", label="(no covenant)"),
@@ -212,7 +216,11 @@ def test_a_player_makes_their_own_character_and_brings_nothing_unbought(
     with SagaReader.open(path) as reader, writer_on(path) as writer:
         writer.admit("ana", "player")
         form = NewCharacterForm().request(reader, Viewer("ana", "player"), CATALOG)
-        answers = {"name": "Gunnar", "type": "grog", "covenant": "in:cov-keep"}
+        answers = {
+            "name": "Gunnar",
+            "type": "Mythic Companion",
+            "covenant": "in:cov-keep",
+        }
         command = form.command({**UNANSWERED, **answers, "year_of_birth": "1195"})
         assert isinstance(command, Create) and command.actor == Seat("ana")
         # A ledger sent along is dropped, so it can't say what was paid for.
@@ -223,7 +231,7 @@ def test_a_player_makes_their_own_character_and_brings_nothing_unbought(
         assert reader.get(Character, result.created_id).record == Character(
             id=result.created_id,
             name="Gunnar",
-            type="grog",
+            type="Mythic Companion",
             owner="ana",
             play_state="In Creation",
             covenant_id="cov-keep",

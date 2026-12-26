@@ -11,10 +11,13 @@ import pytest
 from conftest import INFO
 from gui_kit import (
     RECORDS,
+    answers,
     app_fixture,  # noqa: F401
     click_rail,
+    listed_in,
     pick,
     press,
+    press_on,
     rows,
     saga,
     sagas_fixture,  # noqa: F401
@@ -377,7 +380,7 @@ def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas
         assert offered == ["(no covenant)", "Durenmar"]
         assert "Magi come with a later version." in words(box)
         typed(box, "Name", "Gunnar")
-        pick(box, "Type", "grog")
+        pick(box, "Type", "Mythic Companion")
         pick(box, "Covenant", "in:cov-1")
         typed(box, "Year of Birth", "1195")
         press(box, "Create")
@@ -391,7 +394,7 @@ def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas
     assert made == Character(
         id=made.id,
         name="Gunnar",
-        type="grog",
+        type="Mythic Companion",
         covenant_id="cov-1",
         year_of_birth=1195,
         play_state="In Creation",
@@ -401,6 +404,19 @@ def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas
         assert [each.words for each in reader.diary()] == ["Gunnar was made."]
     window.back()
     assert codex(window.page()).rail.currentItem().text() == "The Covenants"
+
+    window.open_worksheet(made.id)
+    assert "Mythic Companion" in words(window.page())
+
+    def nephilim(box: QDialog) -> None:
+        listed = listed_in(box)
+        listed["Nephilim"].listWidget().setCurrentItem(listed["Nephilim"])
+        press(box, "Choose")
+
+    answers(window, nephilim)
+    press_on(chapter(window), "Choose status Virtue")
+    [chosen] = [each for each in characters(path) if each.id == made.id]
+    assert chosen.mythic_kind == "kind_nephilim"
 
 
 @pytest.mark.shows(

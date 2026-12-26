@@ -177,6 +177,15 @@ def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
     return *stages, *(each for each in given if isinstance(each, GivenStage))
 
 
+def has_apprenticeship(context: RuleContext) -> bool:
+    """Whether a stage open to them turns on the age they were apprenticed at:
+    it takes a set number of years, or another open stage ends at it or comes
+    after it."""
+    stages = [s for s in creation_stages(context) if is_open_to(context, s)]
+    named = {id for stage in stages for id in (stage.until, stage.follows)}
+    return any(stage.years or stage.id in named for stage in stages)
+
+
 def _given(context: RuleContext, stage: GivenStage) -> Iterator[Line]:
     """What each copy they hold of the stage's Virtue or Flaw gives them."""
     gives = stage.gives
