@@ -506,7 +506,7 @@ def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
         # Flaws could still pay for 21 points of Virtues and no more, whatever
         # they hold: with what the kind requires, and with none of it.
         boons = tuple(TakenEntry(id=f"vf_boon_{n}") for n in range(7))
-        minor = tuple(TakenEntry(id=key) for key in ("vf_hex", "vf_boon", "vf_omen"))
+        minor = tuple(TakenEntry(id=key) for key in ("vf_glow", "vf_boon", "vf_omen"))
         for most in ((*later, *boons[:5], *minor[:2]), boons):
             edit(writer, path, virtues_and_flaws=most)
             assert "than any Flaws" not in the(checks_of(writer, path), "Virtues").words
@@ -1028,7 +1028,7 @@ def test_a_held_entry_says_whether_they_began_play_with_it(
     chosen = (TakenEntry(id="vf_chosen"),)
     edit(taker, path, type="magus", virtues_and_flaws=chosen)
     send(taker, path, ChooseMythicKind, kind="kind_ours")
-    ours = picked(("gift", "vf_hex", ""))
+    ours = picked(("gift", "vf_glow", ""))
     send(taker, path, ChooseHouse, house="house_ours", picks=ours)
     take(taker, path, "vf_giving", BOON, QUIET)
     unchecked = FinishSteps[RuleContext](checks=())
@@ -1042,4 +1042,4 @@ def test_a_held_entry_says_whether_they_began_play_with_it(
     # From the kind, the House, their own choice and what that gave.
     marks = [taken.grant for taken in now if is_from_creation(taken)]
     assert any(mark and mark.by_kind for mark in marks)
-    assert begun_with >= {"vf_scholar", "vf_hex", "vf_giving", "vf_boon", "vf_quiet"}
+    assert begun_with >= {"vf_scholar", "vf_glow", "vf_giving", "vf_boon", "vf_quiet"}

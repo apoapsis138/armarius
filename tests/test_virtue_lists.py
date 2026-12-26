@@ -39,7 +39,7 @@ LISTS: dict[str, dict[str, list[str]]] = json.loads(
     (Path(__file__).parent / "printed_virtue_lists.json").read_text("utf-8")
 )
 #: How many printed there have no entry yet. It may only shrink.
-NOT_YET = {"virtue": 116, "flaw": 276}
+NOT_YET = {"virtue": 48, "flaw": 246}
 #: Each printed in one place in a list and another in its own entry, which is
 #: right: where the entry says it belongs, and the entry's page. The lists leave
 #: the last three out, and Folk Magic is a Virtue and no Flaw.
@@ -47,6 +47,7 @@ DIFFERS: dict[tuple[str, str], tuple[set[str], int]] = {
     ("flaw", "True Love (NPC)"): ({"Story, Major", "Story, Minor"}, 147),
     ("flaw", "Bound to (Role) Role"): ({"Supernatural, Minor"}, 121),
     ("flaw", "Broken Vessel"): ({"Supernatural, Minor"}, 121),
+    ("flaw", "False Power"): ({"Supernatural, Major", "Supernatural, Minor"}, 128),
     ("flaw", "Weak Personality"): ({"Personality, Minor"}, 153),
     ("flaw", "Folk Magic"): (set(), 81),
     ("virtue", "Lupus (the Wolf)"): ({"Social Status, Minor"}, 92),
@@ -151,30 +152,39 @@ def test_no_entry_is_silent_about_what_it_does():
 #: Ids the shipped catalog names before it has an entry for them. An id leaves it
 #: when its entry ships, and joins it only with the entry that names it.
 AWAITING = {
+    "ab_animal_ken",
+    "ab_corpse_magic",
+    "ab_crafters_healing",
     "ab_curse_throwing",
     "ab_dowsing",
+    "ab_embitterment",
+    "ab_enchanting",
+    "ab_entrancement",
+    "ab_font_of_knowledge",
+    "ab_hex",
+    "ab_induction",
+    "ab_magic_sensitivity",
+    "ab_persona",
+    "ab_premonitions",
     "ab_sense_holiness_and_unholiness",
+    "ab_sense_passions",
+    "ab_shapeshifter",
+    "ab_summon_animals",
+    "ab_whistle_up_the_wind",
+    "ab_wilderness_sense",
     "vf_blatant_gift",
-    "vf_blood_of_the_nephilim",
-    "vf_curse_throwing",
-    "vf_demonic_blood",
-    "vf_demonic_might",
-    "vf_demonic_powers",
     "vf_dutybound",
     "vf_faerie_friend",
     "vf_faerie_magic",
     "vf_gentle_gift",
-    "vf_greater_immunity",
     "vf_heartbeast",
     "vf_life_boost",
     "vf_magical_air",
+    "vf_minor_greedy",
     "vf_noncombatant",
     "vf_oath_of_fealty",
     "vf_pagan",
     "vf_poor",
-    "vf_sense_holiness_and_unholiness",
-    "vf_spiritual_pact",
-    "vf_strong_angelic_heritage",
     "vf_the_enigma",
     "vf_tragic_life",
     "vf_verditius_magic",

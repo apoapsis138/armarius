@@ -1,6 +1,523 @@
 {
   "entries": [
     {
+      "id": "vf_animal_ken",
+      "kind": "virtue",
+      "name": "Animal Ken",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 70,
+      "verified": true,
+      "text": "You can communicate with animals as if they were human beings. Choosing this Virtue confers the Ability Animal Ken 1 (page 159).",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_animal_ken"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_bee_king",
+      "kind": "virtue",
+      "name": "Bee King",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 72,
+      "verified": true,
+      "text": "Bee Kingship is the result of descent from particular faeries, and thus a form of faerie blood. It grants the following advantages:\n\nBee Kings do not appear to age after reaching maturity, but every Bee King not killed by circumstances dies of a rapid illness precisely a century after birth.\n\nAny Bee King may command any group of bees to perform any action of which they are physically capable, even if it will lead to their deaths. Usual instructions like attacking people, increasing the population of the hive, or constructing objects from wax continue to be performed until the instruction is countermanded (Penetration 50). Simple commands of a sentence or less long can be given orally.\n\nBee Kings may communicate complex messages to bees by having a single bee land on the Bee King's tongue. This bee then acts as the king's representative to the hive. Bee Kings can understand the speech of hives, and can read the minds of bees that they are touching.\n\nBee Kings are never stung by any variety of biting insect. An attacking bee swarm is treated as an environmental effect, rather than an opposing mêlee group. The swarm does +10 damage automatically each round. This damage may be Soaked normally.\n\nNote that, in Mythic Europe, bees have kings, not queens, but a female character with this Virtue may choose to call herself a Bee Queen.\n\nThis is a Supernatural Virtue, and you cannot lose it when being trained as a magus (see page 269). If your master cannot preserve the ability, you cannot be trained.",
+      "summary": "Descended from faeries, a form of faerie blood. They don't seem to age once grown, but one not killed first dies of a rapid illness exactly a century after birth. They may command any bees to do anything they are physically able to, even to their deaths, and the bees go on until told to stop (Penetration 50). A simple command can be spoken; for a complex one a bee lands on their tongue and speaks to the hive for them. They understand hives and read the minds of bees they touch. No biting insect ever stings them: an attacking swarm is an environmental effect that does +10 damage a round, which may be Soaked. It can't be lost in training as a magus, and one whose master can't preserve it can't be trained. A woman may call herself a Bee Queen.",
+      "realm": "faerie",
+      "not_applied": [
+        {
+          "effect": "No sign of aging once grown, and death a century after birth",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "Commands to bees, at Penetration 50",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        },
+        {
+          "effect": "Speech with hives, and the thoughts of bees they touch",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Never stung, and an attacking swarm's +10 damage a round",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "Not lost in training as a magus, who can't be trained by a master who can't preserve it",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_blood_of_the_nephilim",
+      "kind": "virtue",
+      "name": "Blood of the Nephilim",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 72,
+      "verified": true,
+      "text": "You have the blood of angels in your veins and descend from the great heroes of the Antediluvian Age, the Nephilim. Unless you take the Mythic Companion Virtue, your heritage is somewhat diluted, although still significant.\n\nYour Size is increased to +1, and this increases by +1 for every century you are alive.\n\nYou may learn Dominion Lore during character creation without needing to take the Arcane Lore Minor Virtue.\n\nYou age incredibly slowly, and may live for hundreds of years. You need make an aging roll only once every ten years after the age of 150, and receive a –5 to Aging Rolls. You gain no benefit from Longevity Potions or any magic or supernatural power that slows or relieves Aging or Decrepitude. Once you gain your first Decrepitude Point, it becomes increasingly difficult for you to learn new things: subtract your age ÷ 10 from all Advancement Totals, although the Advancement Total for a season cannot drop below 1.\n\nDue to your great size, you must eat vast amounts of food (equal to what three normal people would eat in a day), and have the Minor Personality Flaw Greedy (which counts as one of your normal Flaws). If you go without food for even a single day you fall into a deep slumber, a kind of supernatural hibernation. You will starve to death in (2 + your Divine Might) days unless you are fed your own body weight in food. After awakening, you suffer a number of lost Long-Term Fatigue Levels equal to the number of days you went without food. (Note that this Virtue does not itself grant Divine Might; see Strong Angelic Heritage, later.)\n\nYou may not take The Gift or True Faith, Hermetic Virtues or Flaws, Methods or Powers (see *Realms of Power: The Divine, Revised Edition*, pages 46–56), Virtues such as Giant, Mythic, or Faerie Blood, Flaws such as Age Quickly or Lycanthrope, or Virtues or Flaws that affect your Size. A descendant of the Nephilim without Divine Might could, in theory, learn supernatural powers (other than Divine Methods and Powers) from any realm, but that is very rare. Magi and Grogs may not take this Virtue.",
+      "summary": "Descended from angels. Size +1, and +1 more per century alive. They may learn Dominion Lore at creation. After the age of 150 they make an Aging roll every ten years, at –5, with nothing from Longevity Potions or powers that slow it; after a first Decrepitude Point, age ÷ 10 comes off each Advancement Total, to no less than 1. They eat for three, and have the Minor Flaw Greedy, which counts. A day unfed brings a deep sleep, and death in 2 + Divine Might days unless fed their weight; on waking they lose a Long-Term Fatigue level per day unfed. Not for magi or grogs, nor with The Gift, True Faith, Hermetic Virtues or Flaws, Divine Methods or Powers, Giant, Mythic or Faerie Blood, Age Quickly, Lycanthrope or anything else that affects Size.",
+      "realm": "divine",
+      "modifiers": [
+        {
+          "total": "size",
+          "amount": 1
+        }
+      ],
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_dominion_lore"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "character_type",
+              "type": "magus"
+            }
+          }
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "character_type",
+              "type": "grog"
+            }
+          }
+        },
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_minor_greedy",
+            "least": 1
+          },
+          "words": "They must have the Minor Greedy Flaw."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "fact",
+              "fact": {
+                "name": "has_the_gift"
+              }
+            }
+          },
+          "words": "Someone with the Blood of the Nephilim can't have The Gift."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_true_faith",
+              "least": 1
+            }
+          },
+          "words": "Someone with the Blood of the Nephilim can't have True Faith."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "category": "hermetic",
+              "least": 1
+            }
+          },
+          "words": "Someone with the Blood of the Nephilim can't have a Hermetic Virtue or Flaw."
+        },
+        {
+          "condition": {
+            "kind": "holds",
+            "changes": "size",
+            "most": 1
+          },
+          "words": "No one may have two Virtues or Flaws that change their Size."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_faerie_blood",
+              "least": 1
+            }
+          },
+          "words": "Someone with the Blood of the Nephilim can't have Faerie Blood."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_strong_faerie_blood",
+              "least": 1
+            }
+          },
+          "words": "Someone with the Blood of the Nephilim can't have Strong Faerie Blood."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_bee_king",
+              "least": 1
+            }
+          },
+          "words": "Someone with the Blood of the Nephilim can't have the faerie blood of a Bee King."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_age_quickly",
+              "least": 1
+            }
+          },
+          "words": "Someone with the Blood of the Nephilim can't have the Age Quickly Flaw."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_lycanthrope",
+              "least": 1
+            }
+          },
+          "words": "Someone with the Blood of the Nephilim can't have the Lycanthrope Flaw."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "+1 more to Size for every century they have lived",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "An Aging roll every ten years after the age of 150, at –5, that nothing else slows",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "Their age ÷ 10 off each Advancement Total after a first Decrepitude Point",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "The deep sleep after a day without food, and what it costs them",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "Divine Methods and Powers, which they can't take",
+          "at_table": "They are in another book."
+        }
+      ]
+    },
+    {
+      "id": "vf_command_animals",
+      "kind": "virtue",
+      "name": "Command Animals",
+      "size": "major",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "animal",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 74,
+      "verified": true,
+      "text": "The character has the ability to mentally command mundane examples of a species of animal usually associated with the demon who tainted him or her. At any time, the character may command up to 12 human-sized animals, and may instruct them to do suicidal things. Smaller animals can be commanded in far greater numbers, so some characters can command swarms of insects, or hundreds of rats.",
+      "tainted": true,
+      "not_applied": [
+        {
+          "effect": "Commands to as many as 12 human-sized animals of that kind, or many more small ones",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        }
+      ]
+    },
+    {
+      "id": "vf_commanding_aura",
+      "kind": "virtue",
+      "name": "Commanding Aura",
+      "size": "free",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 74,
+      "verified": true,
+      "text": "This supernatural power is granted to characters by either the pope, or the Divine directly. It is an inherent benefit of Church office. Most characters with this Virtue also have the Senior Clergy Social Status Virtue.\n\nThe character has a power equivalent to the Hermetic spell *Aura of Rightful Authority* (page 357), but with Voice Range; this power has no cost, and no Penetration. The character also has a Magic Resistance and a Soak bonus that depend upon his rank in the Church. If the character carries a relic, this Magic Resistance is added to that of the relic.\n\n*Pope:* Magic Resistance 25, Soak bonus +5.\n\n*Cardinal, or legatus a latere:* Magic Resistance 20, Soak Bonus +4.\n\n*Legatus missus:* Magic Resistance 15, Soak Bonus +3.\n\n*Archbishop:* Magic Resistance 10, Soak Bonus +2.\n\nPapal legates are the representatives of the pope. If the legatus missus — a lower grade with limited powers — delays or deviates from his mission, then his Commanding Aura ceases to work until he completes penance. The Commanding Aura is also lost when a legatus missus completes his mission.\n\nSome lay rulers ordained by the pope (mostly kings and emperors) also have a Commanding Aura. See *Realms of Power: The Divine, Revised Edition*, page 42.",
+      "summary": "Granted by the pope, or by the Divine directly, as part of a Church office; most who have it are also Senior Clergy. They have a power like Aura of Rightful Authority at Voice Range, with no cost and no Penetration, and a Magic Resistance and Soak bonus by rank: pope 25 and +5, cardinal or legatus a latere 20 and +4, legatus missus 15 and +3, archbishop 10 and +2. The Magic Resistance adds to that of a relic they carry. A legatus missus who delays or strays from the mission loses the aura until they complete penance, and loses it for good when the mission is done. Some lay rulers ordained by the pope, mostly kings and emperors, have one too (Realms of Power: The Divine, Revised Edition, p. 42).",
+      "realm": "divine",
+      "not_applied": [
+        {
+          "effect": "A power like Aura of Rightful Authority, at Voice Range",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        },
+        {
+          "effect": "Magic Resistance of 10 to 25, by their rank in the Church",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        },
+        {
+          "effect": "A Soak bonus of +2 to +5, by their rank in the Church",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        },
+        {
+          "effect": "When a legatus missus loses it",
+          "at_table": "The storyguide judges it."
+        },
+        {
+          "effect": "The aura of a ruler the pope ordained",
+          "at_table": "They are in another book."
+        }
+      ]
+    },
+    {
+      "id": "vf_corpse_magic",
+      "kind": "virtue",
+      "name": "Corpse Magic",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 74,
+      "verified": true,
+      "text": "This Virtue gives the character the Supernatural Ability of Corpse Magic, at a score of 1.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_corpse_magic"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_crafters_healing",
+      "kind": "virtue",
+      "name": "Crafter's Healing",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 75,
+      "verified": true,
+      "text": "Like the smiths of ancient lore, the character can magically heal wounds by touching them with the tools of his trade. This is a rare and mysterious power that Hermetic magi cannot understand or duplicate, and it is common for this Virtue to follow familial bloodlines. Selecting this Virtue gives the character the Crafter's Healing Ability at a score of 1.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_crafters_healing"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_curse_throwing",
+      "kind": "virtue",
+      "name": "Curse-Throwing",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 75,
+      "verified": true,
+      "text": "Characters with this Virtue are able to cure diseases and remove curses by transferring them to another person. Choosing this Virtue confers the Supernatural Ability Curse-Throwing 1.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_curse_throwing"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_demonic_blood",
+      "kind": "virtue",
+      "name": "Demonic Blood",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 75,
+      "verified": true,
+      "text": "The character has a demon as a parent, and was conceived for a specific task by her Infernal mother or father. Because of this, she is an Infernal being and possesses an Infernal Might (Corpus) score of 5. This grants her Magic Resistance. Her body also contains one pawn of Corpus vis, which can only be extracted once she is dead. She is immune to Warping of any kind, need not eat or drink, and cannot produce a child; however, she suffers the natural urges associated with these activities, and may be required to make Personality rolls to overcome her desires.\n\nShe has up to 30 levels of Infernal Powers that may be invoked by spending Might Points. Design the effects using Hermetic spell guidelines, or the maleficia guidelines (see *Realms of Power: The Infernal*, Chapter 10: The Maleficia), taking into account the Powers of the demon parent. The Might cost for each Power is equal to its magnitude divided by two, rounded down (but always at least one point). These may be constant effects designed in the usual fashion (Sun duration, two uses per day, and an Environmental Trigger; see page 257); her Might Pool is always reduced by the cost of such a Power, and she cannot turn these Powers off. The Initiative total of each Power is the character's Quickness.\n\nShe may be unaware of her true heritage, in which case she probably has either the Delusion or Manufactured Ignorance Flaw to explain her remarkable capabilities. She has the close attention of Hell, and thus should offset this Virtue with a Story Flaw to reflect that attention, such as, Tragic Life. The character may learn Infernal Lore during character creation without needing to take the Arcane Lore Minor Virtue.\n\nShe is attended at nearly all times by a minor demon, which tends to remain in spiritual form, watching over her; if necessary, it protects her on behalf of her creator/parent. This demon is a ruach, who can use its Misfortune Power to blight her enemies. If she is unaware of her demonic heritage, she either considers herself exceedingly lucky, or believes the attending demon to be a Magical or Divine spirit. However, this attendant demon means that her demonic parent can always find her, and is kept apprised of what she is up to.\n\nA Demonic Blooded character's life span is short — roughly half that of a pure-blooded human. Her effective age (which applies as if it were her real age when creating a Longevity Ritual and when making rolls on the Aging Table) increases two years for every year that passes, and you must make two aging rolls each year once her effective age reaches 35. There is no way to halt or slow this other than Longevity Rituals, if she can convince someone to make one for her. However, she does not show the effects of aging; any Aging Points acquired do not get applied to her Characteristics, although they do still count as experience points towards Decrepitude.\n\nYou cannot take the Infernal Blessings Virtue described in *Realms of Power: The Infernal*; the Demonic Powers Virtue replaces that Virtue for the demon-blooded. You may not take any Virtue that affiliates her with a realm other than the Infernal. Also, you cannot take the Unaging Virtue or the Age Quickly Flaw. She may not have children, and so cannot have Dependents of this sort.",
+      "summary": "A demon's child, conceived for a task, and an Infernal being: Infernal Might (Corpus) 5, with its Magic Resistance, and a pawn of Corpus vis in the corpse. Immune to Warping; needn't eat or drink, but feels the urge; can't have children. They have up to 30 levels of Infernal Powers, each costing half its magnitude in Might (at least 1), with Initiative equal to Quickness. A ruach guards them and tells their parent all. Effective age rises two years a year, with two Aging rolls a year once it is 35, slowed only by Longevity Rituals; Aging Points count for Decrepitude alone. They may learn Infernal Lore at creation, and should have a Story Flaw like Tragic Life. Not with Unaging, Age Quickly, Infernal Blessings or a Virtue of another realm.",
+      "tainted": true,
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_infernal_lore"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_unaging",
+              "least": 1
+            }
+          },
+          "words": "Someone with Demonic Blood can't have the Unaging Virtue."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_age_quickly",
+              "least": 1
+            }
+          },
+          "words": "Someone with Demonic Blood can't have the Age Quickly Flaw."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "holds",
+            "of_kind": "flaw",
+            "category": "story",
+            "least": 1
+          },
+          "words": "They should have a Story Flaw for the attention Hell pays them."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "An Infernal Might (Corpus) of 5, with its Magic Resistance and vis",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "Up to 30 levels of Infernal Powers, paid for with Might",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "Immunity to Warping",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "No need to eat or drink",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "Aging two years for every year that passes, without showing it",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "The ruach that watches over them, and tells their demonic parent all",
+          "at_table": "It makes stories, which the storyguide tells."
+        },
+        {
+          "effect": "A Virtue that ties them to a realm other than the Infernal, which they can't take",
+          "at_table": "The troupe sees that none is."
+        },
+        {
+          "effect": "The Infernal Blessings Virtue, which they can't take",
+          "at_table": "They are in another book."
+        }
+      ]
+    },
+    {
+      "id": "vf_demonic_might",
+      "kind": "virtue",
+      "name": "Demonic Might",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 76,
+      "verified": true,
+      "text": "You may only take this Virtue if your character has the Demonic Blood Virtue. Her Infernal Might increases by 2 points. Upon her death, her body contains a number of pawns of Corpus vis equal to her (Infernal Might / 5), rounding up. You may take this Virtue more than once, though it can account for no more than half of the character's total Virtues.",
+      "most_copies": null,
+      "most_alike": null,
+      "realm": "infernal",
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_demonic_blood",
+            "least": 1
+          },
+          "words": "Demonic Might is only for someone with Demonic Blood."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "+2 to their Infernal Might",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "Corpus vis equal to their Infernal Might ÷ 5 in their corpse",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "No more than half of their Virtues may be this one",
+          "at_table": "The troupe sees that none is."
+        }
+      ]
+    },
+    {
+      "id": "vf_demonic_powers",
+      "kind": "virtue",
+      "name": "Demonic Powers",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 76,
+      "verified": true,
+      "text": "Only a character with the Demonic Blood Virtue may have Demonic Powers. He gains an extra 20 levels of Infernal Powers in addition to the levels granted by Demonic Blood. You may also take this Virtue more than once, though it can account for no more than half of the character's total Virtues.",
+      "most_copies": null,
+      "most_alike": null,
+      "realm": "infernal",
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_demonic_blood",
+            "least": 1
+          },
+          "words": "Demonic Powers is only for someone with Demonic Blood."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "20 more levels of Infernal Powers",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "No more than half of their Virtues may be this one",
+          "at_table": "The troupe sees that none is."
+        }
+      ]
+    },
+    {
       "id": "vf_dowsing",
       "kind": "virtue",
       "name": "Dowsing",
@@ -17,6 +534,273 @@
           }
         ]
       }
+    },
+    {
+      "id": "vf_dust_devil",
+      "kind": "virtue",
+      "name": "Dust Devil",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 77,
+      "verified": true,
+      "text": "This variant of the Skinchanger Virtue allows the character to adopt the shape of a tamzawit, or dust devil, a small whirlwind carrying dust. She becomes a dust devil of Size +1, can assume the form at any time, and can direct her movement. Rather than a cloak or animal skin, the focus object of this Virtue is a glass amulet formed from sand taken from a Magic aura.",
+      "not_applied": [
+        {
+          "effect": "The shape of a dust devil of Size +1, by an amulet of glass",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        }
+      ]
+    },
+    {
+      "id": "vf_embitterment",
+      "kind": "virtue",
+      "name": "Embitterment",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 78,
+      "verified": true,
+      "text": "You may make someone hostile to a target of your choice. Choosing this Virtue confers the Ability Embitterment 1.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_embitterment"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_enchanting",
+      "kind": "virtue",
+      "name": "Enchanting ({ability})",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "ability",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 78,
+      "verified": true,
+      "text": "When you set your mind to it, you can magically induce emotions and beliefs in others with a particular kind of artistic expression: music, dance, drawing, storytelling, even craftwork. Choosing this Virtue confers the Ability Enchanting (Ability) 1 (page 164).",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_enchanting"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_entrancement",
+      "kind": "virtue",
+      "name": "Entrancement",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 78,
+      "verified": true,
+      "text": "You have the power to control another's will by staring into their eyes and giving them a verbal command. Choosing this Virtue confers the Ability Entrancement 1 (page 164).",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_entrancement"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_eye_of_hephaestus",
+      "kind": "virtue",
+      "name": "Eye of Hephaestus",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 78,
+      "verified": true,
+      "text": "The character can innately tell the quality of a manufactured item. If the item is somehow flawed he is instantly aware of that by merely touching it. He also has a chance to tell if an item is magical. For supernatural items made by a craftsman, make a Perception + Awareness + stress die roll against an Ease Factor of 9. If successful, the character knows the power of the item. For Hermetic enchanted items, or those made by other sorcerers, make a Perception + Awareness + stress die roll against an Ease Factor of 12. If successful, the character knows the item is enchanted, but has no idea how, or what its powers might be. Botching either roll results in false information. This Virtue does not offer any information about the actions or commands necessary to trigger an item's powers.\n\nHephaestus was a pagan god of craftsmen, primarily metallurgists. Calling this Virtue the Eye of St. Dunstan is more appropriate for Christian characters.",
+      "summary": "By touch they know at once whether a manufactured item is flawed, and they can tell its quality. They may also learn that an item is magical, with a stress die + Perception + Awareness. For a supernatural item made by a craftsman the Ease Factor is 9, and success tells them its power. For a Hermetic enchanted item, or one made by another sorcerer, it is 12, and success tells them only that it is enchanted, not how or with what powers. A botch on either gives false information. It never tells them the actions or commands that trigger an item's powers. Hephaestus was a pagan god of craftsmen, so for a Christian it is better called the Eye of St. Dunstan.",
+      "not_applied": [
+        {
+          "effect": "The quality and flaws of a manufactured item, known by touch",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Perception + Awareness against 9 for a craftsman's supernatural item, or 12 for a sorcerer's",
+          "at_table": "The storyguide asks for it."
+        }
+      ]
+    },
+    {
+      "id": "vf_fabric_ripper",
+      "kind": "virtue",
+      "name": "Fabric Ripper",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 79,
+      "verified": true,
+      "text": "The character has the supernatural ability to tear any manufactured thing made from plant or animal fibers. This allows her to destroy sails, break the strap holding on individual pieces of armor, snap the tack of a horse, burst a sack, and tatter a pair of pants with her mind. She spends a Fatigue level to activate the ability, and may only target one object per Fatigue level spent. This is a PeAn(He) 25 effect with +0 Penetration, and does not require any words or gestures.",
+      "not_applied": [
+        {
+          "effect": "A Fatigue level to tear one thing made of plant or animal fibers",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        }
+      ]
+    },
+    {
+      "id": "vf_familiarity_with_the_fae",
+      "kind": "virtue",
+      "name": "Familiarity with the Fae",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 80,
+      "verified": true,
+      "text": "You have a natural understanding of faerie ways, perhaps due to spending time among them. You get a +2 to all rolls involving social interaction with faeries. You also gain the effects of the Common Sense Virtue, but only when the situation pertains to faeries. You may purchase Faerie Lore at character generation, even if normally unable to take Arcane Abilities.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "faeries"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "faeries"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "faeries"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "faeries"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "faeries"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "faeries"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "faeries"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "faeries"
+          }
+        }
+      ],
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Common Sense, where faeries are concerned",
+          "at_table": "The storyguide warns them."
+        }
+      ]
+    },
+    {
+      "id": "vf_feather_messenger",
+      "kind": "virtue",
+      "name": "Feather Messenger",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 80,
+      "verified": true,
+      "text": "This Virtue is only available to a character who can take the form of a bird (which may be her natural form). She can painlessly separate a feather from her body, and use it to write as a quill, controlling its movements telepathically while it remains within sight. The quill doesn't need ink; it provides it magically. After she finishes writing, the character can reattach the feather if in bird form. The quality of the character as a scribe does not differ between human and bird forms. The character can also pull off feathers in bird form, turn into a human, and still mentally control the dropped feathers. This Virtue is particularly associated with a north African magical tradition called the Daughters of Four Fathers (see *Between Sand & Sea*, page 107).",
+      "summary": "Only for a character who can take the form of a bird, which may be their natural form. They can painlessly take a feather from their body and write with it as a quill, moving it by thought while it stays within sight. It needs no ink, as it provides its own by magic. When they finish, they can put the feather back if they are in bird form. They write as well in bird form as in human form. They can also pull off feathers as a bird, turn into a human and still control the dropped feathers. It is particularly associated with the Daughters of Four Fathers, a north African magical tradition (Between Sand & Sea, p. 107).",
+      "not_applied": [
+        {
+          "effect": "Only for someone who can take the form of a bird",
+          "at_table": "The troupe sees that none is."
+        },
+        {
+          "effect": "A feather that writes as they will it, within their sight",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_focus_power",
+      "kind": "virtue",
+      "name": "Focus Power",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 81,
+      "verified": true,
+      "text": "The character has a supernatural power with a narrow range of effects, like the ability to cast Spontaneous spells that are associated with a single type of magic. This power is like a magical focus, in that all of the possible effects have to be related to a specialty that is smaller than a single Hermetic Form. The examples for Major Magical Focus show the scope of this power.\n\nThis Virtue grants a pool of 25 points. The maximum level of effect and Penetration both start at zero. It costs 2 points to raise the maximum level of effect by 1, and 1 point to raise the Penetration by 1. Thus, 25 points can allow a maximum level of 10 with a Penetration of 5, or a maximum level of 5 with a Penetration of 15, or combinations in between. The power has an Initiative score equal to the character's Quickness – the maximum magnitude of the effect. The character may create any effect within the scope of the power, up to the level of the effect.\n\nIt costs one Fatigue level to activate this power for an effect of level 25 or lower, two Fatigue levels to activate it if the effect has a level of 26 to 50, and three for 51 to 75.\n\nThis Virtue may be taken more than once, and the points gained may be combined.\n\nThis Virtue may be associated with any supernatural realm. If you have access to other books, such as *Realms of Power: The Divine Revised Edition*, *Realms of Power: The Infernal*, *Realms of Power: Faerie*, or *Hedge Magic Revised Edition*, you may want to base the power on a different system of supernatural powers, to get something more appropriate to the character. If you do, remember that the levels of effects may work on different scales for different systems, and you may want to change the cost of a level of effect. The power must be associated with the same supernatural realm as the system on which it is based. (If you have access to other books, you may want to restrict powers based on Hermetic magic to the Magic realm.)",
+      "summary": "A power with a narrow range of effects, like Spontaneous spells of a single type of magic, all within a specialty smaller than one Form; the examples of Major Magical Focus show the scope. It has 25 points: each +1 to the highest level of effect costs 2, and each +1 to Penetration costs 1, both starting at 0. They may create any effect in its scope up to that level. Initiative is Quickness – the highest magnitude. It costs one Fatigue level for an effect of level 25 or lower, two for 26 to 50 and three for 51 to 75. It may be taken more than once, and the points combined. It may be of any realm, and be based on another book's system of powers, whose realm it then has and whose levels may cost differently.",
+      "most_copies": null,
+      "most_alike": null,
+      "not_applied": [
+        {
+          "effect": "The effects within its scope, by the 25 points spent on their level and Penetration",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "One to three Fatigue levels to use it, and its Initiative",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "The realm it belongs to, and powers from another book's system",
+          "at_table": "The troupe judges it."
+        }
+      ]
     },
     {
       "id": "vf_folk_magic",
@@ -122,8 +906,770 @@
           "rules": "Casting"
         },
         {
+          "effect": "Its magic is of the realm of the (Realm) Lore chosen, for auras",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        },
+        {
           "effect": "No Healing with Infernal Lore, and no Evil Eye with Dominion Lore",
           "at_table": "The troupe sees that none is."
+        }
+      ]
+    },
+    {
+      "id": "vf_font_of_knowledge",
+      "kind": "virtue",
+      "name": "Font of Knowledge",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 82,
+      "verified": true,
+      "text": "You have supernatural access to information you have never learned. This Virtue bestows the Ability Font of Knowledge 1.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_font_of_knowledge"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_frightful_presence",
+      "kind": "virtue",
+      "name": "Frightful Presence",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "reputation",
+          "kind": "words"
+        },
+        {
+          "name": "kind of reputation",
+          "kind": "list",
+          "options": [
+            {
+              "id": "good",
+              "name": "Good"
+            },
+            {
+              "id": "bad",
+              "name": "Bad"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 82,
+      "verified": true,
+      "text": "You are capable of instilling great dread through your appearance. This can work in one of two ways: you are either able to contort your face into a vision of terror (common if Presence is less than zero); or else radiate an aura of awe and splendor that makes others weak at the knees (common if Presence is greater than zero).\n\nEveryone witnessing you displaying your Frightful Presence must make an immediate Brave Personality roll against an Ease Factor of 3. Add your Presence to the Ease Factor, ignoring any negative sign (for example, a Presence of +3 or –3 makes the Ease Factor 6). A failure means that they either attempt to flee your immediate vicinity, or else are cowed before your glory.\n\nIf the targets remain within your presence (because they are awed or because they are trapped), they can reattempt the Brave roll every two minutes. Once a person has been affected by the Frightful Presence and recovered from its effects, he cannot be affected again; although you will acquire an appropriate Reputation (such as Fearsome or Awesome) at a score of 2 among those you have affected, which will color your dealings with them.\n\nThis effect has a Penetration Total of 0.",
+      "summary": "Their appearance instills great dread, either by a face contorted into a vision of terror (common if Presence is below zero) or by an aura of awe and splendor (common if it is above). All who witness it must at once make a Brave Personality roll against an Ease Factor of 3 + Presence, ignoring any negative sign. Those who fail try to flee, or are cowed. Those who stay may try again every two minutes, and someone who has recovered can't be affected again. Among those affected they gain a suitable Reputation of 2, such as Fearsome or Awesome, which will color their dealings with them. The effect has a Penetration Total of 0.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": false,
+            "score": 2,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "kind of reputation",
+              "value": "good"
+            }
+          },
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 2,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "kind of reputation",
+              "value": "bad"
+            }
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "A Brave roll against 3 + Presence for all who witness it, or they flee or are cowed",
+          "at_table": "The storyguide asks for it."
+        },
+        {
+          "effect": "Its Penetration of 0",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        },
+        {
+          "effect": "The Reputation is only among those it has affected",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_gender_shift",
+      "kind": "virtue",
+      "name": "Gender Shift",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 82,
+      "verified": true,
+      "text": "Each midnight, the character may choose to change genders. The character's male and female forms are consistent across transformations, and usually appear to be blood kin of each other. The character's Personality Traits may vary slightly between forms. Pregnant characters may not use this ability.",
+      "not_applied": [
+        {
+          "effect": "A change of gender each midnight, unless pregnant",
+          "at_table": "The storyguide judges when they may change."
+        },
+        {
+          "effect": "Personality Traits that vary a little between the two forms",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_greater_benediction",
+      "kind": "virtue",
+      "name": "Greater Benediction ({blessing})",
+      "size": "major",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "blessing",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 83,
+      "verified": true,
+      "text": "You have been blessed by some supernatural power. The effects of the benediction should be comparable to other Major Virtues. (See insert for examples.)\n\n**Greater Benediction Examples**\n\n**Flight**\n\nYou are able to fly without the need of wings. Every time you take to the air, you lose a Long-Term Fatigue Level, and can remain airborne for a maximum of an hour, traveling up to fifty miles in this hour. Once you touch the ground, your current flight ends regardless of how much of your hour has elapsed. You require a prop to fly, such as a carpet or staff, but any prop of the appropriate type suffices.\n\n**True Sight**\n\nYou are rarely fooled by glamour or illusions that change the appearance of something (although a false image that does not change any particular thing's appearance, such as from a Creo Imaginem spell, still fools you). Further, you can always detect the true form of a shapechanged creature (although not members of House Bjornaer, since both their human and animal forms are \"true\" forms). This power has a Penetration of 20.\n\n**Universally Liked**\n\nEveryone who knows you is your friend. You receive a +3 bonus to all social rolls with people who have known you more than one month. Anyone who tries to act against you by swaying the emotions or opinions of others has +3 added to all Ease Factors. This effect has a Penetration of 0.",
+      "summary": "Blessed by some supernatural power, with effects comparable to other Major Virtues. Three examples. Flight: they fly without wings for up to an hour and fifty miles, losing a Long-Term Fatigue level each time; the flight ends once they touch the ground, and they need a prop such as a carpet or staff. True Sight: they are rarely fooled by glamour or illusions that change how something looks, though a false image that changes no particular thing still fools them, and they always see the true form of a shapechanged creature, except in House Bjornaer (Penetration 20). Universally Liked: +3 to social rolls with people who have known them over a month, and +3 to the Ease Factors of those who turn others against them (Penetration 0).",
+      "not_applied": [
+        {
+          "effect": "What the blessing does",
+          "at_table": "The troupe makes up what it does."
+        }
+      ]
+    },
+    {
+      "id": "vf_greater_immunity",
+      "kind": "virtue",
+      "name": "Greater Immunity ({hazard})",
+      "size": "major",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "hazard",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 83,
+      "verified": true,
+      "text": "You are completely immune to one hazard which is both common and potentially deadly. For example, you might be immune to fire or to iron (and only iron) weapons. You may not take immunity to aging — see the Unaging Minor Virtue (page 114) instead. This immunity applies to mundane and magical versions of the thing. If you are immune to fire, you are also immune to magically created fire.\n\nOne important possibility is immunity to deprivation, which means that you suffer no loss of Fatigue or wounds from going without air, food or drink. However, you cannot regain long-term Fatigue without rest and sustenance, and if you are injured deprivation could cause your wounds to worsen.\n\nYou may take this Virtue more than once, with a different immunity each time.",
+      "summary": "Complete immunity to one hazard that is both common and potentially deadly, such as fire or iron (and only iron) weapons, whether mundane or magical: someone immune to fire is immune to magically created fire too. It can't be immunity to aging, for which see the Unaging Minor Virtue. It may be immunity to deprivation: they lose no Fatigue and take no wounds from going without air, food or drink, but can't regain Long-Term Fatigue without rest and sustenance, and if they are injured, deprivation could make their wounds worse. It may be taken more than once, with a different immunity each time.",
+      "most_copies": null,
+      "most_alike": 1,
+      "not_applied": [
+        {
+          "effect": "Complete immunity to that hazard, mundane or magical",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "No immunity to aging, which is the Unaging Virtue",
+          "at_table": "The troupe sees that none is."
+        }
+      ]
+    },
+    {
+      "id": "vf_greater_power",
+      "kind": "virtue",
+      "name": "Greater Power",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 84,
+      "verified": true,
+      "text": "The character has a supernatural power that he can activate at will. If you take the Virtue once, this is a single power, equivalent to a Formulaic Hermetic spell with a level of 50 or lower. You may also spend levels one-for-one to give the power Penetration; otherwise, it has a Penetration of zero.\n\nThis Virtue may be taken more than once, and the levels added together to create several powers. For example, a character who took the Virtue twice could have a power with a level of 60 and a Penetration of 0, and a second power with a level and Penetration of 20 each. By default, there should be one power per Virtue, as this Virtue is intended for powers that are individually significant. See Lesser Power (page 90) if you want your character to have multiple minor powers. However, the troupe may allow the character to take more powers if they have a strong thematic link.\n\nThe power has an Initiative equal to the character's Quickness – (power magnitude/2) (rounded down). It costs one Fatigue level to activate if its level is less than or equal to 50, or two Fatigue levels if its level is 51 to 100. Higher level effects are unlikely to make sense.\n\nThis Virtue may be associated with any supernatural realm. If you have access to other books, such as *Realms of Power: The Divine, Revised Edition* *Realms of Power: The Infernal*, *Realms of Power: Faerie*, or *Hedge Magic Revised Edition*, you may want to base the power on a different system of supernatural powers, to get something more appropriate to the character. If you do, remember that the levels of effects may work on different scales for different systems, and you may want to change the number of levels of effect. The power must be associated with the same supernatural realm as the system on which it is based. (If you have access to other books, you may want to restrict powers based on Hermetic magic to the Magic realm.)",
+      "summary": "One supernatural power they can use at will, equal to a Formulaic Hermetic spell of level 50 or lower. Levels may be spent one for one on its Penetration, which is otherwise 0. It may be taken more than once and the levels added together: taken twice, it could give a power of level 60 with Penetration 0 and one of level 20 with Penetration 20. There should be one power for each time it is taken, though the troupe may allow more with a strong thematic link; for several minor powers see Lesser Power. Initiative is Quickness – (magnitude / 2), rounded down. It costs one Fatigue level up to level 50, and two from 51 to 100. It may be of any realm, and be based on another book's system of powers, whose realm it then has.",
+      "most_copies": null,
+      "most_alike": null,
+      "not_applied": [
+        {
+          "effect": "A power of up to 50 levels, some of which may be its Penetration",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "A Fatigue level to use it, or two above level 50, and its Initiative",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "The realm it belongs to, and powers from another book's system",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_greater_purifying_touch",
+      "kind": "virtue",
+      "name": "Greater Purifying Touch ({disease})",
+      "size": "major",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "disease",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 84,
+      "verified": true,
+      "text": "You can, with a touch and the expenditure of a Fatigue level, cure a single serious disease. This disease should be either life-threatening or seriously disabling, and should be one from which people do not normally recover by themselves. You must choose the disease that you can cure when you take this Virtue, and you can only cure that disease. You can only choose a disease, not other types of injury or misfortune. See page 406 for more information on diseases, and *Art and Academe*, page 45 for more detail.",
+      "not_applied": [
+        {
+          "effect": "A Fatigue level and a touch to cure that disease",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_hex",
+      "kind": "virtue",
+      "name": "Hex",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 85,
+      "verified": true,
+      "text": "The character has the ability to curse her enemies, making dire predictions about their future, which tend to come true. This gives her the Supernatural Ability Hex at 1. This Virtue is most often associated with the Infernal realm.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_hex"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_homing_instinct",
+      "kind": "virtue",
+      "name": "Homing Instinct",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 85,
+      "verified": true,
+      "text": "The character always knows precisely how to get from where she is to a number of locations equal to her Intelligence Score (a minimum of 1). To add a location to the character's repertoire she must be at that location, the location must be open to the air (so it cannot be inside, for example), and the player must make an Intelligence + Concentration Roll against an Ease Factor of 6. If this would increase the number of known locations beyond the character's limit, then another location must be \"forgotten.\"\n\nIn addition, the character has a fixed Arcane Connection to locations that she knows, which may be exploited in the usual ways (page 219). This Arcane Connection is an artifact of the mind, and so may not be given to another character.",
+      "not_applied": [
+        {
+          "effect": "The way to as many places as their Intelligence, or to one",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Intelligence + Concentration against 6 to add a place",
+          "at_table": "The storyguide asks for it."
+        },
+        {
+          "effect": "An Arcane Connection to each place",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        }
+      ]
+    },
+    {
+      "id": "vf_immune_to_disease",
+      "kind": "virtue",
+      "name": "Immune to Disease",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 86,
+      "verified": true,
+      "text": "The character is marked as the property of a very powerful demon, and the lesser demons that cause most diseases refuse to harm him. Even characters who turn against their masters retain this protection, because the mark is indelible, and disease demons are not usually very bright. A few diseases, for example, those sent as scourges by God, affect the character normally.",
+      "tainted": true,
+      "not_applied": [
+        {
+          "effect": "Immunity to all but a few diseases",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_immunity_to_cold",
+      "kind": "virtue",
+      "name": "Immunity to Cold",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 86,
+      "verified": true,
+      "text": "Normal cold does not harm you, nor does it make you feel uncomfortable. You do not need warm environments to remain healthy. Extreme, magically created cold, such as the effect of *Wizard's Icy Grip* (page 346), still affects you normally.",
+      "not_applied": [
+        {
+          "effect": "Immunity to normal cold",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_induction",
+      "kind": "virtue",
+      "name": "Induction",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 86,
+      "verified": true,
+      "text": "The character has the supernatural power to make people experience things that are not there. She gains the Supernatural Ability Induction (page 166) with a score of 1.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_induction"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_infernal_heirloom",
+      "kind": "virtue",
+      "name": "Infernal Heirloom",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 86,
+      "verified": true,
+      "text": "Infernal heirlooms are magical items that the character inherits from a diabolist, or, more rarely, finds. The character has the use of the item, without having to deal with the demon that created it. The item is extremely useful in some way, but each use draws its owner closer to the character, as the demon attempts to reclaim its treasure.\n\nMost Infernal heirlooms have only a single effect, and they are usually triggered by a minor act of, or intention to, sin. As a guideline, each heirloom may create an effect once per day that is equivalent to a Hermetic spell of level 25. Items that produce less powerful effects may be used more frequently at the troupe's discretion.",
+      "tainted": true,
+      "not_applied": [
+        {
+          "effect": "An item with one effect of level 25 a day, or lesser ones more often",
+          "moment": "A laboratory season",
+          "rules": "Enchantment"
+        },
+        {
+          "effect": "The demon who made it, drawn closer by each use",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_kassalan_exorcism",
+      "kind": "virtue",
+      "name": "Kassalan Exorcism",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 87,
+      "verified": true,
+      "text": "You are capable of performing minor exorcism spells through your knowledge of the rites of the Mortuary Society of Kassala in Alodia, the most remote of the three Nubian kingdoms on the southern reaches of the Nile. You can cast spells in a very limited focus, namely wards against ghosts and the physical dead (using the Rego Corpus or Rego Mentem guidelines), and spells to strip Might from these same beings (using the Perdo Vim guidelines). You cannot create spells that affect other spirits or creatures who are not the walking dead, but your spells are equally effective against creatures from any Realm. Wards created with this Virtue need not be circular, but can instead block the threshold(s) of a room; this is still treated as a Duration: Ring, Target: Circle spell for level calculations.\n\nTo cast a spell you must expend a Fatigue level, whether the spell succeeds or fails. You must also spend at least 5 minutes preparing the spell, during which time you need unbroken concentration and expend one handful of Kassalan Dust. The spell is designed exactly like a Hermetic spell; if affecting a ghost you must be able to sense your target. Your Casting Total is equal to (Stamina + Organization Lore: Mortuary Society + Aura modifier + stress die) / 2. Penetration is calculated in the normal fashion: Casting Total – Spell Level + Penetration modifiers. Kassalan Exorcism is aligned to the Magic Realm.\n\n**Kassalan Dust**\n\nMade by the Mortuary Society of Kassala, this dust has powdered gold as its main component, with myrrh and other spices making up the rest. Twenty handfuls contain about a Mythic Pound's worth of gold dust. Kassalan Dust is necessary for Kassalan Exorcism, but grants no bonus. A handful also adds +3 to uses of the Corpse Magic Supernatural Ability to command a corpse to return to its grave or prevent it from being affected by Corpse Magic. Multiple handfuls provide no additional effect. Kassalan Dust has a Shape & Material bonus of +3 against the dead. The recipe is known to anyone with Organization Lore: Mortuary Society.\n\nMore details on the Kassalan Mortuary Society can be found in *Lands of the Nile*, from page 88.",
+      "summary": "Minor exorcism spells, from the rites of the Mortuary Society of Kassala in Alodia, against ghosts and the physical dead of any realm, and nothing else: wards (Rego Corpus or Rego Mentem), which needn't be circular and may block the thresholds of a room, and spells to strip Might (Perdo Vim). A spell is designed as a Hermetic one, and takes a Fatigue level, at least 5 minutes of unbroken concentration and a handful of Kassalan Dust; they must be able to sense a ghost they affect. Casting Total: (Stamina + Organization Lore: Mortuary Society + aura + stress die) / 2, aligned to the Magic Realm. The dust also gives +3 to Corpse Magic that returns a corpse to its grave or protects it, and a Shape & Material bonus of +3 against the dead.",
+      "realm": "magic",
+      "not_applied": [
+        {
+          "effect": "Spells cast with (Stamina + Organization Lore: Mortuary Society + aura + stress die) / 2, for a Fatigue level, 5 minutes and a handful of dust",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Kassalan Dust's +3 to some uses of Corpse Magic",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        },
+        {
+          "effect": "Kassalan Dust's Shape & Material bonus of +3 against the dead",
+          "moment": "A laboratory season",
+          "rules": "Enchantment"
+        }
+      ]
+    },
+    {
+      "id": "vf_land_regio_network",
+      "kind": "virtue",
+      "name": "{land} Regio Network",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "land",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 88,
+      "verified": true,
+      "text": "The character has access to an extensive network of regiones, perhaps located in the depths of many lakes throughout Mythic Europe, or hidden above the clouds in the sky, or buried in subterranean caves under the ground. The character is associated with one particular type of regio network.\n\nOnce the character is in such a regio he may travel to any other regio in the network; travel time is one Diameter regardless of geographic distance. To determine whether the character knows the location of a networked regio in a particular locale an Intelligence + (Area) Lore roll is made against an Ease Factor of 9. The character knows how to enter these regiones and can, if he chooses, guide other characters into the regiones — although other characters must be able to survive in the environment of the regio.\n\nAccess to the network may be ultimately controlled by other characters or powers.",
+      "summary": "Access to an extensive network of regiones of one type, perhaps in the depths of lakes throughout Mythic Europe, hidden above the clouds or in caves underground. From one such regio they may travel to any other in the network in one Diameter, whatever the distance. An Intelligence + (Area) Lore roll against an Ease Factor of 9 tells them where a networked regio is in a particular locale. They know how to enter these regiones and can guide others in, though the others must be able to survive there. Other characters or powers may ultimately control access to the network.",
+      "not_applied": [
+        {
+          "effect": "Travel between any two of those regiones in one Diameter",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Intelligence + (Area) Lore against 9 to know of one nearby",
+          "at_table": "The storyguide asks for it."
+        }
+      ]
+    },
+    {
+      "id": "vf_leather_ripper",
+      "kind": "virtue",
+      "name": "Leather Ripper",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 90,
+      "verified": true,
+      "text": "This character has the supernatural ability to destroy a group of leather objects. This causes metal armor to fall away, as the strips holding it together disintegrate. It destroys the tack of a horseman, forcing a Ride roll, with penalties of up to –9 depending on how dangerous his current maneuvers are. It can destroy the scabbard, belt and boots of a foe, allowing the ripper to flee or attack. This is a PeAn(He) 30 effect with +0 Penetration. The character must concentrate for a moment and spend a Fatigue level to activate the power, but does not need to speak or gesture.",
+      "not_applied": [
+        {
+          "effect": "A Fatigue level to destroy a group of leather things",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        }
+      ]
+    },
+    {
+      "id": "vf_lesser_benediction",
+      "kind": "virtue",
+      "name": "Lesser Benediction ({blessing})",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "blessing",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 90,
+      "verified": true,
+      "text": "You have been blessed by some supernatural power. The effects of the benediction should be comparable to other Minor Virtues. (See insert for examples.)\n\n**Lesser Benediction Examples**\n\n**Gift of the Gab**\n\nYou are a very convincing speaker; anyone attempting to detect untruth in your words receives a –3 penalty to their rolls.\n\n**Green Fingers**\n\nPlants always prosper under your care. Your crops never suffer from natural diseases or pests so long as you personally tend to them, and you can therefore get half as much again in terms of yield as others.\n\n**Pricking Thumbs**\n\nIf you are in the presence of someone who bears you ill will, you feel a pricking sensation in your thumbs. You cannot distinguish one enemy from a crowd with this ability.\n\n**Unusually Fecund**\n\nEvery sexual encounter with a partner of the opposite sex results in conception.",
+      "summary": "Blessed by some supernatural power, with effects comparable to other Minor Virtues. Four examples. Gift of the Gab: anyone trying to detect untruth in their words takes –3 to the roll. Green Fingers: plants prosper under their care, and crops they tend themselves never suffer from natural diseases or pests, and so yield half as much again. Pricking Thumbs: a pricking in their thumbs when they are in the presence of someone who bears them ill will, though it can't tell one enemy from a crowd. Unusually Fecund: every sexual encounter with a partner of the opposite sex results in conception.",
+      "not_applied": [
+        {
+          "effect": "What the blessing does",
+          "at_table": "The troupe makes up what it does."
+        }
+      ]
+    },
+    {
+      "id": "vf_lesser_immunity",
+      "kind": "virtue",
+      "name": "Lesser Immunity ({hazard})",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "hazard",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 90,
+      "verified": true,
+      "text": "You are immune to some hazard which is either rare, or not deadly, or both. See Greater Immunity, page 83.",
+      "most_copies": null,
+      "most_alike": 1,
+      "not_applied": [
+        {
+          "effect": "Immunity to that hazard",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_lesser_power",
+      "kind": "virtue",
+      "name": "Lesser Power",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 90,
+      "verified": true,
+      "text": "The character has a supernatural power that he can activate at will. This is one or more powers, equivalent to Formulaic Hermetic spells with total levels of 25 or lower. Each power has an Initiative equal to the character's Quickness – (twice power magnitude). It costs one Fatigue level to activate if its level is less than or equal to 25, two Fatigue levels if its level is 26 to 50, and so on. Note that powers with a level of 26 or higher cost less Fatigue if created using the Greater Power Virtue. You may also spend levels one-for-one to give the power Penetration; otherwise, it has a Penetration of zero.\n\nThis Virtue may be taken more than once, and the levels added together to create several powers. For example, a character who took the Virtue twice could have a power with a level of 30 and a Penetration of 0, and a second power with a level and Penetration of 10 each.\n\nThis Virtue may be associated with any supernatural realm. If you have access to other books, such as *Realms of Power: The Divine Revised Edition*, *Realms of Power: The Infernal*, *Realms of Power: Faerie*, or *Hedge Magic Revised Edition*, you may want to base the power on a different system of supernatural powers, to get something more appropriate to the character. If you do, remember that the levels of effects may work on different scales for different systems, and you may want to change the number of levels of effect. The power must be associated with the same supernatural realm as the system on which it is based. (If you have access to other books, you may want to restrict powers based on Hermetic magic to the Magic realm.)",
+      "summary": "One or more supernatural powers they can use at will, equal to Formulaic Hermetic spells with levels of 25 or lower in total. Levels may be spent one for one on a power's Penetration, which is otherwise 0. It may be taken more than once and the levels added together: taken twice, it could give a power of level 30 with Penetration 0 and one of level 10 with Penetration 10. Each power's Initiative is Quickness – (twice its magnitude). It costs one Fatigue level up to level 25, two from 26 to 50, and so on; powers of level 26 or higher cost less Fatigue with Greater Power. It may be of any realm, and be based on another book's system of powers, whose realm it then has and whose levels may be on a different scale.",
+      "most_copies": null,
+      "most_alike": null,
+      "not_applied": [
+        {
+          "effect": "Powers of up to 25 levels in all, some of which may be Penetration",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "A Fatigue level for each 25 levels of a power, and its Initiative",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "The realm it belongs to, and powers from another book's system",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_lesser_purifying_touch",
+      "kind": "virtue",
+      "name": "Lesser Purifying Touch ({illness})",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "illness",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 91,
+      "verified": true,
+      "text": "You can, with a touch and the expenditure of a Fatigue level, heal a specific illness. This illness should be one that people often recover from on their own, or one that is not particularly serious. You can only choose an illness, not an injury or other misfortune. See page 406 for rules on diseases, and *Art and Academe*, page 45 for more detail.",
+      "not_applied": [
+        {
+          "effect": "A Fatigue level and a touch to heal that illness",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_magic_sensitivity",
+      "kind": "virtue",
+      "name": "Magic Sensitivity",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 92,
+      "verified": true,
+      "text": "You are often able to identify a place or object as magical. However, your sensitivity makes you more susceptible to magical effects: subtract your Magic Sensitivity score from your Magic Resistance. Choosing this Virtue confers the Ability Magic Sensitivity 1 (page 168).",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_magic_sensitivity"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Their Magic Sensitivity score off their Magic Resistance",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        }
+      ]
+    },
+    {
+      "id": "vf_magical_blood",
+      "kind": "virtue",
+      "name": "Magical Blood",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "being",
+          "kind": "list",
+          "options": [
+            {
+              "id": "magic_animal",
+              "name": "Magic Animal"
+            },
+            {
+              "id": "magic_human",
+              "name": "Magic Human"
+            },
+            {
+              "id": "magic_spirit",
+              "name": "Magic Spirit"
+            },
+            {
+              "id": "magic_thing",
+              "name": "Magic Thing"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 93,
+      "verified": true,
+      "text": "The character's essential nature has been improved through exposure to the Magic realm, often from a magic being, which gives her true form special supernatural properties. This typically changes the character's appearance enough that others can recognize that there is something unusual about her, and people might say that she has magical blood — or \"faerie blood\" (since many people in Mythic Europe do not understand the differences between the Magic and Faerie realms).\n\nThe character may learn Magic Lore during character creation, and is resistant to aging, receiving a –1 bonus to all of her Aging rolls. In addition, she receives a minor physical advantage appropriate to one of the four different types of magic beings (magic animals, magic humans, magic spirits, and magic things), the one that is associated with the character's background. Some examples are below, or you can make up your own.\n\n*Magic Animal:* The character has a physical feature normally associated with animals, such as wings, scales, gills, teeth, or claws. These give as much as a +3 bonus to appropriate activities, or may allow the character to perform actions that a normal character could not manage (such as fly, or breathe underwater). This feature is very difficult to hide, making the character obviously different from other humans.\n\n*Magic Human:* The character may increase one of his Characteristics by 1, but not above +3. This is often Strength or Stamina (to represent the blood of giant ancestors), or Presence (to represent the blood of god-like beings). This often gives the character an otherworldly appearance. The character also has a positive Reputation at level 3 among others of his bloodline.\n\n*Magic Spirit:* The character gains an appropriate Supernatural Ability (one associated with a Minor Virtue), such as Magic Sensitivity, Premonitions, Second Sight, or Wilderness Sense, with an initial score of 1, though whenever the character uses this Ability, her appearance becomes obviously supernatural. For example, her eyes might turn black, she might rise a foot from the ground, or her hair might be blown about by a wind no one else can feel.\n\n*Magic Thing:* The character has a Lesser or Personal Power associated with an object or thing. Whenever she activates the effect, her appearance also changes in a way appropriate to the form of the power. For example, a power that protects against flames would cause her skin to become dark with soot and smell like smoke, and a power that lets her walk on water might cause her to become semitransparent, like water.",
+      "summary": "Exposure to the Magic realm, often from a magic being, has improved their nature, and they look unusual enough for others to notice. They may learn Magic Lore at creation and get –1 to Aging rolls. They also gain a minor advantage by the being in their background, such as these or one of your own. Magic Animal: an animal feature that is hard to hide, such as wings or gills, giving up to +3 to suitable activities or allowing new ones, such as flight. Magic Human: +1 to a Characteristic, to no more than +3, and a good Reputation of 3 among their bloodline. Magic Spirit: a Supernatural Ability of a Minor Virtue at 1, whose use shows plainly. Magic Thing: a Lesser or Personal Power of an object, which changes how they look in use.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_magic_lore"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–1 to Aging rolls",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "Magic Animal: up to +3 to suitable activities, or new ones such as flight",
+          "at_table": "The storyguide allows for it as they ask for the roll."
+        },
+        {
+          "effect": "Magic Human: +1 to a Characteristic, to no more than +3",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Magic Human: a good Reputation of 3 among their bloodline",
+          "at_table": "The storyguide adds it."
+        },
+        {
+          "effect": "Magic Spirit: a Supernatural Ability of a Minor Virtue, at a score of 1",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        },
+        {
+          "effect": "Magic Thing: a Lesser or Personal Power",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "An advantage of their own instead",
+          "at_table": "The troupe makes up what it does."
+        }
+      ]
+    },
+    {
+      "id": "vf_maker_of_textured_vessels",
+      "kind": "virtue",
+      "name": "Maker of Textured Vessels",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "material",
+          "kind": "list",
+          "options": [
+            {
+              "id": "pottery",
+              "name": "Pottery"
+            },
+            {
+              "id": "leather",
+              "name": "Leather"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 94,
+      "verified": true,
+      "text": "Textured vessels are those which have mystical patterns impressed into their surfaces before firing. A character with this Virtue has a repertoire of shapes: one shape per level in the Craft: Potter Ability. Each shape corresponds to an Ability, and the character gains additional shapes as the Craft skill increases. The character takes one season to learn each added shape when her Ability increases, and requires the assistance of someone who already knows the new shape desired.\n\nCrafting a vessel costs one Long-Term Fatigue level. Each vessel grants a +3 bonus in a single Ability. The materials used while attempting the roll must have been stored inside the vessel. Storing materials for Abilities in pots does not cause Warping. The first time a character uses a pot in this way, it accepts the user as its owner, and provides no bonus for anyone else. A pot is an Arcane Connection to its master. Characters with Magic Resistance cannot be claimed by pots, and gain no benefit from them.\n\nA separate version of this Virtue allows the character to make leather vessels, and relies on Craft: Leatherworker. It is otherwise identical. In the African cultures where this Virtue is most common, the pottery version is associated with women, and the leather version with men, but this does not limit which characters can take either Virtue.",
+      "summary": "They make vessels with mystical patterns pressed into them, knowing one shape per level of Craft: Potter, each for one Ability. When that Ability rises, a new shape takes a season and the help of someone who knows it. Making a vessel costs a Long-Term Fatigue level. It gives +3 to its Ability if the materials used for the roll were stored in it, and storing them causes no Warping. The first to use it so becomes its owner: it helps no one else, and is an Arcane Connection to them. Vessels can't claim characters with Magic Resistance, who gain nothing from them. A separate version makes leather vessels with Craft: Leatherworker. African cultures link pottery with women and leather with men, but anyone may take either.",
+      "not_applied": [
+        {
+          "effect": "A Long-Term Fatigue level to make a vessel",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "A vessel's +3 to its owner's rolls with one Ability",
+          "at_table": "The storyguide allows for it as they ask for the roll."
+        },
+        {
+          "effect": "A season to learn each new shape",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "A vessel as an Arcane Connection to its owner",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        }
+      ]
+    },
+    {
+      "id": "vf_maker_of_water_vessels",
+      "kind": "virtue",
+      "name": "Maker of Water Vessels",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "material",
+          "kind": "list",
+          "options": [
+            {
+              "id": "pottery",
+              "name": "Pottery"
+            },
+            {
+              "id": "leather",
+              "name": "Leather"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 94,
+      "verified": true,
+      "text": "A character who drinks from a magical water vessel made by a character with this Virtue may swap one Ability score for the Craft: Potter score of the crafter at the time the vessel was made. This effect lasts for one scene or three minutes, whichever is longer. Each vessel is tied, at its creation, to a particular Ability, by its shape.\n\nEach character knows a variety of vessel shapes, each shape corresponding to a single Ability. A starting character knows a number of shapes equal to her Craft: Potter score. The character takes one season to learn a new shape when her Ability increases, and requires the assistance of someone who already knows the new shape desired. Making a vessel costs a Long-Term Fatigue level.\n\nAfter a vessel is drunk from the first time, it takes the drinker as its owner. Other drinkers gain no benefit from the vessel, and it becomes an Arcane Connection to its owner. Characters with Magic Resistance cannot be claimed by vessels. The first drink from an unowned vessel, which establishes ownership, causes Warping, unless the drinker has Supernatural Virtues. Similarly, drinking from a vessel one does not own causes Warping, unless the drinker has Supernatural Virtues.\n\nA separate version of this Virtue allows the character to make leather vessels, and relies on Craft: Leatherworker. It is otherwise identical. In the African cultures where this Virtue is most common, the pottery version is associated with women, and the leather version with men, but this does not limit which characters can take either Virtue.",
+      "summary": "Someone who drinks from a vessel they made may swap one Ability score, set by its shape, for the maker's Craft: Potter score when it was made, for a scene or three minutes, whichever is longer. They start with as many shapes as their Craft: Potter score; as it rises, a new one takes a season and the help of someone who knows it. Making a vessel costs a Long-Term Fatigue level. The first to drink becomes its owner, for whom alone it works, and it is an Arcane Connection to them. It can't claim someone with Magic Resistance. A first drink, or one from a vessel not one's own, causes Warping unless the drinker has Supernatural Virtues. A separate version makes leather vessels with Craft: Leatherworker. Anyone may take either.",
+      "not_applied": [
+        {
+          "effect": "A Long-Term Fatigue level to make a vessel",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "The maker's Craft score in place of the drinker's score in one Ability, for a scene",
+          "at_table": "The storyguide allows for it as they ask for the roll."
+        },
+        {
+          "effect": "Warping from a first drink, or from another's vessel",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "A season to learn each new shape",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "A vessel as an Arcane Connection to its owner",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        }
+      ]
+    },
+    {
+      "id": "vf_master_of_form_creatures",
+      "kind": "virtue",
+      "name": "Master of {form} Creatures",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "form",
+          "kind": "form"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 96,
+      "verified": true,
+      "text": "The character can tame animals and other unintelligent beings whose Magic Might is aligned with a particular Form. During character creation, the character may take Magic Lore, and this Virtue may be taken multiple times, once for each Form. See page 384 for rules for training magical (and mundane) animals.",
+      "most_copies": null,
+      "most_alike": 1,
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_magic_lore"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Taming unintelligent beings whose Magic Might is of that Form",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -148,6 +1694,522 @@
       ]
     },
     {
+      "id": "vf_muse",
+      "kind": "virtue",
+      "name": "Muse",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 99,
+      "verified": true,
+      "text": "A muse possesses that rare beauty that encourages others to rise to worthiness. A character with this Virtue may grant Free Expression to a single other character, or can double the effect of Free Expression that a single character already possesses, while the muse is with him. The artist typically holds the muse in such high regard that he feels the need to continually improve, both in artistic technique and as a person, to be worthy of the muse's attention. Muses may be of either sex, and need not have beautiful bodies.",
+      "not_applied": [
+        {
+          "effect": "Free Expression for one other character while they are together, or twice its effect",
+          "at_table": "The storyguide allows for it as they ask for the roll."
+        }
+      ]
+    },
+    {
+      "id": "vf_persona",
+      "kind": "virtue",
+      "name": "Persona",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 101,
+      "verified": true,
+      "text": "The character may adopt one or more flawless disguises, changing both his physical appearance and mannerisms. Choosing this Virtue confers the Supernatural Ability Persona 1.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_persona"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_personal_power",
+      "kind": "virtue",
+      "name": "Personal Power",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 102,
+      "verified": true,
+      "text": "The character has a supernatural power that he can activate at will. This is a single power, equivalent to a Formulaic Hermetic spell with a level of 25 or lower. The power has an Initiative equal to the character's Quickness – (power magnitude/2). It costs one Fatigue level to activate if its level is less than or equal to 50, and two Fatigue levels if its level is 51 to 100. You may also spend levels one-for-one to give the power Penetration; otherwise, it has a Penetration of zero.\n\nThe effect must meet at least one of the following criteria:\n\n**The effect must be Range: Personal,**\n\nOR\n\n**The effect must be constant**\n\nThis Virtue may be taken more than once, and the levels added together to create several powers. For example, a character who took the Virtue twice could have a power with a level of 30 and a Penetration of 0, and a second power with a level and Penetration of 10 each. Note that many powers with a Personal Range do not need a Penetration score, as they do not need to Penetrate the caster's Magic Resistance (if any), and cannot affect any other target. If the character is likely to want to affect creatures with Magic Resistance while under the effect of the Personal Power, then Penetration may be valuable (see the Hermetic Magic chapter for further details on the functioning of Penetration).\n\nThis Virtue may be associated with any supernatural realm. If you have access to other books, such as *Realms of Power: The Divine Revised Edition*, *Realms of Power: The Infernal*, *Realms of Power: Faerie*, or *Hedge Magic Revised Edition*, you may want to base the power on a different system of supernatural powers, to get something more appropriate to the character. If you do, remember that the levels of effects may work on different scales for different systems, and you may want to change the number of levels of effect. The power must be associated with the same supernatural realm as the system on which it is based. (If you have access to other books, you may want to restrict powers based on Hermetic magic to the Magic realm.)",
+      "summary": "One supernatural power they can use at will, equal to a Formulaic Hermetic spell of level 25 or lower, whose effect is Range: Personal or constant. Levels may be spent one for one on its Penetration, which is otherwise 0 and which many powers of Personal Range don't need. It may be taken more than once and the levels added together: taken twice, it could give a power of level 30 with Penetration 0 and one of level 10 with Penetration 10. Initiative is Quickness – (magnitude / 2). It costs one Fatigue level up to level 50, and two from 51 to 100. It may be of any realm, and be based on another book's system of powers, whose realm it then has and whose levels may be on a different scale.",
+      "most_copies": null,
+      "most_alike": null,
+      "not_applied": [
+        {
+          "effect": "A power of up to 25 levels that is Personal or constant, some of which may be Penetration",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "A Fatigue level to use it, or two above level 50, which it reaches only when taken three times or more",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "The realm it belongs to, and powers from another book's system",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_premonitions",
+      "kind": "virtue",
+      "name": "Premonitions",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 104,
+      "verified": true,
+      "text": "You intuitively sense whenever something is wrong, or is likely to go wrong soon. Choosing this Virtue confers the Ability Premonitions 1 (page 170).",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_premonitions"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_ripper",
+      "kind": "virtue",
+      "name": "Ripper",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 106,
+      "verified": true,
+      "text": "A ripper has two powers. He can destroy a single piece of cloth, or disembowel a single animal, by spending a Fatigue level, at Sight range, without words or gestures. These are a PeAn(He) 25 and a PeAn 45 effect, each with +0 Penetration. Note that this description is deliberately limiting: a ripper can't break a horse's leg or send it blind. A ripper cannot sever a rope. A ripper cannot cleanly slice things with his mind. The ripper has two, entirely inflexible, effects.",
+      "not_applied": [
+        {
+          "effect": "A Fatigue level to destroy a piece of cloth or disembowel an animal, within sight",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        }
+      ]
+    },
+    {
+      "id": "vf_ritual_power",
+      "kind": "virtue",
+      "name": "Ritual Power",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 106,
+      "verified": true,
+      "text": "The character has a supernatural power that he can activate at will. This is a single power, equivalent to a Ritual Hermetic spell with a level of 25 or lower. The power has an Initiative equal to the character's Quickness – (twice power magnitude). It costs one Fatigue level to activate if its level is less than or equal to 25, two Fatigue levels if its level is 26 to 50, and so on. In addition, you must spend one Confidence Point for every magnitude of the effect. You may also spend levels one-for-one to give the power Penetration; otherwise, it has a Penetration of zero.\n\nThis Virtue may be taken more than once, and the levels added together to create several powers or a single stronger power.\n\nThis Virtue may be associated with any supernatural realm. If you have access to other books, such as *Realms of Power: The Divine Revised Edition*, *Realms of Power: The Infernal*, *Realms of Power: Faerie*, or *Hedge Magic Revised Edition*, you may want to base the power on a different system of supernatural powers, to get something more appropriate to the character. If you do, remember that the levels of effects may work on different scales for different systems, and you may want to change the number of levels of effect. The power must be associated with the same supernatural realm as the system on which it is based. (If you have access to other books, you may want to restrict powers based on Hermetic magic to the Magic realm.)",
+      "summary": "One supernatural power they can use at will, equal to a Ritual Hermetic spell of level 25 or lower. Levels may be spent one for one on its Penetration, which is otherwise 0. It may be taken more than once and the levels added together, for several powers or a single stronger one. Initiative is Quickness – (twice its magnitude). It costs one Fatigue level up to level 25, two from 26 to 50, and so on, and one Confidence Point for every magnitude of the effect. It may be of any realm, and be based on another book's system of powers, whose realm it then has and whose levels may be on a different scale; the troupe may keep powers based on Hermetic magic to the Magic realm.",
+      "most_copies": null,
+      "most_alike": null,
+      "not_applied": [
+        {
+          "effect": "A power like a Ritual spell of up to 25 levels, some of which may be Penetration",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "A Fatigue level for each 25 levels and a Confidence Point for each magnitude, and its Initiative",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "The realm it belongs to, and powers from another book's system",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_see_in_darkness",
+      "kind": "virtue",
+      "name": "See in Darkness",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 107,
+      "verified": true,
+      "text": "You can see in complete darkness. Other than that, your eyesight is not more acute than ordinary people's, and you do not see farther than normal people would see in daylight.",
+      "not_applied": [
+        {
+          "effect": "Sight in complete darkness",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_sense_holiness_and_unholiness",
+      "kind": "virtue",
+      "name": "Sense Holiness and Unholiness",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 107,
+      "verified": true,
+      "text": "You are able to feel the presence of good and evil. In auras of particularly strong divine or infernal influence, your sensitivity may overwhelm you. Choosing this Virtue confers the Ability Sense Holiness and Unholiness 1 (page 170).",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_sense_holiness_and_unholiness"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_sense_passions",
+      "kind": "virtue",
+      "name": "Sense Passions",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 107,
+      "verified": true,
+      "text": "The character can see into the hearts and minds of others, learning their weaknesses, fears, and evil thoughts. This gives her the Supernatural Ability Sense Passions at 1 (page 170).",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_sense_passions"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_shapeshifter",
+      "kind": "virtue",
+      "name": "Shapeshifter",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 107,
+      "verified": true,
+      "text": "You may change your shape into that of one or more mundane animals. Choosing this Virtue confers the Ability Shapeshifter 1 (page 171).",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_shapeshifter"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_skinchanger",
+      "kind": "virtue",
+      "name": "Skinchanger",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "animal",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 108,
+      "verified": true,
+      "text": "You have a magical cloak, animal skin or similar item made from an animal. While in physical contact with it, you may transform into the form of the animal represented by the item. The transformation takes one full round, and you retain both intelligence and sentience while in animal form. Clothing and possessions (save the animal item) do not transform, and you may be seen as a transformed human with InAn or InCo, or similar spells. If the item is stolen, the new owner has an Arcane Connection to you, and you may not transform until the item is retrieved. If the item is destroyed, you can make a new one over the course of a season, although the method varies depending on what the item is. Skinchangers may transform into any non-magical animal between Size –10 (robin) and Size +2 (bear). The character has the normal physical characteristics of the animal, except that +3 is added to the character's Soak score (in animal form only).",
+      "summary": "A magical cloak, skin or similar item made from an animal lets them become that animal while they touch it. The change takes a full round, and they keep their intelligence and sentience. Clothing and possessions, save the item, don't transform, and InAn, InCo or similar spells may show them to be a transformed human. If the item is stolen, the new owner has an Arcane Connection to them, and they can't transform until it is retrieved. If it is destroyed, they can make a new one in a season. The animal may be any non-magical one from Size –10 (robin) to Size +2 (bear). They have its normal physical characteristics, with +3 to Soak in animal form only.",
+      "not_applied": [
+        {
+          "effect": "The shape of that animal, by the item, with +3 to Soak in it",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "The item as an Arcane Connection for whoever steals it",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        },
+        {
+          "effect": "A season to make a new item",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_skinchanger_dove",
+      "kind": "virtue",
+      "name": "Skinchanger (Dove)",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 108,
+      "verified": true,
+      "text": "This is a more powerful variant of the Minor Virtue above.\n\nThe character does not need to carry a bundle of feathers to use as a skinchanger's cloak. She can, over the course of a week, prepare any artistic representation of a feather, or a single real feather, to act instead of a bundle of feathers. She may have several feathers prepared at one time, and may use feathers prepared by any other character with this Virtue. Most own several small pins or brooches, and in the city where such characters are active, they have hidden additional pins in accessible places, like the baths. Characters may also use little pieces of stone with feathers engraved on them, which they swallow. These lodge in the crop of the dove form, and can be regurgitated into the mouth at will.\n\nThe character's garments and equipment change into feathers when she shifts shape, so she appears modestly clothed when the transformation ends. This also allows her to carry tools and weapons in dove shape, although they cannot be used until the human shape is resumed.\n\nThe character has the statistics of a common dove when in animal form, save that her Soak is +3 higher than usual.\n\nThis Virtue is particularly associated with an all-female magical tradition called the Daughters of Four Fathers, found in north Africa (see *Between Sand & Sea*, page 107).",
+      "summary": "A stronger form of Skinchanger, for the shape of a dove. In place of a bundle of feathers they need only one real feather, or any artistic likeness of one, that they or another with this Virtue spent a week preparing. They may have several, such as pins, brooches, or engraved stones to swallow, which lodge in the dove's crop and can be brought up at will. Their clothes and equipment turn into feathers, so they are modestly dressed when they change back, and can carry tools and weapons, though not use them as a dove. They have the statistics of a common dove, with +3 to Soak. It is particularly associated with the Daughters of Four Fathers, an all-female north African magical tradition (Between Sand & Sea, p. 107).",
+      "not_applied": [
+        {
+          "effect": "The shape of a dove, by any prepared feather, with +3 to Soak in it",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "A week to prepare a feather",
+          "at_table": "The app doesn't record it."
+        }
+      ]
+    },
+    {
+      "id": "vf_spiritual_pact",
+      "kind": "virtue",
+      "name": "Spiritual Pact",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 109,
+      "verified": true,
+      "text": "The character has made a pact or agreement with a powerful Magical spirit, and in return for loyal service, is granted access to that spirit's power. The pact serves as an Arcane Connection to the character of indefinite duration, which the spirit can use to make itself aware of the current location and state of health of its servant.\n\nThe character can channel the power of the spirit by spending a Confidence Point. Make a Presence + Magic Lore + stress die roll: this is the amount of Magic Might Pool that the character acquires from his spiritual master. The Might points acquired are always less than the current Might points of the spirit, regardless of the roll's result. On a botch, the character loses all current Confidence points. This action is equivalent to spellcasting with regard to the concentration it requires. The character can spend these Might points on any of the spirit's powers. Penetration is calculated in the usual way for magical creatures using the initial Might Pool in place of Magic Might, and including the character's Penetration Ability, if any.\n\nThe character using this power does not have a Might score, just a Might pool. He does not gain Magic Resistance from the use of this power, nor does he leave behind vis if he is slain. He cannot be affected by Vim spells (or similar magics) that target the Might score of supernatural creatures. Without a Might score, the pool does not replenish; once the character has spent all of his Might points this power ends. All powers used have their duration lapse when the character uses his last point of Might Pool. If this power is evoked again while the character still possesses Might Pool, then the new points gained replace the points left over; the two pools do not add. The points acquired by the character are lost from the spirit's Might pool and cannot be returned by the character, but the spirit regenerates the spent points as normal.\n\nWhile the connection to the spirit is active, there is some visual manifestation of this, which makes it clear that some supernatural effect is taking place. For example, if contacting a fertility spirit, fruits and grains might spring from around the character's footsteps. While in contact with a war spirit, a character might appear to be clothed in ghostly armor. When the character is actively channeling the spirit, he acts as an Arcane Connection to the spirit of indefinite duration, although this connection lapses when the Might Pool is exhausted.\n\nThe storyguide should decide upon the powers of the spirit. With the agreement of the troupe, this Virtue could be used to channel the power from a spirit of a different Supernatural Realm; or from a group of closely related spirits, such as a small pantheon of pagan \"gods,\" but care should be taken not to grant the character too much flexibility with this one Virtue. A character can only have a single pact.",
+      "summary": "A pact with a powerful Magical spirit, which has a lasting Arcane Connection to them and knows where and how they are. They spend a Confidence Point and roll a stress die + Presence + Magic Lore for a pool of Magic Might, always less than the spirit's own, to spend on its powers; a botch loses all their Confidence Points. They have no Might score, so no Magic Resistance or vis, and the pool never refills: a new one replaces what is left. When it is spent, the powers end. While it lasts, the spirit shows itself visibly and they are an Arcane Connection to it. The storyguide decides its powers. The troupe may allow a spirit of another realm or a small group of related spirits. Only one pact each.",
+      "not_applied": [
+        {
+          "effect": "A Confidence Point and Presence + Magic Lore + stress die for a pool of the spirit's Might, and what it buys",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "The spirit's powers",
+          "at_table": "The storyguide decides them."
+        },
+        {
+          "effect": "The pact as the spirit's Arcane Connection to them, and theirs to it as they use its power",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        },
+        {
+          "effect": "A spirit of another realm, or a group of spirits",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_strong_angelic_heritage",
+      "kind": "virtue",
+      "name": "Strong Angelic Heritage",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 109,
+      "verified": true,
+      "text": "Your angelic heritage is purer, granting you a Divine Might score and supernatural powers. This Virtue may only be taken if you have the Major Virtue Blood of the Nephilim.\n\nYou are a divine being and possess a Divine Might (Corpus) score equal to your age divided by 20, which increases as you grow older. This grants you a Magic Resistance score. You contain a number of pawns of Corpus vis equal to your Divine Might divided by 10 (rounded down, but always at least one pawn) that can only be extracted if you are dead. You are immune to Warping of any sort, and may not have any supernatural powers that derive from a realm other than the Divine.\n\nYou have up to thirty levels of holy powers that may be invoked by spending Might points. Design the powers' effects using the Hermetic spell guidelines (or the guidelines for Holy Powers in *Realms of Power: The Divine Revised Edition*, from page 46). The Might cost for each power is equal to its magnitude divided by two (rounded down, but always at least one point). The Initiative score of the power is your Quickness.\n\nYou may take this Virtue multiple times. Each additional time you take it increases by thirty the number of levels of holy powers you may invoke, but has no other effect; in particular, it does not increase your Divine Might.",
+      "summary": "Only with Blood of the Nephilim. A divine being, with a Divine Might (Corpus) score equal to their age divided by 20, which gives them Magic Resistance. Their corpse holds Corpus vis equal to their Divine Might divided by 10, rounded down but at least one pawn. They are immune to Warping of any sort, and may have no supernatural powers from a realm other than the Divine. They have up to thirty levels of holy powers, designed by the Hermetic spell guidelines or as Holy Powers, each costing Might equal to half its magnitude, rounded down but at least one point, with an Initiative equal to their Quickness. Each further time it is taken gives thirty more levels of holy powers and nothing else.",
+      "most_copies": null,
+      "most_alike": null,
+      "realm": "divine",
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_blood_of_the_nephilim",
+            "least": 1
+          },
+          "words": "Strong Angelic Heritage is only for someone with the Blood of the Nephilim."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A Divine Might (Corpus) of their age ÷ 20, with its Magic Resistance and vis",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "Immunity to Warping",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "Thirty levels of holy powers, paid for with Might, each time it is taken",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "Supernatural powers of another realm, which they can't have",
+          "at_table": "The troupe sees that none is."
+        },
+        {
+          "effect": "Holy Powers from another book's guidelines",
+          "at_table": "They are in another book."
+        }
+      ]
+    },
+    {
+      "id": "vf_strong_faerie_blood",
+      "kind": "virtue",
+      "name": "Strong Faerie Blood",
+      "size": "major",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "heritage",
+          "kind": "list",
+          "options": [
+            {
+              "id": "blood_of_the_bee_king",
+              "name": "Blood of the Bee King"
+            },
+            {
+              "id": "dwarf_blood",
+              "name": "Dwarf Blood"
+            },
+            {
+              "id": "goblin_blood",
+              "name": "Goblin Blood"
+            },
+            {
+              "id": "satyr_blood",
+              "name": "Satyr Blood"
+            },
+            {
+              "id": "sidhe_blood",
+              "name": "Sidhe Blood"
+            },
+            {
+              "id": "spinnen_blood",
+              "name": "Spinnen Blood"
+            },
+            {
+              "id": "undine_blood",
+              "name": "Undine Blood"
+            },
+            {
+              "id": "a_similar_kind",
+              "name": "A similar kind"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 110,
+      "verified": true,
+      "text": "The blood of the fay is strong in you. Perhaps one of your parents was actually a faerie, or maybe you were conceived or born in a place of great faerie power. This ancestry grants you several abilities.\n\nFirst, you have natural longevity. You start making aging rolls at the age of fifty, rather than the normal 35, and get –3 to Aging Rolls, cumulative with any other bonuses.\n\nSecond, you have faerie eyes. This gives you the Virtue Second Sight (see page 106) at no cost, and you can see normally in total darkness or semi-darkness, such as in deep woods or at night. Your eyes look mostly normal, but are an unusual and vivid color.\n\nThird, you may learn Faerie Lore during character generation.\n\nFinally, you get the benefits of a particular type of fay heritage, as given in the Virtue Faerie Blood (page 79). Your specific fay heritage is clearly visible. Choose one physical quirk, such as small horns, literally blue blood, or eyes without irises and pupils, appropriate to the faeries from which you are descended.\n\nYou may not have both Faerie Blood and Strong Faerie Blood.\n\nThis is a Supernatural Virtue, and you cannot lose it when being trained as a magus (see page 64). If your master cannot preserve the ability, you cannot be trained.",
+      "summary": "The blood of the fay is strong in them, perhaps from a faerie parent. They start making Aging rolls at fifty rather than 35, with –3 to them that adds to any other bonus. They have Second Sight at no cost, and see normally in darkness, with eyes of an unusual and vivid color. They may learn Faerie Lore at creation. They get the benefits of one fay heritage given in Faerie Blood, which is clearly visible: choose a physical quirk to suit it, such as small horns, blue blood, or eyes without irises and pupils. They can't have Faerie Blood as well. It can't be lost in training as a magus, and one whose master can't preserve it can't be trained.",
+      "realm": "faerie",
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_second_sight"
+          }
+        ]
+      },
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_faerie_blood",
+              "least": 1
+            }
+          },
+          "words": "No one may have both Faerie Blood and Strong Faerie Blood."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Aging rolls from the age of fifty, at –3",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "Sight in darkness",
+          "at_table": "The storyguide judges what they may do."
+        },
+        {
+          "effect": "Dwarf Blood: +1 to a total with a Craft Ability",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "Goblin Blood: +1 to a total involving stealth",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Satyr Blood: +1 to Communication and Presence totals with some characters",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Sidhe Blood: +1 to Presence, to no more than +3",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Undine Blood: +2 to any action taken underwater",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Blood of the Bee King: commands to bees, at Penetration 25",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        },
+        {
+          "effect": "Spinnen Blood: fiber made into cloth by a touch",
+          "at_table": "The troupe judges what is made."
+        },
+        {
+          "effect": "A similar kind of blood",
+          "at_table": "The troupe makes up what it does."
+        },
+        {
+          "effect": "Not lost in training as a magus, who can't be trained by a master who can't preserve it",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_summon_animals",
+      "kind": "virtue",
+      "name": "Summon Animals",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 111,
+      "verified": true,
+      "text": "You are able to summon animals to your side. This Virtue grants a score of 1 in the Supernatural Ability Summon Animals.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_summon_animals"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_supernatural_beauty",
+      "kind": "virtue",
+      "name": "Supernatural Beauty",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 111,
+      "verified": true,
+      "text": "The character possesses that style of mystical beauty that, when threatened, calls royal power, folk magic, and heroism to its defense. A player may use this Virtue, once per story, to ask a storyguide to insert a fortunate coincidence, of the storyguide's choice, into a scene. The troupe may veto the use of the Virtue in any situation where supernatural aid seems profoundly unlikely. Characters with this Virtue are frequently assisted by passing knights of chivalrous inclination, often find magic weapons, and frequently have their jailers, or their jailers' daughters, fall in love with them.\n\nFaeries frequently assist characters with this Virtue. Faeries understand the classic forms of aid that beauty evokes in stories, and so many of the magical steeds and wandering princes the character encounters are actually faeries, watching the story unfold from the inside.\n\nA character lacking a positive Presence score may not have this Virtue.",
+      "summary": "A mystical beauty that, when threatened, calls royal power, folk magic and heroism to its defense. Once per story their player may ask the storyguide to put a fortunate coincidence, of the storyguide's choice, into a scene. The troupe may veto this wherever supernatural aid seems profoundly unlikely. Passing knights often help them, they often find magic weapons, and their jailers, or the jailers' daughters, frequently fall in love with them. Faeries understand the forms of aid that beauty evokes in stories, and many of the magical steeds and wandering princes they meet are faeries watching the story from the inside. Only for a character with a positive Presence.",
+      "not_applied": [
+        {
+          "effect": "A fortunate coincidence once per story",
+          "at_table": "The storyguide chooses it, and the troupe may veto it."
+        },
+        {
+          "effect": "Only for a character whose Presence is above 0",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        }
+      ]
+    },
+    {
       "id": "vf_unaging",
       "kind": "virtue",
       "name": "Unaging",
@@ -166,6 +2228,249 @@
         {
           "effect": "The age they seem",
           "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_unbound_tongue",
+      "kind": "virtue",
+      "name": "Unbound Tongue",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 114,
+      "verified": true,
+      "text": "Whenever the character is transformed into a non-human form (whether by spell, magic item, curse, or a heartbeast) he may speak any human languages he knows with no impediment. If he is a magus, he may use his voice as normal to cast spells.",
+      "not_applied": [
+        {
+          "effect": "Human speech in any other shape, for spells too",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_variable_power",
+      "kind": "virtue",
+      "name": "Variable Power ({power})",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "power",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 114,
+      "verified": true,
+      "text": "One of the character's magic powers (Greater, Lesser, Personal, or Ritual) becomes more powerful over time, based on either (age / 10), (Might Score / 5), Warping Score, or his score in an appropriate Ability. (Age and Warping should not be allowed as variables if the character is immune to their effects.) For example, an effect that allows the character to change his shape into an animal might be associated with a special Ability, and his score in that Ability would determine how many different animals he could become.\n\nGenerally speaking, a single power can have its effect level increased by five, or include another effect of the same level that is similar the original, for each level of variance. For a character with Variable Powers based on his age, for example, this would mean the effectiveness of one of his powers would be increased by a total of five magnitudes after he has lived for 50 years.\n\nThis Virtue may be taken more than once, if the character has more than one power, but it only applies once to a single power.",
+      "summary": "One of their magic powers (Greater, Lesser, Personal or Ritual) grows over time, by age / 10, Might Score / 5, Warping Score or a suitable Ability score; age and Warping shouldn't be used if they are immune to their effects. For each level of that number, the power's effect level can rise by five, or it can include another similar effect of the same level. A power based on age would thus be five magnitudes higher after 50 years, and one to change into an animal might follow a special Ability, whose score sets how many different animals. It may be taken more than once by a character with more than one power, but only once for a single power.",
+      "most_copies": null,
+      "most_alike": 1,
+      "not_applied": [
+        {
+          "effect": "Five more levels, or a similar effect, for each level of what that power grows with",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        }
+      ]
+    },
+    {
+      "id": "vf_voice_of_the_land",
+      "kind": "virtue",
+      "name": "Voice of the {land}",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "land",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 115,
+      "verified": true,
+      "text": "The character can speak with any creature whose natural habitat is a particular environment associated with this Virtue (including animals and magic beings), and the character is not normally perceived as either a threat or a prey object by these creatures.",
+      "not_applied": [
+        {
+          "effect": "Speech with any creature of that land, to which they are no threat or prey",
+          "at_table": "The storyguide judges what they may do."
+        }
+      ]
+    },
+    {
+      "id": "vf_whistle_up_the_wind",
+      "kind": "virtue",
+      "name": "Whistle Up The Wind",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 116,
+      "verified": true,
+      "text": "You can create winds by whistling. This Virtue grants a score of 1 in the Supernatural Ability Whistle Up The Wind.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_whistle_up_the_wind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_wilderness_sense",
+      "kind": "virtue",
+      "name": "Wilderness Sense",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 116,
+      "verified": true,
+      "text": "You are mystically attuned to the ways of the wilderness. Choosing this Virtue confers the Ability Wilderness Sense 1 (page 172).",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_wilderness_sense"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_wisdom_from_ignorance",
+      "kind": "virtue",
+      "name": "Wisdom from Ignorance",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 116,
+      "verified": true,
+      "text": "One school of Sufis found in Egypt is particularly interested in calligraphy, and the aesthetics of the enigma. By this, they mean that pondering texts which have been structured as meaningful, but which the viewer cannot read, can be used as a form of meditation which brings enlightenment. They are able to use books as sources of training provided they are unable to read the language they are written in.\n\nThe sufis use this ability to gain understanding of spiritual matters, so players should create Ability books normally, and when sufis use this Virtue, switch the Ability learned from the book to Theology, Organisation Lore: Sufis or similarly uplifting subjects. A sufi using this Virtue may occasionally gain experience in materially practical Abilities, but this only occurs in the context of overcoming specific challenges on spiritual journeys. Directly applicable learning like this is considered a miracle by the sufi, and troupes should police this like any other miracle.",
+      "summary": "One school of Egyptian Sufis holds that pondering a text that has meaning, but that the reader can't read, is a form of meditation that brings enlightenment. They can use books as sources of training, provided that they can't read the language they are written in. Players should create Ability books normally, and switch the Ability learned to Theology, Organization Lore: Sufis or a similarly uplifting subject. They may now and then gain experience in a materially practical Ability, but only in overcoming specific challenges on spiritual journeys. The Sufi thinks this a miracle, and the troupe should police it like any other miracle.",
+      "not_applied": [
+        {
+          "effect": "Study of a book they can't read, for experience in Theology or a similar Ability",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_age_quickly",
+      "kind": "flaw",
+      "name": "Age Quickly",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "Probably due to a curse or a magical disaster, you age twice as fast as normal people. Your effective age (which applies as if it were your actual age when creating a Longevity Ritual, and when making rolls on the aging table) increases two years for every year that passes, and you make two aging rolls each year. It is possible to halt or slow the decline by supernatural means, such as Longevity Rituals, but they must deal with your effective age, not your chronological age.",
+      "not_applied": [
+        {
+          "effect": "Aging two years, with two Aging rolls, for every year that passes",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        }
+      ]
+    },
+    {
+      "id": "vf_baneful_circumstances",
+      "kind": "flaw",
+      "name": "Baneful Circumstances ({circumstances})",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "circumstances",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "Something about the character's supernatural nature weakens him in relatively common circumstances, such as when touching the ground or when in the presence of women. At these times, the character cannot recover Fatigue, heal wounds, or recover Might, and if at the end of the year the character has spent more than half of his time subject to these conditions, he must make an additional Aging roll even if he is normally immune to aging because of a Longevity Ritual or Might Score.",
+      "not_applied": [
+        {
+          "effect": "No Fatigue, wounds or Might recovered in those circumstances",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "An Aging roll more after a year spent mostly in them",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        }
+      ]
+    },
+    {
+      "id": "vf_blatant_magical_air",
+      "kind": "flaw",
+      "name": "Blatant Magical Air",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 120,
+      "verified": true,
+      "text": "Only characters with a Magical Air or The Gift may take this Flaw. The character is especially disturbing to others, so much that they can barely tolerate its presence. The character suffers a –6 penalty to social actions, and is immediately hated and feared by members of the mundane population. This effect is the same as the Blatant Gift, and a character may not have both Flaws.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "holds",
+                "entry": "vf_magical_air",
+                "least": 1
+              },
+              {
+                "kind": "fact",
+                "fact": {
+                  "name": "has_the_gift"
+                }
+              }
+            ]
+          },
+          "words": "It is only for a character who has Magical Air or The Gift."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_blatant_gift",
+              "least": 1
+            }
+          },
+          "words": "No one may have both Blatant Magical Air and the Blatant Gift."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–6 to social actions, and the hatred and fear of mundane people",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
+        }
+      ]
+    },
+    {
+      "id": "vf_bound_to_realm",
+      "kind": "flaw",
+      "name": "Bound to {realm}",
+      "size": "major",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "realm",
+          "kind": "realm"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 120,
+      "verified": true,
+      "text": "The character is no longer able to survive in the mundane world, and sickens if it is outside a particular sort of supernatural aura for an extended period of time. The character must live in a supernatural aura of 5 or greater to remain healthy; if it spends most of a season outside such an aura, make a Stamina Roll against an Ease Factor of (9 – Size). If you fail the roll, the character sustains a Heavy wound, unless the previous season it also failed such a roll, in which case it sustains an Incapacitating wound instead. Choose the realm (Divine, Faerie, Infernal, or Magic) to which the character is bound when you take the Flaw.",
+      "not_applied": [
+        {
+          "effect": "Stamina against 9 – Size, or a wound, after most of a season outside an aura of 5 or more",
+          "moment": "Roll at the table",
+          "rules": "Realms"
         }
       ]
     },
@@ -245,6 +2550,41 @@
       ]
     },
     {
+      "id": "vf_corrupted_abilities",
+      "kind": "flaw",
+      "name": "Corrupted Abilities ({abilities})",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "abilities",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 123,
+      "verified": true,
+      "text": "One or more of the character's Abilities was taught to her by a demon, or came through some other corrupted source of study. Use of a corrupted Ability for a selfish or sinful action receives a +3 bonus to the roll. Succeeding in a roll because of this bonus (that is, when without it the roll would have failed) means that the character immediately acquires 5 experience points in that Ability. However, uses of the Ability that are neutral or selfless receive a –3 penalty, and if you fail the roll because of this penalty, the character loses 5 experience points in the Ability.\n\nAny use of a corrupted Ability is an unholy act, which can be sensed by Divine Powers. You may only take this Flaw once, though you can choose to have it affect multiple Abilities if you wish.",
+      "summary": "One or more of their Abilities was taught by a demon, or came from some other corrupted source. They get +3 to a roll to use one for a selfish or sinful action, and gain 5 experience points in it at once if the roll succeeds only because of that. They take –3 to a neutral or selfless use, and lose 5 experience points in it if the roll fails because of that. Any use of a corrupted Ability is an unholy act, which Divine Powers can sense. It may be taken only once, though it may affect several Abilities.",
+      "tainted": true,
+      "not_applied": [
+        {
+          "effect": "+3 to a selfish or sinful use of those Abilities, and –3 to any other",
+          "at_table": "The storyguide allows for it as they ask for the roll."
+        },
+        {
+          "effect": "5 experience points gained or lost when that made the difference",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "Divine Powers that sense it",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        }
+      ]
+    },
+    {
       "id": "vf_cursed_guile",
       "kind": "flaw",
       "name": "Cursed Guile",
@@ -267,6 +2607,841 @@
         {
           "effect": "Communication + Guile against 9 to be believed when they tell the truth",
           "at_table": "The storyguide asks for it."
+        }
+      ]
+    },
+    {
+      "id": "vf_deteriorating_power",
+      "kind": "flaw",
+      "name": "Deteriorating Power ({power})",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "power",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "Like the Variable Powers Virtue, this Flaw reduces the effectiveness of one of the character's powers (Greater, Lesser, or Ritual) over time. This penalty is linked to either the character's (age / 10), (Might Score – Might Pool / 5), or Warping Score. For example, a magic character with Deteriorating Powers linked to age and an age of 25 would have one of his powers reduced by 3 magnitudes.\n\nThis Flaw may be taken more than once, if the character has more than one Power.",
+      "most_copies": null,
+      "most_alike": 1,
+      "not_applied": [
+        {
+          "effect": "That power weakened by their age, spent Might or Warping",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        }
+      ]
+    },
+    {
+      "id": "vf_evil_eye",
+      "kind": "flaw",
+      "name": "Evil Eye",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 127,
+      "verified": true,
+      "text": "You character bears the Evil Eye, the uncontrolled potential to bring harm to others around her. Characters making stress rolls in her presence are subject to an additional botch die. Characters may protect themselves through the use of an amulet or a ritual, decided upon by the troupe, which does not need to be magical or supernatural in nature. A Magic Resistance of 0 or more, including the effect of the Aegis of the Hearth, is also sufficient to guard against this effect.",
+      "not_applied": [
+        {
+          "effect": "An extra botch die on the stress rolls of those near them",
+          "at_table": "The storyguide adds it to those characters' rolls."
+        },
+        {
+          "effect": "The amulet or ritual that protects someone",
+          "at_table": "The troupe decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_exiled_atlantean",
+      "kind": "flaw",
+      "name": "Exiled Atlantean",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 128,
+      "verified": true,
+      "text": "The character is an exiled Atlantean; she is tainted by her contact with the surface world, and cannot return to her magic regio. This exile is enforced by the very nature of the magic regio to which the Atlanteans are native, so there is no authority figure to which she may appeal, or any obvious method of returning to favor. The exile applies even if the Atlantean left her native magic regio involuntarily. More details about the Atlanteans can be found in *Realms of Power: Magic*, page 90.",
+      "not_applied": [
+        {
+          "effect": "Exile from their magic regio",
+          "at_table": "It makes stories, which the storyguide tells."
+        },
+        {
+          "effect": "More about the Atlanteans",
+          "at_table": "They are in another book."
+        }
+      ]
+    },
+    {
+      "id": "vf_flawed_powers",
+      "kind": "flaw",
+      "name": "Flawed Powers",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 130,
+      "verified": true,
+      "text": "The character must have at least one Major Supernatural Virtue to take this Flaw. The character's supernatural powers are limited or restricted in some fashion. She suffers the effects of a Major Hermetic Flaw (commonly Restriction or Necessary Condition), but it is applied to her Supernatural Virtues rather than to her Hermetic magic (if any). Any Flaw that is only appropriate to Hermetic Magic (for example, Deficient Technique or Unstructured Caster) cannot be taken with this Flaw. Note that the restriction on the supernatural power is not a separate Major Flaw: this Minor Flaw represents the fact that a Major Supernatural Virtue is less central to a character's activities than Hermetic magic is to a magus.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "of_kind": "virtue",
+            "category": "supernatural",
+            "size": "major",
+            "least": 1
+          },
+          "words": "They must have a Major Supernatural Virtue."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A Major Hermetic Flaw, such as a Restriction, that limits their Supernatural Virtues",
+          "at_table": "The troupe makes up what it does."
+        }
+      ]
+    },
+    {
+      "id": "vf_fluctuating_fortune",
+      "kind": "flaw",
+      "name": "Fluctuating Fortune",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 130,
+      "verified": true,
+      "text": "The character's finances rise and fall like the tide, regardless of how successful he is or what preventative measures he takes. He is considered to have the Wealthy Virtue one year, followed by the Poor Flaw the next. Besides monetary concerns, this means that the character will have to only work one season in one year, followed by a year in which he has to work three, all to maintain his livelihood. This cycle of feast and famine continues throughout the character's life, always in opposition to his financial desires. When he needs money most, he has none, and has an abundance of funds when they are superfluous.",
+      "not_applied": [
+        {
+          "effect": "Wealthy one year and Poor the next, with one season's work and then three",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_form_monstrosity",
+      "kind": "flaw",
+      "name": "{form} Monstrosity",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "form",
+          "kind": "form"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 131,
+      "verified": true,
+      "text": "This Flaw is primarily intended for animal characters, but may be taken for characters who are basically human with the approval of the troupe. The character is a monstrosity with a monstrous feature, or mutation, which corresponds to a magical Form. The feature may be beneficial in limited circumstances, but generally gives the character no advantage over its non-mutated peers.\n\nAnimals are not usually bothered by monsters — the character still has the correct scent, and behavior — and a single monstrous bull might be found happily living among a herd of otherwise normal cattle, for example. People, on the other hand, are highly troubled by the appearance of monstrosities, which they invariably attribute to malign influence; obviously monstrous animals are usually killed by peasants. Often, 1 pawn of Muto vis may be extracted from the corpse of a monstrous character, found concentrated in the monstrous feature.\n\nSome examples of possible monstrosities are listed nearby, but the troupe may devise their own, as required:\n\n**Monstrosity Examples**\n\n*Animal:* an additional head\n\n*Aquam:* gills, or webbing on land animals\n\n*Auram:* wings on a land or sea animal\n\n*Corpus:* human-like limbs or eyes\n\n*Herbam:* a branch for a tail\n\n*Ignem:* fiery breath, or an extremely elevated body\n\n*Imaginem:* unnatural hide (tiger fur on a horse, for example)\n\n*Mentem:* sensitivity to spirits (animal can both sense and is afraid of spirits)\n\n*Terram:* teeth or claws of stone\n\n*Vim:* sensitive to magic (animal feels pain when in a magical aura)",
+      "summary": "Meant mainly for animals, but open to characters who are basically human if the troupe approves. They have a monstrous feature or mutation that matches a Form, which may help in limited circumstances but generally gives no advantage. Animals aren't usually bothered, but people are highly troubled and blame a malign influence; peasants usually kill obviously monstrous animals. Often 1 pawn of Muto vis may be taken from the feature in the corpse. Examples: another head (Animal), gills (Aquam), wings (Auram), human-like limbs (Corpus), a branch for a tail (Herbam), fiery breath (Ignem), an unnatural hide (Imaginem), sensitivity to spirits (Mentem), claws of stone (Terram) or pain in a magical aura (Vim).",
+      "not_applied": [
+        {
+          "effect": "What the monstrous feature is and does",
+          "at_table": "The troupe makes up what it does."
+        },
+        {
+          "effect": "A pawn of Muto vis in their corpse",
+          "at_table": "The storyguide adds it."
+        },
+        {
+          "effect": "The troupe's approval, for a character who is basically human",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_greater_malediction",
+      "kind": "flaw",
+      "name": "Greater Malediction ({curse})",
+      "size": "major",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "curse",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "You have been cursed by some supernatural power, in a way that greatly hinders you. The effects of the curse should be comparable to those of other Major Flaws. Indeed, almost any Flaw could be the result of a curse.",
+      "not_applied": [
+        {
+          "effect": "What the curse does",
+          "at_table": "The troupe makes up what it does."
+        }
+      ]
+    },
+    {
+      "id": "vf_horrifying_appearance_snake_legs",
+      "kind": "flaw",
+      "name": "Horrifying Appearance – Snake Legs",
+      "size": "major",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 133,
+      "verified": true,
+      "text": "You have no legs, and instead your hips give rise to two or more snake-like tails; you should consider how you survived childhood with this horrific deformity. Your movement is not hindered under most circumstances. You can hide this deformity under clothing, but you cannot move without revealing it, leaving you feigning being crippled as well.",
+      "not_applied": [
+        {
+          "effect": "How others take the tails they have for legs, or their feigned lameness",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_hunger_for_form_magic",
+      "kind": "flaw",
+      "name": "Hunger for {form} Magic",
+      "size": "major",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "form",
+          "kind": "form"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 133,
+      "verified": true,
+      "text": "The character has been repeatedly exposed to magic and has thus become dependent upon magic to survive. The character must consume 1 pawn of vis each season, corresponding to the Form that it has been mostly exposed to. If the character is unable to consume a pawn of vis in a season, it loses a Long-Term Fatigue Level that cannot be regained until a pawn of the appropriate vis is consumed. For example, a character that has Hunger for Ignem Magic and has not consumed a pawn of Ignem vis for a whole year will have lost 4 Long-Term Fatigue Levels, and so be Dazed with a –5 penalty to activities. If the character then consumes 1 pawn of Ignem vis, it will regain a Fatigue Level and become Tired after an hour has elapsed.",
+      "not_applied": [
+        {
+          "effect": "A pawn of vis of that Form each season",
+          "moment": "Play a season",
+          "rules": "Arts, the Gift, and vis"
+        },
+        {
+          "effect": "A Long-Term Fatigue level lost for each season without it",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_inscribed_shadow",
+      "kind": "flaw",
+      "name": "Inscribed Shadow",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 134,
+      "verified": true,
+      "text": "The character's stigmata are reflected by glowing symbols in the character's shadow. This causes alarm among nonmagicians and makes the character's stigmata extremely easy for other Criamon magi to read (+3 on all rolls). The shadow's glowing symbols do not vanish when there is insufficient light to form a shadow — they burn brighter. Characters who use magic to hide their stigmata are not acting aptly. Only characters with stigmata may have this Flaw, which normally means that they must be magi of House Criamon.",
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "house",
+                "house": "house_criamon"
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_realm_stigmatic",
+                "least": 1
+              }
+            ]
+          },
+          "words": "Inscribed Shadow is only for someone with stigmata, who is normally a magus of House Criamon."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "+3 to other Criamon magi's rolls to read their stigmata",
+          "at_table": "The storyguide adds it to those characters' rolls."
+        },
+        {
+          "effect": "The alarm it causes others",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_lesser_malediction",
+      "kind": "flaw",
+      "name": "Lesser Malediction ({curse})",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "curse",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true,
+      "text": "You have been cursed by some supernatural power. The effects of the curse should be about as bad as other Minor General Flaws.",
+      "not_applied": [
+        {
+          "effect": "What the curse does",
+          "at_table": "The troupe makes up what it does."
+        }
+      ]
+    },
+    {
+      "id": "vf_lycanthrope",
+      "kind": "flaw",
+      "name": "Lycanthrope",
+      "size": "major",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "animal",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true,
+      "text": "You have been cursed to change form into a dangerous predator (such as a wolf, lynx, or bear) on nights of the full moon (or similar, monthly, astrological events). No items or clothing transform between shapes, and it takes one full round for the full transformation to take effect. You are not immune to normal weapons, and the curse does not infect bite victims. The animal may be detected as a cursed human with an InAn or InCo spell.\n\nYou have the intelligence of an animal while changed, react to all stimuli as an animal, and do not retain any memory of actions taken in animal form, save occasionally in dreams. You may not even realize that you are under this curse. You can still recognize both friends and enemies when changed.\n\nLycanthropes may transform into a non-magical animal between Size –1 (wolf) and Size +2 (bear). You have the normal physical characteristics of a shapeshifter (see page 107), except that +3 is added to your Soak score (in animal form only). Furthermore, you are fully healed of all wounds incurred in animal form upon resuming human form (which happens at dawn).",
+      "summary": "Cursed to become a dangerous predator, such as a wolf, lynx or bear, on nights of the full moon or at a similar monthly event. The change takes a full round, and no items or clothing transform. They aren't immune to normal weapons, the curse doesn't infect those they bite, and an InAn or InCo spell may show them to be a cursed human. While changed they have an animal's intelligence and reactions, but still know friends and enemies; they remember nothing after, save in occasional dreams, and may not know of the curse. The animal is a non-magical one from Size –1 (wolf) to Size +2 (bear), with +3 to Soak in that form only. Wounds taken in it are fully healed when they become human again at dawn.",
+      "not_applied": [
+        {
+          "effect": "The shape of that animal each full moon, with +3 to Soak in it",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "Wounds taken in that shape, healed at dawn",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_major_false_power",
+      "kind": "flaw",
+      "name": "Major False Power ({virtue})",
+      "size": "major",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "virtue",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 128,
+      "verified": true,
+      "text": "One of the character's Supernatural Virtues is associated with the Infernal realm, in addition to the realm with which it would normally be associated, which causes it to appear unholy when subjected to Divine or Infernal investigation. This quality could be because of something inherent to the Power, or perhaps because of the interference of Infernal agents.\n\nThis Flaw can apply to Supernatural Virtues that define the character's background, like Faerie Blood, Diedne Magic, or even The Gift. In these cases, falsehood permeates the whole of the character's being, causing everything she does to seem unholy to those with the ability to sense it.\n\nThe False Power is often subtly changed by its Infernal aspect, making it more sinister or negative. Here are some examples:\n\n*(False) Premonitions:* The taint of the character's Premonitions Power leaves it vulnerable to Infernal manipulation, even if the character has Magic Resistance. Many of the character's premonitions are accurate, and pursuit of the stories they evoke is usually worthwhile. These valuable insights often lead characters to trust lies that a demon offers through the Power in order to manipulate their response to pivotal events.\n\n*(False) Second Sight:* The character is particularly likely to see through an illusion or deception when what he sees would lead him to sin. Sometimes he may see through mundane obstacles, if the information gained would tempt him to sinful acts.\n\n*(False) Shapeshifter:* The character can change his shape, but only into animals typically associated with the Infernal, such as a cat, a wolf, a raven, or a rat. When in these shapes, he seems unholy to those can recognize that quality.\n\nIt is quite possible that the character does not know that his Power is false. Once he does, he may find himself in a moral dilemma. Most people consider it a sin to use Powers associated with the Infernal realm for any reason, and would label him an infernalist if they discovered the nature of his Power. Yet his Power is also associated with another realm, making it more difficult to recognize it as Infernal, and leaving it unclear whether the Power is inherently evil or simply tainted by association. Perhaps the character believes it is not wrong for him to use his Powers, so long as he does not pursue evil ends with them.\n\nOnce the character recognizes that the Power has an unholy aspect, he may choose to treat it as an Infernal Power at any time, using the Infernal Power column of the realm interaction chart and thus giving him a bonus in Infernal auras. This may also grant him other benefits: like other infernalists he can boost his casting total with sacrifices, and use an Infernal Ceremony to include others in the activation, as described in *Realms of Power: The Infernal*, page 91. However, doing this removes any illusions about the Power's realm — even magical and faerie Powers can recognize that it is Infernal.\n\nIf the character realizes his Power is corrupted, he may decide to seek help from the Divine. Sincere repentance and participation in a form of ceremonial absolution allow the character to lose this Flaw, though this also takes away the Virtue it modifies. This is a heavy penance, but it is the only way to exorcise the evil influence of the Infernal realm, and of course there are far greater rewards in Heaven.\n\nThis Flaw may be taken multiple times, once for each appropriate Supernatural Virtue that the character possesses, but in each subsequent instance as a Minor Flaw rather than a Major one. Also note that this Flaw cannot apply to Supernatural Virtues that are affiliated to the Infernal realm in the first place, and the troupe may not allow it to apply to Virtues derived from the Divine.",
+      "summary": "One of their Supernatural Virtues is Infernal as well as of its own realm, and so seems unholy to Divine or Infernal investigation. If it defines their background, as The Gift does, all they do seems so. It is often subtly more sinister, such as premonitions a demon can plant lies in. They may not know. Once they do, they may treat it as an Infernal Power at any time, with a bonus in Infernal auras and perhaps an infernalist's other benefits, but its realm is then plain. Sincere repentance and a ceremonial absolution can end this Flaw, and the Virtue with it. It may be taken once for each such Virtue, Major the first time and Minor after that, but not for one already Infernal, and the troupe may bar one that is Divine.",
+      "tainted": true,
+      "not_applied": [
+        {
+          "effect": "That Virtue seems unholy to Divine and Infernal powers",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        },
+        {
+          "effect": "Its use as an Infernal Power, once they know what it is",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        },
+        {
+          "effect": "How it is more sinister, and what a demon does with it",
+          "at_table": "The storyguide decides it."
+        },
+        {
+          "effect": "Not for an Infernal Virtue, nor for a Divine one unless the troupe allows it",
+          "at_table": "The troupe sees that none is."
+        },
+        {
+          "effect": "An infernalist's sacrifices and ceremonies",
+          "at_table": "They are in another book."
+        }
+      ]
+    },
+    {
+      "id": "vf_manifest_sin",
+      "kind": "flaw",
+      "name": "Manifest Sin ({sin})",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "sin",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 136,
+      "verified": true,
+      "text": "A sin or crime this character has committed in the past stains his spirit and is manifest to those who can perceive things hidden to mortal senses. Characters with Second Sight, Sense Holiness & Unholiness, or similar Supernatural Powers or Abilities perceive the sin through one or more senses.\n\nThe manifestation of the sin or crime should be chosen by you and the storyguide together, and should always be appropriate to the sin or crime in question. For instance, the perpetrator of a violent crime may appear to have blood on his hands, or be accompanied by the sobbing of his victim, while lustful sins may be seen to play across the sinner's leering face.\n\nIn addition, the character suffer a –1 penalty to all social interaction rolls or totals as the intangible aura of their past sins affects those with whom they interact.\n\nWhile his spirit is tainted and the manifestation will always be with him, he may spend a Faith Point, including Faith Points gained from taking Holy Communion and from relics, to banish the manifestation for Sun duration. While banished, the sin cannot be perceived and the social penalty is also suspended.\n\nThis Flaw originates from either the Divine or the Infernal Realm, as a mark of punishment, penitence, or temptation.",
+      "summary": "A past sin or crime stains their spirit. Characters with Second Sight, Sense Holiness & Unholiness or similar powers perceive it through one or more senses, in a form that suits it and that the player and storyguide choose together, such as blood on the hands or a victim's sobbing. They also take –1 to all social interaction rolls or totals. They may spend a Faith Point, including one from Holy Communion or a relic, to banish it for Sun duration, during which it can't be perceived and the penalty is suspended. It comes from either the Divine or the Infernal Realm, as a mark of punishment, penitence or temptation.",
+      "not_applied": [
+        {
+          "effect": "–1 to social interaction rolls and totals",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
+        },
+        {
+          "effect": "What those with Second Sight or the like perceive",
+          "at_table": "The storyguide judges it."
+        },
+        {
+          "effect": "A Faith Point to banish it for Sun duration",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        },
+        {
+          "effect": "Whether it is of the Divine or the Infernal",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_false_power",
+      "kind": "flaw",
+      "name": "Minor False Power ({virtue})",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "virtue",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 128,
+      "verified": true,
+      "text": "One of the character's Supernatural Virtues is associated with the Infernal realm, in addition to the realm with which it would normally be associated, which causes it to appear unholy when subjected to Divine or Infernal investigation. This quality could be because of something inherent to the Power, or perhaps because of the interference of Infernal agents.\n\nThis Flaw can apply to Supernatural Virtues that define the character's background, like Faerie Blood, Diedne Magic, or even The Gift. In these cases, falsehood permeates the whole of the character's being, causing everything she does to seem unholy to those with the ability to sense it.\n\nThe False Power is often subtly changed by its Infernal aspect, making it more sinister or negative. Here are some examples:\n\n*(False) Premonitions:* The taint of the character's Premonitions Power leaves it vulnerable to Infernal manipulation, even if the character has Magic Resistance. Many of the character's premonitions are accurate, and pursuit of the stories they evoke is usually worthwhile. These valuable insights often lead characters to trust lies that a demon offers through the Power in order to manipulate their response to pivotal events.\n\n*(False) Second Sight:* The character is particularly likely to see through an illusion or deception when what he sees would lead him to sin. Sometimes he may see through mundane obstacles, if the information gained would tempt him to sinful acts.\n\n*(False) Shapeshifter:* The character can change his shape, but only into animals typically associated with the Infernal, such as a cat, a wolf, a raven, or a rat. When in these shapes, he seems unholy to those can recognize that quality.\n\nIt is quite possible that the character does not know that his Power is false. Once he does, he may find himself in a moral dilemma. Most people consider it a sin to use Powers associated with the Infernal realm for any reason, and would label him an infernalist if they discovered the nature of his Power. Yet his Power is also associated with another realm, making it more difficult to recognize it as Infernal, and leaving it unclear whether the Power is inherently evil or simply tainted by association. Perhaps the character believes it is not wrong for him to use his Powers, so long as he does not pursue evil ends with them.\n\nOnce the character recognizes that the Power has an unholy aspect, he may choose to treat it as an Infernal Power at any time, using the Infernal Power column of the realm interaction chart and thus giving him a bonus in Infernal auras. This may also grant him other benefits: like other infernalists he can boost his casting total with sacrifices, and use an Infernal Ceremony to include others in the activation, as described in *Realms of Power: The Infernal*, page 91. However, doing this removes any illusions about the Power's realm — even magical and faerie Powers can recognize that it is Infernal.\n\nIf the character realizes his Power is corrupted, he may decide to seek help from the Divine. Sincere repentance and participation in a form of ceremonial absolution allow the character to lose this Flaw, though this also takes away the Virtue it modifies. This is a heavy penance, but it is the only way to exorcise the evil influence of the Infernal realm, and of course there are far greater rewards in Heaven.\n\nThis Flaw may be taken multiple times, once for each appropriate Supernatural Virtue that the character possesses, but in each subsequent instance as a Minor Flaw rather than a Major one. Also note that this Flaw cannot apply to Supernatural Virtues that are affiliated to the Infernal realm in the first place, and the troupe may not allow it to apply to Virtues derived from the Divine.",
+      "summary": "One of their Supernatural Virtues is Infernal as well as of its own realm, and so seems unholy to Divine or Infernal investigation. If it defines their background, as The Gift does, all they do seems so. It is often subtly more sinister, such as premonitions a demon can plant lies in. They may not know. Once they do, they may treat it as an Infernal Power at any time, with a bonus in Infernal auras and perhaps an infernalist's other benefits, but its realm is then plain. Sincere repentance and a ceremonial absolution can end this Flaw, and the Virtue with it. It may be taken once for each such Virtue, Major the first time and Minor after that, but not for one already Infernal, and the troupe may bar one that is Divine.",
+      "most_copies": null,
+      "most_alike": 1,
+      "tainted": true,
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_major_false_power",
+            "least": 1
+          },
+          "words": "The first False Power is a Major Flaw."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "That Virtue seems unholy to Divine and Infernal powers",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        },
+        {
+          "effect": "Its use as an Infernal Power, once they know what it is",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        },
+        {
+          "effect": "How it is more sinister, and what a demon does with it",
+          "at_table": "The storyguide decides it."
+        },
+        {
+          "effect": "Not for an Infernal Virtue, nor for a Divine one unless the troupe allows it",
+          "at_table": "The troupe sees that none is."
+        },
+        {
+          "effect": "An infernalist's sacrifices and ceremonies",
+          "at_table": "They are in another book."
+        }
+      ]
+    },
+    {
+      "id": "vf_monstrous_blood",
+      "kind": "flaw",
+      "name": "Monstrous Blood",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "being",
+          "kind": "list",
+          "options": [
+            {
+              "id": "magic_animal",
+              "name": "Magic Animal"
+            },
+            {
+              "id": "magic_human",
+              "name": "Magic Human"
+            },
+            {
+              "id": "magic_spirit",
+              "name": "Magic Spirit"
+            },
+            {
+              "id": "magic_thing",
+              "name": "Magic Thing"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 138,
+      "verified": true,
+      "text": "The character's essential nature has been changed through exposure to the Magic realm, often because of a relationship to a magic being, which gives her true form unfortunate supernatural properties. This changes the character's appearance enough that others can immediately recognize that there is something wrong about her, and people might say that she has tainted blood. The character is more resistant to age and receives a –1 bonus to all Aging rolls, and may learn Magic Lore during character creation.\n\nHowever, the character also gains a minor physical deformity appropriate to the Magic being type that is associated with the character's background. Some examples are below, or you can make up your own.\n\n*Magic Animal:* The character has a physical feature normally associated with animals, such as wings, scales, gills, sharp teeth, or claws. These are not usable by the character, and give a –3 penalty to appropriate activities (such as running or climbing) as these deformities get in the way.\n\n*Magic Human:* The character must decrease one of his Characteristics by 1, but not below –3. This might be Strength or Stamina to represent weakened blood, or Presence to indicate a dowdy appearance. The character also has a poor Reputation of level 3 among other magic beings.\n\n*Magic Spirit:* The character has a mental block against many activities that are not supernatural, possibly due to a noticeable difficulty with retaining memories. Subtract 3 from all of the character's Intelligence and Perception rolls that do not involve a Supernatural Ability or Art.\n\n*Magic Thing:* The character has a constant Lesser Power that is mostly detrimental to it in some way, such as a ward that prevents it from picking up wooden objects, or that causes books it touches to burst into flame. The effect normally occurs involuntarily, but the character can spend a Confidence Point to prevent it from triggering.",
+      "summary": "Exposure to the Magic realm, often by ties to a magic being, has changed their nature, and others see at once that something is wrong. They get –1 to Aging rolls and may learn Magic Lore at creation. They also gain a minor deformity by the being in their background, such as these or one of your own. Magic Animal: an animal feature they can't use, which gives –3 to suitable activities such as running or climbing. Magic Human: –1 to a Characteristic, to no less than –3, and a bad Reputation of 3 among other magic beings. Magic Spirit: –3 to Intelligence and Perception rolls without a Supernatural Ability or Art. Magic Thing: a constant, mostly harmful Lesser Power, which a Confidence Point stops from triggering.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_magic_lore"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–1 to Aging rolls",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "Magic Animal: –3 to activities the feature gets in the way of",
+          "at_table": "The storyguide allows for it as they ask for the roll."
+        },
+        {
+          "effect": "Magic Human: –1 to a Characteristic, to no less than –3",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Magic Human: a bad Reputation of 3 among other magic beings",
+          "at_table": "The storyguide adds it."
+        },
+        {
+          "effect": "Magic Spirit: –3 to Intelligence and Perception rolls without a Supernatural Ability or Art",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        },
+        {
+          "effect": "Magic Thing: a constant Lesser Power that harms them",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "A deformity of their own instead",
+          "at_table": "The troupe makes up what it does."
+        }
+      ]
+    },
+    {
+      "id": "vf_prohibition",
+      "kind": "flaw",
+      "name": "Prohibition",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 142,
+      "verified": true,
+      "text": "You have had a Conditional Curse (also known as a \"Geas\") cast upon you and must obey the restrictions of your prohibition or be penalized by the curse. If you fail to adhere to the restrictions, you will suffer the curse in full force. The troupe must agree on both the restriction, and the curse that strikes you if you break it.",
+      "not_applied": [
+        {
+          "effect": "What they must obey, and the curse if they don't",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_realm_stigmatic",
+      "kind": "flaw",
+      "name": "{realm} Stigmatic",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "realm",
+          "kind": "realm"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 142,
+      "verified": true,
+      "text": "The character occasionally manifests physical phenomena in the presence of supernatural powers. Pick one of the four Realms of Power; whenever he enters an aura of strength 4 or more aligned to that realm, or is affected by a power greater than fourth magnitude (20th level) from that realm, he suffers from the stigmata. Every individual suffers from stigmata differently, but the most common variants are dark marks appearing on the skin, blood issuing from orifices, spontaneous eruption of wounds, minor twisting of the limbs, or the acquisition of minor animal features. Whenever they manifest, the character loses a Long-Term Fatigue level that he cannot recover while he remains under the influence of that Realm. When he recovers the Fatigue level, the stigmata fade. If he ever takes a Warping point from exposure to his sensitive Realm, his stigmata erupt so violently that he takes a Light Wound as well as Fatigue, and the stigmata remain until he recovers from this wound.",
+      "summary": "Choose a realm. Whenever they enter an aura of strength 4 or more aligned to it, or are affected by a power of it greater than fourth magnitude (20th level), they suffer stigmata: most often dark marks on the skin, blood from orifices, wounds that open by themselves, slightly twisted limbs or minor animal features. Each time, they lose a Long-Term Fatigue level that they can't recover while under that realm's influence, and the stigmata fade when they recover it. If they ever take a Warping Point from that realm, the stigmata erupt so violently that they take a Light Wound as well, and remain until they recover from it.",
+      "not_applied": [
+        {
+          "effect": "A Long-Term Fatigue level lost in an aura of 4 or more, or to a power above the fourth magnitude",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        },
+        {
+          "effect": "A Light Wound as well with each Warping Point of that realm",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        }
+      ]
+    },
+    {
+      "id": "vf_restricted_power",
+      "kind": "flaw",
+      "name": "Restricted Power ({power})",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "power",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 143,
+      "verified": true,
+      "text": "This Flaw limits the use of a supernatural power that can normally be used at will, such as those granted by the Focus Power, Greater Power, Lesser Power, Personal Power, and Ritual Power Virtues. The character must perform some special ceremony to activate it, such as drawing symbols on the ground or gesturing and chanting like a magus, or else the power only functions on a limited class of targets (such as men, wolves, sounds, or sand) or in specific circumstances (like at night, under water, when touching iron, or after singing a song). This Flaw may be taken once for each power the character possesses.",
+      "most_copies": null,
+      "most_alike": 1,
+      "not_applied": [
+        {
+          "effect": "The ceremony, targets or circumstances that power needs",
+          "at_table": "The troupe makes up what it does."
+        }
+      ]
+    },
+    {
+      "id": "vf_slow_power",
+      "kind": "flaw",
+      "name": "Slow Power ({power})",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "power",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 145,
+      "verified": true,
+      "text": "One of the character's supernatural powers is very slow, so that it requires an additional round of preparation to activate. This Flaw may be taken more than once, if the character has multiple powers, but not more than once for a single power.",
+      "most_copies": null,
+      "most_alike": 1,
+      "not_applied": [
+        {
+          "effect": "A round more to prepare that power",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        }
+      ]
+    },
+    {
+      "id": "vf_stigmatic_catalyst",
+      "kind": "flaw",
+      "name": "Stigmatic Catalyst",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 145,
+      "verified": true,
+      "text": "The character's presence sometimes causes symbolic marks to appear on the bodies of people without Magic Resistance nearby. The character cannot control this process, but may make Intelligence + Enigmatic Wisdom rolls against an Ease Factor of 6 to tell those so afflicted what form of spiritual purification they must undergo for the stigma to disappear. Characters who are stigmatized may have a hostile reaction if they realize the source of the stigmata. This Flaw is normally found among magi of House Criamon, and magi of that House would be interested in any other character who manifested it.",
+      "not_applied": [
+        {
+          "effect": "The marks that appear on those near them who have no Magic Resistance",
+          "at_table": "It makes stories, which the storyguide tells."
+        },
+        {
+          "effect": "Intelligence + Enigmatic Wisdom against 6 to tell how a mark is purified",
+          "moment": "Familiars and creatures",
+          "rules": "Mysteries and Initiation"
+        }
+      ]
+    },
+    {
+      "id": "vf_susceptibility_to_sunlight",
+      "kind": "flaw",
+      "name": "Susceptibility to Sunlight",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 146,
+      "verified": true,
+      "text": "Direct, bright sunlight causes you noticeable pain and exhausts you. Attuned to darkness, your eyes are very sensitive, and you suffer from a –2 penalty to all rolls involving sight in bright environments such as a cloudless day. Due to your malediction, you lose one Fatigue level per Diameter if outdoors at noon on a hot summer day, and lose levels more slowly in less-intense light and warmth from the sun.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "bright_light"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "bright_light"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "bright_light"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "bright_light"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "bright_light"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "bright_light"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "bright_light"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "bright_light"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Fatigue lost outdoors, one level a Diameter at noon on a hot summer day",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_susceptibility_to_warping",
+      "kind": "flaw",
+      "name": "Susceptibility to Warping",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 146,
+      "verified": true,
+      "text": "Your character's constant exposure to magic has made him more susceptible to supernatural Warping than he might otherwise be.\n\nIn any year in which the character gains a Warping Point from any Realm or any source (including Longevity Rituals, living within an aura, and powerful supernatural effects), the character gains one additional Warping Point associated with that same Realm. This means that if he gains a single Warping Point from each Realm in a year, he gains four additional Warping Points, one from each Realm, at the end of that year.\n\nThese additional points do not contribute to Wizard's Twilight or to other events caused by the acquisition of Warping Points as they accrete slowly over the course of the year.",
+      "not_applied": [
+        {
+          "effect": "One more Warping Point from each realm that gave them any in a year",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        }
+      ]
+    },
+    {
+      "id": "vf_unruly_air",
+      "kind": "flaw",
+      "name": "Unruly Air",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 149,
+      "verified": true,
+      "text": "The character has a penchant for stirring up situations, making pleasant events better and unpleasant ones worse. Whenever the character is in a social situation with multiple people, his slightest behavior will subtly push others to extreme behavior. He is either the life of the party, or its death, depending on the prevailing mood of the crowd. His influence is linked to his magical nature, so that others with Magic Resistance are not influenced by him.",
+      "not_applied": [
+        {
+          "effect": "How they push a crowd without Magic Resistance to extremes",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_viaticarus",
+      "kind": "flaw",
+      "name": "Viaticarus",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 150,
+      "verified": true,
+      "text": "At some point in the character's past, he was at death's door, and as a result a priest performed the sacrament of Extreme Unction. The purpose of this sacrament was to remit him of all venial sins, and prepare him for the journey beyond (the viaticum); but against all expectations, he survived. This leaves him in a spiritual no-man's land, not one of the dead, but neither wholly of the living. Because of this, he is immune to the temptations of demons, and therefore cannot be affected by their Obsession power; he simply does not register to them as a soul in need of corruption. However, his skin has an unusual pallor, and his eyes are sunken. People may smell a charnel odor about him. These effects are subtle at first, but as he ages, he gradually comes to resemble a corpse more and more, resulting in a penalty to all social interaction rolls equal to his Decrepitude score.\n\nHe has difficulty crossing thresholds where unquiet spirits are not welcome; if a person with a (Realm) Lore of 1 or more has set up a traditional ward, such as a line of salt or an iron nail laid on the lintel, then he cannot enter the protected building or area. Further, although he does not have a Might score, he is repulsed by any magical warding that can keep out a creature with a Might score aligned to Corpus or Mentem (including the Aegis of the Hearth), regardless of its level or Penetration. However, both types of exclusion can be negated if he is invited to cross by the person who established the ward, or someone who lives within. He can still touch individuals with Magic Resistance, since he has no active power around him.\n\nIf the character's status is known in the community in which he lives, he should take the Outcast Social Status Flaw.",
+      "summary": "Given Extreme Unction at death's door, they survived, and are neither one of the dead nor wholly of the living. Demons' Obsession power can't affect them. Pallid, with sunken eyes and perhaps a charnel odor, they look more like a corpse with age, and take a penalty to social interaction rolls equal to their Decrepitude score. They can't cross a traditional ward set by someone with a (Realm) Lore of 1 or more, nor a magical ward against Might aligned to Corpus or Mentem, including the Aegis of the Hearth, whatever its level or Penetration, unless invited by whoever set it or someone who lives within. They can still touch people with Magic Resistance. If the community knows, they should take the Outcast Flaw.",
+      "not_applied": [
+        {
+          "effect": "Immunity to a demon's Obsession",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "Their Decrepitude score off social interaction rolls",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "Folk wards, and magical wards against Corpus or Mentem Might, that they can't cross uninvited",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        },
+        {
+          "effect": "The Outcast Flaw, if their community knows",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_warped_by_magic",
+      "kind": "flaw",
+      "name": "Warped by Magic",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 151,
+      "verified": true,
+      "text": "The character's adventures have exposed him to powerful magical forces that have left a mark on him. He has five Warping Points and a Warping Score of 1, including a Minor Flaw (which is not balanced by a Virtue) that somehow reflects the source of the Warping. His encounters allow you to spend experience points on Magic Lore during character creation. A magus may take this Flaw to represent Warping gained before his apprenticeship. With the permission of the troupe, this Flaw may be modified to represent Warping from other Realms.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_magic_lore"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Five Warping Points, for a Warping Score of 1",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "A Minor Flaw from the Warping, which counts for nothing",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Warping from another realm",
+          "at_table": "The troupe judges it."
         }
       ]
     }

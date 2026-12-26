@@ -1,8 +1,10 @@
 """What the Supernatural Virtues and Flaws give, and who may hold them.
 
 Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
-- Blood of the Nephilim, Demonic Blood and Demonic Might: pp. 72 and 75-76
-- Folk Magic and Strong Faerie Blood: pp. 81-82 and 110
+- Blood of the Nephilim: p. 72
+- Demonic Blood, Demonic Might and Demonic Powers: pp. 75-76
+- Folk Magic, Strong Angelic Heritage and Strong Faerie Blood: pp. 81-82, 109
+  and 110
 - Bound to (Role), Cursed Guile and False Power: pp. 121, 124 and 128-129
 - Flawed Powers: p. 130
 """
@@ -15,6 +17,8 @@ from pathlib import Path
 import pytest
 from conftest import INFO, Falls, new_saga, writer_on
 from creation_kit import (
+    MAKING,
+    checks_of,
     drop,
     edit,
     held,
@@ -25,10 +29,17 @@ from creation_kit import (
 )
 from rules_kit import FLAMMA, LOOK, MUNDANE, cited_line, roll_made
 
-from armarius.catalog import EntryRef, load_definitive_edition
+from armarius.catalog import Ability, CreationStage, EntryRef, load_definitive_edition
 from armarius.commands import Applied, BotchDice, SingleWriter, TakeVirtueOrFlaw
-from armarius.records import Chosen, TakenEntry
-from armarius.rules import NO_AURA, RuleContext, points_held
+from armarius.records import CharacterType, Chosen, TakenEntry
+from armarius.rules import (
+    NO_AURA,
+    Breakdown,
+    RuleContext,
+    ability_access,
+    points_held,
+    size_total,
+)
 from armarius.store import SagaReader
 
 
@@ -71,3 +82,83 @@ def test_a_grog_bound_to_a_role_has_unaging_for_nothing_until_it_is_dropped(
     assert (points_held(context, "virtue"), points_held(context, "flaw")) == (0, 1)
     assert isinstance(drop(writer, path, "vf_bound_to_role", "Watchman"), Applied)
     assert held(path)[0].virtues_and_flaws == ()
+
+
+def _taken(id: str, **chosen: str) -> TakenEntry:
+    answers = (Chosen(blank=blank, value=value) for blank, value in chosen.items())
+    return TakenEntry(id=id, choices=tuple(answers))
+
+
+def test_the_blood_of_the_nephilim_makes_them_larger_and_opens_dominion_lore() -> None:
+    """DE p. 72: Size +1, and Dominion Lore at Character Creation."""
+    catalog = load_definitive_edition()
+    lore, later = catalog.get("ab_dominion_lore"), catalog.get("stage_later_life")
+    assert isinstance(lore, Ability) and isinstance(later, CreationStage)
+
+    def known(*held: TakenEntry) -> tuple[Breakdown, bool]:
+        character = replace(MAKING, virtues_and_flaws=held)
+        context = RuleContext(
+            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+        )
+        return size_total(context), ability_access(context, lore, later).allowed
+
+    (plain, before), (larger, after) = (
+        known(),
+        known(_taken("vf_blood_of_the_nephilim")),
+    )
+    added = [line for line in larger.lines if line not in plain.lines]
+    line = cited_line("vf_blood_of_the_nephilim", "Blood of the Nephilim", 1, 72)
+    assert (added, before, after) == ([line], False, True)
+
+
+MIGHT, POWERS, BLOOD = (
+    _taken(f"vf_demonic_{of}") for of in ("might", "powers", "blood")
+)
+ANGELIC = _taken("vf_strong_angelic_heritage")
+NEPHILIM = _taken("vf_blood_of_the_nephilim")
+FLAWED, UNAGING = _taken("vf_flawed_powers"), _taken("vf_unaging")
+FIREPROOF = _taken("vf_greater_immunity", hazard="Fire")
+FIRST = _taken("vf_major_false_power", virtue="Hex")
+SECOND = _taken("vf_minor_false_power", virtue="Dowsing")
+WATCHMAN = _taken("vf_bound_to_role", role="Watchman")
+FAY = _taken("vf_strong_faerie_blood", heritage="satyr_blood")
+FAINTER = _taken("vf_faerie_blood", heritage="satyr_blood")
+HEALER = _taken("vf_folk_magic", magic="healing", realm="divine")
+SEER, FAERIE_SEER = (
+    _taken("vf_folk_magic", magic="divination", realm=realm)
+    for realm in ("infernal", "faerie")
+)
+
+
+@pytest.mark.parametrize(
+    ("page", "amiss", "well"),
+    [
+        (76, ("companion", MIGHT), ("companion", MIGHT, BLOOD)),
+        (76, ("companion", POWERS), ("companion", POWERS, BLOOD)),
+        (109, ("companion", ANGELIC), ("companion", ANGELIC, NEPHILIM)),
+        # A Major Virtue, and Unaging is a Minor one.
+        (130, ("companion", FLAWED, UNAGING), ("companion", FLAWED, FIREPROOF)),
+        (128, ("companion", SECOND), ("companion", SECOND, FIRST)),
+        # Only for grogs (DE p. 121), which the check for their type says.
+        (63, ("companion", WATCHMAN), ("grog", WATCHMAN)),
+        (75, ("companion", BLOOD, UNAGING), ("companion", BLOOD)),
+        (110, ("companion", FAY, FAINTER), ("companion", FAY)),
+        (81, ("companion", HEALER, SEER), ("companion", HEALER, FAERIE_SEER)),
+    ],
+)
+def test_one_is_marked_with_its_page_while_what_it_asks_is_not_so(
+    path: Path,
+    writer: SingleWriter,
+    page: int,
+    amiss: tuple[CharacterType, *tuple[TakenEntry, ...]],
+    well: tuple[CharacterType, *tuple[TakenEntry, ...]],
+) -> None:
+    """What each needs, and what it can't be held with."""
+    for (kind, *taken), marked in ((amiss, True), (well, False)):
+        edit(writer, path, type=kind, virtues_and_flaws=())
+        for each in taken:
+            entry = EntryRef(id=each.id, choices=each.choices)
+            asked = send(writer, path, TakeVirtueOrFlaw, entry=entry)
+            assert isinstance(asked, Applied)
+        checks = checks_of(writer, path)
+        assert (page in {c.citation.page for c in checks if c.mark == "✘"}) is marked
