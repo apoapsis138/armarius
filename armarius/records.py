@@ -20,6 +20,7 @@ from typing import (
     TypeAliasType,
     TypeGuard,
     Union,
+    cast,
     get_args,
     get_origin,
 )
@@ -206,6 +207,79 @@ def parse_catalog_id(value: object, what: str = "catalog id") -> CatalogId:
 def check_catalog_id(value: object, what: str = "catalog id") -> str:
     """Require a catalog id without echoing rejected text."""
     return str(parse_catalog_id(value, what))
+
+
+def fold_text(text: str) -> str:
+    """Canonical comparison key: collapse whitespace runs and case-fold."""
+    return " ".join(text.split()).casefold()
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class NonBlankText:
+    """Trimmed non-blank display text whose equality and hashing use its
+    canonical whitespace-collapsed, case-folded identity."""
+
+    text: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(cast(object, self.text), str):
+            raise ValueError("Value must be text.")
+        cleaned = self.text.strip()
+        if not cleaned:
+            raise ValueError("Value must not be empty.")
+        object.__setattr__(self, "text", cleaned)
+
+    @property
+    def canonical(self) -> str:
+        return fold_text(self.text)
+
+    def __str__(self) -> str:
+        return self.text
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, NonBlankText):
+            return NotImplemented
+        return self.canonical == other.canonical
+
+    def __hash__(self) -> int:
+        return hash(self.canonical)
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class AbilityKey:
+    """Canonical identity of an Ability (catalog id + optional detail).
+
+    Trims leading and trailing whitespace while preserving display casing, and
+    defines equality and hashing by `(ability_id, fold_text(detail))`.
+    """
+
+    ability_id: str
+    detail: str = ""
+
+    def __post_init__(self) -> None:
+        check_catalog_id(self.ability_id, "Ability id")
+        if not isinstance(cast(object, self.detail), str):
+            raise ValueError("detail must be text.")
+        object.__setattr__(self, "detail", self.detail.strip())
+
+    @property
+    def canonical(self) -> tuple[str, str]:
+        return (self.ability_id, fold_text(self.detail))
+
+    def matches(self, other: AbilityKey) -> bool:
+        """Whether this key matches `other`, treating an empty `self.detail`
+        as matching any detail of the same `ability_id`."""
+        return self.ability_id == other.ability_id and (
+            not self.detail or self.canonical[1] == other.canonical[1]
+        )
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, AbilityKey):
+            return NotImplemented
+        return self.canonical == other.canonical
+
+    def __hash__(self) -> int:
+        return hash(self.canonical)
 
 
 def is_whole_number(value: object) -> TypeGuard[int]:
@@ -531,6 +605,10 @@ class AbilityXp(Kept):
         if (self.granted_xp > 0) != bool(self.grants):
             raise ValueError("granted_xp needs a grant, and a grant needs it.")
 
+    @property
+    def key(self) -> AbilityKey:
+        return AbilityKey(self.id, self.detail)
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CreationSpend(Kept):
@@ -564,6 +642,10 @@ class CreationSpend(Kept):
         if self.age is not None:
             check_int(self.age, "age", minimum=0)
         _check_trimmed(self.note, "note")
+
+    @property
+    def ability_key(self) -> AbilityKey:
+        return AbilityKey(self.target, self.detail)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -611,6 +693,10 @@ class PersonalityTrait(Kept):
         _check_words(self.name, "A Personality Trait's name")
         check_trait_score(self.score)
 
+    @property
+    def key(self) -> NonBlankText:
+        return NonBlankText(self.name)
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Reputation(Kept):
@@ -643,6 +729,10 @@ class Reputation(Kept):
             raise ValueError("A Reputation replaces one of a type.")
         if (self.replaces, self.replaces_type) == (self.content, self.type):
             raise ValueError("A Reputation replaces one of another name or type.")
+
+    @property
+    def content_key(self) -> NonBlankText:
+        return NonBlankText(self.content)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

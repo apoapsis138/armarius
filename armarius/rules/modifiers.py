@@ -37,7 +37,7 @@ from ..catalog import (
     check_target,
     folded,
 )
-from ..records import CHARACTERISTICS, Chosen, TakenEntry, is_whole_number
+from ..records import CHARACTERISTICS, AbilityKey, Chosen, TakenEntry, is_whole_number
 from .breakdown import Line, entry_line
 from .context import RuleContext
 
@@ -220,17 +220,20 @@ def _matches_target(
     if modifier.total != total_kind:
         return False
     if modifier.chosen:
-        return chosen is not None and (chosen.value, folded(chosen.detail)) == (
-            target,
-            folded(detail),
-        )
+        if chosen is None:
+            return False
+        if total_kind == "ability" and target is not None:
+            return AbilityKey(chosen.value, chosen.detail) == AbilityKey(target, detail)
+        return (chosen.value, folded(chosen.detail)) == (target, folded(detail))
     spec = TARGETS.get(total_kind)
     if spec is not None and not spec.required:
         if modifier.target is None:
             return True
-        if modifier.target != target:
+        if modifier.target != target or target is None:
             return False
-        return modifier.detail in ("", detail)
+        return AbilityKey(modifier.target, modifier.detail).matches(
+            AbilityKey(target, detail)
+        )
     return modifier.target == target
 
 

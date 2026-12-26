@@ -17,9 +17,9 @@ from ..catalog import (
     Citation,
     CreationStage,
     GivenStage,
-    folded,
 )
 from ..records import (
+    AbilityKey,
     AbilityXp,
     Art,
     ArtXp,
@@ -333,11 +333,13 @@ def _misspent(context: RuleContext, stage: CreationStage) -> Iterator[tuple[Mark
     elsewhere = _bought(context, stage.apart_from or "")
     unlisted: set[str] = set()
     untaught: set[str] = set()
-    for (buys, target, kind), label in bought.items():
-        ability = context.catalog.get(target)
-        if buys != "abilities" or not isinstance(ability, Ability):
+    for (buys, target), label in bought.items():
+        if buys != "abilities" or not isinstance(target, AbilityKey):
             continue
-        match ability_access(context, ability, stage, kind).reason:
+        ability = context.catalog.get(target.ability_id)
+        if not isinstance(ability, Ability):
+            continue
+        match ability_access(context, ability, stage, target.detail).reason:
             case "unlisted":
                 unlisted.add(label)
             case "unopened":
@@ -359,13 +361,16 @@ def _misspent(context: RuleContext, stage: CreationStage) -> Iterator[tuple[Mark
 
 def _bought(
     context: RuleContext, stage_id: str
-) -> dict[tuple[Purchase, str, str], str]:
+) -> dict[tuple[Purchase, str | AbilityKey], str]:
     """What each thing the stage's points went into is called, by what sort of
-    thing it is, its id, and its kind as kinds compare."""
-    return {
-        (spend.buys, spend.target, folded(spend.detail)): bought_label(context, spend)
-        for spend in spends_from(context, stage_id)
-    }
+    thing it is and its canonical identity."""
+    bought: dict[tuple[Purchase, str | AbilityKey], str] = {}
+    for spend in spends_from(context, stage_id):
+        target: str | AbilityKey = (
+            spend.ability_key if spend.buys == "abilities" else spend.target
+        )
+        bought[spend.buys, target] = bought_label(context, spend)
+    return bought
 
 
 def _check_cap(context: RuleContext) -> Check | None:
@@ -408,16 +413,29 @@ def _check_by_hand(context: RuleContext) -> Check | None:
     about what a budget the catalog has lost paid for. None if there is
     nothing to say."""
     character = context.character
-    unpaid: dict[tuple[Purchase, str, str], int] = {
-        ("abilities", a.id, a.detail): a.xp - a.granted_xp for a in character.abilities
-    }
-    unpaid |= {("arts", held.art, ""): held.xp for held in character.arts}
+    unpaid: dict[tuple[Purchase, str, str], int] = {}
+    shown: dict[tuple[Purchase, str, str], str] = {}
+    for held in character.abilities:
+        row = ("abilities", *ability_row(character, held.id, held.detail))
+        unpaid[row] = held.xp - held.granted_xp
+        shown[row] = held.detail
+    for art in character.arts:
+        art_key: tuple[Purchase, str, str] = ("arts", art.art, "")
+        unpaid[art_key] = art.xp
+        shown[art_key] = ""
     spends = [s for s in spends_of(character) if s.buys != "spells"]
     for spend in spends:
-        key = (spend.buys, spend.target, spend.detail)
+        if spend.buys == "abilities":
+            key: tuple[Purchase, str, str] = (
+                "abilities",
+                *ability_row(character, spend.target, spend.detail),
+            )
+        else:
+            key = (spend.buys, spend.target, spend.detail)
         unpaid[key] = unpaid.get(key, 0) - spend.amount
+        shown.setdefault(key, spend.detail)
     words = [
-        f"{label_of(context, buys, target, detail)}: "
+        f"{label_of(context, buys, target, shown[buys, target, detail])}: "
         f"{count(abs(xp), 'experience point')} "
         + ("from no step." if xp > 0 else "fewer than its steps paid for.")
         for (buys, target, detail), xp in unpaid.items()

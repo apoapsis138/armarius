@@ -602,9 +602,9 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
         tx.write_diary("", "Added Flamma.")
     # Awareness (adj 0): 1 base - 2 Hawk Eyes -> floored to 0 botch dice.
     # Awareness (adj +2): (1 - 2) + 2 = 1 botch die (floor runs after adjustment).
-    # Normandy: 1 base + 2 Normandy Born -> 3 botch dice. Lowercase normandy
-    # and Provence: 1 base only (exact detail match).
-    dice = Falls(0, 0, 5, 0, 5, 5, 5, 0, 5, 0, 5)
+    # Normandy and lowercase normandy: 1 base + 2 Normandy Born -> 3 botch dice
+    # (canonical detail match). Provence: 1 base only.
+    dice = Falls(0, 0, 5, 0, 5, 5, 5, 0, 5, 5, 5, 0, 5)
     with writer_on(path, dice=dice, catalog=_ability_pack(tmp_path)) as writer:
         base_cmd = RollAbility(
             actor=Desk(),
@@ -670,6 +670,7 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
         ("intelligence", 2),
         ("ab_area_lore", 2),
         ("vf_all_abilities", 1),
+        ("vf_normandy_born", 3),
     ]
     assert [(line.source_id, line.amount) for line in pr_roll.breakdown.lines] == [
         ("intelligence", 2),
@@ -682,7 +683,7 @@ def test_targeted_ability_and_botch_dice_modifiers_apply_through_roll_ability(
         len(no_roll.die.botch_faces),
         len(lo_roll.die.botch_faces),
         len(pr_roll.die.botch_faces),
-    ) == (0, 1, 3, 1, 1)
+    ) == (0, 1, 3, 3, 1)
     assert dice.left == []
 
     # Stacked repeatable botch-dice Modifiers stay capped at MOST_BOTCH_DICE.

@@ -25,11 +25,13 @@ from ..records import (
     MAX_CHOICE_LENGTH,
     SUPERNATURAL_REALMS,
     TECHNIQUES,
+    AbilityKey,
     AbilityXp,
     Art,
     CharacterType,
     Chosen,
     Form,
+    NonBlankText,
     Purchase,
     SupernaturalRealm,
     TakenEntry,
@@ -40,6 +42,7 @@ from ..records import (
     check_plain_id,
     check_trait_score,
     choices_text,
+    fold_text,
     in_order,
     parse_catalog_id,
 )
@@ -397,7 +400,7 @@ def check_texts(shape: object, *names: str) -> None:
 
 def folded(text: str) -> str:
     """`text` as it compares, whatever its spaces and case."""
-    return " ".join(text.split()).casefold()
+    return fold_text(text)
 
 
 def check_trimmed(value: object, what: str) -> str:
@@ -411,11 +414,17 @@ def check_trimmed(value: object, what: str) -> str:
 
 def validate_specialties(specialties: tuple[str, ...]) -> tuple[str, ...]:
     """Require distinct, non-empty, trimmed specialty strings."""
+    seen: set[NonBlankText] = set()
     for item in specialties:
-        if not item.strip() or item != item.strip():
+        try:
+            key = NonBlankText(item)
+        except ValueError:
+            raise ValueError("each specialty must be non-empty and trimmed") from None
+        if item != key.text:
             raise ValueError("each specialty must be non-empty and trimmed")
-    if len(set(specialties)) != len(specialties):
-        raise ValueError("specialties must not contain duplicates")
+        if key in seen:
+            raise ValueError("specialties must not contain duplicates")
+        seen.add(key)
     return specialties
 
 
@@ -495,7 +504,8 @@ class Citation(Authored):
 
     def __post_init__(self) -> None:
         with naming("book"):
-            _check_non_blank(self.book, "Citation book")
+            book = NonBlankText(self.book)
+        object.__setattr__(self, "book", book.text)
         check_int(self.page, "Citation page", minimum=1)
         _check_bool(self.verified, "Citation verified")
 
@@ -909,8 +919,11 @@ class AbilityGroup(CatalogEntry):
 def _check_languages(languages: Collection[str], score: int) -> None:
     """ValueError unless each language is named once, and a score is asked of
     them if there are any."""
-    named = {folded(check_trimmed(each, "language")) for each in languages}
-    if not all(named) or len(named) != len(languages):
+    try:
+        named = {NonBlankText(check_trimmed(each, "language")) for each in languages}
+    except ValueError:
+        raise ValueError("each language is named, and only once") from None
+    if len(named) != len(languages):
         raise ValueError("each language is named, and only once")
     if bool(languages) != bool(score):
         raise ValueError("languages need a score, and a score its languages")
@@ -969,6 +982,10 @@ class EntryRef(Authored):
         if self.detail != self.detail.strip():
             raise ValueError("detail must not start or end with spaces.")
         object.__setattr__(self, "choices", in_order(self.choices))
+
+    @property
+    def ability_key(self) -> AbilityKey:
+        return AbilityKey(self.id, self.detail)
 
 
 #: A Virtue, a Flaw or a spell as someone holds it or is to be given it.
@@ -1064,14 +1081,14 @@ class Grants(Authored):
         with naming("reputations"):
             check_given(self.reputations)
         with naming("traits"):
-            named = [folded(given.name) for given in self.traits]
+            named = [NonBlankText(given.name) for given in self.traits]
             if len(set(named)) != len(named):
                 raise ValueError("the same Personality Trait is given twice")
         keys = [choice.key for choice in self.choices]
         for named, what in (
             (keys, "choice keys"),
             (self.entries, "entries"),
-            (self.abilities, "abilities"),
+            ([ref.ability_key for ref in self.abilities], "abilities"),
         ):
             if len(set(named)) != len(named):
                 raise ValueError(f"{what} must not repeat")
@@ -1490,15 +1507,14 @@ def check_abilities(named: tuple[EntryRef, ...]) -> None:
     """BadField unless each is an Ability's one kind, or every kind, once."""
     if any(ref.choices for ref in named):
         raise BadField("an Ability has a detail and no choices", "abilities")
-    if len({(ref.id, folded(ref.detail)) for ref in named}) != len(named):
+    if len({ref.ability_key for ref in named}) != len(named):
         raise BadField("each is named once", "abilities")
 
 
 def is_among(refs: tuple[EntryRef, ...], ability: str, detail: str) -> bool:
     """Whether they name that kind of the Ability, or every kind of it."""
-    return any(
-        ref.id == ability and folded(ref.detail) in ("", folded(detail)) for ref in refs
-    )
+    asked = AbilityKey(ability, detail)
+    return any(ref.ability_key.matches(asked) for ref in refs)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -2046,7 +2062,11 @@ class CreationStage(CatalogEntry):
         return "point" if "spells" in self.buys else "experience point"
 
     def refuses(self, detail: str) -> bool:
-        return folded(detail) in {folded(each) for each in self.refused_details}
+        if not detail.strip():
+            return False
+        return NonBlankText(detail) in {
+            NonBlankText(each) for each in self.refused_details
+        }
 
     def lists(self, ability: Ability, detail: str) -> bool:
         """Whether that kind of the Ability is among those it may be spent on,

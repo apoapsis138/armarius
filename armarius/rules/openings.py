@@ -11,10 +11,9 @@ from ..catalog import (
     Fact,
     GivenStage,
     VirtueOrFlaw,
-    folded,
     is_among,
 )
-from ..records import TakenEntry
+from ..records import AbilityKey, TakenEntry
 from .abilities import ABILITY_STEP
 from .context import RuleContext
 from .modifiers import facts_in_force, held_entries
@@ -139,6 +138,8 @@ def _said_by(context: RuleContext, entry: VirtueOrFlaw, taken: TakenEntry) -> Sa
 
 def _names(context: RuleContext, fact: Fact, ability: Ability, detail: str) -> bool:
     if fact.target == ability.id:
-        return not fact.detail or folded(fact.detail) == folded(detail)
+        return AbilityKey(ability.id, fact.detail).matches(
+            AbilityKey(ability.id, detail)
+        )
     whole = context.catalog.ability_type(ability.type)
     return whole is not None and fact.target == whole.id

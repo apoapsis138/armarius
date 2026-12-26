@@ -6,9 +6,9 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import replace
 
-from ..catalog import DE_BOOK, Ability, Citation, CreationStage, Spell, folded
-from ..records import AbilityXp
-from .abilities import ability_score
+from ..catalog import DE_BOOK, Ability, Citation, CreationStage, Spell
+from ..records import AbilityXp, NonBlankText
+from .abilities import ability_held, ability_score
 from .arts import applicable_art
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
@@ -142,8 +142,12 @@ def _specialty(
     context: RuleContext, stage: CreationStage, ability: Ability
 ) -> Iterator[Line]:
     held = _held(context, ability)
-    named = folded(stage.lab_specialty)
-    if held.xp and named and folded(held.specialty) == named:
+    if (
+        held.xp
+        and stage.lab_specialty
+        and held.specialty
+        and NonBlankText(held.specialty) == NonBlankText(stage.lab_specialty)
+    ):
         yield replace(
             _line("specialty", f"Specialty: {held.specialty}", 1),
             citation=SPECIALTY_CITATION,
@@ -151,9 +155,7 @@ def _specialty(
 
 
 def _held(context: RuleContext, ability: Ability) -> AbilityXp:
-    key = (ability.id, "")
-    held = (a for a in context.character.abilities if (a.id, a.detail) == key)
-    return next(held, AbilityXp(id=ability.id, xp=0))
+    return ability_held(context.character, ability.id, "")
 
 
 def _line(source_id: str, label: str, amount: int) -> Line:

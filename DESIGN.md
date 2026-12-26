@@ -71,7 +71,7 @@ strictly from the start.
 | `pdf_outline.py` | Bookmarks added to a written PDF |
 | `port/` | The port a front-end draws (ADR 0051): a sheet's sections, entries and acts for one viewer, and the form requests that become Commands |
 | `print_layout.py` | Page layout for printed sheets, with no UI library |
-| `records.py` | The frozen records the store keeps: the saga, its covenants and characters, and their Secrets |
+| `records.py` | The frozen records the store keeps (the saga, its covenants and characters, and their Secrets) and the core Value Objects (`CatalogId`, `NonBlankText`, `AbilityKey`) |
 | `remote/` | The seat transport: `Wire`, its limits, and the host's identity |
 | `rules/` | The injected die source and the one roll function, frozen `RuleContext`, data-driven `Modifier` Interpreter, `Breakdown`/`Line` provenance, Definitive Edition totals, joining a House, choosing a kind of Mythic Companion, taking and dropping a Virtue or Flaw and what each costs, creation experience, the checks of a character's creation and the list of rules a saga can switch |
 | `saga_list.py` | The save folder: what the Saga list shows of each saga in it, and making a new one there |
