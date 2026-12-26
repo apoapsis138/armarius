@@ -19,6 +19,8 @@ from typing import Any
 import pytest
 from conftest import made_up_pack, ref
 from creation_kit import (
+    AFTER,
+    LATER,
     drop,
     edit,
     everything,
@@ -45,7 +47,13 @@ from armarius.commands import (
     SpendCreationXp,
     TakeVirtueOrFlaw,
 )
-from armarius.records import AbilityXp, Chosen, CreationSpend, TakenEntry
+from armarius.records import (
+    AbilityXp,
+    Chosen,
+    CreationSpend,
+    LabSeasons,
+    TakenEntry,
+)
 
 HOLDS: dict[str, Any] = {"kind": "virtue", "size": "minor", "category": "general"}
 SIGHT = "ab_second_sight"
@@ -205,6 +213,32 @@ def test_a_pack_gives_experience_by_the_year_and_for_supernatural_abilities(
         bad = {**seer, "creation_xp": {**gives, **changed}}
         with pytest.raises(CatalogError, match=words):
             made_up_pack(tmp_path / f"bad{number}", bad, base=shipped)
+
+
+@pytest.mark.parametrize("apprenticed_at", [1, None])
+def test_a_stage_that_is_replaced_gives_none_of_its_years(
+    tmp_path: Path, apprenticed_at: int | None
+):
+    """What was spent and worked in them stays, and each is marked."""
+    wild = {"id": "vf_wild", "name": "Wild", **HOLDS, "replaces_stages": [AFTER]}
+    wild["creation_xp"] = {"xp": 30, "abilities": [{"id": "ab_swim"}]}
+    checks = stands(
+        made_up_pack(tmp_path / "wild", wild, base=load_definitive_edition()),
+        type="magus",
+        apprenticed_at=apprenticed_at,
+        virtues_and_flaws=(TakenEntry(id="vf_wild"),),
+        abilities=(AbilityXp(id="ab_swim", xp=5),),
+        creation_ledger=(
+            CreationSpend(budget=AFTER, target="ab_swim", amount=5, age=18),
+            LabSeasons(budget=AFTER, age=19, seasons=2),
+        ),
+    )
+    marks = {
+        name.removeprefix("After Apprenticeship"): check.mark
+        for name, check in checks.items()
+        if name.startswith("After Apprenticeship")
+    }
+    assert marks == {"": "✘", ": age 18": "✘", ": age 19": "✘"}
 
 
 def test_a_pack_adds_to_the_social_abilities_a_shadchan_buys(tmp_path: Path):

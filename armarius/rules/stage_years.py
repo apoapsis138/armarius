@@ -40,11 +40,18 @@ def replacement_of(context: RuleContext, stage: CreationStage) -> str:
     )
 
 
+def is_theirs(context: RuleContext, stage: CreationStage) -> bool:
+    """Whether the stage is open to them and gives them its points."""
+    return is_open_to(context, stage) and not replacement_of(context, stage)
+
+
 def years_given(
     context: RuleContext, stage: CreationStage
 ) -> tuple[range, tuple[str, ...]]:
-    """The ages they reached in the years the stage gives points for, and why
-    none is counted if that isn't known."""
+    """The ages they reached in the years the stage gives points for, none if
+    it is replaced, and why none is counted if that isn't known."""
+    if replacement_of(context, stage):
+        return range(0), ()
     reached = age(context)
     begun = context.character.apprenticed_at
     before = _stage(context, stage.follows)
@@ -243,7 +250,7 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
     elif years and given_once(context, stage):
         used.add(years[0])
     before = _stage(context, stage.follows)
-    is_theirs = before and is_open_to(context, stage) and is_open_to(context, before)
+    may_have = before and is_theirs(context, stage) and is_open_to(context, before)
     dates = age(context), context.character.apprenticed_at
     for at_age in sorted(used, key=lambda at: -1 if at is None else at):
         budget = year_left(context, stage, at_age)
@@ -256,7 +263,7 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
         elif left:
             words = f"{points} left, which go into the next year."
         if not _is_one(years, at_age):
-            mark = "☞" if is_theirs and None in dates else "✘"
+            mark = "☞" if may_have and None in dates else "✘"
             words = " ".join(unknown) or "The step doesn't give them this year."
         if left < 0:
             mark = "✘"

@@ -60,6 +60,7 @@ from .stage_years import (
     check_years,
     how_many,
     is_open_to,
+    is_theirs,
     lab_work_lines,
     replacement_of,
     yearly_xp,
@@ -259,12 +260,12 @@ def check_experience(context: RuleContext) -> tuple[Check, ...]:
     for stage in creation_stages(context):
         about: list[Check] = []
         lines = (*spends_from(context, stage.id), *lab_seasons(context, stage.id))
-        is_theirs = is_open_to(context, stage) and not replacement_of(context, stage)
-        if is_theirs or lines:
+        theirs = is_theirs(context, stage)
+        if theirs or lines:
             about.append(_check_stage(context, stage))
             about.extend(check_years(context, stage))
             about.extend(check_starting_spells(context, stage))
-        if is_theirs:
+        if theirs:
             about.extend(check_stage_abilities(context, stage))
         checks.extend(replace(check, stage=stage.id) for check in about)
     checks += check_access(context, creation_stages(context))

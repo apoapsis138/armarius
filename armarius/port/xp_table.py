@@ -28,8 +28,8 @@ from ..rules import (
     creation_stages,
     how_many,
     is_open_to,
+    is_theirs,
     label_of,
-    replacement_of,
     set_xp,
     spends_of,
     yearly_xp,
@@ -102,8 +102,7 @@ def xp_steps(context: SeenContext) -> tuple[XpStep, ...]:
     stages = {
         stage.id: stage
         for stage in creation_stages(rules)
-        if stage.id in spent
-        or (is_open_to(rules, stage) and not replacement_of(rules, stage))
+        if stage.id in spent or is_theirs(rules, stage)
     }
     beside = {
         stage.id: before
