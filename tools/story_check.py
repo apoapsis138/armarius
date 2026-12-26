@@ -3,9 +3,9 @@
     uv run python tools/story_check.py          # a slice
     uv run python tools/story_check.py --full   # once per story
 
-Runs plain `pytest`, ruff's import sorting (applied), `ruff format`,
-`ruff check` and `pyright`. A `--full` run that passes on a clean tree
-records HEAD in `<git-common-dir>/story-check-passed/`.
+Runs `pytest -n 8 --dist worksteal`, ruff's import sorting (applied),
+`ruff format`, `ruff check` and `pyright`. A `--full` run that passes on a
+clean tree records HEAD in `<git-common-dir>/story-check-passed/`.
 """
 
 from __future__ import annotations
@@ -68,7 +68,12 @@ def main(argv: list[str]) -> int:
     full = "--full" in argv
     tested = committed_head() if full else None
     steps: list[tuple[str, list[str], int, bool]] = [
-        ("pytest", [*UV, "python", "-m", "pytest", "-q"], 1600, True),
+        (
+            "pytest",
+            [*UV, "python", "-m", "pytest", "-n", "8", "--dist", "worksteal", "-q"],
+            1600,
+            True,
+        ),
         (
             "ruff sort imports",
             [*UV, "ruff", "check", "--select", "I", "--fix", "."],
