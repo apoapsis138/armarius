@@ -38,11 +38,10 @@ from ..markup import escape
 from ..port import (
     Answer,
     Asked,
+    FormBaseline,
     FormRequest,
     Question,
-    altered,
-    refused_words,
-    still_answered,
+    reconcile,
 )
 from ..store import StoreError
 from .choices import PickerButton
@@ -129,15 +128,12 @@ class FormWindow[Built = Command, Done = Applied](Window):
         if confirming:
             self.controls = (CLOSE,)
         super().__init__(request.title, p, parent, as_written=True)
-        self.request, self.again, self.send, self.ask = request, again, send, ask
+        self.again, self.send, self.ask = again, send, ask
+        #: Frozen form-retry baseline: current request, touched answers,
+        #: per-answer form history, and whether a refusal locked the box.
+        self._baseline: FormBaseline[Built] = FormBaseline(request=request)
         #: What was agreed to; nothing until it is made.
         self.answers: dict[str, Answer] = {}
-        #: Refused, and there is no form left to agree to.
-        self._over = False
-        #: What has been answered, by the question's key, and for each the
-        #: person answered themselves, every form it has stood in since.
-        self.given: dict[str, Answer] = {}
-        self._since: dict[str, tuple[FormRequest[Built], ...]] = {}
         #: What came of agreeing to it; None until it is done.
         self.outcome: Done | None = None
         #: Each question on show, by its key.
@@ -223,24 +219,27 @@ class FormWindow[Built = Command, Done = Applied](Window):
         button.clicked.connect(take)
         self._buttons.insertWidget(self._buttons.indexOf(self.confirm), button)
 
+    @property
+    def request(self) -> FormRequest[Built]:
+        return self._baseline.request
+
+    @property
+    def given(self) -> dict[str, Answer]:
+        return self._baseline.given
+
     def _answered(self, key: str, answer: Answer) -> None:
-        self.given[key] = answer
-        self._since.setdefault(key, (self.request,))
-        if not self._over:  # else it is why the button is greyed out
+        self._baseline = self._baseline.answer(key, answer)
+        if not self._baseline.over:  # else it is why the button is greyed out
             self.error.hide()
         self._draw()
 
     def _draw(self) -> None:
         """Draw what the form asks of someone who has answered so far. A
         question still asked keeps its field, and so the focus in it."""
-        asked, given = self.request.asked(self.given), dict(self.given)
+        asked, given = self._baseline.asked(), self._baseline.given
         #: What the one picked in a long list asks in turn, once it is agreed to.
         later = asked.questions[1:] if self._listing else ()
         shown = asked.questions[: len(asked.questions) - len(later)]
-        if self._over and not self._listing:
-            # What they wrote can still be copied. The rest may be of something
-            # they can no longer read.
-            shown = tuple(each for each in shown if each.key in self._since)
         keys = [question.key for question in shown]
         for key in [key for key in self._rows if key not in keys]:
             for widget in self._rows.pop(key).widgets():
@@ -254,10 +253,10 @@ class FormWindow[Built = Command, Done = Applied](Window):
             row = self._rows.get(question.key) or self._row(question)
             row.label.setText(words)
             row.field.show(question)
-            if given != self.given:
+            if given != self._baseline.given:
                 return  # It answered as it was shown, and that has been drawn.
             if self._listing:  # nothing more can be asked of a dead list
-                row.field.widget.setDisabled(self._over)
+                row.field.widget.setDisabled(self._baseline.over)
             row.note.setText(question.note)
             for widget in row.widgets():
                 self.grid.removeWidget(widget)
@@ -283,7 +282,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.confirm.setText(asked.confirm or self.request.confirm)
         unmade = any(question.unmade for question in shown)
         waits = self._listing and (bool(problem) or unmade)
-        self.confirm.setEnabled(not (self._over or waits))
+        self.confirm.setEnabled(not (self._baseline.over or waits))
         if self.isVisible() and not self.isMaximized() and not self._listing:
             self.page.updateGeometry()
             QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
@@ -396,22 +395,21 @@ class FormWindow[Built = Command, Done = Applied](Window):
             confirm=self.request.confirm,
         )
         answers = self._asked_first(request)
-        self.given |= answers or {}
-        for key in answers or {}:
-            self._since.setdefault(key, (self.request,))
+        if answers:
+            self._baseline = self._baseline.answer_many(answers)
         return answers is not None
 
     def _agree(self) -> None:
         if self._listing and not self._ask_the_rest():
             return
-        asked = self.request.asked(self.given)
+        asked = self._baseline.asked()
         if asked.problem:
             return
         answers = {question.key: question.now for question in asked.questions}
         if self.request.asked(answers).problem:
-            # A question left alone counts as answered from here on, so what
-            # is wrong with how it started is said.
-            self.given |= answers
+            # Reveal untouched defaults so what is wrong with how the form
+            # started is shown without marking them as touched.
+            self._baseline = self._baseline.reveal(answers)
             self._draw()
             return
         try:
@@ -424,17 +422,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.outcome, self.answers = result, answers
             self.accept()
             return
-        newer = self.again()
-        given = {key: self.given[key] for key in self.given if key in self._since}
-        self._refused(refused_words(result, self._since, newer, given))
-        if newer is None:
-            self._over = True
-            self._since = {
-                key: forms
-                for key, forms in self._since.items()
-                if all(key in altered(form, given) for form in forms)
-            }
-        else:
-            self.request, self.given = newer, still_answered(newer, given)
-            self._since = {key: (*self._since[key], newer) for key in self.given}
+        outcome = reconcile(self._baseline, result, self.again())
+        self._baseline = outcome.baseline
+        self._refused(outcome.words)
         self._draw()

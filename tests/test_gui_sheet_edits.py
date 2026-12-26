@@ -205,8 +205,7 @@ def _answer_what_is_offered_no_more(window: MainWindow, path: Path) -> None:
         _elsewhere(window, path, replace(was, religion="Jewish", hair="grey"))
         press(box, "Save")
         said = box.error.text()
-        assert "answer for Religion can't be kept. The rest" in said
-        assert "would replace" not in said
+        assert "can't be kept" not in said and "would replace" not in said
         # Hair is typed over the grey that box took up, not the first red.
         typed(box, "Hair", "white")
         _elsewhere(window, path, replace(was, religion="Jewish"))

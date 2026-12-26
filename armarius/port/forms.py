@@ -6,10 +6,9 @@ submit"). Nothing here mutates a saga, and no question says how it is drawn.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from itertools import chain
-from typing import TYPE_CHECKING, Any, Final, Literal, Protocol
+from typing import TYPE_CHECKING, Final, Literal, Protocol
 
 from ..catalog import Catalog
 from ..commands import (
@@ -17,7 +16,6 @@ from ..commands import (
     Applied,
     Command,
     Desk,
-    NeedsConfirmation,
     Refused,
     Seat,
     SwitchRule,
@@ -52,8 +50,6 @@ _TYPES: Final[Mapping[AnswerKind, type]] = {
 #: What an answer is while nothing is picked or ticked, which leaves the
 #: question open.
 _UNMADE: Final[Mapping[AnswerKind, Answer]] = {"pick": "", "several": ()}
-#: What is said of a change to something changed since it was asked about.
-OUT_OF_DATE: Final = "This has changed since it was opened, so nothing was saved."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -218,83 +214,6 @@ class FormRequest[Built = Command]:
         if asked.problem:
             raise ValueError(asked.problem)
         return self.build(answers)
-
-
-def still_answered(
-    form: FormRequest[Any], given: Mapping[str, Answer]
-) -> dict[str, Answer]:
-    """Those of the answers `given` to questions `form` still asks, as far as
-    each can still be given there. What is wrong with them the form says."""
-    return {
-        each.key: each.now
-        for each in form.asked(given).questions
-        if each.key in given and not each.unmade
-    }
-
-
-def _starts_from(
-    form: FormRequest[Any], given: Mapping[str, Answer], key: str
-) -> Answer | None:
-    """What the question under `key` starts from beside the other answers
-    `given`; None if it isn't asked."""
-    others = {name: answer for name, answer in given.items() if name != key}
-    asked = form.asked(others).questions
-    return next((each.now for each in asked if each.key == key), None)
-
-
-def altered(form: FormRequest[Any], given: Mapping[str, Answer]) -> frozenset[str]:
-    """The keys of the answers `given` that aren't what `form` started from."""
-    return frozenset(
-        key for key, answer in given.items() if _starts_from(form, given, key) != answer
-    )
-
-
-def refused_words(
-    result: Refused | NeedsConfirmation,
-    since: Mapping[str, Sequence[FormRequest[Any]]],
-    newer: FormRequest[Any] | None,
-    given: Mapping[str, Answer],
-) -> str:
-    """What to say of a refusal over a form answered with `given`, which is
-    `newer` now, or None with nothing left to ask. `since` has, under an answer's
-    key, every form it has stood in from the one it was first given to. Out of
-    date, it says which of those answers can't be kept, and which would replace
-    what has been saved meanwhile."""
-    if not isinstance(result, Refused) or result.reason != "stale":
-        return result.words
-    if newer is None:
-        return f"{OUT_OF_DATE} There is nothing left here to change."
-    kept = still_answered(newer, given)
-    labels = {
-        each.key: each.label
-        for form in (*chain.from_iterable(since.values()), newer)
-        for each in form.asked(given).questions
-    }
-    lost = [labels[key] for key in given if key in labels and key not in kept]
-    # What was ticked may be kept in part.
-    part = [labels[key] for key in kept if kept[key] != given[key]]
-    now = {key: _starts_from(newer, kept, key) for key in altered(newer, kept)}
-    both = [
-        labels[key]
-        for key in kept
-        if key in now
-        and any(_starts_from(form, given, key) != now[key] for form in since[key])
-    ]
-    said = [OUT_OF_DATE]
-    if lost:
-        said.append(f"Your answer for {', '.join(lost)} can't be kept.")
-    if part:
-        said.append(f"Part of your answer for {', '.join(part)} can't be kept.")
-    if kept:
-        rest = "The rest of what" if lost or part else "What"
-        said.append(f"{rest} you answered is still here.")
-    if both:
-        said.append(f"It would replace what is now saved for {', '.join(both)}.")
-    asked = newer.asked(kept)
-    if (kept or not lost) and not asked.problem:
-        confirm = asked.confirm or newer.confirm
-        said.append(f"Press {confirm} again if it is still right.")
-    return " ".join(said)
 
 
 def _answered(question: Question, given: Mapping[str, Answer]) -> Question:
