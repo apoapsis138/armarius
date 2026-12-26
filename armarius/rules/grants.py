@@ -419,6 +419,16 @@ def _abilities_given(
     return tuple(filter(None, map(still_given, character.abilities)))
 
 
+def why_unchecked(catalog: Catalog, giver_id: str, what: str) -> tuple[Mark, str]:
+    """That what gives a character things can't be checked, as the catalog has
+    nothing of that id in play. `what` is what it is to them, such as "House"."""
+    if catalog.set_aside(giver_id) is None:
+        return "☞", f"Their {what} isn't in the catalog, so it can't be checked."
+    known = catalog.known(giver_id)
+    named = f", {known.label()}," if known else ""
+    return "☞", f"Their {what}{named} is out of play, so it can't be checked."
+
+
 def holds_a_stray(
     context: RuleContext, gifts: tuple[Gift, ...], among: Callable[[Grant], bool]
 ) -> bool:

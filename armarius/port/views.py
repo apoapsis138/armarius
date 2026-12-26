@@ -78,7 +78,7 @@ from .creation import (
     character_read,
     signed,
 )
-from .description import DESCRIPTION, SECRETS
+from .description import DESCRIPTION, OUT_OF_PLAY, SECRETS
 from .forms import Act, actor_for
 from .houses import sigil_holder, with_sigil
 from .in_play import with_virtue_acts
@@ -97,9 +97,6 @@ from .traits import with_reputation_acts, with_trait_acts
 
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
-
-#: What one of a source that is out of play says instead.
-OUT_OF_PLAY = "Out of play"
 
 #: Above this length, a book description shows its short summary first.
 LONG_TEXT = 750

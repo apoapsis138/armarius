@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 from conftest import writer_on
-from sources_kit import FEN_LORE, MARSH_BORN, damage, pack
+from sources_kit import CITED, FEN_LORE, MARSH_BORN, damage, pack
 
 from armarius.catalog import (
     Catalog,
@@ -38,9 +38,16 @@ from armarius.commands import (
     UndoSeason,
     WholeSaga,
 )
-from armarius.port import SheetView, character_sheet
+from armarius.port import SheetView, character_sheet, character_worksheet
 from armarius.records import AbilityXp, Character, Chosen, SagaSource, TakenEntry
-from armarius.rules import Place, RuleContext, points_held, soak_total
+from armarius.rules import (
+    Place,
+    RuleContext,
+    check_house,
+    check_mythic_kind,
+    points_held,
+    soak_total,
+)
 from armarius.seats import DESKTOP, Role
 from armarius.store import (
     InvalidRecord,
@@ -427,8 +434,8 @@ def test_only_what_asks_for_an_ability_uses_the_one_it_is_filled_with(
         "id": "vale:bound",
         "choices": [{"blank": "place", "value": "practice:fen_lore"}],
     }
-    warden = {**REED, "id": "vale:warden", "name": "Warden"}
-    warden["grants"] = {"entries": [filled]}
+    gives = {"entries": [filled]}
+    warden = {**REED, "id": "vale:warden", "name": "Warden", "grants": gives}
     with writer_on(path) as writer:
         practice = bring_in(writer, pack(tmp_path, FEN_LORE))
         bring_in(writer, pack(tmp_path, bound, warden, name="vale"), "HV", "Vale")
@@ -485,6 +492,64 @@ def test_what_a_character_has_from_a_source_out_of_play_does_nothing_and_can_go(
         )
         assert isinstance(answer(writer, drop), Applied)
         assert standing()[1] == 0
+
+
+def test_a_house_or_a_kind_from_a_source_out_of_play_is_marked(
+    tmp_path: Path, path: Path
+):
+    house = {**CITED, "id": "practice:fen", "kind": "house", "name": "Fen"}
+    kind = {
+        **CITED,
+        "id": "practice:fen_kind",
+        "kind": "mythic_companion_kind",
+        "name": "Fen-Touched",
+        "type_virtue": "practice:marsh_born",
+        "free": {"entries": [{"id": "practice:marsh_born"}]},
+    }
+    making = Character(id="", name="Alys", play_state="In Creation")
+    magus = replace(making, id="magus", type="magus", house="practice:fen")
+    mythic = replace(
+        making, id="mythic", type="Mythic Companion", mythic_kind="practice:fen_kind"
+    )
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(magus)
+        tx.put(mythic)
+
+    def said() -> tuple[str, str, str, str]:
+        catalog = played(writer, path)
+        with SagaReader.open(path) as saga:
+            sheet = character_sheet(saga, DESKTOP, "magus", catalog)
+            worksheet = character_worksheet(saga, DESKTOP, "magus", catalog)
+            place = Place(realm="mundane", aura=0)
+            of_magus, of_mythic = (
+                RuleContext(
+                    saga=saga.info(), character=each, place=place, catalog=catalog
+                )
+                for each in (magus, mythic)
+            )
+        assert sheet and worksheet
+        listed = {part.key: part.entries for part in sheet.sections}
+        facts = [fact for step in worksheet.steps for fact in step.facts]
+        in_house, of_kind = check_house(of_magus), check_mythic_kind(of_mythic)
+        assert in_house and of_kind
+        return (
+            listed["hermetic_background"][0].cells[1],
+            next(fact.value for fact in facts if fact.label == "House"),
+            in_house.words,
+            of_kind[0].words,
+        )
+
+    with writer_on(path) as writer:
+        source = bring_in(writer, pack(tmp_path, MARSH_BORN, house, kind))
+        shown = said()
+        assert shown[:2] == ("Fen", "Fen") and "out of play" not in "".join(shown)
+        answer(writer, SwitchSource(actor=Desk(), source_id=source, in_play=False))
+        assert said() == (
+            "Fen  ·  Out of play",
+            "Fen  ·  Out of play",
+            "Their House, Fen, is out of play, so it can't be checked.",
+            "Their kind, Fen-Touched, is out of play, so it can't be checked.",
+        )
 
 
 @pytest.mark.parametrize("role", ["player", "storyguide"])

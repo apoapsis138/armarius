@@ -11,7 +11,7 @@ from collections.abc import Iterable
 from itertools import zip_longest
 from textwrap import shorten
 
-from ..catalog import CitedTable, House, VirtueOrFlaw
+from ..catalog import Catalog, CitedTable, House, VirtueOrFlaw
 from ..records import Character, Reputation, Secret
 from ..rules import (
     PERSONALITY_CITATION,
@@ -28,8 +28,16 @@ from .sheet import Entry, Fact, Group, Section, Summary
 
 NOTHING = "Nothing recorded yet."
 NONE = "None recorded."
+#: What is said beside an entry of a source that is out of play.
+OUT_OF_PLAY = "Out of play"
 #: How many letters of its own words an untitled Secret is called by.
 MOST_WORDS = 34
+
+
+def house_marked(house: House, catalog: Catalog) -> str:
+    """The name of their House, and that it is out of play if it is."""
+    out = catalog.set_aside(house.id)
+    return f"{house.label()}  ·  {OUT_OF_PLAY}" if out else house.label()
 
 
 def _told(facts: Iterable[Fact]) -> tuple[Entry, ...]:
@@ -46,7 +54,9 @@ def hermetic_background(context: RuleContext) -> tuple[Entry, ...]:
         (
             Fact(
                 label="House",
-                value=house.name if isinstance(house, House) else character.house or "",
+                value=house_marked(house, context.catalog)
+                if isinstance(house, House)
+                else character.house or "",
             ),
             Fact(label="Age of Apprenticeship", value="" if age is None else str(age)),
         )
