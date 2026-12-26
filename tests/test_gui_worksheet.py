@@ -234,6 +234,9 @@ def test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed(
     assert {"Virtue points", "1 (allowed 0)", "Flaw points", "Tough", "DE p. 63"} <= {
         *words(_step(window))
     }
+    # A check with nothing amiss is its mark and its name.
+    met = "</span> Major Personality Flaws"
+    assert any(said.endswith(met) for said in words(_step(window)))
     click_row(_step(window), "Tough")
     assert page.codex.inspector.title.text() == "Tough"
     assert "bonus on your Soak score" in page.codex.inspector.body.text()

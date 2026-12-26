@@ -62,6 +62,7 @@ class Check:
 
     step: str
     mark: Mark
+    #: Empty where the mark and the step say it all.
     words: str
     citation: Citation
     #: What it says of each Virtue and Flaw they hold that it is about.

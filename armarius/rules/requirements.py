@@ -279,7 +279,7 @@ def _check(context: RuleContext, need: Requirement, entry_step: str) -> Check | 
     stands, beside = _stands(context, need)
     if need.strength == "should" and stands == "met":
         return None
-    words = "Nothing is amiss." if stands == "met" else need.words + beside
+    words = "" if stands == "met" else need.words + beside
     if entry_step and stands == "lacking":
         stands = "broken"
     mark = _MUST[stands] if need.strength == "must" else "☞"

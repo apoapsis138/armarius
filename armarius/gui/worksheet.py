@@ -264,7 +264,8 @@ def checks_view(checks: Sequence[Check], p: Palette) -> QWidget:
         mark = f"[${MARK_COLOURS[check.mark]}]{check.mark}[/]"
         if check.mark == "○":
             mark = check.mark
-        said = book_text(f"{mark} {escape(f'{check.step}: {check.words}')}", p)
+        line = f"{check.step}: {check.words}" if check.words else check.step
+        said = book_text(f"{mark} {escape(line)}", p)
         page = text(check.citation.printed, p["label"], serif(HINT, italic=True))
         grid.addWidget(said, row, 0)
         grid.addWidget(as_written(page), row, 1, corner)

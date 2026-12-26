@@ -389,7 +389,7 @@ ASKS = {
     "a gift suppressed": (
         ("vf_the_gift",),
         EntryRef(id="vf_suppressed_gift"),
-        "✔ Nothing is amiss.",
+        "✔ ",
     ),
     "The Gift, and offensive without the Gentle Gift": (
         ("vf_the_gift",),
