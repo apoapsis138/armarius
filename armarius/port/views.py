@@ -11,7 +11,7 @@ its own `Section`, and the sheet works without it.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Container, Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import replace
 from functools import partial
 from typing import Final
@@ -49,7 +49,6 @@ from ..rules import (
     Breakdown,
     RuleContext,
     ability_score,
-    ability_score_total,
     age,
     art_score,
     art_total,
@@ -68,9 +67,10 @@ from ..rules import (
     short_arts,
     size_total,
 )
-from ..seats import FIELDS, SeenCharacter, Viewer, as_seen, seen
+from ..seats import FIELDS, SeenCharacter, Viewer, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
+from .biography import with_biography_act, with_notes_act
 from .creation import (
     MoveToCreationForm,
     MoveToPlayForm,
@@ -82,7 +82,18 @@ from .creation import (
 from .description import DESCRIPTION, OUT_OF_PLAY, SECRETS
 from .forms import Act, actor_for
 from .houses import sigil_holder, with_sigil
+from .identity import header_acts, score_edits
 from .in_play import with_virtue_acts
+from .learned import (
+    ability_in_use,
+    changed,
+    row_key,
+    score_cell,
+    with_ability_acts,
+    with_spell_acts,
+)
+from .portrait import portrait_edits
+from .secret_forms import with_secret_acts
 from .sheet import (
     Confidence,
     Entry,
@@ -150,7 +161,7 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
             )
         copy_id = held.copy_id if isinstance(held, TakenEntry) else ""
         # No id has a space or "#" in it, so neither kind of key can be the other.
-        key = f"#{copy_id}" if copy_id else f"{held.id} {held.detail}".rstrip()
+        key = f"#{copy_id}" if copy_id else row_key(held)
         while key in entries:
             key += "#"
         entries[key] = replace(entry, key=key)
@@ -172,23 +183,12 @@ def plain_label(key: str) -> str:
     return key.replace("_", " ").title()
 
 
-def _changed(checked: Breakdown) -> Breakdown | None:
-    """A score as it is in use, if anything changes it."""
-    return checked if len(checked.lines) > 1 else None
-
-
 def _used_at(made: Breakdown | None) -> tuple[Fact, ...]:
     if made is None:
         return ()
     added = made.total - made.lines[0].amount
     sources = ", ".join(line.label for line in made.lines[1:])
     return (Fact(label="Used at", value=f"{made.total} ({added:+d} from {sources})"),)
-
-
-def _score_cell(score: int, made: Breakdown | None) -> str:
-    """A score, and in brackets the one in use where that is another."""
-    used = made.total if made else score
-    return str(score) if used == score else f"{score} ({used})"
 
 
 def _bought(
@@ -224,7 +224,7 @@ def characteristics(context: SeenContext) -> tuple[Entry, ...]:
     entries: list[Entry] = []
     for name in PAIRED:
         checked = characteristic_total(rules, name)
-        saved, made = checked.lines[0], _changed(checked)
+        saved, made = checked.lines[0], changed(checked)
         score = signed(saved.amount)
         found = context.catalog.get(name)
         described = isinstance(found, CharacteristicEntry)
@@ -251,18 +251,14 @@ def ability_entry(context: SeenContext, ability: Ability, held: AbilityXp) -> En
     score, next_xp = ability_score(held), next_ability_score_xp(held)
     kind_line = f"{plain_label(ability.type)} Ability"
     subtitle = f"{kind_line}  ·  {held.specialty}" if held.specialty else kind_line
-    made: Breakdown | None = None
-    if not (held.detail and not ability.has_blank) and (
-        held.xp > 0 or (not ability.needs_experience and ability.type != "supernatural")
-    ):
-        made = _changed(ability_score_total(context.rules, ability, detail=held.detail))
+    made = ability_in_use(context.rules, ability, held)
     description, abridged, full_description = _abridged(ability.text, ability.summary)
     return Entry(
         key=ability.id,
         cells=(
             label,
             held.specialty,
-            _score_cell(score, made),
+            score_cell(score, made),
             f"{held.xp} / {next_xp} xp",
         ),
         group=ability.type,
@@ -363,7 +359,7 @@ def arts(context: SeenContext) -> tuple[Entry, ...]:
     for art in ARTS:
         score, xp = art_score(context.character, art), studied.get(art, 0)
         next_xp = next_art_score_xp(context.character, art)
-        made = _changed(art_total(rules, art, ADVANCEMENT))
+        made = changed(art_total(rules, art, ADVANCEMENT))
         kind = "technique" if art in TECHNIQUES else "form"
         name = art.capitalize()
         entries.append(
@@ -371,7 +367,7 @@ def arts(context: SeenContext) -> tuple[Entry, ...]:
                 key=art,
                 group=kind,
                 art=art,
-                cells=(name, _score_cell(score, made), f"{xp} / {next_xp} xp"),
+                cells=(name, score_cell(score, made), f"{xp} / {next_xp} xp"),
                 progress=score_progress(xp, ART_STEP),
                 breakdown=made,
                 details=Summary(
@@ -440,32 +436,6 @@ def spells(context: SeenContext) -> tuple[Entry, ...]:
         )
 
     return _listed(context, context.character.spells, Spell, shown)
-
-
-def characters_by_name(
-    characters: Iterable[Character], viewer: Viewer, known: Container[str]
-) -> list[SeenCharacter]:
-    """What `viewer` may read of `characters`, by name; two of one name go by
-    id, so they keep one order. A link to a record whose id isn't `known` is
-    left out."""
-    read = [
-        as_seen(each, viewer.standing(each), known.__contains__) for each in characters
-    ]
-    return sorted(
-        read, key=lambda each: (each.character.name.casefold(), each.character.id)
-    )
-
-
-def covenants_by_name(
-    covenants: Iterable[Covenant], viewer: Viewer, known: Container[str]
-) -> list[Covenant]:
-    """What `viewer` may read of `covenants`, by name; two of one name go by
-    id, so they keep one order. A link to a record whose id isn't `known` is
-    left out."""
-    read = [
-        as_seen(each, viewer.standing(each), known.__contains__) for each in covenants
-    ]
-    return sorted(read, key=lambda each: (each.name.casefold(), each.id))
 
 
 def what_they_are(seen_character: SeenCharacter, catalog: Catalog) -> str:
@@ -610,9 +580,14 @@ def _move(seen_character: SeenCharacter) -> Act | None:
 
 #: What puts in a section what its viewer may do there, by the section's key.
 _ACTS: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
+    "abilities": with_ability_acts,
     "virtues_and_flaws": with_virtue_acts,
+    "spells": with_spell_acts,
     "personality_traits": with_trait_acts,
     "reputations": with_reputation_acts,
+    "notes": with_notes_act,
+    "biographical_detail": with_biography_act,
+    "secrets": with_secret_acts,
 }
 
 
@@ -664,7 +639,10 @@ def character_sheet(
             and all(reaches(standing, may_read[name].read) for name in section.reads)
         ),
         portrait=character.portrait or "",
+        portraits=portrait_edits(subject),
         house=(character.house or "") if character.type == "magus" else "",
         confidence=_confidence(viewed),
         glance=_glance(viewed, covenant),
+        acts=(*header_acts(subject),),
+        scores=score_edits(subject),
     )

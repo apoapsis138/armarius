@@ -11,20 +11,23 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import partial
+from functools import cache, partial
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ..artwork import Concept, art_symbol
-from ..port import Act, Entry, SectionView, SheetView
+from ..port import Act, Entry, PortraitEdits, SectionView, SheetView
 from ..records import SagaInfo
+from .acts import table_section
 from .character_magic import SpellsListing, magic_parts
 from .characteristic_cards import (
     CharacterHeader,
     CharacteristicCards,
+    Edits,
     ModeToggle,
     confidence_box,
+    header_buttons,
     layout_switch,
 )
 from .description_chapter import (
@@ -35,7 +38,7 @@ from .description_chapter import (
     secrets_parts,
 )
 from .picks import Pick, Picks, Shown, mark_among
-from .pictures import PortraitSource
+from .pictures import PortraitSource, why_not_drawn
 from .places import at
 from .portrait_frame import Frame
 from .season_panel import SeasonPanel
@@ -60,20 +63,24 @@ class CharacterSheet(QWidget):
         info: SagaInfo,
         p: Palette,
         move: Callable[[SheetView], None],
-        make: Callable[[str], None],
         ask: Callable[[Act], object],
+        choose: Callable[[PortraitEdits], None],
+        make: Callable[[str], None],
         read: PortraitSource,
         before: QWidget | None = None,
     ) -> None:
-        """`move` has them moved between In Creation and In Play, `make` opens
-        the Creation Worksheet of the character with that id, `ask` makes a
-        change they were handed, and `read` reads their portrait."""
+        """`move` has them moved between In Creation and In Play, `ask` makes a
+        change they were handed, `choose` has their portrait changed, `make`
+        opens the Creation Worksheet of the character with that id, and `read`
+        reads their portrait."""
         super().__init__()
         self.sheet, self.p, self.ask = sheet, p, ask
         self.sections = {section.key: section for section in sheet.sections}
+        read = cache(read)
         frame = Frame.of_person(p, sheet.portrait, sheet.house, read)
-        problem = "The portrait can't be drawn." if frame.broken else ""
-        self.codex = Codex(p, sheet.summary, problem)
+        if sheet.portraits is not None:
+            frame.offer(partial(choose, sheet.portraits))
+        self.codex = Codex(p, sheet.summary, _cant_draw(frame, sheet, read))
         self.codex.set_foot(SeasonPanel(info, p))
         entries = {
             Pick(section.key, entry.key): entry
@@ -82,9 +89,12 @@ class CharacterSheet(QWidget):
         }
         self.picks = Picks(self.codex, entries, _shown(self.sections, p))
         self.spells = SpellsListing()
-        if isinstance(before, CharacterSheet) and before.sheet.id == sheet.id:
-            self.spells = before.spells
-            if (chosen := before.picks.chosen) is not None:
+        same = before if isinstance(before, CharacterSheet) else None
+        if same is not None and same.sheet.id != sheet.id:
+            same = None
+        if same is not None:
+            self.spells = same.spells
+            if (chosen := same.picks.chosen) is not None:
                 self.picks.choose(*chosen, quietly=True)
 
         for title, chapter in CHAPTERS.items():
@@ -98,9 +108,12 @@ class CharacterSheet(QWidget):
             frame,
             confidence_box(sheet.confidence, p) if sheet.confidence else None,
             ModeToggle(sheet, p, move, make),
-            self._cards(),
+            header_buttons(sheet.acts, p, ask),
+            cards := self._cards(),
             self.codex,
         )
+        if same and cards is not None and same.header.cards is not None:
+            cards.carry_on_from(same.header.cards)
         column = QVBoxLayout(self)
         column.setContentsMargins(L, M, M, S)
         column.setSpacing(S)
@@ -116,7 +129,10 @@ class CharacterSheet(QWidget):
         section = self.sections.get("characteristics")
         if section is None:
             return None
-        cards = CharacteristicCards(section, self.p, self.picks.chooser(section.key))
+        scores, say = self.sheet.scores, self.codex.inspector.say_under
+        edits = Edits(scores=scores, ask=self.ask, say=say) if scores else None
+        choose = self.picks.chooser(section.key)
+        cards = CharacteristicCards(section, self.p, choose, edits)
         self.picks.listed(section.key, mark_among(cards.cards))
         return cards
 
@@ -124,6 +140,23 @@ class CharacterSheet(QWidget):
         """Take less height, for a short window."""
         self.header.set_compact(compact)
         self.codex.set_compact(compact)
+
+
+def _cant_draw(frame: Frame, sheet: SheetView, read: PortraitSource) -> str:
+    """What is said of a portrait that can't be drawn, and why for whoever may
+    choose another; empty if it can."""
+    if not frame.broken:
+        return ""
+    if sheet.portraits is None:
+        return "The portrait can't be drawn."
+    try:
+        why = why_not_drawn(read(sheet.portrait))
+    except OSError as error:
+        why = f"{error.strerror}."
+    return (
+        f"The portrait can't be drawn: {why[:1].lower()}{why[1:]} "
+        "Click the portrait to choose another."
+    )
 
 
 def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
@@ -149,12 +182,16 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
         "arts": Shown(manner=bought, symbol=art),
         "casting_scores": Shown(manner=Manner(bold=True, total_last=True), symbol=art),
         "spells": Shown(manner=Manner(bold=True), symbol=art),
+        "secrets": Shown(shows=False),
     }
 
 
+def _on(page: CharacterSheet) -> On:
+    return On(p=page.p, picks=page.picks, ask=page.ask)
+
+
 def _description(page: CharacterSheet) -> list[QWidget]:
-    on = On(p=page.p, picks=page.picks, ask=page.ask)
-    return description_parts(page.sheet, page.sections, on)
+    return description_parts(page.sheet, page.sections, _on(page))
 
 
 def _abilities(page: CharacterSheet) -> list[QWidget]:
@@ -164,7 +201,8 @@ def _abilities(page: CharacterSheet) -> list[QWidget]:
     )
     picks.listed(section.key, partial(mark_key, table))
     title = f"{section.title} ({len(section.entries)})"
-    return [chapter_title(title, page.p), at(table, section.key)]
+    shown = at(table, section.key)
+    return [table_section(section, page.p, picks, page.ask, shown, title=title)]
 
 
 def _virtues_and_flaws(page: CharacterSheet) -> list[QWidget]:
@@ -173,11 +211,13 @@ def _virtues_and_flaws(page: CharacterSheet) -> list[QWidget]:
 
 
 def _hermetic_magic(page: CharacterSheet) -> list[QWidget]:
-    return magic_parts(page.sections, page.p, page.picks, page.sheet.id, page.spells)
+    return magic_parts(
+        page.sections, page.p, page.picks, page.ask, page.sheet.id, page.spells
+    )
 
 
 def _secrets(page: CharacterSheet) -> list[QWidget]:
-    return secrets_parts(page.sections["secrets"], page.p)
+    return secrets_parts(page.sections["secrets"], _on(page))
 
 
 def _known(page: CharacterSheet) -> list[QWidget]:

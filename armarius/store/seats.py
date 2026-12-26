@@ -12,7 +12,6 @@ import json
 import math
 import re
 import secrets
-import sqlite3
 from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -387,7 +386,7 @@ class SeatRepository:
 
     @contextmanager
     def _write(self) -> Generator[Connection]:
-        try:
+        with readable(self._path, done="written"):
             self._connection.execute("BEGIN IMMEDIATE")
             try:
                 yield self._connection
@@ -396,10 +395,6 @@ class SeatRepository:
                 if self._connection.in_transaction:
                     self._connection.execute("ROLLBACK")
                 raise
-        except sqlite3.DatabaseError as error:
-            raise UnreadableSaga(
-                f"{self._path.name} can't be written: {error}."
-            ) from error
 
     def _player_id_used(self, conn: Connection, candidate: str) -> bool:
         base = [

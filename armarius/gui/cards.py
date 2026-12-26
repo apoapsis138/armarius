@@ -191,21 +191,6 @@ class NewCard(QFrame):
             super().keyPressEvent(event)
 
 
-def stat_box(
-    score: str, caption: QWidget, p: Palette, on_click: Callable[[], None]
-) -> ClickableCard:
-    """A score coloured by its sign over what it is a score of."""
-    card = ClickableCard(p, pad=6)
-    card.column.setSpacing(0)
-    colour = {"+": "text-success", "-": "text-error"}.get(score[0], "dim")
-    number = text(score, p[colour], serif(HEADING, bold=True))
-    number.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    card.column.addWidget(number)
-    card.column.addWidget(caption)
-    card.clicked = on_click
-    return card
-
-
 def symbol_label(path: Path, p: Palette, size: int = 36) -> QLabel:
     label = plain_label()
     label.setPixmap(pictures.pixmap(path, p["heading"], size, 2.0))

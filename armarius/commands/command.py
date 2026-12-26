@@ -20,6 +20,7 @@ from ..records import Character, Record, SagaInfo, SagaSource
 from ..rules import Check, DieSource, Roll
 from ..seats import Viewer
 from ..store import SagaReads
+from ..store.pictures import PictureKindName
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +106,8 @@ class Writes(Protocol):
     def keep_source(self, source: SagaSource) -> str: ...
 
     def remove_source(self, source_id: str) -> None: ...
+
+    def keep_picture(self, kind: PictureKindName, data: bytes) -> str: ...
 
 
 @dataclass(frozen=True, slots=True)

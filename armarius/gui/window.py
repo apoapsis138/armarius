@@ -387,13 +387,13 @@ class MainWindow(QMainWindow):
                 return WorksheetPage(made, p, ask, changes.drafts(made.id), before)
             assert sheet is not None
             self._trail.append(sheet.name)
+            asks = changes.switch_mode, changes.ask_act, changes.change_portrait
             return CharacterSheet(
                 sheet,
                 info,
                 p,
-                changes.switch_mode,
+                *asks,
                 self.open_worksheet,
-                changes.ask_act,
                 portrait,
                 before,
             )

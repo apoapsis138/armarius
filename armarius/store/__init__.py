@@ -11,6 +11,7 @@ from .errors import (
     MissingSnapshot,
     NewerSaga,
     NotASaga,
+    ReadOnlySaga,
     StoreError,
     UnreadableSaga,
 )
@@ -48,6 +49,7 @@ __all__ = [
     "NewerSaga",
     "NotASaga",
     "Overflow",
+    "ReadOnlySaga",
     "RevokedDevice",
     "SagaReader",
     "SagaReads",

@@ -111,7 +111,9 @@ class Ring(QWidget):
         elif kind in (QEvent.Type.Move, QEvent.Type.Resize):
             self.update()
         elif kind in (QEvent.Type.Show, QEvent.Type.Hide):
-            self.setVisible(self.target.isVisible())
+            # The boxes round a card outlast it, and may hide before its ring goes.
+            on = shiboken6.isValid(self.target) and self.target.isVisible()
+            self.setVisible(on)
         return False
 
     def area(self) -> QRectF:

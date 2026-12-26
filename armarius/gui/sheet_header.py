@@ -25,34 +25,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import partial
-from typing import NamedTuple
 
-import shiboken6
-from PySide6.QtCore import (
-    QEvent,
-    QObject,
-    QPoint,
-    QPointF,
-    QRect,
-    QSize,
-    Qt,
-    QTimer,
-    Signal,
-)
-from PySide6.QtGui import (
-    QKeyEvent,
-    QMouseEvent,
-    QResizeEvent,
-    QWheelEvent,
-)
+from PySide6.QtCore import QRect, QSize, Qt
+from PySide6.QtGui import QKeyEvent, QResizeEvent
 from PySide6.QtWidgets import (
-    QApplication,
     QGridLayout,
     QHBoxLayout,
-    QLabel,
     QLayout,
     QLayoutItem,
-    QSpinBox,
     QWidget,
     QWidgetItem,
 )
@@ -63,7 +43,6 @@ from ..forms.characteristic import set_characteristic
 from ..models import Character, Characteristics, Creature, Familiar, Saga
 from ..rules.characteristics import signed
 from ..sheets import creature as creature_sheet
-from .cards import ClickableCard
 from .characteristic_cards import (
     LAYOUTS,
     ONE_ROW,
@@ -74,14 +53,9 @@ from .characteristic_cards import (
 from .editing import Chooser, RunRedrawn, choose_cards
 from .figures import compact_figures
 from .portrait_frame import Frame
-from .style.pieces import (
-    COMPACT_PICTURE,
-    PAGE_MARGIN,
-    NameTitle,
-    serif,
-    text,
-)
-from .style.tokens import HEADING, S
+from .score_field import ScoreCard, Typing, score_label
+from .style.pieces import COMPACT_PICTURE, PAGE_MARGIN, NameTitle
+from .style.tokens import S
 from .themes import Palette
 from .widgets.buttons import roll_die
 from .widgets.codex import Codex
@@ -129,201 +103,23 @@ DIE_INSET_X, DIE_INSET_Y = 10, 5
 #: DE p. 436), only what a spin box needs.
 FIELD_LIMIT = 999
 
-#: The keys an open field answers itself.
-FIELD_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape)
 
-
-class Typing(NamedTuple):
-    """A field's typing as it stood: its `text`, where the `cursor` was,
-    and the `chosen` (selected) characters from `start`."""
-
-    text: str
-    cursor: int
-    start: int = -1
-    chosen: int = 0
-
-
-class ScoreField(QSpinBox):
-    """A card's score while it is edited: a whole number, the arrow keys
-    stepping it by 1. Enter, or a click anywhere outside it (and outside
-    its own right-click menu), saves, the click then made on what is
-    there once saved; Esc cancels; Tab and Shift+Tab save and move on; a
-    page-wide key saves first (finish_editing). `finished` says how, once:
-    the score (None when cancelled) and the move (as Edit's)."""
-
-    finished = Signal(object, int)
-
-    def __init__(self, score: int) -> None:
-        super().__init__()
-        self.setRange(-FIELD_LIMIT, FIELD_LIMIT)
-        self.setValue(score)
-        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._done = False
-        app = QApplication.instance()
-        if app is not None:
-            app.installEventFilter(self)
-
-    def _finish(self, score: int | None, move: int) -> None:
-        if self._done:
-            return
-        self._done = True
-        app = QApplication.instance()
-        if app is not None:
-            app.removeEventFilter(self)
-        self.finished.emit(score, move)
-
-    def save(self, move: int = 0) -> None:
-        self.interpretText()
-        self._finish(self.value(), move)
-
-    def drop(self) -> Typing:
-        """Let the field go unfinished, neither saved nor cancelled (its
-        cards are laid out again): what was typed in it, as it stood."""
-        self._done = True
-        app = QApplication.instance()
-        if app is not None:
-            app.removeEventFilter(self)
-        line = self.lineEdit()
-        typing = (
-            Typing(
-                line.text(),
-                line.cursorPosition(),
-                line.selectionStart(),
-                len(line.selectedText()),
-            )
-            if line is not None
-            else Typing(self.text(), len(self.text()))
-        )
-        # Then let go of the focus (losing it tidies a half-typed score),
-        # so its cards going hand it to no other control (Tab's next stop,
-        # scrolled into view) before the field opened in their place.
-        self.clearFocus()
-        return typing
-
-    def resume(self, typing: Typing) -> None:
-        """Take up `typing` where a field dropped it."""
-        line = self.lineEdit()
-        if line is None:
-            return
-        line.setText(typing.text)
-        if typing.chosen:
-            line.setSelection(typing.start, typing.chosen)
-        else:
-            line.setCursorPosition(typing.cursor)
-
-    def event(self, event: QEvent) -> bool:
-        # Esc and Enter are the field's while it is open, not the window's
-        # shortcuts (Esc goes up a page).
-        if (
-            isinstance(event, QKeyEvent)
-            and event.type() == QEvent.Type.ShortcutOverride
-            and event.key() in FIELD_KEYS
-        ):
-            event.accept()
-            return True
-        return super().event(event)
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            self.save()
-        elif event.key() == Qt.Key.Key_Escape:
-            self._finish(None, 0)
-        else:
-            super().keyPressEvent(event)
-
-    def focusNextPrevChild(self, next: bool) -> bool:
-        self.save(1 if next else -1)
-        return True
-
-    def wheelEvent(self, event: QWheelEvent) -> None:
-        # The wheel scrolls the sheet, never the score.
-        event.ignore()
-
-    def _owns(self, widget: QWidget) -> bool:
-        """Whether `widget` is the field or in it, or in a popup opened
-        from it (its right-click menu), which is a window of its own."""
-        shown: QWidget | None = widget
-        while shown is not None:
-            if shown is self:
-                return True
-            shown = shown.parentWidget()
-        return False
-
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if (
-            event.type() != QEvent.Type.MouseButtonPress
-            or not isinstance(event, QMouseEvent)
-            or not isinstance(watched, QWidget)
-            or self._owns(watched)
-        ):
-            return False
-        # A click away saves, which draws the page again (or first asks):
-        # the click is then made on what is under it now, not on the page
-        # that was there, once the new page is shown (a layout shows a
-        # page added to it only when the events waiting are handled).
-        window, spot = watched.window(), event.globalPosition().toPoint()
-        button = event.button()
-        self.save()
-        QTimer.singleShot(0, partial(click_at, window, spot, button))
-        return True
-
-
-def click_at(window: QWidget, spot: QPoint, button: Qt.MouseButton) -> None:
-    """Click `button` on whatever in `window` is at the screen point
-    `spot` now, if the window is still open."""
-    if not shiboken6.isValid(window) or not window.isVisible():
-        return
-    # The page drawn again is laid out first, to find what is there.
-    QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
-    target = window.childAt(window.mapFromGlobal(spot)) or window
-    local, screen = QPointF(target.mapFromGlobal(spot)), QPointF(spot)
-    for kind, held in (
-        (QEvent.Type.MouseButtonPress, button),
-        (QEvent.Type.MouseButtonRelease, Qt.MouseButton.NoButton),
-    ):
-        QApplication.sendEvent(
-            target,
-            QMouseEvent(
-                kind, local, screen, button, held, Qt.KeyboardModifier.NoModifier
-            ),
-        )
-
-
-def finish_editing() -> None:
-    """Save the score being typed in a card, if one is (or ask, as its
-    save does): before a key leaves the page (Help, Find), as a click
-    away saves it."""
-    focus = QApplication.focusWidget()
-    while focus is not None and not isinstance(focus, ScoreField):
-        focus = focus.parentWidget()
-    if isinstance(focus, ScoreField):
-        focus.save()
-
-
-class CharacteristicCard(ClickableCard):
-    """One Characteristic's card: its score over its caption. With an
-    `edit` (a sheet whoever sits here may change), a double-click, or
-    Enter or F2 while it has the focus, turns the score into a ScoreField
-    (`editing`, the card's one flag) until the field is finished, then
-    hands `edit` the score typed and the move; a cancelled edit hands it
-    nothing. While the field is open, `typed` is told its score as it
-    opens and at each change; a cancelled edit shows the card again as a
-    click does. With a `roll`, the card has a d10 (`die`) in its
+class CharacteristicCard(ScoreCard):
+    """One Characteristic's card. With a `roll`, it has a d10 (`die`) in its
     bottom-right corner, shown while it is chosen, and R rolls too."""
 
     def __init__(
         self,
         p: Palette,
         score: int,
-        number: QLabel,
+        caption: QWidget,
         edit: Callable[[int, int], None] | None,
         typed: Callable[[int], None] | None = None,
         roll: Callable[[], None] | None = None,
     ) -> None:
-        super().__init__(p, pad=6)
-        self.score, self.number, self.edit = score, number, edit
-        self.typed, self.roll = typed, roll
-        self.editing: ScoreField | None = None
+        number = score_label(score, signed(score), p)
+        super().__init__(p, score, number, caption, edit, typed, most=FIELD_LIMIT)
+        self.roll = roll
         self.die = roll_die(p, roll, self) if roll is not None else None
 
     def resizeEvent(self, event: QResizeEvent) -> None:
@@ -336,18 +132,8 @@ class CharacteristicCard(ClickableCard):
             )
             self.die.raise_()
 
-    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
-        # Not Qt's own handling, which is one more press (a click, showing
-        # the card plainly over the edit's inspector): the double-click's
-        # first press has already clicked it.
-        event.accept()
-        self.start()
-
     def keyPressEvent(self, event: QKeyEvent) -> None:
-        keys = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_F2)
-        if self.edit is not None and event.key() in keys:
-            self.start()
-        elif self._rolls_on(event):
+        if self._rolls_on(event):
             assert self.roll is not None
             self.roll()
         else:
@@ -361,38 +147,6 @@ class CharacteristicCard(ClickableCard):
             and event.key() == Qt.Key.Key_R
             and event.modifiers() == Qt.KeyboardModifier.NoModifier
         )
-
-    def start(self) -> None:
-        """Edit the score in place, the card chosen and shown in the
-        inspector as a click shows it."""
-        if self.edit is None or self.editing is not None:
-            return
-        self.clicked()
-        field = ScoreField(self.score)
-        field.setFont(self.number.font())
-        field.finished.connect(self._finished)
-        self.editing = field
-        self.number.hide()
-        self.column.insertWidget(0, field)
-        field.show()
-        field.setFocus()
-        field.selectAll()
-        if self.typed is not None:
-            field.valueChanged.connect(self.typed)
-            self.typed(self.score)
-
-    def _finished(self, score: int | None, move: int) -> None:
-        field, self.editing = self.editing, None
-        if field is not None:
-            field.hide()
-            field.deleteLater()
-        self.number.show()
-        self.setFocus()
-        if score is None and self.typed is not None:
-            # What the field's score showed goes with it.
-            self.clicked()
-        if score is not None and self.edit is not None:
-            self.edit(score, move)
 
 
 class CharacteristicCards(QWidget):
@@ -428,31 +182,16 @@ class CharacteristicCards(QWidget):
         fellows: list[Caption] = []
         self.cards: dict[str, CharacteristicCard] = {}
         for at, name in enumerate(CHARACTERISTIC_NAMES):
-            value = getattr(ch, name)
-            colour = (
-                p["text-success"]
-                if value > 0
-                else p["text-error"]
-                if value < 0
-                else p["dim"]
-            )
-            number = text(signed(value), colour, serif(HEADING, bold=True))
-            number.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            words = (captions or {}).get(name, name.title())
             card = CharacteristicCard(
                 p,
-                value,
-                number,
+                getattr(ch, name),
+                Caption(words, ABBREVIATIONS.get(words, words), p["label"], fellows),
                 partial(edit, name) if edit is not None else None,
                 partial(self._typed, typed, name) if typed is not None else None,
                 partial(roll, name) if roll is not None else None,
             )
             card.setFixedHeight(64)
-            card.column.setSpacing(0)
-            words = (captions or {}).get(name, name.title())
-            card.column.addWidget(number)
-            card.column.addWidget(
-                Caption(words, ABBREVIATIONS.get(words, words), p["label"], fellows)
-            )
             card.clicked = partial(self._inspect, inspect, name)
             self.cards[name] = card
             grid.addWidget(card, at // per_row + (banner is not None), at % per_row)
