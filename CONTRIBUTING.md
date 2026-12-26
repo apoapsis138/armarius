@@ -202,6 +202,7 @@ Each holds by review until the check named beside it lands.
 | User data lives in the data folder, asked for each time, and tests never touch it | A fixture and an import-time lint, with the store |
 | A behaviour change updates its help in the same change | A pull request check, once help is ported |
 | A user-visible change brings a changelog fragment | A pull request check over the diff |
+| Labels, hints and Inspector text never say where something is on the screen | Extend `tests/test_help_placement.py` to scan Python screen strings, as `tests/test_neutral_pronouns.py` does, once the desktop is ported |
 | Every asset is credited in NOTICE.md | A scan of `armarius/assets/` against NOTICE.md |
 | A rule family's tests notice a wrong rule | Mutation runs per family, with the first rule family |
 | A UI change is looked at on screen | The offscreen Place walk as a CI job, with the port |

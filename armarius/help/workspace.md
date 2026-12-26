@@ -178,7 +178,7 @@ A player changes their own character's Virtues and Flaws only while the characte
 ### Gain or Lose in Play
 <!-- help: section-vf-in-play -->
 
-**Gain or Lose in Play**, under **During the Saga**, is for a character In Play. **What changes** says which of these it is:
+**Gain or Lose in Play**, in **During the Saga**, is for a character In Play. **What changes** says which of these it is:
 
 - **Gain a Flaw** or **Gain a Virtue** adds one. It doesn't count toward the points for creation. A second Major Personality Flaw is refused (DE p. 63).
 - **Lose a Flaw** takes one off.
@@ -207,7 +207,7 @@ The Secrets that have been revealed, each written out in full, with the season a
 # Creation Worksheet
 <!-- help: creation-worksheet -->
 
-Takes a character who is In Creation through making them, one step at a time. It is a page of its own, under the character's sheet in the trail.
+Takes a character who is In Creation through making them, one step at a time. It is a page of its own, reached from the character's sheet in the trail.
 
 A character's header says whether they are **In Creation** or **In Play**. While they are In Creation, **Worksheet** opens this page.
 

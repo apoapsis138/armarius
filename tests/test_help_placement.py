@@ -16,24 +16,33 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "armarius"
 
+_UI_NOUN_SINGULAR = (
+    r"(?:card|chapter|rail|inspector|header|bar|trail|list|table|row|column|"
+    r"button|box|field|section|tab|pane|panel|window|page|sheet|form|grip|"
+    r"strip|menu|picker|line|heading|title|portrait|switch|icon|mark|dot|item)"
+)
 _UI_NOUN = (
-    r"(?:card|cards|chapter|chapters|rail|inspector|header|bar|trail|list|lists|"
-    r"table|tables|row|rows|column|columns|button|buttons|box|boxes|field|fields|"
-    r"section|sections|tab|tabs|pane|panes|panel|panels|window|page|sheet|form|"
-    r"grip|strip|menu|picker|line|lines|heading|title|portrait|switch|icon|mark|dot)"
+    r"(?:cards?|chapters?|rail|inspector|header|bar|trail|lists?|tables?|"
+    r"rows?|columns?|buttons?|box(?:es)?|fields?|sections?|tabs?|panes?|"
+    r"panels?|window|page|sheet|form|grip|strip|menu|picker|lines?|heading|"
+    r"title|portrait|switch|icon|mark|dot|items?)"
 )
 
 PLACEMENT = re.compile(
     r"\b(?:"
-    r"(?:at|near|along)\s+the\s+(?:top|bottom|left|right)"
+    r"(?:at|near|along)\s+the\s+(?:very\s+)?(?:top|bottom|left|right|foot)"
+    r"|(?:top|bottom|foot)\s+of\s+the\s+(?:page|window|screen|sheet|panel|pane|list|table|card|form|chapter|section)"
     r"|(?:to|on)\s+the\s+(?:left|right)"
     r"|(?:top|bottom|upper|lower)[-\s](?:left|right)"
-    r"|in\s+(?:its|the)\s+corner"
+    r"|(?:top|bottom|left|right|upper|lower)\s+"
+    + _UI_NOUN
+    + r"|in\s+(?:its|the)\s+corner"
     r"|next\s+to"
-    r"|(?:first|last)\s+(?:card|row|button|tab|item|section|chapter)"
+    rf"|(?:first|last)\s+{_UI_NOUN_SINGULAR}"
     r"|beside"
-    rf"|(?:above|below|under)\s+(?:it|them|this|that|(?:the|this|that|each|every|a|an)\s+(?:[a-z]+\s+)?{_UI_NOUN})"
-    rf"|{_UI_NOUN}\s+(?:above|below)"
+    rf"|(?:above|below|under|beneath|underneath)\s+(?:it|them|(?:the|this|that|each|every|its|their|a|an)\s+(?:[a-z']+\s+){{0,2}}{_UI_NOUN})"
+    r"|(?:above|below|beneath|underneath)\s+\*\*[A-Z][^*]+\*\*"
+    rf"|(?:{_UI_NOUN}|shown|listed|described|seen|options|notes)\s+(?:above|below)"
     r")\b",
     re.IGNORECASE,
 )
@@ -48,30 +57,52 @@ ALLOWED_TEXT: dict[tuple[str, str], str] = {
 }
 
 
-def _help_placements(root: Path = ROOT) -> Iterator[tuple[str, int, str]]:
-    """Each help line that matches a screen-placement phrase: file, line and text."""
+def _excused_spans(text: str, phrases: list[str]) -> list[tuple[int, int]]:
+    """Character spans in `text` covered by any allowed phrase."""
+    spans: list[tuple[int, int]] = []
+    for phrase in phrases:
+        start = 0
+        while (pos := text.find(phrase, start)) != -1:
+            spans.append((pos, pos + len(phrase)))
+            start = pos + 1
+    return spans
+
+
+def _help_matches(
+    root: Path = ROOT,
+) -> Iterator[tuple[str, int, str, re.Match[str]]]:
+    """Each screen-placement match in help files: file, line, line text, match."""
     help_dir = root / "help"
-    if not help_dir.is_dir():
-        return
-    for path in sorted(help_dir.rglob("*.md")):
+    paths = sorted(help_dir.rglob("*.md"))
+    assert paths, f"no help files found under {help_dir}"
+    for path in paths:
         where = path.relative_to(root).as_posix()
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if PLACEMENT.search(line):
-                yield where, number, line.strip()
+            for match in PLACEMENT.finditer(line):
+                yield where, number, line, match
 
 
 def placement_violations(
     allowed: Mapping[tuple[str, str], str], root: Path = ROOT
 ) -> list[str]:
-    """Help lines with screen-placement phrases not in `allowed`, then entries
-    of `allowed` that no help line needs."""
+    """Screen-placement matches not covered by `allowed`, then entries of
+    `allowed` that no match needs."""
     unused = set(allowed)
     bad: list[str] = []
-    for where, line, text in _help_placements(root):
-        needed = {entry for entry in allowed if entry[0] == where and entry[1] in text}
-        unused -= needed
-        if not needed:
-            bad.append(f"{where}:{line} {text[:70]!r}")
+    for where, line, text, match in _help_matches(root):
+        m_start, m_end = match.span()
+        covering = [
+            entry
+            for entry in allowed
+            if entry[0] == where
+            and any(
+                s <= m_start and m_end <= e for s, e in _excused_spans(text, [entry[1]])
+            )
+        ]
+        if covering:
+            unused -= set(covering)
+        else:
+            bad.append(f"{where}:{line} {match.group(0)!r}")
     return bad + [
         f"remove ALLOWED_TEXT[{entry!r}]: "
         + ("nothing there says it" if (root / entry[0]).is_file() else "no such file")
@@ -93,22 +124,42 @@ def test_scanner_catches_screen_placement_and_allows_game_text(tmp_path: Path):
     (help_dir / "sample.md").write_text(
         "A score below 0 leans the other way.\n"
         "A magus swears under a Hermetic oath and lives under the Order.\n"
+        "A score below that is not enough.\n"
+        "The app first lists what changed.\n"
         "When the window is under 800 pixels tall, rows shorten.\n"
         "The season card sits under the chapters.\n"
         "Read the breakdown beside the Inspector.\n"
         "Click the last card to open it.\n"
         "The trail appears above the season card.\n"
-        "Open the menu at the top or to the left.\n"
-        "A note appears below it and next to the button.\n",
+        "Open the menu at the top.\n"
+        "Scroll to the bottom of the page.\n"
+        "Find the button to the left.\n"
+        "Check the badge in the top-left.\n"
+        "Select the left column.\n"
+        "A mark sits in its corner.\n"
+        "Click the icon next to the field.\n"
+        "A note appears below it.\n"
+        "See the list above.\n"
+        "Read the options below.\n"
+        "The summary sits beneath the header.\n",
         encoding="utf-8",
     )
     assert placement_violations({}, tmp_path) == [
-        "help/sample.md:4 'The season card sits under the chapters.'",
-        "help/sample.md:5 'Read the breakdown beside the Inspector.'",
-        "help/sample.md:6 'Click the last card to open it.'",
-        "help/sample.md:7 'The trail appears above the season card.'",
-        "help/sample.md:8 'Open the menu at the top or to the left.'",
-        "help/sample.md:9 'A note appears below it and next to the button.'",
+        "help/sample.md:6 'under the chapters'",
+        "help/sample.md:7 'beside'",
+        "help/sample.md:8 'last card'",
+        "help/sample.md:9 'above the season card'",
+        "help/sample.md:10 'at the top'",
+        "help/sample.md:11 'bottom of the page'",
+        "help/sample.md:12 'to the left'",
+        "help/sample.md:13 'top-left'",
+        "help/sample.md:14 'left column'",
+        "help/sample.md:15 'in its corner'",
+        "help/sample.md:16 'next to'",
+        "help/sample.md:17 'below it'",
+        "help/sample.md:18 'list above'",
+        "help/sample.md:19 'options below'",
+        "help/sample.md:20 'beneath the header'",
     ]
 
 
@@ -116,7 +167,8 @@ def test_an_allowed_placement_use_must_still_be_there(tmp_path: Path):
     help_dir = tmp_path / "help"
     help_dir.mkdir()
     (help_dir / "pack.md").write_text(
-        "Offered beside the core book.\nClick the card beside the header.\n",
+        "Offered beside the core book, then click the last card.\n"
+        "Click the card beside the header.\n",
         encoding="utf-8",
     )
     allowed = {
@@ -125,7 +177,8 @@ def test_an_allowed_placement_use_must_still_be_there(tmp_path: Path):
         ("help/gone.md", "at the top"): "missing file",
     }
     assert placement_violations(allowed, tmp_path) == [
-        "help/pack.md:2 'Click the card beside the header.'",
+        "help/pack.md:1 'last card'",
+        "help/pack.md:2 'beside'",
         "remove ALLOWED_TEXT[('help/gone.md', 'at the top')]: no such file",
         "remove ALLOWED_TEXT[('help/pack.md', 'beside the table')]: nothing there says it",
     ]
