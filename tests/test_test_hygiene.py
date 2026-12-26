@@ -541,7 +541,7 @@ def test_guard_catches_a_long_test_file(tmp_path: Path):
 
 _NOQA_RE = re.compile(
     r"#\s*(?:(?:ruff|flake8)\s*:\s*)?noqa\b"
-    r"(?:(?P<colon>\s*:)\s*(?P<codes>(?:[A-Za-z]+[0-9]+[\s,]*)+)?)?",
+    r"(?:(?P<colon>\s*:)[\s,]*(?P<codes>(?:[A-Za-z]+[0-9]+[\s,]*)+)?)?",
     re.IGNORECASE,
 )
 _NOQA_CODE_RE = re.compile(r"[A-Za-z]+[0-9]+")
@@ -632,6 +632,7 @@ def test_guard_catches_blanket_noqa_f401_on_multi_imports(tmp_path: Path):
         "from pathlib import Path, PurePath  # noqa\n"
         "from typing import Any, Callable  # noqa: E501, F401\n"
         "from typing import Iterable, Sequence  # noqa: E501 F401\n"
+        "from typing import Mapping, MutableMapping  # noqa: ,F401\n"
         "from os import (  # noqa: F401\n"
         "    path,\n"
         "    sep,\n"
@@ -676,10 +677,11 @@ def test_guard_catches_blanket_noqa_f401_on_multi_imports(tmp_path: Path):
         "bad.py:2: # noqa",
         "bad.py:3: # noqa: E501, F401",
         "bad.py:4: # noqa: E501 F401",
-        "bad.py:5: # noqa: F401",
-        "bad.py:12: # noqa: F401",
+        "bad.py:5: # noqa: ,F401",
+        "bad.py:6: # noqa: F401",
         "bad.py:13: # noqa: F401",
-        "bad.py:17: # noqa: F401",
-        "bad.py:21: # noqa: F401",
-        "bad.py:23: # noqa",
+        "bad.py:14: # noqa: F401",
+        "bad.py:18: # noqa: F401",
+        "bad.py:22: # noqa: F401",
+        "bad.py:24: # noqa",
     ]
