@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 from conftest import INFO, writer_on
-from creation_kit import (  # noqa: F401
+from creation_kit import (
     AFTER,
     APPRENTICE,
     CHILDHOOD,
@@ -19,12 +19,12 @@ from creation_kit import (  # noqa: F401
     edit,
     everything,
     held,
-    path_fixture,
+    path_fixture,  # noqa: F401
     send,
-    spells_fixture,
+    spells_fixture,  # noqa: F401
     stands,
     step_of,
-    strict_fixture,
+    strict_fixture,  # noqa: F401
     xp_of,
 )
 

@@ -11,23 +11,23 @@ from typing import Any
 
 import pytest
 from conftest import INFO, made_up_pack, ref, writer_on
-from creation_kit import (  # noqa: F401
+from creation_kit import (
     LATER,
     RANKED,
     checks_of,
-    chooser_fixture,
+    chooser_fixture,  # noqa: F401
     drop,
     edit,
     everything,
     from_copy,
     held,
-    houses_fixture,
-    path_fixture,
+    houses_fixture,  # noqa: F401
+    path_fixture,  # noqa: F401
     picked,
     send,
     stands,
     step_of,
-    strict_fixture,
+    strict_fixture,  # noqa: F401
 )
 
 from armarius.catalog import (
