@@ -1020,12 +1020,19 @@ class EntryRef(Authored):
 Held = TakenEntry | EntryRef
 
 
+def entry_ids_in(
+    answers: Iterable[Chosen | Answer], entry: CatalogEntry | None
+) -> tuple[str, ...]:
+    """Each value in `answers` that names a catalog entry on `entry`."""
+    if not isinstance(entry, VirtueOrFlaw):
+        return tuple(answer.value for answer in answers)
+    asking = {blank.name for blank in entry.asks if blank.asks_for_an_entry}
+    return tuple(answer.value for answer in answers if answer.blank in asking)
+
+
 def ids_chosen(held: Held, entry: CatalogEntry | None) -> tuple[str, ...]:
     """As `Catalog.chosen_ids`, where `entry` is what `held` is one of."""
-    if not isinstance(entry, VirtueOrFlaw):
-        return tuple(chosen.value for chosen in held.choices)
-    asking = {blank.name for blank in entry.asks if blank.asks_for_an_entry}
-    return tuple(c.value for c in held.choices if c.blank in asking)
+    return entry_ids_in(held.choices, entry)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -29,6 +29,10 @@ can hold yet are listed at the end with what will hold them.
 - **Tests drive public seams.** No test imports a `_private` name from the
   app (`tests/test_test_hygiene.py`). A check that scans every module is one
   test whose message names each offender, not a case per file.
+- **Guard tests reuse `tests/ast_kit.py`.** New AST and tracked-file scans use
+  `tracked_files`, `tracked_python_files`, `module_name`,
+  `resolve_import_from`, and `walk_scopes` / `Scope` from `tests/ast_kit.py`
+  instead of hand-rolling `git ls-files` or alias maps (`tests/test_ast_kit.py`).
 - **Tests are isolated**: each gets a temporary saga folder and settings,
   and `tests/conftest.py` closes every window a test leaves open, so
   parallel runs are safe.
@@ -140,6 +144,12 @@ can hold yet are listed at the end with what will hold them.
   display casing is preserved and saved/wire fields stay plain strings.
   `Citation.book` uses `NonBlankText` for trimming and non-blank validation
   with exact title lookup in `BOOK_CODES`.
+- **Every record and catalog field classifies entry-id references vs plain data.**
+  Classify every field on `Kept` records and `Authored` catalog models in
+  `FIELD_ROLES` (`armarius/catalog/sources.py`,
+  `tests/test_field_classification.py`) as `"entry_id"` (wired into holder or
+  dependency extraction), `"nested"`, or `"plain"` (never walked as an entry
+  id).
 - **A saved field is never renamed or dropped without a converter entry.**
 - **No generative-AI art.** Every image, icon, symbol, texture or font is
   drawn in code or taken from a source under a free licence, with its
