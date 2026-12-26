@@ -12,11 +12,21 @@ from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QPointF, QRectF, QSize, QSizeF, Qt
+from PySide6.QtCore import (
+    QBuffer,
+    QByteArray,
+    QIODevice,
+    QPointF,
+    QRectF,
+    QSize,
+    QSizeF,
+    Qt,
+)
 from PySide6.QtGui import (
     QColor,
     QIcon,
     QImage,
+    QImageReader,
     QPainter,
     QPainterPath,
     QPen,
@@ -120,6 +130,34 @@ def portrait_picture(
         return None
     shown.setDevicePixelRatio(ratio)
     return shown
+
+
+def why_not_drawn(data: bytes | None) -> str:
+    """Why a picture's bytes can't be drawn, or that it is gone, in sentences;
+    empty if they can."""
+    if data is None:
+        return "The picture is missing."
+    source = QBuffer()
+    source.setData(QByteArray(data))
+    source.open(QIODevice.OpenModeFlag.ReadOnly)
+    reader = QImageReader(source)
+    size, limit = reader.size(), QImageReader.allocationLimit()
+    if limit and size.isValid():
+        # Qt counts at least 32 bits for a pixel, and more for deep colour.
+        depth = QImage.toPixelFormat(reader.imageFormat()).bitsPerPixel()
+        most = limit * 1024 * 1024 * 8 // max(32, depth)
+        if size.width() * size.height() > most:
+            side = math.isqrt(most)
+            return (
+                f"The picture is too large to draw ({size.width()} × {size.height()} "
+                f"pixels). Use a smaller copy with at most {most:,} pixels "
+                f"({side} × {side} pixels for a square picture)."
+            )
+    if not reader.read().isNull():
+        return ""
+    if reader.error() == QImageReader.ImageReaderError.UnsupportedFormatError:
+        return "The file isn't a supported picture."
+    return f"The picture is damaged or unreadable. {reader.errorString()}".strip()
 
 
 def person_symbol(house: str) -> Path:

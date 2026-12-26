@@ -40,6 +40,7 @@ from .choices import PickerButton
 from .form_fields import FIELDS, Field, Rows, Said
 from .listed_field import Asks, ListedField
 from .markup_html import marked, to_html
+from .style.frame import CLOSE
 from .style.pieces import data_font, serif, text
 from .style.tokens import (
     DATA,
@@ -112,6 +113,12 @@ class FormWindow[Built = Command, Done = Applied](Window):
         """`again` asks the form from the saga as it now is, for after a
         refusal; `send` has what the answers became done, and answers what
         came of it or why nothing did. `ask` shows a box this one opens."""
+        # A form that asks nothing is a yes or no: its window has one size, and
+        # its words are in the book face.
+        questions = request.asked().questions
+        confirming = not questions
+        if confirming:
+            self.controls = (CLOSE,)
         super().__init__(request.title, p, parent, as_written=True)
         self.request, self.again, self.send, self.ask = request, again, send, ask
         #: What was agreed to; nothing until it is made.
@@ -133,9 +140,6 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.grid.setHorizontalSpacing(L)
         self.grid.setVerticalSpacing(S)
         self.grid.setColumnStretch(1, 1)
-        # A form that asks nothing is a yes or no, its words in the book face.
-        questions = request.asked().questions
-        confirming = not questions
         #: It is one long list, at one size whatever it is of, and what the one
         #: picked asks in turn comes after it. A list that `opens` in a box of
         #: its own is only a blank here, unless this is that box.
@@ -193,11 +197,24 @@ class FormWindow[Built = Command, Done = Applied](Window):
         # A yes or no may undo work, so a stray Enter answers no.
         (self.cancel if confirming else self.confirm).setDefault(True)
         self.confirm.clicked.connect(self._agree)
-        buttons = QHBoxLayout()
-        buttons.addStretch(1)
-        buttons.addWidget(self.cancel)
-        buttons.addWidget(self.confirm)
-        self.column.addLayout(buttons)
+        self._buttons = QHBoxLayout()
+        self._buttons.addStretch(1)
+        self._buttons.addWidget(self.cancel)
+        self._buttons.addWidget(self.confirm)
+        self.column.addLayout(self._buttons)
+
+    def offer(self, label: str, outcome: Done) -> None:
+        """Let the box be answered with `outcome` too, by a button before the
+        one that agrees to it."""
+
+        def take() -> None:
+            self.outcome = outcome
+            self.accept()
+
+        button = QPushButton(label)
+        button.setAutoDefault(False)
+        button.clicked.connect(take)
+        self._buttons.insertWidget(self._buttons.indexOf(self.confirm), button)
 
     def _answered(self, key: str, answer: Answer) -> None:
         self.given[key] = answer

@@ -8,6 +8,7 @@ from functools import partial
 from pathlib import Path
 
 import pytest
+from conftest import assert_refused_unchanged
 from gui_kit import (
     FLAMMA,
     WAIT,
@@ -25,18 +26,28 @@ from gui_kit import (
     words,
 )
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
+    QFileDialog,
     QPlainTextEdit,
     QWidget,
 )
 
-from armarius.commands import Applied, Desk, Put, RecordsRead
+from armarius.commands import (
+    Applied,
+    Desk,
+    Put,
+    RecordsRead,
+    Seat,
+    SetPortrait,
+)
 from armarius.gui.characteristic_cards import CharacterHeader
 from armarius.gui.form_window import FormWindow
+from armarius.gui.portrait_frame import Frame
 from armarius.gui.score_field import ScoreCard
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
@@ -415,3 +426,105 @@ def _typed_over_in_play(
     window.open_character(PIA.id)
     QTest.mouseDClick(_card(window, "stamina"), Qt.MouseButton.LeftButton)
     assert _open(window) == []
+
+
+def _picture(path: Path, colour: Qt.GlobalColor) -> Path:
+    drawn = QImage(80, 100, QImage.Format.Format_RGB32)
+    drawn.fill(colour)
+    assert drawn.save(str(path))
+    return path
+
+
+def _unusable(whole: Path) -> tuple[Path, Path]:
+    """The picture `whole` cut short, and it again past the size kept."""
+    torn, large = whole.with_name("torn.png"), whole.with_name("large.png")
+    torn.write_bytes(whole.read_bytes()[:40])
+    large.write_bytes(whole.read_bytes() + b"\0" * 5 * 1024 * 1024)
+    return torn, large
+
+
+def _frame(window: MainWindow) -> Frame:
+    found = window.page().findChild(Frame)
+    assert found is not None
+    return found
+
+
+@pytest.mark.shows("page/character | Header: portrait: choose, change and remove")
+def test_a_portrait_is_chosen_changed_and_removed_at_the_desk_alone(
+    window: MainWindow, sagas: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    path = saga(sagas, records=(PIA, TOM))
+    window.open_saga(path)
+    window.open_character(PIA.id)
+    blue = _picture(tmp_path / "blue.png", Qt.GlobalColor.blue)
+    red = _picture(tmp_path / "red.jpg", Qt.GlobalColor.red)
+    torn, large = _unusable(blue)
+    folders: list[str] = []
+
+    def click(*picks: Path | None, take: str = "", meanwhile: Character = PIA) -> str:
+        """Click the frame and pick a file; what any notice after it says."""
+        said: list[str] = []
+
+        def choose(_parent: object, title: str, *_: object) -> tuple[str, str]:
+            folders.append(title)
+            if meanwhile is not PIA:
+                _elsewhere(window, path, meanwhile)
+            return str(picks[0] or ""), ""
+
+        monkeypatch.setattr(QFileDialog, "getOpenFileName", choose)
+        asked = [lambda box: press(box, take)] if take else []
+        titles = answers(window, *asked, lambda box: said.extend(words(box)))
+        QTest.mouseClick(_frame(window), Qt.MouseButton.LeftButton)
+        QApplication.processEvents()
+        assert ("Portrait of Pia" in titles) is bool(take)
+        QApplication.processEvents()
+        return " ".join(said)
+
+    assert _frame(window).toolTip() == "Choose a portrait"
+    assert click(None) == "" and _saved(path, PIA).portrait is None
+    assert "no longer there.png can't be read." in click(
+        tmp_path / "no longer there.png"
+    )
+    assert "larger than 5 MB" in click(large)
+    assert "damaged" in click(torn) and _saved(path, PIA).portrait is None
+    assert click(blue) == "" and set(folders) == {"A portrait of Pia"}
+    first = _saved(path, PIA).portrait
+    assert first and _frame(window).has_picture()
+
+    assert _frame(window).toolTip() == "Change the portrait"
+    assert "Pia keeps their portrait." in click(torn, take="Choose Another")
+    assert click(red, take="Cancel") == "" and _saved(path, PIA).portrait == first
+    thinner = replace(_saved(path, PIA), weight=50.0)
+    said = click(red, take="Choose Another", meanwhile=thinner)
+    assert "nothing was saved" in said and _saved(path, PIA) == thinner
+    assert click(red, take="Choose Another") == ""
+    assert _saved(path, PIA).portrait not in (None, first)
+
+    folders.clear()
+    assert click(take="Remove") == "" and not folders
+    assert _saved(path, PIA).portrait is None and not _frame(window).has_picture()
+
+    def full(*_: object) -> str:
+        raise OSError("No space left on device")
+
+    with monkeypatch.context() as patched:
+        patched.setattr("armarius.store.pictures.write", full)
+        assert "is the disk full?" in click(blue)
+    _a_seat_changes_no_portrait(window, path, monkeypatch)
+    assert _frame(window).toolTip() == ""
+    folders.clear()
+    assert click(blue) == "" and not folders
+
+
+def _a_seat_changes_no_portrait(
+    window: MainWindow, path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pia's own player is refused, and is on show at their seat from here on."""
+    assert window.saga is not None
+    window.saga.writer.admit("ana", "player")
+    with SagaReader.open(path) as reader:
+        read = RecordsRead({PIA.id: reader.get(Character, PIA.id).version})
+    sent = SetPortrait(actor=Seat("ana"), read=read, character_id=PIA.id, picture=None)
+    assert_refused_unchanged(window.saga.writer, path, sent, reason="not permitted")
+    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
+    window.redraw()

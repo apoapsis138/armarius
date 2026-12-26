@@ -13,7 +13,7 @@ from ..catalog import Citation
 from ..records import Art, Character, Characteristic, PlayState
 from ..rules import Breakdown, RuleContext
 from ..seats import FIELDS, Standing
-from .forms import Act
+from .forms import Act, FormRequest
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -153,6 +153,21 @@ class ScoreEdits:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PortraitEdits:
+    """How a portrait is changed where it is shown."""
+
+    #: What picking a picture for it is titled.
+    choosing: str
+    #: Has a picture's bytes kept as the portrait, or with None, leaves none.
+    act: Callable[[bytes | None], Act]
+    #: Whether to pick another picture, for one who has a portrait: agreeing
+    #: is to pick one, and it may be removed instead.
+    another: FormRequest[bool] | None = None
+    #: What is said of the portrait they have when a picture won't do.
+    keeps: str = ""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SheetView:
     """A record's sheet as one viewer may have it."""
 
@@ -168,6 +183,8 @@ class SheetView:
     has_worksheet: bool = False
     #: Their kept portrait, by name; empty for none.
     portrait: str = ""
+    #: None for a viewer who may not change it.
+    portraits: PortraitEdits | None = None
     #: A magus's House, by catalog id; empty for anyone else.
     house: str = ""
     #: None for one who has no Confidence.

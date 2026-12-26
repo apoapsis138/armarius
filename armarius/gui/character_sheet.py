@@ -17,7 +17,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ..artwork import Concept, art_symbol
-from ..port import Act, Entry, SectionView, SheetView
+from ..port import Act, Entry, PortraitEdits, SectionView, SheetView
 from ..records import SagaInfo
 from .character_magic import SpellsListing, magic_parts
 from .characteristic_cards import (
@@ -37,7 +37,7 @@ from .description_chapter import (
     secrets_parts,
 )
 from .picks import Pick, Picks, Shown, mark_among
-from .pictures import PortraitSource
+from .pictures import PortraitSource, why_not_drawn
 from .places import at
 from .portrait_frame import Frame
 from .season_panel import SeasonPanel
@@ -62,20 +62,23 @@ class CharacterSheet(QWidget):
         info: SagaInfo,
         p: Palette,
         move: Callable[[SheetView], None],
-        make: Callable[[str], None],
         ask: Callable[[Act], object],
+        choose: Callable[[PortraitEdits], None],
+        make: Callable[[str], None],
         read: PortraitSource,
         before: QWidget | None = None,
     ) -> None:
-        """`move` has them moved between In Creation and In Play, `make` opens
-        the Creation Worksheet of the character with that id, `ask` makes a
-        change they were handed, and `read` reads their portrait."""
+        """`move` has them moved between In Creation and In Play, `ask` makes a
+        change they were handed, `choose` has their portrait changed, `make`
+        opens the Creation Worksheet of the character with that id, and `read`
+        reads their portrait."""
         super().__init__()
         self.sheet, self.p, self.ask = sheet, p, ask
         self.sections = {section.key: section for section in sheet.sections}
         frame = Frame.of_person(p, sheet.portrait, sheet.house, read)
-        problem = "The portrait can't be drawn." if frame.broken else ""
-        self.codex = Codex(p, sheet.summary, problem)
+        if sheet.portraits is not None:
+            frame.offer(partial(choose, sheet.portraits))
+        self.codex = Codex(p, sheet.summary, _cant_draw(frame, sheet, read))
         self.codex.set_foot(SeasonPanel(info, p))
         entries = {
             Pick(section.key, entry.key): entry
@@ -135,6 +138,23 @@ class CharacterSheet(QWidget):
         """Take less height, for a short window."""
         self.header.set_compact(compact)
         self.codex.set_compact(compact)
+
+
+def _cant_draw(frame: Frame, sheet: SheetView, read: PortraitSource) -> str:
+    """What is said of a portrait that can't be drawn, and why for whoever may
+    choose another; empty if it can."""
+    if not frame.broken:
+        return ""
+    if sheet.portraits is None:
+        return "The portrait can't be drawn."
+    try:
+        why = why_not_drawn(read(sheet.portrait))
+    except OSError as error:
+        why = f"{error.strerror}."
+    return (
+        f"The portrait can't be drawn: {why[:1].lower()}{why[1:]} "
+        "Click the portrait to choose another."
+    )
 
 
 def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:

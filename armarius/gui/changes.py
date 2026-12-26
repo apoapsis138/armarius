@@ -23,15 +23,18 @@ from ..port import (
     MoveToPlayForm,
     PackForm,
     Picked,
+    PortraitEdits,
     SheetView,
     Told,
     Typed,
     WorksheetView,
     bring_in,
+    read_picture,
 )
 from ..seats import DESKTOP
 from . import medallions, motion
 from .form_window import FormWindow
+from .pictures import why_not_drawn
 from .step_abilities import Drafts
 
 if TYPE_CHECKING:
@@ -83,6 +86,39 @@ class Changes:
             self.ask_act(Act(label="Add", form=found))
         else:
             self._tell(found)
+
+    def change_portrait(self, edits: PortraitEdits) -> None:
+        """Ask for a picture and have it kept as a portrait. For one who has a
+        portrait already, ask first, as they may want none."""
+        window, another = self.window, edits.another
+        if another is not None:
+            box = FormWindow[bool, bool](
+                another,
+                lambda: another,
+                lambda agreed: agreed,
+                window.palette_,
+                window,
+                window.ask,
+            )
+            box.offer("Remove", False)
+            window.ask(box)
+            if not box.outcome:
+                if box.outcome is not None:
+                    self.ask_act(edits.act(None))
+                return
+        folder = Path.home() / "Pictures"
+        start = folder if folder.is_dir() else folder.parent
+        kinds = "PNG files (*.png *.jpg *.jpeg *.webp)"
+        chosen = QFileDialog.getOpenFileName(window, edits.choosing, str(start), kinds)
+        if not chosen[0]:
+            return
+        picture = read_picture(Path(chosen[0]))
+        if isinstance(picture, Told):
+            self._tell(picture)
+        elif why := why_not_drawn(picture):
+            window.tell("Choose a portrait", f"{edits.keeps} {why}".strip())
+        else:
+            self.ask_act(edits.act(picture))
 
     def ask_form(self, make: Callable[[], FormRequest | None]) -> Applied | None:
         """Show the pop-up box for a change to the open saga: what came of it,

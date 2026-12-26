@@ -31,7 +31,7 @@ from .creation import (
     FinishEffect,
     FinishSteps,
 )
-from .edits import Create, Put
+from .edits import Create, Put, SetPortrait
 from .experience import (
     AbilitySpend,
     DeclareLabSeasons,
@@ -107,6 +107,7 @@ __all__ = [
     "SagaCommand",
     "Seat",
     "SetCreationXp",
+    "SetPortrait",
     "SingleWriter",
     "SpendConfidence",
     "SpendCreationXp",

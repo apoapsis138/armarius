@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import ClassVar, Final
 
 from ..catalog import (
@@ -17,7 +17,7 @@ from ..catalog import (
     Spell,
     VirtueOrFlaw,
 )
-from ..records import Character, Chosen, Grant, Record, TakenEntry
+from ..records import UNNAMED, Character, Chosen, Grant, Record, TakenEntry
 from ..rules import (
     NO_AURA,
     RuleContext,
@@ -304,3 +304,29 @@ class Put(Command):
             _refuse_a_sigil_outside_the_order(kept, saved, change)
         change.write.put(kept)
         return self.words
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetPortrait(Command):
+    """Keep `picture`, a file's bytes, with the saga as a character's portrait,
+    in place of any they have; None leaves them without one. A picture no longer
+    a portrait is still kept, as another character may show it."""
+
+    read: RecordsRead
+    character_id: str
+    picture: bytes | None = field(repr=False)
+
+    def apply(self, change: Change) -> str:
+        who = change.saga.get(Character, self.character_id).record
+        name = who.name or UNNAMED
+        if self.picture is None:
+            change.write.put(replace(who, portrait=None))
+            return f"{name}'s portrait was removed."
+        try:
+            kept = change.write.keep_picture("portraits", self.picture)
+        except OSError as error:
+            raise Refusal(
+                "The picture couldn't be copied into the save folder: is the disk full?"
+            ) from error
+        change.write.put(replace(who, portrait=kept))
+        return f"{name}'s portrait changed."

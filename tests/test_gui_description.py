@@ -194,7 +194,8 @@ def test_the_header_shows_a_portrait_and_the_inspector_says_when_it_cannot(
     assert frame.marked() and not frame.has_picture()
     assert pips == []  # a grog has no Confidence (DE p. 52)
     assert "Profession:" in resting and "Miller" in resting
-    assert "✘" in resting and "The portrait can't be drawn." in unescape(resting)
+    said = "The portrait can't be drawn: the picture is missing. Click the portrait"
+    assert "✘" in resting and said in unescape(resting)
 
     # It hangs over the rail, clear of the name, however short the window.
     for height in (860, 640):

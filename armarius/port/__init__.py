@@ -29,6 +29,7 @@ from .forms import (
 )
 from .new_character import NewCharacterForm
 from .new_saga import new_saga_form
+from .portrait import read_picture
 from .saga import NamedView, PersonView, SagaView, byline, saga_view
 from .saga_content import (
     PackForm,
@@ -45,6 +46,7 @@ from .sheet import (
     Fact,
     Group,
     Passage,
+    PortraitEdits,
     ScoreEdits,
     Section,
     SectionSlot,
@@ -86,6 +88,7 @@ __all__ = [
     "PersonView",
     "Phrase",
     "Picked",
+    "PortraitEdits",
     "Question",
     "RemoveSourceForm",
     "SagaContentView",
@@ -112,6 +115,7 @@ __all__ = [
     "character_sheet",
     "character_worksheet",
     "new_saga_form",
+    "read_picture",
     "refused_words",
     "saga_content_view",
     "saga_view",

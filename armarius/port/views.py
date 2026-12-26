@@ -84,6 +84,7 @@ from .forms import Act, actor_for
 from .houses import sigil_holder, with_sigil
 from .identity import header_acts, score_edits
 from .in_play import with_virtue_acts
+from .portrait import portrait_edits
 from .sheet import (
     Confidence,
     Entry,
@@ -623,6 +624,7 @@ def character_sheet(
             and all(reaches(standing, may_read[name].read) for name in section.reads)
         ),
         portrait=character.portrait or "",
+        portraits=portrait_edits(subject),
         house=(character.house or "") if character.type == "magus" else "",
         confidence=_confidence(context),
         glance=_glance(context, covenant),
