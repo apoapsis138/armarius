@@ -43,12 +43,14 @@ from armarius.port import (
 )
 from armarius.port.description import known_secrets
 from armarius.port.entry_choices import listing
+from armarius.port.learned import AddAbilityForm
 from armarius.records import (
     AbilityXp,
     ArtXp,
     Character,
     Covenant,
     Grant,
+    PersonalityTrait,
     Secret,
     TakenEntry,
 )
@@ -364,7 +366,14 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
             # As a damaged save may hold two, with no ids to tell them apart.
             TakenEntry(id="vf_second_sight", copy_id=""),
             TakenEntry(id="vf_tough", copy_id=""),
+            TakenEntry(id="vf_minor_outsider", copy_id="outsider"),
+            # As one was saved before its blank had a name.
+            TakenEntry(
+                id="vf_great_characteristic", detail="Strength", copy_id="great"
+            ),
+            TakenEntry(id="vf_weak_personality", copy_id="weak", grant=gained),
         ),
+        personality_traits=(PersonalityTrait(name="Brave", score=2),),
     )
     path = new_saga(tmp_path, alys)
     with SagaReader.open(path) as reader:
@@ -377,10 +386,7 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
         assert sheet is not None
         shown = {e.key: e.details for e in _section(sheet, "virtues_and_flaws").entries}
         said = {key: details.remarks for key, details in shown.items() if details}
-        apart = Remark(
-            mark="✘",
-            words="Neither says it may be held with the other: Bard and Hermetic Magus.",
-        )
+        apart = "Neither says it may be held with the other: "
         assert said == {
             "#items": (Remark(mark="✘", words="Magic Items is only for a Redcap."),),
             "#more": (),
@@ -388,26 +394,48 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
                 Remark(
                     mark="☞", words="They should take the Educated (Bardic) Virtue."
                 ),
-                apart,
+                Remark(
+                    mark="✘",
+                    words=f"{apart}Bard and Hermetic Magus, Bard and Minor Outsider.",
+                ),
             ),
+            # Each is told of its own pairs alone.
             "#magus": (
                 Remark(mark="✘", words="Not for their type: Hermetic Magus."),
-                apart,
+                Remark(
+                    mark="✘",
+                    words=f"{apart}Bard and Hermetic Magus, "
+                    "Hermetic Magus and Minor Outsider.",
+                ),
+            ),
+            "#outsider": (
+                Remark(mark="☞", words="A companion should take the Major Outsider."),
+                Remark(
+                    mark="✘",
+                    words=f"{apart}Bard and Minor Outsider, "
+                    "Hermetic Magus and Minor Outsider.",
+                ),
             ),
             "#berserk": (),
             "vf_second_sight": (
                 Remark(mark="✘", words="Something the Virtue gives them is missing."),
             ),
             "vf_tough": (),
+            "#great": (
+                Remark(
+                    mark="✘",
+                    words="Great (Strength) is for a score of at least +3, and their "
+                    "Strength is +0.",
+                ),
+            ),
+            "#weak": (),
         }
-        # One over 750 characters hands over its summary, and all of it to read.
         items, berserk = shown["#items"], shown["#berserk"]
         assert items is not None and berserk is not None
         assert items.description.startswith("You begin with 25 more starting levels")
         assert not items.abridged and not items.full_description
         assert berserk.abridged and len(berserk.description) <= 750
         assert len(berserk.full_description) > 750
-    # So does a list to pick from, before any is taken.
     berserk, tough = (CATALOG.entries[id] for id in ("vf_berserk", "vf_tough"))
     assert isinstance(berserk, VirtueOrFlaw) and isinstance(tough, VirtueOrFlaw)
     listed = {
@@ -417,6 +445,14 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
     assert long is not None and short is not None
     assert (long.description, long.full_description) == (berserk.summary, berserk.text)
     assert (short.description, short.abridged) == (tough.text, False)
+    with SagaReader.open(path) as reader:
+        form = AddAbilityForm(character_id=alys.id).request(reader, DESKTOP, CATALOG)
+    assert form is not None
+    (which,) = form.asks({}).questions
+    assert which.listing is not None
+    abilities = {entry.key: entry.details for entry in which.listing.entries}
+    arts = abilities["ab_artes_liberales"]
+    assert arts is not None and arts.abridged and len(arts.full_description) > 750
 
 
 def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(

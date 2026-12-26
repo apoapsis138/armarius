@@ -67,6 +67,7 @@ from ..rules import (
     score_progress,
     short_arts,
     size_total,
+    with_copy_ids,
 )
 from ..seats import FIELDS, SeenCharacter, Viewer, seen
 from ..seats.fields import reaches
@@ -313,7 +314,7 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
                     title=label,
                     subtitle=f"{size}  ·  {category}",
                     facts=facts,
-                    remarks=tuple(remarks[held]),
+                    remarks=remarks[held],
                     note=why_out_of_play(out) if out else "",
                 ),
                 entry,
@@ -324,14 +325,19 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
     return _listed(context, held, VirtueOrFlaw, shown, out_too=True)
 
 
-def _remarks(context: RuleContext) -> defaultdict[TakenEntry, list[Remark]]:
-    """What is broken or advised of each Virtue and Flaw they hold."""
-    found: defaultdict[TakenEntry, list[Remark]] = defaultdict(list)
-    for check in checks_of(context, "virtues"):
+def _remarks(context: RuleContext) -> dict[TakenEntry, tuple[Remark, ...]]:
+    """What is broken or advised of each Virtue and Flaw they hold, as saved."""
+    # One in a damaged save may have no copy id for a check to know it by.
+    character = with_copy_ids(context.character)
+    found: defaultdict[str, list[Remark]] = defaultdict(list)
+    for check in checks_of(replace(context, character=character), "virtues"):
         if check.mark in ("✘", "☞"):
-            for held in check.about:
-                found[held].append(Remark(mark=check.mark, words=check.words))
-    return found
+            for each in check.about:
+                found[each.copy_id].append(Remark(mark=check.mark, words=each.words))
+    known = zip(
+        context.character.virtues_and_flaws, character.virtues_and_flaws, strict=True
+    )
+    return {saved: tuple(found[each.copy_id]) for saved, each in known}
 
 
 def _how_it_came(context: RuleContext, held: TakenEntry) -> Iterator[Fact]:

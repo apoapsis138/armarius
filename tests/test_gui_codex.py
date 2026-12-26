@@ -363,6 +363,7 @@ def _assert_read_in_full_survives_redraw_and_cleans_up(
     assert not window.findChildren(QDialog)
 
 
+@pytest.mark.shows("tab/character/Abilities | Ability: Read in full")
 @pytest.mark.shows(
     "tab/character/Abilities | Inspector: Read in full for a long Ability"
 )

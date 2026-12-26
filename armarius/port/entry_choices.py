@@ -201,7 +201,7 @@ class Asking:
         """What answers each of `choices`, starting from what they hold."""
         made: list[Pick] = []
         for choice in choices:
-            held = before(choice.key)
+            held = tuple(map(self._catalog.as_chosen, before(choice.key)))
             # No blank has a "+" in its name, so neither's key can be the other's.
             key = f"{under}+{choice.key}"
             for ref in self._gift(choice, held, key):
@@ -225,7 +225,8 @@ class Asking:
         fitting = self._fitting(choice)
         own = choice.entry if isinstance(choice, RequiredFlaw) else None
         if own is not None and held and held[0].id == own.id and held[0].choices:
-            own = replace(own, choices=held[0].choices)  # as they hold it
+            # The answer they gave stands before the one the book prints.
+            own = replace(own, choices=held[0].choices)
         if not fitting and own is None:
             return  # The books in play have none, so it is left to be done.
         most = choice.or_minors if isinstance(choice, OpenSlot) else 0

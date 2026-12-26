@@ -12,11 +12,12 @@ from dataclasses import dataclass
 from typing import Final, Literal
 
 from ..catalog import DE_BOOK, Citation
-from ..records import CHARACTERISTICS, TakenEntry, ordered
+from ..records import CHARACTERISTICS, ordered
 from .breakdown import Breakdown, Line
 from .context import RuleContext
 from .modifiers import collect_modifiers, held_entries
 from .personality import PERSONALITY_CITATION, HeldTrait, held_traits, trait_limits
+from .taking import as_created
 
 #: A step done; a "must" broken; a "must" not begun; advice, for a "should"
 #: or for what only a storyguide can have set.
@@ -46,6 +47,15 @@ USUAL_TRAIT: Final = 3
 STARTING_REPUTATION_CITATION = Citation(book=DE_BOOK, page=52, verified=True)
 
 
+@dataclass(frozen=True, slots=True)
+class Concern:
+    """What a check says of one Virtue or Flaw they hold."""
+
+    #: Which it is by its copy id, the same however its answers are saved.
+    copy_id: str
+    words: str
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Check:
     """How one step of creation stands."""
@@ -54,8 +64,8 @@ class Check:
     mark: Mark
     words: str
     citation: Citation
-    #: Each Virtue and Flaw they hold that it is about.
-    about: tuple[TakenEntry, ...] = ()
+    #: What it says of each Virtue and Flaw they hold that it is about.
+    about: tuple[Concern, ...] = ()
     #: The id of the creation budget it is about; empty if it is about none, or
     #: about more than one.
     stage: str = ""
@@ -170,6 +180,7 @@ def check_personality_traits(context: RuleContext) -> Check:
 def check_trait_limits(context: RuleContext) -> tuple[Check, ...]:
     """Each Virtue or Flaw that holds their Personality Traits to scores one of
     them isn't within, as Weak Personality does (DE p. 153)."""
+    context = as_created(context)
     found: list[Check] = []
     for entry, taken, limit in trait_limits(context):
         beyond = _scores(t for t in held_traits(context) if not limit.allows(t.score))
@@ -181,14 +192,16 @@ def check_trait_limits(context: RuleContext) -> tuple[Check, ...]:
             if score is not None
         ]
         label = context.catalog.label(taken)
+        words = (
+            f"{label} holds every Personality Trait to {' and '.join(ends)}: {beyond}."
+        )
         found.append(
             Check(
                 step=f"What {label} requires",
                 mark="✘",
-                words=f"{label} holds every Personality Trait to {' and '.join(ends)}: "
-                f"{beyond}.",
+                words=words,
                 citation=entry.citation,
-                about=(taken,),
+                about=(Concern(taken.copy_id, words),),
             )
         )
     return tuple(found)

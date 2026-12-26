@@ -26,13 +26,10 @@ from ..style.tokens import HEADING, HINT, VALUE, XL
 from ..themes import Palette
 from .layouts import button_row, rule
 
-#: Label for the button that opens an abridged entry's full book text.
 READ_IN_FULL: Final = "Read in full"
 
-#: Under an abridged description: how to see the rest.
 LONG_ENTRY_HINT: Final = f"A long entry: {READ_IN_FULL} shows all of it."
 
-#: Where the words on a leaf start, from its left and right edges.
 LEAF_MARGIN: Final = 26
 
 

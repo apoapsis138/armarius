@@ -32,7 +32,7 @@ from ..records import (
 )
 from .abilities import ABILITY_STEP, ability_held, ability_key
 from .context import RuleContext
-from .creation import Check, Mark, worst
+from .creation import Check, Concern, Mark, worst
 from .modifiers import held_entries
 from .scores import xp_for_score
 from .taking import (
@@ -186,10 +186,7 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
     """How what each Virtue or Flaw they hold gives them stands, for each that
     gives something they keep or once did."""
     # A copy in a damaged save may have no id to tell what it gave by.
-    saved = context.character.virtues_and_flaws
     context = replace(context, character=with_copy_ids(context.character))
-    named = context.character.virtues_and_flaws
-    as_saved = {new.copy_id: was for new, was in zip(named, saved, strict=True)}
     found: list[Check] = []
     for entry, taken in held_entries(as_created(context))[0]:
         given, giver = entry.grants, entry.kind.capitalize()
@@ -213,14 +210,14 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
         if stray:
             words = f"They have something the {giver} doesn't give them."
             parts.append(("✘", words))
-        words = " ".join(words for _, words in parts if words)
+        words = " ".join(words for _, words in parts if words) or "All of it is held."
         found.append(
             Check(
                 step=f"What {context.catalog.label(taken)} gives",
                 mark=worst(("✔", *(mark for mark, _ in parts))),
-                words=words or "All of it is held.",
+                words=words,
                 citation=entry.citation,
-                about=(as_saved[taken.copy_id],),
+                about=(Concern(taken.copy_id, words),),
             )
         )
     return tuple(found)

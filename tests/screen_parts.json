@@ -402,7 +402,7 @@
 {"screen": "tab/character/Abilities", "part": "galdor_bargain (More action)", "kind": "action", "id": "galdor_bargain", "left": "supplement only, waits for Land of Fire and Ice"},
 {"screen": "tab/character/Abilities", "part": "galdor_bind (More action)", "kind": "action", "id": "galdor_bind", "left": "supplement only, waits for Land of Fire and Ice"},
 {"screen": "tab/character/Abilities", "part": "sheet_roll (More action)", "kind": "action", "id": "sheet_roll", "moment": 4},
-{"screen": "tab/character/Abilities", "part": "Ability: Read in full", "kind": "control", "on_screen": true, "test": "tests/test_gui_virtues.py::test_a_card_opens_its_text_and_says_what_is_wrong"},
+{"screen": "tab/character/Abilities", "part": "Ability: Read in full", "kind": "control", "on_screen": true, "test": "tests/test_gui_codex.py::test_sheet_inspector_rules_totals_fold_memory_and_themes"},
 {"screen": "tab/character/Abilities", "part": "Add Ability picker", "kind": "control", "on_screen": true, "test": "tests/test_gui_sheet_edits.py::test_an_ability_is_added_changed_and_deleted_and_none_given_free_is_lost"},
 {"screen": "tab/character/Abilities", "part": "Inspector: descriptions of Supernatural, Faerie Magic, Heartbeast and Mystery Cult Lore Abilities", "kind": "inspector", "id": "gap 1", "moment": 4, "card": "STORY-4076"},
 {"screen": "tab/character/Abilities", "part": "Inspector: Read in full for a long Ability", "kind": "inspector", "id": "gap 2", "on_screen": true, "test": "tests/test_gui_codex.py::test_sheet_inspector_rules_totals_fold_memory_and_themes"},

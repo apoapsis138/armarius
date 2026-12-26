@@ -9,7 +9,7 @@ has those in place of its type's (DE pp. 56, 58).
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from typing import Final
 
@@ -27,7 +27,7 @@ from ..catalog import (
 from ..records import TakenEntry
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
-from .creation import Check, CreationCheck, Mark, check_trait_limits, in_points
+from .creation import Check, Concern, CreationCheck, Mark, check_trait_limits, in_points
 from .grants import check_gifts
 from .modifiers import collect_modifiers, entries_paid_for, held_entries
 from .mythic_kinds import (
@@ -139,15 +139,17 @@ def check_barred(context: RuleContext) -> Check | None:
         or _is_barred(entry.categories(taken), allowed.barred_categories)
         or any(bars(created, need) for need in entry.requires)
     ]
-    names = ", ".join(map(context.catalog.label, barred))
+
+    def not_theirs(among: Iterable[TakenEntry]) -> str:
+        names = ", ".join(map(context.catalog.label, among))
+        return f"Not for their type: {names}."
+
     return Check(
         step="Virtues and Flaws for their type",
         mark="✘" if barred else "✔",
-        words=f"Not for their type: {names}."
-        if barred
-        else "Nothing their type may not take.",
+        words=not_theirs(barred) if barred else "Nothing their type may not take.",
         citation=allowed.citation,
-        about=tuple(barred),
+        about=tuple(Concern(each.copy_id, not_theirs((each,))) for each in barred),
     )
 
 
