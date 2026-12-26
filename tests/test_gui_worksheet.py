@@ -4,6 +4,7 @@ step shows, its table typed in and saved, and the way to In Play and back.
 Books cited:
 - The experience a character starts with, and the highest Ability it buys:
   Ars Magica Fifth Edition: Definitive Edition, pp. 48 and 49
+- The 50 points a Warrior has for Martial Abilities: Definitive Edition, p. 115
 """
 
 from __future__ import annotations
@@ -390,6 +391,7 @@ def test_what_a_virtue_gives_is_spent_on_a_step_of_its_own(
         15,
     )
     assert "35 left" in _table(window).points.text()
+    assert _table(window).boxes["ab_single_weapon"].text() == "15"
 
 
 @pytest.mark.shows("tab/worksheet/Virtues and Flaws | Add Virtues…")

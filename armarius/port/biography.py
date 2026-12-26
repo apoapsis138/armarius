@@ -163,7 +163,8 @@ class BiographyForm:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ApprenticeshipAgeForm:
-    """The age they began their apprenticeship at."""
+    """The age they began their apprenticeship at, asked only of one with a
+    creation stage that turns on it."""
 
     character_id: str
 
@@ -171,7 +172,11 @@ class ApprenticeshipAgeForm:
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = subject(saga, viewer, self.character_id, catalog)
-        if found is None or not has_apprenticeship(found.context):
+        if (
+            found is None
+            or not may_write(found, "apprenticed_at")
+            or not has_apprenticeship(found.context)
+        ):
             return None
         who = found.character
 

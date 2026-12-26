@@ -41,7 +41,7 @@ _COMPANIONS: Final[Mapping[CharacterType, str]] = {
     "Mythic Companion": "Mythic Companion",
 }
 #: Every type, in the order offered.
-_TYPES: Final[Mapping[CharacterType, str]] = {
+TYPE_NAMES: Final[Mapping[CharacterType, str]] = {
     "magus": "Magus",
     **_COMPANIONS,
     "grog": "Grog",
@@ -117,7 +117,7 @@ def _types(found: Subject) -> Mapping[CharacterType, str]:
     if not may_write(found, "type"):
         return {}
     if who.play_state == "In Creation":
-        return _TYPES
+        return TYPE_NAMES
     return _COMPANIONS if who.type in _COMPANIONS else {}
 
 

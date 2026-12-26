@@ -15,13 +15,12 @@ from ..seats import Viewer, readable
 from ..store import SagaReads
 from .creation import covenants_by_name
 from .forms import Answer, Asked, Choice, FormRequest, Question, actor_for
+from .identity import TYPE_NAMES
 
-#: The types whose creation can be finished, by what each is called.
-_TYPES: Final[Mapping[CharacterType, str]] = {
-    "companion": "Companion",
-    "Mythic Companion": "Mythic Companion",
-    "grog": "Grog",
-}
+#: The types whose creation can be finished.
+_TYPES: Final[tuple[CharacterType, ...]] = tuple(
+    each for each in TYPE_NAMES if each != "magus"
+)
 #: The covenant pick's answers: none, or a covenant's id behind `_IN`, so that
 #: no id can be taken for none.
 _NO_COVENANT, _IN = "none", "in:"
@@ -47,7 +46,7 @@ class NewCharacterForm:
                 kind="pick",
                 now="companion",
                 choices=tuple(
-                    Choice(value=each, label=label) for each, label in _TYPES.items()
+                    Choice(value=each, label=TYPE_NAMES[each]) for each in _TYPES
                 ),
                 note="Magi come with a later version.",
             ),

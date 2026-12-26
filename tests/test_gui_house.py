@@ -14,6 +14,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from conftest import writer_on
 from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
@@ -32,10 +33,12 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLineEdit, QWidget
 
-from armarius.catalog import load_definitive_edition
+from armarius.catalog import Catalog, CreationStage, load_definitive_edition
+from armarius.commands import Applied
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
 from armarius.port.biography import ApprenticeshipAgeForm
+from armarius.port.forms import FormRequest
 from armarius.records import AbilityXp, Character, Grant, TakenEntry
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
@@ -263,13 +266,12 @@ def test_the_concept_step_sets_the_age_an_apprenticeship_began(
     path = saga(sagas, records=(replace(PIA, apprenticed_at=10), otto, ada))
     window.open_saga(path)
     label, button = "Age of Apprenticeship", "Edit Age of Apprenticeship"
-    # A box asked for again, once there is nothing left to ask, isn't there.
+    # No box for one with no apprenticeship ahead, nor for one In Play.
     with SagaReader.open(path) as reader:
         for who in (otto.id, ada.id):
             form = ApprenticeshipAgeForm(character_id=who)
             assert form.request(reader, DESKTOP, load_definitive_edition()) is None
 
-    # A companion with no apprenticeship ahead of them is asked nothing.
     window.open_worksheet(otto.id)
     assert label not in words(_shown(window))
     assert button not in buttons_of(_shown(window))
@@ -292,9 +294,41 @@ def test_the_concept_step_sets_the_age_an_apprenticeship_began(
 
     window.open_worksheet(PIA.id)
     assert says() == "10"
+    with SagaReader.open(path) as reader:
+        before = reader.change_counter
     _press(window, button, types("-1", saves=False))
-    assert _saved(path, PIA.id).apprenticed_at == 10
+    with SagaReader.open(path) as reader:
+        assert reader.change_counter == before
     _press(window, button, types("12"))
     assert (says(), _saved(path, PIA.id).apprenticed_at) == ("12", 12)
     _press(window, button, types(""))
     assert (says(), _saved(path, PIA.id).apprenticed_at) == ("(not set)", None)
+
+
+def test_a_player_says_when_their_own_companion_was_apprenticed(tmp_path: Path):
+    # The apprenticeship stage, opened to a companion as a Redcap's would be.
+    catalog = load_definitive_edition()
+    stage = catalog.entries["stage_apprenticeship"]
+    assert isinstance(stage, CreationStage)
+    opened = replace(stage, character_types=(*stage.character_types, "companion"))
+    catalog = Catalog({**catalog.entries, stage.id: opened}, catalog.packs)
+    mine = replace(OTTO, play_state="In Creation", owner="ana")
+    theirs = replace(mine, id="ch-bea", owner="bea")
+    played = replace(mine, id="ch-old", play_state="In Play")
+    path = saga(tmp_path, records=(mine, theirs, played))
+    ana = Viewer("ana", "player")
+
+    with SagaReader.open(path) as reader, writer_on(path) as writer:
+        writer.admit("ana", "player")
+
+        def box(who: str) -> FormRequest | None:
+            form = ApprenticeshipAgeForm(character_id=who)
+            return form.request(reader, ana, catalog)
+
+        assert box(theirs.id) is None and box(played.id) is None
+        for typed_age, saved in (("9", 9), ("", None)):
+            form = box(mine.id)
+            assert form is not None
+            command = form.command({"apprenticed_at": typed_age})
+            assert isinstance(writer.submit(command).result(10), Applied)
+            assert reader.get(Character, mine.id).record.apprenticed_at == saved
