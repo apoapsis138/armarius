@@ -171,10 +171,17 @@ def subject(
 
 
 #: The books write Quickness "Qik", and cut the rest short.
-SHORT_NAMES: Final[Mapping[str, str]] = {
+SHORT_NAMES: Final[Mapping[Characteristic, str]] = {
     name: "Qik" if name == "quickness" else name[:3].capitalize()
     for name in CHARACTERISTICS
 }
+
+
+def short_name(key: str) -> str:
+    """Abbreviation for a Characteristic key; raises KeyError for unknown keys."""
+    if key in CHARACTERISTICS:
+        return SHORT_NAMES[key]
+    raise KeyError(key)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -45,6 +45,7 @@ from ..commands import (
     RaiseConfidenceScore,
     RecordsRead,
     RefundCreationXp,
+    RefusedFor,
     RollAbility,
     RollPersonality,
     RollReputation,
@@ -1182,7 +1183,7 @@ class BotchDiceMsg(_WireModel):
 class BotchDiceRefusedMsg(_WireModel):
     type: Literal["botch_dice_refused"] = "botch_dice_refused"
     request_id: str
-    reason: str
+    reason: RefusedFor
     words: str
 
 
@@ -1238,7 +1239,7 @@ class ChecklistMsg(_WireModel):
 class ChecklistRefusedMsg(_WireModel):
     type: Literal["creation_checks_refused"] = "creation_checks_refused"
     request_id: str
-    reason: str
+    reason: RefusedFor
     words: str
 
 
@@ -1268,7 +1269,7 @@ class CommandRefusedMsg(_WireModel):
     type: Literal["command_result"] = "command_result"
     request_id: str
     status: Literal["refused"] = "refused"
-    reason: str
+    reason: RefusedFor
     words: str
     checks: list[CheckMsg] | None = None
 

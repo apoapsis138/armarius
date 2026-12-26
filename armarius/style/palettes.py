@@ -14,6 +14,8 @@ import colorsys
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
+from ..records import Season
+
 
 @dataclass(frozen=True)
 class Palette:
@@ -1696,7 +1698,7 @@ DRAWN = {
 }
 
 #: Each season's pigments in each set of medallions, by set.
-SEASON_PIGMENTS: dict[str, dict[str, Any]] = {
+SEASON_PIGMENTS: dict[str, dict[Season, Any]] = {
     "glass": {
         "Spring": ("#8FC27A", "#5E9A4C", "#E2C04A", "#D9718C"),
         "Summer": ("#4F86C6", "#2E5E9E", "#C8352B", "#F2C230"),

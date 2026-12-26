@@ -57,7 +57,7 @@ COPPER = QColor(DRAWN["copper"])
 #: The set drawn for want of another.
 STAINED_GLASS = "stained_glass"
 #: The seasons' Latin names, for the wax seals' legends.
-LATIN: dict[str, str] = {
+LATIN: dict[Season, str] = {
     "Spring": "VER",
     "Summer": "AESTAS",
     "Autumn": "AUTUMNUS",
@@ -233,7 +233,7 @@ def stained_glass(
 ) -> None:
     """Leaded panes, a ring and a field, the emblem in its own glass."""
     rng = random.Random(season)
-    field, field2, ring, emb = GLASS.get(season, GLASS["Spring"])
+    field, field2, ring, emb = GLASS[season] if season else GLASS["Spring"]
     width = max(1.2, r * 0.06)
     lead = QPen(
         LEAD,
@@ -500,11 +500,11 @@ def wax_seal(
 ) -> None:
     """The season pressed in coloured wax, its Latin name and the year in
     Roman numerals round the rim."""
-    colour = QColor(WAX.get(season, WAX["Spring"]))
+    colour = QColor(WAX[season] if season else WAX["Spring"])
     _wax(g, c, r, colour, random.Random(season + "w"))
     for rr, w in ((r * 0.82, 2.0), (r * 0.6, 1.6)):
         _pressed_ring(g, c, rr, w, colour)
-    legend = f"+ {LATIN.get(season, '')} · {roman(year)} ·"
+    legend = f"+ {LATIN[season] if season else ''} · {roman(year)} ·"
     g.setFont(_font(max(5.0, r * 0.18), bold=True))
     step = 300 / max(1, len(legend))
     box = r * 0.12
@@ -553,7 +553,7 @@ def enamel(
             c + QPointF(r * 0.88 * math.cos(a), r * 0.88 * math.sin(a)), jewel, jewel
         )
     ri = r * 0.76
-    base = QColor(ENAMEL.get(season, ENAMEL["Spring"]))
+    base = QColor(ENAMEL[season] if season else ENAMEL["Spring"])
     grad = QRadialGradient(c + QPointF(-ri * 0.3, -ri * 0.3), ri * 1.5)
     grad.setColorAt(0, base.lighter(140))
     grad.setColorAt(1, base.darker(130))
@@ -592,7 +592,7 @@ def book_of_hours(
 ) -> None:
     """A calendar page's little landscape: the season's sky, a hill and a
     tree (bare in Winter), framed in red and gold."""
-    top, low, ground = SKY.get(season, SKY["Spring"])
+    top, low, ground = SKY[season] if season else SKY["Spring"]
     g.save()
     g.setClipPath(_circle(c, r * 0.86))
     sky = QLinearGradient(c + QPointF(0, -r), c + QPointF(0, r * 0.3))
@@ -625,7 +625,7 @@ def book_of_hours(
             )
     e = _placed(emblem(season), c + QPointF(-r * 0.25, -r * 0.25), r * 0.38)
     g.setPen(QPen(INK, 0.9))
-    g.setBrush(QBrush(QColor(_SCENE.get(season, DRAWN["snow"]))))
+    g.setBrush(QBrush(QColor(_SCENE[season] if season else DRAWN["snow"])))
     g.drawPath(e)
     g.restore()
     g.setBrush(Qt.BrushStyle.NoBrush)
@@ -651,7 +651,7 @@ def pen_and_wash(
     p: Palette,
 ) -> None:
     """The quietest: inked and hatched over a pale wash, ringed in red."""
-    wash = WASH.get(season, WASH["Spring"])
+    wash = WASH[season] if season else WASH["Spring"]
     ink = QColor(p["foreground"])
     red = QColor(p["heading"])
     g.setBrush(QBrush(shade(wash, 55)))
