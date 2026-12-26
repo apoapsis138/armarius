@@ -1691,6 +1691,8 @@ class CreationChange(Authored):
             raise ValueError("it is of a blank or of some groups, and not both")
         if len(set(self.ability_groups)) != len(self.ability_groups):
             raise BadField("each is named once", "ability_groups")
+        for group in self.ability_groups:
+            check_catalog_id(group, "ability_groups")
         if self.apart_from is not None:
             check_catalog_id(self.apart_from, "apart_from")
 
@@ -2317,7 +2319,8 @@ class CreationStage(CatalogEntry):
                 check_catalog_id(other, "stage id")
                 if other == self.id:
                     raise ValueError("a creation stage can't name itself")
-        if self.follows and (self.xp or self.after_age or self.until):
+        others = self.xp or self.after_age or self.until or self.interrupts
+        if self.follows and others:
             raise ValueError("a stage that follows another gives only yearly_xp")
         if self.interrupts and not self.years:
             raise ValueError("a stage that interrupts another takes some years")

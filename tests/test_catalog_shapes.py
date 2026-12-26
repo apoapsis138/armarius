@@ -272,6 +272,29 @@ def _row(**fields: Any) -> dict[str, Any]:
         ),
         ("creation_stage", {"advice": {"page": None}}, "advice.page", "valid integer"),
         (
+            "creation_stage",
+            {k: v for k, v in AFTER.items() if k != "lab_ability"}
+            | {"interrupts": "stage_a", "years": 3},
+            "",
+            "gives only yearly_xp",
+        ),
+        *(
+            ("virtue", {"creation": rules}, f"creation.{where}", words)
+            for rules, where, words in (
+                (
+                    {"ability_caps": [{"most": 3, "ability_groups": ["C:/leak"]}]},
+                    "ability_caps.0",
+                    "",
+                ),
+                ({"ability_caps": [{"most": 3, "lifted": True}]}, "ability_caps.0", ""),
+                (
+                    {"xp_increases": [{"numerator": 1, "denominator": 2}]},
+                    "xp_increases.0",
+                    "a blank or some groups",
+                ),
+            )
+        ),
+        (
             "house",
             {"grants": {"reputations": [KNOWN]}},
             "grants",

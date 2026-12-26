@@ -20,6 +20,7 @@ from .counted_xp import is_about
 from .ledger import spends_from
 from .modifiers import collect_modifiers, held_entries
 from .scores import round_down, round_up
+from .taking import as_created
 
 type _Change = tuple[VirtueOrFlaw, TakenEntry, AbilityCap]
 
@@ -35,6 +36,7 @@ def creation_ability_cap(
     What an entry prints for an Ability takes the place of all that turns on
     their age. Else what is added comes first, then each halving, and last the
     least that any lets every Ability be."""
+    context = as_created(context)
     key = None if ability is None else AbilityKey(ability, detail)
     changes = _changes(context, key)
     printed = [
@@ -78,7 +80,7 @@ def creation_ability_cap(
 
 def is_limited_by_age(context: RuleContext) -> bool:
     """Whether their age limits the Abilities that nothing they hold names."""
-    return not any(cap.lifted for *_, cap in _changes(context, None))
+    return not any(cap.lifted for *_, cap in _changes(as_created(context), None))
 
 
 def halvings(
@@ -90,7 +92,7 @@ def halvings(
     if isinstance(stage, GivenStage) or stage.buys == ("spells",):
         return ()
     total, taken_off = _sum(lines), list[Line]()
-    for entry, taken in held_entries(context)[0]:
+    for entry, taken in held_entries(as_created(context))[0]:
         if entry.creation.halves_xp and total > 0:
             half = _half(total)
             taken_off.append(_line(context, entry, taken, half - total))

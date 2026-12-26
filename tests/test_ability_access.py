@@ -138,6 +138,16 @@ HOUSE_RULES = (
         for key, on in SHARING.items()
     ),
     _virtue("vf_tutored", creation_xp={"xp": 30, "abilities": [LATIN]}),
+    {"id": "abgroup_sharp", "name": "Sharp", "kind": "ability_group"}
+    | {"abilities": ["ab_piercing"]},
+    _virtue(
+        "vf_half_again",
+        creation={
+            "xp_increases": [
+                {"numerator": 1, "denominator": 2, "ability_groups": ["abgroup_sharp"]}
+            ]
+        },
+    ),
     *(
         {"id": key, "name": key, "kind": "ability", "type": kind}
         | {"needs_experience": True, **more}
@@ -355,6 +365,12 @@ def test_the_gift_lets_them_have_one_kind_of_a_supernatural_ability(ours: Catalo
         (
             ("vf_glimpse", "vf_glimmer", "vf_the_gift"),
             {"ab_piercing": 15, "ab_holy": 15},
+            {"ab_piercing", "ab_holy", "Supernatural Abilities"},
+        ),
+        # What it counts for is what is held to the limit: 10 is 15 here.
+        (
+            ("vf_glimpse", "vf_glimmer", "vf_half_again", "vf_the_gift"),
+            {"ab_piercing": 10, "ab_holy": 15},
             {"ab_piercing", "ab_holy", "Supernatural Abilities"},
         ),
     ],

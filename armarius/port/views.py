@@ -509,7 +509,9 @@ def _confidence(context: SeenContext) -> Confidence | None:
 #: What decides which modifiers a character's totals have: their Virtues and
 #: Flaws, and what one may apply only to or come free with.
 _MODIFIED = ("virtues_and_flaws", "states", "type", "house", "mythic_kind")
-_CAST = ("arts", "stamina", "year_of_birth", "encumbrance", *_MODIFIED)
+#: What an Art's or an Ability's score is worked out from.
+_SCORED = ("creation_ledger", *_MODIFIED)
+_CAST = ("arts", "stamina", "year_of_birth", "encumbrance", *_SCORED)
 
 #: A character sheet's sections by key, in the order they are shown.
 SECTIONS: dict[str, Section] = {
@@ -523,7 +525,7 @@ SECTIONS: dict[str, Section] = {
     "abilities": Section(
         title="Abilities",
         columns=("Ability", "Specialty", "Score", "Experience"),
-        reads=("abilities", *_MODIFIED),
+        reads=("abilities", *_SCORED),
         entries=abilities,
         groups=_ability_groups,
     ),
@@ -537,7 +539,7 @@ SECTIONS: dict[str, Section] = {
     "arts": Section(
         title="Magical Arts",
         columns=("Art", "Score", "Experience"),
-        reads=("arts", *_MODIFIED),
+        reads=("arts", *_SCORED),
         entries=arts,
         groups=lambda _: (
             Group(key="technique", title="Technique"),

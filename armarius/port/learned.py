@@ -278,8 +278,15 @@ def _score_line(found: Subject, made: AbilityXp) -> str:
     then = replace(found.context, character=_knowing(found, made))
     ability, score = then.catalog.get(made.id), ability_score(then, made)
     used = ability_in_use(then, ability, made) if isinstance(ability, Ability) else None
-    # A point typed here counts for itself alone.
-    next_xp = made.xp + next_ability_score_xp(then, made) - counted_xp(then, made)
+    # A point typed here counts for one at least, and for more while it is less
+    # than was spent on it as they were made.
+    needed = next_ability_score_xp(then, made)
+    most = made.xp + needed - counted_xp(then, made)
+    next_xp = next(
+        xp
+        for xp in range(made.xp + 1, most + 1)
+        if counted_xp(then, replace(made, xp=xp)) >= needed
+    )
     return f"Score {score_cell(score, used)} · Score {score + 1} at {next_xp} xp"
 
 

@@ -10,7 +10,7 @@ from ..catalog import Citation, CreationStage, ScoreOf, StageAdvice
 from ..records import AbilityKey, AbilityXp
 from .abilities import ABILITY_STEP
 from .context import RuleContext
-from .counted_xp import ability_score, counted_when_spent
+from .counted_xp import ability_score, counted_when_spent, counted_xp
 from .creation import Check, Mark
 from .ledger import BEFORE_LATER, as_they_were, count, label_of, listed, spends_from
 from .scores import score_from_xp, xp_for_score
@@ -80,7 +80,7 @@ def _held(context: RuleContext, need: ScoreOf) -> AbilityXp:
     wanted = AbilityKey(need.id, need.detail)
     alike = (held for held in context.character.abilities if wanted.matches(held.key))
     none = AbilityXp(id=need.id, detail=need.detail, xp=0)
-    return max(alike, key=lambda held: held.xp, default=none)
+    return max(alike, key=lambda held: counted_xp(context, held), default=none)
 
 
 def _meets(context: RuleContext, need: ScoreOf) -> bool:

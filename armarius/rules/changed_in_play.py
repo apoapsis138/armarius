@@ -114,7 +114,7 @@ def touches_abilities(entry: VirtueOrFlaw, held: Held) -> bool:
     no exchange should do (Grogs p. 61)."""
     return (
         is_a("supernatural", entry, held)
-        or bool(entry.grants.abilities)
+        or bool(entry.grants.abilities or entry.creation.xp_increases)
         or any(modifier.total in ("ability", "art") for modifier in entry.modifiers)
     )
 

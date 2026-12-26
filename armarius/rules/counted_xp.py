@@ -16,6 +16,7 @@ from .context import RuleContext
 from .ledger import spends_of
 from .modifiers import held_entries
 from .scores import ART_STEP, round_up, score_from_xp, xp_for_score
+from .taking import as_created
 
 
 def counted_xp(context: RuleContext, held: AbilityXp) -> int:
@@ -73,10 +74,11 @@ def next_art_score_xp(context: RuleContext, art: Art) -> int:
 
 
 def _increases(context: RuleContext, target: AbilityKey | Art) -> list[XpIncrease]:
-    """All that make experience in it count for more, the largest first."""
+    """All that make experience in it count for more, the largest first. What
+    they gained later adds nothing to what they were made with."""
     found = [
         each
-        for entry, taken in held_entries(context)[0]
+        for entry, taken in held_entries(as_created(context))[0]
         for each in entry.creation.xp_increases
         if is_about(context, entry, taken, each, target)
     ]
@@ -108,9 +110,11 @@ def _counted(
     xp: int, most: int, paid: list[CreationSpend], increases: Sequence[XpIncrease]
 ) -> int:
     """`xp` and what is added to so much of what was `paid`, `most` at most,
-    as is still in it: a storyguide may have taken some away."""
+    as is still in it. A storyguide may have taken some away, which is of what
+    counts for least, whatever it was spent on first."""
+    named = {each.apart_from for each in increases}
     left: list[CreationSpend] = []
-    for spend in paid:
+    for spend in sorted(paid, key=lambda each: (each.budget in named, each.budget)):
         if (room := most - sum(each.amount for each in left)) <= 0:
             break
         left.append(replace(spend, amount=min(room, spend.amount)))

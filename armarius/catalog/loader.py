@@ -124,6 +124,9 @@ class EntryReference:
     needs_detail: bool = False
     #: The answer one of its blanks must be able to have.
     answer: Answer | None = None
+    #: Whether a creation stage must give its points a year at a time from an
+    #: age, so that another can break into its years.
+    counts_from_an_age: bool = False
 
     @property
     def expected(self) -> str:
@@ -184,7 +187,12 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             )
         )
     refs += [
-        EntryReference(where=where, target_id=stage, expected_kind=CreationStage)
+        EntryReference(
+            where=where,
+            target_id=stage,
+            expected_kind=CreationStage,
+            counts_from_an_age=where == "interrupts",
+        )
         for where, stage in (
             ("until", entry.until),
             ("follows", entry.follows),
@@ -543,6 +551,16 @@ def _check_references(
                     raise CatalogError(
                         f"{where_source}: entry {entry.id!r} {ref.where} asks for an "
                         f"answer that {found.id!r} can't have."
+                    )
+                if (
+                    ref.counts_from_an_age
+                    and isinstance(found, CreationStage)
+                    and (found.follows or not found.yearly_xp)
+                ):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} names "
+                        f"{found.id!r}, which doesn't give points for each year "
+                        "from an age."
                     )
                 if ref.needs_detail and found.has_blank and not ref.detail:
                     raise CatalogError(

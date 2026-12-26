@@ -12,6 +12,7 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -34,7 +35,13 @@ from creation_kit import (
     writer_fixture,  # noqa: F401
 )
 
-from armarius.catalog import Ability, CreationStage, EntryRef, load_definitive_edition
+from armarius.catalog import (
+    Ability,
+    CreationStage,
+    EntryRef,
+    VirtueOrFlaw,
+    load_definitive_edition,
+)
 from armarius.commands import (
     Applied,
     FinishCreation,
@@ -44,7 +51,14 @@ from armarius.commands import (
     SpendCreationXp,
     TakeVirtueOrFlaw,
 )
-from armarius.records import AbilityXp, Character, Chosen, CreationSpend, TakenEntry
+from armarius.records import (
+    AbilityXp,
+    Character,
+    Chosen,
+    CreationSpend,
+    Grant,
+    TakenEntry,
+)
 from armarius.rules import (
     NO_AURA,
     RuleContext,
@@ -53,6 +67,7 @@ from armarius.rules import (
     counted_xp,
     creation_ability_cap,
     experience_left,
+    touches_abilities,
     yearly_xp,
     years_given,
 )
@@ -161,6 +176,33 @@ def test_affinity_lasts_as_long_as_what_was_spent_and_the_virtue(
 
     assert isinstance(drop(writer, path, entry.id, SWIM), Applied)
     assert swims() == (100, 5)
+
+
+def test_an_entry_gained_later_changes_nothing_they_were_made_with() -> None:
+    gained = Grant(gained="gained In Play", reason="Won", book="House Rules", page=9)
+    held = (_affinity(SWIM), LINGUIST, SAVANT, MENTORED)
+    who = _spent(
+        (LATER, (SWIM, ""), 50),
+        (LATER, LATIN, 50),
+        virtues_and_flaws=tuple(replace(each, grant=gained) for each in held),
+        year_of_birth=MAKING.year_of_birth,
+    )
+    assert [counted_xp(_of(who), each) for each in who.abilities] == [50, 50]
+    later = CATALOG.get(LATER)
+    assert isinstance(later, CreationStage)
+    assert experience_left(_of(who), later).total == 125
+    cap = creation_ability_cap(_of(who), SWIM)
+    assert cap and cap.total == 5
+    linguist = CATALOG.get(LINGUIST.id)
+    assert isinstance(linguist, VirtueOrFlaw) and touches_abilities(linguist, LINGUIST)
+
+
+def test_a_storyguides_edit_counts_the_same_whatever_was_spent_first() -> None:
+    lots = [(NATIVE, OCCITAN, 75), (LATER, OCCITAN, 10)]
+    for lines in (lots, lots[::-1]):
+        who = _spent(*lines, virtues_and_flaws=(LINGUIST,))
+        lowered = replace(who, abilities=(replace(who.abilities[0], xp=80),))
+        assert counted_xp(_of(lowered), lowered.abilities[0]) == 83
 
 
 def test_an_affinity_raises_the_limit_for_the_one_ability() -> None:
