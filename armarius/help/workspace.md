@@ -268,7 +268,7 @@ What you type and don't save stays while you visit other steps and pages, until 
 ### Personality Traits and Reputations on the Worksheet
 <!-- help: creation-worksheet-traits -->
 
-Finishing Touches lists them together. **Add a Personality Trait** and **Add a Reputation** write new ones, and choosing a row lets you **Edit** or **Delete** it. Only the storyguide adds or changes a Reputation.
+Finishing Touches lists them together. **Add a Personality Trait** and **Add a Reputation** write new ones, and choosing a row lets you **Edit** or **Delete** it, unless it comes only from a Virtue or Flaw. Only the storyguide adds or changes a Reputation.
 
 The book gives a new character a Reputation only through a Virtue or Flaw. One added by hand is saved and marked **☞** in the checks.
 

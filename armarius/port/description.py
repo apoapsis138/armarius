@@ -103,7 +103,6 @@ def _of_a_trait(context: SeenContext, trait: HeldTrait) -> str:
 
 
 def personality_traits(context: SeenContext) -> tuple[Entry, ...]:
-    """Those kept, then those only their Virtues and Flaws give."""
     return tuple(
         Entry(
             key=trait.name,

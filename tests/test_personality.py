@@ -51,9 +51,15 @@ from armarius.commands import (
     SpendConfidence,
     SwitchRule,
 )
+from armarius.port.forms import Answer
 from armarius.port.rolls import dice_line
 from armarius.port.sheet import Entry, SectionView
-from armarius.port.traits import ReputationRollForm, TraitForm, TraitRollForm
+from armarius.port.traits import (
+    DeleteTraitForm,
+    ReputationRollForm,
+    TraitForm,
+    TraitRollForm,
+)
 from armarius.port.views import character_sheet
 from armarius.records import (
     Character,
@@ -777,6 +783,62 @@ def test_the_sheet_shows_what_gives_a_trait_and_what_of_it_is_theirs(
     assert trait.now == shown[0]
     names = [each.cells[0] for each in listed.entries]
     assert [choice.value for choice in trait.choices] == names
+
+
+@pytest.mark.parametrize(
+    ("kept", "trait", "answers", "left"),
+    [
+        # Beside one that an entry gives, only what is recorded changes.
+        ({"Brave": 3, "Angry": 1}, "Angry", None, {"Brave": 3}),
+        (
+            {"Brave": 3, "Angry": 1},
+            "Angry",
+            {"score": 5},
+            {"Brave": 3, "Angry": 5},
+        ),
+        ({"Brave": 3}, "", {"name": "Angry", "score": 3}, {"Brave": 3, "Angry": 3}),
+        # Two kept under one name are one Trait here too.
+        ({"Kind": 1, "Brave": 3, "kind": 2}, "kind", None, {"Brave": 3}),
+        (
+            {"Kind": 1, "Brave": 3, "kind": 2},
+            "kind",
+            {"score": 4},
+            {"Brave": 3, "kind": 4},
+        ),
+        ({"Brave": 3, "Kind": 1}, "Kind", {"name": "BRAVE"}, "called BRAVE already"),
+        ({"Brave": 3}, "", {"name": " brave", "score": 1}, "called brave already"),
+    ],
+)
+def test_a_trait_is_added_changed_or_deleted_as_the_one_the_sheet_shows(
+    tmp_path: Path,
+    kept: dict[str, int],
+    trait: str,
+    answers: dict[str, Answer] | None,
+    left: dict[str, int] | str,
+):
+    own = tuple(PersonalityTrait(name=n, score=score) for n, score in kept.items())
+    now = replace(DARIUS, virtues_and_flaws=(BERSERK,), personality_traits=own)
+    path, catalog = new_saga(tmp_path, now), load_definitive_edition()
+    before = next((each for each in own if each.name == trait), None)
+    if answers is None:
+        assert before is not None
+        form = DeleteTraitForm(character_id="ch", trait=before)
+    else:
+        form = TraitForm(character_id="ch", trait=before)
+    with SagaReader.open(path) as saga:
+        asked = form.request(saga, DESKTOP, catalog)
+    assert asked is not None
+    if isinstance(left, str):
+        assert left in asked.asks(answers or {}).problem
+        return
+    assert not asked.asks(answers or {}).problem
+    put = asked.build(answers or {})
+    assert isinstance(put, Put)
+    assert isinstance(ask(path, put, catalog=catalog), Applied)
+    with SagaReader.open(path) as saga:
+        saved = saga.get(Character, "ch").record
+    assert {t.name: t.score for t in saved.personality_traits} == left
+    assert [entry.id for entry in saved.virtues_and_flaws] == ["vf_berserk"]
 
 
 @pytest.mark.parametrize(

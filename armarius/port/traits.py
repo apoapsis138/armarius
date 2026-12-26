@@ -58,6 +58,14 @@ def _deleting(found: Subject, name: str, what: str, left: Character) -> FormRequ
 # --- Personality Traits ---
 
 
+def _others(
+    held: Iterable[PersonalityTrait], one: PersonalityTrait
+) -> tuple[PersonalityTrait, ...]:
+    """Those kept under another name. A name counts as `held_traits` counts it,
+    so what the sheet shows as one Trait is changed or deleted as one."""
+    return tuple(each for each in held if folded(each.name) != folded(one.name))
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TraitForm:
     """A Personality Trait of theirs, changed or new."""
@@ -75,7 +83,8 @@ class TraitForm:
         before = self.trait
         if found is None or (before and before not in held):
             return None
-        others = {folded(trait.name) for trait in held if trait != before}
+        others = _others(held, before) if before else held
+        names = {folded(trait.name) for trait in others}
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, str, int]:
             asking = Asking(found.context, given)
@@ -93,7 +102,7 @@ class TraitForm:
                 f"From -{MOST_TRAIT} to +{MOST_TRAIT}; beyond 3 either way needs a "
                 f"Major Personality Flaw ({PERSONALITY_CITATION.printed}).",
             )
-            if folded(name) in others:
+            if folded(name) in names:
                 asking.wrong(f"They have a Personality Trait called {name} already.")
             if abs(score) > MOST_TRAIT:
                 asking.wrong(
@@ -109,7 +118,11 @@ class TraitForm:
             _, name, score = answered(answers)
             made = PersonalityTrait(name=name, score=score)
             kept = (
-                tuple(made if trait == before else trait for trait in held)
+                tuple(
+                    made if trait == before else trait
+                    for trait in held
+                    if trait == before or trait in others
+                )
                 if before
                 else (*held, made)
             )
@@ -140,9 +153,8 @@ class DeleteTraitForm:
         held, gone = found.character.personality_traits if found else (), self.trait
         if found is None or gone not in held:
             return None
-        kept = tuple(trait for trait in held if trait != gone)
         what = f"Personality Trait {gone.name} {signed(gone.score)}"
-        left = replace(found.character, personality_traits=kept)
+        left = replace(found.character, personality_traits=_others(held, gone))
         return _deleting(found, gone.name, what, left)
 
 
