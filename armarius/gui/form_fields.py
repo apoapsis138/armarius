@@ -94,13 +94,14 @@ def _long_text_field(question: Question, said: Said) -> Field:
     box.setFixedHeight(_LONG_TEXT)
     box.setTabChangesFocus(True)
 
-    #: What the box was last given to show, and how the box says it, as it
-    #: writes line ends its own way.
+    #: What the box was last given to show, and how the box holds it, as it
+    #: writes line ends its own way. Its plain text makes every space alike.
     given = shown = ""
 
     def words() -> str:
-        text = box.toPlainText()
-        return given if text == shown else text.rstrip()
+        if box.document().toRawText() == shown:
+            return given
+        return box.toPlainText().rstrip()
 
     def edited() -> None:
         said(words())
@@ -114,7 +115,7 @@ def _long_text_field(question: Question, said: Said) -> Field:
             given = str(now.now)
             with QSignalBlocker(box):
                 box.setPlainText(given)
-            shown = box.toPlainText()
+            shown = box.document().toRawText()
 
     return Field(box, show)
 

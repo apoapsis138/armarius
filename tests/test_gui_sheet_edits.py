@@ -248,6 +248,9 @@ def _as_their_player(
         _write_at_length(box, "Notes", "They fear the dark.")
         press(box, "Save")
 
+    unbroken = "They\N{NO-BREAK SPACE}fear the dark."
+    _elsewhere(window, path, replace(_saved(path, PIA), private_notes=unbroken))
+    window.open_character(PIA.id)
     assert _press(window, "Edit", NOTES, noted) == ["Private notes of Pia"]
     pia = _saved(path, PIA)
     assert pia.private_notes == "They fear the dark."
@@ -261,7 +264,10 @@ def _as_their_player(
 
     _press(window, "Edit", NOTES, taken_from_them)
     assert _saved(path, PIA).private_notes == "They fear the dark."
+    _notes_put_back(window, path, pia)
 
+
+def _notes_put_back(window: MainWindow, path: Path, pia: Character) -> None:
     def only_looked_at(box: FormWindow) -> None:
         for change in changes:
             if change is None:  # a letter is typed, and deleted again
@@ -273,9 +279,9 @@ def _as_their_player(
         assert not box.confirm.isEnabled() and not rows(box)
 
     def last_line_deleted(box: FormWindow) -> None:
-        end = Qt.KeyboardModifier.ControlModifier
-        QTest.keyClick(rows(box)["Notes"], Qt.Key.Key_End, end)
-        QTest.keyClick(rows(box)["Notes"], Qt.Key.Key_Backspace)
+        field = rows(box)["Notes"]
+        QTest.keyClick(field, Qt.Key.Key_End, Qt.KeyboardModifier.ControlModifier)
+        QTest.keyClick(field, Qt.Key.Key_Backspace)
         press(box, "Save")
 
     # The box itself writes these words another way.
