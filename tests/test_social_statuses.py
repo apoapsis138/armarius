@@ -10,8 +10,8 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Outsider: p. 140
 - Senior Clergy: p. 107
 - Templar Administrator and Templar Commander: p. 111
-- Famous, Physician of Salerno, Protection and Templar Prestige: pp. 80, 103,
-  105 and 112
+- Famous, Frightful Presence, Physician of Salerno, Protection and Templar
+  Prestige: pp. 80, 82, 103, 105 and 112
 """
 
 from __future__ import annotations
@@ -77,6 +77,8 @@ def holding(writer: SingleWriter, path: Path, kind: CharacterType, *ids: str) ->
         ("vf_protection", {**BISHOP, **BAD}, (), {(LOCAL, 3, True)}, 105),
         ("vf_famous", _famed("local"), (), {(LOCAL, 4, False)}, 80),
         ("vf_famous", _famed("ecclesiastical"), (), {(CHURCH, 4, False)}, 80),
+        ("vf_frightful_presence", _famed("good"), (), {(LOCAL, 2, False)}, 82),
+        ("vf_frightful_presence", _famed("bad"), (), {(LOCAL, 2, True)}, 82),
         ("vf_templar_prestige", {}, (), {(CHURCH, 4, False)}, 112),
         ("vf_physician_of_salerno", {}, (), {(SCHOOL, 2, False)}, 103),
     ],
