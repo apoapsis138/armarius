@@ -41,7 +41,6 @@ class _EntryCommand(Command):
     In Creation the answer says how the character then stands. In Play it is
     their storyguide's ruling, and nothing is checked."""
 
-    discloses: ClassVar[bool] = True
     #: What was done, for the Diary: "Tough was taken for Darius."
     done: ClassVar[str]
     read: RecordsRead
@@ -132,7 +131,6 @@ class ChangeVirtuesAndFlaws(Command):
     """Drop some, then take others, all in one change or none of it. Only the
     host's own app asks for it: a seat takes and drops one at a time."""
 
-    discloses: ClassVar[bool] = True
     read: RecordsRead
     character_id: str
     #: The ids of the copies to drop.

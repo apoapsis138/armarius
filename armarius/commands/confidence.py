@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import ClassVar
 
 from ..records import Character
 from ..rules import (
@@ -25,7 +24,6 @@ class SpendConfidence(Command):
     character, and judge it again.
     It names the roll, so it never lands on one made since."""
 
-    discloses: ClassVar[bool] = True
     read: RecordsRead
     character_id: str
     roll_id: str
@@ -50,7 +48,6 @@ class SpendConfidence(Command):
 class AwardConfidence(Command):
     """Give a character Confidence Points for a session."""
 
-    discloses: ClassVar[bool] = True
     read: RecordsRead
     character_id: str
     #: All of them, the two reasons below included.
@@ -77,7 +74,6 @@ class AwardConfidence(Command):
 class RaiseConfidenceScore(Command):
     """Raise a character's Confidence Score by one."""
 
-    discloses: ClassVar[bool] = True
     read: RecordsRead
     character_id: str
     #: The story event that raised it, for the Diary.

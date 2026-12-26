@@ -1186,10 +1186,10 @@ def test_a_command_with_no_rule_is_refused_to_everyone(writer: SingleWriter):
         asked = Unlisted(actor=actor, read=RecordsRead({}))
         assert outcome(writer.submit(asked).result(10)) == "not permitted"
     exported = {
-        cls
-        for cls in vars(commands).values()
-        if isinstance(cls, type) and issubclass(cls, Command) and cls is not Command
-    }
+        c
+        for c in vars(commands).values()
+        if isinstance(c, type) and issubclass(c, commands.SagaCommand)
+    } - {commands.SagaCommand, Command}
     assert exported - set(PERMISSIONS) == set()
 
 

@@ -39,14 +39,16 @@ USUAL_STEP: Final = 6
 
 
 def _saving(found: Subject, character: Character, did: str) -> Put:
-    words = f"{called(character)} {did}."
+    words = f"{called(found.seen)} {did}."
     return Put(actor=found.actor, read=found.read, record=character, words=words)
 
 
 def _deleting(found: Subject, name: str, what: str, left: Character) -> FormRequest:
     return FormRequest(
         title=f"Delete {name}?",
-        asks=lambda _: Asked(questions=(), says=f"{called(left)} loses the {what}."),
+        asks=lambda _: Asked(
+            questions=(), says=f"{called(found.seen)} loses the {what}."
+        ),
         build=lambda _: _saving(found, left, f"lost the {what}"),
         confirm="Delete",
     )
@@ -206,7 +208,7 @@ class TraitRollForm:
             )
 
         return FormRequest(
-            title=f"Roll: {called(found.character)}",
+            title=f"Roll: {called(found.seen)}",
             asks=asks,
             build=build,
             confirm="Roll",
@@ -234,7 +236,7 @@ def _fell(
     met = roll.outcome is not None and roll.outcome.met
     means = botched if roll.botched else held if met else failed
     return Told(
-        title=f"{name}: {called(found.character)}",
+        title=f"{name}: {called(found.seen)}",
         words=f"{dice_line(roll, f'{name} {signed(score)}')}.\n\n{means}",
     )
 
@@ -472,7 +474,7 @@ class ReputationRollForm:
             )
 
         return FormRequest(
-            title=f"Reputation Roll: {called(found.character)}",
+            title=f"Reputation Roll: {called(found.seen)}",
             asks=asks,
             build=build,
             confirm="Roll",

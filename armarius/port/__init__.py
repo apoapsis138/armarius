@@ -46,6 +46,7 @@ from .sheet import (
     Section,
     SectionSlot,
     SectionView,
+    SeenContext,
     SheetView,
     Summary,
 )
@@ -89,6 +90,7 @@ __all__ = [
     "Section",
     "SectionSlot",
     "SectionView",
+    "SeenContext",
     "SheetView",
     "SourceView",
     "StepView",

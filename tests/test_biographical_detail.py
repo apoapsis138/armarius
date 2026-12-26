@@ -12,7 +12,14 @@ from conftest import INFO, assert_refused_unchanged, new_saga, writer_on
 
 from armarius.catalog import load_definitive_edition
 from armarius.commands import Applied, Put, RecordsRead, Seat
-from armarius.port import Confidence, Entry, Fact, SheetView, character_sheet
+from armarius.port import (
+    Confidence,
+    Entry,
+    Fact,
+    SeenContext,
+    SheetView,
+    character_sheet,
+)
 from armarius.port.description import reputations
 from armarius.records import (
     Character,
@@ -22,8 +29,7 @@ from armarius.records import (
     Secret,
     TakenEntry,
 )
-from armarius.rules import NO_AURA, RuleContext
-from armarius.seats import DESKTOP
+from armarius.seats import DESKTOP, as_seen
 from armarius.store import SagaReader
 from armarius.store.boundary import InvalidRecord, validate
 from armarius.store.kinds import BY_NAME
@@ -199,7 +205,11 @@ def test_a_sheet_says_who_a_character_is_and_leaves_what_nobody_recorded_empty(
     alike = replace(known_for, content="Hermetic Prestige")
     known, bare = (
         reputations(
-            RuleContext(character=each, saga=INFO, catalog=CATALOG, place=NO_AURA)
+            SeenContext(
+                seen=as_seen(each, "storyguide", lambda _: True),
+                saga=INFO,
+                catalog=CATALOG,
+            )
         )
         for each in (
             replace(magus, virtues_and_flaws=(gives,), reputations=(alike,)),
