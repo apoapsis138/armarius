@@ -110,8 +110,8 @@ class _Row:
     label: QLabel
     field: Field
     note: QLabel
-    #: What its answer comes to, beside a short field.
-    beside: QLabel
+    #: What the answer to a short text comes to.
+    beside: QLabel | None
     #: The field with what is beside it, or the field alone.
     cell: QWidget
 
@@ -279,7 +279,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
             if self._listing:  # nothing more can be asked of a dead list
                 row.field.widget.setDisabled(self._baseline.over)
             row.note.setText(question.note)
-            row.beside.setText(question.beside)
+            if row.beside:
+                row.beside.setText(question.beside)
             for widget in row.widgets():
                 self.grid.removeWidget(widget)
             beside = 0 if self._listing else 1  # a long list has no label
@@ -358,10 +359,10 @@ class FormWindow[Built = Command, Done = Applied](Window):
             label.setContentsMargins(0, S, XS, 0)
         note = text("", self.p["label"], serif(HINT, italic=True), wrap=True)
         note.setTextFormat(Qt.TextFormat.PlainText)
-        beside = text("", self.p["label"], serif(HINT, italic=True))
-        cell = field.widget
+        beside, cell = None, field.widget
         if question.kind == "short_text":
             cell = QWidget()
+            beside = text("", self.p["label"], serif(HINT, italic=True))
             across = QHBoxLayout(cell)
             across.setContentsMargins(0, 0, 0, 0)
             across.setSpacing(M)

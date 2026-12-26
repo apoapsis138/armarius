@@ -6,9 +6,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
-from conftest import INFO, writer_on
+from conftest import INFO, saga_snapshot, writer_on
 from gui_kit import (
     RECORDS,
     answers,
@@ -47,6 +48,7 @@ from armarius.commands import (
     Put,
     RecordsRead,
     Result,
+    UndoSeason,
     WholeSaga,
 )
 from armarius.gui.cards import ClickableCard, NewCard
@@ -376,7 +378,7 @@ def test_a_box_with_no_line_to_wrap_is_as_high_as_what_it_asks(window: MainWindo
     assert box.height() == box.sizeHint().height()
 
 
-def test_an_age_gives_the_same_year_of_birth_once_the_saga_reaches_another(
+def test_an_age_asked_again_gives_the_same_year_of_birth_in_another_year(
     window: MainWindow, sagas: Path
 ):
     alone = replace(LEANDRO, covenant_id=None, play_state="In Creation")
@@ -387,31 +389,79 @@ def test_an_age_gives_the_same_year_of_birth_once_the_saga_reaches_another(
             form = AgeForm(character_id=alone.id)
             return form.request(reader, DESKTOP, load_definitive_edition())
 
-        def send(command: Command) -> Result:
+        def send(command: Command | UndoSeason) -> Result:
             return writer.submit(command).result(10)
+
+        def meanwhile(**changes: Any) -> None:
+            found = reader.get(Character, alone.id)
+            read = RecordsRead({alone.id: found.version})
+            record = replace(found.record, **changes)
+            put = Put(actor=Desk(), read=read, record=record, words="Changed.")
+            assert isinstance(send(put), Applied)
+
+        def refused() -> None:
+            before = saga_snapshot(path)
+            press(box, "Save")
+            assert box.error.text() and saga_snapshot(path) == before
+
+        def advance() -> None:
+            whole = WholeSaga(change_counter=reader.change_counter)
+            assert isinstance(send(AdvanceSeason(actor=Desk(), read=whole)), Applied)
 
         before = ask()
         assert before is not None
         box = FormWindow(before, ask, send, window.palette_, window, window.ask)
         field = rows(box)["Age"]
         assert isinstance(field, QLineEdit)
+        # The same age typed another way is no change, so theirs is taken up.
         typed(box, "Age", " 050")
-        assert field.text() == " 050" and "born 1170" in words(box)
+        meanwhile(year_of_birth=1160)
+        refused()
+        assert field.text() == "60" and "born 1160" in words(box)
+
         typed(box, "Age", "31")
-
-        moved = replace(alone, name="Leandro of Criamon")
-        read = RecordsRead({alone.id: 1})
-        put = Put(actor=Desk(), read=read, record=moved, words="Renamed.")
-        assert isinstance(send(put), Applied)
-        whole = WholeSaga(change_counter=reader.change_counter)
-        assert isinstance(send(AdvanceSeason(actor=Desk(), read=whole)), Applied)
-
+        meanwhile(name="Leandro of Criamon")
+        advance()
+        refused()
+        assert field.text() == "32" and "born 1189" in words(box)
         press(box, "Save")
-        assert box.error.text() and field.text() == "32"
-        assert "born 1189" in words(box)
-        press(box, "Save")
-        saved = reader.get(Character, alone.id).record
-        assert saved == replace(moved, year_of_birth=1189)
+        assert reader.get(Character, alone.id).record.year_of_birth == 1189
+
+        # Born this year, which is still to come once the season is undone.
+        latest = ask()
+        assert latest is not None
+        box = FormWindow(latest, ask, send, window.palette_, window, window.ask)
+        typed(box, "Age", "0")
+        undo = UndoSeason(actor=Desk(), confirm_at=reader.change_counter)
+        assert isinstance(send(undo), Applied)
+        meanwhile(name="Leandro")
+        refused()
+        assert box.says.text() == "Age is a whole number, or nothing."
+        field = rows(box)["Age"]
+        assert isinstance(field, QLineEdit) and field.text() == "-1"
+        assert not any(said.startswith("born") for said in words(box))
+
+
+def test_a_year_of_birth_still_to_come_is_cleared_from_an_empty_line(
+    window: MainWindow, sagas: Path
+):
+    who = replace(LEANDRO, covenant_id=None, play_state="In Creation")
+    path = saga(sagas, LED, (replace(who, year_of_birth=1300),))
+    with SagaReader.open(path) as reader:
+        form = AgeForm(character_id=who.id)
+        request = form.request(reader, DESKTOP, load_definitive_edition())
+    assert request is not None
+    box = FormWindow(
+        request, lambda: request, lambda made: made, window.palette_, window, window.ask
+    )
+    field = rows(box)["Age"]
+    assert isinstance(field, QLineEdit)
+    assert field.text() == "" and "born 1300" in words(box)
+    QTest.keyClick(field, Qt.Key.Key_Delete)
+    assert "born 1300" not in words(box)
+    press(box, "Save")
+    assert isinstance(box.outcome, Put)
+    assert box.outcome.record == replace(who, year_of_birth=None)
 
 
 @pytest.mark.shows("tab/saga/The Covenants | New Character under Unassigned Characters")

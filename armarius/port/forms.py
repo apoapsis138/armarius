@@ -97,8 +97,8 @@ class Question:
     note: str = ""
     #: What the answer to a short text comes to, said with it.
     beside: str = ""
-    #: What the field of a short text says for the answer as it stands.
-    shown: str = ""
+    #: What the field of a short text says; None if that is the answer itself.
+    shown: str | None = None
     #: The answer that words typed in the field of a short text give.
     reads: Callable[[str], str] = str
 
