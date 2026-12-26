@@ -9,11 +9,10 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from conftest import assert_refused_unchanged
+from conftest import assert_refused_unchanged, saga_snapshot
 from creation_kit import TAUGHT
 from gui_kit import (
     FLAMMA,
-    INFO,
     WAIT,
     answers,
     app_fixture,  # noqa: F401
@@ -46,13 +45,16 @@ from PySide6.QtWidgets import (
 )
 
 from armarius.commands import (
+    AdvanceSeason,
     Applied,
     Desk,
     Put,
     RecordsRead,
     Seat,
     SetPortrait,
+    WholeSaga,
 )
+from armarius.gui.character_sheet import CharacterSheet
 from armarius.gui.characteristic_cards import CharacterHeader
 from armarius.gui.form_window import FormWindow
 from armarius.gui.portrait_frame import Frame
@@ -67,8 +69,9 @@ from armarius.records import (
     Record,
     Secret,
 )
-from armarius.seats import Viewer
+from armarius.seats import Viewer, seat_view
 from armarius.store import SagaReader
+from armarius.store.pictures import folder_of
 
 PIA = Character(
     id="ch-pia", name="Pia", owner="ana", known=True, religion="Of the old gods"
@@ -141,11 +144,12 @@ def test_what_is_written_of_someone_is_edited_and_never_overwrites_another_chang
         typed(box, "Eyes", "green")
         _elsewhere(window, path, replace(TOM, hair="black"))
         _elsewhere(window, path, replace(PIA, hair="brown", height=1.7))
+        kept = saga_snapshot(path)
         press(box, "Save")
         said = box.error.text()
         assert box.isVisible() and "nothing was saved" in said
         assert "now saved for Hair." in said and PIA.id not in said
-        assert _saved(path, PIA).hair == "brown"
+        assert saga_snapshot(path) == kept
         press(box, "Save")
 
     title = "Edit Biographical Detail"
@@ -202,11 +206,16 @@ def _answer_what_is_offered_no_more(window: MainWindow, path: Path) -> None:
         said = box.error.text()
         assert "answer for Religion can't be kept. The rest" in said
         assert "would replace" not in said
+        # Hair is typed over the grey that box took up, not the first red.
+        typed(box, "Hair", "white")
+        _elsewhere(window, path, replace(was, religion="Jewish"))
+        press(box, "Save")
+        assert "now saved for Hair." in box.error.text()
         press(box, "Save")
 
     _press(window, "Edit", DETAIL, lost_meanwhile)
     pia = _saved(path, PIA)
-    assert (pia.religion, pia.hair, pia.weight) == ("Jewish", "grey", 70)
+    assert (pia.religion, pia.hair, pia.weight) == ("Jewish", "white", 70)
 
 
 def _as_their_player(
@@ -411,6 +420,17 @@ def test_a_characteristic_is_typed_over_on_its_card(
     assert _chosen(window) == "perception"
     assert _saved(path, NOVA).dexterity == -1 and _open(window) == []
 
+    # Typed on a page not drawn again yet, it doesn't replace a newer score.
+    page = window.page()
+    assert isinstance(page, CharacterSheet) and page.sheet.scores is not None
+    act = page.sheet.scores.act("dexterity", 1)
+    _elsewhere(window, path, replace(_saved(path, NOVA), dexterity=2))
+    said: list[str] = []
+    answers(window, lambda box: said.extend(words(box)))
+    assert window.changes.ask_act(act) is None
+    assert "nothing was saved" in " ".join(said)
+    assert _saved(path, NOVA).dexterity == 2
+
     _typed_over_in_play(window, path, monkeypatch)
 
 
@@ -469,7 +489,7 @@ def _frame(window: MainWindow) -> Frame:
 def test_a_portrait_is_chosen_changed_and_removed_at_the_desk_alone(
     window: MainWindow, sagas: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    path = saga(sagas, records=(PIA, TOM))
+    path = saga(sagas, records=(PIA, replace(TOM, storyguide_id="bo")))
     window.open_saga(path)
     window.open_character(PIA.id)
     blue = _picture(tmp_path / "blue.png", Qt.GlobalColor.blue)
@@ -490,14 +510,14 @@ def test_a_portrait_is_chosen_changed_and_removed_at_the_desk_alone(
         monkeypatch.setattr(QFileDialog, "getOpenFileName", choose)
         asked = [lambda box: press(box, take)] if take else []
         titles = answers(window, *asked, lambda box: said.extend(words(box)))
-        QTest.mouseClick(_frame(window), Qt.MouseButton.LeftButton)
-        QApplication.processEvents()
+        _click_frame(window)
         assert ("Portrait of Pia" in titles) is bool(take)
         QApplication.processEvents()
         return " ".join(said)
 
     assert _frame(window).toolTip() == "Choose a portrait"
     assert click(None) == "" and _saved(path, PIA).portrait is None
+    assert len(folders) == 1
     assert "no longer there.png can't be read." in click(
         tmp_path / "no longer there.png"
     )
@@ -506,6 +526,9 @@ def test_a_portrait_is_chosen_changed_and_removed_at_the_desk_alone(
     assert click(blue) == "" and set(folders) == {"A portrait of Pia"}
     first = _saved(path, PIA).portrait
     assert first and _frame(window).has_picture()
+
+    kept = _damaged(path, first, torn)
+    assert click(blue, take="Choose Another") == "" and _same_bytes(kept, blue)
 
     assert _frame(window).toolTip() == "Change the portrait"
     assert "Pia keeps their portrait." in click(torn, take="Choose Another")
@@ -527,21 +550,47 @@ def test_a_portrait_is_chosen_changed_and_removed_at_the_desk_alone(
         patched.setattr("armarius.store.pictures.write", full)
         assert "is the disk full?" in click(blue)
     _a_seat_changes_no_portrait(window, path, monkeypatch)
-    assert _frame(window).toolTip() == ""
     folders.clear()
-    assert click(blue) == "" and not folders
+    assert _frame(window).toolTip() == "" and click(blue) == "" and not folders
+
+
+def _click_frame(window: MainWindow) -> None:
+    """Click the portrait with each button; only the left one chooses."""
+    for button in (Qt.MouseButton.RightButton, Qt.MouseButton.LeftButton):
+        QTest.mouseClick(_frame(window), button)
+        QApplication.processEvents()
+
+
+def _damaged(path: Path, name: str, torn: Path) -> Path:
+    """The saga's own copy of a portrait, cut short on the disk."""
+    kept = folder_of(path) / "portraits" / name
+    kept.write_bytes(torn.read_bytes())
+    return kept
+
+
+def _same_bytes(one: Path, other: Path) -> bool:
+    return one.read_bytes() == other.read_bytes()
 
 
 def _a_seat_changes_no_portrait(
     window: MainWindow, path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Pia's own player is refused, and is on show at their seat from here on."""
+    """No seat may, nor the desk for one another storyguide runs or it hasn't
+    read. Pia is on show at their player's seat from here on."""
     assert window.saga is not None
-    window.saga.writer.admit("ana", "player")
+    writer = window.saga.writer
+    writer.admit("ana", "player")
+    writer.admit("bo", "storyguide")
     with SagaReader.open(path) as reader:
-        read = RecordsRead({PIA.id: reader.get(Character, PIA.id).version})
-    sent = SetPortrait(actor=Seat("ana"), read=read, character_id=PIA.id, picture=None)
-    assert_refused_unchanged(window.saga.writer, path, sent, reason="not permitted")
+        read = RecordsRead(
+            {id: reader.get(Character, id).version for id in (PIA.id, TOM.id)}
+        )
+    unread = RecordsRead({})
+    for actor, id in ((Seat("ana"), PIA.id), (Seat("bo"), TOM.id), (Desk(), TOM.id)):
+        sent = SetPortrait(actor=actor, read=read, character_id=id, picture=None)
+        assert_refused_unchanged(writer, path, sent, reason="not permitted")
+    sent = SetPortrait(actor=Desk(), read=unread, character_id=PIA.id, picture=None)
+    assert_refused_unchanged(writer, path, sent, reason="invalid")
     monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
     window.redraw()
 
@@ -554,6 +603,7 @@ def test_a_change_to_a_read_only_saga_is_refused_in_words(
     try:
         window.open_saga(path)
         window.open_character(PIA.id)
+        kept = saga_snapshot(path)
 
         def refused(box: FormWindow) -> None:
             typed(box, "Hair", "red")
@@ -563,7 +613,7 @@ def test_a_change_to_a_read_only_saga_is_refused_in_words(
             press(box, "Cancel")
 
         _press(window, "Edit", DETAIL, refused)
-        assert _saved(path, PIA) == PIA
+        assert saga_snapshot(path) == kept
     finally:
         path.chmod(0o666)
 
@@ -614,15 +664,20 @@ def test_a_storyguide_writes_reveals_and_deletes_secrets_no_player_is_told_of(
         _write_at_length(box, "Secret", "Lost.")
         press(box, "Save")
         assert "nothing left here to change" in box.error.text()
+        # What they wrote can still be copied. What was only shown goes.
+        assert [*rows(box)] == ["Secret"]
 
     titles = _press(window, "Edit", "secrets", gone_meanwhile)
     assert titles == ["Edit Secret of Pia"] and not _saved(path, PIA).secrets
 
     _reveal_and_hide(window, path, TOM, lineage)
+    _reveal_and_hide(window, path, replace(TOM, owner="ana"), lineage)
     _reveal_and_hide(window, path, PIA, lineage)
     _split_and_delete(window, path, lineage)
     with SagaReader.open(path) as reader:
         diary = " ".join(entry.words for entry in reader.diary())
+        assert reader.get(Character, PIA.id).record.secrets
+        assert "Secret" not in repr(seat_view(reader, Viewer("ana", "player")).diary)
     assert "A Secret of Pia's was deleted." in diary
     assert not any(each in diary for each in ("Lineage", "Debt", "sea", "wolves"))
 
@@ -631,6 +686,14 @@ def test_a_storyguide_writes_reveals_and_deletes_secrets_no_player_is_told_of(
     codex = window.page().findChild(Codex)
     assert codex is not None and codex.open_chapter("Known")
     assert not buttons_of(_shown(window))
+
+
+def _next_season(window: MainWindow, path: Path) -> None:
+    assert window.saga is not None
+    with SagaReader.open(path) as reader:
+        read = WholeSaga(reader.change_counter)
+    moved = window.saga.writer.submit(AdvanceSeason(actor=Desk(), read=read))
+    assert isinstance(moved.result(WAIT), Applied)
 
 
 def _reveal_and_hide(
@@ -644,7 +707,9 @@ def _reveal_and_hide(
         assert isinstance(box, FormWindow)
         said = html.unescape(box.says.text())
         assert f"Reveal Lineage to the players? It shows in {who.name}'s" in said
-        assert (f"They don't know of {who.name} yet" in said) is not who.known
+        unknown = not who.known and not who.owner
+        assert (f"They don't know of {who.name} yet" in said) is unknown
+        _next_season(window, path)
         press(box, "Reveal")
 
     def hide(box: QDialog) -> None:
@@ -652,15 +717,18 @@ def _reveal_and_hide(
         assert "Hide Lineage from the players again?" in box.says.text()
         press(box, "Hide")
 
-    revealed = replace(lineage, revealed_year=INFO.year, revealed_season=INFO.season)
-    for label, drive, title, left in (
-        ("Reveal", reveal, "Reveal the Secret", revealed),
-        ("Hide Again", hide, "Hide the Secret Again", lineage),
+    for label, drive, title in (
+        ("Reveal", reveal, "Reveal the Secret"),
+        ("Hide Again", hide, "Hide the Secret Again"),
     ):
         click_row(_shown(window), "Lineage")
         shown = answers(window, drive, lambda _: None)
         press_on(_shown(window), label, "secrets")
         assert shown == [title, title]
+        with SagaReader.open(path) as reader:
+            now = reader.info()
+        when = (now.year, now.season) if label == "Reveal" else (None, None)
+        left = replace(lineage, revealed_year=when[0], revealed_season=when[1])
         assert _saved(path, who).secrets == (left,)
 
 
@@ -724,6 +792,23 @@ def _buy(box: FormWindow, xp: str, specialty: str, agree: str) -> None:
     press(box, agree)
 
 
+def _added_meanwhile(window: MainWindow, path: Path, box: FormWindow) -> None:
+    """Another adds the same Ability, its region not written alike, and takes it
+    off once this box is given up."""
+    before = _saved(path, FLAMMA)
+    alike = AbilityXp(id="ab_area_lore", detail="rhine", xp=30)
+    _elsewhere(window, path, replace(before, abilities=(*before.abilities, alike)))
+    kept = saga_snapshot(path)
+    typed(box, "XP", "15")
+    press(box, "Confirm")
+    assert "Press Confirm" not in box.error.text()
+    press(box, "Confirm")
+    assert "They have Area Lore: rhine already." in box.says.text()
+    assert box.isVisible() and saga_snapshot(path) == kept
+    press(box, "Cancel")
+    _elsewhere(window, path, before)
+
+
 @pytest.mark.shows("tab/character/Abilities | Abilities: Add, Edit and Remove")
 @pytest.mark.shows("tab/character/Abilities | Add Ability picker")
 def test_an_ability_is_added_changed_and_deleted_and_none_given_free_is_lost(
@@ -765,7 +850,8 @@ def test_an_ability_is_added_changed_and_deleted_and_none_given_free_is_lost(
     titles = _press(window, "Add", "abilities", picked, which, cancelled)
     assert titles == [*asked, "Area Lore: Rhine"]
     assert _saved(path, FLAMMA).abilities == (AWARENESS, given)
-    assert _press(window, "Add", "abilities", picked, which, bought) == titles
+    for last in (partial(_added_meanwhile, window, path), bought):
+        assert _press(window, "Add", "abilities", picked, which, last) == titles
     rhine = AbilityXp(id="ab_area_lore", detail="Rhine", xp=15, specialty="history")
     assert _saved(path, FLAMMA).abilities == (AWARENESS, given, rhine)
     assert _press(window, "Add", "abilities", picked, again) == asked
@@ -822,6 +908,7 @@ def test_a_player_changes_only_a_specialty_until_creation_is_over(
 
     def specialty(box: FormWindow) -> None:
         assert list(rows(box)) == ["Specialty"]
+        assert "worksheet" not in box.says.text()
         typed(box, "Specialty", "listening")
         press(box, "Save")
 

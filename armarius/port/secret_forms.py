@@ -14,8 +14,8 @@ from typing import Final
 
 from ..catalog import Catalog
 from ..commands import Applied, Put
-from ..records import Secret
-from ..seats import Viewer
+from ..records import Character, Secret
+from ..seats import FIELDS, Viewer
 from ..store import SagaReads
 from .biography import FORMATTING
 from .creation import Subject, called, run_by
@@ -202,29 +202,38 @@ class RevealSecretForm:
             or self.reveal == (held.revealed_year is not None)
         ):
             return None
-        name, who, now = secret_name(held), found.character, found.context.saga
+        name, who = secret_name(held), found.character
         if self.reveal:
             title, confirm, did = "Reveal the Secret", "Reveal", "revealed"
             says = (
                 f"Reveal {name} to the players? It shows in {called(found.seen)}'s "
                 "Known section."
             )
-            if not who.known:
+            if not FIELDS[Character].shown(who):
                 says += (
                     f" They don't know of {called(found.seen)} yet, so it shows only once "
                     "that is revealed too."
                 )
             told = f"Revealed {name}."
-            made = replace(held, revealed_year=now.year, revealed_season=now.season)
         else:
             title, confirm, did = "Hide the Secret Again", "Hide", "hidden again"
             says = f"Hide {name} from the players again?"
             told = f"{name} is the storyguide's again."
-            made = replace(held, revealed_year=None, revealed_season=None)
+
+        def build(_: Mapping[str, Answer]) -> Put:
+            # The season it is as they agree, not as they were asked.
+            now = saga.info() if self.reveal else None
+            made = replace(
+                held,
+                revealed_year=now and now.year,
+                revealed_season=now and now.season,
+            )
+            return _put(found, held.id, (made,), did)
+
         return FormRequest(
             title=title,
             asks=lambda _: Asked(questions=(), says=says),
-            build=lambda _: _put(found, held.id, (made,), did),
+            build=build,
             confirm=confirm,
             done=lambda _answers, _: Told(title=title, words=told),
         )
