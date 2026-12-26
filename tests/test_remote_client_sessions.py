@@ -573,7 +573,9 @@ def test_client_approval_while_closed_and_rejected_or_lapsed_requests(
         remote.stop()
 
 
-def _assert_keepalive_and_backoff_growth(identity: ident.HostIdentity) -> None:
+def _assert_keepalive_and_backoff_growth(
+    identity: ident.HostIdentity, monkeypatch: pytest.MonkeyPatch
+) -> None:
     valid_view: dict[str, Any] = {
         "change_counter": 1,
         "info": {"name": "Durenmar", "year": 1220, "season": "Spring"},
@@ -583,14 +585,20 @@ def _assert_keepalive_and_backoff_growth(identity: ident.HostIdentity) -> None:
     }
     keepalive_seen = threading.Event()
     reconnected = threading.Event()
-    conn_times: list[float] = []
+    waits: list[float] = []
     attempt_no = 0
+    sleep = asyncio.sleep
+
+    async def recorded_sleep(delay: float) -> None:
+        waits.append(delay)
+        await sleep(delay)
+
+    monkeypatch.setattr(asyncio, "sleep", recorded_sleep)
     ctx = server_context(identity)
 
     async def keepalive_opener(_url: str) -> Wire:
         nonlocal attempt_no
         attempt_no += 1
-        conn_times.append(time.monotonic())
         if attempt_no in (2, 3):
             raise ConnectionRefusedError("Host restarting")
         loop = asyncio.get_running_loop()
@@ -631,8 +639,9 @@ def _assert_keepalive_and_backoff_growth(identity: ident.HostIdentity) -> None:
         assert keepalive_seen.wait(timeout=3.0)
         assert reconnected.wait(timeout=3.0)
         assert kclient.signed_in
-    assert len(conn_times) >= 4
-    assert (conn_times[3] - conn_times[2]) > (conn_times[2] - conn_times[1]) * 1.4
+    assert attempt_no >= 4
+    # The waits asked for: how long each took is the computer's to say.
+    assert waits[:3] == [0.03, 0.06, 0.12]
 
 
 async def _handle_keepalive_peer(
@@ -669,7 +678,10 @@ async def _handle_keepalive_peer(
 
 
 def test_waiting_polls_reuse_connection_and_keepalive_handles_transient_faults(
-    path: Path, writer: SingleWriter, identity: ident.HostIdentity
+    path: Path,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     remote = RemoteHost(writer=writer, saga_path=path, identity=identity)
     try:
@@ -711,7 +723,7 @@ def test_waiting_polls_reuse_connection_and_keepalive_handles_transient_faults(
     finally:
         remote.stop()
 
-    _assert_keepalive_and_backoff_growth(identity)
+    _assert_keepalive_and_backoff_growth(identity, monkeypatch)
 
 
 def test_client_connects_over_real_localhost_websocket(
