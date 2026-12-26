@@ -72,7 +72,7 @@ include = [
 ignore = ["UP045", "ISC004", "TRY004"]
 # Too many statements in one function (default limit 50). The functions
 # already over it carry a noqa until they are broken up.
-# RUF100 flags unused noqa directives.
+# RUF100 drops unused noqa directives when their cause goes.
 extend-select = ["PLR0915", "RUF100"]
 
 [tool.pyright]
