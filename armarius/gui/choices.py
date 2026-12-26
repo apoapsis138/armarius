@@ -332,7 +332,7 @@ class NarrowingPick(QComboBox):
         if self.isEditable():
             # Enter and Esc end the search, not the box around it.
             if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape):
-                self._rest(keep=key != Qt.Key.Key_Escape)
+                self.settle(keep=key != Qt.Key.Key_Escape)
                 return
         elif typed.strip() and typed.isprintable():
             held = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier
@@ -357,20 +357,21 @@ class NarrowingPick(QComboBox):
         line.insert(typed)
         # Qt itself holds the row that is clicked.
         completer.activated.connect(
-            lambda: QTimer.singleShot(0, self, lambda: self._rest(keep=False))
+            lambda: QTimer.singleShot(0, self, lambda: self.settle(keep=False))
         )
         # Once the line has finished with its own key or focus event.
-        line.editingFinished.connect(lambda: QTimer.singleShot(0, self, self._rest))
+        line.editingFinished.connect(lambda: QTimer.singleShot(0, self, self.settle))
         completer.setCompletionPrefix(typed)
         completer.complete()
 
-    def _rest(self, *, keep: bool = True) -> None:
+    def settle(self, *, keep: bool = True) -> bool:
         """Back to a plain drop-down, holding the row marked in the list, else
         the choice typed: the only one of that name, else the only one holding
-        those letters, else what it held before."""
+        those letters, else what it held before. False if that isn't what was
+        typed."""
         line = self.lineEdit()
         if line is None:
-            return
+            return True
         typed = line.text().strip().casefold()
         holding = [
             at
@@ -389,4 +390,6 @@ class NarrowingPick(QComboBox):
         self.setEditable(False)
         if focused:
             self.setFocus()
-        self.setCurrentIndex(found[0] if keep and typed and len(found) == 1 else before)
+        taken = keep and bool(typed) and len(found) == 1
+        self.setCurrentIndex(found[0] if taken else before)
+        return taken

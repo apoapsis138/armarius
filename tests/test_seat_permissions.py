@@ -47,6 +47,7 @@ from armarius.commands import (
     RollPersonality,
     RollReputation,
     Seat,
+    SetAllCreationXp,
     SetCreationXp,
     SingleWriter,
     SpendConfidence,
@@ -759,11 +760,9 @@ def test_who_may_buy_check_and_finish_for_which_character(
         target="ab_awareness",
         amount=5,
     )
-    setting = SetCreationXp(
-        **of_them,
-        budget="stage_childhood",
-        spends=(AbilitySpend(target="ab_awareness", amount=6),),
-    )
+    six = (AbilitySpend(target="ab_awareness", amount=6),)
+    setting = SetCreationXp(**of_them, budget="stage_childhood", spends=six)
+    together = SetAllCreationXp(**of_them, budgets={"stage_childhood": six})
     learning = TakeStartingSpell(
         **of_them,
         budget="stage_starting_spells",
@@ -790,7 +789,7 @@ def test_who_may_buy_check_and_finish_for_which_character(
                 role: Role = "player" if actor in (ANA, BEN) else "storyguide"
                 words = f"A {role} may not make that change."
                 assert bought == checklist == Refused("not permitted", words)
-            spends = spending, setting, learning, working, refunding
+            spends = spending, setting, together, learning, working, refunding
             for step in (joining, being, *spends):
                 assert writer.submit(step).result(10) == bought
             assert (saga.change_counter, saga.diary()) == (SEEDED, [])
@@ -806,7 +805,7 @@ def test_who_may_buy_check_and_finish_for_which_character(
         still = replace(being, read=RecordsRead({"making": SEEDED + 2}))
         assert outcome(writer.submit(still).result(10)) == "applied"
         for version, step in enumerate(
-            (spending, learning, working, refunding, setting), SEEDED + 2
+            (spending, learning, working, refunding, together, setting), SEEDED + 2
         ):
             step = replace(step, read=RecordsRead({"making": version}))
             if actor == ANA:  # Sent before their role changed.

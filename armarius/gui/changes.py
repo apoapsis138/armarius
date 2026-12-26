@@ -11,10 +11,11 @@ from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from PySide6.QtWidgets import QFileDialog
 
+from ..catalog import Catalog
 from ..commands import Applied, Command, NeedsConfirmation, Refused
 from ..port import (
     OUT_OF_DATE,
@@ -23,6 +24,7 @@ from ..port import (
     FormRequest,
     Picked,
     PortraitEdits,
+    SaveBeforePlayForm,
     SheetView,
     Told,
     Typed,
@@ -30,11 +32,13 @@ from ..port import (
     bring_in,
     read_picture,
 )
-from ..seats import DESKTOP
+from ..seats import DESKTOP, Viewer
+from ..store import SagaReads
 from . import medallions, motion
 from .form_window import FormWindow
 from .pictures import why_not_drawn
 from .step_abilities import Drafts
+from .widgets.reading import close_readings
 
 if TYPE_CHECKING:
     from .window import MainWindow
@@ -48,21 +52,34 @@ class Changes:
         #: What was typed on each character's Worksheet and not saved, by step.
         self.typed: dict[str, dict[str, Typed]] = {}
 
+    def let_go(self) -> None:
+        """Forget what was typed in the saga, and close what is open to read
+        from it."""
+        self.typed.clear()
+        close_readings(self.window)
+
     def ask_act(self, act: Act) -> Applied | None:
         """Make the change an act a page was handed is for, asking what it
         needs in a pop-up box: what came of it, or None if it wasn't made."""
         return self._ask(act.form)
 
     def _ask(self, form: ActForm) -> Applied | None:
+        return self.ask_form(self._reads(form.request))
+
+    def _reads[Asks](
+        self, request: Callable[[SagaReads, Viewer, Catalog], Asks | None]
+    ) -> Callable[[], Asks | None]:
+        """What asks a form from the open saga as it then is; None with none
+        open."""
         if self.window.saga is None:
-            return None
+            return lambda: None
         saga = self.window.saga.reader
 
-        def make() -> FormRequest | FormRequest[ActForm] | None:
+        def make() -> Asks | None:
             with saga.snapshot():
-                return form.request(saga, DESKTOP, self.window.loaded_catalog())
+                return request(saga, DESKTOP, self.window.loaded_catalog())
 
-        return self.ask_form(make)
+        return make
 
     def ask_new(self, act: Act) -> None:
         """Ask what an act that makes someone asks, then show their sheet."""
@@ -128,7 +145,7 @@ class Changes:
         if self.window.saga is None or (request := self.window.reading(make)) is None:
             return None
         asked = request.asked()
-        if not (asked.questions or asked.says or asked.problem):
+        if not (asked.questions or asked.says or asked.problem or asked.passages):
             return self._make_now(request)
         again = partial(self.window.reading, make)
         box = FormWindow[Any, Applied | ActForm](
@@ -177,7 +194,7 @@ class Changes:
     def switch_mode(self, sheet: SheetView) -> None:
         """Move them between In Creation and In Play. Back in creation, the
         Worksheet opens, as that is where they are changed."""
-        if sheet.move is None or not self.ask_act(sheet.move):
+        if sheet.move is None or not self._ask_move(sheet.id, sheet.move):
             return
         if sheet.play_state == "In Play":
             self.window.open_worksheet(sheet.id)
@@ -185,12 +202,46 @@ class Changes:
     def ask_making(self, made: WorksheetView, act: Act) -> None:
         """Make a change from their Worksheet. Moved to In Play, their sheet
         gets a wax seal with their initial."""
-        if self.ask_act(act) and act.intent == "move_to_play":
+        if self._ask_move(made.id, act) and act.intent == "move_to_play":
             initial = made.name.strip()[:1].upper() or "A"
             motion.press_seal(
                 self.window.body,
                 lambda g, c, r: medallions.member_seal(g, c, r, None, initial),
             )
+
+    def _ask_move(self, character_id: str, act: Act) -> Applied | None:
+        """`ask_act`, and for one that moves them to In Play, first ask about
+        what is typed on their Worksheet, which goes once they have moved."""
+        if act.intent != "move_to_play":
+            return self.ask_act(act)
+        if not self._settle_typed(character_id):
+            return None
+        if (moved := self.ask_act(act)) is not None:
+            self.typed.pop(character_id, None)
+        return moved
+
+    def _settle_typed(self, character_id: str) -> bool:
+        """Ask whether to save what is typed on their Worksheet, and save it if
+        so; whether to go on. Nothing is asked with nothing to save."""
+        window, typed = self.window, self.typed.get(character_id, {})
+        form = SaveBeforePlayForm(character_id=character_id, typed=typed)
+        make = self._reads(form.request)
+        request = window.reading(make)
+        if request is None:
+            return window.saga is not None  # closed, if it couldn't be read
+        box = FormWindow[Command, Applied | Literal["unsaved"]](
+            request,
+            partial(window.reading, make),
+            self._submit,
+            window.palette_,
+            window,
+            window.ask,
+        )
+        box.offer("Move Without Saving", "unsaved")
+        window.ask(box)
+        if isinstance(box.outcome, Applied):
+            typed.clear()
+        return box.outcome is not None
 
     def drafts(self, character_id: str) -> Drafts:
         """What was typed on their Worksheet, and what its tables ask."""

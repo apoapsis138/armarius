@@ -63,6 +63,7 @@ from armarius.commands import (
     RefundCreationXp,
     Refused,
     Result,
+    SetAllCreationXp,
     SetCreationXp,
     SingleWriter,
     SpendCreationXp,
@@ -665,9 +666,25 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
         assert isinstance(refused, Refused) and refused.reason == "invalid"
         assert words in refused.words and "elsewhere" not in refused.words
         assert everything(path) == before
+        steps = {NATIVE: (row(tongue, 60, "Greek"),), budget: (first, bad)}
+        assert send(writer, path, SetAllCreationXp, budgets=steps) == refused
+        assert everything(path) == before
     nothing = ask(CHILDHOOD)
     assert nothing == Refused("invalid", "No Ability was named.")
     assert everything(path) == before
+
+    # Several steps at once, each on what the one before it left.
+    steps = {
+        CHILDHOOD: (row("ab_swim", 0), row("ab_awareness", 0)),
+        LATER: (row("ab_swim", 0), row("ab_awareness", 5, words="Alertness")),
+    }
+    assert isinstance(send(writer, path, SetAllCreationXp, budgets=steps), Applied)
+    now, _ = held(path)
+    assert now.abilities == (
+        AbilityXp(id=tongue, detail="Greek", xp=75),
+        replace(swim, xp=5),
+        AbilityXp(id="ab_awareness", xp=5, specialty="Alertness"),
+    )
 
 
 def test_an_ability_saved_in_two_cases_has_a_row_for_each(

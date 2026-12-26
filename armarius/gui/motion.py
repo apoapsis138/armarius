@@ -240,7 +240,13 @@ def fade_from(host: QWidget, before: QPixmap, ms: int = SLOW) -> Cover:
 
 
 def slide_in(page: QWidget, rise: int = 8, ms: int = QUICK) -> None:
-    """Bring `page` up into its place from `rise` pixels below."""
+    """Bring `page` up into its place from `rise` pixels below, or from there
+    again if it is still on its way."""
+    running = page.findChild(
+        QVariantAnimation, "slide", Qt.FindChildOption.FindDirectChildrenOnly
+    )
+    if running is not None:
+        running.setCurrentTime(running.duration())
     home = page.pos()
 
     def step(value: float) -> None:

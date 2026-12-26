@@ -57,7 +57,12 @@ from .sheet import (
     Summary,
 )
 from .views import SECTIONS, character_sheet
-from .worksheet import StepView, WorksheetView, character_worksheet
+from .worksheet import (
+    SaveBeforePlayForm,
+    StepView,
+    WorksheetView,
+    character_worksheet,
+)
 from .xp_table import Budget, Phrase, Typed, XpColumn, XpRow, XpRows, XpTable
 
 __all__ = [
@@ -97,6 +102,7 @@ __all__ = [
     "RemoveSourceForm",
     "SagaContentView",
     "SagaView",
+    "SaveBeforePlayForm",
     "ScoreEdits",
     "Section",
     "SectionSlot",

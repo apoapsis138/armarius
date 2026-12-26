@@ -216,7 +216,11 @@ class AbilityForm:
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = subject(saga, viewer, self.character_id, catalog, play_state=None)
-        if found is None or (self.new and not _learns(found)):
+        if found is None:
+            return None
+        # One added comes from the form before, and may be out of play since.
+        in_play = isinstance(catalog.get(self.ability_id), Ability)
+        if self.new and not (in_play and _learns(found)):
             return None
         none = AbilityXp(id=self.ability_id, detail=self.detail, xp=0)
         start = none if self.new else _held(found, none.id, none.detail)

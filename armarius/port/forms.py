@@ -26,7 +26,7 @@ from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
 
 if TYPE_CHECKING:
-    from .sheet import SectionView
+    from .sheet import Passage, SectionView
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -135,6 +135,8 @@ class Asked:
     confirm: str = ""
     #: What to beware of, whatever the answers.
     advice: str = ""
+    #: What else to know before agreeing, each part under its title.
+    passages: tuple[Passage, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

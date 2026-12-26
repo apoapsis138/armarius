@@ -298,7 +298,7 @@ class MainWindow(QMainWindow):
     def _close_saga(self) -> None:
         self._character, self._slot, self._making = None, None, False
         self._chapters.clear()
-        self.changes.typed.clear()
+        self.changes.let_go()
         if self.saga is not None:
             self.saga.close()
             self.saga.deleteLater()

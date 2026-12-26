@@ -345,4 +345,6 @@ The book gives a new character a Reputation only through a Virtue or Flaw. One a
 
 **Move to In Play**, on Finishing Touches, ends a character's creation at once. So does clicking **In Creation** on their sheet. Rules still broken don't stop it, unless the saga enforces the creation rules. Then the app lists each check marked ✘ or ○, and the character stays In Creation.
 
+If you typed something in a step's table and haven't saved it, the app asks first, as moving to In Play drops it. It names what isn't saved, then what breaks a rule or isn't done yet, as last saved. **Save and Move** saves every step's table, then moves the character. **Move Without Saving** drops what you typed.
+
 Clicking **In Play** takes them back to In Creation, once you agree, and opens the Worksheet. Only the storyguide may.

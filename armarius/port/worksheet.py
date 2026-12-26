@@ -6,8 +6,9 @@ Pattern: Read Model, as a sheet's view is.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
+from typing import Final
 
 from ..catalog import Catalog, House
 from ..rules import (
@@ -23,6 +24,7 @@ from ..rules import (
     count,
     flaw_points,
     has_apprenticeship,
+    label_of,
     minor_flaws,
     points_held,
     virtue_points,
@@ -42,7 +44,7 @@ from .creation import (
     subject,
 )
 from .description import house_marked, personality_traits, reputations
-from .forms import Act
+from .forms import Act, Asked, FormRequest
 from .houses import still_to_come
 from .identity import concept_step_acts
 from .sheet import (
@@ -57,7 +59,18 @@ from .sheet import (
 from .taking import SIDES, AddVirtuesForm, entry_acts
 from .traits import finishing_list
 from .views import PAIRED, virtues_and_flaws
-from .xp_table import Phrase, XpTable, budget_of, xp_steps, xp_table
+from .xp_table import (
+    Changed,
+    Phrase,
+    Typed,
+    Unsaved,
+    XpTable,
+    budget_of,
+    save_all,
+    unsaved,
+    xp_steps,
+    xp_table,
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -339,3 +352,67 @@ def _finishing(found: Subject, steps: tuple[StepView, ...]) -> StepView:
             ),
         ),
     )
+
+
+#: How many lines a list in a box has at most.
+_LISTED: Final = 10
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SaveBeforePlayForm:
+    """Whether to save what is typed on a character's Worksheet before they
+    move to In Play, which drops it. It asks nothing if there is nothing to
+    save, and it only saves: moving them is for `MoveToPlayForm`."""
+
+    character_id: str
+    #: What is typed and not saved, by its step's key.
+    typed: Mapping[str, Typed]
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        found = subject(saga, viewer, self.character_id, catalog)
+        made = character_worksheet(saga, viewer, self.character_id, catalog)
+        if found is None or made is None:
+            return None
+        steps = unsaved(found, self.typed)
+        if not steps:
+            return None
+        passages = (_unsaved_rows(found, steps), *_recap(made))
+        return FormRequest(
+            title=f"Move {called(found.seen)} to In Play?",
+            asks=lambda _: Asked(questions=(), passages=passages),
+            build=lambda _: save_all(found, steps),
+            confirm="Save and Move",
+        )
+
+
+def _unsaved_rows(found: Subject, steps: Unsaved) -> Passage:
+    def names(rows: tuple[Changed, ...]) -> str:
+        held = (row.ability for row in rows)
+        return ", ".join(
+            sorted(label_of(found.context, "abilities", a.id, a.detail) for a in held)
+        )
+
+    lines = (f"{stage.label()}: {names(rows)}" for stage, rows in steps)
+    return Passage(
+        title="☞ Not saved on the Worksheet",
+        lines=(*lines, "Moving to In Play drops them."),
+    )
+
+
+def _recap(made: WorksheetView) -> Iterator[Passage]:
+    """How creation stands as saved: what breaks a rule, then what is still to
+    do or advised."""
+    checks = [check for step in made.steps for check in step.checks]
+    for title, marks in (
+        ("Against the rules", ("✘",)),
+        ("Not yet done (fine)", ("○", "☞")),
+    ):
+        said = [
+            f"{check.mark} {check.step}" + (f": {check.words}" if check.words else "")
+            for check in checks
+            if check.mark in marks
+        ]
+        if said:
+            yield Passage(title=f"{title} ({len(said)})", lines=(*said[:_LISTED],))

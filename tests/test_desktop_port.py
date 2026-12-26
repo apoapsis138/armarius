@@ -43,7 +43,7 @@ from armarius.port import (
 )
 from armarius.port.description import known_secrets
 from armarius.port.entry_choices import listing
-from armarius.port.learned import AddAbilityForm
+from armarius.port.learned import AbilityForm, AddAbilityForm
 from armarius.records import (
     AbilityXp,
     ArtXp,
@@ -471,6 +471,9 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
     assert (short.description, short.abridged) == (tough.text, False)
     with SagaReader.open(path) as reader:
         form = AddAbilityForm(character_id=alys.id).request(reader, DESKTOP, CATALOG)
+        # One whose pack went out of play since it was picked isn't added.
+        gone = AbilityForm(character_id=alys.id, ability_id="ab_gone", new=True)
+        assert gone.request(reader, DESKTOP, CATALOG) is None
     assert form is not None
     (which,) = form.asks({}).questions
     assert which.listing is not None
