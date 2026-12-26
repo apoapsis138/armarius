@@ -318,7 +318,7 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         expected: tuple[type[CatalogEntry], ...] = (Ability,)
         if not fact.detail:
             expected += (AbilityTypeEntry,)
-            if fact.name == "opens" and not fact.stage:
+            if fact.name == "opens" and not fact.stage and not fact.most_score:
                 expected += others
         yield EntryReference(
             where=f"facts.{index}.target",
@@ -335,15 +335,21 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
 
 
 def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
-    if not isinstance(entry, VirtueOrFlaw) or entry.creation_xp is None:
+    if not isinstance(entry, VirtueOrFlaw):
         return
-    for index, ref in enumerate(entry.creation_xp.abilities):
-        yield EntryReference(
-            where=f"creation_xp.abilities.{index}",
-            target_id=ref.id,
-            expected_kind=Ability,
-            detail=ref.detail,
-        )
+    for field, spent in (
+        ("creation_xp", entry.creation_xp),
+        ("must_spend", entry.must_spend),
+    ):
+        for index, ref in enumerate(spent.abilities if spent else ()):
+            yield EntryReference(
+                where=f"{field}.abilities.{index}",
+                target_id=ref.id,
+                expected_kind=Ability,
+                detail=ref.detail,
+            )
+    if entry.creation_xp is None:
+        return
     for index, group in enumerate(entry.creation_xp.ability_groups):
         yield EntryReference(
             where=f"creation_xp.ability_groups.{index}",

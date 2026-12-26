@@ -73,7 +73,9 @@ def standing(condition: Condition | Asked, context: RuleContext) -> Standing:
             # An entry the catalog lacks makes no fact so, for any rule.
             facts = (fact for *_, fact in facts_in_force(context, asked.name))
             so = any(
-                fact.said == asked.said and fact.creation_only == asked.creation_only
+                fact.said == asked.said
+                and fact.creation_only == asked.creation_only
+                and fact.most_score == asked.most_score
                 for fact in facts
             )
             return "met" if so else "lacking"

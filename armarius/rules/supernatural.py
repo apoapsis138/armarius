@@ -15,7 +15,7 @@ from .context import RuleContext
 from .creation import Check
 from .ledger import listed, spends_of
 from .modifiers import has_the_gift
-from .openings import opener
+from .openings import opener, opener_so_far
 
 SUPERNATURAL_CITATION: Final = Citation(book=DE_BOOK, page=64, verified=True)
 
@@ -80,6 +80,8 @@ def _is_opened(context: RuleContext, ability: Ability, held: AbilityXp) -> bool:
         for spend in spends_of(context.character)
         if ability_key(spend.target, spend.detail) == ability_key(held.id, held.detail)
     }
+    if stages and opener_so_far(context, ability, held.detail):
+        return True
     return all(
         opener(context, ability, held.detail, stage) for stage in stages or {None}
     )

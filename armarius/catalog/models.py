@@ -1082,6 +1082,9 @@ class Fact(Authored):
     stage: str | None = None
     #: Whether it closes an Ability only until play begins.
     creation_only: bool = False
+    #: The highest score it opens an Ability to, and then only as they are made;
+    #: None for any score, in play as well.
+    most_score: int | None = None
     #: When it is so; always, if it doesn't say.
     when: Annotated[Asked, BY_KIND] | None = None
     #: What must have been chosen as the entry was taken; anything, if None.
@@ -1097,6 +1100,12 @@ class Fact(Authored):
             check_catalog_id(self.stage, "stage")
         if self.creation_only and self.name != "closes":
             raise ValueError(f"{self.name} is never for creation only")
+        if self.most_score is not None:
+            if self.name != "opens":
+                raise ValueError(f"{self.name} takes no most_score")
+            if self.stage is not None:
+                raise ValueError("it has either a stage or a most_score")
+            check_counts(self, "most_score", least=1)
         if FACTS[self.name] != (self.target is not None):
             needs = "needs a" if FACTS[self.name] else "takes no"
             raise ValueError(f"{self.name} {needs} target")
@@ -1422,6 +1431,37 @@ class NotApplied(Authored):
             raise ValueError("say what will apply it, or why it stays at the table")
 
 
+def check_abilities(named: tuple[EntryRef, ...]) -> None:
+    """BadField unless each is an Ability's one kind, or every kind, once."""
+    if any(ref.choices for ref in named):
+        raise BadField("an Ability has a detail and no choices", "abilities")
+    if len({(ref.id, folded(ref.detail)) for ref in named}) != len(named):
+        raise BadField("each is named once", "abilities")
+
+
+def is_among(refs: tuple[EntryRef, ...], ability: str, detail: str) -> bool:
+    """Whether they name that kind of the Ability, or every kind of it."""
+    return any(
+        ref.id == ability and folded(ref.detail) in ("", folded(detail)) for ref in refs
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MustSpend(Authored):
+    """Experience that whoever holds the entry must spend on certain Abilities
+    from what anyone is made with. It opens them for that much and no more."""
+
+    xp: int
+    #: The Abilities it may go into, each of the one kind it says if it says one.
+    abilities: tuple[EntryRef, ...]
+
+    def __post_init__(self) -> None:
+        check_counts(self, "xp", least=1)
+        if not self.abilities:
+            raise ValueError("it needs an Ability to be spent on")
+        check_abilities(self.abilities)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CreationXp(Authored):
     """The experience a Virtue or Flaw gives its holder to spend as they are
@@ -1450,10 +1490,8 @@ class CreationXp(Authored):
             raise ValueError("it needs xp or yearly_xp")
         if not (self.abilities or self.ability_types or self.ability_groups):
             raise ValueError("it needs an Ability, a type or a group to be spent on")
-        if any(ref.choices for ref in self.abilities):
-            raise BadField("an Ability has a detail and no choices", "abilities")
+        check_abilities(self.abilities)
         for name, named in (
-            ("abilities", [(ref.id, folded(ref.detail)) for ref in self.abilities]),
             ("ability_types", self.ability_types),
             ("ability_groups", self.ability_groups),
         ):
@@ -1511,6 +1549,7 @@ class VirtueOrFlaw(CatalogEntry):
     #: What must or should be so of whoever holds it, all of it.
     requires: tuple[Requirement, ...] = ()
     creation_xp: CreationXp | None = None
+    must_spend: MustSpend | None = None
     trait_limit: TraitLimit | None = None
 
     def __post_init__(self) -> None:
@@ -1966,10 +2005,7 @@ class GivenStage(CreationStage):
         return (
             ability.type in self.gives.ability_types
             or ability.id in self.grouped
-            or any(
-                ref.id == ability.id and folded(ref.detail) in ("", folded(detail))
-                for ref in self.gives.abilities
-            )
+            or is_among(self.gives.abilities, ability.id, detail)
         )
 
     def kinds(self, ability: Ability) -> set[str]:

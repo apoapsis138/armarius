@@ -76,6 +76,7 @@ from .models import (
     LabWork,
     Modifier,
     ModifierAim,
+    MustSpend,
     MythicCompanionKind,
     Not,
     NotApplied,
@@ -109,6 +110,7 @@ from .models import (
     fill_blank,
     folded,
     houses_named,
+    is_among,
 )
 from .sources import (
     Copies,
@@ -183,6 +185,7 @@ __all__ = [
     "LabWork",
     "Modifier",
     "ModifierAim",
+    "MustSpend",
     "MythicCompanionKind",
     "NewerPack",
     "Not",
@@ -223,6 +226,7 @@ __all__ = [
     "fill_blank",
     "folded",
     "houses_named",
+    "is_among",
     "load_catalog",
     "load_definitive_edition",
     "load_pack",

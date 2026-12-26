@@ -10,13 +10,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, made_up_pack, writer_on
+from conftest import INFO, assert_refused_unchanged, made_up_pack, writer_on
 from creation_kit import (
     APPRENTICE,
     CHILDHOOD,
     LATER,
     LEAST,
     MAKING,
+    RANKED,
     SUITED,
     TAUGHT,
     checks_of,
@@ -79,6 +80,9 @@ ASKS_AN_ANSWER = {
     "words": "That fact.",
 }
 
+LATIN = {"id": "ab_dead_language", "detail": "Latin"}
+SCHOOLING = {"xp": 25, "abilities": [LATIN, {"id": "ab_music"}]}
+
 HOUSE_RULES = (
     _virtue("vf_arcane", _opens("abtype_arcane")),
     _virtue("vf_academic", _opens("abtype_academic")),
@@ -92,6 +96,10 @@ HOUSE_RULES = (
     _virtue("vf_sheltered", _closes("ab_charm", creation_only=True)),
     _virtue("vf_fumbler", _closes("ab_craft", detail="Pottery")),
     _virtue("vf_opened", _opens("ab_piercing")),
+    _virtue("vf_rudiments", _opens("ab_magic_lore", most_score=1)),
+    _virtue("vf_dabbler", _opens("abtype_arcane", most_score=2)),
+    _virtue("vf_glimpse", _opens("ab_piercing", most_score=1)),
+    _virtue("vf_schooled", must_spend=SCHOOLING),
     *(
         {"id": key, "name": key, "kind": "ability", "type": kind}
         | {"needs_experience": True, **more}
@@ -163,6 +171,18 @@ def answer(
         (("vf_fumbler",), LATER, "ab_craft", "pottery", "closed"),
         (("vf_fumbler",), LATER, "ab_craft", "Weaving", "anyone"),
         (("vf_fumbler",), LATER, "ab_craft", None, "anyone"),
+        # DE pp. 122, 136: only so far, and only as they are made.
+        (("vf_rudiments",), LATER, "ab_magic_lore", "", "opened"),
+        (("vf_rudiments",), LATER, "ab_faerie_lore", "", "unopened"),
+        (("vf_rudiments",), CHILDHOOD, "ab_magic_lore", "", "unlisted"),
+        (("vf_rudiments", "vf_block"), LATER, "ab_magic_lore", "", "closed"),
+        (("vf_glimpse",), LATER, "ab_piercing", "", "opened"),
+        (("vf_glimpse",), "in play", "ab_piercing", "", "supernatural"),
+        (("vf_schooled",), LATER, "ab_dead_language", "latin", "opened"),
+        (("vf_schooled",), LATER, "ab_dead_language", None, "opened"),
+        (("vf_schooled",), LATER, "ab_dead_language", "Greek", "unopened"),
+        (("vf_schooled",), LATER, "ab_medicine", "", "unopened"),
+        (("vf_schooled",), LATER, "ab_music", "", "anyone"),
     ],
 )
 def test_what_they_hold_opens_an_ability_and_what_closes_it_wins(
@@ -267,6 +287,9 @@ def test_the_gift_lets_them_have_one_kind_of_a_supernatural_ability(ours: Catalo
     assert answer(ours, LATER, "ab_sense", None, **who).reason == "gifted"
 
 
+CONDITIONED = ("vf_greek", "vf_child", "vf_sheltered", "vf_rudiments")
+
+
 @pytest.mark.parametrize(
     ("asked", "so"),
     [
@@ -276,6 +299,8 @@ def test_the_gift_lets_them_have_one_kind_of_a_supernatural_ability(ours: Catalo
         (_opens("ab_judaic_lore"), False),
         (_closes("ab_charm", creation_only=True), True),
         (_closes("ab_charm"), False),
+        (_opens("ab_magic_lore", most_score=1), True),
+        (_opens("ab_magic_lore"), False),
     ],
 )
 def test_a_condition_on_a_fact_asks_for_that_very_fact(
@@ -286,7 +311,7 @@ def test_a_condition_on_a_fact_asks_for_that_very_fact(
     catalog = made_up_pack(tmp_path / "asks", virtue, base=ours)
     entry = catalog.get("vf_x")
     assert isinstance(entry, VirtueOrFlaw)
-    held = tuple(TakenEntry(id=k) for k in ("vf_greek", "vf_child", "vf_sheltered"))
+    held = tuple(TakenEntry(id=k) for k in CONDITIONED)
     character = replace(MAKING, virtues_and_flaws=held)
     context = RuleContext(
         saga=INFO, character=character, place=NO_AURA, catalog=catalog
@@ -368,6 +393,26 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
         ),
         (_virtue("vf_x", _closes("ab_swim", stage=CHILDHOOD)), "takes no stage"),
         (_virtue("vf_x", _opens("ab_swim", creation_only=True)), "never for creation"),
+        (_virtue("vf_x", _closes("ab_swim", most_score=1)), "takes no most_score"),
+        (_virtue("vf_x", _opens("ab_swim", most_score=0)), "facts.0.most_score"),
+        (
+            _virtue("vf_x", _opens("ab_swim", most_score=1, stage=CHILDHOOD)),
+            "either a stage or a most_score",
+        ),
+        (
+            _virtue("vf_x", _opens("house_mercere", most_score=1)),
+            "facts.0.target names unknown",
+        ),
+        (_virtue("vf_x", must_spend={**SCHOOLING, "xp": 0}), "must_spend.xp"),
+        (_virtue("vf_x", must_spend={"xp": 5, "abilities": []}), "needs an Ability"),
+        (
+            _virtue("vf_x", must_spend={"xp": 5, "abilities": [LATIN, LATIN]}),
+            "each is named once",
+        ),
+        (
+            _virtue("vf_x", must_spend={"xp": 5, "abilities": [{"id": "vf_tough"}]}),
+            "must_spend.abilities.0 names unknown Ability",
+        ),
         (_virtue("vf_x", {"name": "closes"}), "closes needs a target"),
         (
             _virtue("vf_x", _closes("ab_swim"), _closes("ab_swim", creation_only=True)),
@@ -459,6 +504,66 @@ def test_an_ability_they_may_not_learn_is_saved_marked_and_may_hold_them_back(
         spend(APPRENTICE, "ab_magic_lore", None)
         spend(APPRENTICE, "ab_heartbeast", "Heartbeast", "Only House Bjornaer")
         spend(CHILDHOOD, "ab_charm", "Charm", "vf_sheltered keeps them")
+
+
+MAGIC_LORE = (LATER, "ab_magic_lore", "")
+LEARNS_LATIN = (LATER, "ab_dead_language", "Latin")
+MUSIC = (LATER, "ab_music", "")
+
+
+@pytest.mark.parametrize(
+    ("holds", "spends", "marked", "words"),
+    [
+        # DE p. 136: a score of 1 but no more, which 14 still buys and 15 doesn't.
+        (("vf_rudiments",), [(MAGIC_LORE, 14)], None, ""),
+        (("vf_rudiments",), [(MAGIC_LORE, 9), (MAGIC_LORE, 6)], ("Magic Lore", "✘"))
+        + ("vf_rudiments opens Magic Lore to them only up to a score of 1.",),
+        (("vf_rudiments", "vf_dabbler"), [(MAGIC_LORE, 15)], None, ""),
+        (("vf_rudiments", "vf_lore"), [(MAGIC_LORE, 30)], None, ""),
+        (("vf_glimpse",), [((LATER, "ab_piercing", ""), 14)], None, ""),
+        # DE p. 122: 25 from the normal budget, and no more on Academic ones.
+        (("vf_schooled",), [], ("vf_schooled", "○"), "at least 25 experience points"),
+        (("vf_schooled",), [(LEARNS_LATIN, 24)], ("vf_schooled", "✘"), "24 so far"),
+        (("vf_schooled",), [(LEARNS_LATIN, 20), (MUSIC, 5)], None, ""),
+        (("vf_schooled",), [(LEARNS_LATIN, 26)], ("vf_schooled", "✘"))
+        + ("no more than 25 experience points",),
+        (("vf_schooled",), [(LEARNS_LATIN, 25), (MUSIC, 30)], None, ""),
+        (("vf_schooled", "vf_dead"), [(LEARNS_LATIN, 30)], None, ""),
+        (
+            ("vf_schooled",),
+            [(MUSIC, 25), ((LATER, "ab_medicine", ""), 5)],
+            ("Later Life", "✘"),
+            "needs a Virtue",
+        ),
+    ],
+)
+def test_an_ability_opened_only_so_far_is_marked_past_it(
+    path: Path,
+    strict: bool,
+    ours: Catalog,
+    holds: tuple[str, ...],
+    spends: list[tuple[tuple[str, str, str], int]],
+    marked: tuple[str, str] | None,
+    words: str,
+):
+    with writer_on(path, catalog=ours) as writer:
+        writer.admit("ana", "player")
+        held = tuple(TakenEntry(id=key) for key in holds)
+        edit(writer, path, stamina=1, virtues_and_flaws=(*RANKED, *held))
+        for (budget, ability, detail), amount in spends:
+            asked = partial(SpendCreationXp, budget=budget, amount=amount)
+            asked = partial(asked, target=ability, detail=detail)
+            assert isinstance(send(writer, path, asked), Applied)
+        finish = partial(send, writer, path, FinishCreation)
+        if marked and strict:
+            done = assert_refused_unchanged(writer, path, finish)
+        else:
+            done = finish()
+            assert isinstance(done, Applied)
+        unmet = {c.step: c for c in done.checks if c.mark in ("✘", "○")}
+        assert {(c.step, c.mark) for c in unmet.values()} == {marked} - {None}
+        if marked:
+            assert words in unmet[marked[0]].words
 
 
 def test_a_mythic_kinds_virtue_opens_none_of_the_abilities_its_kind_must_have(

@@ -331,6 +331,12 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     (`TraitLimit`). A Trait beyond the limits is saved and marked, and only a
     saga with strict creation refuses to finish the character
     (`armarius/rules/personality.py`, `check_trait_limits`).
+  - **Abilities opened only so far:** an `opens` fact may name a highest score
+    (`most_score`), and an entry may ask for experience to be spent on certain
+    Abilities (`MustSpend`), which opens them for that much and no more. Both
+    count only while the character is made, and only for experience that
+    nothing else lets them spend so. A spend past either is saved and marked
+    (`armarius/rules/access.py`, `check_access`, `check_must_spend`).
   - **Allowances:** what Virtues and Flaws a character's type may start
     with is one entry for each type (`Catalog.allowance_for`), and a pack
     can't replace one or add a second.
