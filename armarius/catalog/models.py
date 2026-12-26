@@ -2411,6 +2411,12 @@ class Catalog:
 
         return NAME_BLANK.sub(fill, text)
 
+    def answered(self, entry: VirtueOrFlaw, held: Held, text: str) -> str | None:
+        """As `filled`; None while a blank in `text` has no answer."""
+        if all(entry.answer(held, blank) for blank in NAME_BLANK.findall(text)):
+            return self.filled(entry, held, text)
+        return None
+
     def _shown(self, entry: VirtueOrFlaw, chosen: Chosen) -> str:
         for blank in entry.asks:
             if blank.name == chosen.blank and blank.kind != "ability":

@@ -384,6 +384,11 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
         (DRAGONS, False),
     ]
     assert {k.type for k in known if k.given_by is None and k.bad} == {CHURCH}
+    # Nobody is an exile from a place that isn't chosen yet.
+    unsaid = (TakenEntry(id="vf_house_outcast"),)
+    vague = replace(context.character, virtues_and_flaws=unsaid, reputations=())
+    known = held_reputations(replace(context, character=vague))
+    assert [k.content for k in known] == [DRAGONS]
     # One that is meant to replace it still is, once their own like it goes.
     own = Reputation(content="Exile from York", type=GUILD, bad=True, xp=5)
     meant = replace(own, content="M", replaces=own.content, replaces_type=GUILD)
@@ -522,10 +527,11 @@ def test_an_answer_says_which_reputation_an_entry_gives(tmp_path: Path):
             made_up_pack(tmp_path / str(number), bishop(*answers), base=shipped)
 
 
-#: House rules: one gives a Trait named as it is taken, another one that Berserk
+#: House rules: one gives a Trait named as it is taken, two more one that Berserk
 #: gives too, and another holds every Trait to a floor and its rolls to a most.
 LOYAL = "vf_house_loyal"
 SURLY = "vf_house_surly"
+TOUCHY = "vf_house_touchy"
 MILD = "vf_house_mild"
 
 
@@ -535,7 +541,7 @@ def house_flaw(key: str, name: str, **more: object) -> dict[str, object]:
 
 
 def tempers(folder: Path) -> Catalog:
-    """The shipped catalog with those three."""
+    """The shipped catalog with those four."""
     return made_up_pack(
         folder,
         house_flaw(
@@ -553,6 +559,9 @@ def tempers(folder: Path) -> Catalog:
                     {"name": "Kind", "score": -2, "or_more": True},
                 ]
             },
+        ),
+        house_flaw(
+            TOUCHY, "Touchy", grants={"traits": [{"name": "Angry", "score": 2}]}
         ),
         house_flaw(MILD, "Mild", trait_limit={"least": -3, "most_roll": 9}),
         base=load_definitive_edition(),
@@ -600,6 +609,25 @@ BERSERK = TakenEntry(id="vf_berserk")
                 ("Berserk: Angry", 2, 72),
             ],
         ),
+        # Of two as far from 0, the one they may raise, whichever is held first.
+        (
+            (taken_as(TOUCHY), BERSERK),
+            {"Angry": 3},
+            [("Personality Trait: Angry", 3, 28)],
+        ),
+        (
+            (BERSERK, taken_as(TOUCHY)),
+            {"Angry": 3},
+            [("Personality Trait: Angry", 3, 28)],
+        ),
+        # Two kept under one name are one Trait.
+        ((BERSERK,), {"Angry": 1, "angry": 3}, [("Personality Trait: angry", 3, 28)]),
+        # What isn't chosen yet names no Trait.
+        (
+            (TakenEntry(id="vf_fickle_nature"),),
+            {"Brave": 3},
+            [("Personality Trait: Brave", 3, 28)],
+        ),
     ],
 )
 def test_a_held_entry_gives_its_traits_while_it_is_held(
@@ -626,7 +654,7 @@ def test_a_held_entry_gives_its_traits_while_it_is_held(
     traits = held_traits(context)
     lines = [trait.line for trait in traits]
     assert [(line.label, line.amount, line.citation.page) for line in lines] == has
-    asked = replace(BRAVE, read=RecordsRead({"ch": 2}), trait=traits[-1].name)
+    asked = replace(BRAVE, read=RecordsRead({"ch": 2}), trait=traits[-1].name.upper())
     result = ask(path, asked, 5, catalog=catalog)
     assert isinstance(result, Applied)
     assert result.rolls[0].breakdown.lines == (traits[-1].line,)

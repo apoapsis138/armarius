@@ -41,6 +41,14 @@ class _Gift:
     trait: HeldTrait
     or_more: bool
 
+    @property
+    def rank(self) -> tuple[int, bool, int, str]:
+        """The highest counts of those that give one Trait: the furthest from 0,
+        then one they may raise. The rest only keeps the order they are held in
+        from choosing."""
+        score = self.trait.score
+        return abs(score), self.or_more, score, self.trait.line.source_id
+
     def yields_to(self, kept: PersonalityTrait) -> bool:
         """Whether one they keep of the same name counts in its place: only one
         further from 0 the same way, where the entry lets them raise it."""
@@ -52,17 +60,18 @@ def held_traits(context: RuleContext) -> tuple[HeldTrait, ...]:
     """Every Personality Trait the character has: those kept on them, then the
     others their Virtues and Flaws give, which last as long as the entry does.
     One kept that an entry gives too stays under the name it is kept by, at the
-    entry's score unless they may raise it. Of several entries that give one,
-    that furthest from 0 counts."""
+    entry's score unless they may raise it. Of several kept or given under one
+    name, that furthest from 0 counts."""
     gifts: dict[str, _Gift] = {}
     for gift in _gifts(context):
         key = folded(gift.trait.name)
-        if key not in gifts or abs(gift.trait.score) > abs(gifts[key].trait.score):
-            gifts[key] = gift
-    own = context.character.personality_traits
-    kept = tuple(_counted(trait, gifts.get(folded(trait.name))) for trait in own)
-    named = {folded(trait.name) for trait in own}
-    return kept + tuple(gift.trait for name, gift in gifts.items() if name not in named)
+        gifts[key] = max(gifts.get(key, gift), gift, key=lambda each: each.rank)
+    own: dict[str, PersonalityTrait] = {}
+    for trait in context.character.personality_traits:
+        key = folded(trait.name)
+        own[key] = max(own.get(key, trait), trait, key=lambda each: abs(each.score))
+    kept = tuple(_counted(trait, gifts.get(key)) for key, trait in own.items())
+    return kept + tuple(gift.trait for key, gift in gifts.items() if key not in own)
 
 
 def _counted(kept: PersonalityTrait, gift: _Gift | None) -> HeldTrait:
@@ -82,7 +91,9 @@ def _gifts(context: RuleContext) -> Iterator[_Gift]:
     catalog = context.catalog
     for entry, taken in held_entries(context)[0]:
         for given in entry.grants.traits:
-            name = catalog.filled(entry, taken, given.name)
+            name = catalog.answered(entry, taken, given.name)
+            if name is None:
+                continue
             line = entry_line(entry, f"{catalog.label(taken)}: {name}", given.score)
             trait = HeldTrait(name=name, given_by=catalog.ref_of(taken), line=line)
             yield _Gift(trait=trait, or_more=given.or_more)
@@ -116,7 +127,8 @@ def personality_roll(
     """What is added to the die for a Personality roll, the Trait and nothing
     else, and the Ease Factor it has to reach (DE p. 28). ValueError for a
     Trait the character doesn't have, or an Ease Factor its table doesn't."""
-    held = next((t for t in held_traits(context) if t.name == trait), None)
+    wanted = folded(trait)
+    held = next((t for t in held_traits(context) if folded(t.name) == wanted), None)
     if held is None:
         raise ValueError(f"{context.character.name} has no such Personality Trait.")
     table = context.catalog.table_for("personality_ease_factor")

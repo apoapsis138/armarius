@@ -79,7 +79,7 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
     )
     given = tuple(
         HeldReputation(
-            content=(content := catalog.filled(entry, taken, reputation.content)),
+            content=content,
             type=reputation.type,
             bad=reputation.bad,
             table=catalog.table(reputation.type, measures="reputation_type"),
@@ -91,6 +91,7 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
         )
         for entry, taken in held_entries(context)[0]
         for reputation in entry.reputations(taken)
+        if (content := catalog.answered(entry, taken, reputation.content)) is not None
     )
     return kept + given
 
