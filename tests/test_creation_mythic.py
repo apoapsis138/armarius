@@ -8,21 +8,21 @@ from pathlib import Path
 
 import pytest
 from conftest import INFO, bare, value_of
-from creation_kit import (  # noqa: F401
+from creation_kit import (
     MAKING,
     RANKED,
     checks_of,
-    chooser_fixture,
+    chooser_fixture,  # noqa: F401
     drop,
     edit,
     everything,
     from_copy,
     held,
-    houses_fixture,
-    path_fixture,
+    houses_fixture,  # noqa: F401
+    path_fixture,  # noqa: F401
     picked,
     send,
-    strict_fixture,
+    strict_fixture,  # noqa: F401
 )
 
 from armarius.catalog import (

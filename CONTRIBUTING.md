@@ -54,6 +54,9 @@ can hold yet are listed at the end with what will hold them.
   hand-built writers, the bare `Refused` assertions, the remaining sleep
   calls and the long test files left. Remove some and the suite fails until
   you lower or remove the entry its message names.
+- **No blanket `# noqa: F401` on multi-name imports.** Put `# noqa: F401` on
+  one fixture import per line or export via `__all__`
+  (`tests/test_test_hygiene.py`).
 - **The whole suite has a time budget.** CI stops the test step at the limit
   set in `.github/workflows/checks.yml` and fails. Make the suite faster
   before raising it.

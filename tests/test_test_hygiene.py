@@ -1,11 +1,16 @@
 """Test-hygiene CI guards: no private imports from the app in tests/, no new
-hand-built writer, no new bare Refused assertion, no new sleep call, and no
-test file past `MAX_TEST_FILE_LINES`."""
+hand-built writer, no new bare Refused assertion, no new sleep call, no test
+file past `MAX_TEST_FILE_LINES`, and no blanket `# noqa: F401` on multi-name
+imports."""
 
 from __future__ import annotations
 
 import ast
-from collections.abc import Callable
+import io
+import re
+import subprocess
+import tokenize
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import pytest
@@ -761,4 +766,152 @@ def test_guard_catches_a_long_test_file(tmp_path: Path):
         "test_split.py: 900 lines (1200): remove LONG_TEST_FILES['test_split.py']",
         "test_trimmed.py: 1001 lines (1200): "
         "lower LONG_TEST_FILES['test_trimmed.py'] to 1001",
+    ]
+
+
+_NOQA_RE = re.compile(
+    r"#\s*(?:(?:ruff|flake8)\s*:\s*)?noqa\b"
+    r"(?:(?P<colon>\s*:)[\s,]*(?P<codes>(?:[A-Za-z]+[0-9]+[\s,]*)+)?)?",
+    re.IGNORECASE,
+)
+_NOQA_CODE_RE = re.compile(r"[A-Za-z]+[0-9]+")
+
+
+def _noqa_kind(comment: str) -> str | None:
+    kind: str | None = None
+    for match in _NOQA_RE.finditer(comment):
+        if match.group("colon") is None:
+            return "bare"
+        codes = {
+            code.upper() for code in _NOQA_CODE_RE.findall(match.group("codes") or "")
+        }
+        if "F401" in codes:
+            kind = "f401"
+    return kind
+
+
+def blanket_noqa_f401_violations(paths: Iterable[Path], root: Path = REPO) -> list[str]:
+    """Multi-name imports carrying a blanket `# noqa: F401` or bare `# noqa`."""
+    bad: list[str] = []
+    for path in sorted(paths):
+        rel = path.relative_to(root).as_posix()
+        source = path.read_text(encoding="utf-8")
+        tree = ast.parse(source, filename=rel)
+        comments: dict[int, str] = {}
+        open_parens: list[tuple[int, int]] = []
+        for tok in tokenize.generate_tokens(io.StringIO(source).readline):
+            if tok.type == tokenize.COMMENT:
+                comments[tok.start[0]] = tok.string
+            elif tok.type == tokenize.OP and tok.string == "(":
+                open_parens.append(tok.start)
+        if not comments:
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Import | ast.ImportFrom):
+                continue
+            if len(node.names) <= 1:
+                continue
+            end_lineno = node.end_lineno or node.lineno
+            end_col = node.end_col_offset or 0
+            parenthesized = isinstance(node, ast.ImportFrom) and any(
+                (node.lineno, node.col_offset) <= pos < (end_lineno, end_col)
+                for pos in open_parens
+            )
+            for lineno in range(node.lineno, end_lineno + 1):
+                comment = comments.get(lineno)
+                if not comment:
+                    continue
+                kind = _noqa_kind(comment)
+                if kind is None:
+                    continue
+                aliases_on_line = sum(
+                    1
+                    for alias in node.names
+                    if alias.lineno <= lineno <= (alias.end_lineno or alias.lineno)
+                )
+                if (
+                    kind == "f401"
+                    and parenthesized
+                    and lineno > node.lineno
+                    and aliases_on_line == 1
+                ):
+                    continue
+                bad.append(f"{rel}:{lineno}: {comment.strip()}")
+    return bad
+
+
+def test_no_blanket_noqa_f401_on_multi_imports():
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "*.py"],
+        cwd=REPO,
+        capture_output=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout.split("\0")[:-1]
+    bad = blanket_noqa_f401_violations(REPO / name for name in listed)
+    assert listed and not bad, (
+        "Do not put a blanket `# noqa: F401` (or bare `# noqa`) on a multi-name "
+        "import; export via `__all__` or keep one fixture import per line:\n"
+        + "\n".join(bad)
+    )
+
+
+def test_guard_catches_blanket_noqa_f401_on_multi_imports(tmp_path: Path):
+    (tmp_path / "bad.py").write_text(
+        "import os, sys  # noqa: F401\n"
+        "from pathlib import Path, PurePath  # noqa\n"
+        "from typing import Any, Callable  # noqa: E501, F401\n"
+        "from typing import Iterable, Sequence  # noqa: E501 F401\n"
+        "from typing import Mapping, MutableMapping  # noqa: ,F401\n"
+        "from os import (  # noqa: F401\n"
+        "    path,\n"
+        "    sep,\n"
+        ")\n"
+        "from sys import (\n"
+        "    argv,\n"
+        "    path,\n"
+        ")  # noqa: F401\n"
+        "from io import (StringIO,  # noqa: F401\n"
+        "    BytesIO,\n"
+        ")\n"
+        "from re import (\n"
+        "    match, search,  # noqa: F401\n"
+        "    sub,\n"
+        ")\n"
+        "from json import loads, \\\n"
+        "    dumps  # noqa: F401\n"
+        "from math import (\n"
+        "    ceil,  # noqa\n"
+        "    floor,\n"
+        ")\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "good.py").write_text(
+        "import os  # noqa: F401\n"
+        "from pathlib import Path  # noqa: F401\n"
+        "from typing import Any, Callable  # noqa: PLC0415\n"
+        "from typing import Iterable, Sequence  # noqa: E501 - see F401\n"
+        "from gui_kit import (\n"
+        "    app_fixture,  # noqa: F401\n"
+        "    click_row,\n"
+        "    window_fixture,  # noqa: F401\n"
+        ")\n"
+        'TEXT = "from a import b, c  # noqa: F401"\n'
+        '"""\n'
+        "from a import b, c  # noqa: F401\n"
+        '"""\n',
+        encoding="utf-8",
+    )
+    assert blanket_noqa_f401_violations(tmp_path.rglob("*.py"), tmp_path) == [
+        "bad.py:1: # noqa: F401",
+        "bad.py:2: # noqa",
+        "bad.py:3: # noqa: E501, F401",
+        "bad.py:4: # noqa: E501 F401",
+        "bad.py:5: # noqa: ,F401",
+        "bad.py:6: # noqa: F401",
+        "bad.py:13: # noqa: F401",
+        "bad.py:14: # noqa: F401",
+        "bad.py:18: # noqa: F401",
+        "bad.py:22: # noqa: F401",
+        "bad.py:24: # noqa",
     ]
