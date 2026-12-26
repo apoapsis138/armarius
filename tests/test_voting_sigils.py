@@ -9,7 +9,13 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from conftest import bare, made_up_pack, new_saga, writer_on
+from conftest import (
+    assert_refused_unchanged,
+    bare,
+    made_up_pack,
+    new_saga,
+    writer_on,
+)
 
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
@@ -18,7 +24,6 @@ from armarius.commands import (
     Create,
     Put,
     RecordsRead,
-    Refused,
     Seat,
 )
 from armarius.records import Character, Grant, TakenEntry
@@ -90,13 +95,7 @@ def test_only_members_of_the_order_have_a_voting_sigil_or_hold_one(tmp_path: Pat
             (lender, "other"),
         ):
             for ask in asks(record, holder):
-                with SagaReader.open(path) as saga:
-                    before = saga.change_counter, saga.find(Character), saga.diary()
-                    refused = writer.submit(ask).result(10)
-                    assert isinstance(refused, Refused)
-                    assert "member of the Order" in refused.words
-                    now = saga.change_counter, saga.find(Character), saga.diary()
-                    assert now == before
+                assert_refused_unchanged(writer, path, ask, match="member of the Order")
         for record, holder in (
             *((magus, holder) for holder in ("redcap", "courier", "other", None)),
             *((record, "magus") for record in (redcap, courier)),
@@ -112,5 +111,4 @@ def test_only_members_of_the_order_have_a_voting_sigil_or_hold_one(tmp_path: Pat
             with SagaReader.open(path) as saga:
                 kept = saga.get(Character, record.id).record
             assert kept == replace(record, sigil_holder_id=holder)
-        refused = writer.submit(asks(lent, "grog")[0]).result(10)
-        assert isinstance(refused, Refused) and refused.reason == "invalid"
+        assert_refused_unchanged(writer, path, asks(lent, "grog")[0], reason="invalid")

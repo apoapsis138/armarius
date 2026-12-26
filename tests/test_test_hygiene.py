@@ -1,10 +1,17 @@
 """Test-hygiene CI guards: no private imports from the app in tests/, no new
-hand-built writer, and no test file past `MAX_TEST_FILE_LINES`."""
+hand-built writer, no new bare Refused assertion, and no test file past
+`MAX_TEST_FILE_LINES`."""
 
 from __future__ import annotations
 
 import ast
 from pathlib import Path
+
+import pytest
+from conftest import Falls, assert_refused_unchanged, new_saga, writer_on
+
+from armarius.commands import Desk, Put, RecordsRead, Seat
+from armarius.records import Character
 
 PACKAGE = "armarius"
 REPO = Path(__file__).resolve().parent.parent
@@ -28,6 +35,41 @@ HAND_BUILT_WRITERS = {
     "test_season_undo.py": 4,
     "test_seat_permissions.py": 1,
     "test_single_writer.py": 2,
+}
+
+
+#: Bare Refused assertions each file still makes instead of calling
+#: `assert_refused_unchanged`. A count only goes down, and no file is added.
+BARE_REFUSALS = {
+    "creation_kit.py": 3,
+    "test_ability_access.py": 1,
+    "test_casting_and_abilities.py": 4,
+    "test_circumstances.py": 1,
+    "test_confidence.py": 5,
+    "test_content_packs.py": 2,
+    "test_creation_abilities.py": 4,
+    "test_creation_experience.py": 11,
+    "test_creation_finishing.py": 4,
+    "test_creation_grants.py": 6,
+    "test_creation_houses.py": 6,
+    "test_creation_mythic.py": 3,
+    "test_creation_requirements.py": 10,
+    "test_creation_spells.py": 7,
+    "test_creation_virtues.py": 15,
+    "test_entry_choices.py": 4,
+    "test_held_entries.py": 3,
+    "test_new_saga.py": 4,
+    "test_personality.py": 4,
+    "test_port_saga.py": 2,
+    "test_port_worksheet.py": 2,
+    "test_saga_sources.py": 6,
+    "test_saved_remote_seats.py": 3,
+    "test_season_advance.py": 2,
+    "test_season_properties.py": 2,
+    "test_season_undo.py": 17,
+    "test_seat_permissions.py": 11,
+    "test_single_writer.py": 15,
+    "test_social_statuses.py": 1,
 }
 
 
@@ -160,6 +202,62 @@ def hand_built_writer_violations(
     )
 
 
+def _refused_names(nodes: list[ast.AST]) -> set[str]:
+    names = {"Refused"} | {
+        alias.asname
+        for node in nodes
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+        if alias.name == "Refused" and alias.asname
+    }
+    classes = [node for node in nodes if isinstance(node, ast.ClassDef)]
+    changed = True
+    while changed:
+        changed = False
+        for cls in classes:
+            if cls.name in names:
+                continue
+            for base in cls.bases:
+                base_name = (
+                    base.id
+                    if isinstance(base, ast.Name)
+                    else base.attr
+                    if isinstance(base, ast.Attribute)
+                    else None
+                )
+                if base_name in names:
+                    names.add(cls.name)
+                    changed = True
+                    break
+    return names
+
+
+def bare_refusal_violations(
+    tests_dir: Path = TESTS_DIR, allowed: dict[str, int] = BARE_REFUSALS
+) -> list[str]:
+    """Files with more bare Refused assertions than listed, and entries left
+    too high. conftest.py is where `assert_refused_unchanged` lives."""
+    counts: dict[str, int] = {}
+    for path in sorted(tests_dir.rglob("*.py")):
+        rel = path.relative_to(tests_dir).as_posix()
+        if rel == "conftest.py":
+            continue
+        nodes = list(ast.walk(ast.parse(path.read_text(encoding="utf-8"))))
+        names = _refused_names(nodes)
+        count = 0
+        for node in nodes:
+            if isinstance(node, ast.Assert):
+                for sub in ast.walk(node.test):
+                    if (isinstance(sub, ast.Name) and sub.id in names) or (
+                        isinstance(sub, ast.Attribute) and sub.attr in names
+                    ):
+                        count += 1
+        counts[rel] = count
+    return _ratchet_violations(
+        counts, allowed, "bare Refused assertions", "BARE_REFUSALS"
+    )
+
+
 def long_test_file_violations(
     tests_dir: Path = TESTS_DIR, allowed: dict[str, int] = LONG_TEST_FILES
 ) -> list[str]:
@@ -204,6 +302,112 @@ def test_guard_catches_a_new_hand_built_writer(tmp_path: Path):
         "test_listed.py: 2 SingleWriter( calls (1)",
         "test_new.py: 2 SingleWriter( calls (0)",
     ]
+
+
+def test_no_test_asserts_bare_refused():
+    bad = bare_refusal_violations()
+    assert not bad, (
+        "Use `assert_refused_unchanged` from tests/conftest.py instead of a "
+        "bare Refused assertion, and keep BARE_REFUSALS at what is left "
+        "(assertions found, then assertions listed):\n" + "\n".join(bad)
+    )
+
+
+def test_guard_catches_bare_refused_assertions(tmp_path: Path):
+    two = (
+        "assert isinstance(result, Refused)\n"
+        "assert result == commands.Refused('invalid', 'no')\n"
+    )
+    for name in ("conftest.py", "test_listed.py", "test_new.py"):
+        (tmp_path / name).write_text(two, encoding="utf-8")
+    (tmp_path / "test_fewer.py").write_text(
+        "assert isinstance(result, Refused)\n", encoding="utf-8"
+    )
+    (tmp_path / "test_alias.py").write_text(
+        "from armarius.commands import Refused as Rejected\n"
+        "assert isinstance(result, Rejected)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "test_subclass.py").write_text(
+        "class SubRefused(Refused): pass\n"
+        "class DeepRefused(SubRefused): pass\n"
+        "assert isinstance(result, DeepRefused)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "test_other.py").write_text(
+        "assert isinstance(err, InviteRefusedError)\n", encoding="utf-8"
+    )
+    allowed = {"test_fewer.py": 2, "test_gone.py": 3, "test_listed.py": 1}
+    assert bare_refusal_violations(tmp_path, allowed) == [
+        "test_alias.py: 1 bare Refused assertions (0)",
+        "test_fewer.py: 1 bare Refused assertions (2): "
+        "lower BARE_REFUSALS['test_fewer.py'] to 1",
+        "test_gone.py: 0 bare Refused assertions (3): "
+        "remove BARE_REFUSALS['test_gone.py']",
+        "test_listed.py: 2 bare Refused assertions (1)",
+        "test_new.py: 2 bare Refused assertions (0)",
+        "test_subclass.py: 1 bare Refused assertions (0)",
+    ]
+
+
+def test_assert_refused_unchanged_checks_result_saga_and_dice(tmp_path: Path):
+    alys = Character(id="alys", name="Alys", owner="ana")
+    path = new_saga(tmp_path, alys)
+    dice = Falls(5, 7)
+    with writer_on(path, dice=dice) as writer:
+        writer.admit("ana", "player")
+        writer.admit("ben", "player")
+        denied = Put(
+            actor=Seat("ben"),
+            read=RecordsRead({"alys": 1}),
+            record=Character(id="alys", name="Changed", owner="ana"),
+            words="Changed.",
+        )
+        refused = assert_refused_unchanged(
+            writer, path, denied, reason="not permitted", match="may not", dice=dice
+        )
+        assert refused.reason == "not permitted"
+
+        with pytest.raises(AssertionError, match="reason"):
+            assert_refused_unchanged(writer, path, denied, reason="invalid")
+        with pytest.raises(AssertionError, match="refusal words"):
+            assert_refused_unchanged(writer, path, denied, match="not in words")
+
+        allowed = Put(
+            actor=Desk(),
+            read=RecordsRead({"alys": 1}),
+            record=Character(id="alys", name="Renamed", owner="ana"),
+            words="Renamed.",
+        )
+        with pytest.raises(AssertionError, match="Expected Refused"):
+            assert_refused_unchanged(writer, path, allowed)
+
+        # A refusal that mutates the saga or throws a die fails the helper.
+        leaked = Put(
+            actor=Desk(),
+            read=RecordsRead({"alys": 2}),
+            record=Character(id="alys", name="Leaked", owner="ana"),
+            words="Leaked.",
+        )
+
+        class _DirtyWriter:
+            def submit(self, command, **_kwargs):
+                writer.submit(leaked).result(10)
+                return writer.submit(denied)
+
+        with pytest.raises(AssertionError, match="changed saga state"):
+            assert_refused_unchanged(_DirtyWriter(), path, denied)
+
+        class _ThrowingWriter:
+            def submit(self, command, **_kwargs):
+                dice.face(10)
+                return writer.submit(denied)
+
+        with pytest.raises(AssertionError, match="threw dice"):
+            assert_refused_unchanged(_ThrowingWriter(), path, denied, dice=dice)
+
+        with pytest.raises(TypeError, match="thrown"):
+            assert_refused_unchanged(writer, path, denied, dice=object())
 
 
 def test_no_test_file_grows_past_the_limit():

@@ -16,10 +16,12 @@ import pytest
 from hypothesis import settings as hypothesis_settings
 
 from armarius.catalog import Catalog, EntryRef, load_catalog
-from armarius.commands import ChangeEvent, SingleWriter
+from armarius.commands import ChangeEvent, Command, Refused, SingleWriter, UndoSeason
+from armarius.commands.command import RefusedFor
 from armarius.records import Chosen, Record, SagaInfo, TakenEntry
 from armarius.rules.dice import SeededDice
-from armarius.store import SagaStore
+from armarius.seats import Role
+from armarius.store import KINDS, SagaReader, SagaStore
 
 hypothesis_settings.register_profile("armarius", max_examples=25, deadline=None)
 hypothesis_settings.load_profile("armarius")
@@ -55,6 +57,70 @@ def writer_on(path: Path, **options: Any) -> Iterator[SingleWriter]:
         yield single
     finally:
         single.close()
+
+
+def _saga_snapshot(path: Path) -> tuple[object, ...]:
+    """All game state a refused Command must leave untouched."""
+    with SagaReader.open(path) as saga, saga.snapshot():
+        return (
+            saga.change_counter,
+            saga.info(),
+            saga.diary(),
+            tuple(saga.find(kind.record) for kind in KINDS),
+            saga.kept_overflow(),
+            saga.kept_pictures(),
+            saga.saga_sources(),
+        )
+
+
+def _die_snapshot(dice: object | None) -> object:
+    if dice is None:
+        return None
+    if hasattr(dice, "thrown"):
+        return dice.thrown
+    if hasattr(dice, "left"):
+        return tuple(dice.left)
+    raise TypeError(
+        "dice must expose a `.thrown` count or `.left` faces to check die throws."
+    )
+
+
+def assert_refused_unchanged(
+    writer: SingleWriter,
+    path: Path,
+    command: Command | UndoSeason,
+    *,
+    reason: RefusedFor | None = None,
+    match: str | None = None,
+    dice: object | None = None,
+    expected_admission: int | None = None,
+    expected_role: Role | None = None,
+    timeout: float = 10,
+) -> Refused:
+    """Submit `command`, assert it is `Refused` (optionally matching `reason`
+    and a substring of `words`), and assert the saga and optional die source
+    are unchanged afterwards."""
+    before = _saga_snapshot(path)
+    before_dice = _die_snapshot(dice)
+    result = writer.submit(
+        command,
+        expected_admission=expected_admission,
+        expected_role=expected_role,
+    ).result(timeout)
+    assert isinstance(result, Refused), f"Expected Refused, got {result!r}"
+    if reason is not None:
+        assert result.reason == reason, (
+            f"Expected Refused reason {reason!r}, got {result.reason!r} "
+            f"({result.words!r})"
+        )
+    if match is not None:
+        assert match in result.words, (
+            f"Expected {match!r} in refusal words {result.words!r}"
+        )
+    assert _saga_snapshot(path) == before, "Refused command changed saga state."
+    if dice is not None:
+        assert _die_snapshot(dice) == before_dice, "Refused command threw dice."
+    return result
 
 
 def made_up_pack(
