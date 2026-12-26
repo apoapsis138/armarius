@@ -20,8 +20,8 @@ from armarius.commands import ChangeEvent, Command, Refused, SingleWriter, UndoS
 from armarius.commands.command import RefusedFor
 from armarius.records import Chosen, Record, SagaInfo, TakenEntry
 from armarius.rules.dice import SeededDice
-from armarius.seats import Role
 from armarius.store import KINDS, SagaReader, SagaStore
+from armarius.store.snapshot import snapshot_path
 
 hypothesis_settings.register_profile("armarius", max_examples=25, deadline=None)
 hypothesis_settings.load_profile("armarius")
@@ -59,8 +59,11 @@ def writer_on(path: Path, **options: Any) -> Iterator[SingleWriter]:
         single.close()
 
 
-def _saga_snapshot(path: Path) -> tuple[object, ...]:
-    """All game state a refused Command must leave untouched."""
+def saga_snapshot(path: Path) -> tuple[object, ...]:
+    """Saga store state and sibling season-undo snapshot a refused Command
+    must leave untouched."""
+    undo_file = snapshot_path(path)
+    undo_bytes = undo_file.read_bytes() if undo_file.is_file() else None
     with SagaReader.open(path) as saga, saga.snapshot():
         return (
             saga.change_counter,
@@ -70,6 +73,9 @@ def _saga_snapshot(path: Path) -> tuple[object, ...]:
             saga.kept_overflow(),
             saga.kept_pictures(),
             saga.saga_sources(),
+            saga.saved_seats(),
+            saga.retired_players(),
+            undo_bytes,
         )
 
 
@@ -88,25 +94,19 @@ def _die_snapshot(dice: object | None) -> object:
 def assert_refused_unchanged(
     writer: SingleWriter,
     path: Path,
-    command: Command | UndoSeason,
+    command: Command | UndoSeason | Callable[[], object],
     *,
     reason: RefusedFor | None = None,
     match: str | None = None,
     dice: object | None = None,
-    expected_admission: int | None = None,
-    expected_role: Role | None = None,
-    timeout: float = 10,
 ) -> Refused:
-    """Submit `command`, assert it is `Refused` (optionally matching `reason`
-    and a substring of `words`), and assert the saga and optional die source
-    are unchanged afterwards."""
-    before = _saga_snapshot(path)
+    """Submit `command` (or call a zero-argument action for queued commands
+    and read-only questions), assert it is `Refused` (optionally matching
+    `reason` and a substring of `words`), and assert the saga snapshot and
+    optional die source are unchanged afterwards."""
+    before = saga_snapshot(path)
     before_dice = _die_snapshot(dice)
-    result = writer.submit(
-        command,
-        expected_admission=expected_admission,
-        expected_role=expected_role,
-    ).result(timeout)
+    result = command() if callable(command) else writer.submit(command).result(10)
     assert isinstance(result, Refused), f"Expected Refused, got {result!r}"
     if reason is not None:
         assert result.reason == reason, (
@@ -117,7 +117,7 @@ def assert_refused_unchanged(
         assert match in result.words, (
             f"Expected {match!r} in refusal words {result.words!r}"
         )
-    assert _saga_snapshot(path) == before, "Refused command changed saga state."
+    assert saga_snapshot(path) == before, "Refused command changed saga state."
     if dice is not None:
         assert _die_snapshot(dice) == before_dice, "Refused command threw dice."
     return result

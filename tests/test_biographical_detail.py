@@ -75,7 +75,7 @@ def test_whoever_plays_a_character_saves_all_of_their_biographical_detail(
                 words="Changed.",
             )
 
-        assert_refused_unchanged(writer, path, ask("ben", 1))
+        assert_refused_unchanged(writer, path, ask("ben", 1), reason="not permitted")
         assert isinstance(writer.submit(ask("ana", 1)).result(10), Applied)
     with SagaReader.open(path) as saga:
         assert saga.get(Character, "alys").record == TOLD
