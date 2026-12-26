@@ -46,6 +46,7 @@ from .personality import RollPersonality, RollReputation
 from .questions import BotchDice
 from .rolling import LatestRoll
 from .season import AdvanceSeason, UndoSeason
+from .seats import DeviceRevocation, SeatWriter
 from .sources import (
     AddSource,
     RemoveSource,
@@ -84,6 +85,7 @@ __all__ = [
     "Create",
     "DeclareLabSeasons",
     "Desk",
+    "DeviceRevocation",
     "DropVirtueOrFlaw",
     "FinishCreation",
     "FinishEffect",
@@ -108,6 +110,7 @@ __all__ = [
     "Rule",
     "SagaCommand",
     "Seat",
+    "SeatWriter",
     "SetCreationXp",
     "SingleWriter",
     "SpendConfidence",

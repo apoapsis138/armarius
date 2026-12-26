@@ -30,7 +30,6 @@ who would learn from it that a roll was made (ADR 0018).
 
 from __future__ import annotations
 
-import itertools
 import logging
 import queue
 import threading
@@ -40,20 +39,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..catalog import Catalog, load_definitive_edition, saga_catalog
-from ..records import NOT_PLAYER_IDS, Record
+from ..records import Record
 from ..rules import Check
 from ..rules.dice import DieSource
 from ..seats import DESKTOP, Role, Viewer, seen
 from ..store import (
-    MissingRecord,
     SagaReads,
     SagaStore,
-    SavedDevice,
-    SavedInvite,
-    SavedJoinRequest,
-    SavedPasscodeRequest,
-    SavedPlayer,
-    SavedSeatsState,
     SeatRepository,
     StoreError,
     player_reference_problem,
@@ -81,6 +73,7 @@ from .permissions import PERMISSIONS, Rule
 from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
 from .season import UndoSeason
+from .seats import Admission, SeatWriter
 from .sources import catalog_problem
 
 Request = Command | UndoSeason
@@ -92,26 +85,11 @@ log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
-class DeviceRevocation:
-    """Result of revoking one computer through the single writer."""
-
-    player_id: str
-    admission: int
-    cleared_reset: bool
-
-
-@dataclass(frozen=True, slots=True)
-class _Admission:
-    role: Role
-    number: int
-
-
-@dataclass(frozen=True, slots=True)
 class _Job:
     command: Request
     #: The seat's admission when the Command was queued; None for the desk
     #: or a seat not admitted.
-    admission: _Admission | None
+    admission: Admission | None
     expected_admission: int | None
     expected_role: Role | None
     future: Future[Result]
@@ -146,10 +124,11 @@ class SingleWriter:
         self._permissions = permissions
         self._jobs: queue.SimpleQueue[_Job | None] = queue.SimpleQueue()
         self._lock = threading.Lock()
-        #: Changed under both locks; read under either.
-        self._seats: dict[str, _Admission] = {}
-        self._seats_lock = threading.Lock()
-        self._admissions = itertools.count(1)
+        self._seat_writer = SeatWriter(
+            lock=self._lock,
+            repo=self._seat_repo,
+            drop_rolls=self._drop_seat_rolls,
+        )
         self._listeners: list[Listener] = []
         self._roll_listeners: list[RollListener] = []
         self._listeners_lock = threading.Lock()
@@ -165,6 +144,26 @@ class SingleWriter:
         )
         self._thread.start()
         ready.result()
+
+    @property
+    def seats(self) -> SeatWriter:
+        """Thread-safe seat persistence and admission collaborator sharing this
+        writer's transaction lock."""
+        return self._seat_writer
+
+    def _seat_repo(self) -> SeatRepository:
+        """Return the open store's seat repository. Caller holds `_lock`."""
+        if self._store is None:
+            raise RuntimeError("The single writer is closed.")
+        return self._store.seats()
+
+    def _drop_seat_rolls(self, seat_id: str | None) -> None:
+        """Drop held rolls for `seat_id`, or all held rolls when None. Caller
+        holds `_lock`."""
+        if seat_id is None:
+            self._latest_rolls.clear()
+        else:
+            self._drop_rolls(lambda _, asked_by: asked_by.id == seat_id)
 
     def catalog_for(self, saga: SagaReads) -> Catalog:
         """The entries `saga` is played by as it reads: the books' and those of
@@ -191,208 +190,13 @@ class SingleWriter:
         """Let `seat` ask for changes as `role` from now on; returns its
         monotonic admission number. ValueError for a seat named as the host
         or the troupe is, or left empty."""
-        if seat in NOT_PLAYER_IDS or not seat.strip():
-            raise ValueError(f"A seat can't be called {seat!r}.")
-        with self._lock, self._seats_lock:
-            now = self._seats.get(seat)
-            number = next(self._admissions) if now is None else now.number
-            self._seats[seat] = _Admission(role, number)
-            return number
+        return self._seat_writer.admit(seat, role)
 
     def revoke(self, seat: str) -> None:
         """Refuse every Command from `seat` not yet applied, queued ones
         included, persist the revocation if `seat` has saved rows, and drop
         its rolls. Always revokes in memory even if persisting fails."""
-        with self._lock, self._seats_lock:
-            try:
-                if self._store is None:
-                    raise RuntimeError("The single writer is closed.")
-                self._store.seats().revoke_seat(seat)
-            finally:
-                self._seats.pop(seat, None)
-                self._drop_rolls(lambda _, asked_by: asked_by.id == seat)
-
-    def sync_admissions(self, live_seats: Iterable[tuple[str, Role]]) -> dict[str, int]:
-        """Replace active admissions with `live_seats`, revoking any seat not
-        listed and returning the fresh admission number for each listed seat."""
-        with self._lock, self._seats_lock:
-            self._seats.clear()
-            self._latest_rolls.clear()
-            admitted: dict[str, int] = {}
-            for seat, role in live_seats:
-                if seat in NOT_PLAYER_IDS or not seat.strip():
-                    raise ValueError(f"A seat can't be called {seat!r}.")
-                number = next(self._admissions)
-                self._seats[seat] = _Admission(role, number)
-                admitted[seat] = number
-            return admitted
-
-    def _with_seats[T](self, operation: Callable[[SeatRepository], T]) -> T:
-        with self._lock:
-            if self._store is None:
-                raise RuntimeError("The single writer is closed.")
-            return operation(self._store.seats())
-
-    def load_seats(self) -> SavedSeatsState:
-        """Read all saved Remote-seat tables from the saga file."""
-        return self._with_seats(lambda repo: repo.load())
-
-    def create_player(
-        self,
-        name: str,
-        role: Role,
-        passcode_salt: str | None = None,
-        passcode_digest: str | None = None,
-    ) -> SavedPlayer:
-        """Create and persist a Player with a fresh writer-minted id."""
-        return self._with_seats(
-            lambda repo: repo.create_player(name, role, passcode_salt, passcode_digest)
-        )
-
-    def add_player(self, player: SavedPlayer) -> SavedPlayer:
-        """Persist a Player with an explicit id, refusing live or retired ids."""
-        return self._with_seats(lambda repo: repo.add_player(player))
-
-    def rename_player(self, player_id: str, name: str) -> None:
-        """Update a saved Player's display name."""
-        self._with_seats(lambda repo: repo.rename_player(player_id, name))
-
-    def set_player_role(self, player_id: str, role: Role) -> int | None:
-        """Persist a Player's role (refusing storyguide demotion while records
-        name them as storyguide) and update their writer admission if active."""
-        with self._lock, self._seats_lock:
-            if self._store is None:
-                raise RuntimeError("The single writer is closed.")
-            self._store.seats().set_role(player_id, role)
-            now = self._seats.get(player_id)
-            if now is None:
-                return None
-            self._seats[player_id] = _Admission(role, now.number)
-            return now.number
-
-    def remove_player(self, player_id: str) -> None:
-        """Remove a Player, retire their id so it is never reused, and revoke
-        any active admission. Refused while records reference them."""
-        with self._lock, self._seats_lock:
-            if self._store is None:
-                raise RuntimeError("The single writer is closed.")
-            self._store.seats().remove_player(player_id)
-            self._seats.pop(player_id, None)
-            self._drop_rolls(lambda _, asked_by: asked_by.id == player_id)
-
-    def set_player_passcode(self, player_id: str, salt: str, digest: str) -> None:
-        """Persist a Player's new passcode hash and clear any reset request."""
-        self._with_seats(lambda repo: repo.set_passcode(player_id, salt, digest))
-
-    def change_player_passcode(
-        self,
-        player_id: str,
-        *,
-        computer_id: str,
-        host_pin: str,
-        expected_digest: str,
-        salt: str,
-        digest: str,
-    ) -> None:
-        """Persist a Player's self-changed passcode only if `computer_id` is
-        still a live device under `host_pin` and their stored digest still
-        matches `expected_digest`."""
-        self._with_seats(
-            lambda repo: repo.change_passcode(
-                player_id,
-                computer_id=computer_id,
-                host_pin=host_pin,
-                expected_digest=expected_digest,
-                salt=salt,
-                digest=digest,
-            )
-        )
-
-    def save_invite(self, invite: SavedInvite, *, now: float) -> None:
-        """Persist an unused Invite by its code hash."""
-        self._with_seats(lambda repo: repo.save_invite(invite, now=now))
-
-    def redeem_invite(
-        self, code_hash: str, request: SavedJoinRequest, *, now: float
-    ) -> None:
-        """Consume an unused Invite and store its waiting join request."""
-        self._with_seats(lambda repo: repo.redeem_invite(code_hash, request, now=now))
-
-    def approve_device(
-        self, computer_id: str, *, host_pin: str, now: float
-    ) -> SavedDevice:
-        """Promote a waiting join request to an approved saved device."""
-        return self._with_seats(
-            lambda repo: repo.approve_device(computer_id, host_pin=host_pin, now=now)
-        )
-
-    def reject_device(self, computer_id: str, *, host_pin: str, now: float) -> str:
-        """Mark a waiting join request rejected and return its Player id."""
-        return self._with_seats(
-            lambda repo: repo.reject_device(computer_id, host_pin=host_pin, now=now)
-        )
-
-    def record_sign_in(
-        self, computer_id: str, player_id: str, *, host_pin: str, seen_at: float
-    ) -> None:
-        """Update `last_seen` on an approved device and clear any reset request
-        for `host_pin` created at or before `seen_at`."""
-        self._with_seats(
-            lambda repo: repo.record_sign_in(
-                computer_id, player_id, host_pin=host_pin, seen_at=seen_at
-            )
-        )
-
-    def save_passcode_request(self, request: SavedPasscodeRequest) -> None:
-        """Persist a forgotten-passcode request."""
-        self._with_seats(lambda repo: repo.save_passcode_request(request))
-
-    def clear_passcode_request(self, player_id: str, *, host_pin: str) -> None:
-        """Clear a pending forgotten-passcode request for `host_pin`."""
-        self._with_seats(
-            lambda repo: repo.clear_passcode_request(player_id, host_pin=host_pin)
-        )
-
-    def revoke_device(
-        self, computer_id: str, *, player_id: str, host_pin: str
-    ) -> DeviceRevocation:
-        """Mark one device revoked, revoke the seat at the writer (dropping
-        held rolls and refusing commands queued under the old admission), and
-        re-admit the seat with a fresh admission if another live device for
-        the same Player remains. Fails closed in memory if disk persistence
-        fails (except when `computer_id` was not an active seat)."""
-        with self._lock, self._seats_lock:
-            if self._store is None:
-                raise RuntimeError("The single writer is closed.")
-            try:
-                revoked = self._store.seats().revoke_device(
-                    computer_id, host_pin=host_pin
-                )
-            except MissingRecord:
-                raise
-            except StoreError:
-                self._seats.pop(player_id, None)
-                self._drop_rolls(lambda _, asked_by: asked_by.id == player_id)
-                raise
-            self._seats.pop(revoked.player_id, None)
-            self._drop_rolls(lambda _, asked_by: asked_by.id == revoked.player_id)
-            if not revoked.has_remaining:
-                return DeviceRevocation(revoked.player_id, 0, revoked.cleared_reset)
-            number = next(self._admissions)
-            self._seats[revoked.player_id] = _Admission(revoked.role, number)
-            return DeviceRevocation(revoked.player_id, number, revoked.cleared_reset)
-
-    def rotate_host_pin(self, old_pin: str) -> None:
-        """Revoke every saved device bound to `old_pin`, clear its Invites and
-        requests, and revoke every active admission at the writer in one step."""
-        with self._lock, self._seats_lock:
-            if self._store is None:
-                raise RuntimeError("The single writer is closed.")
-            try:
-                self._store.seats().rotate_host_pin(old_pin)
-            finally:
-                self._seats.clear()
-                self._latest_rolls.clear()
+        self._seat_writer.revoke(seat)
 
     def on_change(self, listener: Listener) -> None:
         """Call `listener`, on the writer's thread, after each later change."""
@@ -493,11 +297,10 @@ class SingleWriter:
         if threading.current_thread() is not self._thread:
             self._thread.join()
 
-    def _admission(self, command: Request) -> _Admission | None:
+    def _admission(self, command: Request) -> Admission | None:
         if not isinstance(command.actor, Seat):
             return None
-        with self._seats_lock:
-            return self._seats.get(command.actor.id)
+        return self._seat_writer.admission_for(command.actor.id)
 
     def _run(self, path: Path, ready: Future[None]) -> None:
         try:
@@ -820,8 +623,8 @@ def _applied(
 
 def _viewer(
     command: Request,
-    then: _Admission | None,
-    now: _Admission | None,
+    then: Admission | None,
+    now: Admission | None,
     expected_admission: int | None,
     expected_role: Role | None,
 ) -> Viewer | Refused:
