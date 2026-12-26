@@ -79,6 +79,8 @@ class Question:
     example: str = ""
     #: What the box a long list opens in is titled, beside other questions.
     opens: str = ""
+    #: What is ticked in it, in words.
+    ticked: str = ""
     #: What to know before answering it.
     note: str = ""
 

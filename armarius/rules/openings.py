@@ -167,6 +167,16 @@ def _said_by(context: RuleContext, entry: VirtueOrFlaw, taken: TakenEntry) -> Sa
     return SaidBy(label=label, citation=entry.citation, held=taken)
 
 
+def covered(context: RuleContext, fact: Fact) -> tuple[Ability, ...]:
+    """Every Ability the fact names, by itself or by its type, by name."""
+    found = (
+        each
+        for each in context.catalog.entries.values()
+        if isinstance(each, Ability) and is_of(context, fact, each, fact.detail)
+    )
+    return tuple(sorted(found, key=lambda each: each.name))
+
+
 def is_of(context: RuleContext, fact: Fact, ability: Ability, detail: str) -> bool:
     """Whether the fact names that kind of the Ability, or its whole type."""
     if fact.names(ability.id, detail):

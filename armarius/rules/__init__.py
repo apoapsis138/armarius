@@ -94,6 +94,7 @@ from .mythic_kinds import (
     is_free_from_kind,
     open_kinds,
 )
+from .openings import covered
 from .options import OPTIONS, RuleKey, is_on, switched
 from .personality import (
     PERSONALITY_CITATION,
@@ -243,6 +244,7 @@ __all__ = [
     "confidence_points",
     "confidence_score",
     "count",
+    "covered",
     "creation_ability_cap",
     "creation_stages",
     "declare_lab_seasons",

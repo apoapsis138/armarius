@@ -6,7 +6,7 @@ and a kind of Mythic Companion ask the last of these too.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Final
 
 from ..catalog import (
@@ -21,14 +21,15 @@ from ..catalog import (
     PickOne,
     RequiredFlaw,
     VirtueOrFlaw,
+    folded_choice,
 )
 from ..catalog import (
     Choice as GiftChoice,
 )
 from ..records import Chosen, TakenEntry
-from ..rules import Pick, RuleContext, fits_slot, limit_reached
+from ..rules import Pick, RuleContext, covered, fits_slot, limit_reached
 from .creation import WHICH, number, text
-from .forms import Answer, Choice, Question
+from .forms import Answer, Asked, Choice, FormRequest, Question, Ticked
 from .sheet import Entry, Fact, SectionView, Summary
 
 #: What a list of each kind of thing to choose is headed.
@@ -99,6 +100,82 @@ def listed_entry(entry: VirtueOrFlaw) -> Entry:
     )
 
 
+def _listed_ability(ability: Ability) -> Entry:
+    """What a long list shows of `ability`."""
+    name, sort = ability.label(f"({ability.blank})"), f"{ability.type} Ability".title()
+    book = ability.citation.book
+    source = BOOK_CODES.get(book, book)
+    return Entry(
+        key=ability.id,
+        cells=(name, sort),
+        facets=(Fact(label="Type", value=sort), Fact(label="Book", value=source)),
+        details=Summary(
+            title=name,
+            facts=(
+                Fact(label="Name", value=name),
+                Fact(label="Type", value=sort),
+                Fact(label="Source", value=source),
+            ),
+        ),
+    )
+
+
+def _bare(ability: Ability) -> str:
+    """Its name without the blank: "Craft"."""
+    return NAME_BLANK.sub("", ability.name).rstrip(": ")
+
+
+def _listed(names: Sequence[str]) -> str:
+    *most, last = names
+    return f"{', '.join(most)} and {last}" if most else last
+
+
+#: The key of what says which kind of a ticked Ability is meant.
+_KIND: Final = "kind"
+
+
+def _tick_of(chosen: Chosen) -> Ticked:
+    kind = ((_KIND, chosen.detail),) if chosen.detail else ()
+    return Ticked(value=chosen.value, answers=kind)
+
+
+def _ticked(blank: Blank, tick: Ticked) -> Chosen:
+    detail = text(dict(tick.answers), _KIND).strip()
+    return Chosen(blank=blank.name, value=tick.value, detail=detail)
+
+
+def _ticking(
+    blank: Blank, ability: Ability, others: tuple[Ticked, ...]
+) -> FormRequest[Ticked]:
+    """Which kind of `ability` is meant, for one with a blank, beside the
+    `others` ticked."""
+    ticked = {folded_choice(_ticked(blank, each)) for each in others}
+
+    def asks(given: Mapping[str, Answer]) -> Asked:
+        if not ability.has_blank:
+            return Asked(questions=())
+        kind = text(given, _KIND).strip()
+        problem = "" if kind else f"Say which {ability.blank}."
+        try:
+            made = Chosen(blank=blank.name, value=ability.id, detail=kind)
+        except ValueError as error:
+            problem = str(error)
+        else:
+            if folded_choice(made) in ticked:
+                problem = f"{ability.label(kind)} is ticked already."
+        which = Question(
+            key=_KIND, label="Which one", kind="text", now="", example=WHICH
+        )
+        return Asked(questions=(which,), says=problem, problem=problem)
+
+    return FormRequest(
+        title=ability.label(f"({ability.blank})"),
+        asks=asks,
+        build=lambda answers: Ticked(value=ability.id, answers=tuple(answers.items())),
+        confirm="Tick it",
+    )
+
+
 @dataclass(slots=True)
 class Asking:
     """The questions a form asks of what is being taken, given its answers so
@@ -125,14 +202,21 @@ class Asking:
     ) -> EntryRef | None:
         """What fills each blank of `entry`, starting from what `before` has in
         it. Every question's key starts with `under`."""
-        filled: list[Chosen] = []
+        ref, whole = EntryRef(id=entry.id), True
         for blank in entry.asks:
-            was = entry.answer(before, blank.name) if before else None
-            if made := self._fill(entry, blank, was, f"{under}{blank.name}"):
-                filled.append(made)
-        if len(filled) < len(entry.asks):
-            return None
-        return EntryRef(id=entry.id, choices=tuple(filled))
+            if not entry.was_chosen(blank.if_chosen, ref):
+                continue
+            had = before.choices if before else ()
+            was = tuple(chosen for chosen in had if chosen.blank == blank.name)
+            key = f"{under}{blank.name}"
+            if blank.several:
+                made = self._several(blank, was, key)
+            else:
+                one = self._fill(entry, blank, was[0] if was else None, key)
+                made = (one,) if one else ()
+            whole = whole and bool(made)
+            ref = replace(ref, choices=(*ref.choices, *made))
+        return ref if whole else None
 
     def _fill(
         self, entry: VirtueOrFlaw, blank: Blank, was: Chosen | None, key: str
@@ -157,6 +241,8 @@ class Asking:
                 )
             }
         picked = self.pick(key, label, named, value)
+        if note := self._covers(entry, blank, picked):
+            self.questions[-1] = replace(self.questions[-1], note=note)
         ability = abilities.get(picked)
         if ability is None or not ability.has_blank:
             return self._chosen(blank, picked)
@@ -169,6 +255,59 @@ class Asking:
             example=WHICH,
         )
         return self._chosen(blank, picked, detail) if detail else None
+
+    def _covers(self, entry: VirtueOrFlaw, blank: Blank, picked: str) -> str:
+        """Which Abilities that answer alone closes to them, if it does any."""
+        closing = [
+            fact
+            for fact in entry.facts
+            if fact.name == "closes"
+            and fact.if_chosen
+            and fact.if_chosen.key == (blank.name, picked)
+        ]
+        names = [_bare(each) for f in closing for each in covered(self.context, f)]
+        if not names:
+            return ""
+        apart = {fact.apart_from: None for fact in closing if fact.apart_from}
+        steps = [stage.name for id in apart if (stage := self._catalog.get(id))]
+        but = f", but not what {_listed(steps)} teaches" if steps else ""
+        return f"It covers {_listed(sorted(set(names)))}{but}."
+
+    def _several(
+        self, blank: Blank, was: Sequence[Chosen], key: str
+    ) -> tuple[Chosen, ...]:
+        """Ask for one or more different Abilities, ticked in a list."""
+        abilities = self._abilities(blank)
+        answer = self.given.get(key, tuple(map(_tick_of, was)))
+        ticks = answer if isinstance(answer, tuple) else ()
+        ticks = tuple(each for each in ticks if each.value in abilities)
+        made = tuple(_ticked(blank, each) for each in ticks)
+        self.questions.append(
+            Question(
+                key=key,
+                label=blank.name.capitalize(),
+                kind="several",
+                now=ticks,
+                listing=SectionView(
+                    key="Abilities",
+                    title="Abilities",
+                    columns=("Name", "Sort"),
+                    entries=tuple(map(_listed_ability, abilities.values())),
+                ),
+                tick=lambda value, others: _ticking(blank, abilities[value], others),
+                again=frozenset(
+                    each.value for each in ticks if abilities[each.value].has_blank
+                ),
+                opens="Choose the Abilities",
+                example="(choose the Abilities...)",
+                ticked=", ".join(
+                    sorted(abilities[c.value].label(c.detail) for c in made)
+                ),
+            )
+        )
+        if not made:
+            self.wrong(f"Choose the {blank.name}.")
+        return made
 
     def _abilities(self, blank: Blank) -> dict[str, Ability]:
         found = (
