@@ -360,6 +360,38 @@ def test_a_steps_table_is_typed_in_undone_and_saved_at_once(
     _gives_way(window, path, key)
 
 
+@pytest.mark.shows("tab/worksheet/Later Life | Spend (Virtue) xp")
+@pytest.mark.shows(
+    "tab/worksheet/Later Life | Spends listed under Virtue and free-score headings"
+)
+def test_what_a_virtue_gives_is_spent_on_a_step_of_its_own(
+    window: MainWindow, sagas: Path
+):
+    virtues = *NOVA.virtues_and_flaws, TakenEntry(id="vf_warrior")
+    path = _sheet_of(window, sagas, replace(NOVA, virtues_and_flaws=virtues))
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Warrior")
+
+    def add_sword(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Ability", "ab_single_weapon")
+        press(box, "Add")
+
+    answers(window, add_sword)
+    press_on(_step(window), "Add an Ability…")
+    _type_xp(window, "ab_single_weapon", "15")
+    assert "35 left" in _table(window).points.text()
+    press_on(_step(window), "Save")
+
+    spent = _saved(path).creation_ledger[-1]
+    assert (spent.budget, spent.target, spent.amount) == (
+        "vf_warrior",
+        "ab_single_weapon",
+        15,
+    )
+    assert "35 left" in _table(window).points.text()
+
+
 @pytest.mark.shows("tab/worksheet/Virtues and Flaws | Add Virtues…")
 def test_virtues_are_ticked_together_and_added_at_once(window: MainWindow, sagas: Path):
     path = _sheet_of(window, sagas)
