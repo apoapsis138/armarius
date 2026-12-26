@@ -28,7 +28,9 @@ from gui_kit import (
     window_fixture,  # noqa: F401
     words,
 )
-from PySide6.QtWidgets import QComboBox, QDialog, QWidget
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QWidget
 
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
@@ -81,6 +83,43 @@ def _press(
     return titles
 
 
+def _leaves_merinita_for_jerbiton(window: MainWindow) -> None:
+    def jerbiton(box: QDialog) -> None:
+        pick(box, "House", "house_jerbiton")
+        pick(box, "Minor Virtue", "vf_puissant_ability")
+        pick(box, "Ability", "ab_awareness")
+        assert "gave it, and so does the Ability" in box.says.text()
+        press(box, "Save")
+
+    def as_chosen(box: QDialog) -> None:
+        # What the House gave them already is still there to choose.
+        field = rows(box)["Ability"]
+        assert isinstance(field, QComboBox) and field.currentData() == "ab_awareness"
+        press(box, "Cancel")
+
+    _press(window, "Edit House", jerbiton)
+    _press(window, "Edit House", as_chosen)
+
+
+def _joins_merinita(window: MainWindow, path: Path) -> None:
+    def merinita(box: QDialog) -> None:
+        pick(box, "House", "house_merinita")
+        said = box.says.text()
+        # The Virtue isn't in the catalog yet, and is said by its name.
+        assert "They gain Faerie Magic, free from the House, and the Ability" in said
+        assert "A Warping Point is still to come, unless they have" in said
+        press(box, "Save")
+
+    _press(window, "Edit House", merinita)
+    pia = _saved(path, PIA.id)
+    assert (pia.house, [held.id for held in pia.virtues_and_flaws]) == (
+        "house_merinita",
+        ["vf_faerie_magic"],
+    )
+    assert AbilityXp in map(type, pia.abilities)
+    assert any("Warping Point" in each for each in words(_shown(window)))
+
+
 @pytest.mark.shows("tab/worksheet/Concept | Edit House")
 @pytest.mark.shows("tab/worksheet/Concept | Choose status Virtue")
 def test_the_concept_step_chooses_a_house_and_a_status_virtue(
@@ -107,27 +146,16 @@ def test_the_concept_step_chooses_a_house_and_a_status_virtue(
     assert [held.id for held in pia.virtues_and_flaws] == ["vf_puissant_ability"]
     assert "Bonisagus" in words(_shown(window))
 
-    def merinita(box: QDialog) -> None:
-        pick(box, "House", "house_merinita")
-        said = box.says.text()
-        # The Virtue isn't in the catalog yet, and is said by its name.
-        assert "They gain Faerie Magic, free from the House, and the Ability" in said
-        assert "A Warping Point is still to come, unless they have" in said
-        press(box, "Save")
+    _joins_merinita(window, path)
 
-    _press(window, "Edit House", merinita)
-    pia = _saved(path, PIA.id)
-    assert (pia.house, [held.id for held in pia.virtues_and_flaws]) == (
-        "house_merinita",
-        ["vf_faerie_magic"],
-    )
-    assert AbilityXp in map(type, pia.abilities)
-    assert any("Warping Point" in each for each in words(_shown(window)))
     codex = window.page().findChild(Codex)
     assert codex is not None and codex.open_chapter("Virtues and Flaws")
     said = words(_shown(window))
     assert said[said.index("Free from the House") + 1] == "Faerie Magic"
     assert "Not in the catalog" not in said
+
+    assert codex.open_chapter("Concept")
+    _leaves_merinita_for_jerbiton(window)
 
     window.open_worksheet(OTTO.id)
 
@@ -157,6 +185,12 @@ def test_the_concept_step_chooses_a_house_and_a_status_virtue(
         held.id for held in otto.virtues_and_flaws
     }
 
+    def again(box: QDialog) -> None:
+        assert len(listed_in(box)) == 4 and list(rows(box)) == []
+        press(box, "Cancel")
+
+    _press(window, "Choose status Virtue", again)
+
 
 @pytest.mark.shows(
     "tab/character/Description | Description > Hermetic Background: voting sigil holder"
@@ -165,7 +199,8 @@ def test_a_storyguide_says_who_holds_a_voting_sigil(
     window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ):
     pia = replace(PIA, play_state="In Play", owner="ana", known=True)
-    path = saga(sagas, records=(pia, RHYS, OTTO))
+    namesake = replace(RHYS, id="ch-rhys-2")
+    path = saga(sagas, records=(pia, RHYS, namesake, OTTO))
     window.open_saga(path)
 
     def held_by(holder: str) -> Callable[[QDialog], None]:
@@ -173,8 +208,21 @@ def test_a_storyguide_says_who_holds_a_voting_sigil(
             field = rows(box)["Voting sigil held by"]
             assert isinstance(field, QComboBox)
             said = [field.itemText(at) for at in range(field.count())]
-            assert said == ["(they cast it)", "Rhys"]  # Otto isn't of the Order.
+            assert said == [
+                "(they cast it)",
+                "Rhys",
+                "Rhys",
+            ]  # Otto isn't of the Order.
             pick(box, "Voting sigil held by", holder)
+            if holder == namesake.id:
+                pick(box, "Voting sigil held by", RHYS.id)
+                QTest.keyClicks(field, "rhys")
+                popup = field.completer().popup()
+                assert popup is not None
+                popup.setCurrentIndex(popup.model().index(1, 0))
+                QTest.keyClick(popup, Qt.Key.Key_Return)
+                QApplication.processEvents()
+                assert field.currentData() == namesake.id
             press(box, "Save")
 
         return drive
@@ -189,6 +237,8 @@ def test_a_storyguide_says_who_holds_a_voting_sigil(
     _press(window, "Edit", held_by(RHYS.id), section="hermetic_background")
     assert says() == ["Voting sigil", "Rhys holds it"]
     assert _saved(path, pia.id).sigil_holder_id == RHYS.id
+    _press(window, "Edit", held_by(namesake.id), section="hermetic_background")
+    assert _saved(path, pia.id).sigil_holder_id == namesake.id
 
     # Their player doesn't know Rhys, so isn't told that someone holds it.
     monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))

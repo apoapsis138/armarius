@@ -220,9 +220,14 @@ class FormWindow[Built = Command, Done = Applied](Window):
         # A form that asks nothing is a yes or no, its words in the book face.
         questions = request.asked().questions
         confirming = not questions
-        #: All it asks is one long list, so it is that list, at one size
-        #: whatever it is of. Any other long list opens in a box of its own.
-        self._listing = len(questions) == 1 and questions[0].listing is not None
+        #: It is one long list, at one size whatever it is of, and what the one
+        #: picked asks in turn comes after it. A list that `opens` in a box of
+        #: its own is only a blank here, unless this is that box.
+        self._listing = (
+            not confirming
+            and questions[0].listing is not None
+            and (len(questions) == 1 or not questions[0].opens)
+        )
         if not confirming:
             self.column.addSpacing(M)
         self._add_words(serif(VALUE, symbols=True) if confirming else data_font(DATA))

@@ -355,20 +355,19 @@ class NarrowingPick(QComboBox):
         popup.setObjectName("formChoices")
         line.clear()
         line.insert(typed)
-        completer.activated.connect(self._take)
+        # Qt itself holds the row that is clicked.
+        completer.activated.connect(
+            lambda: QTimer.singleShot(0, self, lambda: self._rest(keep=False))
+        )
         # Once the line has finished with its own key or focus event.
         line.editingFinished.connect(lambda: QTimer.singleShot(0, self, self._rest))
         completer.setCompletionPrefix(typed)
         completer.complete()
 
-    def _take(self, label: str) -> None:
-        self.setEditText(label)
-        QTimer.singleShot(0, self, self._rest)
-
     def _rest(self, *, keep: bool = True) -> None:
-        """Back to a plain drop-down, holding the choice typed: the one of
-        that name, else the only one holding those letters, else what it
-        held before."""
+        """Back to a plain drop-down, holding the row marked in the list, else
+        the choice typed: the only one of that name, else the only one holding
+        those letters, else what it held before."""
         line = self.lineEdit()
         if line is None:
             return
@@ -380,11 +379,14 @@ class NarrowingPick(QComboBox):
         ]
         named = [at for at in holding if self.itemText(at).casefold() == typed]
         before, focused = self.currentIndex(), line.hasFocus()
-        found = named or (holding if len(holding) == 1 else [])
+        found = named or holding
         completer = self.completer()
         if completer is not None and (popup := completer.popup()) is not None:
+            marked = popup.currentIndex()
+            if marked.isValid():
+                found = [self.findData(marked.data(Qt.ItemDataRole.UserRole))]
             popup.hide()
         self.setEditable(False)
         if focused:
             self.setFocus()
-        self.setCurrentIndex(found[0] if keep and typed and found else before)
+        self.setCurrentIndex(found[0] if keep and typed and len(found) == 1 else before)

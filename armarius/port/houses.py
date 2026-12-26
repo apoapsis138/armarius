@@ -23,11 +23,12 @@ from ..rules import (
     join_house,
     open_houses,
     open_kinds,
+    remove_grants,
     with_copy_ids,
 )
 from ..seats import Viewer, readable, seen
 from ..store import SagaReads
-from .creation import Subject, character_read, subject
+from .creation import Subject, called, character_read, subject
 from .entry_choices import Asking, GivenFor, listed_entry
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary
@@ -54,9 +55,14 @@ class EditHouseForm:
         named = {NONE: "(none selected)"}
         named |= {id: house.label() for id, house in houses.items()}
         before = _given_for(character, lambda grant: grant.by_house)
+        # A House's gift needs no room beside its last one, or beside a copy
+        # they paid for, which becomes the House's.
+        without = remove_grants(character, lambda grant: grant.by_house)
+        rest = tuple(held for held in without.virtues_and_flaws if held.grant)
+        room = replace(context, character=replace(without, virtues_and_flaws=rest))
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, ChooseHouse]:
-            asking = Asking(context, given)
+            asking = Asking(room, given)
             now = character.house or NONE
             picked = asking.pick("house", "House", named, now, unmade="(choose one)")
             house = houses.get(picked)
@@ -108,6 +114,8 @@ class StatusVirtueForm:
         context = _with_ids(found.context)
         character = context.character
         before = _given_for(character, lambda grant: grant.by_kind)
+        # What a kind gives needs no room beside what the last one gave.
+        without = remove_grants(character, lambda grant: grant.by_kind)
         now = character.mythic_kind or ""
         listing = SectionView(
             key="Statuses",
@@ -117,7 +125,7 @@ class StatusVirtueForm:
         )
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, ChooseMythicKind]:
-            asking = Asking(context, given)
+            asking = Asking(replace(context, character=without), given)
             question = Question(
                 key="kind",
                 label="Status Virtue",
@@ -180,7 +188,7 @@ class VotingSigilForm:
                     each.id == held
                     or (each.id != character.id and is_of_the_order(read[0]))
                 ):
-                    others[each.id] = (_called(read[0].character), read[2])
+                    others[each.id] = (called(read[0].character), read[2])
         by_name = sorted(others, key=lambda id: others[id][0].casefold())
         named = {NONE: "(they cast it)"} | {id: others[id][0] for id in by_name}
         question = Question(
@@ -195,11 +203,14 @@ class VotingSigilForm:
         def build(answers: Mapping[str, Answer]) -> Put:
             holder = str(answers["holder"])
             casts = holder == NONE
-            words = (
-                f"{_called(character)} casts their own voting sigil."
-                if casts
-                else f"{named[holder]} holds {_called(character)}'s voting sigil."
-            )
+            whose = f"{called(character)}'s voting sigil"
+            if holder == (held or NONE):
+                # It may be held by someone this viewer isn't told of.
+                words = f"{whose} stays as it was."
+            elif casts:
+                words = f"{called(character)} casts their own voting sigil."
+            else:
+                words = f"{named[holder]} holds {whose}."
             versions = {id: others[id][1] for id in (held, holder) if id in others}
             return Put(
                 actor=found.actor,
@@ -241,7 +252,7 @@ def sigil_holder(saga: SagaReads, viewer: Viewer, character: Character) -> str:
     know of."""
     stored = seen(viewer, saga, character.sigil_holder_id or "")
     holder = stored.record if stored else None
-    return _called(holder) if isinstance(holder, Character) else ""
+    return called(holder) if isinstance(holder, Character) else ""
 
 
 def with_sigil(found: Subject, listed: SectionView, holder: str) -> SectionView:
@@ -276,10 +287,6 @@ def still_to_come(context: RuleContext) -> Iterator[Check]:
             )
             words = f"{what} still to come, {warping.condition}."
             yield Check(step="House", mark="☞", words=words, citation=line.citation)
-
-
-def _called(character: Character) -> str:
-    return character.name or "(unnamed)"
 
 
 def _with_ids(context: RuleContext) -> RuleContext:
@@ -360,10 +367,15 @@ def _told(
         are, its = ("is", "its") if len(paid) == 1 else ("are", "their")
         yield f"{_joined(paid)} {are} given by {giver} now, so {its} points come back."
     gone = [held for id, held in had.items() if held.grant and id not in has]
+    kept = {(held.id, held.detail) for held in after.abilities}
+    lost = [name for key, name in before.items() if key not in kept]
     if gone:
         goes = "goes" if len(gone) == 1 else "go"
         gave = next((_giver(context.catalog, held) for held in gone), "")
-        yield f"{_joined([label(held) for held in gone])} {goes}{gave}."
+        also = f", and so does the Ability {_joined(lost)}" if lost else ""
+        yield f"{_joined([label(held) for held in gone])} {goes}{gave}{also}."
+    elif lost:
+        yield f"They lose the Ability {_joined(lost)}."
 
 
 def _giver(catalog: Catalog, held: TakenEntry) -> str:
