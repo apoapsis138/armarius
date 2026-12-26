@@ -49,7 +49,7 @@ from ..seats import Viewer, readable
 from ..store import SagaReads
 from .forms import Act, Answer, Asked, FormRequest, Question, Told, actor_for
 from .sheet import Entry, Fact, Passage, SectionView, Summary
-from .views import by_name
+from .views import characters_by_name
 
 SOURCES = "saga_sources"
 OWN: Final = "The saga's own source"
@@ -96,7 +96,12 @@ def saga_content_view(
     with saga.snapshot():
         info, own = saga.info(), saga.saga_sources()
         characters = readable(saga, Character, viewer)
-    seen = by_name(characters, viewer, {each.id for each in characters})
+    seen = [
+        each.character
+        for each in characters_by_name(
+            characters, viewer, {each.id for each in characters}
+        )
+    ]
     runs = viewer.role == "storyguide"
     sources = tuple(
         _source(source, holders(seen, source, catalog), catalog, runs) for source in own

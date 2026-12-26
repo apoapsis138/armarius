@@ -9,10 +9,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
-from ..catalog import Citation
-from ..records import Art, Character, PlayState
-from ..rules import Breakdown, RuleContext
-from ..seats import FIELDS, Standing
+from ..catalog import Catalog, Citation
+from ..records import Art, Character, PlayState, SagaInfo
+from ..rules import NO_AURA, Breakdown, Place, RuleContext
+from ..seats import FIELDS, SeenCharacter, Standing
 from .forms import Act
 
 
@@ -165,11 +165,41 @@ class SheetView:
     glance: tuple[Fact, ...] = ()
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SeenContext:
+    """A sheet's read context whose character has been projected through
+    `seats.as_seen` for one viewer, so strict pyright refuses a raw
+    `Character` at the port seam."""
+
+    saga: SagaInfo
+    seen: SeenCharacter
+    catalog: Catalog
+    place: Place = NO_AURA
+
+    @property
+    def character(self) -> Character:
+        return self.seen.character
+
+    @property
+    def standing(self) -> Standing:
+        return self.seen.standing
+
+    @property
+    def rules(self) -> RuleContext:
+        return RuleContext(
+            saga=self.saga,
+            character=self.seen.character,
+            place=self.place,
+            catalog=self.catalog,
+        )
+
+
 class SectionSlot(Protocol):
     """What one section of a character's sheet lists. The character in
-    `context` holds only what the sheet's viewer may read."""
+    `context` has been projected through `seats.as_seen` for the sheet's
+    viewer."""
 
-    def __call__(self, context: RuleContext) -> tuple[Entry, ...]: ...
+    def __call__(self, context: SeenContext) -> tuple[Entry, ...]: ...
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -182,17 +212,17 @@ class Section:
     reads: tuple[str, ...]
     entries: SectionSlot
     #: The groups its entries are in.
-    groups: Callable[[RuleContext], tuple[Group, ...]] = lambda _: ()
+    groups: Callable[[SeenContext], tuple[Group, ...]] = lambda _: ()
     #: What it says when it lists nothing.
     empty: str = ""
-    #: Whether this character has it, before a viewer who stands so to them.
-    given: Callable[[RuleContext, Standing], bool] = lambda _context, _standing: True
+    #: Whether this section applies to the projected character in `context`.
+    given: Callable[[SeenContext], bool] = lambda _context: True
 
     def __post_init__(self) -> None:
         if not set(self.reads) <= set(FIELDS[Character].fields):
             raise ValueError(f"{self.title} reads what no character has.")
 
 
-def for_magi(context: RuleContext, _standing: Standing) -> bool:
+def for_magi(context: SeenContext) -> bool:
     """`Section.given` for what only a magus has."""
     return context.character.type == "magus"
