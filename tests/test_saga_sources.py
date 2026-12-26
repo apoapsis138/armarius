@@ -9,14 +9,20 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import writer_on
+from conftest import assert_refused_unchanged, writer_on
 from sources_kit import CITED, FEN_LORE, MARSH_BORN, damage, pack
 
 from armarius.catalog import (
     Catalog,
     VirtueOrFlaw,
+    copies_held,
+    held_by,
+    holders,
+    load_definitive_edition,
     load_pack,
+    problem_of,
     read_pack,
+    saga_catalog,
     source_entries,
 )
 from armarius.commands import (
@@ -150,9 +156,12 @@ def test_a_source_brought_in_as_the_saga_is_read_is_read_whole_or_not_at_all(
         assert now.entries
 
 
-@pytest.mark.parametrize("wrong", [{"type": "no such type"}, {"colour": "green"}])
+@pytest.mark.parametrize(
+    ("wrong", "said"),
+    [({"type": "no such type"}, "a type"), ({"colour": "green"}, "something")],
+)
 def test_an_entry_kept_in_the_saga_passes_the_checks_a_file_does(
-    tmp_path: Path, path: Path, wrong: dict[str, str]
+    tmp_path: Path, path: Path, wrong: dict[str, str], said: str
 ):
     """One that no longer does takes its source out of play, with those that use it,
     and the saga still opens."""
@@ -167,7 +176,7 @@ def test_an_entry_kept_in_the_saga_passes_the_checks_a_file_does(
         assert user.problem == (
             "It uses entries from Practice Pack, which is out of play."
         )
-        assert "Ability: Fen Lore" in out.problem
+        assert out.problem == f"Ability: Fen Lore has {said} this version doesn't know."
         assert played(writer, path).get("practice:marsh_born") is None
         assert played(writer, path).known("practice:marsh_born") is not None
         off = SwitchSource(actor=Desk(), source_id=out.source_id, in_play=False)
@@ -578,3 +587,83 @@ def test_only_a_storyguide_changes_the_sagas_sources(
         with SagaReader.open(path) as saga:
             unchanged = before == (saga.saga_sources(), saga.change_counter)
             assert unchanged == (role == "player")
+
+
+def test_source_holder_queries_and_refusal_line_cap(tmp_path: Path, path: Path):
+    read = read_pack(pack(tmp_path, MARSH_BORN, FEN_LORE))
+    entries = source_entries(read)
+    source = SagaSource(
+        id="src-1",
+        prefix=read.info.name,
+        title="Practice Pack",
+        abbreviation="PP",
+        in_play=True,
+        entries=entries,
+    )
+    books = load_definitive_edition()
+    catalog = saga_catalog(books, [source])
+    marsh = TakenEntry(id="practice:marsh_born", copy_id="m1")
+    alys = Character(
+        id="alys",
+        name="Alys",
+        virtues_and_flaws=(marsh,),
+        abilities=(AbilityXp(id="practice:fen_lore", xp=5),),
+    )
+    gunnar = Character(id="gunnar", name="Gunnar")
+
+    assert [e.id for e in held_by(alys, source, catalog)] == [
+        "practice:marsh_born",
+        "practice:fen_lore",
+    ]
+    found = holders([alys, gunnar], source, catalog)
+    assert [(who.id, [e.id for e in held]) for who, held in found] == [
+        ("alys", ["practice:marsh_born", "practice:fen_lore"])
+    ]
+    assert copies_held(found) == {
+        "practice:marsh_born": [(marsh,)],
+        "practice:fen_lore": [()],
+    }
+    assert problem_of(source, catalog) == ""
+
+    broken = replace(
+        source, entries=(replace(entries[0], entry='{"id": "practice:marsh_born"}'),)
+    )
+    broken_catalog = saga_catalog(books, [broken])
+    assert problem_of(broken, broken_catalog) != ""
+
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        for i in range(13):
+            tx.put(
+                Character(
+                    id=f"ch-{i:02d}",
+                    name=f"Holder {i:02d}",
+                    virtues_and_flaws=(
+                        TakenEntry(id="practice:marsh_born", copy_id=f"c{i}"),
+                    ),
+                )
+            )
+    with writer_on(path) as writer:
+        src_id = bring_in(writer, pack(tmp_path, MARSH_BORN))
+        with SagaReader.open(path) as saga:
+            saved_entries = saga.saga_sources()[-1].entries
+        removed = assert_refused_unchanged(
+            writer, path, RemoveSource(actor=Desk(), source_id=src_id), reason="invalid"
+        )
+        bullets = [ln for ln in removed.words.splitlines() if ln.startswith("• ")]
+        assert len(bullets) == 13 and bullets[-1] == "• and 1 more"
+
+        unfit_pack = read_pack(pack(tmp_path / "unfit", {**MARSH_BORN, "kind": "flaw"}))
+        replaced = assert_refused_unchanged(
+            writer,
+            path,
+            ReplaceSource(
+                actor=Desk(),
+                source_id=src_id,
+                instead_of=saved_entries,
+                entries=source_entries(unfit_pack),
+                keeping=(),
+            ),
+            reason="invalid",
+        )
+        rep_bullets = [ln for ln in replaced.words.splitlines() if ln.startswith("• ")]
+        assert len(rep_bullets) == 13 and rep_bullets[-1] == "• and 1 more"

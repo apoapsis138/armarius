@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "practice:turnip_lore",
+      "kind": "ability",
+      "name": "Turnip Lore (Practice)",
+      "type": "general",
+      "needs_experience": false,
+      "specialties": ["storing", "growing"],
+      "text": "Knowing turnips: when to sow them, how to keep them and which are past eating.",
+      "book": "Practice Pack",
+      "page": 1,
+      "verified": false
+    }
+  ]
+}

@@ -33,14 +33,13 @@ from armarius.catalog import (
 )
 from armarius.records import AbilityXp, Character, Realm, SagaInfo, TakenEntry
 from armarius.rules import (
-    AbilityStanding,
     Breakdown,
     DieMode,
     Line,
     Place,
     RuleContext,
+    ability_score,
     ability_score_total,
-    ability_standing,
     ability_total,
     against,
     base_botch_dice,
@@ -48,6 +47,7 @@ from armarius.rules import (
     casting_score,
     characteristic_roll,
     ease_factor,
+    next_ability_score_xp,
     roll,
     round_down,
     round_up,
@@ -399,11 +399,11 @@ def test_ease_factor_is_named_from_the_catalog_table() -> None:
     assert ease_factor(9, Catalog({})).label == "Ease Factor"
 
 
-def test_ability_score_total_and_standing() -> None:
+def test_ability_score_total() -> None:
     """DE p. 49 (Advancement Table), p. 157 (specialty +1, untrained refusal):
     `ability_score_total` counts the specialty and a Modifier aimed at the
-    Ability, as an Ability roll does, and `ability_standing` lists every held Ability with type, specialty, score, xp
-    and next_score_xp while keeping entries absent from loaded packs."""
+    Ability, as an Ability roll does, and `ability_score` / `next_ability_score_xp`
+    advance along the Advancement Table."""
     character = Character(
         id="ch-stand",
         name="Aldric",
@@ -459,53 +459,10 @@ def test_ability_score_total_and_standing() -> None:
     with pytest.raises(ValueError, match="no experience"):
         ability_score_total(context, area_lore, detail="Provence")
 
-    standing = ability_standing(context)
-    assert standing == (
-        AbilityStanding(
-            ability_id="ab_awareness",
-            detail="",
-            name="Awareness",
-            type="general",
-            specialty="",
-            score=0,
-            xp=0,
-            next_score_xp=5,
-            citation=awareness.citation,
-        ),
-        AbilityStanding(
-            ability_id="ab_area_lore",
-            detail="Normandy",
-            name="Area Lore: Normandy",
-            type="general",
-            specialty="legends",
-            score=1,
-            xp=14,
-            next_score_xp=15,
-            citation=area_lore.citation,
-        ),
-        AbilityStanding(
-            ability_id="ab_magic_theory",
-            detail="",
-            name="Magic Theory",
-            type="arcane",
-            specialty="inventing spells",
-            score=2,
-            xp=15,
-            next_score_xp=30,
-            citation=magic_theory.citation,
-        ),
-        AbilityStanding(
-            ability_id="ab_from_unloaded_pack",
-            detail="Thule",
-            name="ab_from_unloaded_pack (Thule)",
-            type=None,
-            specialty="ice",
-            score=5,
-            xp=75,
-            next_score_xp=105,
-            citation=None,
-        ),
-    )
+    assert [
+        (ability_score(held), next_ability_score_xp(held))
+        for held in character.abilities
+    ] == [(0, 5), (1, 15), (2, 30), (5, 105)]
 
 
 def test_bare_characteristic_roll_rules_function(tmp_path: Path) -> None:
