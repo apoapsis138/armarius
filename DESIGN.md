@@ -293,8 +293,9 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   (`docs/threat-model-content-packs.md`). A pack's entries are copied into the
   saga as one Saga source, and may reference shipped entries or another
   source's. `saga_catalog` adds the sources in play to the shipped catalog,
-  checking them again; the single writer replaces its `catalog` whole after
-  a commit that changed a source, and the desktop reads that one. An entry
+  checking them again; the single writer puts a whole new catalog in place just
+  before it commits a change to a source, and whoever reads the saga is given
+  the one that goes with what they read (`catalog_for`). An entry
   the saga no longer has any source for leaves its holder be: the saga still
   opens, with missing Abilities, Virtues, Flaws and Spells listed on the
   sheet by prefixed id as not in the catalog (and missing Houses, kinds or
