@@ -4,6 +4,7 @@ step shows, its table typed in and saved, and the way to In Play and back.
 Books cited:
 - The experience a character starts with, and the highest Ability it buys:
   Ars Magica Fifth Edition: Definitive Edition, pp. 48 and 49
+- The 50 points a Warrior has for Martial Abilities: Definitive Edition, p. 115
 """
 
 from __future__ import annotations
@@ -358,6 +359,39 @@ def test_a_steps_table_is_typed_in_undone_and_saved_at_once(
     assert not any("→" in said for said in words(_step(window)))
 
     _gives_way(window, path, key)
+
+
+@pytest.mark.shows("tab/worksheet/Later Life | Spend (Virtue) xp")
+@pytest.mark.shows(
+    "tab/worksheet/Later Life | Spends listed under Virtue and free-score headings"
+)
+def test_what_a_virtue_gives_is_spent_on_a_step_of_its_own(
+    window: MainWindow, sagas: Path
+):
+    virtues = *NOVA.virtues_and_flaws, TakenEntry(id="vf_warrior")
+    path = _sheet_of(window, sagas, replace(NOVA, virtues_and_flaws=virtues))
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Warrior")
+
+    def add_sword(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Ability", "ab_single_weapon")
+        press(box, "Add")
+
+    answers(window, add_sword)
+    press_on(_step(window), "Add an Ability…")
+    _type_xp(window, "ab_single_weapon", "15")
+    assert "35 left" in _table(window).points.text()
+    press_on(_step(window), "Save")
+
+    spent = _saved(path).creation_ledger[-1]
+    assert (spent.budget, spent.target, spent.amount) == (
+        "vf_warrior",
+        "ab_single_weapon",
+        15,
+    )
+    assert "35 left" in _table(window).points.text()
+    assert _table(window).boxes["ab_single_weapon"].text() == "15"
 
 
 @pytest.mark.shows("tab/worksheet/Virtues and Flaws | Add Virtues…")

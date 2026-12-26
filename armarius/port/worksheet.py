@@ -22,6 +22,7 @@ from ..rules import (
     confidence_score,
     count,
     flaw_points,
+    has_apprenticeship,
     minor_flaws,
     points_held,
     virtue_points,
@@ -229,6 +230,10 @@ def _concept(context: SeenContext) -> Iterator[Fact]:
     yield Fact(
         label="Age", value=f"{years} (born {born})" if known else "(set Year Born)"
     )
+    if has_apprenticeship(context.rules):
+        begun = character.apprenticed_at
+        said = "(not set)" if begun is None else str(begun)
+        yield Fact(label="Age of Apprenticeship", value=said)
 
 
 def _points(context: SeenContext) -> Iterator[Fact]:
