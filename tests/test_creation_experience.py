@@ -669,8 +669,8 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
     now, _ = held(path)
     assert now.abilities == (
         AbilityXp(id=tongue, detail="Greek", xp=75),
-        replace(swim, xp=5),
         AbilityXp(id="ab_awareness", xp=5, specialty="Alertness"),
+        replace(swim, xp=5),
     )
 
 
@@ -695,20 +695,22 @@ def test_an_ability_saved_in_two_cases_has_a_row_for_each(
         assert isinstance(asked, Applied)
         return held(path)[0].abilities
 
-    def move(*amounts: tuple[str, int]) -> object:
-        """Set what each budget pays for in the first, in turn."""
+    def move(*amounts: tuple[str, int, str]) -> object:
+        """Set what each budget pays for in one Ability, in turn."""
         steps = {
-            budget: (AbilitySpend(target=tongue, amount=amount, detail="Greek"),)
-            for budget, amount in amounts
+            budget: (AbilitySpend(target=tongue, amount=amount, detail=detail),)
+            for budget, amount, detail in amounts
         }
         moved = send(writer, path, SetAllCreationXp, budgets=steps)
         assert isinstance(moved, Applied)
         return held(path)[0].abilities
 
     assert ask((0, "greek")) == (first, second)
-    # Emptied by one step, it still is the one the next step names.
-    assert move((NATIVE, 0), (LATER, 10)) == (second, replace(first, xp=10))
-    assert move((LATER, 0), (NATIVE, 75)) == (second, first)
+    # Emptied by one step, it still is the one the next step names, in a third
+    # case too, which goes to whichever was listed first.
+    moved = (replace(first, xp=10), second)
+    assert move((NATIVE, 0, "Greek"), (LATER, 10, "GREEK")) == moved
+    assert move((LATER, 0, "Greek"), (NATIVE, 75, "Greek")) == (first, second)
     assert ask((0, "Greek"), (5, "greek")) == (replace(second, xp=15),)
 
 

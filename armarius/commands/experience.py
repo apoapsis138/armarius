@@ -121,12 +121,17 @@ class SetAllCreationXp(CreationCommand):
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
         character, said = context.character, list[str]()
-        none = [AbilityXp(id=a.id, detail=a.detail, xp=0) for a in character.abilities]
+        place = {(a.id, a.detail): at for at, a in enumerate(character.abilities)}
         for budget, spends in self.budgets.items():
-            # One a step emptied stays, or its xp would go to one in another case.
+            # One a step emptied keeps its place, or one in another case gets its xp.
             left = {(a.id, a.detail) for a in character.abilities}
-            empty = [a for a in none if (a.id, a.detail) not in left]
-            then = replace(character, abilities=(*character.abilities, *empty))
+            gone = place.keys() - left
+            empty = [AbilityXp(id=id, detail=detail, xp=0) for id, detail in gone]
+            rows = sorted(
+                (*character.abilities, *empty),
+                key=lambda a: place.get((a.id, a.detail), len(place)),
+            )
+            then = replace(character, abilities=tuple(rows))
             then, words = _set_budget(replace(context, character=then), budget, spends)
             kept = tuple(a for a in then.abilities if a not in empty)
             character = replace(then, abilities=kept)
