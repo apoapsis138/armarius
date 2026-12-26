@@ -82,13 +82,24 @@ def sagas_fixture(tmp_path: Path) -> Path:
 
 
 @pytest.fixture(name="window")
-def window_fixture(app: QApplication, sagas: Path) -> Iterator[MainWindow]:
+def window_fixture(
+    app: QApplication, sagas: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[MainWindow]:
+    # Qt only prints what is raised in a slot, such as a check on an open box.
+    raised: list[BaseException] = []
+
+    def keep(_: object, error: BaseException, __: object) -> None:
+        raised.append(error)
+
+    monkeypatch.setattr("sys.excepthook", keep)
     made = MainWindow()
     made.show()
     made.activateWindow()
     assert QTest.qWaitForWindowActive(made)  # or its keys do nothing
     yield made
     made.close()
+    if raised:
+        raise raised[0]
 
 
 def saga(

@@ -53,6 +53,7 @@ from armarius.commands import (
     Applied,
     Command,
     Desk,
+    FinishCreation,
     Put,
     RecordsRead,
     SetCreationXp,
@@ -507,7 +508,7 @@ def test_a_tick_let_go_of_after_a_refusal_never_comes_back(
     window.open_worksheet("ch-nova")
     click_rail(_worksheet(window).codex, "Virtues and Flaws")
     awareness = Chosen(blank="ability", value="ab_awareness")
-    theirs = TakenEntry(id="vf_puissant_ability", copy_id="b", choices=(awareness,))
+    theirs = TakenEntry(id="vf_puissant_ability", choices=(awareness,))
 
     def save(version: int, **changed: Any) -> None:
         _elsewhere(
@@ -541,7 +542,10 @@ def test_a_tick_let_go_of_after_a_refusal_never_comes_back(
                 save(version, virtues_and_flaws=before)
                 press(box, "Add 1")
         # What is taken from here on would count as gained in the saga.
-        save(3, play_state="In Play")
+        finish = FinishCreation(
+            actor=Desk(), read=RecordsRead({"ch-nova": 3}), character_id="ch-nova"
+        )
+        _elsewhere(window, finish)
         press(box, "Add 1")
         listed = box.findChild(QListWidget, "chooseList")
         assert listed is not None and not listed.isEnabled()
@@ -549,7 +553,7 @@ def test_a_tick_let_go_of_after_a_refusal_never_comes_back(
 
     answers(window, tick, which)
     press_on(_step(window), "Add Virtues…")
-    assert _saved(path).virtues_and_flaws == NOVA.virtues_and_flaws
+    assert [held.id for held in _saved(path).virtues_and_flaws] == ["vf_tough"]
 
 
 @pytest.mark.shows("page/character | toggle_mode (More action)")
