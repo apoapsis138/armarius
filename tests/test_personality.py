@@ -3,6 +3,8 @@ and the rolls made with them.
 
 Books cited:
 - Personality Traits: Ars Magica Fifth Edition: Definitive Edition, pp. 28, 52
+- Traits a Virtue or Flaw gives, and holds to limits: the same, pp. 72, 130
+  and 153
 - Reputations: Ars Magica Fifth Edition: Definitive Edition, pp. 28-29, 52
 - Changing Reputations: Ars Magica Fifth Edition: Definitive Edition, p. 386
 """
@@ -14,7 +16,17 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, Falls, made_up_pack, new_saga, ref, taken_as, write_pack
+from conftest import (
+    INFO,
+    Falls,
+    assert_refused_unchanged,
+    made_up_pack,
+    new_saga,
+    ref,
+    taken_as,
+    write_pack,
+    writer_on,
+)
 
 from armarius.catalog import Catalog, CatalogError, load_definitive_edition
 from armarius.commands import (
@@ -27,6 +39,7 @@ from armarius.commands import (
     RollPersonality,
     RollReputation,
     SingleWriter,
+    SpendConfidence,
     SwitchRule,
 )
 from armarius.port.traits import ReputationRollForm
@@ -38,10 +51,12 @@ from armarius.records import (
     Reputation,
     TakenEntry,
 )
+from armarius.remote.protocol import RollSummary
 from armarius.rules import (
     NO_AURA,
     RuleContext,
     held_reputations,
+    held_traits,
     replaced_by,
     reputation_at,
     reputation_score,
@@ -505,3 +520,215 @@ def test_an_answer_says_which_reputation_an_entry_gives(tmp_path: Path):
     for number, answers in enumerate((("good", "good"), ("fair",))):
         with pytest.raises(CatalogError):
             made_up_pack(tmp_path / str(number), bishop(*answers), base=shipped)
+
+
+#: House rules: one gives a Trait named as it is taken, another one that Berserk
+#: gives too, and another holds every Trait to a floor and its rolls to a most.
+LOYAL = "vf_house_loyal"
+SURLY = "vf_house_surly"
+MILD = "vf_house_mild"
+
+
+def house_flaw(key: str, name: str, **more: object) -> dict[str, object]:
+    kind = {"kind": "flaw", "size": "minor", "category": "general"}
+    return {"id": key, "name": name, **kind, **more}
+
+
+def tempers(folder: Path) -> Catalog:
+    """The shipped catalog with those three."""
+    return made_up_pack(
+        folder,
+        house_flaw(
+            LOYAL,
+            "Loyal to {thing}",
+            blanks=[{"name": "thing", "kind": "words"}],
+            grants={"traits": [{"name": "Loyal to {thing}", "score": 3}]},
+        ),
+        house_flaw(
+            SURLY,
+            "Surly",
+            grants={
+                "traits": [
+                    {"name": "Angry", "score": 1},
+                    {"name": "Kind", "score": -2, "or_more": True},
+                ]
+            },
+        ),
+        house_flaw(MILD, "Mild", trait_limit={"least": -3, "most_roll": 9}),
+        base=load_definitive_edition(),
+    )
+
+
+FICKLE = TakenEntry(
+    id="vf_fickle_nature",
+    choices=(
+        Chosen(blank="trait", value="Happy"),
+        Chosen(blank="opposite", value="Sad"),
+    ),
+)
+BERSERK = TakenEntry(id="vf_berserk")
+
+
+@pytest.mark.parametrize(
+    ("entries", "kept", "has"),
+    [
+        ((BERSERK,), {}, [("Berserk: Angry", 2, 72)]),
+        # Theirs to raise, and never to lower or turn round.
+        ((BERSERK,), {"angry": 3}, [("Personality Trait: angry", 3, 28)]),
+        ((BERSERK,), {"Angry": 1}, [("Berserk: Angry", 2, 72)]),
+        ((BERSERK,), {"Angry": -4}, [("Berserk: Angry", 2, 72)]),
+        (
+            (BERSERK,),
+            {"Brave": 3},
+            [("Personality Trait: Brave", 3, 28), ("Berserk: Angry", 2, 72)],
+        ),
+        (
+            (FICKLE,),
+            {"Sad": 6},
+            [
+                ("Fickle Nature (Happy, Sad): Sad", 4, 130),
+                ("Fickle Nature (Happy, Sad): Happy", 4, 130),
+            ],
+        ),
+        (
+            # Of two that give one Trait, the one further from 0 counts.
+            (taken_as(LOYAL, "Bath"), taken_as(SURLY), BERSERK),
+            {"Kind": -3},
+            [
+                ("Personality Trait: Kind", -3, 28),
+                ("Loyal to Bath: Loyal to Bath", 3, 9),
+                ("Berserk: Angry", 2, 72),
+            ],
+        ),
+    ],
+)
+def test_a_held_entry_gives_its_traits_while_it_is_held(
+    tmp_path: Path,
+    path: Path,
+    entries: tuple[TakenEntry, ...],
+    kept: dict[str, int],
+    has: list[tuple[str, int, int]],
+):
+    """DE pp. 72, 130: they come from the entry, so they are never saved, and
+    each is rolled as one of the character's own."""
+    catalog = tempers(tmp_path / "pack")
+    own = tuple(PersonalityTrait(name=n, score=score) for n, score in kept.items())
+    edited = replace(DARIUS, virtues_and_flaws=entries, personality_traits=own)
+    held = Put(actor=Desk(), read=READ, record=edited, words="Changed.")
+    assert isinstance(ask(path, held, catalog=catalog), Applied)
+
+    with SagaReader.open(path) as saga:
+        now = saga.get(Character, "ch").record
+        context = RuleContext(
+            saga=saga.info(), character=now, place=NO_AURA, catalog=catalog
+        )
+    assert now.personality_traits == own
+    traits = held_traits(context)
+    lines = [trait.line for trait in traits]
+    assert [(line.label, line.amount, line.citation.page) for line in lines] == has
+    asked = replace(BRAVE, read=RecordsRead({"ch": 2}), trait=traits[-1].name)
+    result = ask(path, asked, 5, catalog=catalog)
+    assert isinstance(result, Applied)
+    assert result.rolls[0].breakdown.lines == (traits[-1].line,)
+
+    bare = replace(DARIUS, personality_traits=())
+    dropped = Put(
+        actor=Desk(), read=RecordsRead({"ch": 2}), record=bare, words="Changed."
+    )
+    assert isinstance(ask(path, dropped, catalog=catalog), Applied)
+    gone = replace(asked, read=RecordsRead({"ch": 3}))
+    with writer_on(path, catalog=catalog) as writer:
+        assert_refused_unchanged(
+            writer, path, gone, match="Darius has no such Personality Trait."
+        )
+
+
+@pytest.mark.parametrize(
+    ("entries", "faces", "spent", "total", "most"),
+    [
+        ((), (9,), 0, 10, None),
+        (("vf_weak_personality",), (4,), 0, 5, "Weak Personality"),
+        (("vf_weak_personality",), (9,), 0, 6, "Weak Personality"),
+        # A Confidence Point raises the roll, and the roll is still a 6.
+        (("vf_weak_personality",), (5,), 1, 6, "Weak Personality"),
+        (("vf_weak_personality",), (0, 0), 0, 0, "Weak Personality"),
+        # The lowest most counts, whichever was taken first.
+        ((MILD, "vf_weak_personality"), (9,), 0, 6, "Weak Personality"),
+        ((MILD,), (9,), 0, 9, "Mild"),
+    ],
+)
+def test_an_entry_may_hold_a_personality_roll_to_a_most(
+    tmp_path: Path,
+    path: Path,
+    entries: tuple[str, ...],
+    faces: tuple[int, ...],
+    spent: int,
+    total: int,
+    most: str | None,
+):
+    """DE p. 153: "treat any roll above 6 as merely 6"."""
+    catalog = tempers(tmp_path / "pack")
+    edited = replace(
+        DARIUS,
+        virtues_and_flaws=tuple(TakenEntry(id=entry) for entry in entries),
+        personality_traits=(PersonalityTrait(name="Brave", score=1),),
+    )
+    held = Put(actor=Desk(), read=READ, record=edited, words="Changed.")
+    assert isinstance(ask(path, held, catalog=catalog), Applied)
+    asked = replace(BRAVE, read=RecordsRead({"ch": 2}))
+    with writer_on(path, dice=Falls(*faces), catalog=catalog) as writer:
+        result = writer.submit(asked).result(10)
+        assert isinstance(result, Applied)
+        if spent:
+            spend = SpendConfidence(
+                actor=Desk(),
+                read=asked.read,
+                character_id="ch",
+                roll_id=result.roll_ids[0],
+                points=spent,
+            )
+            result = writer.submit(spend).result(10)
+            assert isinstance(result, Applied)
+    (made,) = result.rolls
+    assert (made.total, made.outcome) == (total, (total >= 6, total - 6))
+    told = RollSummary.of(made, "r1")
+    assert (told.total, told.most and told.most.label) == (total, most)
+
+    heard = ask(
+        path,
+        replace(HEARD, read=RecordsRead({"ch": 3 if spent else 2})),
+        9,
+        catalog=catalog,
+    )
+    assert isinstance(heard, Applied)
+    assert heard.rolls[0].total == 12
+
+
+@pytest.mark.parametrize(
+    ("wrong", "words"),
+    [
+        ({"grants": {"traits": [{"name": "Angry", "score": 0}]}}, "0"),
+        ({"grants": {"traits": [{"name": "Angry", "score": 7}]}}, "from -6 to"),
+        ({"grants": {"traits": [{"name": " ", "score": 1}]}}, "empty"),
+        ({"grants": {"traits": [{"name": "{mood}", "score": 1}]}}, "blanks"),
+        (
+            {
+                "grants": {
+                    "traits": [
+                        {"name": "Angry", "score": 1},
+                        {"name": "angry", "score": 2},
+                    ]
+                }
+            },
+            "twice",
+        ),
+        ({"trait_limit": {}}, "limits nothing"),
+        ({"trait_limit": {"least": 2, "most": 1}}, "least"),
+        ({"trait_limit": {"most": 7}}, "from -6 to"),
+    ],
+)
+def test_a_pack_that_gives_or_limits_traits_wrongly_is_refused(
+    tmp_path: Path, wrong: dict[str, object], words: str
+):
+    with pytest.raises(CatalogError, match=words):
+        made_up_pack(tmp_path / "x", house_flaw(SURLY, "Surly", **wrong))

@@ -1,0 +1,96 @@
+{
+  "entries": [
+    {
+      "id": "vf_fickle_nature",
+      "kind": "flaw",
+      "name": "Fickle Nature",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "trait",
+          "kind": "words"
+        },
+        {
+          "name": "opposite",
+          "kind": "words"
+        }
+      ],
+      "choices_differ": true,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 130,
+      "verified": true,
+      "text": "The character swings between two types of personality behaviors that are directly opposite. There is no middle ground, so the character is always either displaying traits of one behavior or the other. Select a Personality Trait at +4, and its opposite at +4. Typical Personality Traits are: Happy and Sad, Energetic and Lazy, Confident and Diffident, or Proud and Humble.",
+      "grants": {
+        "traits": [
+          {
+            "name": "{trait}",
+            "score": 4
+          },
+          {
+            "name": "{opposite}",
+            "score": 4
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Which of the two they are showing, with no middle ground",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_weak_personality",
+      "kind": "flaw",
+      "name": "Weak Personality",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 153,
+      "verified": true,
+      "text": "This character doesn't feel strongly for or against anything and lacks the unique traits most people have to make them really stand out. Consequently, all Personality Traits must be between +1 and –1. When making personality rolls, treat any roll above 6 as merely 6. The character may have no other Personality Flaws or Virtues or Flaws that grant Personality Traits. Depending on the personality of the observer, he may seem a complete pushover with no opinion of his own, insensitive because he rarely shows strong emotion, or simply lacking in initiative to those seeking leadership and guidance. These elements result in a –1 or worse (at the storyguide's discretion) modifier in most social situations for obviously being a cold fish. Finally, he will never be known for his great loyalty or pious nature, and will have a hard time winning respect or getting promoted. His lack of enthusiasm for the Church in particular might be viewed as a lack of faith. On the plus side, he might occasionally be seen in a positive light since he never disagrees strongly.",
+      "summary": "Feels strongly about nothing. All their Personality Traits are between +1 and -1, and any personality roll above 6 is treated as merely 6. They may have no other Personality Flaw, and no Virtue or Flaw that grants a Personality Trait. They take -1 or worse, at the storyguide's discretion, in most social situations, are never known for loyalty or piety, and find respect and promotion hard to win. Now and then someone thinks well of them, since they never disagree strongly.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "of_kind": "flaw",
+              "category": "personality",
+              "least": 2
+            }
+          },
+          "words": "Whoever has Weak Personality may have no other Personality Flaw."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "gives": "personality_trait",
+              "least": 1
+            }
+          },
+          "words": "Whoever has Weak Personality may have no Virtue or Flaw that gives a Personality Trait."
+        }
+      ],
+      "trait_limit": {
+        "least": -1,
+        "most": 1,
+        "most_roll": 6
+      },
+      "not_applied": [
+        {
+          "effect": "-1 or worse in most social situations",
+          "at_table": "The storyguide judges it."
+        },
+        {
+          "effect": "How others take someone who feels strongly about nothing",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    }
+  ]
+}

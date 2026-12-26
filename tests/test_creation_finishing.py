@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, made_up_pack
+from conftest import INFO, assert_refused_unchanged, made_up_pack
 from creation_kit import (
     ANA,
     MAKING,
@@ -16,6 +16,7 @@ from creation_kit import (
     RANKED,
     UNSPENT,
     bought,
+    edit,
     everything,
     held,
     marks,
@@ -375,3 +376,68 @@ def test_a_check_is_told_only_what_whoever_plays_the_character_may_read(
 
     assert told == [replace(MAKING, private_notes="Ana's own.")] * 3
     assert given == [whole]
+
+
+WEAK = TakenEntry(id="vf_weak_personality")
+
+
+@pytest.mark.parametrize(
+    ("also", "traits", "amiss"),
+    [
+        ((), {"Brave": 1, "Loyal": -1}, []),
+        (
+            (),
+            {"Brave": 2, "Loyal": -1, "Calm": -2},
+            [
+                "Weak Personality holds every Personality Trait to no lower than -1 "
+                "and no higher than +1: Brave +2, Calm -2."
+            ],
+        ),
+        (
+            ("vf_minor_ambitious",),
+            {},
+            ["Whoever has Weak Personality may have no other Personality Flaw."],
+        ),
+        (
+            ("vf_berserk",),
+            {},
+            [
+                "Whoever has Weak Personality may have no Virtue or Flaw that gives "
+                "a Personality Trait.",
+                "Weak Personality holds every Personality Trait to no lower than -1 "
+                "and no higher than +1: Angry +2.",
+            ],
+        ),
+    ],
+)
+def test_a_flaw_that_limits_traits_is_marked_for_one_beyond_them(
+    path: Path,
+    writer: SingleWriter,
+    strict: bool,
+    also: tuple[str, ...],
+    traits: dict[str, int],
+    amiss: list[str],
+):
+    """DE p. 153: "all Personality Traits must be between +1 and -1", and no
+    other Personality Flaw, or Virtue or Flaw that gives a Trait."""
+    edit(
+        writer,
+        path,
+        stamina=1,
+        virtues_and_flaws=(*RANKED, WEAK, *(TakenEntry(id=entry) for entry in also)),
+        personality_traits=tuple(
+            PersonalityTrait(name=name, score=score) for name, score in traits.items()
+        ),
+    )
+    if strict and amiss:
+        result = assert_refused_unchanged(
+            writer, path, lambda: send(writer, path, FinishCreation)
+        )
+    else:
+        result = send(writer, path, FinishCreation)
+        assert isinstance(result, Applied)
+    assert [
+        (check.step, check.words, check.citation.page)
+        for check in result.checks
+        if check.mark == "✘"
+    ] == [("What Weak Personality requires", words, 153) for words in amiss]

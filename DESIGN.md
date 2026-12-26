@@ -323,6 +323,14 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     is good or bad. They are worked out from the held entry each time and
     never saved, so they go when it does (`armarius/rules/reputations.py`).
     A declared type that no loaded table has refuses the pack.
+  - **Given and limited Personality Traits:** an entry may give Traits
+    (`GivenTrait`), worked out and never saved, as Reputations are. One the
+    character also keeps by hand is one Trait: the entry's score stands,
+    unless it says "or more" and the kept one is higher. An entry may also
+    hold every Trait to a least and a most, and a Personality roll to a most
+    (`TraitLimit`). A Trait beyond the limits is saved and marked, and only a
+    saga with strict creation refuses to finish the character
+    (`armarius/rules/personality.py`, `check_trait_limits`).
   - **Allowances:** what Virtues and Flaws a character's type may start
     with is one entry for each type (`Catalog.allowance_for`), and a pack
     can't replace one or add a second.

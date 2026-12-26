@@ -791,8 +791,7 @@
         },
         {
           "effect": "The Personality Trait Loyal to Master",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
+          "at_table": "The book gives it no score, so whoever plays them sets one."
         }
       ]
     },

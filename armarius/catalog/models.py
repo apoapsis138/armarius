@@ -38,6 +38,7 @@ from ..records import (
     check_int,
     check_pack_name,
     check_plain_id,
+    check_trait_score,
     choices_text,
     in_order,
     parse_catalog_id,
@@ -669,6 +670,54 @@ def check_given(given: Iterable[GivenReputation]) -> None:
             raise ValueError("the same Reputation could be given twice")
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GivenTrait(Authored):
+    """A Personality Trait that whoever holds an entry has because of it."""
+
+    #: It may hold one `{blank}` that the entry declares.
+    name: str
+    score: int
+    #: Whether its holder may have the Trait further from 0 than this.
+    or_more: bool = False
+
+    def __post_init__(self) -> None:
+        with naming("name"):
+            _check_non_blank(self.name, "Personality Trait name")
+            check_blank(check_trimmed(self.name, "Personality Trait name"))
+        with naming("score"):
+            if not check_trait_score(self.score):
+                raise ValueError("a Personality Trait given isn't 0")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TraitLimit(Authored):
+    """What an entry holds its holder's Personality Traits to."""
+
+    #: The lowest and highest score of any of them.
+    least: int | None = None
+    most: int | None = None
+    #: What a higher Personality roll counts as.
+    most_roll: int | None = None
+
+    def __post_init__(self) -> None:
+        for name in ("least", "most"):
+            if (score := getattr(self, name)) is not None:
+                with naming(name):
+                    check_trait_score(score)
+        if self.most_roll is not None:
+            check_int(self.most_roll, "most_roll", minimum=0)
+        if (self.least, self.most, self.most_roll) == (None, None, None):
+            raise ValueError("it limits nothing")
+        if self.least is not None and not self.allows(self.least):
+            raise ValueError("least can't be more than most")
+
+    def allows(self, score: int) -> bool:
+        """Whether one of their Personality Traits may be at that score."""
+        return (self.least is None or score >= self.least) and (
+            self.most is None or score <= self.most
+        )
+
+
 def check_copies(most: int | None, alike: int | None, *, blank: bool) -> None:
     """ValueError unless an entry could be taken `most` times in all and
     `alike` times with the same choices. Without a `blank` that tells one copy
@@ -969,10 +1018,16 @@ class Grants(Authored):
     abilities: tuple[EntryRef, ...] = ()
     #: Reputations its holder has while they hold it.
     reputations: tuple[GivenReputation, ...] = ()
+    #: Personality Traits its holder has while they hold it.
+    traits: tuple[GivenTrait, ...] = ()
 
     def __post_init__(self) -> None:
         with naming("reputations"):
             check_given(self.reputations)
+        with naming("traits"):
+            named = [folded(given.name) for given in self.traits]
+            if len(set(named)) != len(named):
+                raise ValueError("the same Personality Trait is given twice")
         keys = [choice.key for choice in self.choices]
         for named, what in (
             (keys, "choice keys"),
@@ -1083,6 +1138,10 @@ class HasFact(Authored):
             raise ValueError("a fact asked for has no condition of its own")
 
 
+#: What a condition may ask that a Virtue or Flaw gives.
+GiftKind = Literal["personality_trait", "bad_reputation"]
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Holds(Authored):
     """True of whoever holds from `least` to `most` Virtues and Flaws of one
@@ -1099,6 +1158,8 @@ class Holds(Authored):
     status_class: StatusClass | None = None
     #: A total that each changes at all times, as Large does Size.
     changes: TotalKind | None = None
+    #: What each gives its holder.
+    gives: GiftKind | None = None
     least: int = 0
     most: int | None = None
 
@@ -1110,6 +1171,7 @@ class Holds(Authored):
             self.outside_category,
             self.status_class,
             self.changes,
+            self.gives,
         )
         if self.entry is not None:
             check_catalog_id(self.entry, "entry")
@@ -1131,6 +1193,7 @@ class Holds(Authored):
             and self.outside_category not in entry.categories(held)
             and self.status_class in (None, entry.status_class)
             and (self.changes is None or self.changes in entry.always_changes)
+            and (self.gives is None or self.gives in entry.gifts(held))
         )
 
 
@@ -1448,6 +1511,7 @@ class VirtueOrFlaw(CatalogEntry):
     #: What must or should be so of whoever holds it, all of it.
     requires: tuple[Requirement, ...] = ()
     creation_xp: CreationXp | None = None
+    trait_limit: TraitLimit | None = None
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
@@ -1483,9 +1547,9 @@ class VirtueOrFlaw(CatalogEntry):
             raise BadField("each type is named once", joined)
 
     def _check_blanks(self) -> None:
-        """ValueError for a blank its name or a Reputation has that it doesn't
-        declare, and for a `Modifier` aimed by one it hasn't or that can't be
-        what the `Modifier` changes."""
+        """ValueError for a blank that its name, a Reputation or a Personality
+        Trait has and it doesn't declare, and for a `Modifier` aimed by one it
+        hasn't or that can't be what the `Modifier` changes."""
         kinds = {blank.name: blank.kind for blank in self.blanks}
         with naming("blanks"):
             if len(kinds) != len(self.blanks) or TYPE_BLANK in kinds:
@@ -1494,6 +1558,7 @@ class VirtueOrFlaw(CatalogEntry):
             raise BadField("it has no two blanks to tell apart", "choices_differ")
         written = [("name", self.name)]
         written += [("grants", given.content) for given in self.grants.reputations]
+        written += [("grants", given.name) for given in self.grants.traits]
         for where, text in written:
             if not kinds.keys() >= set(NAME_BLANK.findall(text)):
                 raise BadField("a {blank} in it isn't one of its blanks", where)
@@ -1631,6 +1696,15 @@ class VirtueOrFlaw(CatalogEntry):
         given = self.grants.reputations
         return tuple(each for each in given if self.was_chosen(each.if_chosen, held))
 
+    def gifts(self, held: Held) -> frozenset[GiftKind]:
+        """Which of the gifts a condition may ask of it gives as `held` has it."""
+        found: set[GiftKind] = set()
+        if self.grants.traits:
+            found.add("personality_trait")
+        if any(each.bad for each in self.reputations(held)):
+            found.add("bad_reputation")
+        return frozenset(found)
+
     def facts_named(self, name: FactName) -> tuple[Fact, ...]:
         """Its facts called `name`, in the order the entry gives them, whether
         or not each is so now."""
@@ -1654,11 +1728,14 @@ class PendingWarping(Authored):
 
 def check_chosen(entry: CatalogEntry, *names: str) -> None:
     """ValueError if what a House or a kind of Mythic Companion gives has a
-    Reputation in it."""
+    Reputation or a Personality Trait in it."""
     for name in names:
         with naming(name):
-            if getattr(entry, name).reputations:
-                raise ValueError("only a Virtue or Flaw may give Reputations")
+            given: Grants = getattr(entry, name)
+            if given.reputations or given.traits:
+                raise ValueError(
+                    "only a Virtue or Flaw may give Reputations or Personality Traits"
+                )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

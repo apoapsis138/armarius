@@ -164,9 +164,11 @@ class Roll:
     def total(self) -> int:
         """The die and everything added to it. A botch is never above 0, but
         keeps a sum below it (DE p. 7), except that a botched Casting Total
-        is always 0 (DE p. 213)."""
+        is always 0 (DE p. 213). A roll held to a most is never above it."""
         if not self.botched:
-            return sum(line.amount for line in self.lines) + self.die.result
+            added = sum(line.amount for line in self.lines) + self.die.result
+            most = self.breakdown.most
+            return added if most is None else min(added, most.amount)
         if self.breakdown.total_kind in _BOTCHED_TO_ZERO:
             return 0
         return min(0, self.breakdown.total)
