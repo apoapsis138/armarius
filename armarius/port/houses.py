@@ -26,7 +26,7 @@ from ..rules import (
     remove_grants,
     with_copy_ids,
 )
-from ..seats import Viewer, readable, seen
+from ..seats import SeenCharacter, Viewer, readable, seen
 from ..store import SagaReads
 from .creation import Subject, called, character_read, subject
 from .entry_choices import Asking, GivenFor, listed_entry
@@ -186,7 +186,7 @@ class VotingSigilForm:
                 # One who holds it already may keep it, whatever they now are.
                 if read and (
                     each.id == held
-                    or (each.id != character.id and is_of_the_order(read[0]))
+                    or (each.id != character.id and is_of_the_order(read[0].rules))
                 ):
                     others[each.id] = (called(read[0].character), read[2])
         by_name = sorted(others, key=lambda id: others[id][0].casefold())
@@ -247,10 +247,10 @@ def concept_acts(found: Subject) -> Iterator[Act]:
         yield Act(label="Choose status Virtue", form=form)
 
 
-def sigil_holder(saga: SagaReads, viewer: Viewer, character: Character) -> str:
+def sigil_holder(saga: SagaReads, viewer: Viewer, seen_character: SeenCharacter) -> str:
     """The name of who holds their voting sigil; empty for none `viewer` may
     know of."""
-    stored = seen(viewer, saga, character.sigil_holder_id or "")
+    stored = seen(viewer, saga, seen_character.character.sigil_holder_id or "")
     holder = stored.record if stored else None
     return called(holder) if isinstance(holder, Character) else ""
 

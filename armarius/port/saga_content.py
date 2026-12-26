@@ -96,7 +96,10 @@ def saga_content_view(
     with saga.snapshot():
         info, own = saga.info(), saga.saga_sources()
         characters = readable(saga, Character, viewer)
-    seen = by_name(characters, viewer, {each.id for each in characters})
+    seen = [
+        each.character
+        for each in by_name(characters, viewer, {each.id for each in characters})
+    ]
     runs = viewer.role == "storyguide"
     sources = tuple(
         _source(source, holders(seen, source, catalog), catalog, runs) for source in own

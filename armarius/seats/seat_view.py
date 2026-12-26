@@ -9,10 +9,10 @@ than hidden when it is drawn, and nothing says that something was left out.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import MISSING, dataclass, fields, replace
-from typing import Any, cast
+from dataclasses import MISSING, dataclass, field, fields, replace
+from typing import Any, cast, overload
 
-from ..records import Kept, Record, Season
+from ..records import Character, Covenant, Kept, Record, Season
 from ..store import KINDS, DiaryEntry, SagaReads, Stored
 from .fields import FIELDS, Field, Table, can_read, reaches
 from .viewer import Standing, Viewer
@@ -103,13 +103,56 @@ def _record(kept: Kept, read: dict[str, object]) -> Kept:
     return replace(kept, **cast(dict[str, Any], read))
 
 
-def as_seen[K: Kept](kept: K, standing: Standing, knows: Callable[[str], bool]) -> K:
-    """`kept` as a record of its own kind holding only what a viewer of that
-    `standing` to it may read, by the seat view's rules: a field they may not
-    read is at its default, and a link to a record they don't `knows` of is
-    None. For the host's own pages, which hand the rules a record."""
+class _SeenToken:
+    """Private token ensuring `SeenCharacter` is built only by `as_seen`."""
+
+
+_SEEN_TOKEN = _SeenToken()
+
+
+@dataclass(frozen=True, slots=True)
+class SeenCharacter:
+    """A `Character` projected through `as_seen` for one viewer: every field
+    they may not read is at its default, and every hidden link is None.
+
+    Pattern: Proxy / Wrapper (branded Value Object). Only `as_seen` holds the
+    private token needed to construct one, so strict pyright refuses a raw
+    `Character` at any seam that asks for `SeenCharacter`.
+    """
+
+    character: Character
+    _token: _SeenToken = field(repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        if self._token is not _SEEN_TOKEN:
+            raise TypeError("SeenCharacter can only be built by seats.as_seen.")
+
+
+@overload
+def as_seen(
+    kept: Character, standing: Standing, knows: Callable[[str], bool]
+) -> SeenCharacter: ...
+
+
+@overload
+def as_seen(
+    kept: Covenant, standing: Standing, knows: Callable[[str], bool]
+) -> Covenant: ...
+
+
+def as_seen(
+    kept: Character | Covenant, standing: Standing, knows: Callable[[str], bool]
+) -> SeenCharacter | Covenant:
+    """`kept` holding only what a viewer of that `standing` to it may read,
+    by the seat view's rules: a field they may not read is at its default, and
+    a link to a record they don't `knows` of is None. A `Character` is wrapped
+    in `SeenCharacter` so callers cannot substitute an unredacted record."""
     projection = _Projection(FIELDS, knows, _record)
-    return cast(K, _record(kept, projection.fields_of(kept, standing)))
+    redacted = _record(kept, projection.fields_of(kept, standing))
+    if isinstance(redacted, Character):
+        return SeenCharacter(redacted, _SEEN_TOKEN)
+    assert isinstance(redacted, Covenant)
+    return redacted
 
 
 def _reads_entry(

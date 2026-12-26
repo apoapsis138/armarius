@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from ..catalog import Catalog
 from ..records import UNNAMED, Character, Covenant, SagaInfo
 from ..rules import NO_AURA, RuleContext, age
-from ..seats import Viewer, readable
+from ..seats import SeenCharacter, Viewer, readable
 from ..store import SagaReads
 from .creation import called
 from .forms import Act
@@ -95,7 +95,7 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
         unassigned=tuple(
             person
             for person, each in zip(people, read, strict=True)
-            if not each.covenant_id
+            if not each.character.covenant_id
         ),
         covenants=tuple(
             NamedView(id=each.id, name=each.name or UNNAMED) for each in named
@@ -106,14 +106,17 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
     )
 
 
-def _person(character: Character, info: SagaInfo, catalog: Catalog) -> PersonView:
+def _person(
+    seen_character: SeenCharacter, info: SagaInfo, catalog: Catalog
+) -> PersonView:
+    character = seen_character.character
     years = age(
         RuleContext(saga=info, character=character, place=NO_AURA, catalog=catalog)
     )
     return PersonView(
         id=character.id,
         name=called(character),
-        subtitle=what_they_are(character, catalog),
+        subtitle=what_they_are(seen_character, catalog),
         detail="" if years is None else f"Age {years}",
         house=character.house or "" if character.type == "magus" else "",
         portrait=character.portrait or "",

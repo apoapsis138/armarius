@@ -256,7 +256,7 @@ def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
     held = found.character.virtues_and_flaws
     entries = [
         replace(entry, acts=entry_acts(found, taken, "Edit…"))
-        for entry, taken in zip(virtues_and_flaws(found.context), held, strict=True)
+        for entry, taken in zip(virtues_and_flaws(found.viewed), held, strict=True)
     ]
     columns = ("Name", "Tier", "Type", "Points")
     for kind, side in SIDES.items():
@@ -309,7 +309,11 @@ def _finishing(found: Subject, steps: tuple[StepView, ...]) -> StepView:
             ),
         ),
         review=Passage(title="Review", lines=review or ("every check passes",)),
-        listed=finishing_list(found, personality_traits(context), reputations(context)),
+        listed=finishing_list(
+            found,
+            personality_traits(found.viewed),
+            reputations(found.viewed),
+        ),
         acts=(
             Act(
                 label="Move to In Play",
