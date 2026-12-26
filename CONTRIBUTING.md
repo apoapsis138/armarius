@@ -96,6 +96,8 @@ can hold yet are listed at the end with what will hold them.
   feature numbers and tracker ids stay out of the code, the workflows and
   changelog fragments, and no tracked file holds an invisible character
   (`tests/test_source_hygiene.py`).
+- **Help text names the control or section, never where it sits on screen**
+  (`tests/test_help_placement.py`, DESIGN.md §8).
 - **Data coming in is checked at the boundary**, a network message, an
   imported saga or a pack, and refused whole with the field named; inside
   the core, records and Commands are frozen dataclasses. A Content pack
@@ -203,7 +205,7 @@ Each holds by review until the check named beside it lands.
 | User data lives in the data folder, asked for each time, and tests never touch it | A fixture and an import-time lint, with the store |
 | A behaviour change updates its help in the same change | A pull request check, once help is ported |
 | A user-visible change brings a changelog fragment | A pull request check over the diff |
-| Text never says where something is on the screen | A banned-phrase scan of labels and help, as `tests/test_neutral_pronouns.py` does for pronouns, once help is ported |
+| Labels, hints and Inspector text never say where something is on the screen | Extend `tests/test_help_placement.py` to scan Python screen strings, as `tests/test_neutral_pronouns.py` does, once the desktop is ported |
 | Every asset is credited in NOTICE.md | A scan of `armarius/assets/` against NOTICE.md |
 | A rule family's tests notice a wrong rule | Mutation runs per family, with the first rule family |
 | A UI change is looked at on screen | The offscreen Place walk as a CI job, with the port |

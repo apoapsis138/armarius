@@ -167,7 +167,7 @@ Everyone who can open the sheet reads these.
 # The Character sheet: Virtues & Flaws
 <!-- help: tab-virtues-flaws -->
 
-What marks a character out, Virtues beside Flaws, each side with its points. Choose a card to read about it in the Inspector, which says why one is **Free** and whether it was gained in play.
+What marks a character out: their Virtues and Flaws, each with its points. Choose a card to read about it in the Inspector, which says why one is **Free** and whether it was gained in play.
 
 **Add** lists what the character can still take. Tick as many as you want and add them together. Choose a card for **Edit** and **Delete**: **Edit** changes the choice it asked for, such as which Ability is Puissant, and is greyed out where it asked for none. Neither works on what a House or another Virtue or Flaw gave for free, which goes when its giver does.
 
@@ -178,7 +178,7 @@ A player changes their own character's Virtues and Flaws only while the characte
 ### Gain or Lose in Play
 <!-- help: section-vf-in-play -->
 
-**Gain or Lose in Play**, under **During the Saga**, is for a character In Play. **What changes** says which of these it is:
+**Gain or Lose in Play**, in **During the Saga**, is for a character In Play. **What changes** says which of these it is:
 
 - **Gain a Flaw** or **Gain a Virtue** adds one. It doesn't count toward the points for creation. A second Major Personality Flaw is refused (DE p. 63).
 - **Lose a Flaw** takes one off.
@@ -207,7 +207,7 @@ The Secrets that have been revealed, each written out in full, with the season a
 # Creation Worksheet
 <!-- help: creation-worksheet -->
 
-Takes a character who is In Creation through making them, one step at a time. It is a page of its own, under the character's sheet in the trail.
+Takes a character who is In Creation through making them, one step at a time. It is a page of its own, reached from the character's sheet in the trail.
 
 A character's header says whether they are **In Creation** or **In Play**. While they are In Creation, **Worksheet** opens this page.
 
