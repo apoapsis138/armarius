@@ -49,7 +49,7 @@ from armarius.commands import (
     Refused,
     SpendCreationXp,
 )
-from armarius.records import AbilityXp, Chosen, TakenEntry
+from armarius.records import AbilityXp, Chosen, CreationSpend, TakenEntry
 from armarius.rules import NO_AURA, Access, RuleContext, ability_access
 from armarius.rules.modifiers import matches
 
@@ -82,6 +82,7 @@ ASKS_AN_ANSWER = {
 
 LATIN = {"id": "ab_dead_language", "detail": "Latin"}
 SCHOOLING = {"xp": 25, "abilities": [LATIN, {"id": "ab_music"}]}
+HEALING = {"xp": 10, "abilities": [LATIN, {"id": "ab_medicine"}]}
 
 HOUSE_RULES = (
     _virtue("vf_arcane", _opens("abtype_arcane")),
@@ -99,7 +100,11 @@ HOUSE_RULES = (
     _virtue("vf_rudiments", _opens("ab_magic_lore", most_score=1)),
     _virtue("vf_dabbler", _opens("abtype_arcane", most_score=2)),
     _virtue("vf_glimpse", _opens("ab_piercing", most_score=1)),
+    _virtue("vf_glimmer", _opens("ab_holy", most_score=1)),
+    _virtue("vf_primer", _opens("ab_dead_language", detail="Latin", most_score=1)),
     _virtue("vf_schooled", must_spend=SCHOOLING),
+    _virtue("vf_healer", must_spend=HEALING),
+    _virtue("vf_tutored", creation_xp={"xp": 30, "abilities": [LATIN]}),
     *(
         {"id": key, "name": key, "kind": "ability", "type": kind}
         | {"needs_experience": True, **more}
@@ -285,6 +290,42 @@ def test_the_gift_lets_them_have_one_kind_of_a_supernatural_ability(ours: Catalo
     assert answer(ours, LATER, "ab_sense", "gold", **who).reason == "gifted"
     assert answer(ours, LATER, "ab_sense", "Iron", **who).reason == "supernatural"
     assert answer(ours, LATER, "ab_sense", None, **who).reason == "gifted"
+
+
+@pytest.mark.parametrize(
+    ("holds", "xp", "marked"),
+    [
+        # A score of 1 costs 5, and 15 buys a 2.
+        (("vf_glimpse",), {"ab_piercing": 14}, set[str]()),
+        (("vf_glimpse",), {"ab_piercing": 15}, {"ab_piercing"}),
+        # The Gift's one may be the one that is past what opened it.
+        (("vf_glimpse", "vf_the_gift"), {"ab_piercing": 15}, set[str]()),
+        (
+            ("vf_glimpse", "vf_glimmer", "vf_the_gift"),
+            {"ab_piercing": 15, "ab_holy": 14},
+            set[str](),
+        ),
+        (
+            ("vf_glimpse", "vf_glimmer", "vf_the_gift"),
+            {"ab_piercing": 15, "ab_holy": 15},
+            {"ab_piercing", "ab_holy", "Supernatural Abilities"},
+        ),
+    ],
+)
+def test_the_gift_covers_one_supernatural_ability_past_what_opened_it(
+    ours: Catalog, holds: tuple[str, ...], xp: dict[str, int], marked: set[str]
+):
+    """DE pp. 64, 136."""
+    checks = stands(
+        ours,
+        virtues_and_flaws=(*RANKED, *(TakenEntry(id=key) for key in holds)),
+        abilities=tuple(AbilityXp(id=key, xp=spent) for key, spent in xp.items()),
+        creation_ledger=tuple(
+            CreationSpend(budget=LATER, buys="abilities", target=key, amount=spent)
+            for key, spent in xp.items()
+        ),
+    )
+    assert {step for step, check in checks.items() if check.mark == "✘"} == marked
 
 
 CONDITIONED = ("vf_greek", "vf_child", "vf_sheltered", "vf_rudiments")
@@ -509,6 +550,7 @@ def test_an_ability_they_may_not_learn_is_saved_marked_and_may_hold_them_back(
 MAGIC_LORE = (LATER, "ab_magic_lore", "")
 LEARNS_LATIN = (LATER, "ab_dead_language", "Latin")
 MUSIC = (LATER, "ab_music", "")
+MEDICINE = (LATER, "ab_medicine", "")
 
 
 @pytest.mark.parametrize(
@@ -529,9 +571,33 @@ MUSIC = (LATER, "ab_music", "")
         + ("no more than 25 experience points",),
         (("vf_schooled",), [(LEARNS_LATIN, 25), (MUSIC, 30)], None, ""),
         (("vf_schooled", "vf_dead"), [(LEARNS_LATIN, 30)], None, ""),
+        # What a score of 1 allows takes nothing from what another opens.
+        (("vf_healer", "vf_primer"), [(MEDICINE, 10), (LEARNS_LATIN, 14)], None, ""),
+        (
+            ("vf_healer", "vf_primer"),
+            [(MEDICINE, 10), (LEARNS_LATIN, 15)],
+            ("vf_healer", "✘"),
+            "no more than 10 experience points in all, not 25",
+        ),
+        # One Ability that two open draws on both, whichever is held first.
+        (("vf_schooled", "vf_healer"), [(MEDICINE, 5), (LEARNS_LATIN, 30)], None, ""),
+        (("vf_healer", "vf_schooled"), [(LEARNS_LATIN, 30), (MEDICINE, 5)], None, ""),
+        (
+            ("vf_healer", "vf_schooled"),
+            [(LEARNS_LATIN, 25), (MEDICINE, 11)],
+            ("vf_healer", "✘"),
+            "not 11",
+        ),
+        # What another Virtue gives isn't from the experience everyone has.
+        (
+            ("vf_schooled", "vf_tutored"),
+            [(("vf_tutored", "ab_dead_language", "Latin"), 30)],
+            ("vf_schooled", "○"),
+            "0 so far",
+        ),
         (
             ("vf_schooled",),
-            [(MUSIC, 25), ((LATER, "ab_medicine", ""), 5)],
+            [(MUSIC, 25), (MEDICINE, 5)],
             ("Later Life", "✘"),
             "needs a Virtue",
         ),
