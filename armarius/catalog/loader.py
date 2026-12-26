@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import stat
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, fields, is_dataclass, replace
@@ -42,6 +43,7 @@ from .models import (
     Ability,
     AbilityGroup,
     AbilityTypeEntry,
+    Answer,
     Asked,
     BadField,
     Catalog,
@@ -53,6 +55,7 @@ from .models import (
     Culture,
     EntryRef,
     Grants,
+    Holds,
     House,
     InCircumstance,
     MythicCompanionKind,
@@ -115,12 +118,16 @@ class EntryReference:
     category: VirtueCategory | None = None
     #: Whether nothing else can fill the referenced entry's blank.
     needs_detail: bool = False
+    #: The answer one of its blanks must be able to have.
+    answer: Answer | None = None
 
     @property
     def expected(self) -> str:
         kinds = self.expected_kind
         kinds = kinds if isinstance(kinds, tuple) else (kinds,)
-        return " or ".join(kind.__name__ for kind in kinds)
+        return " or ".join(
+            "entry" if kind is CatalogEntry else kind.__name__ for kind in kinds
+        )
 
 
 ReferenceExtractor = Callable[[CatalogEntry], Iterable[EntryReference]]
@@ -220,6 +227,9 @@ def virtues_given(entry: CatalogEntry) -> Iterator[tuple[str, EntryRef]]:
 
 def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     """What is given, and what is offered to pick from."""
+    # A book may grant what isn't written yet. A pack, the only source of a
+    # prefixed id, has all of it to hand, so an unknown one is its mistake.
+    may_await = ":" not in entry.id
     # What someone writes as they take a Virtue or Flaw then fills this.
     fills_blanks = isinstance(entry, VirtueOrFlaw) and bool(entry.own_words)
     for where, grants in given_by(entry).items():
@@ -236,7 +246,7 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                 where=f"{where}.picks",
                 target_id=ref.id,
                 expected_kind=CatalogEntry,
-                may_await=True,
+                may_await=may_await,
             )
         flaws = [flaw.entry for flaw in grants.flaws]
         for name, refs, expected in (
@@ -250,7 +260,7 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     target_id=ref.id,
                     expected_kind=expected,
                     detail=ref.detail,
-                    may_await=True,
+                    may_await=may_await,
                     virtue_kind="flaw" if name == "flaws" else None,
                     needs_detail=name == "abilities" and not fills_blanks,
                 )
@@ -298,6 +308,15 @@ def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             for named in ids:
                 yield EntryReference(
                     where=where, target_id=named, expected_kind=expected, may_await=True
+                )
+        for leaf in leaves(condition):
+            if isinstance(leaf, Holds) and leaf.entry and leaf.if_chosen:
+                yield EntryReference(
+                    where=where,
+                    target_id=leaf.entry,
+                    expected_kind=VirtueOrFlaw,
+                    may_await=True,
+                    answer=leaf.if_chosen,
                 )
 
 
@@ -393,6 +412,20 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
 )
 
 
+def _may_answer(
+    entry: VirtueOrFlaw, answer: Answer, loaded: Mapping[str, CatalogEntry]
+) -> bool:
+    """Whether a blank of `entry` may have that answer. One in the player's own
+    words is none that can be asked for."""
+    for blank in entry.asks:
+        if blank.name == answer.blank:
+            if blank.asks_for_an_entry:
+                ability = loaded.get(answer.value)
+                return isinstance(ability, Ability) and blank.takes(ability)
+            return answer.value in blank.ids
+    return False
+
+
 def _check_references(
     entries: Iterable[tuple[str, CatalogEntry]],
     loaded: Mapping[str, CatalogEntry],
@@ -438,6 +471,15 @@ def _check_references(
                     raise CatalogError(
                         f"{where_source}: entry {entry.id!r} {ref.where} names a "
                         f"detail for {found.id!r}, which has no blank."
+                    )
+                if (
+                    ref.answer
+                    and isinstance(found, VirtueOrFlaw)
+                    and not _may_answer(found, ref.answer, loaded)
+                ):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} asks for an "
+                        f"answer that {found.id!r} can't have."
                     )
                 if ref.needs_detail and found.has_blank and not ref.detail:
                     raise CatalogError(
@@ -591,14 +633,25 @@ _ONE_ENTRY: TypeAdapter[CatalogEntry] = TypeAdapter(
 _CITED_PARTS: Final = (("book",), ("page",), ("verified",))
 
 
+#: A field an author misspelled, safe to say back to them.
+_SHORT_WORD: Final = re.compile(r"[A-Za-z_]{1,32}")
+#: What pydantic calls a key that a model, or a dataclass, has no field for.
+_UNKNOWN_FIELD: Final = ("extra_forbidden", "unexpected_keyword_argument")
+
+
 def _problem(error: ValidationError) -> str:
-    """Where the first problem is and what, without the rejected text."""
+    """Where the first problem is and what, without the rejected text. An
+    unknown field is named only if it is a short word."""
     first = error.errors()[0]
     loc, words = first["loc"], first["msg"]
     refusal = first.get("ctx", {}).get("error")
     if isinstance(refusal, BadField):
         loc += refusal.path
-    if first["type"] in ("extra_forbidden", "unexpected_keyword_argument") and loc:
+    if (
+        first["type"] in _UNKNOWN_FIELD
+        and loc
+        and not _SHORT_WORD.fullmatch(str(loc[-1]))
+    ):
         loc = loc[:-1]
     if first["type"] == "union_tag_invalid":
         words = f"kind should be one of {first.get('ctx', {}).get('expected_tags')}"
@@ -649,7 +702,7 @@ def parse_entry(text: str, label: str) -> CatalogEntry:
         return unverified(_ONE_ENTRY.validate_json(text))
     except ValidationError as error:
         first = error.errors()[0]
-        if first["type"] == "extra_forbidden":
+        if first["type"] in _UNKNOWN_FIELD:
             says = " has something this version doesn't know."
         elif first["type"] == "literal_error" and isinstance(first["loc"][-1], str):
             says = f" has a {first['loc'][-1]} this version doesn't know."

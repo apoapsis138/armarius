@@ -58,6 +58,7 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
             need
             for need in entry.requires
             if not (need.bars_a_type or need.allows_beside)
+            and entry.was_chosen(need.if_chosen, taken)
         )
         label = context.catalog.label(taken)
         found += _asked(created, needs, f"What {label} requires")
@@ -84,7 +85,7 @@ def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
         )
 
     for entry, taken in held_entries(created)[0]:
-        for modifier in entry.modifiers:
+        for modifier in entry.modifiers_of(taken):
             aim = modifier.chosen
             chosen = context.catalog.aimed_at(entry, taken, aim) if aim else None
             name = chosen.value if chosen else modifier.target
