@@ -48,9 +48,17 @@ def test_a_written_record_reads_back_with_its_version(saga: SagaStore):
     assert saga.get(Covenant, "cov-1").record == covenant
 
     with saga.write() as tx:
-        tx.put(Character(id="ch-1", name="Bonisagus", concept="Founder"))
+        tx.put(
+            Character(
+                id="ch-1",
+                name="Bonisagus",
+                concept="Founder'; DROP TABLE character; --",
+            )
+        )
 
-    assert saga.get(Character, "ch-1").version == 2
+    updated = saga.get(Character, "ch-1")
+    assert updated.version == 2
+    assert updated.record.concept == "Founder'; DROP TABLE character; --"
     assert saga.get(Covenant, "cov-1").version == 1
     assert saga.change_counter == 2
 

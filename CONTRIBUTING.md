@@ -63,6 +63,9 @@ can hold yet are listed at the end with what will hold them.
   every other connection is read-only (the same test).
 - **A new package is listed in DESIGN.md's package table**
   (`tests/test_docs.py`).
+- **Threat-model test citations resolve** (`tests/test_docs.py`): every
+  `tests/<file>.py::<test>` citation in `docs/threat-model-*.md` resolves
+  to a real test, and every built control row names at least one.
 - **A ported desktop file leaves the quarantine.** `gui/` is on
   `pyproject.toml`'s pyright `exclude` list until it is rewired; a file
   that comes off it is strictly type-checked
