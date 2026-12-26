@@ -185,7 +185,10 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
     """How what each Virtue or Flaw they hold gives them stands, for each that
     gives something they keep or once did."""
     # A copy in a damaged save may have no id to tell what it gave by.
+    saved = context.character.virtues_and_flaws
     context = replace(context, character=with_copy_ids(context.character))
+    named = context.character.virtues_and_flaws
+    as_saved = {new.copy_id: was for new, was in zip(named, saved, strict=True)}
     found: list[Check] = []
     for entry, taken in held_entries(as_created(context))[0]:
         given, giver = entry.grants, entry.kind.capitalize()
@@ -213,7 +216,7 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
                 mark=worst(("✔", *(mark for mark, _ in parts))),
                 words=words or "All of it is held.",
                 citation=entry.citation,
-                copies=(taken.copy_id,),
+                about=(as_saved[taken.copy_id],),
             )
         )
     return tuple(found)

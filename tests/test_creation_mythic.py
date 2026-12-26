@@ -42,8 +42,10 @@ from armarius.commands import (
     SpendCreationXp,
     TakeVirtueOrFlaw,
 )
+from armarius.port.houses import StatusVirtueForm
 from armarius.records import (
     AbilityXp,
+    Chosen,
     Grant,
     TakenEntry,
 )
@@ -51,12 +53,15 @@ from armarius.rules import (
     NO_AURA,
     Check,
     Mark,
+    Pick,
     RuleContext,
     check_mythic_kind,
     grant_ability,
     remove_grants,
 )
 from armarius.rules.dice import SeededDice
+from armarius.seats import DESKTOP
+from armarius.store import SagaReader
 
 MIGHT = ("free_virtue", "vf_demonic_might", "")
 WISE = ("social_status", "vf_wise_one", "arcane")
@@ -414,10 +419,21 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
     check = checks_of(chooser, path)[0]
     assert (check.mark, "missing" in check.words) == ("✘", True)
     # Three copies of one that counts once aren't the three Minor asked for.
-    send(
-        chooser, path, ChooseMythicKind, kind="kind_spirit_votary", picks=picked(*THREE)
+    faerie = Chosen(blank="lore", value="faerie")
+    pagan = EntryRef(id="vf_major_pagan", choices=(faerie,))
+    chosen = (*picked(*THREE), Pick(choice="flaw", entry=pagan))
+    result = send(
+        chooser, path, ChooseMythicKind, kind="kind_spirit_votary", picks=chosen
     )
+    assert isinstance(result, Applied), result
     now, _ = held(path)
+    # Its form starts from the required Flaw as they hold it.
+    with SagaReader.open(path) as reader:
+        form = StatusVirtueForm(character_id=now.id).request(reader, DESKTOP, houses)
+    assert form is not None
+    again = form.build({})
+    assert isinstance(again, ChooseMythicKind)
+    assert [pick.entry for pick in again.picks] == [pick.entry for pick in chosen]
     kept = tuple(
         replace(taken, id="vf_glow", copy_id="")
         if taken.id in ("vf_boon", "vf_omen")

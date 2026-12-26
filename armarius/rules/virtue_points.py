@@ -147,7 +147,7 @@ def check_barred(context: RuleContext) -> Check | None:
         if barred
         else "Nothing their type may not take.",
         citation=allowed.citation,
-        copies=tuple(taken.copy_id for taken in barred),
+        about=tuple(barred),
     )
 
 

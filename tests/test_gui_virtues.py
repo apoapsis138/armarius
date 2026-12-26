@@ -9,6 +9,7 @@ Books cited:
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 from html import unescape
 from pathlib import Path
@@ -18,6 +19,7 @@ from gui_kit import (
     WAIT,
     answers,
     app_fixture,  # noqa: F401
+    buttons_of,
     click_rail,
     listed_in,
     pick,
@@ -31,23 +33,28 @@ from gui_kit import (
     words,
 )
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QTextDocumentFragment
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
+    QLabel,
     QListWidget,
     QPushButton,
     QWidget,
 )
+from sources_kit import MARSH_BORN, practice
 
 from armarius.commands import Applied, Desk, DropVirtueOrFlaw, RecordsRead
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
+from armarius.gui.listed_field import ListedField
 from armarius.gui.widgets import Codex
+from armarius.gui.widgets.reading import Reading
 from armarius.gui.window import MainWindow
 from armarius.records import Character, Chosen, Grant, TakenEntry
-from armarius.seats import Viewer
+from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
 #: In Play, a Sufi by Social Status, which gave them a Story Flaw.
@@ -225,6 +232,93 @@ def test_what_an_entry_gives_is_picked_from_a_list_of_its_own(
     sufi, given = _saved(path).virtues_and_flaws[2:]
     assert (sufi.copy_id, given.id) == ("c", "vf_visions")
     assert given.grant is not None and given.grant.by_copy == "c"
+
+
+def _plain(label: QLabel) -> str:
+    """What a label of rich text reads as."""
+    return " ".join(QTextDocumentFragment.fromHtml(label.text()).toPlainText().split())
+
+
+def _read_in_full(within: QWidget, reading: Reading) -> str:
+    """Press Read in full: all that the window it opens says."""
+    press_on(within, "Read in full")
+    opened = reading.window
+    assert opened is not None and opened.isVisible()
+    said = " ".join(words(opened))
+    opened.close()
+    return said
+
+
+@pytest.mark.shows("dialog/read-in-full")
+@pytest.mark.shows("page/character | read_in_full (More action)")
+@pytest.mark.shows("tab/character/Abilities | Ability: Read in full")
+@pytest.mark.shows("tab/character/Virtues & Flaws | Virtue or Flaw: Read in full")
+@pytest.mark.shows(
+    "tab/character/Virtues & Flaws | Virtue or Flaw card: problem mark and advice"
+)
+@pytest.mark.shows("tab/character/Virtues & Flaws | Inspector: Virtue and Flaw text")
+@pytest.mark.shows(
+    "tab/character/Virtues & Flaws | Inspector: Read in full for a Virtue or Flaw"
+)
+def test_a_card_opens_its_text_and_says_what_is_wrong(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Magic Items is only for a Redcap (DE p. 92), and a Bard should be
+    Educated in it (DE p. 71)."""
+    held = ("vf_magic_items", "vf_bard", "vf_berserk", MARSH_BORN["id"])
+    alys = replace(IDA, virtues_and_flaws=tuple(TakenEntry(id=each) for each in held))
+    path = saga(sagas, records=(alys,))
+    fen = "You grew up **on the fen**, <far> from any road." + " Peat." * 130
+    practice(path, sagas, {**MARSH_BORN, "text": fen, "summary": "*Fen* folk."})
+    window.open_saga(path)
+    window.open_character(IDA.id)
+
+    # The player of a character reads what their storyguide does.
+    for viewer in (DESKTOP, Viewer("ana", "player")):
+        monkeypatch.setattr("armarius.gui.window.DESKTOP", viewer)
+        window.redraw()
+        cards = {
+            card.accessibleName(): words(card)
+            for card in _chapter(window).findChildren(ClickableCard)
+        }
+        name, tier, opening, mark, category = cards["Magic Items"]
+        assert (name, tier, category) == ("Magic Items", "Minor", "General")
+        assert "You begin with 25 more starting" in opening.replace("\n", " ")
+        assert opening.endswith("…") and opening.count("\n") == 1
+        assert mark == "✘ Magic Items is only for a Redcap."
+        assert "☞ They should take the Educated (Bardic) Virtue." in cards["Bard"]
+        assert cards["Marsh-Born"][2:] == ["Fen folk.", "General"]
+
+        codex = window.page().findChild(Codex)
+        assert codex is not None
+        inspector = codex.inspector
+        _choose(window, "Magic Items")
+        said = _plain(inspector.body)
+        assert "Tier: Minor ✘ Magic Items is only for a Redcap. You begin" in said
+        assert "greater than Level 30. Source: DE p. 92" in said
+        assert "Read in full" not in buttons_of(inspector)
+        _choose(window, "Marsh-Born")
+        assert "Fen folk. A long entry:" in _plain(inspector.body)
+        whole = _read_in_full(inspector, inspector.reading)
+        assert "<far>" in unescape(whole) and "Practice Pack" in whole
+
+    monkeypatch.setattr("armarius.gui.window.DESKTOP", DESKTOP)
+    window.redraw()
+
+    def reads(box: QDialog) -> None:
+        listed, field = box.findChild(QListWidget), box.findChild(ListedField)
+        assert listed is not None and field is not None
+        listed.setCurrentItem(listed_in(box)["Tough"])
+        assert "bonus on your Soak" in field.facts.text()
+        assert not field.read.isVisible()
+        listed.setCurrentItem(listed_in(box)["Magical Blood"])
+        assert "A long entry:" in field.facts.text()
+        assert len(_read_in_full(box, field.reading)) > 750
+        assert box.isVisible() and listed.currentItem().text().startswith("Magical")
+        press_on(box, "Cancel")
+
+    answers(window, reads)
+    _add(window, "Add Virtues").click()
 
 
 def _goes_meanwhile(window: MainWindow, path: Path, copy_id: str, box: QDialog):

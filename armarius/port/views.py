@@ -313,7 +313,7 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
                     title=label,
                     subtitle=f"{size}  ·  {category}",
                     facts=facts,
-                    remarks=tuple(remarks[held.copy_id]),
+                    remarks=tuple(remarks[held]),
                     note=why_out_of_play(out) if out else "",
                 ),
                 entry,
@@ -324,14 +324,13 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
     return _listed(context, held, VirtueOrFlaw, shown, out_too=True)
 
 
-def _remarks(context: RuleContext) -> defaultdict[str, list[Remark]]:
-    """What is broken or advised of each Virtue and Flaw they hold, by its copy
-    id."""
-    found: defaultdict[str, list[Remark]] = defaultdict(list)
+def _remarks(context: RuleContext) -> defaultdict[TakenEntry, list[Remark]]:
+    """What is broken or advised of each Virtue and Flaw they hold."""
+    found: defaultdict[TakenEntry, list[Remark]] = defaultdict(list)
     for check in checks_of(context, "virtues"):
         if check.mark in ("✘", "☞"):
-            for copy_id in check.copies:
-                found[copy_id].append(Remark(mark=check.mark, words=check.words))
+            for held in check.about:
+                found[held].append(Remark(mark=check.mark, words=check.words))
     return found
 
 
@@ -537,7 +536,14 @@ SECTIONS: dict[str, Section] = {
     "virtues_and_flaws": Section(
         title="Virtues and Flaws",
         columns=("Virtue or Flaw", "Tier", "Category"),
-        reads=_MODIFIED,
+        reads=(
+            *CHARACTERISTICS,
+            "year_of_birth",
+            "abilities",
+            "personality_traits",
+            "reputations",
+            *_MODIFIED,
+        ),
         entries=virtues_and_flaws,
         groups=_virtue_and_flaw_groups,
     ),

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Final, Literal
 
 from ..catalog import DE_BOOK, Citation
-from ..records import CHARACTERISTICS, ordered
+from ..records import CHARACTERISTICS, TakenEntry, ordered
 from .breakdown import Breakdown, Line
 from .context import RuleContext
 from .modifiers import collect_modifiers, held_entries
@@ -54,8 +54,8 @@ class Check:
     mark: Mark
     words: str
     citation: Citation
-    #: The copy id of each Virtue and Flaw they hold that it is about.
-    copies: tuple[str, ...] = ()
+    #: Each Virtue and Flaw they hold that it is about.
+    about: tuple[TakenEntry, ...] = ()
     #: The id of the creation budget it is about; empty if it is about none, or
     #: about more than one.
     stage: str = ""
@@ -188,7 +188,7 @@ def check_trait_limits(context: RuleContext) -> tuple[Check, ...]:
                 words=f"{label} holds every Personality Trait to {' and '.join(ends)}: "
                 f"{beyond}.",
                 citation=entry.citation,
-                copies=(taken.copy_id,),
+                about=(taken,),
             )
         )
     return tuple(found)

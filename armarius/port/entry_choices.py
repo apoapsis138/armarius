@@ -224,6 +224,8 @@ class Asking:
             return  # It comes by itself.
         fitting = self._fitting(choice)
         own = choice.entry if isinstance(choice, RequiredFlaw) else None
+        if own is not None and held and held[0].id == own.id and held[0].choices:
+            own = replace(own, choices=held[0].choices)  # as they hold it
         if not fitting and own is None:
             return  # The books in play have none, so it is left to be done.
         most = choice.or_minors if isinstance(choice, OpenSlot) else 0

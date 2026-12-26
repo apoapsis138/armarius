@@ -64,8 +64,7 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
         label = context.catalog.label(taken)
         step = f"What {label} requires"
         found += (
-            replace(check, copies=(taken.copy_id,))
-            for check in _asked(created, needs, step)
+            replace(check, about=(taken,)) for check in _asked(created, needs, step)
         )
     return tuple(found)
 
@@ -87,7 +86,7 @@ def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
                 mark="✘",
                 words=f"{label} {words}",
                 citation=entry.citation,
-                copies=(taken.copy_id,),
+                about=(taken,),
             )
         )
 
@@ -143,7 +142,7 @@ def check_social_statuses(context: RuleContext) -> Check | None:
         if apart
         else "Each may be held with the others.",
         citation=STATUS_CITATION,
-        copies=tuple(dict.fromkeys(taken.copy_id for pair in pairs for taken in pair)),
+        about=tuple(dict.fromkeys(taken for pair in pairs for taken in pair)),
     )
 
 
@@ -166,7 +165,7 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
             words=f"{context.catalog.label(taken)} lets no one have a good Reputation, "
             f"as they have from {', '.join(giving)}.",
             citation=entry.citation,
-            copies=(taken.copy_id,),
+            about=(taken,),
         )
         for entry, taken, _ in facts_in_force(created, "bars_positive_reputation")
     )
