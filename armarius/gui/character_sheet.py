@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import partial
+from functools import cache, partial
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QVBoxLayout, QWidget
@@ -76,6 +76,7 @@ class CharacterSheet(QWidget):
         super().__init__()
         self.sheet, self.p, self.ask = sheet, p, ask
         self.sections = {section.key: section for section in sheet.sections}
+        read = cache(read)
         frame = Frame.of_person(p, sheet.portrait, sheet.house, read)
         if sheet.portraits is not None:
             frame.offer(partial(choose, sheet.portraits))

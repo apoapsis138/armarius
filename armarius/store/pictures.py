@@ -91,11 +91,19 @@ def is_kept_name(name: str) -> bool:
     return _NAME.fullmatch(name) is not None
 
 
+def _holds(target: Path, data: bytes) -> bool:
+    try:
+        return target.read_bytes() == data
+    except OSError:
+        return False
+
+
 def write(saga_path: Path, kind: PictureKindName, data: bytes) -> str:
-    """Keep `data` on disk as a picture of `kind`; its name."""
+    """Keep `data` on disk as a picture of `kind`, in place of a damaged copy
+    of it; its name."""
     name = kept_name(kind, data)
     target = folder_of(saga_path) / kind / name
-    if not target.is_file():
+    if not _holds(target, data):
         target.parent.mkdir(parents=True, exist_ok=True)
         partial = target.with_name(f"{name}.{os.getpid()}.part")
         partial.write_bytes(data)

@@ -84,9 +84,10 @@ class Frame(QWidget):
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         super().mousePressEvent(event)
-        if self._choose is not None:
-            # Choosing redraws the page, and this frame with it.
-            QTimer.singleShot(0, self._choose)
+        if self._choose is not None and event.button() == Qt.MouseButton.LeftButton:
+            # Choosing redraws the page, and this frame with it. Gone already,
+            # it chooses nothing.
+            QTimer.singleShot(0, self, self._choose)
 
     @classmethod
     def of_symbol(cls, p: Palette, concept: artwork.Concept) -> Frame:
