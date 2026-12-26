@@ -115,11 +115,26 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 
 Who a character is: their background, personality and Reputations, and what has been written about them. A character's sheet opens on it, or on the chapter you last left.
 
-**At a Glance** lists their Age, Covenant, Type and Size. The other parts say who they are. Personality Traits, Reputations and the voting sigil are changed here. Writing the rest comes with later versions.
+**At a Glance** lists their Age, Covenant, Type and Size. The other parts say who they are, and each has its own **Edit** or **Add**.
 
 **The sheet's header**, the same for every chapter, holds their portrait. Without one, a magus has their House's symbol and anyone else a figure. A portrait marked **✘** has a picture that can't be drawn, and the Inspector says so while nothing is chosen. **Confidence** gives their Confidence Score and a dot for each Confidence Point they have left. A character with no Confidence, such as a grog, shows none.
 
-**See also:** [Secrets and Known](help:tab-secrets), [Moving around a page](help:workspace-moving)
+- **Edit** changes their name and Covenant. It changes their Type too while they are In Creation. Once they are In Play, their storyguide can still change a companion to a Mythic Companion, or back.
+- **The portrait** can be clicked on the computer that holds the saga, to choose a picture: PNG, JPEG or WebP, up to 5 MB. A copy is kept with the saga. Click it again to choose another or to remove it.
+
+**If someone else changes the character** while you are editing them, nothing is saved over theirs. The window says so and keeps what you typed, so you can look at it again and save. It names any answer that can no longer be kept.
+
+**See also:** [Characteristics](help:section-char-characteristics), [Secrets and Known](help:tab-secrets), [Moving around a page](help:workspace-moving)
+
+### Characteristics
+<!-- help: section-char-characteristics -->
+
+The eight Characteristics, each a card with its score. Choose one to read about it in the Inspector.
+
+**To change a score**, double-click its card, or press **Enter** or `F2` on it, and type the new one. The **Up** and **Down** arrow keys step it by 1. **Enter** saves, `Tab` saves and moves to the next card, and `Esc` cancels. No score goes past 5 above or below 0.
+
+- **In Creation**, their player can do this and so can their storyguide. A line says how many points the scores cost and how many there are. **Characteristics** asks all eight at once.
+- **In Play**, only their storyguide can, and the app asks first. Characteristics are fixed for most characters by then (DE p. 27).
 
 ### Hermetic Background
 <!-- help: section-hermetic-background -->
@@ -155,14 +170,34 @@ One that grows by experience also shows the experience it has and what its next 
 ### Notes
 <!-- help: section-char-notes -->
 
-The player's own notes on the character. Only the character's players and the storyguide read them. Nobody else sees the notes, or that there are any.
+The player's own notes on the character. Only the character's players and the storyguide read them. Nobody else sees the notes, or that there are any. Either of them can write in them with **Edit**.
 
 ### Biographical Detail
 <!-- help: section-char-biographical -->
 
 Who the character is on paper: the name of their player, their birth name, year born, race or nationality, place of origin, religion, profession, height, weight, hair, eyes and which hand they use. A dash stands for anything nobody has written yet. Their **Appearance** and **Biography** are written out in full.
 
+**Edit** changes all of it at once, for the character's player and their storyguide. The app works out their Age from **Year Born**, which only their storyguide changes once they are In Play. The Biography can have **bold** and *italic* words.
+
 Everyone who can open the sheet reads these.
+
+# The Character sheet: Abilities
+<!-- help: tab-abilities -->
+
+Every Ability the character has, by category, with its Specialty, its score and its experience. A score in brackets is the one in use, where something changes it. Choose an Ability to read about it in the Inspector.
+
+- **Add** lists the Abilities they don't have yet. Search the list or narrow it by category. One such as Area Lore asks which region it is for. Then type its experience and, if you want one, its Specialty.
+- **Edit** changes the experience and the Specialty. The window says the score it comes to, and what the next one takes.
+- **Delete** takes one off.
+
+Experience a House, a Virtue or a Flaw gave for free can't be taken below what it gave, and such an Ability can't be deleted.
+
+**While a character is In Creation**, their player buys Abilities on the [Worksheet](help:creation-worksheet-abilities), and changes only a Specialty here. Their storyguide can change everything here, but should take back what was bought on the Worksheet there.
+
+### Known Spells
+<!-- help: section-known-spells -->
+
+The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. Adding a spell comes with a later version.
 
 # The Character sheet: Virtues & Flaws
 <!-- help: tab-virtues-flaws -->
@@ -192,12 +227,16 @@ The window says what each change would do before you save it.
 
 What only the storyguide should know about a character, such as a magus's true master. They're kept apart from the Biography, so that can be shown to the players as it is.
 
-The storyguide's sheet has them all, in a chapter called **Secrets**. Anyone else's has only the revealed ones, in a chapter called **Known**. Adding, revealing and hiding a Secret come with a later version.
+The storyguide's sheet has them all, in a chapter called **Secrets**. Anyone else's has only the revealed ones, in a chapter called **Known**. Only their storyguide adds or changes one.
 
 ### Secrets
 <!-- help: section-secrets -->
 
 Every Secret by its title, or by its first words if it has none, and whether it is "Not revealed" or the season and year it was revealed. Then each is written out in full.
+
+- **Add** and **Edit** ask for a **Title**, which is optional, and the **Secret** itself. It can have **bold** and *italic* words.
+- **Delete** takes one off.
+- **Split** is for a Secret of several paragraphs. It shows them first, then makes each a Secret of its own. The first keeps the title, and each counts as revealed if the whole did.
 
 ### Known
 <!-- help: section-known-secrets -->
@@ -225,10 +264,12 @@ The rail lists the steps: Concept, Virtues and Flaws, Characteristics, Early Chi
 
 **Rules broken** names each step with a rule broken. Click a name to go to that step. While nothing is chosen, the Inspector names the **Next step**. Choose a Virtue, a Flaw or an Ability to read its details there.
 
-Changing the type and the Year of Birth comes with later versions, as do the steps of a magus's training.
+The steps of a magus's training come with later versions.
 
 ### House and status Virtue
 <!-- help: creation-worksheet-house -->
+
+The Concept step also has **Edit type** and **Edit Year Born**. The steps follow the type. What an earlier type's steps recorded is kept, but no longer counts.
 
 **Edit House**, on the Concept step, chooses a magus's House and what that House lets them choose. Its free Virtue and any Ability it gives are added when you save. If the character had already paid for that Virtue, it becomes the free one and its points come back. Leaving a House takes off what it gave. The window says all of this before you save.
 
