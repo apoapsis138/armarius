@@ -103,7 +103,8 @@ def _short_text_field(question: Question, said: Said) -> Field:
     line.setFixedWidth(_SHORT_TEXT_WIDTH)
 
     def edited(words: str) -> None:
-        said(asked.reads(words))
+        if (answer := asked.reads(words)) != asked.now:
+            said(answer)
 
     line.textEdited.connect(edited)
 

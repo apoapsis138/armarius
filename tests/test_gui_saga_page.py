@@ -459,6 +459,10 @@ def test_a_year_of_birth_still_to_come_is_cleared_from_an_empty_line(
     assert field.text() == "" and "born 1300" in words(box)
     QTest.keyClick(field, Qt.Key.Key_Delete)
     assert "born 1300" not in words(box)
+    # With nothing left to clear, why a save was refused stays in view.
+    box.error.show()
+    QTest.keyClick(field, Qt.Key.Key_Delete)
+    assert not box.error.isHidden()
     press(box, "Save")
     assert isinstance(box.outcome, Put)
     assert box.outcome.record == replace(who, year_of_birth=None)
