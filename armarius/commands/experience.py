@@ -120,14 +120,20 @@ class SetAllCreationXp(CreationCommand):
 
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
-        then, said = context, list[str]()
+        character, said = context.character, list[str]()
+        none = [AbilityXp(id=a.id, detail=a.detail, xp=0) for a in character.abilities]
         for budget, spends in self.budgets.items():
-            character, words = _set_budget(then, budget, spends)
-            then = replace(then, character=character)
+            # One a step emptied stays, or its xp would go to one in another case.
+            left = {(a.id, a.detail) for a in character.abilities}
+            empty = [a for a in none if (a.id, a.detail) not in left]
+            then = replace(character, abilities=(*character.abilities, *empty))
+            then, words = _set_budget(replace(context, character=then), budget, spends)
+            kept = tuple(a for a in then.abilities if a not in empty)
+            character = replace(then, abilities=kept)
             said.append(words)
         if not said:
             raise Refusal("No step was named.")
-        _keep(change, context, then.character)
+        _keep(change, context, character)
         return " ".join(said)
 
 

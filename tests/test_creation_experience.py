@@ -565,22 +565,9 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
     # specialty goes with the last of the experience.
     lowered = replace(given, xp=20, specialty="Alertness")
     trained = AbilityXp(id="ab_swim", xp=5, specialty="Rivers")
-    send(
-        writer,
-        path,
-        SpendCreationXp,
-        budget="stage_childhood",
-        amount=30,
-        target="ab_awareness",
-    )
-    send(
-        writer,
-        path,
-        SpendCreationXp,
-        budget="stage_childhood",
-        amount=5,
-        target="ab_swim",
-    )
+    for target, amount in (("ab_awareness", 30), ("ab_swim", 5)):
+        paying = {"budget": CHILDHOOD, "target": target, "amount": amount}
+        send(writer, path, SpendCreationXp, **paying)
     edit(writer, path, abilities=(lowered, trained))
     for _ in range(2):
         assert isinstance(send(writer, path, RefundCreationXp, line=0), Applied)
@@ -708,7 +695,20 @@ def test_an_ability_saved_in_two_cases_has_a_row_for_each(
         assert isinstance(asked, Applied)
         return held(path)[0].abilities
 
+    def move(*amounts: tuple[str, int]) -> object:
+        """Set what each budget pays for in the first, in turn."""
+        steps = {
+            budget: (AbilitySpend(target=tongue, amount=amount, detail="Greek"),)
+            for budget, amount in amounts
+        }
+        moved = send(writer, path, SetAllCreationXp, budgets=steps)
+        assert isinstance(moved, Applied)
+        return held(path)[0].abilities
+
     assert ask((0, "greek")) == (first, second)
+    # Emptied by one step, it still is the one the next step names.
+    assert move((NATIVE, 0), (LATER, 10)) == (second, replace(first, xp=10))
+    assert move((LATER, 0), (NATIVE, 75)) == (second, first)
     assert ask((0, "Greek"), (5, "greek")) == (replace(second, xp=15),)
 
 
