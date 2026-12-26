@@ -20,11 +20,18 @@ from pathlib import Path
 from sqlite3 import Connection
 from typing import Literal, cast, get_args
 
-from ..records import NOT_PLAYER_IDS, Character, Record, check_plain_id, choices_text
+from ..records import (
+    NOT_PLAYER_IDS,
+    Character,
+    Record,
+    Role,
+    check_plain_id,
+    choices_text,
+)
 from .errors import InvalidRecord, LinkError, MissingRecord, UnreadableSaga
 from .reader import readable
 
-PlayerRole = Literal["player", "storyguide"]
+PlayerRole = Role
 JoinRequestState = Literal["waiting", "rejected"]
 
 _HEX32 = re.compile(r"^[0-9a-f]{32}$")

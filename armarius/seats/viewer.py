@@ -6,12 +6,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from ..records import HOST, TROUPE, Character, Record
-
-Role = Literal["player", "storyguide"]
+from ..records import HOST, TROUPE, Character, Record, Role
 
 #: What a viewer is to a record, from the least to the most.
-Standing = Literal["anyone", "player", "storyguide"]
+Standing = Literal["anyone", Role]
 
 
 @dataclass(frozen=True, slots=True)

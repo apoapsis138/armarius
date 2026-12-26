@@ -12,7 +12,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import Field, dataclass
 from enum import StrEnum
-from typing import Any, ClassVar, Literal, TypeGuard, get_args
+from typing import Any, ClassVar, Literal, TypeAliasType, TypeGuard, get_args
 
 Season = Literal["Spring", "Summer", "Autumn", "Winter"]
 SEASONS: tuple[Season, ...] = get_args(Season)
@@ -62,9 +62,13 @@ REALMS: tuple[Realm, ...] = get_args(Realm)
 
 #: What a creation budget can buy.
 Purchase = Literal["abilities", "arts", "spells"]
+#: The role a Player or viewer holds in a saga.
+Role = Literal["player", "storyguide"]
 
 
 def _closed_words(alias: object) -> tuple[str, ...]:
+    if isinstance(alias, TypeAliasType):
+        return _closed_words(alias.__value__)
     if isinstance(alias, type) and issubclass(alias, StrEnum):
         return tuple(member.value for member in alias)
     words: list[str] = []
@@ -76,7 +80,7 @@ def _closed_words(alias: object) -> tuple[str, ...]:
             if not nested:
                 return ()
             words.extend(nested)
-    return tuple(words)
+    return tuple(dict.fromkeys(words))
 
 
 def ordered[T: str](alias: object, items: tuple[T, ...]) -> tuple[T, ...]:

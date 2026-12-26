@@ -171,7 +171,7 @@ def subject(
 
 
 #: The books write Quickness "Qik", and cut the rest short.
-SHORT_NAMES: Final[Mapping[str, str]] = {
+SHORT_NAMES: Final[Mapping[Characteristic, str]] = {
     name: "Qik" if name == "quickness" else name[:3].capitalize()
     for name in CHARACTERISTICS
 }
