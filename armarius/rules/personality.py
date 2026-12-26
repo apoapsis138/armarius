@@ -10,8 +10,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 
-from ..catalog import DE_BOOK, Citation, EntryRef, TraitLimit, VirtueOrFlaw, folded
-from ..records import PersonalityTrait, TakenEntry
+from ..catalog import DE_BOOK, Citation, EntryRef, TraitLimit, VirtueOrFlaw
+from ..records import NonBlankText, PersonalityTrait, TakenEntry
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .modifiers import held_entries
@@ -46,13 +46,13 @@ def held_traits(context: RuleContext) -> tuple[HeldTrait, ...]:
     One kept that an entry gives too stays under the name it is kept by, at the
     entry's score unless they may raise it. Of several kept or given under one
     name, that furthest from 0 counts."""
-    gifts: dict[str, HeldTrait] = {}
+    gifts: dict[NonBlankText, HeldTrait] = {}
     for gift in _gifts(context):
-        key = folded(gift.name)
+        key = NonBlankText(gift.name)
         gifts[key] = max(gifts.get(key, gift), gift, key=_rank)
-    own: dict[str, PersonalityTrait] = {}
+    own: dict[NonBlankText, PersonalityTrait] = {}
     for trait in context.character.personality_traits:
-        key = folded(trait.name)
+        key = trait.key
         own[key] = max(own.get(key, trait), trait, key=_furthest)
     kept = tuple(_counted(trait, gifts.get(key)) for key, trait in own.items())
     return kept + tuple(gift for key, gift in gifts.items() if key not in own)
@@ -136,8 +136,15 @@ def personality_roll(
     """What is added to the die for a Personality roll, the Trait and nothing
     else, and the Ease Factor it has to reach (DE p. 28). ValueError for a
     Trait the character doesn't have, or an Ease Factor its table doesn't."""
-    wanted = folded(trait)
-    held = next((t for t in held_traits(context) if folded(t.name) == wanted), None)
+    try:
+        wanted = NonBlankText(trait)
+    except ValueError:
+        raise ValueError(
+            f"{context.character.name} has no such Personality Trait."
+        ) from None
+    held = next(
+        (t for t in held_traits(context) if NonBlankText(t.name) == wanted), None
+    )
     if held is None:
         raise ValueError(f"{context.character.name} has no such Personality Trait.")
     table = context.catalog.table_for("personality_ease_factor")

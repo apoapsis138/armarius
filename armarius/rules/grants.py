@@ -22,7 +22,14 @@ from ..catalog import (
     RequiredFlaw,
     VirtueOrFlaw,
 )
-from ..records import AbilityXp, Character, Grant, SupernaturalRealm, TakenEntry
+from ..records import (
+    AbilityKey,
+    AbilityXp,
+    Character,
+    Grant,
+    SupernaturalRealm,
+    TakenEntry,
+)
 from .abilities import ABILITY_STEP, ability_held, ability_key
 from .context import RuleContext
 from .creation import Check, Mark, worst
@@ -442,7 +449,7 @@ def holds_a_stray(
     )
 
 
-def _compared(ability: EntryRef | AbilityXp) -> tuple[str, str]:
+def _compared(ability: EntryRef | AbilityXp) -> AbilityKey:
     return ability_key(ability.id, ability.detail)
 
 

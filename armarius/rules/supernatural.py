@@ -10,7 +10,7 @@ from collections import Counter
 from typing import Final
 
 from ..catalog import DE_BOOK, Ability, Citation
-from ..records import AbilityXp
+from ..records import AbilityKey, AbilityXp
 from .abilities import ability_key
 from .context import RuleContext
 from .creation import Check
@@ -59,7 +59,7 @@ def _most_with_no_virtue(context: RuleContext) -> int:
     return int(context.character.type != "magus" and has_the_gift(context))
 
 
-def _with_no_virtue(context: RuleContext) -> list[tuple[tuple[str, str], str]]:
+def _with_no_virtue(context: RuleContext) -> list[tuple[AbilityKey, str]]:
     """The key and label of each Supernatural Ability they have experience in
     that nothing they hold gives or opens to them."""
     return [
@@ -79,7 +79,7 @@ def _is_opened(context: RuleContext, ability: Ability, held: AbilityXp) -> bool:
     for The Gift to cover. `check_access` marks it for whoever has none."""
     spent: Counter[str] = Counter()
     for spend in spends_of(context.character):
-        if ability_key(spend.target, spend.detail) == ability_key(held.id, held.detail):
+        if spend.buys == "abilities" and spend.ability_key == held.key:
             spent[spend.budget] += spend.amount
     if not spent:
         return opener(context, ability, held.detail) is not None
