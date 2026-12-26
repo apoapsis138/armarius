@@ -542,8 +542,12 @@ class Answer(Authored):
     blank: str
     value: str
 
+    def __post_init__(self) -> None:
+        _check_non_blank(self.blank, "the blank an answer is to")
+        _check_non_blank(self.value, "an answer")
+
     def was_given(self, held: Held) -> bool:
-        """Whether `held` has it."""
+        """Whether that blank of `held` is filled with that value."""
         return any((c.blank, c.value) == (self.blank, self.value) for c in held.choices)
 
 
@@ -741,6 +745,8 @@ class VirtueFlawAllowance(CatalogEntry):
         with naming("requires"):
             check_steps([need.name for need in self.requires])
             check_status((), None, self.requires)
+            if any(need.if_chosen for need in self.requires):
+                raise ValueError("a type of character has no blanks")
         check_counts(
             self,
             "flaw_points",
@@ -1273,6 +1279,8 @@ class Requirement(Authored):
 
     condition: Annotated[Asked, BY_KIND]
     strength: Strength = "must"
+    #: What must have been chosen for the entry to ask it; anything, if None.
+    if_chosen: Answer | None = None
     #: What to say of it while it isn't so. Only a type an entry is barred to
     #: needs no words.
     words: str = ""
@@ -1285,6 +1293,8 @@ class Requirement(Authored):
         check_trimmed(self.name, "name")
         if states_named(leaves(self.condition)):
             raise ValueError("what is required can't be a state they are in")
+        if self.if_chosen and (self.allows_beside or self.bars_a_type):
+            raise BadField("that holds whatever was chosen", "if_chosen")
         if self.allows_beside:
             asks = self.condition
             if not isinstance(asks, Holds) or (asks.least, asks.most) != (1, None):
@@ -1367,6 +1377,10 @@ class Blank(Authored):
     def asks_for_an_entry(self) -> bool:
         """Whether what fills it is the id of a catalog entry."""
         return self.kind == "ability"
+
+    def takes(self, ability: Ability) -> bool:
+        """Whether an Ability blank may be filled with that one."""
+        return not self.types or ability.type in self.types
 
     @property
     def ids(self) -> tuple[str, ...]:
@@ -1555,6 +1569,7 @@ class VirtueOrFlaw(CatalogEntry):
             (("facts",), self.facts),
             (("modifiers",), self.modifiers),
             (("grants", "reputations"), self.grants.reputations),
+            (("requires",), self.requires),
         ):
             for index, item in enumerate(items):
                 asked = item.if_chosen
@@ -2489,7 +2504,7 @@ class Catalog:
     def _check_choice(self, blank: Blank, chosen: Chosen) -> None:
         ability = self.get(chosen.value) if blank.kind == "ability" else None
         if isinstance(ability, Ability):
-            if blank.types and ability.type not in blank.types:
+            if not blank.takes(ability):
                 types = " or ".join(each.capitalize() for each in blank.types)
                 raise ValueError(
                     f"Its {blank.name} must be an Ability of type {types}."

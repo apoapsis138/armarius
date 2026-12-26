@@ -62,6 +62,7 @@ def _as(entry: str, **chosen: str) -> TakenEntry:
 
 
 MAGIC = _as("vf_student_of_realm", realm="magic")
+FAERIE = _as("vf_student_of_realm", realm="faerie")
 GREAT_STRENGTH = _as("vf_great_characteristic", characteristic="strength")
 
 
@@ -139,6 +140,10 @@ GIFTED = TakenEntry(id="vf_the_gift")
             "No one may have both Student of Magic and Puissant Magic Lore.",
         ),
         ((MAGIC, _puissant("ab_faerie_lore")), ""),
+        (
+            (FAERIE, MAGIC, _puissant("ab_magic_lore")),
+            "No one may have both Student of Magic and Puissant Magic Lore.",
+        ),
         (
             (GEOMETRY, _puissant("ab_artes_liberales")),
             "No one may have both Academic Concentration and Puissant Artes Liberales.",

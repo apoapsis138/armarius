@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ..catalog import DE_BOOK, Ability, Citation
+from ..catalog import DE_BOOK, Ability, Citation, GivenStage
 from ..records import AbilityXp, Characteristic
 from .abilities import USE_CITATION, ability_score
 from .access import ability_access
@@ -61,10 +61,13 @@ def _uses_untrained(context: RuleContext) -> bool:
 
 def _may_try(context: RuleContext, ability: Ability, detail: str) -> bool:
     """Whether they may use an Ability that takes experience with none: only if
-    it is one they could have learned before play (DE p. 87)."""
+    they are normally able to learn it (DE p. 87), which experience given for it
+    alone doesn't make them."""
+    over = context.character.play_state == "In Play"
     return _uses_untrained(context) and any(
-        ability_access(context, ability, stage, detail).allowed
+        ability_access(context, ability, stage, detail, creation_over=over).allowed
         for stage in creation_stages(context)
+        if not isinstance(stage, GivenStage)
     )
 
 

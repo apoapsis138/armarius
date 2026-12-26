@@ -5323,7 +5323,8 @@
         },
         {
           "effect": "One less botch die on a roll of a Characteristic with no Ability",
-          "at_table": "The storyguide takes it away as they ask for the roll."
+          "moment": "Roll at the table",
+          "rules": "Virtue and Flaw entries"
         }
       ]
     },
@@ -5548,12 +5549,12 @@
       "most_copies": null,
       "not_applied": [
         {
-          "effect": "Half as much again to Advancement Totals for the Ability",
+          "effect": "Half as much again, rounded up, to Advancement Totals for the Ability",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
         },
         {
-          "effect": "Half as much again from creation experience put in the Ability, and its limit by age 2 higher",
+          "effect": "Half as much again, rounded up, from creation experience put in the Ability, and its limit by age 2 higher",
           "moment": "Make a companion or grog",
           "rules": "Virtue and Flaw entries"
         }
@@ -5690,33 +5691,20 @@
       "requires": [
         {
           "condition": {
-            "kind": "any_of",
-            "conditions": [
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_alluring_to_beings",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "beings",
-                    "value": "animals"
-                  }
-                }
-              },
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_offensive_to_beings",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "beings",
-                    "value": "animals"
-                  }
-                }
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_offensive_to_beings",
+              "least": 1,
+              "if_chosen": {
+                "blank": "beings",
+                "value": "animals"
               }
-            ]
+            }
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "animals"
           },
           "words": "No one may be both Alluring and Offensive to Animals."
         },
@@ -5724,18 +5712,6 @@
           "condition": {
             "kind": "any_of",
             "conditions": [
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_alluring_to_beings",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "beings",
-                    "value": "animals"
-                  }
-                }
-              },
               {
                 "kind": "not",
                 "condition": {
@@ -5760,6 +5736,10 @@
                 }
               }
             ]
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "animals"
           },
           "words": "A character who has The Gift needs the Gentle Gift, or to be Inoffensive to Animals, to take it."
         },
@@ -5771,18 +5751,6 @@
                 "kind": "not",
                 "condition": {
                   "kind": "holds",
-                  "entry": "vf_alluring_to_beings",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "beings",
-                    "value": "animals"
-                  }
-                }
-              },
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
                   "entry": "vf_magical_air",
                   "least": 1
                 }
@@ -5803,37 +5771,28 @@
               }
             ]
           },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "animals"
+          },
           "words": "A character who has Magical Air needs the Gentle Gift, or to be Inoffensive to Animals, to take it."
         },
         {
           "condition": {
-            "kind": "any_of",
-            "conditions": [
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_alluring_to_beings",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "beings",
-                    "value": "faeries"
-                  }
-                }
-              },
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_offensive_to_beings",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "beings",
-                    "value": "faeries"
-                  }
-                }
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_offensive_to_beings",
+              "least": 1,
+              "if_chosen": {
+                "blank": "beings",
+                "value": "faeries"
               }
-            ]
+            }
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "faeries"
           },
           "words": "No one may be both Alluring and Offensive to Faeries."
         },
@@ -5841,18 +5800,6 @@
           "condition": {
             "kind": "any_of",
             "conditions": [
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_alluring_to_beings",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "beings",
-                    "value": "faeries"
-                  }
-                }
-              },
               {
                 "kind": "not",
                 "condition": {
@@ -5877,6 +5824,10 @@
                 }
               }
             ]
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "faeries"
           },
           "words": "A character who has The Gift needs the Gentle Gift, or to be Inoffensive to Faeries, to take it."
         },
@@ -5888,18 +5839,6 @@
                 "kind": "not",
                 "condition": {
                   "kind": "holds",
-                  "entry": "vf_alluring_to_beings",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "beings",
-                    "value": "faeries"
-                  }
-                }
-              },
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
                   "entry": "vf_magical_air",
                   "least": 1
                 }
@@ -5920,37 +5859,28 @@
               }
             ]
           },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "faeries"
+          },
           "words": "A character who has Magical Air needs the Gentle Gift, or to be Inoffensive to Faeries, to take it."
         },
         {
           "condition": {
-            "kind": "any_of",
-            "conditions": [
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_alluring_to_beings",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "beings",
-                    "value": "magical_creatures"
-                  }
-                }
-              },
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_offensive_to_beings",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "beings",
-                    "value": "magical_creatures"
-                  }
-                }
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_offensive_to_beings",
+              "least": 1,
+              "if_chosen": {
+                "blank": "beings",
+                "value": "magical_creatures"
               }
-            ]
+            }
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "magical_creatures"
           },
           "words": "No one may be both Alluring and Offensive to Magical Beings."
         },
@@ -5958,18 +5888,6 @@
           "condition": {
             "kind": "any_of",
             "conditions": [
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_alluring_to_beings",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "beings",
-                    "value": "magical_creatures"
-                  }
-                }
-              },
               {
                 "kind": "not",
                 "condition": {
@@ -5995,24 +5913,16 @@
               }
             ]
           },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "magical_creatures"
+          },
           "words": "A character who has The Gift needs the Gentle Gift, or to be Inoffensive to Magical Beings, to take it."
         },
         {
           "condition": {
             "kind": "any_of",
             "conditions": [
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_alluring_to_beings",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "beings",
-                    "value": "magical_creatures"
-                  }
-                }
-              },
               {
                 "kind": "not",
                 "condition": {
@@ -6036,6 +5946,10 @@
                 }
               }
             ]
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "magical_creatures"
           },
           "words": "A character who has Magical Air needs the Gentle Gift, or to be Inoffensive to Magical Beings, to take it."
         }
@@ -6568,6 +6482,10 @@
           {
             "id": "ab_dead_language",
             "detail": "Hebrew"
+          },
+          {
+            "id": "ab_dead_language",
+            "detail": "Aramaic"
           },
           {
             "id": "ab_living_language",
@@ -7387,7 +7305,7 @@
       "most_copies": null,
       "not_applied": [
         {
-          "effect": "5 experience points for the first roll each session that botches or fails by exactly 1",
+          "effect": "5 experience points for the first roll each session that botches or fails by exactly 1, if it came up naturally in the story",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
         }
@@ -7471,12 +7389,12 @@
       "text": "You are extremely proficient learning new languages. All Advancement Totals for any Language are increased by a quarter, rounded up, as are any experience points you put into any language at character generation. Both Living and Dead languages are augmented with this Virtue.",
       "not_applied": [
         {
-          "effect": "A quarter as much again to Advancement Totals for any language",
+          "effect": "A quarter as much again, rounded up, to Advancement Totals for any language",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
         },
         {
-          "effect": "A quarter as much again from creation experience put in any language",
+          "effect": "A quarter as much again, rounded up, from creation experience put in any language",
           "moment": "Make a companion or grog",
           "rules": "Virtue and Flaw entries"
         }
@@ -7727,8 +7645,8 @@
           "at_table": "The storyguide judges it."
         },
         {
-          "effect": "3 x Wealth Multiplier more Labor Points a year",
-          "at_table": "They are in another book."
+          "effect": "3 x Wealth Multiplier more Labor Points a year, while they trade in that commodity alone",
+          "at_table": "It is for the trading rules of City & Guild, which the app doesn't have yet."
         }
       ]
     },
@@ -8031,6 +7949,10 @@
           "at_table": "The storyguide sets its score, and adds it."
         },
         {
+          "effect": "A Reputation of another type than Local, as a protector in the Church may give",
+          "at_table": "The storyguide adds it."
+        },
+        {
           "effect": "How those who know of the protector treat them",
           "at_table": "The storyguide judges it."
         }
@@ -8316,6 +8238,12 @@
             "circumstance": "strength_of_will"
           }
         }
+      ],
+      "not_applied": [
+        {
+          "effect": "+3 on a roll of a Personality Trait",
+          "at_table": "The storyguide allows for it as they ask for the roll."
+        }
       ]
     },
     {
@@ -8410,129 +8338,77 @@
       "requires": [
         {
           "condition": {
-            "kind": "any_of",
-            "conditions": [
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_student_of_realm",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "realm",
-                    "value": "divine"
-                  }
-                }
-              },
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_puissant_ability",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "ability",
-                    "value": "ab_dominion_lore"
-                  }
-                }
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_puissant_ability",
+              "least": 1,
+              "if_chosen": {
+                "blank": "ability",
+                "value": "ab_dominion_lore"
               }
-            ]
+            }
+          },
+          "if_chosen": {
+            "blank": "realm",
+            "value": "divine"
           },
           "words": "No one may have both Student of Divine and Puissant Dominion Lore."
         },
         {
           "condition": {
-            "kind": "any_of",
-            "conditions": [
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_student_of_realm",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "realm",
-                    "value": "faerie"
-                  }
-                }
-              },
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_puissant_ability",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "ability",
-                    "value": "ab_faerie_lore"
-                  }
-                }
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_puissant_ability",
+              "least": 1,
+              "if_chosen": {
+                "blank": "ability",
+                "value": "ab_faerie_lore"
               }
-            ]
+            }
+          },
+          "if_chosen": {
+            "blank": "realm",
+            "value": "faerie"
           },
           "words": "No one may have both Student of Faerie and Puissant Faerie Lore."
         },
         {
           "condition": {
-            "kind": "any_of",
-            "conditions": [
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_student_of_realm",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "realm",
-                    "value": "infernal"
-                  }
-                }
-              },
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_puissant_ability",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "ability",
-                    "value": "ab_infernal_lore"
-                  }
-                }
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_puissant_ability",
+              "least": 1,
+              "if_chosen": {
+                "blank": "ability",
+                "value": "ab_infernal_lore"
               }
-            ]
+            }
+          },
+          "if_chosen": {
+            "blank": "realm",
+            "value": "infernal"
           },
           "words": "No one may have both Student of Infernal and Puissant Infernal Lore."
         },
         {
           "condition": {
-            "kind": "any_of",
-            "conditions": [
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_student_of_realm",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "realm",
-                    "value": "magic"
-                  }
-                }
-              },
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "holds",
-                  "entry": "vf_puissant_ability",
-                  "least": 1,
-                  "if_chosen": {
-                    "blank": "ability",
-                    "value": "ab_magic_lore"
-                  }
-                }
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_puissant_ability",
+              "least": 1,
+              "if_chosen": {
+                "blank": "ability",
+                "value": "ab_magic_lore"
               }
-            ]
+            }
+          },
+          "if_chosen": {
+            "blank": "realm",
+            "value": "magic"
           },
           "words": "No one may have both Student of Magic and Puissant Magic Lore."
         }
@@ -8786,6 +8662,10 @@
         {
           "effect": "The other character must have this Virtue too",
           "at_table": "The app doesn't record who it is."
+        },
+        {
+          "effect": "Their devotion can probably break an enchantment that keeps them apart",
+          "at_table": "The storyguide judges it."
         }
       ]
     },
@@ -8877,6 +8757,13 @@
       "page": 115,
       "verified": true,
       "text": "You are a rich member of your class. You may spend three seasons per year on study or adventuring, as you can pay people to look after your interests, and these seasons are genuinely free. Exactly how wealthy you are depends on your social class; a noble would have at least a dozen servants, including some bodyguards, while a wealthy townsman would have a good house and maybe three servants. Whatever your class, you are wealthy enough to afford goods generally associated with a higher class, and thus risk being labeled a vulgar social climber. Wealthy characters may live at a covenant, but they are not supported by the covenant. As all Hermetic magi are supported by their covenant, no magi may take this Virtue.",
+      "modifiers": [
+        {
+          "total": "creation_yearly_xp",
+          "target": "stage_later_life",
+          "amount": 5
+        }
+      ],
       "requires": [
         {
           "condition": {

@@ -197,6 +197,23 @@ def _row(**fields: Any) -> dict[str, Any]:
             "requires.0.condition.holds.if_chosen",
             "only one entry has that blank",
         ),
+        *(
+            ("virtue", {"requires": [{**need, "if_chosen": CHOSEN}]}, where, words)
+            for need, where, words in (
+                (NEED, "requires.0.if_chosen", "isn't an answer"),
+                (
+                    {**NEED, "condition": {"kind": "character_type", "type": "magus"}},
+                    "requires.0.if_chosen",
+                    "whatever was chosen",
+                ),
+            )
+        ),
+        (
+            "allowance",
+            {"requires": [{**NEED, "name": "It", "if_chosen": CHOSEN}]},
+            "requires",
+            "has no blanks",
+        ),
         (
             "virtue",
             {"and_categories": ["hermetic"], "or_categories": ["story"]},

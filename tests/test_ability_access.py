@@ -212,7 +212,7 @@ def test_what_they_hold_opens_an_ability_and_what_closes_it_wins(
         # DE pp. 88, 167.
         ("vf_knight", "", {"ab_single_weapon"}),
         ("vf_rabbi", "", {"ab_judaic_lore"}),
-        # DE pp. 70, 77, 98, 115: a General Virtue opens a type, or several.
+        # DE pp. 70, 72, 77, 98, 115: a General Virtue opens a type, or several.
         ("vf_arcane_lore", "", {"ab_magic_lore"}),
         ("vf_educated", "", {"ab_dead_language", "ab_medicine"}),
         (
@@ -221,6 +221,7 @@ def test_what_they_hold_opens_an_ability_and_what_closes_it_wins(
             {"ab_dead_language", "ab_medicine", "ab_magic_lore", "ab_single_weapon"},
         ),
         ("vf_warrior", "", {"ab_single_weapon"}),
+        ("vf_berserk", "", {"ab_single_weapon"}),
         # DE p. 104: experience for them, and leave to take none.
         ("vf_privileged_upbringing", "", set[str]()),
         # DE p. 110: the one Lore, and no other Arcane Ability.
@@ -307,6 +308,8 @@ def test_the_gift_lets_them_have_one_kind_of_a_supernatural_ability(ours: Catalo
         # A Virtue whose pack isn't loaded is known by its id and its answers.
         (ASKS_OF_ONE_AWAY, True),
         ({**ASKS_OF_ONE_AWAY, "if_chosen": SECOND}, False),
+        ({**ASKS_OF_ONE_AWAY, "least": 0, "most": 0}, False),
+        ({**ASKS_OF_ONE_AWAY, "least": 0, "most": 0, "if_chosen": SECOND}, True),
     ],
 )
 def test_a_condition_asks_for_that_very_fact_or_answer(
@@ -437,13 +440,32 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
         ),
         *(
             (
+                _virtue(
+                    "vf_x",
+                    requires=[
+                        {
+                            "condition": {**ASKS_OF_ONE_AWAY, "if_chosen": empty},
+                            "words": "It.",
+                        }
+                    ],
+                ),
+                "must not be empty",
+            )
+            for empty in ({**FIRST, "blank": ""}, {**FIRST, "value": " "})
+        ),
+        *(
+            (
                 _virtue("vf_x", requires=[{"condition": asked, "words": "It."}]),
                 f"asks for an answer that '{asked['entry']}' can't have",
             )
             for asked in (
                 {**ASKS_OF_ONE_AWAY, "entry": of, "if_chosen": answer}
                 for of, answer in (
-                    ("vf_tough", {"blank": "", "value": "x"}),
+                    ("vf_tough", {"blank": "none", "value": "x"}),
+                    (
+                        "vf_major_magian_lineage",
+                        {"blank": "first ability", "value": "ab_awareness"},
+                    ),
                     ("vf_puissant_ability", {"blank": "ability", "value": "ab_no"}),
                     ("vf_puissant_art", {"blank": "art", "value": "ab_awareness"}),
                 )

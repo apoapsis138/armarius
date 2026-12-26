@@ -37,7 +37,7 @@ from ..catalog import (
     check_target,
     folded,
 )
-from ..records import CHARACTERISTICS, Chosen, TakenEntry
+from ..records import CHARACTERISTICS, Chosen, TakenEntry, is_whole_number
 from .breakdown import Line, entry_line
 from .context import RuleContext
 
@@ -96,8 +96,6 @@ def standing(condition: Condition | Asked, context: RuleContext) -> Standing:
 def _how_many(asked: Holds, context: RuleContext) -> Standing:
     held, unknown = held_entries(context)
     count = sum(asked.is_of(entry, taken) for entry, taken in held)
-    if asked.most is not None and count > asked.most:
-        return "broken"
     if asked.entry in unknown:
         # One the catalog has yet to have is still known by its id, and by
         # what was chosen for it.
@@ -106,6 +104,8 @@ def _how_many(asked: Holds, context: RuleContext) -> Standing:
             taken.id == asked.entry and (chosen is None or chosen.was_given(taken))
             for taken in context.character.virtues_and_flaws
         )
+    if asked.most is not None and count > asked.most:
+        return "broken"
     if count >= asked.least:
         return "met"
     return "unknown" if unknown and not asked.entry else "lacking"
@@ -335,7 +335,8 @@ def check_picked(picked: Mapping[str, int], lines: Iterable[Line]) -> None:
         raise ValueError("An amount picked for this roll changes nothing on it.")
     for entry_id, line in ranged.items():
         amounts = line.picked_from
-        if amounts and picked.get(entry_id) not in amounts:
+        amount = picked.get(entry_id)
+        if amounts and not (is_whole_number(amount) and amount in amounts):
             least, most = sorted((amounts[0], amounts[-1]), key=abs)
             raise ValueError(
                 f"The storyguide picks what {line.label} adds, from {least:+} to"

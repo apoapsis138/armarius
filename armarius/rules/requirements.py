@@ -58,6 +58,7 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
             need
             for need in entry.requires
             if not (need.bars_a_type or need.allows_beside)
+            and entry.was_chosen(need.if_chosen, taken)
         )
         label = context.catalog.label(taken)
         found += _asked(created, needs, f"What {label} requires")

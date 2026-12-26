@@ -170,8 +170,9 @@ def test_botch_dice_are_a_base_and_an_adjustment(
 
 
 def test_floored_lines_take_the_same_botch_dice_in_either_order() -> None:
-    """Each takes what it can above its own floor (DE p. 91), so the higher
-    goes first: 4 to 3, and then 3 to 1."""
+    """A floor is the fewest dice its own line may leave (DE p. 91). The book has
+    no two floors on one roll. The engine takes the higher first, 4 to 3 and
+    then 3 to 1, so that both count in full."""
     more = _sum(0, botch_dice=3).botch_dice
     high, low = (
         replace(more[0], source_id=f"floor_{floor}", amount=-2, floor=floor)

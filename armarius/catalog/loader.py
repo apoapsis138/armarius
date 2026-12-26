@@ -414,7 +414,8 @@ def _may_answer(
     for blank in entry.asks:
         if blank.name == answer.blank:
             if blank.asks_for_an_entry:
-                return isinstance(loaded.get(answer.value), Ability)
+                ability = loaded.get(answer.value)
+                return isinstance(ability, Ability) and blank.takes(ability)
             return answer.value in blank.ids
     return False
 

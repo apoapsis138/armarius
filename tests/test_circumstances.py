@@ -6,6 +6,7 @@ General Virtues, pp. 73, 88, 91, 92, 100 and 115
 
 from __future__ import annotations
 
+import json
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import replace
@@ -44,7 +45,11 @@ from armarius.records import (
     Chosen,
     TakenEntry,
 )
-from armarius.remote.protocol import RollSummary
+from armarius.remote.protocol import (
+    RollSummary,
+    WireProtocolError,
+    decode_client_message,
+)
 from armarius.rules import (
     Breakdown,
     Line,
@@ -442,6 +447,22 @@ def test_the_storyguide_picks_what_luck_adds_within_its_printed_range(
     assert line in made.lines
 
 
+def test_no_message_carries_what_was_picked() -> None:
+    roll = {"type": "roll_ability", "character_id": "ch", "read": {"ch": 1}}
+    roll |= {"realm": "mundane", "aura": 0, "mode": "stress", "ability_id": None}
+    roll |= {"characteristic": "stamina", "specialty": False, "ease_factor": 9}
+    roll |= {"claimed_circumstances": ["luck"]}
+    sent = {"request_id": "r1", "as_role": "player"}
+
+    def decoded(roll: dict[str, Any]) -> None:
+        for message in (roll | sent, {"type": "base_botch_dice", "roll": roll} | sent):
+            decode_client_message(json.dumps(message).encode())
+
+    decoded(roll)
+    with pytest.raises(WireProtocolError, match="picked_amounts"):
+        decoded(roll | {"picked_amounts": {"vf_luck": 3}})
+
+
 LIGHT = TakenEntry(id="vf_light_touch")
 CAUTIOUS = taken_as("vf_cautious_with_ability", "ab_awareness")
 FOREST = taken_as("vf_ways_of_the_land", "Forest", copy_id="a")
@@ -541,6 +562,10 @@ def test_a_claim_counts_by_the_lines_it_adds_to_the_roll_made(tmp_path: Path) ->
         ]
         check_picked({"vf_roamer": 2}, (*plain, *ranged))
         check_picked({}, plain)
-        for picked, lines in (({"vf_roamer": 2}, plain), ({}, ranged)):
+        for picked, lines in (
+            ({"vf_roamer": 2}, plain),
+            ({}, ranged),
+            ({"vf_roamer": True}, ranged),
+        ):
             with pytest.raises(ValueError, match="picked for this roll|picks what"):
                 check_picked(picked, lines)

@@ -324,7 +324,8 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     change a number. `grants` are what it gives. `facts` are what is so of its
     holder that is no number, from a closed list in code (`FACTS`): they have no
     Confidence, they may choose something their type alone couldn't, or they may
-    be in a state. `requires` is what must be so of whoever takes it. A state a
+    be in a state. `requires` is what must be so of whoever takes it, or of
+    whoever takes it with one answer to its blank (`if_chosen`). A state a
     modifier waits on counts only while something they hold offers it, and a
     pack that names one nothing offers is refused.
   - **Given Reputations:** a Virtue or Flaw entry may give Reputations

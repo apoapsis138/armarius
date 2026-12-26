@@ -73,7 +73,6 @@ def holding(writer: SingleWriter, path: Path, kind: CharacterType, *ids: str) ->
         ("vf_senior_clergy", GOOD, (), {(LOCAL, 4, False), (CHURCH, 4, False)}, 107),
         ("vf_senior_clergy", BAD, (), {(LOCAL, 4, True), (CHURCH, 4, True)}, 107),
         ("vf_failed_master", {}, (), {(LOCAL, 4, True)}, 128),
-        # The General Virtues that give one.
         ("vf_protection", {**BISHOP, **GOOD}, (), {(LOCAL, 3, False)}, 105),
         ("vf_protection", {**BISHOP, **BAD}, (), {(LOCAL, 3, True)}, 105),
         ("vf_famous", _famed("local"), (), {(LOCAL, 4, False)}, 80),
