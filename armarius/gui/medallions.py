@@ -57,7 +57,7 @@ COPPER = QColor(DRAWN["copper"])
 #: The set drawn for want of another.
 STAINED_GLASS = "stained_glass"
 #: The seasons' Latin names, for the wax seals' legends.
-LATIN: dict[str, str] = {
+LATIN: dict[Season, str] = {
     "Spring": "VER",
     "Summer": "AESTAS",
     "Autumn": "AUTUMNUS",
@@ -504,7 +504,7 @@ def wax_seal(
     _wax(g, c, r, colour, random.Random(season + "w"))
     for rr, w in ((r * 0.82, 2.0), (r * 0.6, 1.6)):
         _pressed_ring(g, c, rr, w, colour)
-    legend = f"+ {LATIN.get(season, '')} · {roman(year)} ·"
+    legend = f"+ {LATIN[season] if season else ''} · {roman(year)} ·"
     g.setFont(_font(max(5.0, r * 0.18), bold=True))
     step = 300 / max(1, len(legend))
     box = r * 0.12

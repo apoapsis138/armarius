@@ -11,6 +11,7 @@ import math
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import Field, dataclass
+from enum import StrEnum
 from typing import Any, ClassVar, Literal, TypeGuard, get_args
 
 Season = Literal["Spring", "Summer", "Autumn", "Winter"]
@@ -61,6 +62,40 @@ REALMS: tuple[Realm, ...] = get_args(Realm)
 
 #: What a creation budget can buy.
 Purchase = Literal["abilities", "arts", "spells"]
+
+
+def _closed_words(alias: object) -> tuple[str, ...]:
+    if isinstance(alias, type) and issubclass(alias, StrEnum):
+        return tuple(member.value for member in alias)
+    words: list[str] = []
+    for item in get_args(alias):
+        if isinstance(item, str):
+            words.append(item)
+        else:
+            nested = _closed_words(item)
+            if not nested:
+                return ()
+            words.extend(nested)
+    return tuple(words)
+
+
+def ordered[T: str](alias: object, items: tuple[T, ...]) -> tuple[T, ...]:
+    """`items` as a tuple of `alias`'s words, checked to hold every word once."""
+    expected = _closed_words(alias)
+    if not expected or len(items) != len(expected) or set(items) != set(expected):
+        raise ValueError(f"{items!r} does not match {alias}")
+    return items
+
+
+def choices_text(alias: object) -> str:
+    """Format the words of a closed `Literal` or `StrEnum` alias for an error."""
+    words = [repr(w) for w in _closed_words(alias)]
+    if not words:
+        raise ValueError(f"{alias!r} has no closed string choices")
+    if len(words) == 1:
+        return words[0]
+    return f"{', '.join(words[:-1])} or {words[-1]}"
+
 
 #: The host's own id, which a record they run names as its storyguide.
 HOST = "host"

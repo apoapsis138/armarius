@@ -18,9 +18,9 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from sqlite3 import Connection
-from typing import Literal, cast
+from typing import Literal, cast, get_args
 
-from ..records import NOT_PLAYER_IDS, Character, Record, check_plain_id
+from ..records import NOT_PLAYER_IDS, Character, Record, check_plain_id, choices_text
 from .errors import InvalidRecord, LinkError, MissingRecord, UnreadableSaga
 from .reader import readable
 
@@ -57,11 +57,10 @@ def _check_name(value: str, what: str) -> str:
 
 
 def _check_role(value: str) -> PlayerRole:
-    if value == "player":
-        return "player"
-    if value == "storyguide":
-        return "storyguide"
-    raise InvalidRecord("Player role must be 'player' or 'storyguide'.")
+    for role in get_args(PlayerRole):
+        if value == role:
+            return cast("PlayerRole", role)
+    raise InvalidRecord(f"Player role must be {choices_text(PlayerRole)}.")
 
 
 def _check_hex(value: str, pattern: re.Pattern[str], what: str) -> str:
@@ -177,8 +176,10 @@ class SavedJoinRequest:
         _check_name(self.name, "Computer name")
         _check_words(self.words)
         _check_hex(self.host_pin, _HEX64, "Host pin")
-        if self.state not in ("waiting", "rejected"):
-            raise InvalidRecord("Join request state must be 'waiting' or 'rejected'.")
+        if self.state not in get_args(JoinRequestState):
+            raise InvalidRecord(
+                f"Join request state must be {choices_text(JoinRequestState)}."
+            )
         _check_timestamp(self.expires_at, "expires_at")
 
 

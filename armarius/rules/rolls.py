@@ -12,7 +12,7 @@ from fractions import Fraction
 from typing import Literal, NamedTuple, get_args
 
 from ..catalog import DE_BOOK, MOST_EASE_FACTOR, Catalog, Citation, TotalKind
-from ..records import SagaInfo, check_int
+from ..records import SagaInfo, check_int, choices_text
 from .breakdown import Breakdown, Line, entry_line
 from .dice import DieSource
 from .options import is_on
@@ -104,7 +104,7 @@ def ease_factor(amount: int, catalog: Catalog) -> Line:
 def check_throw(mode: DieMode, *, botch_adjustment: int, cant_botch: bool) -> None:
     """ValueError for a die that can't be thrown as asked."""
     if mode not in get_args(DieMode):
-        raise ValueError("A die is thrown as 'simple' or 'stress'.")
+        raise ValueError(f"A die is thrown as {choices_text(DieMode)}.")
     if abs(check_int(botch_adjustment, "botch_adjustment")) > MOST_BOTCH_ADJUSTMENT:
         raise ValueError(
             f"Botch dice can be changed by -{MOST_BOTCH_ADJUSTMENT} "

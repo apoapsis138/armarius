@@ -29,6 +29,7 @@ import aiohttp
 from pydantic import TypeAdapter, ValidationError
 
 from ..records import (
+    SEASONS,
     Character,
     Covenant,
     SagaInfo,
@@ -87,7 +88,6 @@ WEBSOCKET_HEARTBEAT = 10.0
 DEFAULT_KEEPALIVE_SECONDS = 45.0
 
 _HEX16 = re.compile(r"^[0-9a-f]{32}$")
-_SEASONS: frozenset[str] = frozenset({"Spring", "Summer", "Autumn", "Winter"})
 _SERVER_ADAPTER: TypeAdapter[ServerMessage] = TypeAdapter(ServerMessage)
 
 WireOpener = Callable[[str], Awaitable[Wire]]
@@ -491,7 +491,7 @@ def _parse_diary(raw_diary: object) -> tuple[RemoteDiaryEntry, ...]:
         season, actor, words = item.get("season"), item.get("actor"), item.get("words")
         if (
             not isinstance(season, str)
-            or season not in _SEASONS
+            or season not in SEASONS
             or not isinstance(actor, str)
             or not isinstance(words, str)
         ):
@@ -499,7 +499,7 @@ def _parse_diary(raw_diary: object) -> tuple[RemoteDiaryEntry, ...]:
         entries.append(
             RemoteDiaryEntry(
                 year=year,
-                season=cast("Season", season),
+                season=season,
                 actor=actor,
                 words=words,
             )

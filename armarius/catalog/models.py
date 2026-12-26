@@ -38,6 +38,7 @@ from ..records import (
     check_int,
     check_pack_name,
     check_plain_id,
+    choices_text,
     in_order,
     parse_catalog_id,
 )
@@ -460,7 +461,7 @@ def check_target(total: TotalKind, target: str | None, detail: str = "") -> None
 def check_modifier_aim(total: TotalKind, affects: ModifierAim) -> None:
     """Require `affects` to be a valid aim supported by `total`."""
     if affects not in get_args(ModifierAim):
-        raise ValueError("affects should be 'total' or 'botch_dice'")
+        raise ValueError(f"affects should be {choices_text(ModifierAim)}")
     if affects == "botch_dice":
         spec = TARGETS.get(total)
         if spec is None or not spec.allows_botch_dice:
@@ -1990,8 +1991,8 @@ def validate_table(
     checked: dict[str, ColumnType] = {}
     for name, col_type in columns.items():
         check_plain_id(name, "column name")
-        if col_type not in ("text", "number"):
-            raise ValueError("column type must be 'text' or 'number'")
+        if col_type not in get_args(ColumnType):
+            raise ValueError(f"column type must be {choices_text(ColumnType)}")
         checked[name] = col_type
     for req_name, req_type in spec.required_columns.items():
         if checked.get(req_name) != req_type:

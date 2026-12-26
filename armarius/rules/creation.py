@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
-from typing import Final, Literal
+from typing import Final, Literal, get_args
 
 from ..catalog import DE_BOOK, Citation
 from ..records import CHARACTERISTICS
@@ -18,14 +18,14 @@ from .context import RuleContext
 from .modifiers import collect_modifiers, held_entries
 from .personality import PERSONALITY_CITATION
 
-#: A step done; a "must" broken; a "must" not begun; advice, for a "should"
-#: or for what only a storyguide can have set.
-Mark = Literal["✔", "✘", "○", "☞"]
+#: A step done; advice, for a "should" or for what only a storyguide can have
+#: set; a "must" not begun; a "must" broken (ordered best to worst).
+Mark = Literal["✔", "☞", "○", "✘"]
 #: What keeps a character In Creation in a saga that enforces the rules.
 UNMET: Final[frozenset[Mark]] = frozenset({"✘", "○"})
 
 #: From best to worst: a step stands as its worst part does.
-_WORST: Final[tuple[Mark, ...]] = ("✔", "☞", "○", "✘")
+_WORST: Final[tuple[Mark, ...]] = get_args(Mark)
 
 CHARACTERISTIC_POINTS_CITATION = Citation(book=DE_BOOK, page=48, verified=True)
 CHARACTERISTIC_POINTS: Final = 7
