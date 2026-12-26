@@ -1,0 +1,39 @@
+"""How a roll fell, in one line: the die and each doubling, what was added, the
+total and what it had to reach, then the botch dice.
+"""
+
+from __future__ import annotations
+
+from ..rules import Die, Roll
+
+
+def _die(die: Die) -> str:
+    if die.mode == "simple":
+        return f"Simple die {die.result}"
+    if len(die.faces) == 1:
+        return f"Stress die {die.result}"
+    # Only as the first throw is a 0 not ten.
+    *ones, last = die.faces
+    thrown = ", ".join(map(str, (*ones, last or 10)))
+    doubled = f"{last or 10} × {2 ** len(ones)} = {die.result}"
+    return f"Stress die {thrown} → {doubled}"
+
+
+def _botch_dice(roll: Roll) -> str:
+    faces, zeros = roll.die.botch_faces, roll.botches
+    if not faces:
+        return ""
+    came = f"botch, {zeros} zero{'s' if zeros > 1 else ''}" if zeros else "no zeros"
+    dice = "die" if len(faces) == 1 else "dice"
+    return f"; {len(faces)} botch {dice} {', '.join(map(str, faces))}: {came}"
+
+
+def dice_line(roll: Roll, added: str) -> str:
+    """`added` is what was added to the die, in a few words."""
+    line = f"{_die(roll.die)}, {added} = {roll.total}"
+    if (outcome := roll.outcome) is not None and roll.target is not None:
+        line += f" vs {roll.target.amount}"
+        if not roll.botched:  # a botch fails, even one that reaches 0
+            did = "succeeds" if outcome.met else "fails"
+            line += f": {did} by {abs(outcome.margin)}"
+    return line + _botch_dice(roll)

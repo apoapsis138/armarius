@@ -41,8 +41,10 @@ from armarius.rules import (
     NO_AURA,
     RuleContext,
     held_reputations,
+    replaced_by,
     reputation_at,
     reputation_score,
+    with_reputation,
 )
 from armarius.rules.requirements import check_good_reputations
 from armarius.store import SagaReader
@@ -207,6 +209,11 @@ def test_a_reputation_is_kept_as_experience_and_reopens_at_its_score(path: Path)
         reputation_at(score, content=f"Deed {score}", type=LOCAL, bad=score > 4)
         for score in range(1, 10)
     )
+    # How far it reaches, and the bad one it is meant to replace (DE p. 386).
+    known = (
+        replace(known[0], reach="the Rhine", replaces="Deed 9", replaces_type=LOCAL),
+        *known[1:],
+    )
     edited = replace(DARIUS, reputations=known)
     saved = ask(path, Put(actor=Desk(), read=READ, record=edited, words="Known."))
     assert isinstance(saved, Applied)
@@ -221,8 +228,55 @@ def test_a_reputation_is_kept_as_experience_and_reopens_at_its_score(path: Path)
         reputation_at(0, content="Deed", type=LOCAL, bad=False)
     with pytest.raises(ValueError, match="empty"):
         replace(short, content=" ")
+    for name in ("reach", "replaces"):
+        with pytest.raises(ValueError, match="spaces"):
+            replace(short, **{name: " Dragons"})
+    for half in ({"replaces": "Deed"}, {"replaces_type": LOCAL}):
+        with pytest.raises(ValueError, match="one of a type"):
+            replace(short, **half)
     with pytest.raises(ValueError, match="duplicate"):
         replace(DARIUS, reputations=(short, replace(short, bad=True, xp=5)))
+
+    # One follows the bad one it is meant to replace, by name and type, for as
+    # long as that is a bad one, and keeps its own experience.
+    bad, meant = (
+        replace(short, bad=True),
+        Reputation(
+            content="M",
+            type=LOCAL,
+            bad=False,
+            xp=8,
+            replaces="Deed",
+            replaces_type=LOCAL,
+        ),
+    )
+    order, folly = replace(bad, type=ORDER), replace(bad, content="Folly", type=CHURCH)
+    freed = replace(meant, replaces="", replaces_type="")
+
+    def read(*held: Reputation) -> RuleContext:
+        character = replace(DARIUS, reputations=held)
+        catalog = load_definitive_edition()
+        return RuleContext(
+            saga=INFO, character=character, place=NO_AURA, catalog=catalog
+        )
+
+    for before, now, left in (
+        (bad, folly, replace(meant, replaces="Folly", replaces_type=CHURCH)),
+        (order, None, meant),
+        (bad, None, freed),
+        (bad, short, freed),
+    ):
+        made = with_reputation(read(bad, order, meant), before, now)
+        assert made.reputations[-1] == left
+        found = replaced_by(read(*made.reputations), left)
+        assert (found and (found.content, found.type)) == (
+            (left.replaces, left.replaces_type) if left.replaces else None
+        )
+    # A good one was never what it replaces, and none replaces itself.
+    assert with_reputation(read(short, meant), short, folly).reputations[-1] == meant
+    assert replaced_by(read(short, meant), meant) is None
+    with pytest.raises(ValueError, match="another name or type"):
+        replace(meant, content="Deed")
 
 
 GUILD = "table_house_guild"
@@ -299,6 +353,12 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
         (DRAGONS, False),
     ]
     assert {k.type for k in known if k.given_by is None and k.bad} == {CHURCH}
+    # One that is meant to replace it still is, once their own like it goes.
+    own = Reputation(content="Exile from York", type=GUILD, bad=True, xp=5)
+    meant = replace(own, content="M", replaces=own.content, replaces_type=GUILD)
+    both = replace(context.character, reputations=(own, meant))
+    left = with_reputation(replace(context, character=both), own, None)
+    assert left.reputations == (meant,)
 
     found: list[tuple[str, int, int, str]] = []
     for roll in (

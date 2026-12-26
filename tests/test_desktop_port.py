@@ -276,10 +276,10 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     assert (virtues.key, virtues.title) == ("virtues_and_flaws", "Virtues and Flaws")
     assert virtues.columns == ("Virtue or Flaw", "Tier", "Category")
     # One their House gave costs them nothing (DE p. 63).
-    assert virtues.groups == (
-        Group(key="virtue", title="Virtues  ·  3 points", empty="No Virtues."),
-        Group(key="flaw", title="Flaws  ·  0 points", empty="No Flaws."),
-    )
+    assert [(group.key, group.title, group.empty) for group in virtues.groups] == [
+        ("virtue", "Virtues  ·  3 points", "No Virtues."),
+        ("flaw", "Flaws  ·  0 points", "No Flaws."),
+    ]
     focus, tough = virtues.entries
     assert focus.cells == ("Major Magical Focus (fire)", "Major", "Hermetic")
     assert focus.citation == _cited(94)
@@ -293,7 +293,8 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
         subtitle="Free  ·  General",
         facts=(
             Fact(label="Category", value="General"),
-            Fact(label="Tier", value="Free Virtue"),
+            Fact(label="Tier", value="Free"),
+            Fact(label="Why it is free", value="House Flambeau (DE p. 46)"),
         ),
     )
     assert (spells.key, spells.title) == ("spells", "Known Spells")

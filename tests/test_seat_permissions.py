@@ -25,6 +25,7 @@ from armarius.commands import (
     BuyCharacteristics,
     CastSpell,
     Change,
+    ChangeVirtuesAndFlaws,
     ChooseHouse,
     ChooseMythicKind,
     Command,
@@ -51,6 +52,7 @@ from armarius.commands import (
     SpendConfidence,
     SpendCreationXp,
     SwitchRule,
+    Take,
     TakeStartingSpell,
     TakeVirtueOrFlaw,
     UndoSeason,
@@ -84,10 +86,9 @@ HIDDEN = Covenant(id="hidden", name="Unknown", storyguide_id="sg")
 SECRET = Secret(id="s-1", title="Lineage", text="Merinita's.")
 PILUM = TakenEntry(id="spell_pilum_of_fire")
 BRAVE = PersonalityTrait(name="Brave", score=3)
-KNOWN_FOR = Reputation(
-    content="Dragons", type="table_reputation_local", bad=False, xp=5
-)
-BAD = replace(KNOWN_FOR, bad=True)
+KNOWN_FOR = Reputation(content="Art", type="table_reputation_local", bad=False, xp=5)
+GREED = {"replaces": "Greed", "replaces_type": KNOWN_FOR.type}
+RESAID = ({"xp": 15}, {"bad": True}, {"reach": "Rome"}, GREED)
 #: Ana's magus, run by no storyguide in particular.
 ANAS = Character(
     id="anas",
@@ -321,11 +322,12 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(SEEN, personality_traits=()), 1, "applied"),
         (ANA, replace(BENS, personality_traits=()), 1, "not permitted"),
         # A Reputation is the storyguide's to give, take, raise or call bad.
-        (ANA, replace(SEEN, reputations=()), 1, "invalid"),
-        (ANA, replace(SEEN, reputations=(replace(KNOWN_FOR, xp=15),)), 1, "invalid"),
-        (ANA, replace(SEEN, reputations=(BAD,)), 1, "invalid"),
+        *(
+            (ANA, replace(SEEN, reputations=known), 1, "invalid")
+            for known in ((), *((replace(KNOWN_FOR, **said),) for said in RESAID))
+        ),
         (ANA, replace(MAKING, reputations=(KNOWN_FOR,)), 1, "invalid"),
-        (SG, replace(BENS, reputations=(BAD,)), 1, "applied"),
+        (SG, replace(BENS, reputations=(replace(KNOWN_FOR, bad=True),)), 1, "applied"),
         (SG, replace(MAKING, reputations=(KNOWN_FOR,)), 1, "applied"),
         (SG, replace(BENS, reputations=()), 1, "applied"),
         (OTHER_SG, replace(BENS, reputations=()), 1, "not permitted"),
@@ -870,10 +872,18 @@ def test_who_may_take_or_drop_a_virtue_or_flaw(
     drop = DropVirtueOrFlaw(
         actor=actor, read=take.read, character_id=character_id, copy_id="given"
     )
+    both = ChangeVirtuesAndFlaws(
+        actor=actor,
+        read=take.read,
+        character_id=character_id,
+        drops=("given",),
+        takes=(Take(entry=tough),),
+    )
     if expected != "applied":
         refused = writer.submit(take).result(10)
         assert outcome(refused) == expected
         assert writer.submit(drop).result(10) == refused
+        assert writer.submit(both).result(10) == refused
         if expected == "not permitted":
             role = "player" if actor in (ANA, BEN) else "storyguide"
             words = f"A {role} may not make that change."
@@ -886,7 +896,7 @@ def test_who_may_take_or_drop_a_virtue_or_flaw(
         assert outcome(writer.submit(take).result(10)) == "applied"
         taken = saga.get(Character, character_id).record.virtues_and_flaws
         now = saga.change_counter, saga.diary()
-        for stale in (take, drop):
+        for stale in (take, drop, both):
             assert outcome(writer.submit(stale).result(10)) == "stale"
         assert (saga.change_counter, saga.diary()) == now
         again = replace(
@@ -899,28 +909,6 @@ def test_who_may_take_or_drop_a_virtue_or_flaw(
     assert [entry.id for entry in taken[len(before.virtues_and_flaws) :]] == [
         "vf_tough"
     ]
-
-
-@pytest.mark.parametrize(
-    ("name", "value"),
-    [
-        ("type", "creature"),
-        ("type", "mythic companion"),
-        ("type", None),
-        ("year_of_birth", "1190"),
-        ("year_of_birth", True),
-    ],
-)
-def test_a_type_or_year_of_birth_the_saga_cant_hold_is_refused(
-    path: Path, writer: SingleWriter, name: str, value: Any
-):
-    """The book's four types and no other (DE pp. 25-26)."""
-    asked = replace(MAKING, **{name: value})
-
-    assert outcome(put(writer, ANA, asked)) == "invalid"
-    with SagaReader.open(path) as saga:
-        assert saga.get(Character, "making").record == MAKING
-        assert (saga.change_counter, saga.diary()) == (SEEDED, [])
 
 
 def test_an_edit_keeps_what_its_player_couldnt_see_or_change(

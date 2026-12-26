@@ -20,12 +20,14 @@ from PySide6.QtCore import (
     QRectF,
     QSize,
     Qt,
+    QTimer,
 )
 from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
     QFontMetricsF,
+    QKeyEvent,
     QLinearGradient,
     QPainter,
     QPainterPath,
@@ -35,6 +37,7 @@ from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
     QComboBox,
+    QCompleter,
     QPushButton,
     QStyle,
     QStyledItemDelegate,
@@ -313,3 +316,77 @@ def ink_choices(app: QApplication, p: Palette) -> None:
             widget.update()
         elif isinstance(widget, (QAbstractSpinBox, PickerButton)):
             widget.update()
+
+
+class NarrowingPick(QComboBox):
+    """A drop-down that narrows as it is typed in: at rest the inked blank,
+    and from the first letter typed a line with the choices
+    holding those letters listed under it."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("formPick")
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        key, typed = event.key(), event.text()
+        if self.isEditable():
+            # Enter and Esc end the search, not the box around it.
+            if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape):
+                self._rest(keep=key != Qt.Key.Key_Escape)
+                return
+        elif typed.strip() and typed.isprintable():
+            held = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier
+            if not event.modifiers() & held:
+                self._search(typed)
+                return
+        super().keyPressEvent(event)
+
+    def _search(self, typed: str) -> None:
+        self.setEditable(True)
+        self.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        # Qt's own, which goes when the line does.
+        line, completer = self.lineEdit(), self.completer()
+        assert line is not None and completer is not None
+        completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+        completer.setFilterMode(Qt.MatchFlag.MatchContains)
+        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        popup = completer.popup()
+        assert popup is not None  # a pop-up completer has one
+        popup.setObjectName("formChoices")
+        line.clear()
+        line.insert(typed)
+        # Qt itself holds the row that is clicked.
+        completer.activated.connect(
+            lambda: QTimer.singleShot(0, self, lambda: self._rest(keep=False))
+        )
+        # Once the line has finished with its own key or focus event.
+        line.editingFinished.connect(lambda: QTimer.singleShot(0, self, self._rest))
+        completer.setCompletionPrefix(typed)
+        completer.complete()
+
+    def _rest(self, *, keep: bool = True) -> None:
+        """Back to a plain drop-down, holding the row marked in the list, else
+        the choice typed: the only one of that name, else the only one holding
+        those letters, else what it held before."""
+        line = self.lineEdit()
+        if line is None:
+            return
+        typed = line.text().strip().casefold()
+        holding = [
+            at
+            for at in range(self.count())
+            if self.itemData(at) and typed in self.itemText(at).casefold()
+        ]
+        named = [at for at in holding if self.itemText(at).casefold() == typed]
+        before, focused = self.currentIndex(), line.hasFocus()
+        found = named or holding
+        completer = self.completer()
+        if completer is not None and (popup := completer.popup()) is not None:
+            marked = popup.currentIndex()
+            if marked.isValid():
+                found = [self.findData(marked.data(Qt.ItemDataRole.UserRole))]
+            popup.hide()
+        self.setEditable(False)
+        if focused:
+            self.setFocus()
+        self.setCurrentIndex(found[0] if keep and typed and len(found) == 1 else before)

@@ -16,6 +16,15 @@ from .access import Access, AccessReason, TimeOfLife, ability_access
 from .arts import art_total, next_art_score_xp
 from .breakdown import Breakdown, Line
 from .casting import bare_casting_score, casting_score, short_arts
+from .changed_in_play import (
+    exchange_refusal,
+    gain_notes,
+    gain_refusal,
+    is_a,
+    moves_characteristics,
+    status_refusal,
+    touches_abilities,
+)
 from .characteristics import age, characteristic_roll, characteristic_total, size_total
 from .checklist import CHARACTER_CHECKS, CHECKS_BY_PART, CreationPart
 from .confidence import (
@@ -49,8 +58,21 @@ from .experience import (
     set_xp,
     spend_xp,
 )
-from .grants import Pick, grant_ability, take_with_gifts
-from .houses import check_house, is_of_the_order, join_house
+from .grants import (
+    Pick,
+    exchange_with_gifts,
+    fits_slot,
+    grant_ability,
+    retake_with_gifts,
+    take_with_gifts,
+)
+from .houses import (
+    check_house,
+    choices_of_house,
+    is_of_the_order,
+    join_house,
+    open_houses,
+)
 from .ledger import (
     as_art,
     bought_label,
@@ -67,16 +89,25 @@ from .modifiers import (
     has_the_gift,
     social_statuses,
 )
-from .mythic_kinds import check_mythic_kind, choose_kind
+from .mythic_kinds import (
+    check_mythic_kind,
+    choices_of_kind,
+    choose_kind,
+    is_free_from_kind,
+    open_kinds,
+)
 from .options import OPTIONS, RuleKey, is_on, switched
-from .personality import personality_roll
+from .personality import PERSONALITY_CITATION, personality_roll
 from .reputations import (
     HeldReputation,
     held_reputations,
     next_reputation_xp,
+    replaced_by,
     reputation_at,
     reputation_roll,
     reputation_score,
+    reputation_types,
+    with_reputation,
 )
 from .requirements import check_raised_scores, check_requirements
 from .rolls import (
@@ -112,6 +143,7 @@ from .taking import (
     drop_entry,
     held_copy,
     is_from_creation,
+    limit_reached,
     remove_grants,
     take_entry,
     take_starting_spell,
@@ -141,6 +173,7 @@ __all__ = [
     "MOST_EASE_FACTOR",
     "NO_AURA",
     "OPTIONS",
+    "PERSONALITY_CITATION",
     "SIZE_POINTS",
     "UNMET",
     "VIRTUE_AND_FLAW_CHECKS",
@@ -198,6 +231,8 @@ __all__ = [
     "check_requirements",
     "check_supernatural_abilities",
     "check_throw",
+    "choices_of_house",
+    "choices_of_kind",
     "choose_kind",
     "collect_modifiers",
     "confidence_points",
@@ -209,15 +244,22 @@ __all__ = [
     "declared_circumstances",
     "drop_entry",
     "ease_factor",
+    "exchange_refusal",
+    "exchange_with_gifts",
     "experience_left",
     "fact_targets",
+    "fits_slot",
     "flaw_points",
+    "gain_notes",
+    "gain_refusal",
     "grant_ability",
     "has_the_gift",
     "held_copy",
     "held_reputations",
     "how_many",
     "in_points",
+    "is_a",
+    "is_free_from_kind",
     "is_from_creation",
     "is_given_free",
     "is_lost",
@@ -227,20 +269,27 @@ __all__ = [
     "is_unmet",
     "join_house",
     "label_of",
+    "limit_reached",
     "minor_flaws",
     "mode_thrown",
+    "moves_characteristics",
     "next_ability_score_xp",
     "next_art_score_xp",
     "next_reputation_xp",
     "no_confidence",
+    "open_houses",
+    "open_kinds",
     "personality_roll",
     "points_held",
     "raise_confidence_score",
     "refund_xp",
     "remove_grants",
+    "replaced_by",
     "reputation_at",
     "reputation_roll",
     "reputation_score",
+    "reputation_types",
+    "retake_with_gifts",
     "roll",
     "round_down",
     "round_up",
@@ -255,13 +304,16 @@ __all__ = [
     "spends_from",
     "spends_of",
     "starting_spell_limit",
+    "status_refusal",
     "switched",
     "take_entry",
     "take_starting_spell",
     "take_with_gifts",
+    "touches_abilities",
     "virtue_points",
     "with_copy_ids",
     "with_realms",
+    "with_reputation",
     "worst",
     "year_left",
     "yearly_vis",

@@ -353,6 +353,7 @@ def test_a_box_with_no_line_to_wrap_is_as_high_as_what_it_asks(window: MainWindo
         lambda _command: pytest.fail("nothing was agreed to"),
         window.palette_,
         window,
+        window.ask,
     )
     assert box.height() == box.sizeHint().height()
 

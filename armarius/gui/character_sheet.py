@@ -17,9 +17,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ..artwork import Concept, art_symbol
-from ..port import Entry, SectionView, SheetView
+from ..port import Act, Entry, SectionView, SheetView
 from ..records import SagaInfo
-from .cards import vf_columns
 from .character_magic import SpellsListing, magic_parts
 from .characteristic_cards import (
     CharacterHeader,
@@ -28,7 +27,13 @@ from .characteristic_cards import (
     confidence_box,
     layout_switch,
 )
-from .description_chapter import PARTS, description_parts, known_parts, secrets_parts
+from .description_chapter import (
+    PARTS,
+    On,
+    description_parts,
+    known_parts,
+    secrets_parts,
+)
 from .picks import Pick, Picks, Shown, mark_among
 from .pictures import PortraitSource
 from .places import at
@@ -37,6 +42,7 @@ from .season_panel import SeasonPanel
 from .style.pieces import chapter_title, scrolling_page, serif, text
 from .style.tokens import HEADING, L, M, S
 from .themes import Palette
+from .virtue_cards import virtue_parts
 from .widgets import Codex, Symbol
 from .widgets.inspector import Manner
 from .widgets.ledgers import mark_key
@@ -55,14 +61,15 @@ class CharacterSheet(QWidget):
         p: Palette,
         move: Callable[[SheetView], None],
         make: Callable[[str], None],
+        ask: Callable[[Act], object],
         read: PortraitSource,
         before: QWidget | None = None,
     ) -> None:
         """`move` has them moved between In Creation and In Play, `make` opens
-        the Creation Worksheet of the character with that id, and `read` reads
-        their portrait."""
+        the Creation Worksheet of the character with that id, `ask` makes a
+        change they were handed, and `read` reads their portrait."""
         super().__init__()
-        self.sheet, self.p = sheet, p
+        self.sheet, self.p, self.ask = sheet, p, ask
         self.sections = {section.key: section for section in sheet.sections}
         frame = Frame.of_person(p, sheet.portrait, sheet.house, read)
         problem = "The portrait can't be drawn." if frame.broken else ""
@@ -132,10 +139,13 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
         return art_symbol(entry.art) if entry.art else None
 
     bought = Manner(bold=True, together=2, source="none")
+    plain = Shown(manner=Manner(bold=True))
     return {
+        "personality_traits": plain,
+        "reputations": plain,
         "characteristics": Shown(manner=Manner(bold=True, source="aside")),
         "abilities": Shown(manner=bought, symbol=ability),
-        "virtues_and_flaws": Shown(manner=Manner(bold=True)),
+        "virtues_and_flaws": plain,
         "arts": Shown(manner=bought, symbol=art),
         "casting_scores": Shown(manner=Manner(bold=True, total_last=True), symbol=art),
         "spells": Shown(manner=Manner(bold=True), symbol=art),
@@ -143,7 +153,8 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
 
 
 def _description(page: CharacterSheet) -> list[QWidget]:
-    return description_parts(page.sheet, page.sections, page.p)
+    on = On(p=page.p, picks=page.picks, ask=page.ask)
+    return description_parts(page.sheet, page.sections, on)
 
 
 def _abilities(page: CharacterSheet) -> list[QWidget]:
@@ -157,10 +168,8 @@ def _abilities(page: CharacterSheet) -> list[QWidget]:
 
 
 def _virtues_and_flaws(page: CharacterSheet) -> list[QWidget]:
-    section, picks = page.sections["virtues_and_flaws"], page.picks
-    parts, cards = vf_columns(section, picks.chooser(section.key), page.p)
-    picks.listed(section.key, mark_among(cards))
-    return parts
+    listed = page.sections["virtues_and_flaws"]
+    return virtue_parts(listed, page.p, page.picks, page.ask)
 
 
 def _hermetic_magic(page: CharacterSheet) -> list[QWidget]:

@@ -390,6 +390,7 @@ class MainWindow(QMainWindow):
                 p,
                 changes.switch_mode,
                 self.open_worksheet,
+                changes.ask_act,
                 portrait,
                 before,
             )

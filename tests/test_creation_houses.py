@@ -138,9 +138,8 @@ def test_each_house_gives_what_the_book_says_for_free(
         [(ability, 5, 5)] if ability else []
     )
     (check,) = result.checks
-    named = {ability, *(entry for entry, _ in outright), *(pick[1] for pick in picks)}
-    unknown = any(key not in houses for key in named if key)
-    assert ("catalog has no entry" in check.words) == unknown
+    # What the catalog doesn't have yet is given all the same.
+    assert check.mark != "✘"
     # Merinita's Warping Point is told of, and nothing is done about it.
     pending = [(line.amount, line.label, line.citation.page) for line in check.pending]
     unless = "Warping Point, unless they have a faerie-related Virtue or Flaw"
@@ -482,7 +481,7 @@ def test_a_houses_gift_with_no_room_left_for_it_is_marked(
     assert check_house(context) == check
 
 
-def test_a_choice_the_catalog_has_as_something_else_is_told_of(houses: Catalog):
+def test_a_choice_the_catalog_has_as_something_else_stands(houses: Catalog):
     """An option may be chosen before a pack has it, and the pack may then add
     it as an Ability."""
     gave = Grant(reason="House Odd", book="House Rules", page=9)
@@ -492,8 +491,7 @@ def test_a_choice_the_catalog_has_as_something_else_is_told_of(houses: Catalog):
     check = check_house(
         RuleContext(saga=INFO, character=magus, place=NO_AURA, catalog=houses)
     )
-    assert check and check.mark == "✔"
-    assert "no entry yet for what they hold" in check.words
+    assert check and (check.mark, check.words) == ("✔", "House Odd.")
 
 
 def test_a_companion_joins_a_house_only_through_what_opens_it(

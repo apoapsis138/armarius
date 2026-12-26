@@ -12,10 +12,8 @@ from dataclasses import dataclass, replace
 from ..catalog import Catalog, House
 from ..rules import (
     CHARACTERISTIC_COSTS,
-    CHECKS_BY_PART,
     SIZE_POINTS,
     Check,
-    CreationPart,
     Mark,
     RuleContext,
     age,
@@ -25,7 +23,6 @@ from ..rules import (
     confidence_score,
     count,
     flaw_points,
-    held_reputations,
     minor_flaws,
     points_held,
     virtue_points,
@@ -39,12 +36,17 @@ from .creation import (
     MoveToPlayForm,
     OneAbilityForm,
     Subject,
+    called,
     characteristics_meter,
-    signed,
+    checks_of,
     subject,
 )
+from .description import personality_traits, reputations
 from .forms import Act
+from .houses import concept_acts, still_to_come
 from .sheet import Entry, Fact, SectionView, Summary
+from .taking import SIDES, AddVirtuesForm, entry_acts
+from .traits import finishing_list
 from .views import PAIRED, virtues_and_flaws
 from .xp_table import Phrase, XpTable, budget_of, xp_steps, xp_table
 
@@ -70,7 +72,8 @@ class StepView:
     #: What the other steps still have to say, before the last is taken.
     review: Passage | None = None
     sections: tuple[SectionView, ...] = ()
-    passages: tuple[Passage, ...] = ()
+    #: What the step itself lists, its buttons among the step's own.
+    listed: SectionView | None = None
     #: What the step's points are typed in, if they are.
     table: XpTable | None = None
     acts: tuple[Act, ...] = ()
@@ -116,7 +119,7 @@ def character_worksheet(
             )
         ),
         summary=Summary(
-            title=name or "(unnamed)",
+            title=called(found.character),
             facts=(Fact(label="Next step", value=_next_step(steps)),),
         ),
         steps=steps,
@@ -142,36 +145,29 @@ def _tally(checks: Iterable[Check]) -> str:
     return ", ".join(filter(None, said)) or "every check passes"
 
 
-def _checks(context: RuleContext, part: CreationPart) -> tuple[Check, ...]:
-    made: list[Check] = []
-    for check in CHECKS_BY_PART[part]:
-        said = check(context)
-        made.extend((said,) if isinstance(said, Check) else said or ())
-    return tuple(made)
-
-
 def _steps(found: Subject) -> Iterator[StepView]:
     """Every step but the last."""
     context, character = found.context, found.character
     yield StepView(
         key="concept",
         title="Concept",
-        checks=_checks(context, "concept"),
+        checks=(*checks_of(context, "concept"), *still_to_come(context)),
         facts=(*_concept(context),),
+        acts=(*concept_acts(found),),
     )
     yield StepView(
         key="virtues",
         title="Virtues and Flaws",
-        checks=_checks(context, "virtues"),
+        checks=checks_of(context, "virtues"),
         facts=(*_points(context),),
-        sections=(*_virtues_and_flaws(context),),
+        sections=(*_virtues_and_flaws(found),),
     )
     points = characteristics_meter(context)
     scores = {name: characteristic_total(context, name).lines for name in PAIRED}
     yield StepView(
         key="characteristics",
         title="Characteristics",
-        checks=_checks(context, "characteristics"),
+        checks=checks_of(context, "characteristics"),
         meters=(points,),
         facts=(
             *(
@@ -199,7 +195,7 @@ def _experience(found: Subject) -> Iterator[StepView]:
     """A step for each budget of experience, the checks about no one of them
     on the last."""
     context = found.context
-    checks, steps = _checks(context, "experience"), xp_steps(context)
+    checks, steps = checks_of(context, "experience"), xp_steps(context)
     for step in steps:
         ids = {stage.id for stage in step.stages}
         if step == steps[-1]:
@@ -230,7 +226,7 @@ def _concept(context: RuleContext) -> Iterator[Fact]:
     character = context.character
     kind = character.type
     yield Fact(label="Type", value=f"{kind[:1].upper()}{kind[1:]}")
-    if kind == "magus":
+    if kind == "magus" or character.house is not None:
         house = context.catalog.get(character.house or "")
         named = house.label() if isinstance(house, House) else "(none)"
         yield Fact(label="House", value=named)
@@ -256,23 +252,39 @@ def _points(context: RuleContext) -> Iterator[Fact]:
     given = [
         context.catalog.label(held)
         for held in context.character.virtues_and_flaws
-        if held.grant and held.grant.by_house and held.id in context.catalog
+        if held.grant and held.grant.by_house
     ]
     if house and given:
         yield Fact(label="Free from the House", value=", ".join(given))
 
 
-def _virtues_and_flaws(context: RuleContext) -> Iterator[SectionView]:
-    entries = virtues_and_flaws(context)
-    for kind, title in (("virtue", "Virtues"), ("flaw", "Flaws"), ("", "Others")):
-        listed = tuple(_priced(entry) for entry in entries if entry.group == kind)
-        if kind or listed:
-            yield SectionView(
-                key=kind or "others",
-                title=title,
-                columns=("Name", "Tier", "Type", "Points"),
-                entries=listed,
-            )
+def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
+    held = found.character.virtues_and_flaws
+    entries = [
+        replace(entry, acts=entry_acts(found, taken, "Edit…"))
+        for entry, taken in zip(virtues_and_flaws(found.context), held, strict=True)
+    ]
+    columns = ("Name", "Tier", "Type", "Points")
+    for kind, side in SIDES.items():
+        yield SectionView(
+            key=kind,
+            title=side,
+            columns=columns,
+            entries=tuple(_priced(entry) for entry in entries if entry.group == kind),
+            entry_acts=("Edit…",),
+            acts=(
+                Act(
+                    label=f"Add {side}…",
+                    form=AddVirtuesForm(
+                        character_id=found.character.id,
+                        kind=kind,
+                        play_state="In Creation",
+                    ),
+                ),
+            ),
+        )
+    if others := tuple(_priced(entry) for entry in entries if not entry.group):
+        yield SectionView(key="others", title="Others", columns=columns, entries=others)
 
 
 def _priced(entry: Entry) -> Entry:
@@ -291,16 +303,11 @@ def _finishing(found: Subject, steps: tuple[StepView, ...]) -> StepView:
         for step in steps
         if any(check.mark != "✔" for check in step.checks)
     )
-    traits = tuple(f"{t.name}: {signed(t.score)}" for t in character.personality_traits)
-    reputations = tuple(
-        f"{held.content}: {signed(held.line.amount)}"
-        for held in held_reputations(context)
-    )
     score, points = confidence_score(context), confidence_points(context)
     return StepView(
         key="finishing",
         title="Finishing Touches",
-        checks=_checks(context, "finishing"),
+        checks=checks_of(context, "finishing"),
         facts=(
             Fact(
                 label="Confidence",
@@ -308,14 +315,7 @@ def _finishing(found: Subject, steps: tuple[StepView, ...]) -> StepView:
             ),
         ),
         review=Passage(title="Review", lines=review or ("every check passes",)),
-        passages=tuple(
-            Passage(title=title, lines=lines)
-            for title, lines in (
-                ("Personality Traits", traits),
-                ("Reputations", reputations),
-            )
-            if lines
-        ),
+        listed=finishing_list(found, personality_traits(context), reputations(context)),
         acts=(
             Act(
                 label="Move to In Play",

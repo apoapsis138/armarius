@@ -208,6 +208,23 @@ def ability_view(
     return table
 
 
+def grouped_names(
+    section: SectionView, p: Palette, choose: Callable[[str], None]
+) -> XpTable:
+    """A section of one column under its headings, which no experience buys;
+    choosing an entry calls `choose` with its key."""
+    table = XpTable([*section.columns, ""], p, choose)
+    table.setAccessibleName(section.title)
+    for group in section.groups:
+        head = table.group(group.title)
+        for entry in section.entries:
+            if entry.group == group.key:
+                name = table_item(entry.cells[0], font=serif(VALUE))
+                table.add(head, entry.key, [name], None)
+    table.finish()
+    return table
+
+
 def art_view(
     section: SectionView,
     group: Group,

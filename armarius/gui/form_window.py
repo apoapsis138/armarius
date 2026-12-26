@@ -11,38 +11,55 @@ question its field).
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
 
 from PySide6.QtCore import (
     QEvent,
     QRegularExpression,
     QSignalBlocker,
     Qt,
-    QTimer,
 )
-from PySide6.QtGui import QKeyEvent, QRegularExpressionValidator
+from PySide6.QtGui import QFont, QRegularExpressionValidator
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
-    QComboBox,
-    QCompleter,
+    QDialog,
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
+    QScrollArea,
     QWidget,
 )
 
 from ..commands import Applied, Command, NeedsConfirmation, Refused
-from ..port import Answer, AnswerKind, FormRequest, Question
+from ..port import Answer, AnswerKind, Asked, FormRequest, Question
+from .choices import NarrowingPick, PickerButton
+from .listed_field import Asks, ListedField
+from .markup_html import marked, to_html
 from .style.pieces import data_font, serif, text
-from .style.tokens import DATA, HINT, LABEL, NARROW, VALUE, WIDE, L, M, S
+from .style.tokens import (
+    DATA,
+    HINT,
+    LABEL,
+    NARROW,
+    PICKER_HEIGHT,
+    PICKER_WIDTH,
+    VALUE,
+    WIDE,
+    XS,
+    L,
+    M,
+    S,
+)
 from .style.window_frame import Window
 from .themes import Palette
 
 _NONE_PICKED = "(choose one)"
+#: How high what a long list's answers would do is, in pixels.
+_SUMMARY = 111
 
 
 def _mnemonic_labels(labels: list[str]) -> list[str]:
@@ -66,78 +83,6 @@ def _mnemonic_labels(labels: list[str]) -> list[str]:
             words = words[:at] + "&" + words[at:]
         marked.append(words)
     return marked
-
-
-class _Picker(QComboBox):
-    """A drop-down that narrows as it is typed in: at rest the inked blank
-    (choices.py), and from the first letter typed a line with the choices
-    holding those letters listed under it."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.setObjectName("formPick")
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        key, typed = event.key(), event.text()
-        if self.isEditable():
-            # Enter and Esc end the search, not the box around it.
-            if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape):
-                self._rest(keep=key != Qt.Key.Key_Escape)
-                return
-        elif typed.strip() and typed.isprintable():
-            held = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier
-            if not event.modifiers() & held:
-                self._search(typed)
-                return
-        super().keyPressEvent(event)
-
-    def _search(self, typed: str) -> None:
-        self.setEditable(True)
-        self.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        # Qt's own, which goes when the line does.
-        line, completer = self.lineEdit(), self.completer()
-        assert line is not None and completer is not None
-        completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
-        completer.setFilterMode(Qt.MatchFlag.MatchContains)
-        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-        popup = completer.popup()
-        assert popup is not None  # a pop-up completer has one
-        popup.setObjectName("formChoices")
-        line.clear()
-        line.insert(typed)
-        completer.activated.connect(self._take)
-        # Once the line has finished with its own key or focus event.
-        line.editingFinished.connect(lambda: QTimer.singleShot(0, self, self._rest))
-        completer.setCompletionPrefix(typed)
-        completer.complete()
-
-    def _take(self, label: str) -> None:
-        self.setEditText(label)
-        QTimer.singleShot(0, self, self._rest)
-
-    def _rest(self, *, keep: bool = True) -> None:
-        """Back to a plain drop-down, holding the choice typed: the one of
-        that name, else the only one holding those letters, else what it
-        held before."""
-        line = self.lineEdit()
-        if line is None:
-            return
-        typed = line.text().strip().casefold()
-        holding = [
-            at
-            for at in range(self.count())
-            if self.itemData(at) and typed in self.itemText(at).casefold()
-        ]
-        named = [at for at in holding if self.itemText(at).casefold() == typed]
-        before, focused = self.currentIndex(), line.hasFocus()
-        found = named or (holding if len(holding) == 1 else [])
-        completer = self.completer()
-        if completer is not None and (popup := completer.popup()) is not None:
-            popup.hide()
-        self.setEditable(False)
-        if focused:
-            self.setFocus()
-        self.setCurrentIndex(found[0] if keep and typed and found else before)
 
 
 @dataclass(frozen=True, slots=True)
@@ -208,7 +153,7 @@ def _yes_no_field(question: Question, said: _Said) -> _Field:
 
 
 def _pick_field(question: Question, said: _Said) -> _Field:
-    combo = _Picker()
+    combo = NarrowingPick()
     drawn: list[tuple[str, str]] = []
 
     def chosen(_index: int) -> None:
@@ -219,7 +164,7 @@ def _pick_field(question: Question, said: _Said) -> _Field:
     def show(now: Question) -> None:
         items = [(choice.label, choice.value) for choice in now.choices]
         if now.now == "":
-            items.insert(0, (_NONE_PICKED, ""))
+            items.insert(0, (now.example or _NONE_PICKED, ""))
         with QSignalBlocker(combo):
             if items != drawn:
                 combo.clear()
@@ -249,12 +194,17 @@ class FormWindow[Built = Command, Done = Applied](Window):
         send: Callable[[Built], Done | NeedsConfirmation | Refused],
         p: Palette,
         parent: QWidget | None,
+        ask: Callable[[QDialog], object],
     ) -> None:
         """`again` asks the form from the saga as it now is, for after a
         refusal; `send` has what the answers became done, and answers what
-        came of it or why nothing did."""
-        super().__init__(request.title, p, parent)
-        self.request, self.again, self.send = request, again, send
+        came of it or why nothing did. `ask` shows a box this one opens."""
+        super().__init__(request.title, p, parent, as_written=True)
+        self.request, self.again, self.send, self.ask = request, again, send, ask
+        #: What was agreed to; nothing until it is made.
+        self.answers: dict[str, Answer] = {}
+        #: Refused, and there is no form left to agree to.
+        self._over = False
         #: What the person has answered themselves, by the question's key.
         self.given: dict[str, Answer] = {}
         #: What came of agreeing to it; None until it is done.
@@ -268,19 +218,55 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.grid.setColumnStretch(1, 1)
         self.column.addLayout(self.grid)
         # A form that asks nothing is a yes or no, its words in the book face.
-        confirming = not request.asked().questions
+        questions = request.asked().questions
+        confirming = not questions
+        #: It is one long list, at one size whatever it is of, and what the one
+        #: picked asks in turn comes after it. A list that `opens` in a box of
+        #: its own is only a blank here, unless this is that box.
+        self._listing = (
+            not confirming
+            and questions[0].listing is not None
+            and (len(questions) == 1 or not questions[0].opens)
+        )
         if not confirming:
             self.column.addSpacing(M)
-        face = serif(VALUE, symbols=True) if confirming else data_font(DATA)
-        self.says = text("", p["foreground"], face, wrap=True)
-        self.error = text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
-        for line in (self.says, self.error):
-            line.setTextFormat(Qt.TextFormat.PlainText)
-            self.column.addWidget(line)
+        self._add_words(serif(VALUE, symbols=True) if confirming else data_font(DATA))
+        self._add_buttons(confirming=confirming)
+        self._draw()
+        if self._listing:
+            self.resize(PICKER_WIDTH, PICKER_HEIGHT)
+            next(iter(self._rows.values())).field.widget.setFocus()
+            return
+        width = NARROW if confirming else WIDE
+        self.resize(width, self._height(width))
+
+    def _add_words(self, face: QFont) -> None:
+        """The lines for what the answers would do and why they were refused."""
+        if self._listing:
+            face = serif(VALUE, symbols=True)
+        self.says = text("", self.p["foreground"], face, wrap=True)
+        self.says.setTextFormat(Qt.TextFormat.RichText)
+        red, slanted = self.p["text-error"], serif(VALUE, italic=True)
+        self.error = text("", red, slanted, wrap=True)
+        self.error.setTextFormat(Qt.TextFormat.PlainText)
+        if self._listing:
+            self.column.setStretchFactor(self.grid, 1)
+            self.says.setAlignment(Qt.AlignmentFlag.AlignTop)
+            foot = QScrollArea()
+            foot.setWidgetResizable(True)
+            foot.setWidget(self.says)
+            foot.setFixedHeight(_SUMMARY)
+            self._foot: QWidget = foot
+        else:
+            self._foot = self.says
+        self.column.addWidget(self._foot)
+        self.column.addWidget(self.error)
         self.error.hide()
+
+    def _add_buttons(self, *, confirming: bool) -> None:
         self.cancel = QPushButton("Cancel")
         self.cancel.clicked.connect(self.reject)
-        self.confirm = QPushButton(request.confirm)
+        self.confirm = QPushButton(self.request.confirm)
         # A yes or no may undo work, so a stray Enter answers no.
         (self.cancel if confirming else self.confirm).setDefault(True)
         self.confirm.clicked.connect(self._agree)
@@ -289,51 +275,62 @@ class FormWindow[Built = Command, Done = Applied](Window):
         buttons.addWidget(self.cancel)
         buttons.addWidget(self.confirm)
         self.column.addLayout(buttons)
-        self._draw()
-        width = NARROW if confirming else WIDE
-        self.resize(width, self._height(width))
 
     def _answered(self, key: str, answer: Answer) -> None:
         self.given[key] = answer
-        if self.confirm.isEnabled():  # else it is why the button is greyed out
+        if not self._over:  # else it is why the button is greyed out
             self.error.hide()
         self._draw()
 
     def _draw(self) -> None:
         """Draw what the form asks of someone who has answered so far. A
         question still asked keeps its field, and so the focus in it."""
-        asked = self.request.asked(self.given)
-        keys = [question.key for question in asked.questions]
+        asked, given = self.request.asked(self.given), dict(self.given)
+        #: What the one picked in a long list asks in turn, once it is agreed to.
+        later = asked.questions[1:] if self._listing else ()
+        shown = asked.questions[: len(asked.questions) - len(later)]
+        keys = [question.key for question in shown]
         for key in [key for key in self._rows if key not in keys]:
             for widget in self._rows.pop(key).widgets():
                 self.grid.removeWidget(widget)
                 widget.hide()
                 widget.deleteLater()
-        labels = _mnemonic_labels([question.label for question in asked.questions])
-        for at, (question, words) in enumerate(
-            zip(asked.questions, labels, strict=True)
-        ):
+        labels = _mnemonic_labels(
+            ["" if self._listing else question.label for question in shown]
+        )
+        for at, (question, words) in enumerate(zip(shown, labels, strict=True)):
             row = self._rows.get(question.key) or self._row(question)
             row.label.setText(words)
             row.field.show(question)
+            if given != self.given:
+                return  # It answered as it was shown, and that has been drawn.
+            if self._listing:  # nothing more can be asked of a dead list
+                row.field.widget.setDisabled(self._over)
             row.note.setText(question.note)
             for widget in row.widgets():
                 self.grid.removeWidget(widget)
-            self.grid.addWidget(row.label, 2 * at, 0)
-            self.grid.addWidget(row.field.widget, 2 * at, 1)
+            beside = 0 if self._listing else 1  # a long list has no label
+            if beside:
+                self.grid.addWidget(row.label, 2 * at, 0)
+            self.grid.addWidget(row.field.widget, 2 * at, beside, 1, 2 - beside)
             self.grid.addWidget(row.note, 2 * at + 1, 1)
             # A layout shows a new widget only at the next event.
-            row.label.show()
+            row.label.setVisible(bool(beside))
             row.field.widget.show()
             row.note.setVisible(bool(question.note))
         order = [self._rows[key].field.widget for key in keys]
         order += [self.cancel, self.confirm]
         for first, then in itertools.pairwise(order):
             QWidget.setTabOrder(first, then)
-        words = asked.problem or asked.says
-        self.says.setText(words)
-        self.says.setVisible(bool(words))
-        if self.isVisible() and not self.isMaximized():
+        problem = "" if later else asked.problem
+        words = problem or asked.says
+        self.says.setText(to_html(marked(words), self.p))
+        self._foot.setVisible(bool(words))
+        self.confirm.setText(asked.confirm or self.request.confirm)
+        unmade = any(question.unmade for question in shown)
+        waits = self._listing and (bool(problem) or unmade)
+        self.confirm.setEnabled(not (self._over or waits))
+        if self.isVisible() and not self.isMaximized() and not self._listing:
             self.page.updateGeometry()
             QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
             self.resize(self.width(), self._height(self.width()))
@@ -346,19 +343,98 @@ class FormWindow[Built = Command, Done = Applied](Window):
 
     def _row(self, question: Question) -> _Row:
         key = question.key
-        field = _FIELDS[question.kind](
-            question, lambda answer: self._answered(key, answer)
-        )
+
+        def said(answer: Answer) -> None:
+            self._answered(key, answer)
+
+        if question.listing is None:
+            field = _FIELDS[question.kind](question, said)
+        elif self._listing:
+            asks = Asks(
+                said=said,
+                refused=self._refused,
+                tick=self._asked_first,
+                agree=self._agree,
+            )
+            listed = ListedField(question, question.listing, asks, self.p)
+            field = _Field(listed, listed.show_question)
+        else:
+            field = self._opening(question, said)
         label = text("", self.p["label"], serif(LABEL))
         label.setBuddy(field.widget)
+        # An underlined letter isn't kerned, so a label draws a little wider
+        # than Qt measures it.
+        label.setContentsMargins(0, 0, XS, 0)
         note = text("", self.p["label"], serif(HINT, italic=True), wrap=True)
         note.setTextFormat(Qt.TextFormat.PlainText)
         row = self._rows[key] = _Row(label, field, note)
         return row
 
+    def _opening(self, question: Question, said: _Said) -> _Field:
+        """A blank with what was picked in a long list, which opens it."""
+        button, shown = PickerButton(), question
+
+        def choose() -> None:
+            now = shown
+            request = FormRequest[str](
+                title=now.opens,
+                asks=lambda _: Asked(questions=(now,)),
+                build=lambda answers: str(answers[now.key]),
+                confirm="Choose",
+            )
+            if picked := self._asked_first(request):
+                said(picked)
+
+        def show(now: Question) -> None:
+            nonlocal shown
+            shown = now
+            entries = now.listing.entries if now.listing else ()
+            named = {entry.key: entry.cells[0] for entry in entries}
+            button.setText(named.get(str(now.now), now.example))
+
+        button.clicked.connect(choose)
+        return _Field(button, show)
+
+    def _asked_first[Picked](self, request: FormRequest[Picked]) -> Picked | None:
+        """What a box over this one answers with; None if it was cancelled."""
+        box = FormWindow[Picked, Picked](
+            request, lambda: request, lambda picked: picked, self.p, self, self.ask
+        )
+        self.ask(box)
+        return box.outcome
+
+    def _refused(self, words: str) -> None:
+        self.error.setText(words)
+        self.error.show()
+
+    def _ask_the_rest(self) -> bool:
+        """Ask, in a box of its own, what the one picked in a long list asks in
+        turn; whether each question then has an answer."""
+        first, *rest = self.request.asked(self.given).questions
+        if not rest:
+            return True
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            asked = self.request.asked({**self.given, **given})
+            return replace(asked, questions=asked.questions[1:])
+
+        entries = first.listing.entries if first.listing else ()
+        names = (entry.cells[0] for entry in entries if entry.key == first.now)
+        request = FormRequest[dict[str, Answer]](
+            title=next(names, self.request.title),
+            asks=asks,
+            build=dict,
+            confirm=self.request.confirm,
+        )
+        answers = self._asked_first(request)
+        self.given |= answers or {}
+        return answers is not None
+
     def _agree(self) -> None:
+        if self._listing and not self._ask_the_rest():
+            return
         asked = self.request.asked(self.given)
-        if asked.problem:  # the line over the buttons already says it
+        if asked.problem:
             return
         answers = {question.key: question.now for question in asked.questions}
         if self.request.asked(answers).problem:
@@ -369,14 +445,20 @@ class FormWindow[Built = Command, Done = Applied](Window):
             return
         result = self.send(self.request.command(answers))
         if not isinstance(result, (NeedsConfirmation, Refused)):
-            self.outcome = result
+            self.outcome, self.answers = result, answers
             self.accept()
             return
         newer = self.again()
         if newer is None:
-            self.confirm.setEnabled(False)
+            self._over = True
         else:
             self.request = newer
-        self.error.setText(result.words)
-        self.error.show()
+            # What is asked no more is forgotten, and an answer that no longer
+            # does is taken as it now stands.
+            self.given = {
+                question.key: question.now
+                for question in newer.asked(self.given).questions
+                if question.key in self.given
+            }
         self._draw()
+        self._refused(result.words)

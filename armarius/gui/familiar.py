@@ -27,7 +27,7 @@ from ..markup import plural
 from ..models import Familiar, Saga
 from ..rules import characteristics as characteristic_rules
 from ..sheets import familiar as fs
-from .cards import ClickableCard, edit_button, vf_card
+from .cards import ClickableCard, edit_button
 from .direct_edits import fatigue_ladder, wound_track
 from .editing import (
     Chooser,
@@ -53,6 +53,7 @@ from .sheet_parts import side_by_side
 from .style.pieces import Card, NameTitle, badge, mix, scrolling_page, serif, text
 from .style.tokens import HEADING, LABEL, VALUE, L, M, S
 from .themes import Palette
+from .virtue_cards import vf_card
 from .widgets.buttons import changing_button
 from .widgets.codex import Codex
 from .widgets.inspector import Symbol

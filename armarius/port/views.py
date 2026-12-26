@@ -11,8 +11,10 @@ its own `Section`, and the sheet works without it.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Container, Iterable
+from collections.abc import Callable, Container, Iterable, Iterator, Mapping
 from dataclasses import replace
+from functools import partial
+from typing import Final
 
 from ..catalog import (
     ABILITY_TYPES,
@@ -27,6 +29,7 @@ from ..catalog import (
     VirtueKind,
     VirtueOrFlaw,
 )
+from ..commands import RecordsRead
 from ..records import (
     ARTS,
     CHARACTERISTICS,
@@ -66,9 +69,18 @@ from ..rules import (
 from ..seats import FIELDS, Standing, Viewer, as_seen, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
-from .creation import MoveToCreationForm, MoveToPlayForm, character_read, signed
+from .creation import (
+    MoveToCreationForm,
+    MoveToPlayForm,
+    Subject,
+    called,
+    character_read,
+    signed,
+)
 from .description import DESCRIPTION, SECRETS
-from .forms import Act
+from .forms import Act, actor_for
+from .houses import sigil_holder, with_sigil
+from .in_play import with_virtue_acts
 from .sheet import (
     Confidence,
     Entry,
@@ -80,11 +92,10 @@ from .sheet import (
     Summary,
     for_magi,
 )
+from .traits import with_reputation_acts, with_trait_acts
 
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
-#: What a record with no name is called.
-UNNAMED = "(unnamed)"
 
 #: Above this length, a book description shows its short summary first.
 LONG_TEXT = 750
@@ -113,11 +124,15 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
             entry = shown(found, held)
         else:
             name = context.catalog.label(held)
+            # One of the book's that what they are gave them is shown by its
+            # name alone, though the catalog hasn't got it.
+            given = isinstance(held, TakenEntry) and held.grant and held.grant.by
+            note = "" if given and held.id.startswith("vf_") else UNKNOWN
             entry = Entry(
                 key=held.id,
                 cells=(name,),
-                note=UNKNOWN,
-                details=Summary(title=name, note=UNKNOWN),
+                note=note,
+                details=Summary(title=name, note=note),
             )
         copy_id = held.copy_id if isinstance(held, TakenEntry) else ""
         # No id has a space or "#" in it, so neither kind of key can be the other.
@@ -269,7 +284,8 @@ def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
         size = "Free" if is_given_free(context, held) else entry.size.capitalize()
         facts = (
             Fact(label="Category", value=category),
-            Fact(label="Tier", value=f"{size} {entry.kind.capitalize()}"),
+            Fact(label="Tier", value=size),
+            *_how_it_came(context, held),
         )
         return Entry(
             key=entry.id,
@@ -285,6 +301,19 @@ def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
 
     held = context.character.virtues_and_flaws
     return _listed(context, held, VirtueOrFlaw, shown)
+
+
+def _how_it_came(context: RuleContext, held: TakenEntry) -> Iterator[Fact]:
+    """What gave it to them for free, and whether they gained it in play."""
+    if (grant := held.grant) is None:
+        return
+    if is_given_free(context, held):
+        reason = f"{grant.reason[:1].upper()}{grant.reason[1:]}"
+        where = Citation(book=grant.book, page=grant.page, verified=False).printed
+        yield Fact(label="Why it is free", value=f"{reason} ({where})")
+    if grant.gained:
+        how = "In Play, so it doesn't count toward the points for creation"
+        yield Fact(label="How it was gained", value=how)
 
 
 def _virtue_and_flaw_groups(context: RuleContext) -> tuple[Group, ...]:
@@ -413,7 +442,7 @@ def _character_summary(context: RuleContext) -> Summary:
     character = context.character
     work = character.title_profession if character.type != "magus" else ""
     return Summary(
-        title=character.name or UNNAMED,
+        title=called(character),
         facts=(
             Fact(label="Age", value=_aged(context)),
             *((Fact(label="Profession", value=work),) if work else ()),
@@ -527,6 +556,14 @@ def _move(character: Character, standing: Standing) -> Act | None:
     return None
 
 
+#: What puts in a section what its viewer may do there, by the section's key.
+_ACTS: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
+    "virtues_and_flaws": with_virtue_acts,
+    "personality_traits": with_trait_acts,
+    "reputations": with_reputation_acts,
+}
+
+
 def character_sheet(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
 ) -> SheetView | None:
@@ -536,10 +573,31 @@ def character_sheet(
         found = character_read(saga, viewer, character_id, catalog)
         if found is None:
             return None
-        context, standing, _ = found
+        context, standing, version = found
         covenant = _covenant_name(context.character, saga, viewer)
+        holder = sigil_holder(saga, viewer, context.character)
     character = context.character
     may_read = FIELDS[Character].fields
+    subject = Subject(
+        context=context,
+        read=RecordsRead({character_id: version}),
+        actor=actor_for(viewer),
+        standing=standing,
+    )
+
+    acts = {**_ACTS, "hermetic_background": partial(with_sigil, holder=holder)}
+
+    def listed(key: str, section: Section) -> SectionView:
+        view = SectionView(
+            key=key,
+            title=section.title,
+            columns=section.columns,
+            entries=section.entries(context),
+            groups=section.groups(context),
+            empty=section.empty,
+        )
+        return acts[key](subject, view) if key in acts else view
+
     return SheetView(
         id=character.id,
         play_state=character.play_state,
@@ -549,16 +607,9 @@ def character_sheet(
         subtitle=_who_where_and_when(context, covenant),
         summary=_character_summary(context),
         sections=tuple(
-            SectionView(
-                key=key,
-                title=section.title,
-                columns=section.columns,
-                entries=section.entries(context),
-                groups=section.groups(context),
-                empty=section.empty,
-            )
+            listed(key, section)
             for key, section in SECTIONS.items()
-            if section.given(character, standing)
+            if section.given(context, standing)
             and all(reaches(standing, may_read[name].read) for name in section.reads)
         ),
         portrait=character.portrait or "",

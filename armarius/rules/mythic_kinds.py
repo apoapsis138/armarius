@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
-from ..catalog import DE_BOOK, Catalog, Citation, MythicCompanionKind
+from ..catalog import DE_BOOK, Catalog, Choice, Citation, MythicCompanionKind
 from ..records import Character, Grant, TakenEntry
 from .context import RuleContext
 from .creation import Check, Mark, worst
@@ -37,6 +37,21 @@ def may_be(context: RuleContext, kind_id: str) -> bool:
     opens this kind to them."""
     is_one = context.character.type == "Mythic Companion"
     return is_one or is_opened(context, kind_id)
+
+
+def open_kinds(context: RuleContext) -> tuple[MythicCompanionKind, ...]:
+    """The kinds they may be of, by name. What a kind gave them opens none."""
+    without = replace(context, character=remove_grants(context.character, _by_kind))
+    entries = context.catalog.entries.values()
+    kinds = (each for each in entries if isinstance(each, MythicCompanionKind))
+    found = (kind for kind in kinds if may_be(without, kind.id))
+    return tuple(sorted(found, key=MythicCompanionKind.label))
+
+
+def choices_of_kind(kind: MythicCompanionKind) -> tuple[Choice, ...]:
+    """What is chosen among what the kind gives and requires, as
+    `choose_kind`'s picks answer it."""
+    return tuple(choice for gift in _gifts(kind) for choice in gift.grants.choices)
 
 
 def choose_kind(

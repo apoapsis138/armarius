@@ -29,6 +29,7 @@ from ..markup import escape
 from ..port import (
     Act,
     Budget,
+    DeleteVirtueForm,
     Entry,
     Fact,
     Meter,
@@ -40,10 +41,12 @@ from ..port import (
     WorksheetView,
 )
 from ..rules import Check, Mark
+from .acts import list_buttons, table_section
 from .cards import PageHeader, as_written, edit_button
+from .markup_html import MARK_COLOURS, plain_tip
 from .picks import Pick, Picks, Shown
 from .places import at
-from .sections import fact_grid, link_line, section
+from .sections import dim_line, fact_grid, link_line, section
 from .sheet_parts import TextBlock
 from .step_abilities import AbilitiesTable, Drafts, xp_entries
 from .style.pieces import scrolling_page, serif, text
@@ -52,14 +55,7 @@ from .themes import Palette
 from .widgets import Codex
 from .widgets.inspector import Manner
 from .widgets.ledgers import mark_key, rows_model, rows_view
-
-#: The colour each mark is drawn in.
-_MARK_COLOURS: dict[Mark, str] = {
-    "✔": "text-success",
-    "✘": "text-error",
-    "☞": "text-warning",
-    "○": "dim",
-}
+from .xp_table import grouped_names
 
 
 class WorksheetPage(QWidget):
@@ -81,7 +77,7 @@ class WorksheetPage(QWidget):
         entries: dict[Pick, Entry] = {}
         shown: dict[str, Shown] = {}
         for step in sheet.steps:
-            for listed in step.sections:
+            for listed in (*step.sections, *filter(None, (step.listed,))):
                 shown[listed.key] = Shown(manner=Manner(bold=True))
                 for entry in listed.entries:
                     entries[Pick(listed.key, entry.key)] = entry
@@ -154,13 +150,33 @@ class WorksheetPage(QWidget):
                 )
             )
         buttons = [self._act(step, act) for act in step.acts]
+        if (listed := step.listed) is not None:
+            buttons = self._listed_with(listed, parts) + buttons
         return scrolling_page(
             p,
             section(step.title, p, *parts, buttons=buttons),
-            *(section(each.title, p, self._listed(each)) for each in step.sections),
-            *(section(each.title, p, _lines(each, p)) for each in step.passages),
+            *(
+                table_section(
+                    each, p, self.picks, self.ask, self._listed(each), but=_takes_off
+                )
+                for each in step.sections
+            ),
             section("Creation Checks", p, checks_view(step.checks, p)),
         )
+
+    def _listed_with(
+        self, listed: SectionView, parts: list[QWidget]
+    ) -> list[QPushButton]:
+        """Put what the step itself lists after its other `parts`; the buttons
+        for it."""
+        p, picks = self.p, self.picks
+        if listed.entries:
+            view = grouped_names(listed, p, picks.chooser(listed.key))
+            picks.listed(listed.key, partial(mark_key, view))
+            parts.append(at(view, listed.key))
+        else:
+            parts.append(dim_line(listed.empty, p))
+        return list_buttons(listed, p, picks, self.ask, labels=listed.entry_acts)
 
     def _act(self, step: StepView, act: Act) -> QPushButton:
         icon: Concept = "saga" if isinstance(act.form, MoveToPlayForm) else "edit"
@@ -168,19 +184,41 @@ class WorksheetPage(QWidget):
         return at(button, step.key, act.label)
 
     def _listed(self, listed: SectionView) -> QWidget:
-        """A section of the step as a table, the last of its columns a number."""
-        numeric = {len(listed.columns) - 1}
+        """A section of the step as a table, the last of its columns a number.
+        One that can be taken off ends in a × to do it."""
+        columns, numeric = listed.columns, {len(listed.columns) - 1}
+        removes = {
+            row: act
+            for row, entry in enumerate(listed.entries)
+            for act in entry.acts
+            if _takes_off(act)
+        }
         rows = [(entry.key, entry.cells) for entry in listed.entries]
-        model = rows_model(listed.columns, rows, numeric)
+        model = rows_model((*columns, *([""] if removes else [])), rows, numeric)
         view = rows_view(model, self.p, self.picks.chooser(listed.key), stretch=0)
+        for row, act in removes.items():
+            view.setIndexWidget(model.index(row, len(columns)), self._remove(act))
         view.setAccessibleName(listed.title)
         self.picks.listed(listed.key, partial(mark_key, view))
         return at(view, listed.key)
+
+    def _remove(self, act: Act) -> QPushButton:
+        button = QPushButton("×")
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        words = act.in_full.replace("Delete", "Remove", 1)
+        button.setAccessibleName(words)
+        button.setToolTip(plain_tip(words))
+        button.clicked.connect(partial(self.ask, act))
+        return button
 
     def set_compact(self, compact: bool) -> None:
         """Take less height, for a short window."""
         self.header.set_compact(compact)
         self.codex.set_compact(compact)
+
+
+def _takes_off(act: Act) -> bool:
+    return isinstance(act.form, DeleteVirtueForm)
 
 
 def step_mark(mark: Mark, p: Palette) -> QIcon:
@@ -192,7 +230,7 @@ def step_mark(mark: Mark, p: Palette) -> QIcon:
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setFont(serif(VALUE, symbols=True))
-    painter.setPen(QColor(p[_MARK_COLOURS[mark]]))
+    painter.setPen(QColor(p[MARK_COLOURS[mark]]))
     painter.drawText(QRectF(0, 0, side, side), Qt.AlignmentFlag.AlignCenter, mark)
     painter.end()
     return QIcon(pixmap)
@@ -223,7 +261,7 @@ def checks_view(checks: Sequence[Check], p: Palette) -> QWidget:
     grid.setColumnStretch(0, 1)
     corner = Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight
     for row, check in enumerate(checks):
-        mark = f"[${_MARK_COLOURS[check.mark]}]{check.mark}[/]"
+        mark = f"[${MARK_COLOURS[check.mark]}]{check.mark}[/]"
         if check.mark == "○":
             mark = check.mark
         said = book_text(f"{mark} {escape(f'{check.step}: {check.words}')}", p)

@@ -5,6 +5,7 @@ changed host address."""
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 
@@ -404,10 +405,14 @@ def _assert_single_forget_it_when_revoked_during_rejoin(
     assert window.joined is not None
     live_host[0] = None
     window.back()
+    client = window.joined.client
     remote.revoke_seat("ana")
-    assert _wait_until(
-        lambda: window.joined is not None and not window.joined.client.signed_in
-    )
+    # No Qt events while waiting: one tells the window, which lets the seat go.
+    for _ in range(300):
+        if not client.signed_in:
+            break
+        time.sleep(0.01)
+    assert not client.signed_in
     ended_prompts = 0
 
     def drive_overlap(dialog: QDialog) -> int:
