@@ -9,7 +9,7 @@ from typing import Final
 
 from ..catalog import Catalog, EntryRef, Held, VirtueKind, VirtueOrFlaw
 from ..commands import ChangeVirtuesAndFlaws, DropVirtueOrFlaw, Take
-from ..records import Character, PlayState, TakenEntry
+from ..records import PlayState, TakenEntry
 from ..rules import (
     RuleContext,
     as_created,
@@ -18,7 +18,7 @@ from ..rules import (
     limit_reached,
     points_held,
 )
-from ..seats import Standing, Viewer
+from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
 from .creation import Subject, checks_of, subject
 from .entry_choices import Asking, listing, unfilled
@@ -27,11 +27,12 @@ from .forms import Act, Answer, Asked, FormRequest, Question, Ticked
 SIDES: Final[Mapping[VirtueKind, str]] = {"virtue": "Virtues", "flaw": "Flaws"}
 
 
-def may_take(character: Character, standing: Standing) -> bool:
+def may_take(seen_character: SeenCharacter) -> bool:
     """Whoever runs or plays a character In Creation, and only their
     storyguide once they are In Play."""
-    return standing == "storyguide" or (
-        standing != "anyone" and character.play_state == "In Creation"
+    return seen_character.standing == "storyguide" or (
+        seen_character.standing != "anyone"
+        and seen_character.character.play_state == "In Creation"
     )
 
 
@@ -39,7 +40,7 @@ def taker(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
 ) -> Subject | None:
     found = subject(saga, viewer, character_id, catalog, play_state=None)
-    if found is None or not may_take(found.character, found.standing):
+    if found is None or not may_take(found.seen):
         return None
     return found
 
@@ -356,9 +357,7 @@ def sized(catalog: Catalog, held: Held) -> str:
 def entry_acts(found: Subject, held: TakenEntry, edit: str = "Edit") -> tuple[Act, ...]:
     """What may be done with a copy they hold, by one who may take, `edit`
     being what choosing it differently is called."""
-    if not (
-        _may_drop(found, held.copy_id) and may_take(found.character, found.standing)
-    ):
+    if not (_may_drop(found, held.copy_id) and may_take(found.seen)):
         return ()
     own = own_entry(found, held.copy_id)
     ids = {"character_id": found.character.id, "copy_id": held.copy_id}

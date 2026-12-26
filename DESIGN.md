@@ -123,7 +123,10 @@ a revoked seat's queued Command never applies.
   confirms, and is refused once the saga's date has moved on.
 - **One permission rule per Command**, in `armarius/commands/permissions.py`,
   asked inside the transaction and the same for the desktop and a seat. A
-  Command with no rule is refused to everyone. An edit keeps the saga's own
+  Command with no rule is refused to everyone. Every `SagaCommand` defaults to
+  `discloses = True` (`tests/test_disclosure_guard.py`), so an answer asked
+  for in a role a seat no longer holds is dropped unless a Command explicitly
+  opts out. An edit keeps the saga's own
   value in each field its sender couldn't see or may not change, and is
   refused if it alters one that is `closed` (`armarius/seats/fields.py`):
   what a Command of its own changes, such as a Characteristic.
@@ -354,7 +357,10 @@ message is checked for size before it is parsed, decoded and authenticated,
 then submitted to the same writer as the desktop's Commands. What a seat
 reads comes from one read model, the seat view (`armarius/seats/`): a table says who may read and
 change each field, a kind or field left out of it reaches nobody, and
-`tests/test_seat_view.py` holds both. The wire is `remote/secure.py`'s,
+`tests/test_seat_view.py` holds both. For the desktop port, `seats.as_seen`
+returns a `SeenCharacter` (carried in `SeenContext` across `port/`), so strict
+pyright refuses an unredacted `Character` at sheet and section seams
+(`tests/test_disclosure_guard.py`). The wire is `remote/secure.py`'s,
 carried from 5.x unchanged and held by `tests/test_remote_secure.py`: TLS
 1.3, the host's key pinned (ADR 0009) and kept in the keychain
 (`tests/test_remote_identity.py`). Passcodes never cross the internet

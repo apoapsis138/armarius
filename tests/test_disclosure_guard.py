@@ -1,0 +1,220 @@
+"""Guards for safe-by-default Command disclosure and the SeenCharacter seam."""
+
+from __future__ import annotations
+
+import asyncio
+import inspect
+import json
+import shutil
+import subprocess
+import sys
+from concurrent.futures import Future
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+from seat_kit import (
+    host_fixture,  # noqa: F401
+    identity_fixture,  # noqa: F401
+    recv_json,
+    saga_path_fixture,  # noqa: F401
+    seat_player,
+    send_json,
+    writer_fixture,  # noqa: F401
+)
+
+from armarius import ROOT, commands
+from armarius.commands import (
+    PERMISSIONS,
+    Applied,
+    Change,
+    Command,
+    NeedsConfirmation,
+    Put,
+    RecordsRead,
+    SagaCommand,
+    Seat,
+    SingleWriter,
+)
+from armarius.records import Character, Secret
+from armarius.remote import identity as ident
+from armarius.remote.host import RemoteHost
+from armarius.seats import SeenCharacter, as_seen
+from armarius.store import SagaReader
+
+#: Commands explicitly audited to return nothing that discloses record state
+#: across a role change. Add a Command here only after reviewing every reply
+#: and refusal it can emit.
+AUDITED_NON_DISCLOSING: frozenset[type[SagaCommand]] = frozenset()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _DefaultCommand(Command):
+    def apply(self, change: Change) -> str:
+        return ""
+
+
+def _concrete_commands() -> set[type[SagaCommand]]:
+    found: set[type[SagaCommand]] = set()
+    for value in vars(commands).values():
+        if (
+            isinstance(value, type)
+            and issubclass(value, SagaCommand)
+            and not inspect.isabstract(value)
+        ):
+            found.add(value)
+    return found
+
+
+def test_commands_default_to_disclosing_and_none_opts_out_silently() -> None:
+    """Checks class-level disclosure declarations: every SagaCommand defaults
+    to `discloses = True`, and no concrete Command opts out unless listed in
+    `AUDITED_NON_DISCLOSING`."""
+    assert SagaCommand.discloses is True
+    assert Command.discloses is True
+    assert _DefaultCommand.discloses is True
+
+    concrete = _concrete_commands() | set(PERMISSIONS)
+    unaudited_false = sorted(
+        cls.__name__
+        for cls in concrete
+        if not cls.discloses and cls not in AUDITED_NON_DISCLOSING
+    )
+    assert unaudited_false == []
+    stale_audit = sorted(
+        cls.__name__ for cls in AUDITED_NON_DISCLOSING if cls.discloses
+    )
+    assert stale_audit == []
+
+
+def test_seen_character_is_only_built_by_as_seen() -> None:
+    raw = Character(
+        id="ch-1",
+        name="Flamma",
+        private_notes="Hidden note.",
+        secrets=(Secret(id="s-1", title="Oath", text="Secret."),),
+    )
+    with pytest.raises(TypeError, match="as_seen"):
+        SeenCharacter(raw, "anyone", cast(Any, object()))
+
+    redacted = as_seen(raw, "anyone", lambda _: False)
+    assert isinstance(redacted, SeenCharacter)
+    assert redacted.standing == "anyone"
+    assert redacted.character.private_notes == ""
+    assert redacted.character.secrets == ()
+    with pytest.raises(TypeError, match="_token"):
+        replace(redacted, character=raw)
+
+
+def test_pyright_rejects_raw_character_at_port_seam(tmp_path: Path) -> None:
+    """Strict pyright refuses passing a raw Character into SeenContext or
+    display helpers, or a raw RuleContext into a port section builder."""
+    pyright = shutil.which("pyright", path=str(Path(sys.executable).parent))
+    assert pyright is not None, "pyright must be installed in the test environment"
+    probe = tmp_path / "probe_raw_character.py"
+    probe.write_text(
+        "from armarius.catalog import load_definitive_edition\n"
+        "from armarius.port import SeenContext\n"
+        "from armarius.port.creation import called\n"
+        "from armarius.port.description import known_secrets\n"
+        "from armarius.records import Character, SagaInfo\n"
+        "from armarius.rules import NO_AURA, RuleContext\n"
+        "info = SagaInfo(name='S', year=1220, season='Spring')\n"
+        "raw = Character(id='c1', name='A')\n"
+        "catalog = load_definitive_edition()\n"
+        "bad_ctx = SeenContext(saga=info, seen=raw, catalog=catalog)\n"
+        "bad_name = called(raw)\n"
+        "bad_slot = known_secrets(\n"
+        "    RuleContext(saga=info, character=raw, place=NO_AURA, catalog=catalog)\n"
+        ")\n",
+        encoding="utf-8",
+    )
+    config = tmp_path / "pyrightconfig.json"
+    config.write_text(
+        json.dumps(
+            {
+                "include": [probe.name],
+                "extraPaths": [str(ROOT)],
+                "typeCheckingMode": "strict",
+            }
+        ),
+        encoding="utf-8",
+    )
+    ran = subprocess.run(
+        [pyright, "-p", str(config)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    output = ran.stdout + ran.stderr
+    assert ran.returncode != 0
+    assert output.count("reportArgumentType") >= 3
+
+
+async def test_applied_advance_and_undo_confirmation_are_dropped_after_role_change(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An applied AdvanceSeason and an UndoSeason NeedsConfirmation (carrying
+    changed_records) are dropped on the wire if the seat is demoted before the
+    reply is sent."""
+    sg_ch, sg_pipe, _, _ = await seat_player(host, identity.pin, "sg2", "storyguide")
+    try:
+        with SagaReader.open(saga_path) as saga:
+            counter = saga.change_counter
+
+        seen_results: list[object] = []
+
+        async def send_and_demote(message: dict[str, Any]) -> None:
+            with monkeypatch.context() as patched:
+                submit = writer.submit
+
+                def demoted(*args: Any, **kwargs: Any) -> Any:
+                    future = submit(*args, **kwargs)
+                    if isinstance(future, Future):
+                        seen_results.append(cast("Future[Any]", future).result(5))
+                    host.set_role("sg2", "player")
+                    return future
+
+                patched.setattr(writer, "submit", demoted)
+                await send_json(sg_ch, {**message, "request_id": "r1"})
+                while "role" not in (pushed := await recv_json(sg_ch)):
+                    assert pushed["type"] == "view_update"
+                assert (pushed["type"], pushed["role"]) == ("view_update", "player")
+                with pytest.raises(TimeoutError):
+                    await asyncio.wait_for(sg_ch.receive(), timeout=0.15)
+            host.set_role("sg2", "storyguide")
+            assert (await recv_json(sg_ch))["role"] == "storyguide"
+
+        await send_and_demote(
+            {
+                "type": "advance_season",
+                "change_counter": counter,
+                "as_role": "storyguide",
+            }
+        )
+        assert isinstance(seen_results[-1], Applied)
+
+        # Post-advance edit by sg2 so UndoSeason returns NeedsConfirmation with record ids.
+        with SagaReader.open(saga_path) as saga:
+            stored = saga.get(Character, "ch-ana")
+        edited = writer.submit(
+            Put(
+                actor=Seat("sg2"),
+                read=RecordsRead({"ch-ana": stored.version}),
+                record=replace(stored.record, name="Changed After Advance"),
+                words="Changed.",
+            )
+        ).result(10)
+        assert isinstance(edited, Applied)
+        assert (await recv_json(sg_ch))["type"] == "view_update"
+
+        await send_and_demote({"type": "undo_season", "as_role": "storyguide"})
+        assert isinstance(seen_results[-1], NeedsConfirmation)
+        assert "ch-ana" in seen_results[-1].changed_records
+    finally:
+        sg_pipe.close_peer()
