@@ -43,13 +43,17 @@ can hold yet are listed at the end with what will hold them.
   in the test.
   A new `SingleWriter(` call or bare `Refused` assertion outside
   `tests/conftest.py` fails the suite (`tests/test_test_hygiene.py`).
+- **Tests do not add `time.sleep` or `asyncio.sleep` calls.** Wait on
+  `threading.Event`, `asyncio.Event`, or an injected clock/wait callable
+  (such as `SeatClient(..., wait=...)`) instead; new sleep calls fail the
+  suite (`tests/test_test_hygiene.py`).
 - **A test file is at most 1,000 lines.** Split a longer one by what it
   tests, with the shared set-up in a kit module, as `tests/creation_kit.py`
   and `tests/rules_kit.py` are.
 - **A listed debt only goes down.** `tests/test_test_hygiene.py` lists the
-  hand-built writers, the bare `Refused` assertions and the long test files
-  left. Remove some and the suite fails until you lower or remove the entry
-  its message names.
+  hand-built writers, the bare `Refused` assertions, the remaining sleep
+  calls and the long test files left. Remove some and the suite fails until
+  you lower or remove the entry its message names.
 - **The whole suite has a time budget.** CI stops the test step at the limit
   set in `.github/workflows/checks.yml` and fails. Make the suite faster
   before raising it.

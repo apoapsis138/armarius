@@ -1,6 +1,6 @@
 """Test-hygiene CI guards: no private imports from the app in tests/, no new
-hand-built writer, no new bare Refused assertion, and no test file past
-`MAX_TEST_FILE_LINES`."""
+hand-built writer, no new bare Refused assertion, no new sleep call, and no
+test file past `MAX_TEST_FILE_LINES`."""
 
 from __future__ import annotations
 
@@ -71,6 +71,15 @@ BARE_REFUSALS = {
     "test_seat_permissions.py": 15,
     "test_single_writer.py": 15,
     "test_social_statuses.py": 1,
+}
+
+
+#: `time.sleep(` and `asyncio.sleep(` calls allowed in each file. A count only
+#: goes down, and no file is added.
+TEST_SLEEPS = {
+    "test_gui_join.py": 1,
+    "test_remote_client.py": 1,
+    "test_remote_client_sessions.py": 1,
 }
 
 
@@ -320,6 +329,87 @@ def bare_refusal_violations(
     )
 
 
+_SLEEP_MODULES = frozenset({"time", "asyncio"})
+
+
+def _sleep_aliases(nodes: list[ast.AST]) -> tuple[set[str], set[str]]:
+    """Module aliases for `time`/`asyncio` and callable aliases for their
+    `sleep` functions, including local rebindings."""
+    modules = set(_SLEEP_MODULES)
+    funcs: set[str] = set()
+    for node in nodes:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name in _SLEEP_MODULES and alias.asname:
+                    modules.add(alias.asname)
+        elif isinstance(node, ast.ImportFrom) and node.module in _SLEEP_MODULES:
+            for alias in node.names:
+                if alias.name == "sleep":
+                    funcs.add(alias.asname or alias.name)
+
+    def _is_sleep_ref(expr: ast.AST | None) -> bool:
+        if isinstance(expr, ast.Attribute):
+            return (
+                expr.attr == "sleep"
+                and isinstance(expr.value, ast.Name)
+                and expr.value.id in modules
+            )
+        return isinstance(expr, ast.Name) and expr.id in funcs
+
+    def _bind(target: ast.AST, value: ast.AST | None) -> bool:
+        if not isinstance(target, ast.Name):
+            return False
+        if (
+            isinstance(value, ast.Name)
+            and value.id in modules
+            and target.id not in modules
+        ):
+            modules.add(target.id)
+            return True
+        if _is_sleep_ref(value) and target.id not in funcs:
+            funcs.add(target.id)
+            return True
+        return False
+
+    changed = True
+    while changed:
+        changed = False
+        for node in nodes:
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    changed |= _bind(target, node.value)
+            elif isinstance(node, ast.AnnAssign):
+                changed |= _bind(node.target, node.value)
+    return modules, funcs
+
+
+def _count_sleep_calls(tree: ast.AST) -> int:
+    nodes = list(ast.walk(tree))
+    modules, funcs = _sleep_aliases(nodes)
+    count = 0
+    for node in nodes:
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if (
+            isinstance(func, ast.Attribute)
+            and func.attr == "sleep"
+            and isinstance(func.value, ast.Name)
+            and func.value.id in modules
+        ) or (isinstance(func, ast.Name) and func.id in funcs):
+            count += 1
+    return count
+
+
+def sleep_call_violations(
+    tests_dir: Path = TESTS_DIR, allowed: dict[str, int] = TEST_SLEEPS
+) -> list[str]:
+    """Files with more `time.sleep` or `asyncio.sleep` calls than listed, and
+    entries left too high."""
+    counts = _per_file_counts(tests_dir, _count_sleep_calls, skip=set())
+    return _ratchet_violations(counts, allowed, "sleep calls", "TEST_SLEEPS")
+
+
 def long_test_file_violations(
     tests_dir: Path = TESTS_DIR, allowed: dict[str, int] = LONG_TEST_FILES
 ) -> list[str]:
@@ -498,6 +588,52 @@ def test_assert_refused_unchanged_checks_result_saga_and_dice(tmp_path: Path):
 
         with pytest.raises(TypeError, match="thrown"):
             assert_refused_unchanged(writer, path, denied, dice=object())
+
+
+def test_no_test_adds_sleep_calls():
+    bad = sleep_call_violations()
+    assert not bad, (
+        "Use threading.Event, asyncio.Event, or an injected clock/wait callable "
+        "instead of time.sleep/asyncio.sleep in tests, and keep TEST_SLEEPS at "
+        "what is left (calls found, then calls listed):\n" + "\n".join(bad)
+    )
+
+
+def test_guard_catches_sleep_calls(tmp_path: Path):
+    two = "import asyncio, time\ntime.sleep(0.1)\nasyncio.sleep(0.1)\n"
+    for name in ("test_listed.py", "test_new.py"):
+        (tmp_path / name).write_text(two, encoding="utf-8")
+    (tmp_path / "test_fewer.py").write_text(
+        "import time\ntime.sleep(0.1)\n", encoding="utf-8"
+    )
+    (tmp_path / "test_mod_alias.py").write_text(
+        "import asyncio as aio\nimport time as t\nt.sleep(0.1)\naio.sleep(0.1)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "test_fn_alias.py").write_text(
+        "from time import sleep\n"
+        "from asyncio import sleep as pause\n"
+        "sleep(0.1)\n"
+        "pause(0.1)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "test_rebound.py").write_text(
+        "import asyncio\norig = asyncio.sleep\norig(0.1)\n", encoding="utf-8"
+    )
+    (tmp_path / "test_other.py").write_text(
+        "def sleep(x):\n    return x\nsleep(0.1)\nfake.sleep(0.1)\n",
+        encoding="utf-8",
+    )
+    allowed = {"test_fewer.py": 2, "test_gone.py": 3, "test_listed.py": 1}
+    assert sleep_call_violations(tmp_path, allowed) == [
+        "test_fewer.py: 1 sleep calls (2): lower TEST_SLEEPS['test_fewer.py'] to 1",
+        "test_fn_alias.py: 2 sleep calls (0)",
+        "test_gone.py: 0 sleep calls (3): remove TEST_SLEEPS['test_gone.py']",
+        "test_listed.py: 2 sleep calls (1)",
+        "test_mod_alias.py: 2 sleep calls (0)",
+        "test_new.py: 2 sleep calls (0)",
+        "test_rebound.py: 1 sleep calls (0)",
+    ]
 
 
 def test_no_test_file_grows_past_the_limit():

@@ -232,7 +232,7 @@ def _assert_authenticated_tampering_stops_session(
         signed_in_opens += 1
         ch._tls.write((MAX_MESSAGE + 1).to_bytes(4, "big") + b"xxxx")  # type: ignore[attr-defined]
         await ch._flush()  # type: ignore[attr-defined]
-        await asyncio.sleep(0.2)
+        await ch.receive()
 
     def _on_oversize_err(err: Exception) -> None:
         oversize_err.append(err)
@@ -262,7 +262,7 @@ def _assert_authenticated_tampering_stops_session(
                 {"type": "reset_requested", "request_id": req["request_id"]}
             ).encode()
         )
-        await asyncio.sleep(0.5)
+        await ch.receive()
 
     with SeatClient(
         vault=vault,
@@ -452,7 +452,7 @@ def test_client_refuses_wrong_host_key_and_legacy_invites(
             _ = data
 
         async def receive(self) -> bytes:
-            await asyncio.sleep(10)
+            await asyncio.Event().wait()
             raise ChannelClosed("never")
 
         async def aclose(self) -> None:
