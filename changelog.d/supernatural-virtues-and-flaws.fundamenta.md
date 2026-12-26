@@ -1,0 +1,1 @@
+**The Supernatural Virtues and Flaws, with what each does.** Each gives its Supernatural Ability, Reputation or free Virtue, and is marked `✘` while what it needs is missing. Cursed Guile throws three extra botch dice with Guile, a fay heritage adds its bonus, and Familiarity with the Fae and Susceptibility to Sunlight count where the roller says they do.
