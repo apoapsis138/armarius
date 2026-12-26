@@ -169,6 +169,8 @@ class HelpPage(QWidget):
         self.topics = at(TopicList(), "Help", "topics")
         self.topics.setAccessibleName("Topics")
         self.topics.currentItemChanged.connect(self._chosen)
+        # A click on the row already chosen goes back to its topic.
+        self.topics.itemClicked.connect(self._chosen)
         side = QWidget()
         column = QVBoxLayout(side)
         column.setContentsMargins(0, 0, 0, 0)
@@ -226,13 +228,16 @@ class HelpPage(QWidget):
     # The page
 
     def show_topic(self, topic_id: str) -> None:
-        """Choose `topic_id` in the list (its first listing) and show it;
-        a topic on a page, not listed, is shown all the same."""
-        for item in self.topics.topic_items():
-            if item.data(_TOPIC) == topic_id:
-                self.topics.setCurrentItem(item)
-                break
-        # Shown again if it was the one chosen: a link may lead back to it.
+        """Show `topic_id`, and choose its first row in the list: for a topic
+        not listed, the page it is on, or no row if that isn't either."""
+        topic = help_book().topics.get(topic_id)
+        if topic is None:
+            return
+        rows = {
+            self.topics.item(row).data(_TOPIC): row
+            for row in reversed(range(self.topics.count()))
+        }
+        self.topics.setCurrentRow(rows.get(topic_id, rows.get(topic.page_id, -1)))
         self._show(topic_id)
 
     def _show(self, topic_id: str) -> None:

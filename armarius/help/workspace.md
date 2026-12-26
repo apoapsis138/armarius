@@ -13,7 +13,7 @@ Armarius shows one page at a time, like a book: the Saga list, an open saga, or 
 ### Using Help
 <!-- help: workspace-help -->
 
-Click **Help** in the title bar, or press `?` or `F1`, for help on the page and chapter on show. A page with no topic yet opens Help on [Keys](help:keys).
+Click **Help**, or press `?` or `F1`, for help on the page and chapter on show. A page with no topic yet opens Help on [Keys](help:keys).
 
 - **The topics.** THIS SCREEN comes first, then the REFERENCE pages, the HOW-TO GUIDES and ALL PAGES. The reference pages are About this App and Keys.
 - **Filter topics** finds the topics that mention every word you type, those with the words in their title first.

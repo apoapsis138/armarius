@@ -3,11 +3,12 @@ and back to it as it was."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from gui_kit import FLAMMA, app_fixture, click_rail, saga, sagas_fixture, window_fixture
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import QPoint, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLineEdit, QPushButton, QScrollArea
@@ -15,11 +16,13 @@ from PySide6.QtWidgets import QLineEdit, QPushButton, QScrollArea
 from armarius.gui import help_over, widgets
 from armarius.gui.content_page import SAGA_CONTENT
 from armarius.gui.help import HelpPage
+from armarius.gui.places import at
 from armarius.gui.window import MainWindow
 from armarius.help_topics import DOCS_URL, help_book
 
 __all__ = ["app_fixture", "sagas_fixture", "window_fixture"]
 
+GROG = replace(FLAMMA, id="ch-grog", name="Grog", type="grog", arts=(), spells=())
 VF = "The Character sheet: Virtues & Flaws"
 
 
@@ -44,6 +47,15 @@ def choose(page: HelpPage, title: str) -> None:
     QTest.mouseClick(page.topics.viewport(), Qt.MouseButton.LeftButton, pos=spot)
 
 
+def follow(page: HelpPage, words: str) -> None:
+    """Click the link `words` in the topic on show."""
+    link = page.page.document().find(words)
+    assert link.charFormat().isAnchor()
+    page.page.setTextCursor(link)
+    spot = page.page.cursorRect(link).center() - QPoint(6, 0)
+    QTest.mouseClick(page.page.viewport(), Qt.MouseButton.LeftButton, pos=spot)
+
+
 def first_line(page: HelpPage) -> str:
     """The first line the topic's page shows, as far down as it is scrolled."""
     return (
@@ -54,7 +66,7 @@ def first_line(page: HelpPage) -> str:
 
 
 def on_the_sheet(window: MainWindow, folder: Path, chapter: str) -> widgets.Codex:
-    window.open_saga(saga(folder, records=(FLAMMA,)))
+    window.open_saga(saga(folder, records=(FLAMMA, GROG)))
     window.open_character(FLAMMA.id)
     codex = widgets.codex_of(window.page())
     assert codex is not None
@@ -90,10 +102,18 @@ def test_help_opens_on_the_chapter_on_show_and_goes_back_to_it(
     QTest.keyClicks(page.filter, "seat passcode")
     found = page.topics.topic_items()
     assert found and page.topics.currentItem() is found[0]
+    page.filter.setText("seat passcode")
+    page.show_topic("creation-worksheet-virtues")
+    assert page.topics.topic_items() and page.topics.currentItem() is None
     page.filter.clear()
+    page.show_topic("tab-virtues-flaws")
 
-    page.page.anchorClicked.emit(QUrl("help:creation-worksheet-virtues"))
+    follow(page, "Virtues and Flaws on the Worksheet")
     assert first_line(page) == "Virtues and Flaws on the Worksheet"
+    chosen = page.topics.currentItem()
+    assert chosen.text().strip() == "Creation Worksheet"
+    choose(page, "Creation Worksheet")
+    assert first_line(page) == "Creation Worksheet"
     visited: list[QUrl] = []
     monkeypatch.setattr(QDesktopServices, "openUrl", visited.append)
     page.page.anchorClicked.emit(QUrl(DOCS_URL))
@@ -110,11 +130,15 @@ def test_the_keys_open_help_but_a_question_mark_typed_does_not(
     window: MainWindow, sagas: Path
 ):
     on_the_sheet(window, sagas, "Manage")
-    field = QLineEdit(window.page())
+    field = at(QLineEdit(window.page()), "a field")
     field.show()
     field.setFocus()
     QTest.keyClicks(field, "who?")
     assert field.text() == "who?" and window.help.page is None
+    QTest.keyClick(field, Qt.Key.Key_F1)
+    assert opened(window) and window.help.close()
+    QTest.mouseClick(window.help.button, Qt.MouseButton.LeftButton)
+    assert opened(window) and window.help.close() and field.hasFocus()
 
     window.setFocus()
     QTest.keyClick(window, Qt.Key.Key_Question, Qt.KeyboardModifier.ShiftModifier)
@@ -140,6 +164,14 @@ def test_go_there_turns_the_page_behind_help_to_the_topics_chapter(
     QTest.mouseClick(page.go_there, Qt.MouseButton.LeftButton)
     assert window.crumb_names() == ["Sagas", "Durenmar", "Flamma"]
     assert widgets.chapter_of(window.page()) == "Description"
+
+    # Known Spells is on the help page about Abilities, but not that chapter's.
+    for who, there in ((FLAMMA, True), (GROG, False)):
+        window.open_character(who.id)
+        window.help.open()
+        page = opened(window)
+        page.show_topic("section-known-spells")
+        assert page.go_there.isEnabled() == there
 
 
 def test_what_changes_behind_help_shows_when_it_closes(window: MainWindow, sagas: Path):
@@ -209,7 +241,6 @@ def test_every_topic_is_scrolled_to_and_every_chapters_topic_is_there(
         last = document.documentLayout().blockBoundingRect(document.lastBlock())
         assert last.height() and last.bottom() <= bar.maximum() + bar.pageStep()
 
-    # A title too long for the list is whole in its tooltip.
     title = "Personality Traits and Reputations on the Worksheet"
     page.filter.setText("reputations worksheet")
     tips = {item.text().strip(): item.toolTip() for item in page.topics.topic_items()}
