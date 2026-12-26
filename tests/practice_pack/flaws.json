@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "id": "practice:too_old_for_this",
+      "kind": "flaw",
+      "name": "Too Old for This (Practice)",
+      "size": "minor",
+      "category": "personality",
+      "text": "You complain about your knees. Only a grog should have this.",
+      "requires": [
+        {
+          "condition": {"kind": "character_type", "type": "grog"},
+          "words": "Only a grog may have this."
+        }
+      ],
+      "book": "Practice Pack",
+      "page": 7,
+      "verified": false
+    }
+  ]
+}
