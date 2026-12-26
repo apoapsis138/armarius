@@ -30,7 +30,6 @@ HELP_DIR: Final = Path(__file__).resolve().parent / "help"
 ABOUT: Final = "about"
 KEYS: Final = "keys"
 GUIDE: Final = "guide-"
-#: What a link to a topic begins with, before its id.
 HELP_LINK: Final = "help:"
 
 #: A heading as Markdown reads one: its marks, then its words if it has any.
@@ -43,7 +42,8 @@ _ANY_ID: Final = re.compile(r"<!--\s*help", re.IGNORECASE)
 #: What Markdown may draw as something other than itself. A title is listed as
 #: plain text, and found on its page by the same words.
 _MARKUP: Final = re.compile(r"[*_`~\[\]<>\\#]|&#?\w+;")
-_WEB: Final = re.compile(r"https?://[^/\s]")
+#: A web address with a host.
+_WEB: Final = re.compile(r"https?://\w\S*")
 _LINK: Final = re.compile(r"\]\(([^)\s]+)\)")
 
 
@@ -91,7 +91,7 @@ def help_book() -> HelpBook:
 
 
 def read_help(folder: Path) -> HelpBook:
-    """Every topic in `folder`'s files, by file name, after About this App.
+    """Every topic in `folder`'s files, by path, after About this App.
     Raises HelpError on the first that is badly written."""
     about = _about()
     topics = {about.id: about}
@@ -161,19 +161,21 @@ def topic_list(
 
 
 def _entries(topics: list[HelpTopic]) -> tuple[HelpEntry, ...]:
-    """Each topic, indented if its parent is listed above it."""
-    above: set[str] = set()
+    """A child page is indented only in the run of them right under its parent."""
+    parent_id: str | None = None
     entries: list[HelpEntry] = []
     for topic in topics:
-        entries.append(HelpEntry(topic, topic.parent_id in above))
-        above.add(topic.id)
+        indented = parent_id is not None and topic.parent_id == parent_id
+        if not indented:
+            parent_id = topic.id
+        entries.append(HelpEntry(topic, indented))
     return tuple(entries)
 
 
 def leads_to(book: HelpBook, link: str) -> HelpTopic | str | None:
     """Where a link in a topic leads: a topic, for `help:` and its id; a web
     address, as it is; or None for one that leads nowhere."""
-    if _WEB.match(link):
+    if _WEB.fullmatch(link):
         return link
     if link.startswith(HELP_LINK):
         return book.topics.get(link.removeprefix(HELP_LINK))
@@ -186,8 +188,8 @@ def _error(file: str, title: str, wrong: str) -> HelpError:
 
 def _topics_in(file: str, text: str) -> Iterator[HelpTopic]:
     before, *parts = _HEADING.split(text)
-    if before.strip():
-        raise HelpError(f"{file}: text above its first heading")
+    if before.strip() or not parts:
+        raise HelpError(f"{file}: a file begins with a # heading")
     parent_id: str | None = None
     page_id = ""
     on_page: set[str] = set()

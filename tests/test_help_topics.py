@@ -102,7 +102,8 @@ def test_a_topic_is_read_by_its_id_with_the_page_it_is_on(tmp_path: Path):
             "# Two\n<!-- help: two -->\n### Two\n<!-- help: three -->\n",
             '"Two": its page already has that heading',
         ),
-        ("Lost.\n\n# Two\n<!-- help: two -->\n", "text above its first heading"),
+        ("Lost.\n\n# Two\n<!-- help: two -->\n", "a file begins with a # heading"),
+        ("\n", "a file begins with a # heading"),
     ],
 )
 def test_a_badly_written_topic_is_refused_by_file_and_heading(
@@ -125,8 +126,10 @@ def test_a_link_leads_to_a_topic_the_web_or_nowhere(tmp_path: Path):
     assert leads_to(book, "help:troupe") is book.topics["troupe"]
     for web in ("https://redcap.org/page/Help", "http://example.org"):
         assert leads_to(book, web) == web
-    for dead in ("help:no-such-topic", "help:", "troupe", "file:///c:/x", "https://"):
+    for dead in ("help:no-such-topic", "help:", "troupe", "file:///c:/x"):
         assert leads_to(book, dead) is None, dead
+    for no_host in ("https://", "https://?x", "https://#x", "https://a.org b"):
+        assert leads_to(book, no_host) is None, no_host
 
 
 def listed(book: HelpBook, *here: str, typed: str = "") -> dict[str, list[str]]:
@@ -150,6 +153,10 @@ def test_the_topics_are_listed_in_groups_and_filtered_by_typed_words(tmp_path: P
         "THIS SCREEN": ["The Troupe", "Books", "The saga"],
         **rest,
     }
+    this_screen = listed(book, "saga", "books", "guide-begin", "books")["THIS SCREEN"]
+    assert this_screen == ["The saga", "  Books", "How to begin"]
+    this_screen = listed(book, "saga", "guide-begin", "books")["THIS SCREEN"]
+    assert this_screen == ["The saga", "How to begin", "Books"]
     assert listed(book, "troupe", "guide-begin", typed=" TROUPE  the ") == {
         "THIS SCREEN": ["The Troupe"],
         "ALL PAGES": ["The saga"],
@@ -173,13 +180,14 @@ def misdrawn(book: HelpBook) -> list[str]:
                 drawn.append(block.text())
             pieces = block.begin()
             while not pieces.atEnd():
-                look = pieces.fragment().charFormat()
+                piece = pieces.fragment()
+                look = piece.charFormat()
                 if look.isAnchor() and leads_to(book, look.anchorHref()) is None:
                     bad.append(f"{page_id}: dead link {look.anchorHref()!r}")
+                if "[" in piece.text() and not look.fontFixedPitch():
+                    bad.append(f"{page_id}: a link drawn as text")
                 pieces += 1
             block = block.next()
-        if "[" in page.toPlainText():
-            bad.append(f"{page_id}: a link drawn as text")
         titles = [t.title for t in book.topics.values() if t.page_id == page_id]
         if page_id != ABOUT and drawn != titles:
             bad.append(f"{page_id}: draws the headings {drawn}, not {titles}")
@@ -197,7 +205,7 @@ def test_every_help_page_draws_its_own_headings_and_links_that_lead_somewhere(
 <!-- help: lost -->
 
 [One](help:gone), [two][ref], <a href="help:html-gone">three</a>, [four](saga),
-[five](help:lost), [six]().
+[five](help:lost), [six](), `[b]`.
 
 [ref]: help:ref-gone
 
