@@ -105,19 +105,40 @@ def reputation_types(catalog: Catalog) -> tuple[CitedTable, ...]:
     )
 
 
+def _match_reputation(
+    candidates: tuple[HeldReputation, ...],
+    content: str,
+    type: str,
+    *,
+    bad_only: bool = False,
+    given_by: EntryRef | None | object = ...,
+) -> HeldReputation | None:
+    """Find a Reputation preferring exact content spelling first, then canonical
+    `NonBlankText` equality so legacy case-twins stay addressable."""
+    try:
+        wanted = NonBlankText(content)
+    except ValueError:
+        return None
+    pool = [
+        each
+        for each in candidates
+        if each.type == type
+        and (not bad_only or each.bad)
+        and (given_by is ... or each.given_by == given_by)
+    ]
+    exact = next((each for each in pool if each.content == wanted.text), None)
+    if exact is not None:
+        return exact
+    return next((each for each in pool if NonBlankText(each.content) == wanted), None)
+
+
 def replaced_by(context: RuleContext, held: Reputation) -> HeldReputation | None:
     """The bad Reputation that `held`, which is kept on them, is meant to
     replace (DE p. 386); None if they have no such one now."""
     if not held.replaces:
         return None
-    named = (NonBlankText(held.replaces), held.replaces_type)
-    return next(
-        (
-            each
-            for each in held_reputations(context)
-            if each.bad and (NonBlankText(each.content), each.type) == named
-        ),
-        None,
+    return _match_reputation(
+        held_reputations(context), held.replaces, held.replaces_type, bad_only=True
     )
 
 
@@ -130,27 +151,34 @@ def with_reputation(
     replaces nothing once it is no longer a bad one, unless a Virtue or Flaw
     gives them one just like it."""
     now = after if after is not None and after.bad else None
-    was = (before.content_key, before.type) if before and before.bad else None
-    if was is not None and any(
+    was_exact = (before.content, before.type) if before and before.bad else None
+    was_key = (before.content_key, before.type) if before and before.bad else None
+    all_held = held_reputations(context)
+    if was_key is not None and any(
         each.given_by is not None
         and each.bad
-        and (NonBlankText(each.content), each.type) == was
-        for each in held_reputations(context)
+        and (NonBlankText(each.content), each.type) == was_key
+        for each in all_held
     ):
-        was = None
+        was_exact = None
+        was_key = None
+    other_bad = {
+        (each.content, each.type)
+        for each in context.character.reputations
+        if each.bad and each != before
+    }
 
     def following(other: Reputation) -> Reputation:
-        if (
-            was is None
-            or not other.replaces
-            or (NonBlankText(other.replaces), other.replaces_type) != was
-        ):
+        if was_exact is None or was_key is None or not other.replaces:
             return other
-        if now is not None and (now.content_key, now.type) == (
-            other.content_key,
-            other.type,
-        ):
-            return replace(other, replaces="", replaces_type="")
+        target_exact = (other.replaces, other.replaces_type)
+        matches_exact = target_exact == was_exact
+        matches_folded = (
+            target_exact not in other_bad
+            and (NonBlankText(other.replaces), other.replaces_type) == was_key
+        )
+        if not (matches_exact or matches_folded):
+            return other
         return replace(
             other,
             replaces=now.content if now else "",
@@ -191,17 +219,8 @@ def reputation_roll(
     character, and the Ease Factor `step` of the Reputation's type that the
     roll has to reach (DE p. 28). ValueError for a Reputation the character
     doesn't have, a type the catalog doesn't, or a step its type doesn't."""
-    try:
-        wanted = NonBlankText(content)
-    except ValueError:
-        raise ValueError(f"{context.character.name} has no such Reputation.") from None
-    held = next(
-        (
-            h
-            for h in held_reputations(context)
-            if (NonBlankText(h.content), h.type, h.given_by) == (wanted, type, given_by)
-        ),
-        None,
+    held = _match_reputation(
+        held_reputations(context), content, type, given_by=given_by
     )
     if held is None:
         raise ValueError(f"{context.character.name} has no such Reputation.")

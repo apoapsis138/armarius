@@ -329,8 +329,17 @@ def _reputation(
     ):
         asking.wrong("Give it another name or type than the one it replaces.")
     others = [held for held in context.character.reputations if held != before]
+    same_identity = (
+        before is not None
+        and content
+        and (NonBlankText(content), type) == (before.content_key, before.type)
+    )
     if content and any(
-        (held.content_key, held.type) == (NonBlankText(content), type)
+        (
+            (held.content, held.type) == (content, type)
+            if same_identity
+            else (held.content_key, held.type) == (NonBlankText(content), type)
+        )
         for held in others
     ):
         asking.wrong(f"They have the {types[type]} Reputation {content} already.")

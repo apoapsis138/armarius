@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from conftest import new_saga
@@ -54,8 +56,9 @@ from armarius.rules import (
     with_reputation,
 )
 from armarius.rules.ledger import as_they_were
+from armarius.rules.taking import paid_copies
 from armarius.seats import DESKTOP
-from armarius.store import SagaReader
+from armarius.store import SagaReader, export_saga
 
 CATALOG = load_definitive_edition()
 SAGA = SagaInfo(name="Test", year=1220, season="Spring")
@@ -63,8 +66,8 @@ CITE = Citation(book=DE_BOOK, page=49, verified=True)
 
 
 def test_non_blank_text_trims_preserves_display_and_folds_identity() -> None:
-    """NonBlankText trims display text, rejects blank input, and compares by
-    canonical whitespace-collapsed, case-folded identity."""
+    """NonBlankText trims display text, rejects blank/non-text input, and
+    compares by canonical whitespace-collapsed, case-folded identity."""
     latin = NonBlankText("  Latin  ")
     lower = NonBlankText("latin")
     spaced = NonBlankText("Area   Lore")
@@ -82,6 +85,8 @@ def test_non_blank_text_trims_preserves_display_and_folds_identity() -> None:
     for bad in ("", "   ", "\t\n "):
         with pytest.raises(ValueError, match="must not be empty"):
             NonBlankText(bad)
+    with pytest.raises(ValueError, match="must be text"):
+        NonBlankText(cast(Any, None))
 
 
 def test_ability_key_trims_preserves_display_and_matches_canonically() -> None:
@@ -103,6 +108,8 @@ def test_ability_key_trims_preserves_display_and_matches_canonically() -> None:
 
     with pytest.raises(ValueError, match="catalog id"):
         AbilityKey("Not Valid!", "Latin")
+    with pytest.raises(ValueError, match="must be text"):
+        AbilityKey("ab_area_lore", cast(Any, 42))
 
 
 def test_ability_lookups_grants_ledger_and_modifiers_match_across_case_and_spaces(
@@ -110,7 +117,7 @@ def test_ability_lookups_grants_ledger_and_modifiers_match_across_case_and_space
 ) -> None:
     """Case and whitespace variants of an Ability detail resolve to the same
     held Ability across grants, ledger spends/refunds, ability_use, modifiers,
-    and store round-trips while keeping display casing."""
+    and SQLite JSON round-trips while keeping display casing."""
     grant = Grant(reason="given by House", book=DE_BOOK, page=49)
     character = Character(id="ch-1", name="Elena", play_state="In Creation")
     character = grant_ability(
@@ -161,69 +168,64 @@ def test_ability_lookups_grants_ledger_and_modifiers_match_across_case_and_space
     )
     assert sum(line.amount for line in mod_lines) == 2
 
-    # Refunding a mixed-case ledger spend removes xp from the single held Ability.
-    mismatch_ledger = Character(
-        id="ch-1",
-        name="Elena",
-        play_state="In Creation",
-        abilities=(AbilityXp(id="ab_dead_language", detail="Latin", xp=15),),
-        creation_ledger=(spend,),
-    )
-    refunded = refund_xp(mismatch_ledger, 0)
+    # Refunding the normalized spend removes the 10 xp while keeping the 5 granted xp.
+    refunded = refund_xp(character, 0)
     assert ability_held(refunded, "ab_dead_language", "Latin").xp == 5
 
-    # Round-trip through SQLite store keeps plain string JSON representation.
     saga_path = new_saga(tmp_path, character)
     with SagaReader.open(saga_path) as saga:
+        payload = json.loads(export_saga(saga))
         stored = saga.get(Character, "ch-1")
+    chars = cast(list[dict[str, Any]], payload["records"]["character"])
+    assert chars[0]["abilities"][0]["detail"] == "Latin"
     assert stored is not None
     assert stored.record == character
-    assert stored.record.abilities[0].detail == "Latin"
 
 
 def test_legacy_case_twins_stay_separate_across_refund_as_they_were_and_advice() -> (
     None
 ):
     """Legacy saved characters holding two case-twin Abilities keep each twin
-    distinct in `as_they_were`, `refund_xp`, and hand-edited advice without
-    losing display casing."""
-    stage = CATALOG.get("stage_later_life")
-    assert isinstance(stage, CreationStage)
+    distinct in `as_they_were`, `refund_xp` (regardless of refund order), and
+    hand-edited advice without losing display casing."""
+    after_app = CATALOG.get("stage_after_apprenticeship")
+    childhood = CATALOG.get("stage_childhood")
+    assert isinstance(after_app, CreationStage) and after_app.follows
+    assert isinstance(childhood, CreationStage)
     twins = Character(
         id="ch-2",
         name="Titus",
         play_state="In Creation",
-        year_of_birth=1200,
+        year_of_birth=1195,
         abilities=(
             AbilityXp(id="ab_dead_language", detail="Latin", xp=30),
             AbilityXp(id="ab_dead_language", detail="latin", xp=30),
         ),
         creation_ledger=(
             CreationSpend(
-                budget="stage_later_life",
+                budget="stage_after_apprenticeship",
                 target="ab_dead_language",
                 detail="Latin",
                 amount=20,
+                age=23,
             ),
         ),
     )
-    childhood = CATALOG.get("stage_childhood")
-    assert isinstance(childhood, CreationStage)
     earlier = as_they_were(
         RuleContext(saga=SAGA, character=twins, place=None, catalog=CATALOG),
         childhood,
         None,
     )
     by_exact = {(a.id, a.detail): a.xp for a in earlier.abilities}
-    assert by_exact["ab_dead_language", "Latin"] == 30
+    assert by_exact["ab_dead_language", "Latin"] == 10
     assert by_exact["ab_dead_language", "latin"] == 30
 
-    # Deleting "Latin" and refunding its line must not take xp from "latin".
+    # Refunding in either order never subtracts a deleted twin's line from the survivor.
     deleted_twin = Character(
         id="ch-2",
         name="Titus",
         play_state="In Creation",
-        abilities=(AbilityXp(id="ab_dead_language", detail="latin", xp=15),),
+        abilities=(AbilityXp(id="ab_dead_language", detail="latin", xp=20),),
         creation_ledger=(
             CreationSpend(
                 budget="stage_later_life",
@@ -235,12 +237,14 @@ def test_legacy_case_twins_stay_separate_across_refund_as_they_were_and_advice()
                 budget="stage_later_life",
                 target="ab_dead_language",
                 detail="latin",
-                amount=15,
+                amount=5,
             ),
         ),
     )
-    after_refund = refund_xp(deleted_twin, 0)
-    assert ability_held(after_refund, "ab_dead_language", "latin").xp == 15
+    order_a = refund_xp(refund_xp(deleted_twin, 0), 0)
+    order_b = refund_xp(refund_xp(deleted_twin, 1), 0)
+    assert ability_held(order_a, "ab_dead_language", "latin").xp == 15
+    assert ability_held(order_b, "ab_dead_language", "latin").xp == 15
 
     # Deleted Ability with a "Latin" ledger line preserves "Latin" display casing.
     unheld = Character(
@@ -264,8 +268,8 @@ def test_legacy_case_twins_stay_separate_across_refund_as_they_were_and_advice()
 
 
 def test_catalog_book_titles_specialties_grants_and_abbreviations_normalize() -> None:
-    """Catalog Citations trim book titles and reject whitespace-only titles;
-    specialties, Grants abilities, and source abbreviations reject case
+    """Catalog Citations trim book titles and reject whitespace-only or non-text
+    titles; specialties, Grants abilities, and source abbreviations reject case
     duplicates."""
     trimmed = Citation(book=f"  {DE_BOOK}  ", page=49, verified=True)
     assert trimmed.book == DE_BOOK
@@ -273,6 +277,8 @@ def test_catalog_book_titles_specialties_grants_and_abbreviations_normalize() ->
 
     with pytest.raises(ValueError, match="must not be empty"):
         Citation(book="   ", page=1, verified=True)
+    with pytest.raises(ValueError, match="must be text"):
+        Citation(book=cast(Any, None), page=1, verified=True)
 
     with pytest.raises(ValueError, match="duplicates"):
         Ability(
@@ -296,22 +302,15 @@ def test_catalog_book_titles_specialties_grants_and_abbreviations_normalize() ->
     assert "Give the source an abbreviation" in abbreviation_problem("   ", ())
 
 
-def test_traits_and_reputations_match_canonically_and_load_legacy_saves(
+def test_traits_and_reputations_match_canonically_and_preserve_legacy_twins(
     tmp_path: Path,
 ) -> None:
     """Personality Traits and Reputations compare canonically across rules and
-    forms, while legacy saves with case-variant `replaces` still load cleanly."""
+    forms while keeping legacy case-twin Reputations addressable individually."""
     rep_type = "table_reputation_local"
-    legacy_rep = Reputation(
-        content="Brave",
-        type=rep_type,
-        bad=False,
-        xp=5,
-        replaces="brave",
-        replaces_type=rep_type,
-    )
-    bad_rep = Reputation(content="Coward", type=rep_type, bad=True, xp=5)
-    good_rep = Reputation(
+    coward_upper = Reputation(content="Coward", type=rep_type, bad=True, xp=5)
+    coward_lower = Reputation(content="coward", type=rep_type, bad=True, xp=30)
+    hero = Reputation(
         content="Hero",
         type=rep_type,
         bad=False,
@@ -319,19 +318,25 @@ def test_traits_and_reputations_match_canonically_and_load_legacy_saves(
         replaces="coward",
         replaces_type=rep_type,
     )
+    legacy_self = Reputation(
+        content="Brave",
+        type=rep_type,
+        bad=False,
+        xp=5,
+        replaces="brave",
+        replaces_type=rep_type,
+    )
     character = Character(
         id="ch-3",
         name="Marcus",
         known=True,
         personality_traits=(PersonalityTrait(name="Brave", score=2),),
-        reputations=(legacy_rep, bad_rep, good_rep),
+        reputations=(coward_upper, coward_lower, hero, legacy_self),
     )
-    # Legacy save loads and round-trips cleanly.
     saga_path = new_saga(tmp_path, character)
     with SagaReader.open(saga_path) as saga:
         stored = saga.get(Character, "ch-3")
         assert stored is not None and stored.record == character
-        # Forms refuse case-variant duplicates and self-replacement.
         trait_form = TraitForm(character_id="ch-3").request(saga, DESKTOP, CATALOG)
         assert trait_form is not None
         assert "already" in trait_form.asks({"name": "  brave  ", "score": 1}).problem
@@ -343,27 +348,39 @@ def test_traits_and_reputations_match_canonically_and_load_legacy_saves(
         )
         assert "already" in dup_asked.problem
 
+        # Editing score of one legacy case-twin Reputation succeeds.
+        edit_lower = ReputationForm(
+            character_id="ch-3", reputation=coward_lower
+        ).request(saga, DESKTOP, CATALOG)
+        assert edit_lower is not None
+        assert edit_lower.asks({"score": 4}).problem == ""
+
     ctx = RuleContext(saga=SAGA, character=character, place=None, catalog=CATALOG)
     assert held_traits(ctx)[0].name == "Brave"
     breakdown, _ = personality_roll(ctx, trait="  brave  ", ease_factor=9)
     assert breakdown.total == 2
-    assert replaced_by(ctx, good_rep) is not None
-    rep_bd, _ = reputation_roll(
+
+    # Legacy case-twin Reputations resolve exact-first on roll, replaced_by, and delete.
+    lower_roll, _ = reputation_roll(
+        ctx, content="coward", type=rep_type, given_by=None, step=6
+    )
+    assert lower_roll.total == 3
+    replaced = replaced_by(ctx, hero)
+    assert replaced is not None and replaced.content == "coward"
+    after_delete = with_reputation(ctx, coward_upper, None)
+    hero_after = next(r for r in after_delete.reputations if r.content == "Hero")
+    assert hero_after.replaces == "coward"
+
+    # Non-twin canonical lookup still works across case/whitespace.
+    hero_roll, _ = reputation_roll(
         ctx, content="  hero ", type=rep_type, given_by=None, step=6
     )
-    assert rep_bd.total == 1
-
-    # Renaming bad_rep to match good_rep's name clears self-replacement cleanly.
-    renamed = with_reputation(
-        ctx, bad_rep, Reputation(content="hero", type=rep_type, bad=True, xp=5)
-    )
-    hero_after = next(r for r in renamed.reputations if r.content == "Hero")
-    assert hero_after.replaces == "" and hero_after.replaces_type == ""
+    assert hero_roll.total == 1
 
 
-def test_takes_and_ui_drafts_collide_case_variants(tmp_path: Path) -> None:
-    """Case variants collide on repeated Virtue/Flaw takes and in worksheet UI
-    drafts (catching the mixed-case detail mismatch class of bugs)."""
+def test_takes_drops_and_ui_drafts_collide_case_variants(tmp_path: Path) -> None:
+    """Case variants collide on repeated Virtue/Flaw takes, matching paid copies
+    for drops, and worksheet UI drafts."""
     entry = VirtueOrFlaw(
         id="vf_minor_focus",
         name="Focus {subject}",
@@ -388,13 +405,11 @@ def test_takes_and_ui_drafts_collide_case_variants(tmp_path: Path) -> None:
         ctx, EntryRef(id=entry.id, choices=(Chosen(blank="subject", value="Fire"),))
     )
     ctx2 = RuleContext(saga=SAGA, character=once, place=None, catalog=cat)
+    lower_ref = EntryRef(id=entry.id, choices=(Chosen(blank="subject", value="fire"),))
     with pytest.raises(ValueError):
-        take_entry(
-            ctx2,
-            EntryRef(id=entry.id, choices=(Chosen(blank="subject", value="fire"),)),
-        )
+        take_entry(ctx2, lower_ref)
+    assert len(paid_copies(cat, once, lower_ref)) == 1
 
-    # UI worksheet draft collapses case-variant added Ability into one row.
     saga_path = new_saga(tmp_path, character)
     with SagaReader.open(saga_path) as saga:
         ws = character_worksheet(saga, DESKTOP, "ch-4", CATALOG)

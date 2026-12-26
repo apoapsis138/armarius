@@ -416,9 +416,12 @@ def validate_specialties(specialties: tuple[str, ...]) -> tuple[str, ...]:
     """Require distinct, non-empty, trimmed specialty strings."""
     seen: set[NonBlankText] = set()
     for item in specialties:
-        if not item.strip() or item != item.strip():
+        try:
+            key = NonBlankText(item)
+        except ValueError:
+            raise ValueError("each specialty must be non-empty and trimmed") from None
+        if item != key.text:
             raise ValueError("each specialty must be non-empty and trimmed")
-        key = NonBlankText(item)
         if key in seen:
             raise ValueError("specialties must not contain duplicates")
         seen.add(key)
@@ -982,7 +985,6 @@ class EntryRef(Authored):
 
     @property
     def ability_key(self) -> AbilityKey:
-        """Canonical Ability key for an Ability reference."""
         return AbilityKey(self.id, self.detail)
 
 

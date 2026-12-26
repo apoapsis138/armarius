@@ -133,11 +133,13 @@ can hold yet are listed at the end with what will hold them.
   `choices_text`, and type tables keyed by their words with the alias
   (`tests/test_closed_sets_guard.py`).
 - **Ability keys and non-blank text use frozen Value Objects.** Use
-  `AbilityKey` and `NonBlankText` (`armarius/records.py`) for Ability
-  `(id, detail)` identity, details, languages, specialties, trait and
-  reputation names, and book titles so whitespace trimming, non-blank checks
-  and canonical case-folded equality live in one place while display casing is
-  preserved and saved/wire fields stay plain strings.
+  `AbilityKey` and `NonBlankText` (`armarius/records.py`,
+  `tests/test_value_objects.py`) for Ability `(id, detail)` identity, details,
+  languages, specialties, and trait/reputation names so whitespace trimming,
+  non-blank checks and canonical case-folded equality live in one place while
+  display casing is preserved and saved/wire fields stay plain strings.
+  `Citation.book` uses `NonBlankText` for trimming and non-blank validation
+  with exact title lookup in `BOOK_CODES`.
 - **A saved field is never renamed or dropped without a converter entry.**
 - **No generative-AI art.** Every image, icon, symbol, texture or font is
   drawn in code or taken from a source under a free licence, with its

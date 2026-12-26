@@ -20,6 +20,7 @@ from typing import (
     TypeAliasType,
     TypeGuard,
     Union,
+    cast,
     get_args,
     get_origin,
 )
@@ -221,6 +222,8 @@ class NonBlankText:
     text: str
 
     def __post_init__(self) -> None:
+        if not isinstance(cast(object, self.text), str):
+            raise ValueError("Value must be text.")
         cleaned = self.text.strip()
         if not cleaned:
             raise ValueError("Value must not be empty.")
@@ -228,7 +231,6 @@ class NonBlankText:
 
     @property
     def canonical(self) -> str:
-        """Canonical whitespace-collapsed, case-folded comparison key."""
         return fold_text(self.text)
 
     def __str__(self) -> str:
@@ -256,11 +258,12 @@ class AbilityKey:
 
     def __post_init__(self) -> None:
         check_catalog_id(self.ability_id, "Ability id")
+        if not isinstance(cast(object, self.detail), str):
+            raise ValueError("detail must be text.")
         object.__setattr__(self, "detail", self.detail.strip())
 
     @property
     def canonical(self) -> tuple[str, str]:
-        """Canonical `(ability_id, folded_detail)` pair."""
         return (self.ability_id, fold_text(self.detail))
 
     def matches(self, other: AbilityKey) -> bool:
@@ -269,9 +272,6 @@ class AbilityKey:
         return self.ability_id == other.ability_id and (
             not self.detail or self.canonical[1] == other.canonical[1]
         )
-
-    def __str__(self) -> str:
-        return f"{self.ability_id} {self.detail}" if self.detail else self.ability_id
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, AbilityKey):
@@ -607,7 +607,6 @@ class AbilityXp(Kept):
 
     @property
     def key(self) -> AbilityKey:
-        """Canonical identity of this held Ability."""
         return AbilityKey(self.id, self.detail)
 
 
@@ -646,7 +645,6 @@ class CreationSpend(Kept):
 
     @property
     def ability_key(self) -> AbilityKey:
-        """Canonical Ability key for an Ability spend."""
         return AbilityKey(self.target, self.detail)
 
 
@@ -697,7 +695,6 @@ class PersonalityTrait(Kept):
 
     @property
     def key(self) -> NonBlankText:
-        """Canonical identity of this Personality Trait's name."""
         return NonBlankText(self.name)
 
 
@@ -735,7 +732,6 @@ class Reputation(Kept):
 
     @property
     def content_key(self) -> NonBlankText:
-        """Canonical identity of this Reputation's content."""
         return NonBlankText(self.content)
 
 

@@ -20,13 +20,13 @@ from ..catalog import (
     CreationStage,
     GivenStage,
     House,
-    folded,
     is_among,
 )
 from ..records import (
     AbilityKey,
     AbilityXp,
     CreationSpend,
+    NonBlankText,
     SupernaturalRealm,
     TakenEntry,
 )
@@ -356,11 +356,12 @@ def _language_advice(
 ) -> Check | None:
     """Advice about learning those Abilities of the type, if it normally takes
     a language and they know none of its languages well enough."""
-    tongues = {folded(each) for each in rule.languages}
+    tongues = {NonBlankText(each) for each in rule.languages}
     if not tongues or any(
         isinstance(ability := context.catalog.get(held.id), Ability)
         and ability.is_language
-        and folded(held.detail) in tongues
+        and bool(held.detail)
+        and NonBlankText(held.detail) in tongues
         and ability_score(held) >= rule.language_score
         for held in context.character.abilities
     ):

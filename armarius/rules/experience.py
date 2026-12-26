@@ -333,11 +333,13 @@ def _misspent(context: RuleContext, stage: CreationStage) -> Iterator[tuple[Mark
     elsewhere = _bought(context, stage.apart_from or "")
     unlisted: set[str] = set()
     untaught: set[str] = set()
-    for (buys, target, kind), label in bought.items():
-        ability = context.catalog.get(target)
-        if buys != "abilities" or not isinstance(ability, Ability):
+    for (buys, target), label in bought.items():
+        if buys != "abilities" or not isinstance(target, AbilityKey):
             continue
-        match ability_access(context, ability, stage, kind).reason:
+        ability = context.catalog.get(target.ability_id)
+        if not isinstance(ability, Ability):
+            continue
+        match ability_access(context, ability, stage, target.detail).reason:
             case "unlisted":
                 unlisted.add(label)
             case "unopened":
@@ -359,17 +361,15 @@ def _misspent(context: RuleContext, stage: CreationStage) -> Iterator[tuple[Mark
 
 def _bought(
     context: RuleContext, stage_id: str
-) -> dict[tuple[Purchase, str, str], str]:
+) -> dict[tuple[Purchase, str | AbilityKey], str]:
     """What each thing the stage's points went into is called, by what sort of
-    thing it is, its id, and its kind as kinds compare."""
-    bought: dict[tuple[Purchase, str, str], str] = {}
+    thing it is and its canonical identity."""
+    bought: dict[tuple[Purchase, str | AbilityKey], str] = {}
     for spend in spends_from(context, stage_id):
-        key: tuple[Purchase, str, str] = (
-            (spend.buys, *AbilityKey(spend.target, spend.detail).canonical)
-            if spend.buys == "abilities"
-            else (spend.buys, spend.target, spend.detail)
+        target: str | AbilityKey = (
+            spend.ability_key if spend.buys == "abilities" else spend.target
         )
-        bought[key] = bought_label(context, spend)
+        bought[spend.buys, target] = bought_label(context, spend)
     return bought
 
 
@@ -464,25 +464,8 @@ def _has_lab_work(context: RuleContext, stage_id: str) -> bool:
 
 
 def _held(character: Character, spend: CreationSpend) -> AbilityXp | None:
-    exact = next(
-        (
-            a
-            for a in character.abilities
-            if (a.id, a.detail) == (spend.target, spend.detail)
-        ),
-        None,
-    )
-    if exact is not None:
-        return exact
-    alike = ability_held(character, spend.target, spend.detail)
-    if alike not in character.abilities:
-        return None
-    has_own_lines = any(
-        line.buys == "abilities"
-        and (line.target, line.detail) == (alike.id, alike.detail)
-        for line in spends_of(character)
-    )
-    return None if has_own_lines else alike
+    key = (spend.target, spend.detail)
+    return next((a for a in character.abilities if (a.id, a.detail) == key), None)
 
 
 def _with(character: Character, ability: AbilityXp) -> Character:
