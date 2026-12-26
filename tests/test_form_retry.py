@@ -122,22 +122,58 @@ def _conditional_form(
     return FormRequest(title="Conditional", asks=asks, build=dict, confirm="Save")
 
 
+def _cascading_pick_form(
+    offered: tuple[str, ...],
+) -> FormRequest[dict[str, Answer]]:
+    choices = tuple(Choice(value=each, label=each) for each in offered)
+
+    def asks(given: Mapping[str, Answer]) -> Asked:
+        questions: list[Question] = [
+            Question(key="parent", label="Parent", kind="pick", now="", choices=choices)
+        ]
+        if given.get("parent") == "special":
+            questions.append(
+                Question(key="detail", label="Detail", kind="text", now="")
+            )
+        return Asked(questions=tuple(questions))
+
+    return FormRequest(title="Cascading", asks=asks, build=dict, confirm="Save")
+
+
+def _dependent_default_form() -> FormRequest[dict[str, Answer]]:
+    choices = (Choice(value="a", label="A"), Choice(value="b", label="B"))
+
+    def asks(given: Mapping[str, Answer]) -> Asked:
+        kind = str(given.get("kind", "a"))
+        default_xp = 5 if kind == "a" else 9
+        return Asked(
+            questions=(
+                Question(
+                    key="kind", label="Kind", kind="pick", now="a", choices=choices
+                ),
+                Question(key="xp", label="XP", kind="number", now=default_xp),
+            )
+        )
+
+    return FormRequest(title="Dependent Default", asks=asks, build=dict, confirm="Save")
+
+
 def test_consecutive_stale_refusals_preserve_untouched_fields_and_flag_conflicts() -> (
     None
 ):
     form0 = _edit_form(hair="brown", eyes="blue")
     baseline = FormBaseline(request=form0).answer("hair", "red")
 
-    # 1st refusal: concurrent edit changed untouched `eyes`, not `hair`.
-    form1 = _edit_form(hair="brown", eyes="green")
+    form1 = _edit_form(hair="grey", eyes="green")
     first = reconcile(baseline, STALE, form1)
     assert first.kept == frozenset({"hair"})
-    assert first.conflicts == ()
+    assert first.conflicts == ("Hair",)
     assert first.dropped == ()
-    assert "would replace" not in first.words
+    assert "now saved for Hair." in first.words
     assert {q.key: q.now for q in first.baseline.asked().questions}["eyes"] == "green"
 
-    # 2nd refusal: concurrent edit changed `hair` to "grey" and `eyes` to "hazel".
+    # Hair stays "grey" from refusal 1 while only Eyes moves: comparing against
+    # the original baseline ("brown") must still flag Hair as a conflict.
     form2 = _edit_form(hair="grey", eyes="hazel")
     second = reconcile(first.baseline, STALE, form2)
     assert second.kept == frozenset({"hair"})
@@ -147,19 +183,16 @@ def test_consecutive_stale_refusals_preserve_untouched_fields_and_flag_conflicts
 
 
 def test_field_touched_after_first_refusal_and_oscillation_are_flagged() -> None:
-    # Touching Hair after 1st refusal compares against form1 ("grey"), not form0 ("red").
     form0 = _edit_form(hair="red", eyes="blue")
     baseline = FormBaseline(request=form0).answer("eyes", "green")
     form1 = _edit_form(hair="grey", eyes="blue")
     first = reconcile(baseline, STALE, form1)
 
     edited = first.baseline.answer("hair", "white")
-    # Concurrent edit puts Hair back to form0's "red": still conflicts with form1 ("grey").
     form2 = _edit_form(hair="red", eyes="blue")
     second = reconcile(edited, STALE, form2)
     assert second.conflicts == ("Hair",)
 
-    # Oscillation: saved as user typed ("white"), then put back ("grey").
     form3 = _edit_form(hair="white", eyes="blue")
     third = reconcile(second.baseline, STALE, form3)
     assert third.conflicts == ()
@@ -191,8 +224,6 @@ def test_reverted_field_and_whitespace_revert_do_not_count_as_touched() -> None:
     )
     assert baseline.touched == {}
 
-    # Line-ending / trailing-whitespace-only edit is not touched on retry,
-    # while still keeping the exact trimmed string in `given` for a direct save.
     trimmed = FormBaseline(request=form0).answer("notes", "The dark.\nBats.")
     assert trimmed.touched == {}
     assert trimmed.given["notes"] == "The dark.\nBats."
@@ -204,29 +235,40 @@ def test_reverted_field_and_whitespace_revert_do_not_count_as_touched() -> None:
         "notes"
     ] == "New secret notes."
 
-    # Clearing a blank required field keeps its local validation problem.
     saga_form = new_saga_form()
     cleared = FormBaseline(request=saga_form).answer("name", "x").answer("name", "")
     assert cleared.touched == {}
     assert "Name" in cleared.asked().problem
 
+    # A reverted value whose default moves when another answer changes becomes touched.
+    moved = (
+        FormBaseline(request=_dependent_default_form())
+        .answer("xp", 6)
+        .answer("xp", 5)
+        .answer("kind", "b")
+    )
+    assert moved.touched == {"kind": "b", "xp": 5}
+    retried = reconcile(moved, STALE, _dependent_default_form())
+    assert retried.kept == frozenset({"kind", "xp"})
+    assert {q.key: q.now for q in retried.baseline.asked().questions}["xp"] == 5
 
-def test_access_loss_drops_saved_notes_across_reverts_and_redacts_asked() -> None:
+
+def test_access_loss_drops_saved_notes_across_reverts_and_keeps_locked_edits_editable() -> (
+    None
+):
     form0 = _edit_form(notes="secret", says="Notes: secret")
     baseline = FormBaseline(request=form0).answer("notes", "mine")
     form1 = _edit_form(notes="newer", says="Notes: newer")
     first = reconcile(baseline, STALE, form1)
-    # Revert to form1's saved value, then re-enter form0's saved value.
     reverted_to_old = first.baseline.answer("notes", "newer").answer("notes", "secret")
     lost = reconcile(reverted_to_old, NOT_PERMITTED, None)
     assert lost.baseline.over is True
     assert lost.kept == frozenset()
+    assert lost.dropped == ("Notes",)
     asked = lost.baseline.asked()
     assert asked.questions == ()
     assert (asked.says, asked.problem, asked.advice) == ("", "", "")
 
-    # Truly altered notes stay visible so the user can copy them, while
-    # untouched fields and `says` are still redacted.
     altered = FormBaseline(request=form0).answer("notes", "my new draft")
     lost_altered = reconcile(altered, NOT_PERMITTED, None)
     asked_altered = lost_altered.baseline.asked()
@@ -236,6 +278,19 @@ def test_access_loss_drops_saved_notes_across_reverts_and_redacts_asked() -> Non
         "",
         "",
     )
+    # Cutting or clearing a locked field keeps the widget alive.
+    cleared_locked = lost_altered.baseline.answer("notes", "secret")
+    assert [q.key for q in cleared_locked.asked().questions] == ["notes"]
+
+    # Dependent edit stays visible on access loss even if its parent matched an earlier form.
+    cond0 = _conditional_form(has=True, year="1190")
+    cond1 = _conditional_form(has=False, year="1190")
+    step1 = reconcile(FormBaseline(request=cond0), STALE, cond1)
+    edited_dep = step1.baseline.answer("has", True).answer("year", "1195")
+    lost_dep = reconcile(edited_dep, NOT_PERMITTED, None)
+    assert lost_dep.kept == frozenset({"year"})
+    assert lost_dep.dropped == ("Has",)
+    assert [q.key for q in lost_dep.baseline.asked().questions] == ["year"]
 
 
 def test_dropped_unoffered_and_partial_answers_are_reported_and_do_not_return() -> None:
@@ -261,7 +316,6 @@ def test_dropped_unoffered_and_partial_answers_are_reported_and_do_not_return() 
     assert "The rest of what you answered is still here." in outcome.words
     assert OUT_OF_DATE in outcome.words
 
-    # A dropped answer cannot silently return on a subsequent refusal.
     form2 = _edit_form(
         hair="brown", religion="Jewish", extra_religion="", ask_year=True
     )
@@ -269,7 +323,18 @@ def test_dropped_unoffered_and_partial_answers_are_reported_and_do_not_return() 
     assert again.kept == frozenset({"hair"})
     assert {q.key: q.now for q in again.baseline.asked().questions}["year"] == "1190"
 
-    # Partially kept ticks are reported as partial, not kept in full.
+    # Dropping an invalid parent pick also drops its dependent answer.
+    cascade0 = _cascading_pick_form(("plain", "special"))
+    cascade_edited = (
+        FormBaseline(request=cascade0)
+        .answer("parent", "special")
+        .answer("detail", "secret detail")
+    )
+    cascade1 = _cascading_pick_form(("plain",))
+    cascade_out = reconcile(cascade_edited, STALE, cascade1)
+    assert cascade_out.kept == frozenset()
+    assert cascade_out.dropped == ("Parent", "Detail")
+
     ticks0 = _tick_form(("vf_tough", "vf_large"))
     ticked = FormBaseline(request=ticks0).answer(
         "picked", (Ticked(value="vf_tough"), Ticked(value="vf_large"))
@@ -284,7 +349,6 @@ def test_dropped_unoffered_and_partial_answers_are_reported_and_do_not_return() 
 def test_hidden_dependent_answer_does_not_return_and_new_question_does_not_conflict() -> (
     None
 ):
-    # Toggle Has on, fill Year, then toggle Has back off so Year is no longer asked.
     form0 = _conditional_form(has=False, year="1190")
     hidden = (
         FormBaseline(request=form0)
@@ -297,23 +361,26 @@ def test_hidden_dependent_answer_does_not_return_and_new_question_does_not_confl
     assert outcome.kept == frozenset()
     assert {q.key: q.now for q in outcome.baseline.asked().questions}["year"] == "1200"
 
-    # A question not asked when the box opened is not accused of replacing saved data.
     opened = FormBaseline(request=form0).answer("has", True).answer("year", "1195")
     same_year = reconcile(opened, STALE, _conditional_form(has=False, year="1190"))
     assert same_year.kept == frozenset({"has", "year"})
     assert same_year.conflicts == ()
 
 
-def test_non_stale_refusal_locks_when_no_form_remains_and_keeps_valid_dependent_answer() -> (
+def test_non_stale_refusal_locks_confirming_box_and_keeps_valid_dependent_answer() -> (
     None
 ):
-    form0 = _edit_form(hair="brown")
-    locked = reconcile(FormBaseline(request=form0), NOT_PERMITTED, None)
+    confirm_only = FormRequest[dict[str, Answer]](
+        title="Delete Secret",
+        asks=lambda _: Asked(questions=(), says="Delete Debt?"),
+        build=dict,
+        confirm="Delete",
+    )
+    locked = reconcile(FormBaseline(request=confirm_only), NOT_PERMITTED, None)
     assert locked.baseline.over is True
     assert locked.words == NOT_PERMITTED.words
-    assert locked.baseline.asked().questions == ()
+    assert locked.baseline.asked().says == "Delete Debt?"
 
-    # Dependent answer survives a stale refusal when its parent stays valid.
     cond0 = _conditional_form(has=False, year="1190")
     filled = FormBaseline(request=cond0).answer("has", True).answer("year", "1195")
     cond1 = _conditional_form(has=False, year="1190")

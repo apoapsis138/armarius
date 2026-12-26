@@ -2,8 +2,8 @@
 
 Pattern: Memento / Diff. `FormBaseline` is a frozen snapshot of an open
 `FormRequest`, every form the box has held, the answers the person genuinely
-changed (each paired with the forms it has stood in), and untouched defaults
-revealed locally. `reconcile` is a pure function that merges touched answers
+changed (each paired with the forms it has stood in), and untouched or reverted
+values held locally. `reconcile` is a pure function that merges touched answers
 onto a freshly re-fetched form (or locks the form when none remains), dropping
 unasked or unpermitted answers, flagging conflicts against every baseline an
 answer has stood in, and clearing untouched or reverted saved text when access
@@ -27,13 +27,18 @@ OUT_OF_DATE: Final = "This has changed since it was opened, so nothing was saved
 def _still_answered(
     form: FormRequest[Any], given: Mapping[str, Answer]
 ) -> dict[str, Answer]:
-    """Those of the answers `given` to questions `form` still asks, as far as
-    each can still be given there."""
-    return {
-        each.key: each.now
-        for each in form.asked(given).questions
-        if each.key in given and not each.unmade
-    }
+    """Those of the answers `given` to questions `form` still asks, iterated
+    to a fixed point so dropping an invalid parent also drops its dependents."""
+    kept = dict(given)
+    while True:
+        next_kept = {
+            each.key: each.now
+            for each in form.asked(kept).questions
+            if each.key in kept and not each.unmade
+        }
+        if next_kept == kept:
+            return kept
+        kept = next_kept
 
 
 def _starts_from(
@@ -99,7 +104,9 @@ class FormBaseline[Built = Command]:
     entries: tuple[Touched[Built], ...] = ()
     #: Untouched or reverted values kept in `given` for local validation and
     #: deliberate whitespace trims, but discarded on `reconcile`.
-    _revealed: tuple[tuple[str, Answer], ...] = ()
+    _untouched: tuple[tuple[str, Answer], ...] = ()
+    #: Keys allowed to stay visible once `over`; None while the form is open.
+    _visible: frozenset[str] | None = None
 
     def __post_init__(self) -> None:
         if not self.seen:
@@ -111,60 +118,80 @@ class FormBaseline[Built = Command]:
         return {entry.key: entry.answer for entry in self.entries}
 
     @property
-    def baselines(self) -> dict[str, tuple[FormRequest[Built], ...]]:
-        """Every form each touched key has stood in since it was first given."""
-        return {entry.key: entry.forms for entry in self.entries}
-
-    @property
     def given(self) -> dict[str, Answer]:
-        """All answers passed to `request.asked(...)`, including defaults or
+        """All answers passed to `request.asked(...)`, including untouched or
         reverted values held locally."""
-        return {**dict(self._revealed), **self.touched}
+        return {**dict(self._untouched), **self.touched}
 
     def asked(self) -> Asked:
         """What the current form asks given the answers so far. Once `over`,
-        only fields the person genuinely altered stay in `questions` (so they
-        can copy their edit while untouched or reverted saved fields are
-        dropped) and `says`, `problem` and `advice` are blanked."""
+        only fields in `_visible` stay in `questions` (so the person can copy
+        their edit while untouched or reverted saved fields are dropped) and,
+        for forms with questions, `says`, `problem` and `advice` are blanked."""
         asked = self.request.asked(self.given)
         if not self.over:
             return asked
-        kept = {entry.key for entry in self.entries}
+        allowed: frozenset[str] = (
+            self._visible if self._visible is not None else frozenset()
+        )
+        has_questions = bool(self.request.asked().questions)
         return replace(
             asked,
-            questions=tuple(q for q in asked.questions if q.key in kept),
-            says="",
-            problem="",
-            advice="",
+            questions=tuple(q for q in asked.questions if q.key in allowed),
+            says="" if has_questions else asked.says,
+            problem="" if has_questions else asked.problem,
+            advice="" if has_questions else asked.advice,
         )
 
     def answer(self, key: str, value: Answer) -> FormBaseline[Built]:
         """Record one answer from the person. Reverting a field back to what
         the current form started from (including line-ending or trailing
-        whitespace-only differences) removes it from `touched` while keeping
-        the exact value in `given` for local validation and submission."""
+        whitespace-only differences) moves it out of `touched` into
+        `_untouched` while keeping the exact value in `given`."""
         entries = {entry.key: entry for entry in self.entries}
-        revealed = dict(self._revealed)
-        context = {**revealed, **{k: e.answer for k, e in entries.items()}}
-        start = _starts_from(self.request, context, key)
-        if start is not None and _same_saved_text(value, start):
-            entries.pop(key, None)
-            revealed[key] = value
-        else:
-            revealed.pop(key, None)
+        untouched = dict(self._untouched)
+        if self.over:
             prior = entries.get(key)
             forms = prior.forms if prior is not None else (self.request,)
             entries[key] = Touched(key=key, answer=value, forms=forms)
-        return FormBaseline(
-            request=self.request,
-            over=self.over,
-            seen=self.seen,
+            untouched.pop(key, None)
+            return replace(
+                self,
+                entries=tuple(entries.values()),
+                _untouched=tuple(untouched.items()),
+            )
+        context = {**untouched, **{k: e.answer for k, e in entries.items()}}
+        start = _starts_from(self.request, context, key)
+        if start is not None and _same_saved_text(value, start):
+            entries.pop(key, None)
+            untouched[key] = value
+        else:
+            untouched.pop(key, None)
+            prior = entries.get(key)
+            forms = prior.forms if prior is not None else (self.request,)
+            entries[key] = Touched(key=key, answer=value, forms=forms)
+        # Re-check untouched values whose default moved because `key` changed.
+        next_context = {**untouched, **{k: e.answer for k, e in entries.items()}}
+        for other_key, other_value in list(untouched.items()):
+            if other_key == key:
+                continue
+            other_start = _starts_from(self.request, next_context, other_key)
+            if other_start is not None and not _same_saved_text(
+                other_value, other_start
+            ):
+                untouched.pop(other_key)
+                entries[other_key] = Touched(
+                    key=other_key, answer=other_value, forms=(self.request,)
+                )
+        return replace(
+            self,
             entries=tuple(entries.values()),
-            _revealed=tuple(revealed.items()),
+            _untouched=tuple(untouched.items()),
         )
 
     def answer_many(self, answers: Mapping[str, Answer]) -> FormBaseline[Built]:
-        """Record several answers in order."""
+        """Apply dependent answers sequentially so earlier answers shape later
+        defaults."""
         current = self
         for key, value in answers.items():
             current = current.answer(key, value)
@@ -174,17 +201,11 @@ class FormBaseline[Built = Command]:
         """Reveal untouched defaults after a local validation problem so the
         form names what is wrong, without marking them as touched."""
         touched = self.touched
-        revealed = dict(self._revealed)
+        untouched = dict(self._untouched)
         for key, value in answers.items():
             if key not in touched:
-                revealed[key] = value
-        return FormBaseline(
-            request=self.request,
-            over=self.over,
-            seen=self.seen,
-            entries=self.entries,
-            _revealed=tuple(revealed.items()),
-        )
+                untouched[key] = value
+        return replace(self, _untouched=tuple(untouched.items()))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -197,8 +218,8 @@ class Reconciled[Built = Command]:
     #: Keys of touched answers kept on the re-fetched form (or still shown
     #: after access loss).
     kept: frozenset[str]
-    #: Labels of touched answers dropped because they are no longer asked or
-    #: no longer offered.
+    #: Labels of touched answers dropped because they are no longer asked,
+    #: no longer offered, or cleared on access loss.
     dropped: tuple[str, ...]
     #: Labels of touched answers kept only in part (for example, ticks).
     partial: tuple[str, ...]
@@ -214,7 +235,8 @@ def reconcile[Built = Command](
     """Reconcile `baseline`'s active touched answers against a freshly
     re-fetched form `newer`, or lock the form when `newer` is None."""
     stale = isinstance(result, Refused) and result.reason == "stale"
-    currently_asked = {q.key for q in baseline.request.asked(baseline.given).questions}
+    current_asked = baseline.request.asked(baseline.given).questions
+    currently_asked = {q.key for q in current_asked}
     active_entries = tuple(
         entry for entry in baseline.entries if entry.key in currently_asked
     )
@@ -222,13 +244,27 @@ def reconcile[Built = Command](
     baselines = {entry.key: entry.forms for entry in active_entries}
 
     if newer is None:
-        surviving = tuple(
-            entry
+        surviving = frozenset(
+            entry.key
             for entry in active_entries
             if all(
                 _is_altered(form, touched, entry.key, loose_text=True)
                 for form in baseline.seen
             )
+        )
+        locked = FormBaseline(
+            request=baseline.request,
+            over=True,
+            seen=baseline.seen,
+            entries=active_entries,
+            _visible=surviving,
+        )
+        shown = frozenset(q.key for q in locked.asked().questions)
+        labels = {q.key: q.label for q in current_asked}
+        dropped = tuple(
+            labels[entry.key]
+            for entry in active_entries
+            if entry.key in labels and entry.key not in shown
         )
         words = (
             f"{OUT_OF_DATE} There is nothing left here to change."
@@ -236,15 +272,10 @@ def reconcile[Built = Command](
             else result.words
         )
         return Reconciled(
-            baseline=FormBaseline(
-                request=baseline.request,
-                over=True,
-                seen=baseline.seen,
-                entries=surviving,
-            ),
+            baseline=locked,
             words=words,
-            kept=frozenset(entry.key for entry in surviving),
-            dropped=(),
+            kept=shown,
+            dropped=dropped,
             partial=(),
             conflicts=(),
         )

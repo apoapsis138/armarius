@@ -129,8 +129,6 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.controls = (CLOSE,)
         super().__init__(request.title, p, parent, as_written=True)
         self.again, self.send, self.ask = again, send, ask
-        #: Frozen form-retry baseline: current request, touched answers,
-        #: per-answer form history, and whether a refusal locked the box.
         self._baseline: FormBaseline[Built] = FormBaseline(request=request)
         #: What was agreed to; nothing until it is made.
         self.answers: dict[str, Answer] = {}
@@ -237,9 +235,16 @@ class FormWindow[Built = Command, Done = Applied](Window):
         """Draw what the form asks of someone who has answered so far. A
         question still asked keeps its field, and so the focus in it."""
         asked, given = self._baseline.asked(), self._baseline.given
-        #: What the one picked in a long list asks in turn, once it is agreed to.
-        later = asked.questions[1:] if self._listing else ()
-        shown = asked.questions[: len(asked.questions) - len(later)]
+        if self._listing:
+            first = (
+                asked.questions[0]
+                if asked.questions and asked.questions[0].listing is not None
+                else None
+            )
+            shown = (first,) if first is not None else ()
+            later = asked.questions[1:] if first is not None else ()
+        else:
+            shown, later = asked.questions, ()
         keys = [question.key for question in shown]
         for key in [key for key in self._rows if key not in keys]:
             for widget in self._rows.pop(key).widgets():

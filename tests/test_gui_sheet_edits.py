@@ -192,8 +192,8 @@ def test_what_is_written_of_someone_is_edited_and_never_overwrites_another_chang
 
 
 def _answer_what_is_offered_no_more(window: MainWindow, path: Path) -> None:
-    """A field only passed over takes what was saved meanwhile, and an answer
-    that can't be given any more is said to be lost."""
+    """A field passed over or put back to its start takes what was saved
+    meanwhile without claiming a conflict or a lost answer."""
     was = _saved(path, PIA)
 
     def lost_meanwhile(box: FormWindow) -> None:
