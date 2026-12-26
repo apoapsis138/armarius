@@ -126,9 +126,15 @@ def with_reputation(
     """The character with `after` kept in place of `before`: one gained if
     there is nothing before, and lost if there is nothing after. Another that
     is meant to replace `before` follows it to its new name and type, and
-    replaces nothing once it is no longer a bad one."""
+    replaces nothing once it is no longer a bad one, unless a Virtue or Flaw
+    gives them one just like it."""
     now = after if after is not None and after.bad else None
     was = (before.content, before.type) if before and before.bad else None
+    if any(
+        each.given_by is not None and each.bad and (each.content, each.type) == was
+        for each in held_reputations(context)
+    ):
+        was = None
 
     def following(other: Reputation) -> Reputation:
         if (other.replaces, other.replaces_type) != was:

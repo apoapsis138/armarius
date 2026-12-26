@@ -7,7 +7,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ..catalog import Catalog, CitedTable
+from ..catalog import Catalog
 from ..commands import Applied, Command, Put, RollPersonality, RollReputation
 from ..records import MOST_TRAIT, Character, PersonalityTrait, Reputation
 from ..rules import (
@@ -25,7 +25,7 @@ from ..rules import (
 from ..seats import Viewer
 from ..store import SagaReads
 from .creation import Subject, called, number, signed, subject
-from .description import keyed_reputations
+from .description import keyed_reputations, told_apart, type_name
 from .entry_choices import Asking
 from .forms import Act, ActForm, Answer, Asked, FormRequest, Told
 from .rolls import dice_line
@@ -241,10 +241,6 @@ def _fell(
 # --- Reputations ---
 
 
-def _type_name(table: CitedTable | None, id: str) -> str:
-    return table.name.removesuffix(" Reputation") if table else id
-
-
 def _runs(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
 ) -> Subject | None:
@@ -299,7 +295,7 @@ def _reputation(
     something is wrong with them."""
     asking = Asking(context, given)
     types = {
-        table.id: _type_name(table, table.id)
+        table.id: type_name(table, table.id)
         for table in reputation_types(context.catalog)
     }
     if before is not None:
@@ -352,13 +348,7 @@ def _replaced(asking: Asking, before: Reputation | None) -> tuple[str, str]:
     }
     if not others:
         return "", ""
-    names = [held.content for held in others.values()]
-    named = {
-        key: held.content
-        if names.count(held.content) == 1
-        else f"{held.content} ({_type_name(held.table, held.type)})"
-        for key, held in others.items()
-    }
+    named = {key: told_apart(held, others.values()) for key, held in others.items()}
     now = replaced_by(asking.context, before) if before else None
     picked = asking.pick(
         "replaces",
@@ -492,7 +482,7 @@ class ReputationRollForm:
 def _to_roll(held: HeldReputation) -> str:
     said = (
         signed(held.line.amount),
-        _type_name(held.table, held.type),
+        type_name(held.table, held.type),
         *(("bad",) if held.bad else ()),
     )
     return f"{held.content} ({', '.join(said)})"

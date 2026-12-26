@@ -189,6 +189,7 @@ def _two_of_one_name(window: MainWindow, path: Path) -> None:
 
     _press(window, "Add", REPUTATIONS, another)
     _choose(window, "Steady")
+    assert "Reckless (Local)" in " ".join(words(_codex(window).inspector))
     _press(window, "Edit", REPUTATIONS, told_apart)
     _choose(window, "Reckless (bad)", of=2)
     _press(window, "Delete", REPUTATIONS, lambda box: press(box, "Delete"))

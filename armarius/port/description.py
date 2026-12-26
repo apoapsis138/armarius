@@ -11,7 +11,7 @@ from collections.abc import Iterable
 from itertools import zip_longest
 from textwrap import shorten
 
-from ..catalog import House, VirtueOrFlaw
+from ..catalog import CitedTable, House, VirtueOrFlaw
 from ..records import Character, Reputation, Secret
 from ..rules import (
     PERSONALITY_CITATION,
@@ -93,6 +93,22 @@ def reputation_name(held: HeldReputation) -> str:
     return f"{held.content} (bad)" if held.bad else held.content
 
 
+def type_name(table: CitedTable | None, id: str) -> str:
+    """A type of Reputation in a word, such as "Local"."""
+    return table.name.removesuffix(" Reputation") if table else id
+
+
+def told_apart(held: HeldReputation, bad: Iterable[HeldReputation]) -> str:
+    """One of the `bad` Reputations by its name, with its type if another of
+    them has the same name."""
+    alike = sum(each.content == held.content for each in bad)
+    return (
+        f"{held.content} ({type_name(held.table, held.type)})"
+        if alike > 1
+        else held.content
+    )
+
+
 def reputations(context: RuleContext) -> tuple[Entry, ...]:
     """Those kept, with the experience in them, then those their Virtues and
     Flaws give, which no experience buys."""
@@ -115,11 +131,12 @@ def _known_for(
     context: RuleContext, held: HeldReputation, saved: Reputation | None
 ) -> Summary:
     old = replaced_by(context, saved) if saved else None
+    bad = {(e.content, e.type): e for e in held_reputations(context) if e.bad}
     facts = (
         ("Score", signed(held.line.amount)),
         ("Reaches", saved.reach if saved else ""),
         ("Good or bad", "bad" if held.bad else "good"),
-        ("Replaces", old.content if old else ""),
+        ("Replaces", told_apart(old, bad.values()) if old else ""),
     )
     note, catalog = "", context.catalog
     if (ref := held.given_by) is not None:

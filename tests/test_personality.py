@@ -342,6 +342,12 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
         (DRAGONS, False),
     ]
     assert {k.type for k in known if k.given_by is None and k.bad} == {CHURCH}
+    # One that is meant to replace it still is, once their own like it goes.
+    own = Reputation(content="Exile from York", type=GUILD, bad=True, xp=5)
+    meant = replace(own, content="M", replaces=own.content, replaces_type=GUILD)
+    both = replace(context.character, reputations=(own, meant))
+    left = with_reputation(replace(context, character=both), own, None)
+    assert left.reputations == (meant,)
 
     found: list[tuple[str, int, int, str]] = []
     for roll in (
