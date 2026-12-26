@@ -10,13 +10,13 @@ from dataclasses import replace
 from ..catalog import Ability, CreationStage, Spell
 from ..records import (
     ARTS,
-    AbilityKey,
     Art,
     Character,
     CreationSpend,
     LabSeasons,
     Purchase,
 )
+from .abilities import ability_row
 from .breakdown import Line
 from .context import RuleContext
 
@@ -57,7 +57,7 @@ def as_they_were(
     before one that does."""
     character = context.character
     later_arts: Counter[str] = Counter()
-    later_abilities: Counter[AbilityKey] = Counter()
+    later_abilities: Counter[tuple[str, str]] = Counter()
     for spend in spends_of(character):
         if stage.follows:
             is_later = (
@@ -70,7 +70,9 @@ def as_they_were(
             if spend.buys == "arts":
                 later_arts[spend.target] += spend.amount
             elif spend.buys == "abilities":
-                later_abilities[spend.ability_key] += spend.amount
+                later_abilities[ability_row(character, spend.target, spend.detail)] += (
+                    spend.amount
+                )
     return replace(
         character,
         arts=tuple(
@@ -82,7 +84,8 @@ def as_they_were(
                 held,
                 xp=max(
                     held.granted_xp,
-                    held.xp - later_abilities[held.key],
+                    held.xp
+                    - later_abilities[ability_row(character, held.id, held.detail)],
                 ),
             )
             for held in character.abilities

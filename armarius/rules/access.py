@@ -556,4 +556,4 @@ def _supernatural(
 
 def _is_same(held: AbilityXp, ability: Ability, detail: str) -> bool:
     """Whether what they have is that kind of the Ability."""
-    return ability_key(held.id, held.detail) == ability_key(ability.id, detail)
+    return held.key == AbilityKey(ability.id, detail)

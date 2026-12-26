@@ -730,11 +730,7 @@ class Reputation(Kept):
             check_catalog_id(self.replaces_type, "Reputation type")
         if bool(self.replaces) != bool(self.replaces_type):
             raise ValueError("A Reputation replaces one of a type.")
-        if (
-            self.replaces
-            and NonBlankText(self.replaces) == NonBlankText(self.content)
-            and self.replaces_type == self.type
-        ):
+        if (self.replaces, self.replaces_type) == (self.content, self.type):
             raise ValueError("A Reputation replaces one of another name or type.")
 
     @property

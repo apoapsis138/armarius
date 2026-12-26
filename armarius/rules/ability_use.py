@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation, GivenStage
-from ..records import AbilityXp, Characteristic
+from ..records import AbilityKey, AbilityXp, Characteristic
 from .abilities import USE_CITATION, ability_held, ability_score
 from .access import ability_access
 from .breakdown import Breakdown, Line, entry_line
@@ -26,13 +26,13 @@ def _resolve_held_ability(
     context: RuleContext,
     ability: Ability,
     *,
-    detail: str,
+    key: AbilityKey,
     specialty: bool,
 ) -> tuple[AbilityXp, str]:
-    if detail and not ability.has_blank:
+    if key.detail and not ability.has_blank:
         raise ValueError(f"{ability.name} is a single Ability, with no kinds.")
     character = context.character
-    held = ability_held(character, ability.id, detail)
+    held = ability_held(character, key.ability_id, key.detail)
     label = ability.label(held.detail)
     if ability.type == "supernatural" and not held.xp:
         raise ValueError(
@@ -42,7 +42,7 @@ def _resolve_held_ability(
     if (
         ability.needs_experience
         and not held.xp
-        and not _may_try(context, ability, detail)
+        and not _may_try(context, ability, key.detail)
     ):
         raise ValueError(f"{character.name} has no experience in {label}.")
     if specialty and not held.specialty:
@@ -82,9 +82,8 @@ def ability_score_total(
     in the name, as each Area Lore is. ValueError for an Ability that can't be
     used untrained, a specialty the character doesn't have, or a `detail` for
     an Ability with no blank."""
-    held, label = _resolve_held_ability(
-        context, ability, detail=detail, specialty=specialty
-    )
+    key = AbilityKey(ability.id, detail)
+    held, label = _resolve_held_ability(context, ability, key=key, specialty=specialty)
     lines = [entry_line(ability, label, ability_score(held))]
     if specialty:
         lines.append(
@@ -98,10 +97,10 @@ def ability_score_total(
         else ()
     )
     modifiers, unknown = collect_modifiers(
-        context, "ability", ability.id, detail=detail
+        context, "ability", key.ability_id, detail=key.detail
     )
     botch_modifiers, _ = collect_modifiers(
-        context, "ability", ability.id, detail=detail, affects="botch_dice"
+        context, "ability", key.ability_id, detail=key.detail, affects="botch_dice"
     )
     return Breakdown(
         total_kind="ability",

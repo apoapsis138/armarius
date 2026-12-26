@@ -6,8 +6,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import replace
 
-from ..catalog import Citation, CreationStage, ScoreOf, StageAdvice, folded
-from ..records import AbilityXp
+from ..catalog import Citation, CreationStage, ScoreOf, StageAdvice
+from ..records import AbilityKey, AbilityXp
 from .abilities import ABILITY_STEP, ability_score
 from .context import RuleContext
 from .creation import Check, Mark
@@ -76,12 +76,8 @@ def _check_advice(
 def _held(context: RuleContext, need: ScoreOf) -> AbilityXp:
     """What they have in it, the kind of it compared in any case. Where the
     need names no kind, as a Local Area Lore doesn't, their best of any."""
-    alike = (
-        held
-        for held in context.character.abilities
-        if held.id == need.id
-        and (not need.detail or folded(held.detail) == folded(need.detail))
-    )
+    wanted = AbilityKey(need.id, need.detail)
+    alike = (held for held in context.character.abilities if wanted.matches(held.key))
     none = AbilityXp(id=need.id, detail=need.detail, xp=0)
     return max(alike, key=lambda held: held.xp, default=none)
 
@@ -92,11 +88,11 @@ def _meets(context: RuleContext, need: ScoreOf) -> bool:
 
 def _bought(context: RuleContext, stage: CreationStage, of: ScoreOf) -> int:
     """The score the stage's own experience comes to in it."""
-    key = (of.id, folded(of.detail))
+    key = AbilityKey(of.id, of.detail)
     spent = sum(
         spend.amount
         for spend in spends_from(context, stage.id)
-        if spend.buys == "abilities" and (spend.target, folded(spend.detail)) == key
+        if spend.buys == "abilities" and spend.ability_key == key
     )
     return score_from_xp(spent, ABILITY_STEP)
 
