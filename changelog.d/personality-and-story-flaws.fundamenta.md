@@ -1,0 +1,1 @@
+**Every Personality and Story Flaw in the core book.** All 105 can be taken, with their full text, and those printed at two sizes count at the one taken. Some do more: Berserk makes a character Angry, Weak Personality limits their Traits and rolls, and Sheltered Upbringing closes social Abilities until play begins (pp. 72, 119-154).

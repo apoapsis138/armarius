@@ -91,6 +91,3207 @@
           "at_table": "It makes stories, which the storyguide tells."
         }
       ]
+    },
+    {
+      "id": "vf_abandoned_apprentice",
+      "kind": "flaw",
+      "name": "Abandoned Apprentice",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "The character was abandoned by his master midway through his Hermetic training. He knows Hermetic magic and can cast spells and enchant items like other magi. He is not a member of the Order of Hermes, however.\n\nSome Tribunals rule that an apprentice has a year to find another parens before he is hunted down and slain like a Marched magus. Most Tribunals rule that abandoning an apprentice is a low crime, and if the character makes his situation known his parens may face legal action.\n\nDecide at what age the character was abandoned. Create the character as a regular apprentice up until that age, and then give him experience points based on his age and other Virtues for his life past being abandoned. If the character knows the Parma Magica, he must join the Order or be slain.\n\nEven if the character joins the Order, his background continues to cause problems for him.",
+      "summary": "Abandoned by their parens partway through apprenticeship, they know Hermetic magic and can cast spells and enchant items like other magi, but aren't a member of the Order of Hermes. Some Tribunals give an apprentice a year to find another parens before they are hunted down and slain. Most rule abandoning one a low crime, so the parens may face legal action if it becomes known. Make them as a regular apprentice up to the age they were abandoned, then give experience points for their age and other Virtues for the life after. If they know the Parma Magica, they must join the Order or be slain. Even if they join, their background goes on causing problems.",
+      "not_applied": [
+        {
+          "effect": "Hermetic magic up to the age they were abandoned",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
+        },
+        {
+          "effect": "How the Order and their parens treat them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_animal_companion",
+      "kind": "flaw",
+      "name": "Animal Companion",
+      "size": "minor",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "You are accompanied by a loyal, intelligent (but mundane) animal that can obey simple commands. Your relationship with it is very close. If it should die, you would be profoundly upset.",
+      "not_applied": [
+        {
+          "effect": "What becomes of the animal that goes with them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_avaricious",
+      "kind": "flaw",
+      "name": "Major Avaricious",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "You want money, lots of money. When you have it, you do not spend it, but hoard it so that you can count it. You can be avaricious about physical things other than money, such as books or raw vis. In this case, you do not use the things you hoard, nor do you allow others to use them.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_avaricious",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Avaricious."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "When they hoard what they want, and won't spend or share it",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_avaricious",
+      "kind": "flaw",
+      "name": "Minor Avaricious",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "You want money, lots of money. When you have it, you do not spend it, but hoard it so that you can count it. You can be avaricious about physical things other than money, such as books or raw vis. In this case, you do not use the things you hoard, nor do you allow others to use them.",
+      "not_applied": [
+        {
+          "effect": "When they hoard what they want, and won't spend or share it",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_bigamist",
+      "kind": "flaw",
+      "name": "Bigamist",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 120,
+      "verified": true,
+      "text": "The character has two entirely separate lives, in two cities, and moves between the two on some pretext, most likely trade. Bigamists have two spouses, and maintain two households, which they must pay for. If you are using the rules in *City and Guild*, the merchant's annual cost of maintaining his business rises by (6 x Wealth Multiplier) Labor Points. Some bigamists mitigate this expense by pretending to be of lower status in their alternate life, which reduces the additional Labor Point cost by half (to 3 x Wealth Multiplier).",
+      "not_applied": [
+        {
+          "effect": "Labor Points for the second household",
+          "at_table": "They are in another book."
+        },
+        {
+          "effect": "How they keep two lives and two spouses apart",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_black_sheep",
+      "kind": "flaw",
+      "name": "Black Sheep",
+      "size": "major",
+      "category": "story",
+      "blanks": [
+        {
+          "name": "reputation",
+          "kind": "words"
+        },
+        {
+          "name": "known among",
+          "kind": "list",
+          "options": [
+            {
+              "id": "local",
+              "name": "Local"
+            },
+            {
+              "id": "ecclesiastical",
+              "name": "Ecclesiastical"
+            },
+            {
+              "id": "hermetic",
+              "name": "Hermetic"
+            },
+            {
+              "id": "academic",
+              "name": "Academic"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 120,
+      "verified": true,
+      "text": "You come from a prestigious family, but you have somehow estranged yourself from your relatives. They have nothing to do with you, unless they wish to punish you somehow or make use of you. Those who resent your family's power can take safe revenge by assaulting you. You begin the game with a bad Reputation of your choice at level 2, among those who respect your family.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 2,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "known among",
+              "value": "local"
+            }
+          },
+          {
+            "type": "table_reputation_ecclesiastical",
+            "bad": true,
+            "score": 2,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "known among",
+              "value": "ecclesiastical"
+            }
+          },
+          {
+            "type": "table_reputation_hermetic",
+            "bad": true,
+            "score": 2,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "known among",
+              "value": "hermetic"
+            }
+          },
+          {
+            "type": "table_reputation_academic",
+            "bad": true,
+            "score": 2,
+            "content": "{reputation}",
+            "if_chosen": {
+              "blank": "known among",
+              "value": "academic"
+            }
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "How their family and its enemies treat them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_blackmail",
+      "kind": "flaw",
+      "name": "Blackmail",
+      "size": "minor",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 120,
+      "verified": true,
+      "text": "You have information that some powerful person would prefer kept hidden. You receive payments or services in return for your silence, and you may occasionally demand special favors. Don't push your luck — your victim may decide it isn't worth the cost, or silence you permanently. This benefit has a yearly value of about 50 silver pennies, possibly more if you keep the pressure on. You should detail and record the specifics of this arrangement.",
+      "not_applied": [
+        {
+          "effect": "About 50 silver pennies' worth a year",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "What their victim does about it",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_busybody",
+      "kind": "flaw",
+      "name": "Busybody",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 121,
+      "verified": true,
+      "text": "You usually know everything that is going on among your friends and acquaintances, especially in private matters. You are always interested in rumors and gossip, and are frequently able to extract personal secrets from people. Among magi the language is more dignified, but the idea is the same: you keep tabs on the Hermetic community (your covenant, your House, and nearby covenants — at the least). However, magi probably don't have much knowledge of what's going on among the lower-class members of their covenant unless they choose to apply this Flaw specifically to such people at character creation.",
+      "not_applied": [
+        {
+          "effect": "How they gather and pass on what is private",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_carefree",
+      "kind": "flaw",
+      "name": "Carefree",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "You are unshakably cheerful and happy in all circumstances.",
+      "not_applied": [
+        {
+          "effect": "How cheerful they are, whatever happens",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_church_upbringing",
+      "kind": "flaw",
+      "name": "Church Upbringing",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "This Flaw covers children schooled by the Church and mostly raised by clerics as well, a fate befalling some orphans, bastards, Gifted children, and other misfits. The Church may act out of charity or a wealthy individual may have paid to discreetly get a difficult child out of the way. This secluded upbringing leaves the character less knowledgeable about the rest of society, which he finds unstructured, uncouth, and confusing. The player must spend 25 experience points from the normal budget on Artes Liberales, Latin, Music, Organization Lore: Church, or Theology: Christian. Unless the character has a Virtue that permits it, no other experience points may be spent on Academic Abilities.",
+      "must_spend": {
+        "xp": 25,
+        "abilities": [
+          {
+            "id": "ab_artes_liberales"
+          },
+          {
+            "id": "ab_dead_language",
+            "detail": "Latin"
+          },
+          {
+            "id": "ab_music"
+          },
+          {
+            "id": "ab_organization_lore",
+            "detail": "Church"
+          },
+          {
+            "id": "ab_theology_christian"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "How confusing they find society",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_close_family_ties",
+      "kind": "flaw",
+      "name": "Close Family Ties",
+      "size": "minor",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "Your family is one of the most important things in your life, and still supports and aids you whenever possible, even at personal risk. Family members do not hesitate to do you any favor that is within their power, and can call on their friends and neighbors to help you. It works both ways, however; your family will require help from you some day.",
+      "not_applied": [
+        {
+          "effect": "What their family does for them, and asks of them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_compassionate",
+      "kind": "flaw",
+      "name": "Major Compassionate",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "You help anyone who is wounded or in trouble. You cannot bear to see suffering in others, although you happily drive yourself to exhaustion.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_compassionate",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Compassionate."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "When they help whoever is hurt or in trouble",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_compassionate",
+      "kind": "flaw",
+      "name": "Minor Compassionate",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "You help anyone who is wounded or in trouble. You cannot bear to see suffering in others, although you happily drive yourself to exhaustion.",
+      "not_applied": [
+        {
+          "effect": "When they help whoever is hurt or in trouble",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_compulsion",
+      "kind": "flaw",
+      "name": "Major Compulsion",
+      "size": "major",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "urge",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "You have an unfortunate urge that you have trouble resisting. Examples include drinking, sex, perfection, bragging, or gambling.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_compulsion",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Compulsion."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "When they give in to the urge",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_compulsion",
+      "kind": "flaw",
+      "name": "Minor Compulsion",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "urge",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "You have an unfortunate urge that you have trouble resisting. Examples include drinking, sex, perfection, bragging, or gambling.",
+      "not_applied": [
+        {
+          "effect": "When they give in to the urge",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_compulsive_lying",
+      "kind": "flaw",
+      "name": "Major Compulsive Lying",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "Telling the truth is really hard for this character. This does not apply in situations where the answer is evident and any lie would be transparent, he does not claim that the sky is green under normal conditions. However, when he cannot be immediately caught out, he finds it hard to avoid embellishing stories, or simply making them up. Perhaps he wants to make himself look good, perhaps he wants to downplay his own part in a conflict, or perhaps he just loves the power of confusing people.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_compulsive_lying",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Compulsive Lying."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "When they lie or embellish",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_compulsive_lying",
+      "kind": "flaw",
+      "name": "Minor Compulsive Lying",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "Telling the truth is really hard for this character. This does not apply in situations where the answer is evident and any lie would be transparent, he does not claim that the sky is green under normal conditions. However, when he cannot be immediately caught out, he finds it hard to avoid embellishing stories, or simply making them up. Perhaps he wants to make himself look good, perhaps he wants to downplay his own part in a conflict, or perhaps he just loves the power of confusing people.",
+      "not_applied": [
+        {
+          "effect": "When they lie or embellish",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_continence",
+      "kind": "flaw",
+      "name": "Continence",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 123,
+      "verified": true,
+      "text": "You do not engage in sexual activity. This may be due to a vow of celibacy, or simply personal choice.",
+      "not_applied": [
+        {
+          "effect": "How they keep from sexual activity",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_covenant_upbringing",
+      "kind": "flaw",
+      "name": "Covenant Upbringing",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 124,
+      "verified": true,
+      "text": "You were raised in a large, old covenant that has little contact with the outside world. You might have very strange religious beliefs, and you certainly find medieval social and political structures very odd. You may take Latin at character creation, and are likely to have a score in Order of Hermes Lore. While Latin cannot be your native language, you may speak a language closely related to Latin that is spoken only at your home covenant.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_dead_language",
+          "detail": "Latin"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How odd they find the world outside a covenant",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_curse_of_venus",
+      "kind": "flaw",
+      "name": "Curse of Venus",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 124,
+      "verified": true,
+      "text": "You are very attractive to people whom you do not wish to attract. People you detest keep getting crushes on you, and will not be dissuaded. Furthermore, you tend to fall in love with inappropriate people, and in inappropriate circumstances. Those people you are interested in tend to think you are vain and shallow.",
+      "not_applied": [
+        {
+          "effect": "Who falls in love with them, and whom they fall in love with",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_dark_secret",
+      "kind": "flaw",
+      "name": "Dark Secret",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 124,
+      "verified": true,
+      "text": "You are haunted by something that would lead to shame, rejection, and possibly revenge if discovered. Hints about the secret continually arise, and there might be others who know it and could betray you. This makes you avoid certain places, dislike certain people, or fear certain things.",
+      "not_applied": [
+        {
+          "effect": "What the secret is, and who may find it out",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_a_deal_with_the_devil",
+      "kind": "flaw",
+      "name": "A Deal with the Devil",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 125,
+      "verified": true,
+      "text": "The character has sold his soul to the devil and now finds himself destined to infernal damnation. This Flaw includes the effects of Plagued By Supernatural Entity as Hell’s agents goad and cajole the character, reminding him of the bargain he made and tempting him with offers of possible release in return for just one more small service. The character is called upon to undertake an inherently sinful action, but the reward is always snatched away on some technicality of the agreement or simply because of the duplicitous nature of the infernal. Note that the character can, in fact, repent and get out of the deal by God's grace, but the repentance must be genuine, and the forces of Hell will try to stop it, thus generating stories that way.",
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_plagued_by_supernatural_entity",
+            "choices": [
+              {
+                "blank": "entity",
+                "value": "Hell's agents"
+              }
+            ]
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "What Hell asks of them, and whether they repent",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_delusion",
+      "kind": "flaw",
+      "name": "Delusion",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "belief",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 125,
+      "verified": true,
+      "text": "You believe wholeheartedly in something that just isn't so. Examples include that you are a magus (if you are not), that you are the Pope's child, or that your imaginary friend is real.",
+      "not_applied": [
+        {
+          "effect": "How they act on what isn't so",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_demonic_familiar",
+      "kind": "flaw",
+      "name": "Demonic Familiar",
+      "size": "minor",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 125,
+      "verified": true,
+      "text": "The character is bound to a famulus, a familiar demon that possesses an animal and can lend the character its senses, or mask the evil taint of her Powers. This demonic familiar is not loyal to the character or concerned about her well-being, and often has its own goals and needs. The character may occasionally need to bargain with it or even threaten it to receive its aid.\n\nAt the storyguide's discretion, this Flaw may be taken to represent other sorts of demons with which the character has a close relationship, such as a warder, teacher, or paramour. The more powerful the demon, the more the character will be expected to do to earn its assistance, and the less involved it will be with her on a daily basis.",
+      "not_applied": [
+        {
+          "effect": "The demon, the senses it lends and the taint it masks",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "What the demon wants for its aid",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_dependent",
+      "kind": "flaw",
+      "name": "Dependent",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 125,
+      "verified": true,
+      "text": "You feel responsible for someone, and bound to help if they are in trouble. This person may be a relative or friend, but should be relatively weak and a non-player character. If your Dependent passes beyond your ability to help, or becomes too powerful, you should substitute another Story Flaw. Possibilities include taking the children of the old Dependent as new dependents, taking the killers of the Dependent as Enemies, or taking the Dependent as a True Friend.",
+      "not_applied": [
+        {
+          "effect": "When the one they feel responsible for is in trouble",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_depraved",
+      "kind": "flaw",
+      "name": "Major Depraved",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 125,
+      "verified": true,
+      "text": "The character seeks to undermine religion whenever possible, and generally tries to avoid the Dominion. He might sin in public, teach misinformation about the tenets of the faith, or show obvious disdain for holy things. He is not necessarily an infernalist; it could be that he simply despises organized religion, dislikes the Divine realm, or does not believe in God. He might even be persuaded to attend services, though he does not take any of it seriously and is likely to disrupt the ceremony with his discomfort and ignorance.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_depraved",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Depraved."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How they undermine religion",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_depraved",
+      "kind": "flaw",
+      "name": "Minor Depraved",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 125,
+      "verified": true,
+      "text": "The character seeks to undermine religion whenever possible, and generally tries to avoid the Dominion. He might sin in public, teach misinformation about the tenets of the faith, or show obvious disdain for holy things. He is not necessarily an infernalist; it could be that he simply despises organized religion, dislikes the Divine realm, or does not believe in God. He might even be persuaded to attend services, though he does not take any of it seriously and is likely to disrupt the ceremony with his discomfort and ignorance.",
+      "not_applied": [
+        {
+          "effect": "How they undermine religion",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_depressed",
+      "kind": "flaw",
+      "name": "Depressed",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 125,
+      "verified": true,
+      "text": "You have a dark outlook on life, seeing little point in acting and taking no pleasure in anything that happens.",
+      "not_applied": [
+        {
+          "effect": "How dark their outlook is",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_diabolic_past",
+      "kind": "flaw",
+      "name": "Diabolic Past",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "You were associated with diabolists, and though you have escaped their evil ways, you are still haunted by your upbringing and the memory of acts best left unspoken. Perhaps your parents were diabolists, although you were not, or maybe you joined a cult but soon repented and fled. Your former associates still take an interest in your activities and whereabouts. Unfortunately. You may purchase the Ability Infernal Lore, even if you are normally not permitted to buy Arcane Abilities.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_infernal_lore"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What their former associates want with them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_difficult_underlings",
+      "kind": "flaw",
+      "name": "Difficult Underlings",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "You may only take this Story Flaw if your character has, and will keep, underlings of some sort or another. No matter how many people you fire, or how carefully you vet new candidates, your underlings always cause problems for you. The nature of the problems may change, but you are repeatedly drawn into dealing with the trouble they have caused. If other people give the same underlings orders, they have no problem. It's not them, it's you.",
+      "not_applied": [
+        {
+          "effect": "Whether they have underlings, as they must",
+          "at_table": "The app doesn't record it."
+        },
+        {
+          "effect": "What trouble their underlings cause",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_driven",
+      "kind": "flaw",
+      "name": "Major Driven",
+      "size": "major",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "goal",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "You have some goal which you are determined to bring about. This has to be the sort of big goal that could shape an entire life, but if you do accomplish it you will immediately turn to a new project.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_driven",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Driven."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What they do to bring their goal about",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_driven",
+      "kind": "flaw",
+      "name": "Minor Driven",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "goal",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "You have some goal which you are determined to bring about. This has to be the sort of big goal that could shape an entire life, but if you do accomplish it you will immediately turn to a new project.",
+      "not_applied": [
+        {
+          "effect": "What they do to bring their goal about",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_dutybound",
+      "kind": "flaw",
+      "name": "Dutybound",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "You adhere to a restrictive code of conduct that forbids certain behavior, probably including prohibitions against lying, killing prisoners, stealing, and other occasionally useful actions. You follow this code out of guilt or fear rather than high-flown moral standards, and may spend more time justifying yourself than keeping your conduct pure.",
+      "not_applied": [
+        {
+          "effect": "What their code forbids them",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_employed_by_company",
+      "kind": "flaw",
+      "name": "Employed by Company",
+      "size": "minor",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "Characters with this Flaw are salaried employees, answerable to an employer, which is normally a merchant company. They may be merchants who travel on behalf of a company, or administrators who are answerable to the partners. On the other hand, they are also backed up by the resources of the company. This Flaw may also be used for salaried employees of other organizations.",
+      "not_applied": [
+        {
+          "effect": "What their employer asks of them, and does for them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_enemies",
+      "kind": "flaw",
+      "name": "Enemies",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 127,
+      "verified": true,
+      "text": "Someone is causing trouble for you, such as a local baron or bishop, a band of outlaws, or a really nasty innkeeper. The enemy must be powerful enough to endanger you — this is best agreed on with the storyguide and the rest of the troupe.",
+      "not_applied": [
+        {
+          "effect": "Who their enemy is, and what trouble they cause",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_envied_beauty",
+      "kind": "flaw",
+      "name": "Envied Beauty",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 127,
+      "verified": true,
+      "text": "The character's beauty draws revulsion and jealousy. This envy does not strike everyone, but vain persons of the character's gender are particularly susceptible to it. Characters with this Flaw may avoid its penalties by refusing to reveal their beauty to the world, which creates its own complications.\n\nA character lacking a positive Presence score may not have this Flaw.",
+      "not_applied": [
+        {
+          "effect": "Only for someone with a positive Presence",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "Who envies their beauty",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_envious",
+      "kind": "flaw",
+      "name": "Major Envious",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 127,
+      "verified": true,
+      "text": "You believe that everyone has it better than you do, and that they don't deserve their good fortune, while you do. Thus, you try to ruin their lives and take their goods for yourself. (This is not a good Flaw for a player character, as it is likely to lead to conflict with the other players.)",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_envious",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Envious."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How they try to ruin whoever has it better",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_envious",
+      "kind": "flaw",
+      "name": "Minor Envious",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 127,
+      "verified": true,
+      "text": "You believe that everyone has it better than you do, and that they don't deserve their good fortune, while you do. Thus, you try to ruin their lives and take their goods for yourself. (This is not a good Flaw for a player character, as it is likely to lead to conflict with the other players.)",
+      "not_applied": [
+        {
+          "effect": "How they try to ruin whoever has it better",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_evil_destiny",
+      "kind": "flaw",
+      "name": "Evil Destiny",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 127,
+      "verified": true,
+      "text": "The Infernal realm has taken an interest in the character, but he does not know how or why. Perhaps one of his Powers is actually Infernal, or demons are plotting against him, or he is convinced that he is being stalked by something evil.\n\nHe cannot discuss this openly for fear that he will be accused of infernalism, but must be always on his guard against the dark forces that he knows will come for him one day.\n\nThe storyguide will use this Flaw to subtly work the Infernal realm into your character, leaving you unaware of the specifics. You might have other Flaws that relate to the Infernal, but not (yet) know what they are, such as Corrupted Abilities. The character could also simply be Plagued by Demons or Susceptible to the Infernal. Through the course of the story you may eventually discover what his Flaw is, but until then you are only haunted with the knowledge that something about him is not right.",
+      "summary": "The Infernal realm has taken an interest in them, and they don't know how or why. Perhaps a Power of theirs is really Infernal, demons are plotting against them, or something evil stalks them. They can't speak of it openly for fear of being accused of infernalism. The storyguide secretly works the Infernal into the character and doesn't tell their player the specifics. They may have other Infernal Flaws without knowing which, such as Corrupted Abilities, or simply be Plagued by Demons or Susceptible to the Infernal. Stories may in time reveal what it is.",
+      "not_applied": [
+        {
+          "effect": "What the Infernal is doing to them, which their player isn't told",
+          "at_table": "The storyguide decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_excommunicate",
+      "kind": "flaw",
+      "name": "Excommunicate",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 128,
+      "verified": true,
+      "text": "For your crimes against God and the Church, you have been cast out of your faith, undoing your baptism and driving you from your religious community. You have a bad reputation at level 3 within the Church, and cannot benefit from the sacraments.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_ecclesiastical",
+            "bad": true,
+            "score": 3,
+            "content": "Excommunicate"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "They can't benefit from the sacraments",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_faerie_friend",
+      "kind": "flaw",
+      "name": "Faerie Friend",
+      "size": "minor",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 128,
+      "verified": true,
+      "text": "You have an ally among the fay. How much assistance you can get depends on the power of the friend — a small faerie with (relatively) minor powers can accompany you on a day to day basis. Powerful faeries have other business, and may only be available to answer questions and provide guidance, not to accompany you around on your adventures. Your ally is fully sentient, has its own powers, and can speak when it chooses. You may want to have another player act the part. While a faerie companion can be a great boon, it can also be a terrible burden. If it is nasty or mischievous, it could cause trouble for you everywhere. Characters with this Flaw can purchase the Arcane Knowledge Faerie Lore, even if they are normally restricted from purchasing it.",
+      "summary": "A faerie ally, fully sentient, with powers of its own, who speaks when it chooses. A small faerie with minor powers can go with them day to day, while a powerful one has other business and may only answer questions and give guidance. Another player may play it. It can be a great boon or a terrible burden, and a nasty or mischievous one can cause trouble everywhere. They may buy Faerie Lore, even if normally barred from it.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What their faerie friend can do, and what trouble it causes",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_faerie_upbringing",
+      "kind": "flaw",
+      "name": "Faerie Upbringing",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 128,
+      "verified": true,
+      "text": "Perhaps you were abandoned by your true kin, and the faeries found you. Maybe your family actually lived in a faerie forest, or faeries took you as a babe. Though you are now back in human society, you feel at home with and have an enhanced understanding of faeries, magic, and other strange things. However, you find human society, including religion, bizarre. You may learn Faerie Lore at character generation.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How bizarre they find human society",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_favors",
+      "kind": "flaw",
+      "name": "Favors",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 129,
+      "verified": true,
+      "text": "You owe a boon to someone (or to a great many people), and may be called upon to return the favor at any time. The consequences of ignoring such a request can range from mild to deadly serious, at the storyguide's discretion.",
+      "not_applied": [
+        {
+          "effect": "When a favor they owe is called in",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_fear",
+      "kind": "flaw",
+      "name": "Fear",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "fear",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 129,
+      "verified": true,
+      "text": "You are scared of something that you are likely to encounter fairly often. Its presence makes you edgy and very uncomfortable.",
+      "not_applied": [
+        {
+          "effect": "How uneasy what they fear makes them",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_feud",
+      "kind": "flaw",
+      "name": "Feud",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 130,
+      "verified": true,
+      "text": "Your family is involved in a feud. The opposing family or families are roughly of equivalent strength to your family and its allies. You are liable to be ambushed or attacked by opposing clansmen, and your family expects you to join raids against your enemies.",
+      "not_applied": [
+        {
+          "effect": "What the feud brings on them, and what their family expects",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_follower",
+      "kind": "flaw",
+      "name": "Follower",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 131,
+      "verified": true,
+      "text": "The character is a follower, not a leader. He rarely takes the initiative, but is usually happy to follow the direction of a forthright and decisive person. If he finds a leader, he tends to stick with her.",
+      "not_applied": [
+        {
+          "effect": "Whom they follow",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_foreign_upbringing",
+      "kind": "flaw",
+      "name": "Foreign Upbringing",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 131,
+      "verified": true,
+      "text": "This Flaw is somewhat similar to Covenant Upbringing, but means that the character is a foreigner and comes from a remote or isolated corner of Mythic Europe. He appears and sounds nothing like the locals, has odd customs, habits, and religion (although he need not be pagan), and is quite confused by local society. However, he is not an Outsider, and has been accepted — for the most part. His Native Language is one foreign to the saga, and he needs to learn another language in order to communicate with the rest of the turb. The maximum scores at character creation for locality-dependent Abilities like Language, Area Lore, or Organization Lore, as well as some social Abilities, are half (round up) that which his age normally allows.",
+      "not_applied": [
+        {
+          "effect": "Half the usual highest score in languages, local lores and some social Abilities",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "How confusing they find local society",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_fury",
+      "kind": "flaw",
+      "name": "Fury",
+      "size": "major",
+      "category": "story",
+      "blanks": [
+        {
+          "name": "trigger",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 131,
+      "verified": true,
+      "text": "A violent temper sometimes overwhelms you, sending you into a destructive, uncontrollable rage. You are likely to be provoked by some sort of specific event, such as being insulted, being hurt, or hearing the Order of Hermes disparaged. Roll 9+ on a stress die to avoid flying into a rage when such an event occurs, with another roll every round to try to calm yourself should you fail the first. On a botch, you try to kill everyone around you. While enraged you get +3 to Damage, but –1 on all other scores and rolls.",
+      "not_applied": [
+        {
+          "effect": "A roll of 9+ to avoid a rage, and what they roll while in one",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_major_gender_nonconforming",
+      "kind": "flaw",
+      "name": "Major Gender Nonconforming",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 131,
+      "verified": true,
+      "text": "You do not conform to the expected behavior for a person of the gender that your society would assign to you in the absence of social cues such as clothes and behavior. This may mean, for example, that you dress as a member of another gender, or that you structure your life in a way considered appropriate to another gender, or that you are sexually attracted to members of the same gender. It does not necessarily mean that you disagree about what your gender is, although it may. As a Minor Flaw, it does not normally cause you problems, whether because your society accepts your behavior, or because you can turn people who object into newts, or for some other reason. As a Major Flaw, it does cause you problems.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_gender_nonconforming",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Gender Nonconforming."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How they don't conform",
+          "at_table": "Whoever plays them decides it."
+        },
+        {
+          "effect": "What problems it causes them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_gender_nonconforming",
+      "kind": "flaw",
+      "name": "Minor Gender Nonconforming",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 131,
+      "verified": true,
+      "text": "You do not conform to the expected behavior for a person of the gender that your society would assign to you in the absence of social cues such as clothes and behavior. This may mean, for example, that you dress as a member of another gender, or that you structure your life in a way considered appropriate to another gender, or that you are sexually attracted to members of the same gender. It does not necessarily mean that you disagree about what your gender is, although it may. As a Minor Flaw, it does not normally cause you problems, whether because your society accepts your behavior, or because you can turn people who object into newts, or for some other reason. As a Major Flaw, it does cause you problems.",
+      "not_applied": [
+        {
+          "effect": "How they don't conform",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_generous",
+      "kind": "flaw",
+      "name": "Major Generous",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "You willingly give away your property to anyone who expresses a desire for it, even if they are not particularly deserving. If something is very important, you might not give it to someone, but you will certainly share it.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_generous",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Generous."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What they give away, and to whom",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_generous",
+      "kind": "flaw",
+      "name": "Minor Generous",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "You willingly give away your property to anyone who expresses a desire for it, even if they are not particularly deserving. If something is very important, you might not give it to someone, but you will certainly share it.",
+      "not_applied": [
+        {
+          "effect": "What they give away, and to whom",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_greedy",
+      "kind": "flaw",
+      "name": "Major Greedy",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "You like to eat and drink, and do so to excess whenever given the chance. You are probably fat, but may not be if you rarely have the chance to indulge.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_greedy",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Greedy."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "When they eat and drink to excess",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_greedy",
+      "kind": "flaw",
+      "name": "Minor Greedy",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "You like to eat and drink, and do so to excess whenever given the chance. You are probably fat, but may not be if you rarely have the chance to indulge.",
+      "not_applied": [
+        {
+          "effect": "When they eat and drink to excess",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_grudge",
+      "kind": "flaw",
+      "name": "Grudge",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "rival",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "For some reason, based on a past event, the character holds a strong grudge against someone who is part of his normal social circles, and with whom he would be expected to have cordial relations. He is constantly interested in what the other person is doing, what they are working on, and how he can outdo them.",
+      "not_applied": [
+        {
+          "effect": "How they try to outdo their rival",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_hatred",
+      "kind": "flaw",
+      "name": "Major Hatred",
+      "size": "major",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "target",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "You hate someone or some group so much that hurting them dominates your life. The target of your hatred must not be someone you could easily overcome.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_hatred",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Hatred."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What they do to hurt the target of their hatred",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_hatred",
+      "kind": "flaw",
+      "name": "Minor Hatred",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "target",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "You hate someone or some group so much that hurting them dominates your life. The target of your hatred must not be someone you could easily overcome.",
+      "not_applied": [
+        {
+          "effect": "What they do to hurt the target of their hatred",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_heir",
+      "kind": "flaw",
+      "name": "Heir",
+      "size": "minor",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "You have little power or wealth now, but you stand to inherit land and possibly money. You need do nothing special to remain in your position, but others may occasionally attempt to remove you from the line of succession — one way or another. When you finally win your inheritance you gain its responsibilities as well, so your freedom may be restricted.",
+      "not_applied": [
+        {
+          "effect": "Who would take their inheritance from them, and when it comes",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_hermetic_patron",
+      "kind": "flaw",
+      "name": "Hermetic Patron",
+      "size": "minor",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "You must be a Redcap or magus to take this Flaw.\n\nYou are watched over by an older magus or a more established Redcap, who considers you his charge and helps you out from time to time. This patron must be an NPC. Because of your special relationship, he is willing to do additional favors for you that cost him little, such as casting spells on you, lending you magic items, allowing you access to his books, providing you with mundane materials, supporting you financially for a season or two, or even adopting you into his House. However, in return he will expect special attention from you, and may periodically send you on missions or assign you important tasks.\n\nYou may take this Flaw with a large group of magi as your patrons, though the more numerous your benefactors, the more you will be expected to do for them.",
+      "summary": "Only for a magus or a Redcap. An older magus or a more established Redcap, who must be an NPC, watches over them and does favors that cost the patron little: casting spells on them, lending magic items, sharing books, giving mundane materials, supporting them for a season or two, or even adopting them into the patron's House. In return the patron expects special attention, and may send them on missions or give them important tasks. A large group of magi may be their patrons instead, but the more there are, the more is expected of them.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "character_type",
+                "type": "magus"
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_redcap",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_lone_redcap",
+                "least": 1
+              }
+            ]
+          },
+          "words": "Hermetic Patron is only for a magus or a Redcap."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What their patron does for them, and asks of them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_higher_purpose",
+      "kind": "flaw",
+      "name": "Major Higher Purpose",
+      "size": "major",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "purpose",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 133,
+      "verified": true,
+      "text": "Let others concern themselves with petty matters, you have a nobler goal. This purpose should be altruistic, like freeing an oppressed people or bringing peace between the Order of Hermes and society.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_higher_purpose",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Higher Purpose."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What they do for their purpose",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_higher_purpose",
+      "kind": "flaw",
+      "name": "Minor Higher Purpose",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "purpose",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 133,
+      "verified": true,
+      "text": "Let others concern themselves with petty matters, you have a nobler goal. This purpose should be altruistic, like freeing an oppressed people or bringing peace between the Order of Hermes and society.",
+      "not_applied": [
+        {
+          "effect": "What they do for their purpose",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_humble",
+      "kind": "flaw",
+      "name": "Humble",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 133,
+      "verified": true,
+      "text": "You are humble, always willing to believe that others are more skilled and better than you. You do not necessarily underestimate your own abilities, you just think others are better.",
+      "not_applied": [
+        {
+          "effect": "How much better they think others are",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_imagined_folk_tradition_vulnerability",
+      "kind": "flaw",
+      "name": "Imagined Folk Tradition Vulnerability",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 133,
+      "verified": true,
+      "text": "Although this flaw closely resembles a Delusion, Imagined Folk Tradition Vulnerability has other game mechanical effects as well. This character utterly and sincerely believes that he has been touched by the fay, and that they have granted him his special skills — whether or not any such exist. So, naturally, he is convinced that he is as vulnerable to traditional wards and folk magic as the fey. Whenever there is talk about such folk remedies, or people around him try to perform them, he does his best to dissuade them. If he can get away with it, he removes or sabotage such wards; for instance, he sneaks around at night and removes any warding marks or materials at doorways. Finally, he exhibits strange behavior around active wards or ritualistic actions. This could be refusing to shake hands with a person right after they have drawn the sign of the cross, or flinching whenever salt is flung over someone's shoulder. On the plus side, this Flaw allows the character to purchase a score of 1 (but no more) in Faerie Lore at character creation. This is because he needs a rudimentary knowledge of the fay and the wards against them in order to be able to act this way. Without such knowledge, his behavior is based on what he thinks such wards might be.",
+      "summary": "They sincerely believe they have been touched by the fay, who gave them their special skills, and so are as vulnerable as a faerie to traditional wards and folk magic. They dissuade others from such folk remedies, remove or sabotage wards when they can get away with it, and behave strangely around active ones, such as refusing to shake hands after someone makes the sign of the cross or flinching when salt is thrown. They may buy a score of 1, but no more, in Faerie Lore at creation. Without it, they act on what they think such wards might be.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore",
+          "most_score": 1
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How they act around folk magic and wards",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_impious_friend",
+      "kind": "flaw",
+      "name": "Impious Friend",
+      "size": "minor",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 133,
+      "verified": true,
+      "tainted": true,
+      "text": "A minor demon poses as a friend of the character. The demon takes a pleasant form but is usually invisible to anyone, other than its charge, who lacks appropriate supernatural abilities. Many of these demons are introduced to the tainted people they will defend and control during infancy. They become childhood playmates.\n\nThe tainted person has not bargained for the services of the demon. Instead, the character receives the services of his friend as part of its master's plan to guide the character toward a tragic destiny. If the demon feels the character's life is threatened, it may seek additional assistance from its master. The tainted person believes the demon wishes only the best for him. Many are ignorant of the demon's true shape.",
+      "not_applied": [
+        {
+          "effect": "What the demon who poses as their friend does",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_indiscreet",
+      "kind": "flaw",
+      "name": "Indiscreet",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 134,
+      "verified": true,
+      "text": "You are unable to keep a secret. You must tell all to the first interested party you meet in an effort to be helpful or to demonstrate that you are in-the-know, unless you succeed on an Intelligence-based stress roll against an Ease Factor of 9. If you botch, you may have to be physically restrained by your companions from answering any questions put to you for the remainder of the encounter.",
+      "not_applied": [
+        {
+          "effect": "An Intelligence stress roll of 9+ to keep a secret",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_lecherous",
+      "kind": "flaw",
+      "name": "Major Lecherous",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true,
+      "text": "You seek sexual contact with as many people as possible. Note that you need not be any good at seduction; skill here merely changes the kinds of problems you encounter.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_lecherous",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Lecherous."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Whom they pursue",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_lecherous",
+      "kind": "flaw",
+      "name": "Minor Lecherous",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true,
+      "text": "You seek sexual contact with as many people as possible. Note that you need not be any good at seduction; skill here merely changes the kinds of problems you encounter.",
+      "not_applied": [
+        {
+          "effect": "Whom they pursue",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_lost_love",
+      "kind": "flaw",
+      "name": "Lost Love",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true,
+      "text": "You have lost your true love to death, distance, or marriage. You take little joy in life's pleasures and give up easily in the face of difficulty, since you've already lost the most important struggle. On those occasions when you forget yourself and have a good time, you inevitably feel sorrow afterwards, thinking about how it could have been if your love were with you.",
+      "not_applied": [
+        {
+          "effect": "How little joy they take in life",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_magical_being_companion",
+      "kind": "flaw",
+      "name": "Magical {being} Companion",
+      "size": "minor",
+      "category": "story",
+      "blanks": [
+        {
+          "name": "being",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 136,
+      "verified": true,
+      "text": "The character is accompanied by an intelligent magical being, one that is smart enough to follow orders or disobey them on its own initiative, which the character must regularly look after. This might be an animal, a spirit, a human-like creature, or even an animate object. *Realms of Power: Magic* contains extensive rules for designing such characters, but they can also be made following the guidelines and examples in Chapter 13 of this book. A grog-level character might be essentially an extension of the character's will, while a companion-level character might follow instructions but often do what it thinks is best, and a magus-level character might be condescending or wild, and rarely act except on its own initiative.\n\nA particularly common example is a magical animal that's smart enough to follow your orders or to disobey them on its own initiative. The smaller and more innocuous the creature, the more intelligent it is. A ferret or crow is as intelligent as a human, a wolf is very cunning, and an animal the size of a horse is simply more intelligent than normal. The creature has a Magic Might score of 10 – Size.",
+      "summary": "An intelligent magical being goes with them and must be regularly looked after: an animal, a spirit, a human-like creature or an animate object. It can follow orders or disobey them. One made as a grog may be an extension of their will, one made as a companion often does what it thinks best, and one made as a magus may be condescending or wild and rarely act but on its own initiative. A common example is a magical animal, with a Magic Might of 10 – Size: the smaller and more innocuous it is, the more intelligent. A ferret or crow is as clever as a human, a wolf is very cunning, and a horse-sized animal is just more intelligent than normal. Rules are in Chapter 13 and Realms of Power: Magic.",
+      "not_applied": [
+        {
+          "effect": "The companion's scores and powers",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "How they look after it, and whether it obeys",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_magical_fascination",
+      "kind": "flaw",
+      "name": "Magical Fascination",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "lore",
+          "kind": "list",
+          "options": [
+            {
+              "id": "magic",
+              "name": "Magic Lore"
+            },
+            {
+              "id": "faerie",
+              "name": "Faerie Lore"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 136,
+      "verified": true,
+      "text": "This character is intensely interested in supernatural and magical phenomena, to the exclusion of all other motivations. It is as if his life is hollow and drab without these experiences. He will involve himself in any supernatural investigation, social encounter, or confrontation. He must try and find out as much as he can about it, and he is curious and has busy hands, definitely trying to take souvenirs. To represent the scraps of knowledge he has, he is allowed to have a score of 1 (but no more) in either Magic or Faerie Lore at character creation. But most of the time, he is filling in the blanks himself and making it up as he goes along, enthusiastically.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_magic_lore",
+          "most_score": 1,
+          "if_chosen": {
+            "blank": "lore",
+            "value": "magic"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore",
+          "most_score": 1,
+          "if_chosen": {
+            "blank": "lore",
+            "value": "faerie"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How they throw themselves into whatever is supernatural",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_manufactured_ignorance",
+      "kind": "flaw",
+      "name": "Manufactured Ignorance",
+      "size": "minor",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 136,
+      "verified": true,
+      "tainted": true,
+      "text": "The tainted person has a delusion, but his mistaken belief is sustained by a group of minor demons that provide a stream of supporting evidence. Different groups of demons create varying delusions for tainted people. Many such people believe they have a glorious destiny, and the world smiles at their efforts, because the demons make it appear so. Hermetic demon hunters have found more than one child who believed he was the final scion of a noble house.\n\nIn each story, the character receives one minor, fortunate occurrence that confirms his rosy view of life. Minor fortunate occurrences are situations demons can arrange surreptitiously ahead of time. They may include a character arriving at an inn where the last room is available, finding an important door unlocked, or a coal from the fireplace mysteriously extinguishing itself on the floor rushes.",
+      "summary": "They have a delusion, and a group of minor demons keep it up with a stream of supporting evidence. Many such people believe they have a glorious destiny, as the demons make the world seem to smile on them; some have believed they were the last scion of a noble house. In each story they get one minor, fortunate occurrence that confirms their rosy view of life, which demons could arrange ahead of time: the last room at an inn, an important door left unlocked, or a stray coal that goes out by itself.",
+      "not_applied": [
+        {
+          "effect": "The demons' evidence for their delusion, with one stroke of luck in each story",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_many_marriageable_daughters",
+      "kind": "flaw",
+      "name": "Many Marriageable Daughters",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 136,
+      "verified": true,
+      "text": "The character has a lot of daughters and needs to participate in stories to marry them off suitably. In most sagas, this Flaw is most suitable for characters of high social status, as their stories are more likely to involve the covenant, and thus other characters.",
+      "not_applied": [
+        {
+          "effect": "How they marry their daughters off",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_meddler",
+      "kind": "flaw",
+      "name": "Major Meddler",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 137,
+      "verified": true,
+      "text": "You want to fix other peoples' lives: arrange matches, teach children to sew \"properly,\" or tend the sick. You waste a lot of time and energy on such endeavors, and people usually resent it.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_meddler",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Meddler."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Whose life they try to fix",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_meddler",
+      "kind": "flaw",
+      "name": "Minor Meddler",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 137,
+      "verified": true,
+      "text": "You want to fix other peoples' lives: arrange matches, teach children to sew \"properly,\" or tend the sick. You waste a lot of time and energy on such endeavors, and people usually resent it.",
+      "not_applied": [
+        {
+          "effect": "Whose life they try to fix",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_mentor",
+      "kind": "flaw",
+      "name": "Mentor",
+      "size": "minor",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 137,
+      "verified": true,
+      "text": "A person of some importance, wealth, or wisdom has taken an interest in your life, and at times provides you with minor material aid and advice. However, at some point your mentor will have a small favor or two to ask of you. He might not necessarily like your relationship with the covenant — perhaps you must keep it a secret. The Mentor must be an NPC.",
+      "not_applied": [
+        {
+          "effect": "What their mentor gives them, and asks of them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_mistaken_identity",
+      "kind": "flaw",
+      "name": "Mistaken Identity",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 137,
+      "verified": true,
+      "text": "Someone, who looks exactly like you and whom you and your companions will most likely never meet, lives near you, and is responsible for an ongoing variety of violent, illegal, obscene, or embarrassing acts. You often have to explain who you are, and sometimes have to deal with the consequences of the other person's acts.",
+      "not_applied": [
+        {
+          "effect": "What the one who looks like them has done",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_monastic_vows",
+      "kind": "flaw",
+      "name": "Monastic Vows",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 138,
+      "verified": true,
+      "text": "You have taken vows of poverty, chastity, and obedience to a religious superior. This covers the vows taken by mendicant friars, as well as those taken by monks and nuns strictly speaking.",
+      "not_applied": [
+        {
+          "effect": "What their vows and their superior ask of them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_noncombatant",
+      "kind": "flaw",
+      "name": "Noncombatant",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 139,
+      "verified": true,
+      "text": "You have no interest in combat, nor do you have any ability with it. You might be unreasonably afraid of combat, or a complete pacifist, or prone to freezing and doing nothing.",
+      "not_applied": [
+        {
+          "effect": "How they keep out of combat",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_oath_of_fealty",
+      "kind": "flaw",
+      "name": "Oath of Fealty",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 139,
+      "verified": true,
+      "text": "You have sworn an oath of loyalty and support to someone outside the covenant, and sometimes they call on you to uphold your vow. Magi are forbidden from taking Oaths of Fealty by the Hermetic Code. Some don't let that stop them.",
+      "not_applied": [
+        {
+          "effect": "When they are called on to keep their oath",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_obsessed",
+      "kind": "flaw",
+      "name": "Major Obsessed",
+      "size": "major",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "obsession",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 139,
+      "verified": true,
+      "text": "You are fixated on some prized object, action, or ideal. This interferes with your accomplishment of more immediate tasks. Examples might include obsessive protection of magi to the point that you attack those who insult them, or obsessive neatness where you keep yourself spotless and deride those who do not.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_obsessed",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Obsessed."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "When their obsession comes first",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_obsessed",
+      "kind": "flaw",
+      "name": "Minor Obsessed",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "obsession",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 139,
+      "verified": true,
+      "text": "You are fixated on some prized object, action, or ideal. This interferes with your accomplishment of more immediate tasks. Examples might include obsessive protection of magi to the point that you attack those who insult them, or obsessive neatness where you keep yourself spotless and deride those who do not.",
+      "not_applied": [
+        {
+          "effect": "When their obsession comes first",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_optimistic",
+      "kind": "flaw",
+      "name": "Major Optimistic",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 139,
+      "verified": true,
+      "text": "You are convinced that everything will turn out for the best. This is not overconfidence, as you accept that you might well fail. Even if you do, however, you are sure that circumstances will mean that everything works to your benefit.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_optimistic",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Optimistic."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How sure they are that all will be well",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_optimistic",
+      "kind": "flaw",
+      "name": "Minor Optimistic",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 139,
+      "verified": true,
+      "text": "You are convinced that everything will turn out for the best. This is not overconfidence, as you accept that you might well fail. Even if you do, however, you are sure that circumstances will mean that everything works to your benefit.",
+      "not_applied": [
+        {
+          "effect": "How sure they are that all will be well",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_overconfident",
+      "kind": "flaw",
+      "name": "Major Overconfident",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "You have a completely unshakable faith in your own abilities. You believe that you will always perform at, or slightly above, the peak of your abilities, and cannot imagine failure. If you actually botch, you come up with some rationalization as to what 'really' happened.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_overconfident",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Overconfident."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What they think they can do",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_overconfident",
+      "kind": "flaw",
+      "name": "Minor Overconfident",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "You have a completely unshakable faith in your own abilities. You believe that you will always perform at, or slightly above, the peak of your abilities, and cannot imagine failure. If you actually botch, you come up with some rationalization as to what 'really' happened.",
+      "not_applied": [
+        {
+          "effect": "What they think they can do",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_oversensitive",
+      "kind": "flaw",
+      "name": "Major Oversensitive",
+      "size": "major",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "offense",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "Something that others find merely unpleasant you consider intolerable. Examples might include an oversensitivity to disrespect, to slovenliness, or to impiety. If you are the violent type, you may start fights with those who offend you.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_oversensitive",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Oversensitive."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What they do when it offends them",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_oversensitive",
+      "kind": "flaw",
+      "name": "Minor Oversensitive",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "offense",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "Something that others find merely unpleasant you consider intolerable. Examples might include an oversensitivity to disrespect, to slovenliness, or to impiety. If you are the violent type, you may start fights with those who offend you.",
+      "not_applied": [
+        {
+          "effect": "What they do when it offends them",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_pagan",
+      "kind": "flaw",
+      "name": "Major Pagan",
+      "size": "major",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "lore",
+          "kind": "list",
+          "options": [
+            {
+              "id": "magic",
+              "name": "Magic Lore"
+            },
+            {
+              "id": "faerie",
+              "name": "Faerie Lore"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "You do not follow the teachings of the Church, and have never been baptized. This tends to upset those in authority in Mythic Europe and frighten common people who learn of it. You do not observe Christian holidays, and you try to avoid churchmen and the Dominion. You cannot pretend to go along with society, however, because you believe that it would displease your gods and incur their wrath — you might suffer grave supernatural consequences if you take Communion or appear to worship gods other than your own. You may begin with Magic Lore or Faerie Lore, depending on the specifics of your faith. (This is not a Flaw in areas of Mythic Europe with substantial pagan populations, but by 1220 the only such areas are in parts of the Novgorod Tribunal. It may also be a Minor Flaw for grogs who live at a covenant with a substantial pagan population that is an accepted and open part of the covenant community.)",
+      "summary": "They don't follow the teachings of the Church and were never baptized, which upsets those in authority and frightens common people who learn of it. They observe no Christian holidays and avoid churchmen and the Dominion. They can't pretend to go along, as it would displease their gods, and may suffer grave supernatural consequences if they take Communion or seem to worship other gods. They may begin with Magic Lore or Faerie Lore, whichever suits their faith. It isn't a Flaw where many are pagan, which by 1220 is only in parts of the Novgorod Tribunal. It may be a Minor Flaw for a grog at a covenant that openly accepts a substantial pagan population.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_magic_lore",
+          "if_chosen": {
+            "blank": "lore",
+            "value": "magic"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore",
+          "if_chosen": {
+            "blank": "lore",
+            "value": "faerie"
+          }
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_pagan",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Pagan."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How they keep their faith and avoid the Church",
+          "at_table": "Whoever plays them decides it."
+        },
+        {
+          "effect": "What comes of it if they take Communion or are found out",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_pagan",
+      "kind": "flaw",
+      "name": "Minor Pagan",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "lore",
+          "kind": "list",
+          "options": [
+            {
+              "id": "magic",
+              "name": "Magic Lore"
+            },
+            {
+              "id": "faerie",
+              "name": "Faerie Lore"
+            }
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "You do not follow the teachings of the Church, and have never been baptized. This tends to upset those in authority in Mythic Europe and frighten common people who learn of it. You do not observe Christian holidays, and you try to avoid churchmen and the Dominion. You cannot pretend to go along with society, however, because you believe that it would displease your gods and incur their wrath — you might suffer grave supernatural consequences if you take Communion or appear to worship gods other than your own. You may begin with Magic Lore or Faerie Lore, depending on the specifics of your faith. (This is not a Flaw in areas of Mythic Europe with substantial pagan populations, but by 1220 the only such areas are in parts of the Novgorod Tribunal. It may also be a Minor Flaw for grogs who live at a covenant with a substantial pagan population that is an accepted and open part of the covenant community.)",
+      "summary": "They don't follow the teachings of the Church and were never baptized, which upsets those in authority and frightens common people who learn of it. They observe no Christian holidays and avoid churchmen and the Dominion. They can't pretend to go along, as it would displease their gods, and may suffer grave supernatural consequences if they take Communion or seem to worship other gods. They may begin with Magic Lore or Faerie Lore, whichever suits their faith. It isn't a Flaw where many are pagan, which by 1220 is only in parts of the Novgorod Tribunal. It may be a Minor Flaw for a grog at a covenant that openly accepts a substantial pagan population.",
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_magic_lore",
+          "if_chosen": {
+            "blank": "lore",
+            "value": "magic"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore",
+          "if_chosen": {
+            "blank": "lore",
+            "value": "faerie"
+          }
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "character_type",
+            "type": "grog"
+          },
+          "strength": "should",
+          "words": "Minor Pagan should be for a grog, whose covenant openly accepts many pagans."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How they keep their faith and avoid the Church",
+          "at_table": "Whoever plays them decides it."
+        },
+        {
+          "effect": "What comes of it if they take Communion or are found out",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_pessimistic",
+      "kind": "flaw",
+      "name": "Pessimistic",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "You always expect the worst. You may try to enjoy yourself, but you are sure that anything that can go wrong, will, and will pick on you.",
+      "not_applied": [
+        {
+          "effect": "How sure they are of the worst",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_pious",
+      "kind": "flaw",
+      "name": "Major Pious",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "You are a fervent follower of your religion. You avoid the things it prohibits, and enthusiastically do the things it commands.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_pious",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Pious."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How they keep to what their religion asks",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_pious",
+      "kind": "flaw",
+      "name": "Minor Pious",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "You are a fervent follower of your religion. You avoid the things it prohibits, and enthusiastically do the things it commands.",
+      "not_applied": [
+        {
+          "effect": "How they keep to what their religion asks",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_plagued_by_supernatural_entity",
+      "kind": "flaw",
+      "name": "Plagued by Supernatural Entity",
+      "size": "major",
+      "category": "story",
+      "blanks": [
+        {
+          "name": "entity",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 141,
+      "verified": true,
+      "text": "Some supernatural being interferes in your life on a fairly regular basis. It may even have your best interests at heart, but the result is that you get dragged into stories. Suitable examples would be a demon trying to corrupt you, an angel trying to save you, a faerie playing games with you, or a ghost continuing the agenda she had while alive.",
+      "not_applied": [
+        {
+          "effect": "What the entity wants with them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_poor_memory",
+      "kind": "flaw",
+      "name": "Poor Memory",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "what they forget",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 141,
+      "verified": true,
+      "text": "You have a very hard time recalling one type of thing, such as names, faces, or places.",
+      "not_applied": [
+        {
+          "effect": "When they can't recall it",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_proud",
+      "kind": "flaw",
+      "name": "Major Proud",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 142,
+      "verified": true,
+      "text": "You believe that you are more important than just about everybody, and expect the appropriate respect. Magi may admit one or two equals, but do not believe that they have any superiors. Mundanes will admit social superiors, but still believe themselves to be fundamentally better than, say, the king.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_proud",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Proud."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What respect they expect",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_proud",
+      "kind": "flaw",
+      "name": "Minor Proud",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 142,
+      "verified": true,
+      "text": "You believe that you are more important than just about everybody, and expect the appropriate respect. Magi may admit one or two equals, but do not believe that they have any superiors. Mundanes will admit social superiors, but still believe themselves to be fundamentally better than, say, the king.",
+      "not_applied": [
+        {
+          "effect": "What respect they expect",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_rebellious",
+      "kind": "flaw",
+      "name": "Major Rebellious",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 142,
+      "verified": true,
+      "text": "You react adversely to any attempt to impose authority over you, and work against those who are in command. You do not necessarily have any desire to be a leader yourself, but you don't like to be pushed around.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_rebellious",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Rebellious."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How they act against whoever is in command",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_rebellious",
+      "kind": "flaw",
+      "name": "Minor Rebellious",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 142,
+      "verified": true,
+      "text": "You react adversely to any attempt to impose authority over you, and work against those who are in command. You do not necessarily have any desire to be a leader yourself, but you don't like to be pushed around.",
+      "not_applied": [
+        {
+          "effect": "How they act against whoever is in command",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_reckless",
+      "kind": "flaw",
+      "name": "Major Reckless",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 142,
+      "verified": true,
+      "text": "You tend not to notice that situations are threatening, and certainly do not stop to consider whether they might be. You just go ahead and charge right in.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_reckless",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Reckless."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "When they charge in",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_reckless",
+      "kind": "flaw",
+      "name": "Minor Reckless",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 142,
+      "verified": true,
+      "text": "You tend not to notice that situations are threatening, and certainly do not stop to consider whether they might be. You just go ahead and charge right in.",
+      "not_applied": [
+        {
+          "effect": "When they charge in",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_reclusive",
+      "kind": "flaw",
+      "name": "Reclusive",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 142,
+      "verified": true,
+      "text": "You do not like being disturbed or interrupted. You feel that an intrusion by another upon your time is unnecessary at best, and an insult at worst. You are very reluctant to be dragged into public places, or group activities, and generally complain when you must participate. Note that this is often a bad Flaw for a player character, unless there is a good reason why that character needs to stay out of play most of the time (for example, he is played by the alpha storyguide).",
+      "not_applied": [
+        {
+          "effect": "When they keep away from others",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_rector_proctor",
+      "kind": "flaw",
+      "name": "Rector/Proctor",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 142,
+      "verified": true,
+      "text": "The character is the representative leader of his faculty or nation at a university, depending on whether he is a master or a student. He is responsible for his colleagues' behavior and is obliged to deal with their academic concerns. The character must have a Social Status Virtue dictating his place within the university. The character can expect to spend considerable time sorting out his fellows' affairs.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "holds",
+                "entry": "vf_simple_student",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_baccalaureus",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_magister_in_artibus",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_magister_in_medicina",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_doctor_in_faculty",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_university_grammar_teacher",
+                "least": 1
+              }
+            ]
+          },
+          "words": "A Rector or Proctor needs a Social Status Virtue that gives their place in the university."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What trouble their colleagues bring them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_secretive",
+      "kind": "flaw",
+      "name": "Secretive",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 144,
+      "verified": true,
+      "text": "The character is prone to keeping secrets from his sodales. He rarely explains what he is doing or why he is doing it, which can frustrate those around him.",
+      "not_applied": [
+        {
+          "effect": "What they keep from their sodales",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_seeker",
+      "kind": "flaw",
+      "name": "Seeker",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 144,
+      "verified": true,
+      "text": "You are a self-proclaimed member of the Seekers, a loose organization of competitive magi searching for ancient magic and arcane artifacts. Much of your life is spent in pursuit of these items. Your interests may occasionally clash with other interests of your House or covenant. More details about the Seekers can be found on page 15 of *Houses of Hermes: True Lineages*.",
+      "not_applied": [
+        {
+          "effect": "What they do to find ancient magic and artifacts",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_servant_of_the_land",
+      "kind": "flaw",
+      "name": "Servant of the {land}",
+      "size": "major",
+      "category": "story",
+      "blanks": [
+        {
+          "name": "land",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 144,
+      "verified": true,
+      "text": "Some powerful magical creature has saved the character from death or granted a similar boon, and in return the character has been set a task. Possible tasks include: preaching a message, operating a lighthouse, or preventing hunting in a certain area. Usually the task is either difficult or time-consuming, and while it remains incomplete the character has the Minor Supernatural Flaw: Prohibition, but this does not count toward the character's total number of Virtues and Flaws. The Prohibition means that if the character does not spend at least one complete season every year working toward his assigned task, a curse afflicts him. Possible curses include: a magical compulsion to return to the land where the character must explain himself to his master, turning into an animal, or acquiring a Supernatural Flaw.",
+      "summary": "A powerful magical creature saved them from death or granted a like boon, and in return set them a difficult or time-consuming task, such as preaching a message, operating a lighthouse or preventing hunting in an area. While it is incomplete they have the Minor Supernatural Flaw Prohibition, which doesn't count toward their Virtues and Flaws. If they don't spend at least one whole season each year on the task, a curse afflicts them: perhaps a magical compulsion to return and explain themselves to their master, turning into an animal, or gaining a Supernatural Flaw.",
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_prohibition"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "A season each year spent on the task",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "What the task is, and the curse if they neglect it",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_sheltered_upbringing",
+      "kind": "flaw",
+      "name": "Sheltered Upbringing",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 144,
+      "verified": true,
+      "text": "You grew up completely separated from society, knowing only your parents or mentor. Recently you have been introduced to a wondrous new world of strangers, and you are overwhelmed. Depending on your personality, you might react with contempt, fear, or wonder. You are unable to function normally because you cannot understand most human customs. You may not take Bargain, Charm, Etiquette, Folk Ken, Guile, Intrigue, or Leadership as beginning Abilities, but you may learn them in play.",
+      "facts": [
+        {
+          "name": "closes",
+          "target": "ab_bargain",
+          "creation_only": true
+        },
+        {
+          "name": "closes",
+          "target": "ab_charm",
+          "creation_only": true
+        },
+        {
+          "name": "closes",
+          "target": "ab_etiquette",
+          "creation_only": true
+        },
+        {
+          "name": "closes",
+          "target": "ab_folk_ken",
+          "creation_only": true
+        },
+        {
+          "name": "closes",
+          "target": "ab_guile",
+          "creation_only": true
+        },
+        {
+          "name": "closes",
+          "target": "ab_intrigue",
+          "creation_only": true
+        },
+        {
+          "name": "closes",
+          "target": "ab_leadership",
+          "creation_only": true
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How strange they find society",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_short_attention_span",
+      "kind": "flaw",
+      "name": "Short Attention Span",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 144,
+      "verified": true,
+      "text": "You have trouble concentrating. Keeping watch, listening to complex orders, following the plot of a story, or performing other such tasks that require continued attention are usually not within your ability.",
+      "not_applied": [
+        {
+          "effect": "When their attention wanders",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_simple_minded",
+      "kind": "flaw",
+      "name": "Simple-Minded",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 144,
+      "verified": true,
+      "text": "You can only think about one thing at a time — guarding the bridge, hunting for a missing ring, or hiding in the trees for example. You become easily confused unless others give you very clear instructions. When unexpected circumstances pop up, you find them difficult to deal with.",
+      "not_applied": [
+        {
+          "effect": "When they are confused",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_slothful",
+      "kind": "flaw",
+      "name": "Slothful",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 145,
+      "verified": true,
+      "text": "The character is lazy and indolent, and enjoys nothing better than doing as little as possible. He is very good at coming up with excuses as to why things need not be done right now. When roused into action, he works as hard as any other, but is constantly looking for opportunities to lapse into sloth again.",
+      "not_applied": [
+        {
+          "effect": "How they put off work",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_soft_hearted",
+      "kind": "flaw",
+      "name": "Soft-Hearted",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 145,
+      "verified": true,
+      "text": "You cannot bear to witness suffering, and causing it brings you sleepless nights. Even the deaths of enemies are painful for you. You avoid danger and try to keep your friends out of it as well. Life and health mean so much that you would rather give up important goals than let another person risk combat. You are easily moved by song and story.",
+      "not_applied": [
+        {
+          "effect": "What suffering they can't bear, and what they give up to prevent it",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_supernatural_nuisance",
+      "kind": "flaw",
+      "name": "Supernatural Nuisance",
+      "size": "major",
+      "category": "story",
+      "blanks": [
+        {
+          "name": "kind",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 145,
+      "verified": true,
+      "text": "Supernatural entities of a certain kind interfere in your life in minor ways whenever you are around them. This differs from Plagued by Supernatural Entity in that the nuisances do not have any long-term plans. This could represent a ghost that haunts you, or general enmity from faeries towards you.",
+      "not_applied": [
+        {
+          "effect": "What the entities do whenever they are near",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_tainted_offspring",
+      "kind": "flaw",
+      "name": "Tainted Offspring",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 146,
+      "verified": true,
+      "tainted": true,
+      "text": "The character has a child who has been marked for great, but unpleasant, things by a powerful demon. The character must struggle not only with the servants the demon sends to subvert the child, but the child's own tendency toward evil.",
+      "not_applied": [
+        {
+          "effect": "What the demon's servants and the child do",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_temperate",
+      "kind": "flaw",
+      "name": "Temperate",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 146,
+      "verified": true,
+      "text": "You do not over-indulge in any sensual pleasures.",
+      "not_applied": [
+        {
+          "effect": "How they keep from excess",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_tormenting_master",
+      "kind": "flaw",
+      "name": "Tormenting Master",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 146,
+      "verified": true,
+      "text": "Your master does not believe you have successfully passed the apprentice's gauntlet (the test of becoming a magus). He periodically troubles you with political moves and indirect attacks. This Flaw is only applicable to magi, although other characters could take an analogous Story Flaw.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "character_type",
+            "type": "magus"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What their master does to trouble them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_tragic_life",
+      "kind": "flaw",
+      "name": "Tragic Life",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 147,
+      "verified": true,
+      "tainted": true,
+      "text": "The character's life has been manipulated by demons to ensure that she will act in a certain way in response to important events, usually to her own detriment and in such a way as to further a particular demon's aims. This means that she is a tainted character.\n\nTainted characters are produced as tools, to influence pivotal events. This Flaw represents two factors: the events that the demons have designed the person to influence are likely to happen, and the person has been designed and conditioned to behave predictably when her moment of destiny arrives. Tainted people are likely, at their point of destiny, to choose to sin, and so cause terrible events. The repercussions of the tragedy they create often harm the tainted person. The predisposition toward sin at the character's pivotal moment should be represented with a sinful Personality Trait.\n\nTainted people have difficult lives, but are not doomed from the moment of their conception. They have five sources of hope.\n\n- Demons do not foresee the future, they simply predict it through extremely skilled judgments. Arbitrary occurrences can ruin their schemes.\n- The process of creating and training tainted people contains random factors. These include inherited Flaws, like Tainted with Evil or Disfigured, which are personally painful, but might distance the character from her designed destiny.\n- The character's relationships with other humans also provide unpredictable elements. Most significantly, virtuous humans may notice the tainted person's tendency toward a certain type of sin, and teach them to resist it.\n- Humans have free will. All deception aside, the tainted person still has the power to choose not to perform sins. The tainted person may not understand this, or may feel that the sin she performed is minor and justified given the situation in which she is presented with her choice, but the choice is still entirely and absolutely hers.\n- Finally, the agents of the Divine meddle in the plans of Infernal lords.\n\nTainted characters are designed for specific situations. Characters who struggle successfully against their destiny find that their creator cannot usually fashion an alternative situation to which the tainted person is perfectly suited. The tainted character loses the Tragic Life Flaw, but usually gains the Plagued by Supernatural Entity Flaw instead, as the demonic lord vents his spite on the character.",
+      "summary": "Demons have shaped their life so that they act in a set way at important events, usually to their own harm and to further a demon's aims. The events they were designed for are likely to happen, and at that moment they are likely to choose to sin, which a sinful Personality Trait should represent. They aren't doomed, though: demons only predict the future, their making has random factors, virtuous people may teach them to resist, the Divine meddles in Infernal plans, and the choice to sin is always theirs. If they struggle successfully against their destiny, they lose this Flaw and usually gain Plagued by Supernatural Entity instead.",
+      "not_applied": [
+        {
+          "effect": "A sinful Personality Trait",
+          "at_table": "The book gives it no score, so whoever plays them sets one."
+        },
+        {
+          "effect": "The event the demons made them for",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_tzadik_nistar",
+      "kind": "flaw",
+      "name": "Tzadik Nistar",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 148,
+      "verified": true,
+      "text": "Your character is one of the Tzadikim Nistarim, one of the 36 hidden righteous upon which the continuation of the world relies. She is destined to face a moment of moral decision, where she and the world through her will be tested. This moment could be small and personal, or it require a very public act. The result of failing in her test has immediate consequences defined by the storyguide. The Dominion may fall in her community or in the place of her moral failure; the Infernal may claim a new soul; or a whole region may face severe hardship until she puts right her failure. Although this is a Jewish tradition, a character need not be Jewish to take this Flaw. She may suspect that she has been chosen as one of the 36, but she does not know in advance what her personal test will be, though it may be discovered by consulting with prophets and learned men.",
+      "summary": "One of the 36 hidden righteous on whom the continuation of the world relies. They are destined for a moment of moral decision, small and personal or very public, in which they, and the world through them, will be tested. The storyguide defines what failing brings at once: the Dominion may fall where they failed, the Infernal may claim a new soul, or a region may suffer severe hardship until they put it right. It is a Jewish tradition, but they need not be Jewish. They may suspect they are chosen, but don't know the test in advance, though prophets and learned men may help them discover it.",
+      "not_applied": [
+        {
+          "effect": "What the test is, and what failing it brings",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_unbaptized",
+      "kind": "flaw",
+      "name": "Unbaptized",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 148,
+      "verified": true,
+      "text": "You are a Christian who has never been baptized for whatever reason, perhaps because you have some kind of supernatural background that might be undone by the ceremony — many magi believe that baptism impairs The Gift. Your faith is important enough to you that you still strive to be virtuous and attend Mass, though you do not benefit from the sacraments. Most common people who discover this fear and avoid you.",
+      "not_applied": [
+        {
+          "effect": "They don't benefit from the sacraments",
+          "at_table": "The storyguide judges it."
+        },
+        {
+          "effect": "Who finds out, and how they take it",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_unhappily_married",
+      "kind": "flaw",
+      "name": "Unhappily Married",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 148,
+      "verified": true,
+      "text": "Young merchants often marry for financial reasons. The nobility are often required to marry to form or strengthen alliances. The character has married for money or politics, not love, and seeks solace outside his marital bed. Unhappily married characters must hide their affairs of the heart from their spouses, their spouses' families, and possibly from their partners' spouses. In many areas, separation due to infidelity is permitted, although this is not divorce. In many such cases the wife's dowry must be returned, in part or full. In the case of the nobility, this could even lead to a small, local war, or a Feud.",
+      "not_applied": [
+        {
+          "effect": "How they hide their affairs, and what comes of them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_university_dean",
+      "kind": "flaw",
+      "name": "University Dean",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 149,
+      "verified": true,
+      "text": "The character is the head of a university, having already acquired his doctor in (faculty) license. The character has been chosen to lead the university, overseeing external affairs with the town and internal affairs between students and masters. Though prestigious, the position imposes serious demands on the character's time. The character can expect many interruptions in his teaching during the school year. The character must have the Virtue Doctor in (Faculty), be at least 40 years old, and can not have the Poor Flaw or any other Flaw that grants a Bad Reputation.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_doctor_in_faculty",
+            "least": 1
+          },
+          "words": "A University Dean needs the Doctor in (Faculty) Virtue."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
+          },
+          "words": "A University Dean can't have the Poor Flaw."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "of_kind": "flaw",
+              "gives": "bad_reputation",
+              "least": 1
+            }
+          },
+          "words": "A University Dean can't have a Flaw that gives a bad Reputation."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "At least 40 years old",
+          "moment": "Make a companion or grog",
+          "rules": "Virtue and Flaw entries"
+        },
+        {
+          "effect": "What the university asks of them",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_vendetta",
+      "kind": "flaw",
+      "name": "Vendetta",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 149,
+      "verified": true,
+      "text": "The magus is engaged in one of House Verditius' vendettas, mostly likely carrying on his parens's vendetta against another Verditius magus. This vendetta stops just short of physical injury to him or the other. Neither of them will bring this feud to the Quaesitores, wishing to finish it themselves. The magus with whom he is feuding must be an NPC, who regularly takes some sort of action with which the character must contend. This Flaw is generally restricted to magi of House Verditius, as the custom of vendetta is limited to that House. Other characters should take Enemy or Feud to represent a similar situation.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "house",
+            "house": "house_verditius"
+          },
+          "strength": "should",
+          "words": "Vendetta is generally only for a magus of House Verditius."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What the magus they feud with does",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_vengeful_powers",
+      "kind": "flaw",
+      "name": "Vengeful Powers",
+      "size": "major",
+      "category": "story",
+      "or_categories": [
+        "hermetic"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 150,
+      "verified": true,
+      "tainted": true,
+      "text": "The character has one or more non-Infernal Powers in which the Infernal realm has taken a personal interest. Whenever she uses one of these Powers in a way that is not sinful, it has an unpleasant side effect. This is always harmful, and often recognizably Infernal, and the severity varies depending upon the Power's application, so that extremely good works cause even more terrible evil. The effect is not obviously linked to the use of the Power, and in fact it may seem completely unrelated. It always manifests at about the same time as the use of the Power, however, though the character may not be aware of this. Some potential side effects might include:\n\n- Illness and disease among local people or animals.\n- Open sores and other painful wounds.\n- Distrust and a bad reputation among strangers.\n- Infernal auras in the surrounding area.\n- Negative or sinful Personality Traits.\n- Additional botch dice on a particular type of roll.\n- Demons suddenly causing havoc in the region.\n\nThe forces that wreak vengeance cannot cross Magic Resistance or effects like Aegis of the Hearth that keep demons away, yet they can still sense when these Powers are put to good use, and they retaliate however they can.\n\nThe character may not know about these circumstances, but once she realizes the relationship between her Power and these side effects, they usually seem much worse, as paranoia and guilt may cause her to worry about the potential harm her Powers may cause. Hell hopes that this makes using the Power for good seem too great a sacrifice.\n\nVengeful Powers may be taken as a Hermetic Flaw, as applicable to Hermetic magic. In that case, the effect triggers whenever the character performs magic that is without sin. It is more commonly associated with Supernatural Abilities, however.",
+      "summary": "The Infernal has taken an interest in one or more of their non-Infernal Powers. Using one in a way that isn't sinful has a harmful side effect, often recognizably Infernal and worse the greater the good done. It comes at about the same time but isn't obviously linked, so they may not know of it. Examples are illness nearby, open sores, distrust and a bad reputation among strangers, Infernal auras, sinful Personality Traits, extra botch dice on one type of roll, or demons causing havoc. The forces behind it can't cross Magic Resistance or an Aegis of the Hearth. It may be a Hermetic Flaw instead, set off by any magic without sin.",
+      "not_applied": [
+        {
+          "effect": "Which power brings a side effect, and what it is",
+          "at_table": "The storyguide decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_vow",
+      "kind": "flaw",
+      "name": "Major Vow",
+      "size": "major",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "vow",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 150,
+      "verified": true,
+      "text": "You have sworn to do something difficult, and breaking your vow is a serious matter. Example vows include never raising a weapon, never speaking, or living in poverty. If you do fail to uphold your vow, you must perform some kind of atonement, whether it be religious penance or coming to terms with your failure in some other way. A Vow that is a Major Flaw must be a vow to do something, rather than refrain from something, so that it can drive you to act.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_vow",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Vow."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "How they keep their vow, or atone for breaking it",
+          "at_table": "Whoever plays them decides it."
+        },
+        {
+          "effect": "Whether it is a vow to do something, as it must be",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_vow",
+      "kind": "flaw",
+      "name": "Minor Vow",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "vow",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 150,
+      "verified": true,
+      "text": "You have sworn to do something difficult, and breaking your vow is a serious matter. Example vows include never raising a weapon, never speaking, or living in poverty. If you do fail to uphold your vow, you must perform some kind of atonement, whether it be religious penance or coming to terms with your failure in some other way. A Vow that is a Major Flaw must be a vow to do something, rather than refrain from something, so that it can drive you to act.",
+      "not_applied": [
+        {
+          "effect": "How they keep their vow, or atone for breaking it",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_wanderlust",
+      "kind": "flaw",
+      "name": "Wanderlust",
+      "size": "major",
+      "category": "story",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 151,
+      "verified": true,
+      "text": "The character feels compelled to travel with a passion that is so strong that he cannot spend more than a season in the same place. The character can only spend two (nonconsecutive) seasons each year in the same area, and must spend the intervening seasons traveling to different locales — places he has never been. If for some reason he cannot travel, he will become very uncomfortable; this discomfort should cause stories in the same way as the travel would.",
+      "not_applied": [
+        {
+          "effect": "No more than two seasons a year in one place, and never two together",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "What comes of it when they can't travel",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_weakness",
+      "kind": "flaw",
+      "name": "Major Weakness",
+      "size": "major",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "soft spot",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 154,
+      "verified": true,
+      "text": "You have a soft spot for some sort of object or person. In the face of this, all else is unimportant: promises are forgotten, duties neglected, and common sense cast to the winds. Examples include poets and storytellers, food, flattery, or a pretty face.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_weakness",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Weakness."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "What they forget in the face of it",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_weakness",
+      "kind": "flaw",
+      "name": "Minor Weakness",
+      "size": "minor",
+      "category": "personality",
+      "blanks": [
+        {
+          "name": "soft spot",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 154,
+      "verified": true,
+      "text": "You have a soft spot for some sort of object or person. In the face of this, all else is unimportant: promises are forgotten, duties neglected, and common sense cast to the winds. Examples include poets and storytellers, food, flattery, or a pretty face.",
+      "not_applied": [
+        {
+          "effect": "What they forget in the face of it",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_weak_willed",
+      "kind": "flaw",
+      "name": "Weak-Willed",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 154,
+      "verified": true,
+      "text": "You look to others for guidance rather than to yourself. What you need more than anything else is to find someone you can trust.",
+      "not_applied": [
+        {
+          "effect": "Whom they look to for guidance",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_major_wrathful",
+      "kind": "flaw",
+      "name": "Major Wrathful",
+      "size": "major",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 154,
+      "verified": true,
+      "text": "You are prone to anger over the smallest issues, and your rage when you are thwarted in something major is terrible to behold.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_minor_wrathful",
+              "least": 1
+            }
+          },
+          "words": "No one may have both the Major and the Minor Wrathful."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "When they lose their temper",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_wrathful",
+      "kind": "flaw",
+      "name": "Minor Wrathful",
+      "size": "minor",
+      "category": "personality",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 154,
+      "verified": true,
+      "text": "You are prone to anger over the smallest issues, and your rage when you are thwarted in something major is terrible to behold.",
+      "not_applied": [
+        {
+          "effect": "When they lose their temper",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
     }
   ]
 }

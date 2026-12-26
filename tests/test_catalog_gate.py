@@ -960,6 +960,7 @@ AWAITING_A_RULE: dict[FactName, str] = {}
 #: several entries say, so adding one to either list is a design decision.
 ONE_SO_FAR: dict[FactName, str] = {
     "may_enter": "Fury (DE p. 131) offers a state as Berserk does",
+    "closes": "Ability Block (DE p. 119) closes Abilities as Sheltered Upbringing does",
 }
 #: Facts one entry of the book alone says, though a pack's could.
 ONE_OF_A_KIND: dict[FactName, str] = {
@@ -969,7 +970,6 @@ ONE_OF_A_KIND: dict[FactName, str] = {
 #: Facts no shipped entry carries, each with the entries that will.
 AWAITING_AN_ENTRY: dict[FactName, str] = {
     "removes_confidence": "the General Flaws: Low Self-Esteem (DE p. 135)",
-    "closes": "the Personality Flaws: Sheltered Upbringing (DE p. 144)",
 }
 
 
@@ -1043,9 +1043,9 @@ def test_every_fact_is_read_and_on_several_entries_or_approved(
     assert fact_problems({**uses, "bars_positive_reputation": 1}, read) == [
         "bars_positive_reputation is on one entry and isn't approved"
     ]
-    assert fact_problems({**uses, "may_enter": 2, "closes": 2}, read) == [
-        "closes is on an entry, so awaits none",
+    assert fact_problems({**uses, "may_enter": 2, "removes_confidence": 2}, read) == [
         "may_enter is listed for one entry and isn't on just one",
+        "removes_confidence is on an entry, so awaits none",
     ]
     assert fact_problems(uses, read - {"opens"}) == ["opens is read by nothing"]
     # An entry's condition reads a fact as a rule does.
