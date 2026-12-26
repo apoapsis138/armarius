@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Final
 
 from ..catalog import (
@@ -17,7 +17,15 @@ from ..catalog import (
     VirtueOrFlaw,
     catalog_ids,
 )
-from ..records import Character, Chosen, Grant, Record, TakenEntry, owner_of
+from ..records import (
+    UNNAMED,
+    Character,
+    Chosen,
+    Grant,
+    Record,
+    TakenEntry,
+    owner_of,
+)
 from ..rules import (
     NO_AURA,
     RuleContext,
@@ -239,6 +247,11 @@ class Create(Command):
         return self.words
 
 
+def _refuse_unread(record_id: str, read: RecordsRead) -> None:
+    if record_id not in read.versions:
+        raise Refusal(f"{record_id!r} wasn't read before it was changed.")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Put(Command):
     """Keep changes to a record the saga already has, with the saga's own value
@@ -252,8 +265,7 @@ class Put(Command):
     words: str
 
     def apply(self, change: Change) -> str:
-        if self.record.id not in self.read.versions:
-            raise Refusal(f"{self.record.id!r} wasn't read before it was changed.")
+        _refuse_unread(self.record.id, self.read)
         read = self.read.versions
         kept = put_back(change.viewer, change.saga, self.record, read)
         saved_stored = change.saga.look_up(kept.id)
@@ -270,3 +282,30 @@ class Put(Command):
             _refuse_a_sigil_outside_the_order(kept, saved, change)
         change.write.put(kept)
         return self.words
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetPortrait(Command):
+    """Keep `picture`, a file's bytes, with the saga as a character's portrait,
+    in place of any they have; None leaves them without one. A picture no longer
+    a portrait is still kept, as another character may show it."""
+
+    read: RecordsRead
+    character_id: str
+    picture: bytes | None = field(repr=False)
+
+    def apply(self, change: Change) -> str:
+        _refuse_unread(self.character_id, self.read)
+        who = change.saga.get(Character, self.character_id).record
+        name = who.name or UNNAMED
+        if self.picture is None:
+            change.write.put(replace(who, portrait=None))
+            return f"{name}'s portrait was removed."
+        try:
+            kept = change.write.keep_picture("portraits", self.picture)
+        except OSError as error:
+            raise Refusal(
+                "The picture couldn't be copied into the save folder: is the disk full?"
+            ) from error
+        change.write.put(replace(who, portrait=kept))
+        return f"{name}'s portrait changed."

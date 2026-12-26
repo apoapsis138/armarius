@@ -13,8 +13,8 @@ from ..commands import Command, Create
 from ..records import UNNAMED, Character, CharacterType, Covenant
 from ..seats import Viewer, readable
 from ..store import SagaReads
+from .creation import covenants_by_name
 from .forms import Answer, Asked, Choice, FormRequest, Question, actor_for
-from .views import covenants_by_name
 
 #: The types whose creation can be finished.
 _TYPES: Final[tuple[CharacterType, ...]] = ("companion", "grog")

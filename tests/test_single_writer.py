@@ -281,7 +281,7 @@ def test_a_command_that_fails_its_checks_writes_nothing(
 
     assert result == Refused(
         "invalid",
-        "character 'ch-1' not saved: it links to something that isn't in the saga.",
+        "character not saved: it links to something that isn't in the saga.",
     )
     assert events == []
     with read(path) as saga:

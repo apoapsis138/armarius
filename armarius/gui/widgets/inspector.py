@@ -32,7 +32,7 @@ from ..style import gilding, liveries
 from ..style.paper import lift
 from ..style.pieces import heading as heading_font
 from ..style.pieces import serif, text
-from ..style.tokens import HEADING, HINT, VALUE, XL
+from ..style.tokens import HEADING, HINT, VALUE, XL, S
 from ..themes import Palette
 from .layouts import button_row, discard, rule
 
@@ -262,15 +262,19 @@ class Inspector(QFrame):
         )
         column.addWidget(self.subtitle)
         column.addWidget(rule(p))
-        self.body = rich_label()
-        self.body.setFont(serif(VALUE))
-        self.body.setWordWrap(True)
-        self.body.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        #: The words, and those said under them until another item is shown.
+        self.body, self.added = rich_label(), rich_label()
         words = QWidget()
         self.under = QVBoxLayout(words)
         self.under.setContentsMargins(0, 0, 0, 0)
-        self.under.addWidget(self.body)
+        for said in (self.body, self.added):
+            said.setFont(serif(VALUE))
+            said.setWordWrap(True)
+            said.setAlignment(Qt.AlignmentFlag.AlignTop)
+            said.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            self.under.addWidget(said)
+        self.added.setContentsMargins(0, S, 0, 0)
+        self.added.hide()
         self.under.addStretch(1)
         #: What `show_item` put under the words.
         self.extra: QWidget | None = None
@@ -328,7 +332,7 @@ class Inspector(QFrame):
         self._drop_extras()
         self.extra = extra
         if extra is not None:
-            self.under.insertWidget(1, extra)
+            self.under.insertWidget(2, extra)
         self.action = action
         if action is not None:
             self.top.addWidget(action, 0, Qt.AlignmentFlag.AlignTop)
@@ -406,8 +410,15 @@ class Inspector(QFrame):
         dialog.destroyed.connect(forget)
         dialog.show()
 
+    def say_under(self, markup: str) -> None:
+        """Say more under the words of the item shown, in place of what was
+        last said there; nothing for no words."""
+        self.added.setText(to_html(markup, self.p))
+        self.added.setVisible(bool(markup))
+
     def _drop_extras(self) -> None:
-        """Take away the last item's switch and pictures."""
+        """Take away what was said of the last item, its switch and pictures."""
+        self.say_under("")
         for widget in (self.extra, self.action):
             if widget is not None:
                 discard(widget)

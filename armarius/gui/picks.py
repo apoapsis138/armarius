@@ -48,6 +48,8 @@ class Shown:
 
     manner: Manner = PLAIN
     symbol: Callable[[Entry], Symbol] = lambda _entry: None
+    #: Whether it shows them at all, for entries written out on the page.
+    shows: bool = True
 
 
 class Picks:
@@ -79,7 +81,15 @@ class Picks:
         pick, before = Pick(section, key), self.chosen
         if pick == before or pick not in self.entries:
             return
-        entry, shown = self.entries[pick], self.shown.get(section, Shown())
+        shown = self.shown.get(section, Shown())
+        if shown.shows:
+            self._inspect(self.entries[pick], shown, quietly)
+        self.chosen = pick
+        if before is not None and before.section != section:
+            self._mark(before.section, "")
+        self._mark(section, key)
+
+    def _inspect(self, entry: Entry, shown: Shown, quietly: bool) -> None:
         codex = self.codex
         inspect = codex.inspector.show_summary if quietly else codex.inspect_summary
         self._showing = True
@@ -93,10 +103,6 @@ class Picks:
             )
         finally:
             self._showing = False
-        self.chosen = pick
-        if before is not None and before.section != section:
-            self._mark(before.section, "")
-        self._mark(section, key)
 
     def clear(self) -> None:
         """Choose nothing, and show nothing."""

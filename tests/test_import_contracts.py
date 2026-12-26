@@ -520,6 +520,8 @@ def test_ruff_checks_every_tracked_python_file(tmp_path: Path):
         "that leaves files out:\n" + "\n".join(bad)
     )
 
+    # A repository of its own, so an ignored folder around it hides none of it.
+    subprocess.run(["git", "init", "--quiet", str(tmp_path)], check=True)
     (tmp_path / "pyproject.toml").write_text(
         '[tool.ruff]\ninclude = ["armarius/**/*.py"]\n'
         'extend-exclude = ["armarius/old"]\n'

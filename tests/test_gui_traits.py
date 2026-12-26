@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
+from html import escape
 from pathlib import Path
 
 import pytest
@@ -34,9 +35,10 @@ from gui_kit import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QLabel, QWidget
+from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QWidget
 
 from armarius.commands import Applied, Desk, Put, RecordsRead
+from armarius.gui.form_window import FormWindow
 from armarius.gui.score_bars import Band
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
@@ -252,11 +254,11 @@ def test_traits_and_reputations_are_written_on_the_worksheet_and_rolled_on_the_s
     click_row(_shown(window), f"{SLY}: -1")
 
     def as_written(box: QDialog) -> None:
-        heads = [each for each in box.findChildren(QLabel) if SLY in each.text()]
-        assert heads and heads[0].textFormat() == Qt.TextFormat.PlainText
+        assert isinstance(box, FormWindow)
+        assert f"Delete {escape(SLY)}?" in box.says.text()
         press(box, "Delete")
 
-    assert _press(window, "Delete", "finishing", as_written) == [f"Delete {SLY}?"]
+    assert _press(window, "Delete", "finishing", as_written) == ["Are you sure?"]
     click_row(_shown(window), "Angry: +2")
     for change in ("Edit", "Delete"):
         assert not button_of(_shown(window), change, "finishing").isEnabled()

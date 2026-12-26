@@ -1,0 +1,102 @@
+"""A character's portrait: the picture chosen at the desk, and what is asked
+before another takes its place."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Final
+
+from ..catalog import Catalog
+from ..commands import Desk, RecordsRead, SetPortrait
+from ..records import UNNAMED
+from ..seats import Viewer
+from ..store import SagaReads
+from ..store.pictures import KINDS
+from .biography import may_write
+from .creation import Subject, subject
+from .forms import Act, Answer, Asked, FormRequest, Told
+from .sheet import PortraitEdits
+
+#: What a portrait that wasn't kept is told under.
+NOT_CHANGED: Final = "Portrait Not Changed"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PortraitForm:
+    """Their portrait replaced by `picture`, or taken away with None. It asks
+    nothing, and a character changed since `version` keeps the one they have."""
+
+    character_id: str
+    version: int
+    picture: bytes | None = field(repr=False)
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        found = subject(saga, viewer, self.character_id, catalog, play_state=None)
+        if found is None or not _may_change(found):
+            return None
+        command = SetPortrait(
+            actor=found.actor,
+            read=RecordsRead({self.character_id: self.version}),
+            character_id=self.character_id,
+            picture=self.picture,
+        )
+        return FormRequest(
+            title=NOT_CHANGED,
+            asks=lambda _: Asked(questions=()),
+            build=lambda _: command,
+        )
+
+
+def _may_change(found: Subject) -> bool:
+    return isinstance(found.actor, Desk) and may_write(found, "portrait")
+
+
+def portrait_edits(found: Subject) -> PortraitEdits | None:
+    """How their portrait is changed; None for whoever may not."""
+    if not _may_change(found):
+        return None
+    who = found.character
+    name = who.name or UNNAMED
+
+    def act(picture: bytes | None) -> Act:
+        version = found.read.versions[who.id]
+        form = PortraitForm(character_id=who.id, version=version, picture=picture)
+        return Act(label="Portrait", form=form)
+
+    if not who.portrait:
+        return PortraitEdits(choosing=f"A portrait of {name}", act=act)
+    says = (
+        f"Choose another picture for {name}'s portrait (a copy is kept with the "
+        "saga), or remove the portrait (the sheet then shows the House symbol)?"
+    )
+    return PortraitEdits(
+        choosing=f"A portrait of {name}",
+        act=act,
+        keeps=f"{name} keeps their portrait.",
+        another=FormRequest(
+            title=f"Portrait of {name}",
+            asks=lambda _: Asked(questions=(), says=says),
+            build=_yes,
+            confirm="Choose Another",
+        ),
+    )
+
+
+def _yes(_: Mapping[str, Answer]) -> bool:
+    return True
+
+
+def read_picture(path: Path) -> bytes | Told:
+    """The bytes of a picture chosen for a portrait, or why it won't do. One
+    larger than a portrait may be isn't read at all."""
+    kind = KINDS["portraits"]
+    try:
+        if path.stat().st_size > kind.cap:
+            return Told(title=NOT_CHANGED, words=kind.too_large())
+        return path.read_bytes()
+    except OSError:
+        return Told(title=NOT_CHANGED, words=f"{path.name} can't be read.")

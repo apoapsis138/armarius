@@ -17,7 +17,7 @@ from gui_kit import (
     window_fixture,  # noqa: F401
     words,
 )
-from PySide6.QtCore import QBuffer, QIODevice, QSize, Qt
+from PySide6.QtCore import QBuffer, QIODevice, QPoint, QSize, Qt
 from PySide6.QtGui import QImage, QImageWriter
 from PySide6.QtWidgets import QApplication, QLabel
 
@@ -110,7 +110,8 @@ def test_the_description_chapter_says_what_was_recorded_as_it_was_written(
     assert "Hermetic Background" not in empty
     assert empty.count("None recorded.") == 2  # Personality Traits, Reputations
     assert empty.count("Nothing recorded yet.") == 3  # Notes, Appearance, Biography
-    assert "No Secrets yet." in _open(window, GROG.id, "Secrets")
+    none = "No secrets yet: add what only you should know, one secret at a time."
+    assert none in _open(window, GROG.id, "Secrets")
 
 
 @pytest.mark.shows("tab/character/Secrets")
@@ -194,7 +195,8 @@ def test_the_header_shows_a_portrait_and_the_inspector_says_when_it_cannot(
     assert frame.marked() and not frame.has_picture()
     assert pips == []  # a grog has no Confidence (DE p. 52)
     assert "Profession:" in resting and "Miller" in resting
-    assert "✘" in resting and "The portrait can't be drawn." in unescape(resting)
+    said = "The portrait can't be drawn: the picture is missing. Click the portrait"
+    assert "✘" in resting and said in unescape(resting)
 
     # It hangs over the rail, clear of the name, however short the window.
     for height in (860, 640):
@@ -203,4 +205,5 @@ def test_the_header_shows_a_portrait_and_the_inspector_says_when_it_cannot(
         header = window.page().findChild(CharacterHeader)
         assert header is not None
         assert header.rect().contains(header.frame.geometry())
-        assert header.frame.geometry().right() < header.title.x()
+        name = header.title.mapTo(header, QPoint(0, 0))
+        assert header.frame.geometry().right() < name.x()

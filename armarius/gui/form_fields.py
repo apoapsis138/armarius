@@ -1,0 +1,188 @@
+"""The field each kind of a form's question is answered in, in the pop-up box
+of a change (`form_window.py`).
+
+Pattern: Strategy. A plain dict (`FIELDS`) gives each kind of question what
+draws it, and a kind the box doesn't draw this way isn't in it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from PySide6.QtCore import QRegularExpression, QSignalBlocker, QSize, Qt
+from PySide6.QtGui import QRegularExpressionValidator
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QFrame,
+    QGridLayout,
+    QLineEdit,
+    QPlainTextEdit,
+    QScrollArea,
+    QWidget,
+)
+
+from ..port import Answer, AnswerKind, Question
+from .choices import NarrowingPick
+from .style.tokens import S
+
+_NONE_PICKED = "(choose one)"
+#: How high a box for words of any length is, in pixels.
+_LONG_TEXT = 120
+
+
+class Rows(QScrollArea):
+    """A form's rows, as high as they are together until told to be less high,
+    when they scroll."""
+
+    def __init__(self, grid: QGridLayout) -> None:
+        super().__init__()
+        self._grid, self._body = grid, QWidget()
+        self._body.setLayout(grid)
+        grid.setContentsMargins(0, 0, 0, 0)
+        self.setWidgetResizable(True)
+        self.setWidget(self._body)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # Tab goes to the fields
+        self._high = 0
+
+    def fit(self, width: int, less: int = 0) -> None:
+        """Be as high as the rows are at `width`, or that much `less`."""
+        body = self._body
+        beside = S if less else 0  # clear of the bar
+        self._grid.setContentsMargins(0, 0, beside, 0)
+        if less:
+            width -= self.verticalScrollBar().sizeHint().width()
+        wraps = body.hasHeightForWidth()
+        high = body.heightForWidth(width) if wraps else body.sizeHint().height()
+        self._high = high - less
+        self.updateGeometry()
+
+    def sizeHint(self) -> QSize:
+        return QSize(super().sizeHint().width(), self._high)
+
+    def minimumSizeHint(self) -> QSize:
+        wide = self._body.minimumSizeHint().width()
+        return QSize(wide, min(self._high, _LONG_TEXT))
+
+
+@dataclass(frozen=True, slots=True)
+class Field:
+    widget: QWidget
+    show: Callable[[Question], None]
+
+
+#: Told of an answer the person gave.
+Said = Callable[[Answer], None]
+
+
+def _text_field(question: Question, said: Said) -> Field:
+    line = QLineEdit()
+    line.textEdited.connect(said)
+
+    def show(now: Question) -> None:
+        line.setPlaceholderText(now.example)
+        if line.text() != now.now:
+            line.setText(str(now.now))
+
+    return Field(line, show)
+
+
+def _long_text_field(question: Question, said: Said) -> Field:
+    box = QPlainTextEdit()
+    box.setFixedHeight(_LONG_TEXT)
+    box.setTabChangesFocus(True)
+
+    #: What the box was last given to show, and how the box holds it, as it
+    #: writes line ends its own way. Its plain text makes every space alike.
+    given = shown = ""
+
+    def words() -> str:
+        if box.document().toRawText() == shown:
+            return given
+        return box.toPlainText().rstrip()
+
+    def edited() -> None:
+        said(words())
+
+    box.textChanged.connect(edited)
+
+    def show(now: Question) -> None:
+        nonlocal given, shown
+        box.setPlaceholderText(now.example)
+        if words() != str(now.now):
+            given = str(now.now)
+            with QSignalBlocker(box):
+                box.setPlainText(given)
+            shown = box.document().toRawText()
+
+    return Field(box, show)
+
+
+def _number_field(question: Question, said: Said) -> Field:
+    line = QLineEdit()
+    digits = QRegularExpression(r"-?\d{0,6}")
+    line.setValidator(QRegularExpressionValidator(digits, line))
+
+    def number() -> int:
+        """What the line says; nothing, or a sign alone, is zero."""
+        words = line.text()
+        return int(words) if words.strip("-") else 0
+
+    def edited(_words: str) -> None:
+        said(number())
+
+    line.textEdited.connect(edited)
+
+    def show(now: Question) -> None:
+        # An empty box shows its 0, unless it was just cleared to type in.
+        emptied = not line.text() and not line.hasFocus()
+        if number() != now.now or emptied:
+            line.setText(str(now.now))
+
+    return Field(line, show)
+
+
+def _yes_no_field(question: Question, said: Said) -> Field:
+    tick = QCheckBox()
+    tick.toggled.connect(said)
+
+    def show(now: Question) -> None:
+        with QSignalBlocker(tick):
+            tick.setChecked(bool(now.now))
+
+    return Field(tick, show)
+
+
+def _pick_field(question: Question, said: Said) -> Field:
+    combo = NarrowingPick()
+    drawn: list[tuple[str, str]] = []
+
+    def chosen(_index: int) -> None:
+        said(str(combo.currentData() or ""))
+
+    combo.currentIndexChanged.connect(chosen)
+
+    def show(now: Question) -> None:
+        items = [(choice.label, choice.value) for choice in now.choices]
+        if now.now == "":
+            items.insert(0, (now.example or _NONE_PICKED, ""))
+        with QSignalBlocker(combo):
+            if items != drawn:
+                combo.clear()
+                for label, value in items:
+                    combo.addItem(label, value)
+                drawn[:] = items
+            combo.setCurrentIndex(combo.findData(now.now))
+
+    return Field(combo, show)
+
+
+FIELDS: dict[AnswerKind, Callable[[Question, Said], Field]] = {
+    "text": _text_field,
+    "long_text": _long_text_field,
+    "number": _number_field,
+    "yes_no": _yes_no_field,
+    "pick": _pick_field,
+}

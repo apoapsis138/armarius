@@ -14,12 +14,12 @@ from ..records import UNNAMED, Character, Covenant, SagaInfo
 from ..rules import age
 from ..seats import SeenCharacter, Viewer, readable
 from ..store import SagaReads
-from .creation import called
+from .creation import called, characters_by_name, covenants_by_name
 from .forms import Act
 from .new_character import NewCharacterForm
 from .saga_content import in_play
 from .sheet import Fact, SeenContext, Summary
-from .views import characters_by_name, covenants_by_name, what_they_are
+from .views import what_they_are
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

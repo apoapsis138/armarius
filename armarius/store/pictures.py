@@ -32,6 +32,13 @@ class PictureKind:
     #: What one is called, in words.
     noun: str
 
+    def too_large(self) -> str:
+        """What is said of a picture over the cap."""
+        return (
+            f"That picture is larger than {self.cap // MB} MB, the most a "
+            f"{self.noun} may be: make it smaller and try again."
+        )
+
 
 #: Pattern: Registry. A hand-drawn map is often far larger than a portrait.
 KINDS: dict[PictureKindName, PictureKind] = {
@@ -76,10 +83,7 @@ def kept_name(kind: PictureKindName, data: bytes) -> str:
     if suffix is None:
         raise InvalidRecord("That isn't a PNG, JPEG or WebP picture.")
     if len(data) > found.cap:
-        raise InvalidRecord(
-            f"That picture is larger than {found.cap // MB} MB, the most a "
-            f"{found.noun} may be."
-        )
+        raise InvalidRecord(found.too_large())
     return hashlib.sha256(data).hexdigest() + suffix
 
 
@@ -87,11 +91,19 @@ def is_kept_name(name: str) -> bool:
     return _NAME.fullmatch(name) is not None
 
 
+def _holds(target: Path, data: bytes) -> bool:
+    try:
+        return target.read_bytes() == data
+    except OSError:
+        return False
+
+
 def write(saga_path: Path, kind: PictureKindName, data: bytes) -> str:
-    """Keep `data` on disk as a picture of `kind`; its name."""
+    """Keep `data` on disk as a picture of `kind`, in place of a damaged copy
+    of it; its name."""
     name = kept_name(kind, data)
     target = folder_of(saga_path) / kind / name
-    if not target.is_file():
+    if not _holds(target, data):
         target.parent.mkdir(parents=True, exist_ok=True)
         partial = target.with_name(f"{name}.{os.getpid()}.part")
         partial.write_bytes(data)

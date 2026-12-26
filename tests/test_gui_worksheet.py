@@ -532,6 +532,7 @@ def test_a_tick_let_go_of_after_a_refusal_never_comes_back(
         before = _saved(path).virtues_and_flaws
         save(1, virtues_and_flaws=(*before, theirs))
         press(box, "Add 2")
+        assert "Part of your answer for Virtues can't be kept." in box.error.text()
         ticked = Qt.CheckState.Checked
         for version in (2, 3):
             listed = listed_in(box)

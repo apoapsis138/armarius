@@ -23,6 +23,10 @@ class UnreadableSaga(StoreError):
     """SQLite couldn't read the saga: its file is damaged, or can't be used."""
 
 
+class ReadOnlySaga(UnreadableSaga):
+    """The saga can be read, but its file is read-only."""
+
+
 class LinkError(StoreError):
     """A write would leave a link pointing at nothing."""
 

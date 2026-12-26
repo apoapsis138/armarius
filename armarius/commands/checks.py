@@ -6,7 +6,7 @@ from __future__ import annotations
 import logging
 
 from ..seats import Viewer, seen
-from ..store import SagaReads, StoreError, UnreadableSaga
+from ..store import ReadOnlySaga, SagaReads, StoreError, UnreadableSaga
 from .command import Command, RecordsRead, Refused, WholeSaga
 from .permissions import Rule
 
@@ -42,6 +42,9 @@ def _seen_version(saga: SagaReads, record_id: str, viewer: Viewer) -> int:
 
 
 def store_error_refusal(error: StoreError) -> Refused:
+    """The refusal for `error`, naming no file: a Remote seat may read it."""
+    if isinstance(error, ReadOnlySaga):
+        return Refused("invalid", "Not saved: the saga's file is read-only.")
     if isinstance(error, UnreadableSaga):
         log.exception("Failed to access saga.")
         return Refused("invalid", "The saga could not be accessed.")

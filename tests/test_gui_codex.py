@@ -642,7 +642,7 @@ def test_characteristics_are_chosen_from_their_cards_and_sit_in_one_row_or_two(
     click_row(codex.pages.currentWidget(), "Awareness")
     assert (len(cards()), rows()) == (8, 2)
     cards()["stamina"].setFocus()
-    QTest.keyClick(cards()["stamina"], Qt.Key.Key_Return)
+    QTest.keyClick(cards()["stamina"], Qt.Key.Key_Space)
     told = codex.inspector
     assert told.title.text() == "Stamina" and "DE p. 27" in told.body.text()
     # One thing is chosen on the page at a time.
@@ -661,7 +661,7 @@ def test_characteristics_are_chosen_from_their_cards_and_sit_in_one_row_or_two(
     assert told.title.text() == "Tough" and "DE p. 113" in told.body.text()
     assert tough.chosen and not cards()["stamina"].chosen
     cards()["stamina"].setFocus()
-    QTest.keyClick(cards()["stamina"], Qt.Key.Key_Return)
+    QTest.keyClick(cards()["stamina"], Qt.Key.Key_Space)
     assert not tough.chosen
 
     window.choose_theme("Bonisagus", True)

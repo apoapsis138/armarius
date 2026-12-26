@@ -22,6 +22,8 @@ _ICONS: Mapping[str, Concept] = {
     "Add": "add",
     "Delete": "delete",
     "Remove": "delete",
+    "Reveal": "open",
+    "Hide": "secrets",
 }
 
 
