@@ -227,7 +227,7 @@ def _concept(context: RuleContext) -> Iterator[Fact]:
     kind = character.type
     yield Fact(label="Type", value=f"{kind[:1].upper()}{kind[1:]}")
     if kind == "magus" or character.house is not None:
-        house = context.catalog.get(character.house or "")
+        house = context.catalog.known(character.house or "")
         named = house.label() if isinstance(house, House) else "(none)"
         yield Fact(label="House", value=named)
     years, born = age(context), character.year_of_birth
@@ -248,7 +248,7 @@ def _points(context: RuleContext) -> Iterator[Fact]:
     minor, most = minor_flaws(context)
     limit = "" if most is None else f", {minor} of {most} Minor Flaws"
     yield Fact(label="Flaw points", value=f"{taken} of {flaws.total + taken}{limit}")
-    house = context.catalog.get(context.character.house or "")
+    house = context.catalog.known(context.character.house or "")
     given = [
         context.catalog.label(held)
         for held in context.character.virtues_and_flaws

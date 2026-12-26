@@ -2286,7 +2286,7 @@ class Catalog:
         """What a held thing is called, each of its blanks filled by what was
         chosen and by the blank's own word while nothing is. What fills a blank
         its name leaves out follows in brackets, but for its type."""
-        entry = self.get(held.id)
+        entry = self.known(held.id)
         if entry is None:
             choices = () if isinstance(held, AbilityXp) else held.choices
             said = [held.detail, *(c.value for c in choices)]
@@ -2315,7 +2315,7 @@ class Catalog:
         for blank in entry.asks:
             if blank.name == chosen.blank and blank.kind != "ability":
                 return blank.shown(chosen.value)
-        ability = self.get(chosen.value)
+        ability = self.known(chosen.value)
         if not isinstance(ability, Ability):
             return chosen.value
         return ability.label(chosen.detail)
@@ -2330,7 +2330,7 @@ class Catalog:
         """`held` with its answers as choices. One saved before an entry said
         what its blank asks for has its one answer as its detail: words, which
         may be longer than a choice, or the name of what now has an id."""
-        entry = self.get(held.id)
+        entry = self.known(held.id)
         if (
             held.choices
             or not held.detail

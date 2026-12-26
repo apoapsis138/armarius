@@ -379,7 +379,7 @@ def _told(
 
 
 def _giver(catalog: Catalog, held: TakenEntry) -> str:
-    giver = catalog.get(held.grant.by) if held.grant else None
+    giver = catalog.known(held.grant.by) if held.grant else None
     if isinstance(giver, House):
         return f", as House {giver.label()} gave it"
     return f", as {giver.label()} gave it" if giver else ""

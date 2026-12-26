@@ -304,7 +304,7 @@ class XpTable:
             same = (a for a in then.abilities if _name(a) == _name(ability))
             none = replace(ability, xp=0, granted_xp=0, grants=())
             now, was = next(same, none), paid.get(row, 0)
-            known = isinstance(context.catalog.get(ability.id), Ability)
+            known = isinstance(context.catalog.known(ability.id), Ability)
             rows.append(
                 XpRow(
                     key=key,

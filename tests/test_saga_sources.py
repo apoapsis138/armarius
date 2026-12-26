@@ -17,7 +17,9 @@ from armarius.commands import (
     Applied,
     Command,
     Desk,
+    DropVirtueOrFlaw,
     NeedsConfirmation,
+    RecordsRead,
     Refused,
     RemoveSource,
     ReplaceSource,
@@ -28,8 +30,10 @@ from armarius.commands import (
     UndoSeason,
     WholeSaga,
 )
-from armarius.records import Character, Chosen, TakenEntry
-from armarius.seats import Role
+from armarius.port import SheetView, character_sheet
+from armarius.records import AbilityXp, Character, Chosen, TakenEntry
+from armarius.rules import Place, RuleContext, points_held, soak_total
+from armarius.seats import DESKTOP, Role
 from armarius.store import SagaReader, SagaStore, export_saga, import_saga
 
 CITED = {"book": "Practice Pack", "page": 1, "verified": False}
@@ -246,6 +250,57 @@ def test_a_source_in_use_is_neither_removed_nor_switched_off(
         assert isinstance(answer(writer, off), Applied)
         on = SwitchSource(actor=Desk(), source_id=hidden, in_play=True)
         assert "while Practice Pack is disabled" in refusal(on)
+
+
+def test_what_a_character_has_from_a_source_out_of_play_does_nothing_and_can_go(
+    tmp_path: Path, path: Path
+):
+    """It keeps its name and its points, and is marked."""
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(
+            Character(
+                id="alys",
+                name="Alys",
+                type="companion",
+                virtues_and_flaws=(TakenEntry(id="practice:marsh_born", copy_id="m"),),
+                abilities=(AbilityXp(id="practice:fen_lore", xp=15),),
+            )
+        )
+
+    def standing() -> tuple[int, int, SheetView]:
+        with SagaReader.open(path) as saga:
+            alys = saga.get(Character, "alys").record
+            at = Place(realm="mundane", aura=0)
+            context = RuleContext(
+                saga=saga.info(), character=alys, place=at, catalog=writer.catalog
+            )
+            soak = soak_total(context)
+            assert soak.unknown == ()
+            sheet = character_sheet(saga, DESKTOP, "alys", writer.catalog)
+            assert sheet is not None
+            return soak.total, points_held(context, "virtue"), sheet
+
+    with writer_on(path) as writer:
+        source = bring_in(writer, pack(tmp_path, MARSH_BORN, FEN_LORE))
+        assert standing()[:2] == (1, 1)
+
+        answer(writer, SwitchSource(actor=Desk(), source_id=source, in_play=False))
+        soak, points, sheet = standing()
+        assert (soak, points) == (0, 1)
+        listed = {part.key: part.entries for part in sheet.sections}
+        [marsh], [fen] = listed["virtues_and_flaws"], listed["abilities"]
+        assert marsh.cells == ("Marsh-Born", "Minor", "Out of play")
+        assert (fen.cells, fen.note) == (("Fen Lore",), "Out of play")
+        assert marsh.details and "Practice Pack is disabled" in marsh.details.note
+        assert [act.label for act in marsh.acts] == ["Delete"]
+
+        with SagaReader.open(path) as saga:
+            read = RecordsRead({"alys": saga.get(Character, "alys").version})
+        drop = DropVirtueOrFlaw(
+            actor=Desk(), read=read, character_id="alys", copy_id="m"
+        )
+        assert isinstance(answer(writer, drop), Applied)
+        assert standing()[1] == 0
 
 
 @pytest.mark.parametrize("role", ["player", "storyguide"])

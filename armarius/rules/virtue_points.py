@@ -29,7 +29,7 @@ from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .creation import Check, CreationCheck, Mark, in_points
 from .grants import check_gifts
-from .modifiers import collect_modifiers, held_entries
+from .modifiers import collect_modifiers, entries_paid_for, held_entries
 from .mythic_kinds import (
     is_free_from_kind,
     is_from_kind,
@@ -69,7 +69,7 @@ def points_held(context: RuleContext, kind: VirtueKind) -> int:
     them, less those given at no cost."""
     return sum(
         SIZE_POINTS[entry.size]
-        for entry, taken in held_entries(context)[0]
+        for entry, taken in entries_paid_for(context)[0]
         if entry.kind == kind and not is_given_free(context, taken)
     )
 
@@ -268,7 +268,7 @@ def is_given_free(context: RuleContext, taken: TakenEntry) -> bool:
 def _held(
     context: RuleContext, kind: VirtueKind
 ) -> Iterator[tuple[VirtueOrFlaw, TakenEntry]]:
-    held, _ = held_entries(as_created(context))
+    held, _ = entries_paid_for(as_created(context))
     return ((entry, taken) for entry, taken in held if entry.kind == kind)
 
 

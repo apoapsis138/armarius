@@ -248,6 +248,16 @@ def own_entry(found: Subject, copy_id: str) -> tuple[VirtueOrFlaw, TakenEntry] |
     return entry, held
 
 
+def _may_drop(found: Subject, copy_id: str) -> TakenEntry | None:
+    """The copy with that id, if they may take it off: their own, whether or not
+    its source is in play."""
+    held = held_copy(found.character, copy_id)
+    if held is None or _is_given(held):
+        return None
+    out = found.context.catalog.set_aside(held.id)
+    return held if out or own_entry(found, copy_id) else None
+
+
 def _is_given(held: TakenEntry) -> bool:
     return bool(held.grant and held.grant.by)
 
@@ -310,7 +320,7 @@ class DeleteVirtueForm:
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = taker(saga, viewer, self.character_id, catalog)
-        own = own_entry(found, self.copy_id) if found else None
+        own = _may_drop(found, self.copy_id) if found else None
         if found is None or own is None:
             return None
         character = found.character
@@ -328,7 +338,7 @@ class DeleteVirtueForm:
             copy_id=self.copy_id,
         )
         return FormRequest(
-            title=f"Delete {catalog.label(own[1])}?",
+            title=f"Delete {catalog.label(own)}?",
             asks=lambda _: Asked(questions=(), says=f"{character.name} loses {lost}."),
             build=lambda _: command,
             confirm="Delete",
@@ -337,7 +347,7 @@ class DeleteVirtueForm:
 
 def sized(catalog: Catalog, held: Held) -> str:
     """As "Tough (Minor Virtue)"."""
-    entry, label = catalog.get(held.id), catalog.label(held)
+    entry, label = catalog.known(held.id), catalog.label(held)
     if not isinstance(entry, VirtueOrFlaw):
         return label
     return f"{label} ({entry.size.capitalize()} {entry.kind.capitalize()})"
@@ -346,13 +356,15 @@ def sized(catalog: Catalog, held: Held) -> str:
 def entry_acts(found: Subject, held: TakenEntry, edit: str = "Edit") -> tuple[Act, ...]:
     """What may be done with a copy they hold, by one who may take, `edit`
     being what choosing it differently is called."""
-    own = own_entry(found, held.copy_id)
-    if own is None or not may_take(found.character, found.standing):
+    if not (
+        _may_drop(found, held.copy_id) and may_take(found.character, found.standing)
+    ):
         return ()
+    own = own_entry(found, held.copy_id)
     ids = {"character_id": found.character.id, "copy_id": held.copy_id}
     name = found.context.catalog.label(held)
     delete = Act(label="Delete", form=DeleteVirtueForm(**ids), in_full=f"Delete {name}")
-    if not _asks(own[0]):
+    if own is None or not _asks(own[0]):
         return (delete,)
     change = Act(label=edit, form=EditVirtueForm(**ids), in_full=f"Edit {name}")
     return change, delete

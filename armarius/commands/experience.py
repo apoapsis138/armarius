@@ -118,11 +118,14 @@ class SetCreationXp(CreationCommand):
             raise Refusal("No Ability was named.")
         named: set[tuple[str, str]] = set()
         for spend in self.spends:
-            buys = _purchase(change.catalog, spend.target, spend.detail)
-            if buys != "abilities" or buys not in stage.buys:
-                raise Refusal(f"{stage.label()} can't be spent on that.")
-            label = label_of(context, buys, spend.target, spend.detail)
             key = ability_row(context.character, spend.target, spend.detail)
+            # One of a source out of play can still be taken back.
+            catalog, less = change.catalog, spend.amount <= paid[key]
+            if not (key in paid and less and catalog.set_aside(spend.target)):
+                buys = _purchase(catalog, spend.target, spend.detail)
+                if buys != "abilities" or buys not in stage.buys:
+                    raise Refusal(f"{stage.label()} can't be spent on that.")
+            label = label_of(context, "abilities", spend.target, spend.detail)
             # What it already pays for can still be taken back.
             if unopened and (key not in paid or spend.amount > paid[key]):
                 raise Refusal(unopened)

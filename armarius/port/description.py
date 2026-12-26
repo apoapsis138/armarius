@@ -40,7 +40,7 @@ def _told(facts: Iterable[Fact]) -> tuple[Entry, ...]:
 
 def hermetic_background(context: RuleContext) -> tuple[Entry, ...]:
     character = context.character
-    house = context.catalog.get(character.house or "")
+    house = context.catalog.known(character.house or "")
     age = character.apprenticed_at
     return _told(
         (
@@ -140,7 +140,7 @@ def _known_for(
     )
     note, catalog = "", context.catalog
     if (ref := held.given_by) is not None:
-        entry = catalog.get(ref.id)
+        entry = catalog.known(ref.id)
         kind = entry.kind.capitalize() if isinstance(entry, VirtueOrFlaw) else "entry"
         note = (
             f"Given by: {catalog.label(ref)} ({held.line.citation.printed}), so it "

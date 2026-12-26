@@ -25,6 +25,7 @@ from ..catalog import (
     CharacteristicEntry,
     Citation,
     House,
+    OutOfPlay,
     Spell,
     VirtueKind,
     VirtueOrFlaw,
@@ -97,6 +98,9 @@ from .traits import with_reputation_acts, with_trait_acts
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
 
+#: What one of a source that is out of play says instead.
+OUT_OF_PLAY = "Out of play"
+
 #: Above this length, a book description shows its short summary first.
 LONG_TEXT = 750
 
@@ -112,18 +116,29 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
     taken: Iterable[T],
     kind: type[E],
     shown: Callable[[E, T], Entry],
+    *,
+    out_too: bool = False,
 ) -> tuple[Entry, ...]:
-    """An entry for each id the character holds, as saved: one the catalog
-    has nothing of that `kind` for is kept, named by its id and whatever
+    """An entry for each id the character holds, as saved, and one of a source
+    that is out of play `shown` as the rest are only if `out_too`. One the
+    catalog has nothing of that `kind` for is kept, named by its id and whatever
     fills its blank. A saved Virtue or Flaw has a copy id to know it by, and
     the rest are held once for each id and detail."""
     entries: dict[str, Entry] = {}
     for held in taken:
-        found = context.catalog.get(held.id)
+        catalog = context.catalog
+        found = catalog.known(held.id) if out_too else catalog.get(held.id)
+        name = context.catalog.label(held)
         if isinstance(found, kind):
             entry = shown(found, held)
+        elif out := context.catalog.set_aside(held.id):
+            entry = Entry(
+                key=held.id,
+                cells=(name,),
+                note=OUT_OF_PLAY,
+                details=Summary(title=name, note=why_out_of_play(out)),
+            )
         else:
-            name = context.catalog.label(held)
             # One of the book's that what they are gave them is shown by its
             # name alone, though the catalog hasn't got it.
             given = isinstance(held, TakenEntry) and held.grant and held.grant.by
@@ -141,6 +156,11 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
             key += "#"
         entries[key] = replace(entry, key=key)
     return tuple(entries.values())
+
+
+def why_out_of_play(out: OutOfPlay) -> str:
+    why = "doesn't pass this version's checks" if out.problem else "is disabled"
+    return f"Out of play: {out.title} {why}, so this has no effect."
 
 
 def _abridged(text: str, short: str) -> tuple[str, bool, str]:
@@ -279,7 +299,7 @@ def _ability_groups(context: RuleContext) -> tuple[Group, ...]:
 
 def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
     def shown(entry: VirtueOrFlaw, held: TakenEntry) -> Entry:
-        label = context.catalog.label(held)
+        label, out = context.catalog.label(held), context.catalog.set_aside(entry.id)
         category = ", ".join(map(plain_label, entry.categories(held)))
         size = "Free" if is_given_free(context, held) else entry.size.capitalize()
         facts = (
@@ -289,18 +309,19 @@ def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
         )
         return Entry(
             key=entry.id,
-            cells=(label, size, category),
+            cells=(label, size, OUT_OF_PLAY if out else category),
             group=entry.kind,
             citation=entry.citation,
             details=Summary(
                 title=label,
                 subtitle=f"{size}  ·  {category}",
                 facts=facts,
+                note=why_out_of_play(out) if out else "",
             ),
         )
 
     held = context.character.virtues_and_flaws
-    return _listed(context, held, VirtueOrFlaw, shown)
+    return _listed(context, held, VirtueOrFlaw, shown, out_too=True)
 
 
 def _how_it_came(context: RuleContext, held: TakenEntry) -> Iterator[Fact]:
@@ -426,7 +447,7 @@ def by_name[R: (Character, Covenant)](
 def what_they_are(character: Character, catalog: Catalog) -> str:
     """A character's type, with a magus's House."""
     kind = character.type[:1].upper() + character.type[1:]
-    house = catalog.get(character.house or "")
+    house = catalog.known(character.house or "")
     if character.type == "magus" and isinstance(house, House):
         return f"{kind} of House {house.name}"
     return kind

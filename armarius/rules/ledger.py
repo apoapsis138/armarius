@@ -131,5 +131,5 @@ def count(number: int, noun: str) -> str:
 
 
 def _entry(context: RuleContext, buys: Purchase, target: str) -> Ability | Spell | None:
-    entry = context.catalog.get(target)
+    entry = context.catalog.known(target)
     return entry if isinstance(entry, Spell if buys == "spells" else Ability) else None
