@@ -5539,7 +5539,85 @@
           }
         },
         {
-          "total": "ability",
+          "total": "characteristic",
+          "target": "intelligence",
+          "affects": "botch_dice",
+          "floor": 1,
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "affects": "botch_dice",
+          "floor": 1,
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "affects": "botch_dice",
+          "floor": 1,
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "affects": "botch_dice",
+          "floor": 1,
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "affects": "botch_dice",
+          "floor": 1,
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "affects": "botch_dice",
+          "floor": 1,
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "affects": "botch_dice",
+          "floor": 1,
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
           "affects": "botch_dice",
           "floor": 1,
           "amount": -1,
@@ -5554,11 +5632,6 @@
           "effect": "It never counts on archery",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
-        },
-        {
-          "effect": "One less botch die on a roll of a Characteristic with no Ability",
-          "moment": "Roll at the table",
-          "rules": "Virtue and Flaw entries"
         }
       ]
     },

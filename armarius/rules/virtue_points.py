@@ -10,7 +10,7 @@ has those in place of its type's (DE pp. 56, 58).
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final
 
 from ..catalog import (
@@ -25,9 +25,11 @@ from ..catalog import (
     VirtueSize,
 )
 from ..records import TakenEntry
+from .access import check_closed_classes
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .creation import Check, CreationCheck, Mark, check_trait_limits, in_points
+from .experience import creation_stages
 from .grants import check_gifts
 from .modifiers import collect_modifiers, entries_paid_for, held_entries
 from .mythic_kinds import (
@@ -43,7 +45,7 @@ from .requirements import (
     check_requirements,
     check_social_statuses,
 )
-from .taking import as_created
+from .taking import as_created, with_copy_ids
 
 #: What one of each size costs, or pays for if it is a Flaw (DE p. 61).
 SIZE_POINTS: Final[dict[VirtueSize, int]] = {"free": 0, "minor": 1, "major": 3}
@@ -337,6 +339,13 @@ def _check(
     )
 
 
+def check_closed_abilities(context: RuleContext) -> tuple[Check, ...]:
+    """What they were made with that closes Abilities they never could learn."""
+    # Each is asked about with that one copy left out, by an id of its own.
+    created = as_created(replace(context, character=with_copy_ids(context.character)))
+    return tuple(check_closed_classes(created, creation_stages(created)))
+
+
 #: In the order the book makes a character.
 VIRTUE_AND_FLAW_CHECKS: tuple[CreationCheck, ...] = (
     check_flaws,
@@ -348,5 +357,6 @@ VIRTUE_AND_FLAW_CHECKS: tuple[CreationCheck, ...] = (
     check_raised_scores,
     check_social_statuses,
     check_good_reputations,
+    check_closed_abilities,
     check_gifts,
 )

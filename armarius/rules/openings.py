@@ -16,6 +16,7 @@ from ..catalog import (
 from ..records import AbilityKey, TakenEntry
 from .abilities import ABILITY_STEP
 from .context import RuleContext
+from .ledger import spends_from
 from .modifiers import facts_in_force, held_entries
 from .scores import xp_for_score
 
@@ -62,7 +63,7 @@ def opener(
         for entry, taken, fact in facts_in_force(context, "opens")
         if fact.stage in stages
         and fact.most_score is None
-        and _names(context, fact, ability, detail)
+        and is_of(context, fact, ability, detail)
     ]
     if found:
         return min(found, key=lambda each: each[0])[1]
@@ -82,7 +83,7 @@ def openers_so_far(
     found = [
         replace(_said_by(context, entry, taken), most_score=fact.most_score)
         for entry, taken, fact in facts_in_force(context, "opens")
-        if fact.most_score is not None and _names(context, fact, ability, detail)
+        if fact.most_score is not None and is_of(context, fact, ability, detail)
     ]
     found += (
         replace(_said_by(context, entry, taken), most_xp=must.xp)
@@ -97,22 +98,54 @@ def closer(
     ability: Ability,
     detail: str,
     *,
+    stage: str = "",
     in_play: bool = False,
     leaving_out: str = "",
 ) -> SaidBy | None:
     """The Virtue or Flaw they hold that closes that kind of the Ability to
-    them, whatever opens it. `leaving_out` is the copy id of one not to count,
-    to ask whether they could learn it but for that one."""
+    them, whatever opens it. `stage` is the id of the creation stage they learn
+    it at, if they do at one, and `leaving_out` the copy id of an entry not to
+    count, to ask whether they could learn it but for that one."""
     return next(
         (
             _said_by(context, entry, taken)
             for entry, taken, fact in facts_in_force(context, "closes")
-            if _names(context, fact, ability, detail)
+            if is_of(context, fact, ability, detail)
             and not (in_play and fact.creation_only)
             and not (leaving_out and taken.copy_id == leaving_out)
+            and not _learned_apart(
+                context, fact, ability, detail, stage=stage, in_play=in_play
+            )
         ),
         None,
     )
+
+
+def _learned_apart(
+    context: RuleContext,
+    fact: Fact,
+    ability: Ability,
+    detail: str,
+    *,
+    stage: str,
+    in_play: bool,
+) -> bool:
+    """Whether they learn that kind of the Ability at the one stage the closing
+    `fact` is apart from, or did. Of someone first made in play no ledger says
+    what that stage taught them, so it is whatever they have that it teaches."""
+    if fact.apart_from is None:
+        return False
+    if stage == fact.apart_from and not in_play:
+        return True
+    if in_play and not context.character.creation_ledger:
+        taught = context.catalog.budget(fact.apart_from)
+        known = {held.key for held in context.character.abilities if held.xp}
+        if not (taught and taught.lists(ability, detail)):
+            return False
+    else:
+        spent = spends_from(context, fact.apart_from)
+        known = {spend.ability_key for spend in spent if spend.buys == "abilities"}
+    return AbilityKey(ability.id, detail) in known
 
 
 def kinds_named(context: RuleContext, ability: Ability) -> set[str]:
@@ -136,10 +169,23 @@ def _said_by(context: RuleContext, entry: VirtueOrFlaw, taken: TakenEntry) -> Sa
     return SaidBy(label=label, citation=entry.citation, held=taken)
 
 
-def _names(context: RuleContext, fact: Fact, ability: Ability, detail: str) -> bool:
-    if fact.target == ability.id:
-        return AbilityKey(ability.id, fact.detail).matches(
-            AbilityKey(ability.id, detail)
-        )
+def covered(context: RuleContext, fact: Fact) -> tuple[Ability, ...]:
+    """Every Ability the fact names, by itself, its type or a group it is in, by
+    name."""
+    found = (
+        each
+        for each in context.catalog.entries.values()
+        if isinstance(each, Ability) and is_of(context, fact, each, fact.detail)
+    )
+    return tuple(sorted(found, key=lambda each: each.name))
+
+
+def is_of(context: RuleContext, fact: Fact, ability: Ability, detail: str) -> bool:
+    """Whether the fact names that kind of the Ability, its whole type or a
+    group it is in."""
+    if fact.names(AbilityKey(ability.id, detail)):
+        return True
     whole = context.catalog.ability_type(ability.type)
-    return whole is not None and fact.target == whole.id
+    if whole is not None and fact.target == whole.id:
+        return True
+    return ability.id in context.catalog.grouped(fact.target or "")

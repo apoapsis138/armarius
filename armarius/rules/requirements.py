@@ -68,8 +68,10 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
 def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
     """Each Virtue or Flaw that raises a Characteristic their score in it is too
     low for, or already as high as it may raise it, as Great Characteristic is
-    for +3 and stops at +5 (DE p. 83). A bonus that comes with one of its choices
-    may add nothing, as Sidhe Blood's does to a Presence of +3 (DE p. 79)."""
+    for +3 and stops at +5 (DE p. 83); each that lowers one, the other way about
+    (DE p. 141); and each that lets it be no higher than it is (DE p. 148). A
+    bonus that comes with one of its choices may add nothing, as Sidhe Blood's
+    does to a Presence of +3 (DE p. 79)."""
     created = as_created(context)
     found: list[Check] = []
     capped: dict[str, list[tuple[VirtueOrFlaw, TakenEntry, Modifier]]] = {}
@@ -93,27 +95,37 @@ def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
             if modifier.total != "characteristic" or name is None:
                 continue
             score = saved_score(created, name)
-            least = modifier.least_score
-            if least is not None and score < least:
-                mark(
-                    entry,
-                    taken,
-                    f"is for a score of at least {least:+d}, and their "
-                    f"{name.capitalize()} is {score:+d}.",
-                )
-            if modifier.most_score is not None and matches(modifier.when, created):
+            least, most = modifier.least_score, modifier.most_score
+            theirs = f"and their {name.capitalize()} is {_signed(score)}."
+            if modifier.amount >= 0 and least is not None and score < least:
+                words = f"is for a score of at least {_signed(least)}, {theirs}"
+                mark(entry, taken, words)
+            if modifier.amount <= 0 and most is not None and score > most:
+                words = f"is for a score of at most {_signed(most)}, {theirs}"
+                mark(entry, taken, words)
+            if (
+                modifier.amount
+                and modifier.limit is not None
+                and matches(modifier.when, created)
+            ):
                 capped.setdefault(name, []).append((entry, taken, modifier))
-    for name, raising in capped.items():
-        added = amounts_added([each[2] for each in raising], saved_score(created, name))
-        for (entry, taken, modifier), amount in zip(raising, added, strict=True):
-            if not amount and modifier.if_chosen is None:
+    for name, moving in capped.items():
+        added = amounts_added([each[2] for each in moving], saved_score(created, name))
+        for (entry, taken, modifier), amount in zip(moving, added, strict=True):
+            if not amount and modifier.limit is not None and modifier.if_chosen is None:
+                raises = modifier.amount > 0
+                does, bound = ("raises", "more") if raises else ("lowers", "less")
                 mark(
                     entry,
                     taken,
-                    f"raises a score to no more than {modifier.most_score:+d}, and "
-                    f"their {name.capitalize()} is there without it.",
+                    f"{does} a score to no {bound} than {_signed(modifier.limit)}, "
+                    f"and their {name.capitalize()} is there without it.",
                 )
     return tuple(found)
+
+
+def _signed(score: int) -> str:
+    return f"{score:+d}" if score else "0"
 
 
 def check_social_statuses(context: RuleContext) -> Check | None:

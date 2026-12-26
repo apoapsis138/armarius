@@ -39,9 +39,9 @@ from .abilities import (
 from .context import RuleContext
 from .creation import Check, Mark
 from .ledger import count, label_of, listed, spends_from
-from .modifiers import has_the_gift, held_entries
-from .openings import SaidBy, closer, kinds_named, opener, openers_so_far
-from .stage_years import is_open_to
+from .modifiers import facts_in_force, has_the_gift, held_entries
+from .openings import SaidBy, closer, is_of, kinds_named, opener, openers_so_far
+from .stage_years import is_open_to, replacement_of
 from .supernatural import SUPERNATURAL_CITATION, may_learn
 
 #: The realm The Gift is of, and so of all it lets anyone learn (DE p. 159).
@@ -119,7 +119,14 @@ def ability_access(
         ]
         return next((access for access in each if access.allowed), each[0])
     in_play = creation_over or at == "in_play"
-    shut = closer(context, ability, detail, in_play=in_play, leaving_out=leaving_out)
+    shut = closer(
+        context,
+        ability,
+        detail,
+        stage="" if at == "in_play" else at.id,
+        in_play=in_play,
+        leaving_out=leaving_out,
+    )
     access = _access(context, ability, at, detail, shut)
     rule = context.catalog.ability_type(ability.type)
     if not access.allowed or ability.is_language or rule is None:
@@ -127,6 +134,66 @@ def ability_access(
     return replace(
         access, advice=_language_advice(context, rule, {ability.label(detail)})
     )
+
+
+def may_ever_learn(
+    context: RuleContext,
+    stages: Iterable[CreationStage],
+    ability: Ability,
+    detail: str | None = None,
+    *,
+    leaving_out: str = "",
+    creation_over: bool = False,
+) -> bool:
+    """Whether they may put experience into the Ability at any of the `stages`
+    but one that gives it for certain Abilities alone, or whose experience
+    something they hold replaces. The rest is as `ability_access` has it."""
+    return any(
+        ability_access(
+            context,
+            ability,
+            stage,
+            detail,
+            leaving_out=leaving_out,
+            creation_over=creation_over,
+        ).allowed
+        for stage in stages
+        if not isinstance(stage, GivenStage) and not replacement_of(context, stage)
+    )
+
+
+def check_closed_classes(
+    context: RuleContext, stages: Sequence[CreationStage]
+) -> Iterator[Check]:
+    """Each Virtue and Flaw that closes Abilities of their choice to them though
+    they could have learned none of those without it (DE p. 119)."""
+    abilities = [e for e in context.catalog.entries.values() if isinstance(e, Ability)]
+    shut = {
+        taken: False
+        for entry, taken in held_entries(context)[0]
+        if any(fact.chosen or fact.if_chosen for fact in entry.facts_named("closes"))
+    }
+    for _, taken, fact in facts_in_force(context, "closes"):
+        if shut.get(taken) is False:
+            shut[taken] = any(
+                may_ever_learn(
+                    context,
+                    [stage for stage in stages if stage.id != fact.apart_from],
+                    ability,
+                    fact.detail or None,
+                    leaving_out=taken.copy_id,
+                )
+                for ability in abilities
+                if is_of(context, fact, ability, fact.detail)
+            )
+    for entry, taken in held_entries(context)[0]:
+        if shut.get(taken) is False:
+            yield Check(
+                step=context.catalog.label(taken),
+                mark="✘",
+                words="It must close Abilities that they could learn without it.",
+                citation=entry.citation,
+            )
 
 
 def _access(

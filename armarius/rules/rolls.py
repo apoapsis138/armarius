@@ -154,7 +154,13 @@ class Roll:
 
     @property
     def botches(self) -> int:
-        return self.die.botch_faces.count(0)
+        """The zeros among the botch dice, and at least one for a 0 that a rule
+        always makes a botch (DE p. 122)."""
+        zeros = self.die.botch_faces.count(0)
+        certain = self.breakdown.always_botches is not None and not self.cant_botch
+        if certain and self.die.mode == "stress" and self.die.faces == (0,):
+            return max(1, zeros)
+        return zeros
 
     @property
     def botched(self) -> bool:

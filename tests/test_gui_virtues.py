@@ -4,6 +4,7 @@ and lost during the saga.
 
 Books cited:
 - A Virtue or Flaw chosen wrongly, and a change of Social Status: Grogs, p. 61
+- Ability Block: Definitive Edition, p. 119
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from gui_kit import (
     rows,
     saga,
     sagas_fixture,  # noqa: F401
+    typed,
     window_fixture,  # noqa: F401
     words,
 )
@@ -226,6 +228,88 @@ def _picks_in_a_list(window: MainWindow, box: QDialog, label: str, name: str) ->
     field.click()
     assert field.text() == name and window.ask is before
     return titles[0]
+
+
+def test_a_group_of_abilities_is_named_and_ticked_beside_its_other_questions(
+    window: MainWindow, sagas: Path
+):
+    path = _open(window, sagas)
+    flaw = "Ability Block"
+
+    def tick(chooser: QDialog, name: str) -> None:
+        listed_in(chooser)[name].setCheckState(Qt.CheckState.Checked)
+
+    def craft(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        typed(box, "Which one", "Weaving")
+        press(box, "Tick it")
+
+    def adds(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        tick(box, flaw)
+        press(box, "Add 1")
+
+    def takes(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Abilities", "martial")
+        assert [*rows(box)] == ["Abilities"]
+        shown = " ".join(words(box))
+        assert "It covers Bows, Great Weapon, Single Weapon and Thrown Weapon." in shown
+        pick(box, "Abilities", "named")
+        assert "It covers" not in " ".join(words(box))
+        typed(box, "Name of the group", "Street skills")
+        press(box, "Tick it")
+        assert "Choose the abilities in it." in box.says.text()
+        _ticks_in_a_list(box, lambda it: (tick(it, "Guile"), tick(it, "Carouse")))
+        assert _button(box).text() == "Carouse, Guile"
+        press(box, "Tick it")
+
+    def changes(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert _button(box).text() == "Carouse, Guile"
+
+        def drive(chooser: FormWindow) -> None:
+            chooser.ask = craft_box
+            listed_in(chooser)["Guile"].setCheckState(Qt.CheckState.Unchecked)
+            tick(chooser, "Craft: (type)")
+
+        def craft_box(it: QDialog) -> None:
+            it.show()
+            craft(it)
+
+        _ticks_in_a_list(box, drive)
+        press(box, "OK")
+
+    answers(window, adds, takes, changes)
+    _add(window, "Add Flaws").click()
+    _choose(window, "Ability Block (Street skills)")["Edit"].click()
+    held = next(e for e in _saved(path).virtues_and_flaws if e.id == "vf_ability_block")
+    assert {(c.value, c.detail) for c in held.choices} == {
+        ("named", ""),
+        ("Street skills", ""),
+        ("ab_carouse", ""),
+        ("ab_craft", "Weaving"),
+    }
+
+
+def _button(box: FormWindow) -> QPushButton:
+    field = rows(box)["Abilities in it"]
+    assert isinstance(field, QPushButton)
+    return field
+
+
+def _ticks_in_a_list(box: FormWindow, drive: Callable[[FormWindow], object]) -> None:
+    """Have `drive` tick what it will in the list the group's field opens."""
+
+    def choose(chooser: QDialog) -> None:
+        assert isinstance(chooser, FormWindow)
+        assert chooser.windowTitle() == "Choose the Abilities"
+        chooser.show()
+        drive(chooser)
+        press(chooser, "Choose")
+
+    box.ask = choose
+    _button(box).click()
 
 
 def _goes_meanwhile(window: MainWindow, path: Path, copy_id: str, box: QDialog):

@@ -1,0 +1,1 @@
+**Every General Flaw in the core book.** All 85 can be taken, with their full text. Ability Block closes a ready-made group of Abilities, or one you name and tick yourself. Feral Upbringing gives its own experience for the first years, any 0 with an Ability you are Careless with is a botch, and Poor lowers yearly experience (pp. 119-154).

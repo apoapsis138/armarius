@@ -585,6 +585,27 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "category": "general",
             "facts": [{"name": "opens", "target": "ab_awareness", "stage": stage_id}],
         },
+        (models.Fact, "apart_from", "closes_apart_from"): {
+            **head,
+            "id": "use:vf_fact_apart_from",
+            "kind": "virtue",
+            "name": "Fact Apart From",
+            "size": "minor",
+            "category": "general",
+            "facts": [
+                {"name": "closes", "target": "ab_awareness", "apart_from": stage_id}
+            ],
+        },
+        (models.VirtueOrFlaw, "replaces_stages", "replaces_stages"): {
+            **head,
+            "id": "use:vf_replaces_stages",
+            "kind": "virtue",
+            "name": "Replaces Stages",
+            "size": "minor",
+            "category": "general",
+            "creation_xp": {"xp": 5, "abilities": [{"id": "ab_awareness"}]},
+            "replaces_stages": [stage_id],
+        },
         (models.Holds, "entry", "holds"): {
             **head,
             "id": "use:vf_holds",

@@ -60,7 +60,9 @@ from .stage_years import (
     check_years,
     how_many,
     is_open_to,
+    is_theirs,
     lab_work_lines,
+    replacement_of,
     yearly_xp,
     years_given,
 )
@@ -203,12 +205,13 @@ def _given(context: RuleContext, stage: GivenStage) -> Iterator[Line]:
 def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     """The points left of the stage's, less than 0 if too many are
     spent. The years it gives them for are counted from the character's age,
-    and none are while that isn't known."""
+    and none are while that isn't known. One that is replaced gives none."""
     modifiers, unknown = collect_modifiers(context, "creation_xp", stage.id)
     lines: list[Line] = []
+    replaced = replacement_of(context, stage)
     if isinstance(stage, GivenStage):
         lines.extend(_given(context, stage))
-    elif stage.xp:
+    elif stage.xp and not replaced:
         lines.append(
             Line(
                 source_id=stage.id,
@@ -218,7 +221,9 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
             )
         )
     notes: tuple[str, ...] = ()
-    if yearly := yearly_xp(context, stage).lines:
+    if replaced:
+        modifiers = ()
+    elif yearly := yearly_xp(context, stage).lines:
         years, notes = years_given(context, stage)
         # No budget yet, or no year of one, so nothing to add to.
         if (notes and not stage.xp) or (stage.follows and not years):
@@ -264,11 +269,12 @@ def check_experience(context: RuleContext) -> tuple[Check, ...]:
     for stage in creation_stages(context):
         about: list[Check] = []
         lines = (*spends_from(context, stage.id), *lab_seasons(context, stage.id))
-        if is_open_to(context, stage) or lines:
+        theirs = is_theirs(context, stage)
+        if theirs or lines:
             about.append(_check_stage(context, stage))
             about.extend(check_years(context, stage))
             about.extend(check_starting_spells(context, stage))
-        if is_open_to(context, stage):
+        if theirs:
             about.extend(check_stage_abilities(context, stage))
         checks.extend(replace(check, stage=stage.id) for check in about)
     checks += check_access(context, creation_stages(context))
@@ -310,7 +316,10 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
     points = count(abs(left), stage.unit)
     spends = tuple(spends_from(context, stage.id))
     parts: list[tuple[Mark, str]] = [("☞", note) for note in budget.notes]
-    if left < 0:
+    if instead := replacement_of(context, stage):
+        words = f"{instead} gives them other experience in place of this step's."
+        parts.append(("✘", words))
+    elif left < 0:
         parts.append(("✘", f"{points} too many spent."))
     elif left and stage.follows:
         # Advice only: points left after the last year are kept.

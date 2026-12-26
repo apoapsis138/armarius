@@ -110,6 +110,7 @@ from .models import (
     entries_named,
     fill_blank,
     folded,
+    folded_choice,
     houses_named,
     is_among,
 )
@@ -257,6 +258,7 @@ __all__ = [
     "entries_named",
     "fill_blank",
     "folded",
+    "folded_choice",
     "has_what",
     "held_by",
     "holder",

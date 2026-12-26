@@ -184,11 +184,20 @@ def facts_in_force(
     context: RuleContext, name: FactName
 ) -> Iterator[tuple[VirtueOrFlaw, TakenEntry, Fact]]:
     """Each fact called `name` that a Virtue or Flaw they hold makes so now,
-    after which of them does."""
+    after which of them does. One about what fills a blank is a fact for each
+    of its answers."""
     for entry, taken in held_entries(context)[0]:
         for fact in entry.facts_named(name):
-            if entry.was_chosen(fact.if_chosen, taken) and matches(fact.when, context):
+            if not entry.was_chosen(fact.if_chosen, taken):
+                continue
+            if not matches(fact.when, context):
+                continue
+            if not fact.chosen:
                 yield entry, taken, fact
+                continue
+            for each in context.catalog.all_aimed_at(entry, taken, fact.chosen):
+                named = replace(fact, chosen="", target=each.value, detail=each.detail)
+                yield entry, taken, named
 
 
 def fact_targets(context: RuleContext, name: FactName) -> frozenset[str]:
@@ -245,15 +254,49 @@ def saved_score(context: RuleContext, characteristic: str | None) -> int:
 
 
 def amounts_added(modifiers: Sequence[Modifier], score: int) -> list[int]:
-    """What each adds to that saved score. One with a most adds what there is
-    room for, the lowest most first, so the order they were taken in changes no
-    total."""
+    """What each adds to that saved score. One with a limit adds or takes what
+    there is room for, the nearest limit first, so the order they were taken in
+    changes no total. What raises a score and what lowers it count from the
+    saved one apart."""
     added = [modifier.amount for modifier in modifiers]
-    mosts = [(m.most_score, at) for at, m in enumerate(modifiers)]
-    for most, at in sorted((most, at) for most, at in mosts if most is not None):
-        added[at] = max(0, min(added[at], most - score))
-        score += added[at]
+    limits = sorted(
+        (limit, at)
+        for at, modifier in enumerate(modifiers)
+        if (limit := modifier.limit) is not None
+    )
+    raised = lowered = score
+    for limit, at in limits:
+        if added[at] > 0:
+            added[at] = max(0, min(added[at], limit - raised))
+            raised += added[at]
+    for limit, at in reversed(limits):
+        if added[at] < 0:
+            added[at] = min(0, max(added[at], limit - lowered))
+            lowered += added[at]
     return added
+
+
+def held_down(
+    context: RuleContext, characteristic: str, lines: Iterable[Line]
+) -> tuple[Line, ...]:
+    """What brings the `lines` of that Characteristic down to the most that an
+    entry they hold lets it be, if they come to more. What a roller claims for
+    one roll isn't held down."""
+    reached = sum(line.amount for line in lines if not line.circumstance)
+    ceilings = [
+        (most, at, entry, taken)
+        for at, (entry, taken) in enumerate(held_entries(context)[0])
+        for modifier in entry.modifiers_of(taken)
+        if modifier.target == characteristic
+        and modifier.amount == 0
+        and (most := modifier.limit) is not None
+    ]
+    if not ceilings:
+        return ()
+    most, _, entry, taken = min(ceilings, key=lambda each: each[:2])
+    if reached <= most:
+        return ()
+    return (entry_line(entry, context.catalog.label(taken), most - reached),)
 
 
 def _one_of_unlike_copies(
@@ -293,8 +336,8 @@ def collect_modifiers(
 ) -> tuple[tuple[Line, ...], tuple[str, ...]]:
     """Matching modifier `Line`s for `total_kind` (and optional `target`,
     `detail` and `affects`), and any unknown entry ids. ValueError for a target,
-    detail or aim it doesn't have. One with no room left to raise a score has no
-    line."""
+    detail or aim it doesn't have. One with no room left to change a score, or
+    that only holds it down, has no line."""
     check_target(total_kind, target, detail)
     check_modifier_aim(total_kind, affects)
     held, unknown = held_entries(context)
@@ -318,7 +361,7 @@ def collect_modifiers(
         ranged = modifier.amount_to is not None
         if ranged:
             amount = context.picked_amounts.get(entry.id, amount)
-        if amount or modifier.most_score is None:
+        if amount or modifier.limit is None:
             line = entry_line(entry, context.catalog.label(taken), amount)
             lines.append(
                 replace(

@@ -412,7 +412,7 @@ def _answers_still(now: Choice | None, was: Choice) -> bool:
 def _takes_what(now: Blank, was: Blank) -> bool:
     """Whether every answer to `was` is still one to `now`."""
     return (
-        now.kind == was.kind
+        (now.kind, now.several, now.if_chosen) == (was.kind, was.several, was.if_chosen)
         and set(was.ids) <= set(now.ids)
         and (not now.types or bool(was.types) and set(was.types) <= set(now.types))
     )
@@ -724,7 +724,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 nested="entries picks slots flaws abilities reputations traits"
             ),
             models.Fact: _f(
-                "target stage", "when if_chosen", "name detail creation_only most_score"
+                "target stage apart_from",
+                "when if_chosen",
+                "name detail chosen creation_only most_score",
             ),
             models.IsOfType: _f(plain="type"),
             models.HasFact: _f(nested="fact"),
@@ -741,7 +743,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 nested="condition if_chosen citation", plain="strength words name"
             ),
             models.Option: _f(plain="id name"),
-            models.Blank: _f(nested="options", plain="name kind types tells_apart"),
+            models.Blank: _f(
+                nested="options if_chosen", plain="name kind types tells_apart several"
+            ),
             models.NotApplied: _f(plain="effect moment rules at_table"),
             models.MustSpend: _f(nested="abilities", plain="xp"),
             models.CreationXp: _f(
@@ -750,9 +754,10 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "xp yearly_xp years years_chosen ability_types",
             ),
             models.VirtueOrFlaw: _f(
-                nested="citation blanks not_applied modifiers grants facts requires "
+                "replaces_stages",
+                "citation blanks not_applied modifiers grants facts requires "
                 "creation_xp must_spend trait_limit",
-                plain=f"{_HEAD} kind size category and_categories or_categories "
+                f"{_HEAD} kind size category and_categories or_categories "
                 "choices_differ text summary status_class most_copies most_alike "
                 "realm tainted handler",
             ),

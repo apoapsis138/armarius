@@ -56,7 +56,7 @@ def _casting(
     return Breakdown(
         total_kind="formulaic_casting",
         lines=(*lines, *modifiers),
-        botch_dice=botch_dice,
+        botch_dice=(*stamina.botch_dice, *botch_dice),
         unknown=unknown,
         passed_over=tuple(line for art in arts for line in art.passed_over),
     )

@@ -81,6 +81,7 @@ SECOND_ONLY = {
     "kind": "list",
     "options": [{"id": "second", "name": "Second"}],
 }
+GROUP = {"name": "group", "kind": "ability", "several": True}
 ASKS_ANOTHERS_BLANK = {
     "condition": {
         "kind": "holds",
@@ -515,6 +516,85 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
             "must_spend.abilities.1 names 'ab_second_sight', a Supernatural Ability",
         ),
         (_virtue("vf_x", {"name": "closes"}), "closes needs a target"),
+        (
+            _virtue("vf_x", {"name": "zero_always_botches", "target": "vf_tough"}),
+            "facts.0.target names unknown Ability",
+        ),
+        (
+            _virtue("vf_x", {"name": "opens", "chosen": "group"}, blanks=[GROUP]),
+            "opens takes no blank",
+        ),
+        (
+            _virtue("vf_x", {"name": "closes", "chosen": "group"}),
+            "facts.0.chosen: Value error, the entry has no such blank for an Ability",
+        ),
+        (
+            _virtue(
+                "vf_x",
+                {"name": "zero_always_botches", "chosen": "group"},
+                blanks=[GROUP],
+            ),
+            "facts.0.chosen: Value error, zero_always_botches is of one Ability",
+        ),
+        (
+            _virtue("vf_x", _closes("ab_swim", chosen="group"), blanks=[GROUP]),
+            "use 'chosen' or 'target', not both",
+        ),
+        (
+            _virtue("vf_x", _closes("ab_swim", apart_from="ab_swim")),
+            "facts.0.apart_from names unknown",
+        ),
+        (
+            _virtue(
+                "vf_x",
+                {"name": "closes", "chosen": "group", "apart_from": "stage_no"},
+                blanks=[GROUP],
+            ),
+            "facts.0.apart_from names unknown",
+        ),
+        (
+            _virtue("vf_x", _opens("ab_swim", apart_from=CHILDHOOD)),
+            "opens is apart from no stage",
+        ),
+        (
+            _virtue("vf_x", blanks=[{**GROUP, "kind": "words"}]),
+            "only an Ability blank takes several",
+        ),
+        (
+            _virtue("vf_x", blanks=[{**GROUP, "if_chosen": SECOND}, SECOND_ONLY]),
+            "blanks.0.if_chosen: Value error, that isn't an answer to a list before it",
+        ),
+        (
+            _virtue(
+                "vf_x",
+                blanks=[
+                    SECOND_ONLY,
+                    {"name": "place", "kind": "words", "if_chosen": SECOND},
+                ],
+                grants={"abilities": [{"id": "ab_area_lore", "chosen": "place"}]},
+            ),
+            "grants.abilities.0.chosen: Value error, the entry has no such blank",
+        ),
+        (
+            _virtue("vf_x", replaces_stages=[CHILDHOOD]),
+            "it has no experience in their place",
+        ),
+        (
+            _virtue(
+                "vf_x",
+                replaces_stages=[CHILDHOOD, CHILDHOOD],
+                creation_xp={"xp": 5, "abilities": [LATIN]},
+            ),
+            "replaces_stages: Value error, each is named once",
+        ),
+        (
+            _virtue(
+                "vf_x",
+                replaces_stages=["ab_swim"],
+                creation_xp={"xp": 5, "abilities": [LATIN]},
+            ),
+            "replaces_stages.0 names unknown",
+        ),
         (
             _virtue("vf_x", _closes("ab_swim"), _closes("ab_swim", creation_only=True)),
             "the same fact is given twice",
