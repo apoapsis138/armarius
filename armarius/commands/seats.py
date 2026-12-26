@@ -1,11 +1,10 @@
 """Thread-safe seat persistence and admission coordination for `SingleWriter`.
 
-Pattern: Collaborator / synchronized Facade. Serializes every `SeatRepository`
-read and write under the writer's transaction lock so no seat mutation collides
-with an open Command transaction, and updates in-memory seat admissions
-atomically under `(writer_lock, seats_lock)` on role change and drops held seat
-rolls on revocation, Player removal, single-device revoke, admission sync and
-host-key rotation.
+Pattern: Collaborator / synchronized Facade. Serializes `SeatRepository`
+access under the writer's `_lock` so seat mutations never overlap an open
+Command transaction. Active admissions change only under `(_lock, _seats_lock)`
+taken in that order; revoking or syncing seats drops remote held rolls under
+the same lock while leaving host desk rolls intact.
 """
 
 from __future__ import annotations
@@ -83,7 +82,9 @@ class SeatWriter:
     def revoke(self, seat: str) -> None:
         """Refuse every Command from `seat` not yet applied, queued ones
         included, persist the revocation if `seat` has saved rows, and drop
-        its rolls. Always revokes in memory even if persisting fails."""
+        its rolls. Always revokes in memory even if persisting fails.
+        ValueError for a seat named as the host or the troupe is, or left empty."""
+        _check_seat_name(seat)
         with self._lock, self._seats_lock:
             try:
                 self._repo().revoke_seat(seat)

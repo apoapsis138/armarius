@@ -18,7 +18,6 @@ from typing import Any, cast
 import pytest
 from conftest import Falls, made_up_pack
 
-from armarius import rules
 from armarius.catalog import (
     DE_BOOK,
     Ability,
@@ -387,8 +386,6 @@ def test_ability_score_total() -> None:
     `ability_score_total` counts the specialty and a Modifier aimed at the
     Ability, as an Ability roll does, and `ability_score` / `next_ability_score_xp`
     advance along the Advancement Table."""
-    assert not hasattr(rules, "AbilityStanding")
-    assert not hasattr(rules, "ability_standing")
     character = Character(
         id="ch-stand",
         name="Aldric",

@@ -277,6 +277,17 @@ class Record(Kept):
     storyguide_id: str
 
 
+def owner_of(record: Record) -> str:
+    """The owning Player id of `record`, or empty when `record` carries no
+    `owner` field or its owner is a non-Player sentinel (`NOT_PLAYER_IDS`)."""
+    if "owner" not in record.__dataclass_fields__:
+        return ""
+    owner: object = getattr(record, "owner", None)
+    if isinstance(owner, str) and owner not in NOT_PLAYER_IDS:
+        return owner
+    return ""
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuleChoice(Kept):
     """The storyguide's choice to have one rule in `rules/options.py` on or

@@ -17,7 +17,7 @@ from ..catalog import (
     VirtueOrFlaw,
     catalog_ids,
 )
-from ..records import NOT_PLAYER_IDS, Character, Chosen, Grant, Record, TakenEntry
+from ..records import Character, Chosen, Grant, Record, TakenEntry, owner_of
 from ..rules import (
     NO_AURA,
     RuleContext,
@@ -186,19 +186,9 @@ def _refuse_removed_or_demoted_players(
     sg_changed = bool(new.storyguide_id) and (
         saved is None or new.storyguide_id != saved.storyguide_id
     )
-    new_owner: object = (
-        getattr(new, "owner", None) if "owner" in new.__dataclass_fields__ else None
-    )
-    saved_owner: object = (
-        getattr(saved, "owner", None)
-        if saved is not None and "owner" in saved.__dataclass_fields__
-        else None
-    )
-    owner_changed = (
-        isinstance(new_owner, str)
-        and new_owner not in NOT_PLAYER_IDS
-        and new_owner != saved_owner
-    )
+    new_owner = owner_of(new)
+    saved_owner = owner_of(saved) if saved is not None else ""
+    owner_changed = bool(new_owner) and new_owner != saved_owner
     if not sg_changed and not owner_changed:
         return
     retired = change.saga.retired_players()

@@ -186,15 +186,11 @@ class SingleWriter:
         self._catalogs = were if same else (*were, (since, catalog))
 
     def admit(self, seat: str, role: Role) -> int:
-        """Let `seat` ask for changes as `role` from now on; returns its
-        monotonic admission number. ValueError for a seat named as the host
-        or the troupe is, or left empty."""
+        """Admit `seat` in `role` through `self.seats.admit`."""
         return self._seat_writer.admit(seat, role)
 
     def revoke(self, seat: str) -> None:
-        """Refuse every Command from `seat` not yet applied, queued ones
-        included, persist the revocation if `seat` has saved rows, and drop
-        its rolls. Always revokes in memory even if persisting fails."""
+        """Revoke `seat` through `self.seats.revoke`."""
         self._seat_writer.revoke(seat)
 
     def on_change(self, listener: Listener) -> None:

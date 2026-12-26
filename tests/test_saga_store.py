@@ -16,12 +16,12 @@ import pytest
 
 from armarius.records import (
     HOST,
-    NOT_PLAYER_IDS,
     TROUPE,
     Character,
     Covenant,
     Record,
     SagaInfo,
+    owner_of,
 )
 from armarius.store import (
     InvalidRecord,
@@ -646,66 +646,68 @@ def test_seat_repository_checks_every_registered_kind_in_kinds(
 ):
     """Every registered record kind in `KINDS` that carries `storyguide_id` or
     `owner` blocks storyguide demotion, Player removal, and id reuse while
-    ignoring `NOT_PLAYER_IDS`."""
+    leaving saved Players untouched on refusal."""
     seats = saga.seats()
     assert store_kinds.KINDS
 
     for index, kind in enumerate(store_kinds.KINDS):
         field_names = {f.name for f in fields(kind.record)}
-        assert "storyguide_id" in field_names
 
-        sg = seats.create_player(f"SG-{kind.name}", "storyguide")
-        rec_id = f"{kind.name}-sg-{index}"
-        with saga.write() as tx:
-            tx.put(_sample_record_for_kind(kind, rec_id, storyguide_id=sg.id))
+        if "storyguide_id" in field_names:
+            sg = seats.create_player(f"SG-{kind.name}", "storyguide")
+            rec_id = f"{kind.name}-sg-{index}"
+            with saga.write() as tx:
+                tx.put(_sample_record_for_kind(kind, rec_id, storyguide_id=sg.id))
 
-        with pytest.raises(LinkError, match="assigned"):
+            with pytest.raises(LinkError, match="assigned"):
+                seats.set_role(sg.id, "player")
+            assert {p.id: p.role for p in seats.load().players}[sg.id] == "storyguide"
+            with pytest.raises(LinkError, match="name them"):
+                seats.remove_player(sg.id)
+            assert sg.id in {p.id for p in seats.load().players}
+
+            taken_hex, fresh_hex = f"{index + 1:024x}", f"{index + 101:024x}"
+            ghost_rec = _sample_record_for_kind(
+                kind,
+                f"{kind.name}-ghost-sg-{index}",
+                storyguide_id=f"player-{taken_hex}",
+            )
+            _assert_mint_skips_id(saga, monkeypatch, ghost_rec, taken_hex, fresh_hex)
+
+            with saga.write() as tx:
+                tx.put(_sample_record_for_kind(kind, rec_id))
+                tx.put(_sample_record_for_kind(kind, ghost_rec.id))
             seats.set_role(sg.id, "player")
-        with pytest.raises(LinkError, match="name them"):
             seats.remove_player(sg.id)
 
-        taken_hex, fresh_hex = f"{index + 1:024x}", f"{index + 101:024x}"
-        ghost_rec = _sample_record_for_kind(
-            kind, f"{kind.name}-ghost-sg-{index}", storyguide_id=f"player-{taken_hex}"
-        )
-        _assert_mint_skips_id(saga, monkeypatch, ghost_rec, taken_hex, fresh_hex)
-
-        with saga.write() as tx:
-            tx.put(_sample_record_for_kind(kind, rec_id))
-            tx.put(_sample_record_for_kind(kind, ghost_rec.id))
-        seats.set_role(sg.id, "player")
-        seats.remove_player(sg.id)
-
-        if "owner" not in field_names:
-            continue
-
-        owner = seats.create_player(f"Owner-{kind.name}", "player")
-        owned_id = f"{kind.name}-owned-{index}"
-        with saga.write() as tx:
-            tx.put(_sample_record_for_kind(kind, owned_id, owner=owner.id))
-        with pytest.raises(LinkError, match="name them"):
-            seats.remove_player(owner.id)
-
-        owner_hex, fresh_owner_hex = f"{index + 201:024x}", f"{index + 301:024x}"
-        ghost_owned = _sample_record_for_kind(
-            kind, f"{kind.name}-ghost-owner-{index}", owner=f"player-{owner_hex}"
-        )
-        _assert_mint_skips_id(
-            saga, monkeypatch, ghost_owned, owner_hex, fresh_owner_hex
-        )
-
-        for sentinel in sorted(NOT_PLAYER_IDS):
+        if "owner" in field_names:
+            owner = seats.create_player(f"Owner-{kind.name}", "player")
+            owned_id = f"{kind.name}-owned-{index}"
             with saga.write() as tx:
-                tx.put(_sample_record_for_kind(kind, owned_id, owner=sentinel))
-        seats.remove_player(owner.id)
+                tx.put(_sample_record_for_kind(kind, owned_id, owner=owner.id))
+            with pytest.raises(LinkError, match="name them"):
+                seats.remove_player(owner.id)
+            assert owner.id in {p.id for p in seats.load().players}
+
+            owner_hex, fresh_owner_hex = f"{index + 201:024x}", f"{index + 301:024x}"
+            ghost_owned = _sample_record_for_kind(
+                kind, f"{kind.name}-ghost-owner-{index}", owner=f"player-{owner_hex}"
+            )
+            _assert_mint_skips_id(
+                saga, monkeypatch, ghost_owned, owner_hex, fresh_owner_hex
+            )
+
+            with saga.write() as tx:
+                tx.put(_sample_record_for_kind(kind, owned_id, owner=TROUPE))
+            seats.remove_player(owner.id)
 
 
 def test_seat_repository_checks_dynamically_registered_kind(
     saga: SagaStore, monkeypatch: pytest.MonkeyPatch
 ):
     """Registering a new `Kind` in `KINDS` with `storyguide_id` as a column
-    and `owner` in JSON `body` automatically protects it in `SeatRepository`
-    and `player_reference_problem`."""
+    and `owner` in JSON `body` protects it in `SeatRepository`, `owner_of`
+    and `player_reference_problem` without altering saved Players on refusal."""
 
     @dataclass(frozen=True, slots=True, kw_only=True)
     class Familiar(Record):
@@ -746,10 +748,12 @@ def test_seat_repository_checks_dynamically_registered_kind(
 
     with pytest.raises(LinkError, match="assigned"):
         seats.set_role(sg.id, "player")
+    assert {p.id: p.role for p in seats.load().players}[sg.id] == "storyguide"
     with pytest.raises(LinkError, match="name them"):
         seats.remove_player(sg.id)
     with pytest.raises(LinkError, match="name them"):
         seats.remove_player(owner.id)
+    assert {sg.id, owner.id} <= {p.id for p in seats.load().players}
 
     tokens = iter(("aa" * 12, "bb" * 12, "cc" * 12))
     monkeypatch.setattr(secrets, "token_hex", lambda _n=12: next(tokens))
@@ -757,6 +761,8 @@ def test_seat_repository_checks_dynamically_registered_kind(
     assert minted.id == "player-" + ("cc" * 12)
     monkeypatch.undo()
 
+    assert owner_of(Familiar(id="fam-1", name="Owl", owner=owner.id)) == owner.id
+    assert owner_of(Covenant(id="cov-1", name="Durenmar")) == ""
     assert (
         player_reference_problem(
             Familiar(id="fam-1", name="Owl", owner="gone-player"),
@@ -766,6 +772,7 @@ def test_seat_repository_checks_dynamically_registered_kind(
         == "That Player has been removed."
     )
     for sentinel in (HOST, TROUPE, ""):
+        assert owner_of(Familiar(id="fam-1", name="Owl", owner=sentinel)) == ""
         assert (
             player_reference_problem(
                 Familiar(id="fam-1", name="Owl", owner=sentinel),

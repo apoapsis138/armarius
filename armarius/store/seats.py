@@ -27,6 +27,7 @@ from ..records import (
     Role,
     check_plain_id,
     choices_text,
+    owner_of,
 )
 from . import kinds as store_kinds
 from .errors import InvalidRecord, LinkError, MissingRecord, UnreadableSaga
@@ -243,10 +244,8 @@ def player_reference_problem(
             return "That storyguide has been removed."
         if roles.get(record.storyguide_id) == "player":
             return "That Player is no longer a storyguide."
-    if check_owner and "owner" in record.__dataclass_fields__:
-        owner: object = getattr(record, "owner", None)
-        if isinstance(owner, str) and owner not in NOT_PLAYER_IDS and owner in retired:
-            return "That Player has been removed."
+    if check_owner and (owner := owner_of(record)) and owner in retired:
+        return "That Player has been removed."
     return None
 
 
@@ -403,8 +402,6 @@ class SeatRepository:
             ) from error
 
     def _player_id_used(self, conn: Connection, candidate: str) -> bool:
-        if candidate in NOT_PLAYER_IDS:
-            return True
         base = [
             "SELECT 1 FROM player WHERE id = ?",
             "SELECT 1 FROM retired_player WHERE id = ?",
@@ -423,27 +420,20 @@ class SeatRepository:
             if not self._player_id_used(conn, candidate):
                 return candidate
 
-    def _is_referenced_as_storyguide(self, conn: Connection, player_id: str) -> bool:
-        if player_id in NOT_PLAYER_IDS:
-            return False
-        selects, count = _record_reference_selects(
-            store_kinds.KINDS, ("storyguide_id",)
-        )
+    def _is_referenced(
+        self, conn: Connection, player_id: str, field_names: tuple[str, ...]
+    ) -> bool:
+        selects, count = _record_reference_selects(store_kinds.KINDS, field_names)
         if not selects:
             return False
         sql = " UNION ALL ".join(selects) + " LIMIT 1"
         return conn.execute(sql, (player_id,) * count).fetchone() is not None
 
+    def _is_referenced_as_storyguide(self, conn: Connection, player_id: str) -> bool:
+        return self._is_referenced(conn, player_id, ("storyguide_id",))
+
     def _is_referenced_by_record(self, conn: Connection, player_id: str) -> bool:
-        if player_id in NOT_PLAYER_IDS:
-            return False
-        selects, count = _record_reference_selects(
-            store_kinds.KINDS, ("storyguide_id", "owner")
-        )
-        if not selects:
-            return False
-        sql = " UNION ALL ".join(selects) + " LIMIT 1"
-        return conn.execute(sql, (player_id,) * count).fetchone() is not None
+        return self._is_referenced(conn, player_id, ("storyguide_id", "owner"))
 
     def _sweep_expired(self, conn: Connection, host_pin: str, now: float) -> None:
         conn.execute(

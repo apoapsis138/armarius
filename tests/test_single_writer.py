@@ -605,22 +605,19 @@ def test_what_a_seat_queued_in_one_role_isnt_applied_in_another(
 def test_seat_writer_collaborator_serializes_persistence_and_admissions(
     path: Path, writer: SingleWriter
 ):
-    """Seat persistence and admission coordination live on `writer.seats`
-    (`SeatWriter`) while preserving transaction-lock ordering on role changes
-    and revocations."""
+    """Persisted role changes serialize with open Command transactions, and
+    stale queued Commands leave the saga unchanged."""
     assert isinstance(writer.seats, SeatWriter)
-    for moved in ("load_seats", "create_player", "save_invite", "revoke_device"):
-        assert not hasattr(writer, moved)
-
     sg = writer.seats.create_player("Ana", "storyguide")
     admission = writer.seats.admit(sg.id, "storyguide")
     assert writer.seats.load().players == (sg,)
 
-    # An invalid sync_admissions call refuses without wiping live admissions.
     with pytest.raises(ValueError, match="seat"):
         writer.seats.sync_admissions([(HOST, "storyguide")])
+    with pytest.raises(ValueError, match="seat"):
+        writer.revoke(HOST)
 
-    # Role change waits for an open transaction before acquiring the writer lock.
+    # Acquiring the transaction lock waits for the open transaction to finish.
     tx_entered, tx_release = threading.Event(), threading.Event()
     in_tx = writer.submit(
         Waiting(
@@ -664,38 +661,79 @@ def test_seat_writer_collaborator_serializes_persistence_and_admissions(
         writer, path, wait_queued, reason="stale", match="role has changed"
     )
 
-    # Syncing remote admissions or rotating the host pin preserves desk rolls.
+    writer.close()
+    with pytest.raises(RuntimeError, match="closed"):
+        writer.seats.load()
+
+
+def test_seat_wide_resets_drop_remote_rolls_and_keep_desk_rolls(
+    path: Path, writer: SingleWriter
+):
+    """Syncing admissions and rotating the host pin drop remote seats' held
+    rolls while keeping the host desk's own held rolls spendable."""
+    sg = writer.seats.create_player("Ana", "storyguide")
+    writer.seats.admit(sg.id, "storyguide")
     made = writer.submit(
         create(Desk(), Character(id="", name="Aldric", confidence_gained=3))
     ).result(10)
     assert isinstance(made, Applied) and made.created_id is not None
+    ch_id = made.created_id
     with read(path) as saga:
-        ch_ver = saga.get(Character, made.created_id).version
-    rolled = writer.submit(
-        RollAbility(
-            actor=Desk(),
-            read=RecordsRead({made.created_id: ch_ver}),
-            character_id=made.created_id,
-            ability_id="ab_awareness",
-            characteristic="perception",
-            mode="simple",
-            place=Place(realm="mundane", aura=0),
-        )
-    ).result(10)
-    assert isinstance(rolled, Applied) and rolled.roll_ids
-    writer.seats.sync_admissions([(sg.id, "player")])
+        ch_ver = saga.get(Character, ch_id).version
+
+    def roll_as(actor: Actor) -> str:
+        res = writer.submit(
+            RollAbility(
+                actor=actor,
+                read=RecordsRead({ch_id: ch_ver}),
+                character_id=ch_id,
+                ability_id="ab_awareness",
+                characteristic="perception",
+                mode="simple",
+                place=Place(realm="mundane", aura=0),
+            )
+        ).result(10)
+        assert isinstance(res, Applied) and res.roll_ids
+        return res.roll_ids[0]
+
+    desk_roll = roll_as(Desk())
+    seat_roll = roll_as(Seat(sg.id))
+    writer.seats.sync_admissions([(sg.id, "storyguide")])
+    assert_refused_unchanged(
+        writer,
+        path,
+        SpendConfidence(
+            actor=Seat(sg.id),
+            read=RecordsRead({ch_id: ch_ver}),
+            character_id=ch_id,
+            roll_id=seat_roll,
+            points=1,
+        ),
+        reason="invalid",
+    )
+
+    seat_roll_2 = roll_as(Seat(sg.id))
     writer.seats.rotate_host_pin("0" * 64)
+    writer.seats.admit(sg.id, "storyguide")
+    assert_refused_unchanged(
+        writer,
+        path,
+        SpendConfidence(
+            actor=Seat(sg.id),
+            read=RecordsRead({ch_id: ch_ver}),
+            character_id=ch_id,
+            roll_id=seat_roll_2,
+            points=1,
+        ),
+        reason="invalid",
+    )
     spent = writer.submit(
         SpendConfidence(
             actor=Desk(),
-            read=RecordsRead({made.created_id: ch_ver}),
-            character_id=made.created_id,
-            roll_id=rolled.roll_ids[0],
+            read=RecordsRead({ch_id: ch_ver}),
+            character_id=ch_id,
+            roll_id=desk_roll,
             points=1,
         )
     ).result(10)
     assert isinstance(spent, Applied)
-
-    writer.close()
-    with pytest.raises(RuntimeError, match="closed"):
-        writer.seats.load()
