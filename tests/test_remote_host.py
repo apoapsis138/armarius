@@ -46,11 +46,7 @@ from armarius.commands import (
     SingleWriter,
     SwitchRule,
 )
-from armarius.records import (
-    Character,
-    Covenant,
-    Secret,
-)
+from armarius.records import Character, Covenant, Secret
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost, client_peer_key
 from armarius.remote.invites import MIN_PASSCODE_LENGTH, pin_words
@@ -71,6 +67,9 @@ from armarius.rules.dice import SeededDice
 from armarius.seats import Role
 from armarius.store import SagaReader, SagaStore
 from armarius.store.boundary import adapter
+
+#: What a player says of a character they make.
+NEW = {"owner": "ana", "play_state": "In Creation"}
 
 
 async def test_threat_model_refusals_before_and_after_sign_in(
@@ -182,7 +181,7 @@ async def test_threat_model_refusals_before_and_after_sign_in(
             "type": "create",
             "request_id": "req-revoked",
             "kind": "character",
-            "fields": {"name": "Blocked Magus", "owner": "ana"},
+            "fields": {"name": "Blocked Magus", **NEW},
             "words": "Joined.",
             "as_role": "player",
         },
@@ -312,7 +311,7 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
             "type": "create",
             "request_id": "c1",
             "kind": "character",
-            "fields": {"name": "Trianoma", "owner": "ana"},
+            "fields": {"name": "Trianoma", **NEW},
             "words": "Joined.",
             "as_role": "player",
         },
@@ -329,7 +328,7 @@ async def test_seat_create_put_cast_switch_and_season_commands_over_wire(
             "request_id": "p1",
             "kind": "character",
             "id": new_id,
-            "fields": {"name": "Trianoma the Wise", "owner": "ana"},
+            "fields": {"name": "Trianoma the Wise", **NEW},
             "read": {new_id: created["change_counter"]},
             "words": "Renamed.",
             "as_role": "player",
@@ -1119,7 +1118,7 @@ async def test_picture_serving_and_read_only_saga_never_leak_secrets_or_paths(
                     "type": "create",
                     "request_id": "ro1",
                     "kind": "character",
-                    "fields": {"name": "Blocked", "owner": "ana"},
+                    "fields": {"name": "Blocked", **NEW},
                     "words": "Should fail.",
                     "as_role": "player",
                 },
@@ -1185,7 +1184,7 @@ async def test_abuse_limits_peer_key_and_loopback_websocket_over_wire(
                 "type": "create",
                 "request_id": "inflight-1",
                 "kind": "character",
-                "fields": {"name": "One", "owner": "ana"},
+                "fields": {"name": "One", **NEW},
                 "words": "One.",
                 "as_role": "player",
             },
@@ -1196,7 +1195,7 @@ async def test_abuse_limits_peer_key_and_loopback_websocket_over_wire(
                 "type": "create",
                 "request_id": "inflight-2",
                 "kind": "character",
-                "fields": {"name": "Two", "owner": "ana"},
+                "fields": {"name": "Two", **NEW},
                 "words": "Two.",
                 "as_role": "player",
             },
@@ -1219,7 +1218,7 @@ async def test_abuse_limits_peer_key_and_loopback_websocket_over_wire(
                 "type": "create",
                 "request_id": "cap-2",
                 "kind": "character",
-                "fields": {"name": "OverCap", "owner": "ana"},
+                "fields": {"name": "OverCap", **NEW},
                 "words": "Over cap.",
                 "as_role": "player",
             },

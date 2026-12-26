@@ -47,6 +47,7 @@ from armarius.commands import (
     RollPersonality,
     RollReputation,
     Seat,
+    SetAllCreationXp,
     SetCreationXp,
     SingleWriter,
     SpendConfidence,
@@ -289,11 +290,12 @@ NEW = Character(id="new", name="Trianoma")
             for actor, expected in ((ANA, "invalid"), (SG, "applied"))
             for abilities in (
                 (GIVEN_XP, replace(AWARE, xp=16)),
-                (GIVEN_XP, replace(AWARE, detail="At night")),
                 (GIVEN_XP,),
                 (GIVEN_XP, AWARE, AbilityXp(id="ab_swim", xp=0)),
             )
         ),
+        # Awareness has no kinds, whoever says so.
+        (SG, replace(MAKING, abilities=(replace(AWARE, detail="Eyes"),)), 1, "invalid"),
         (
             ANA,
             replace(MAKING, abilities=(GIVEN_XP, replace(AWARE, specialty="Traps"))),
@@ -758,11 +760,9 @@ def test_who_may_buy_check_and_finish_for_which_character(
         target="ab_awareness",
         amount=5,
     )
-    setting = SetCreationXp(
-        **of_them,
-        budget="stage_childhood",
-        spends=(AbilitySpend(target="ab_awareness", amount=6),),
-    )
+    six = (AbilitySpend(target="ab_awareness", amount=6),)
+    setting = SetCreationXp(**of_them, budget="stage_childhood", spends=six)
+    together = SetAllCreationXp(**of_them, budgets={"stage_childhood": six})
     learning = TakeStartingSpell(
         **of_them,
         budget="stage_starting_spells",
@@ -789,7 +789,7 @@ def test_who_may_buy_check_and_finish_for_which_character(
                 role: Role = "player" if actor in (ANA, BEN) else "storyguide"
                 words = f"A {role} may not make that change."
                 assert bought == checklist == Refused("not permitted", words)
-            spends = spending, setting, learning, working, refunding
+            spends = spending, setting, together, learning, working, refunding
             for step in (joining, being, *spends):
                 assert writer.submit(step).result(10) == bought
             assert (saga.change_counter, saga.diary()) == (SEEDED, [])
@@ -805,7 +805,7 @@ def test_who_may_buy_check_and_finish_for_which_character(
         still = replace(being, read=RecordsRead({"making": SEEDED + 2}))
         assert outcome(writer.submit(still).result(10)) == "applied"
         for version, step in enumerate(
-            (spending, learning, working, refunding, setting), SEEDED + 2
+            (spending, learning, working, refunding, together, setting), SEEDED + 2
         ):
             step = replace(step, read=RecordsRead({"making": version}))
             if actor == ANA:  # Sent before their role changed.
@@ -948,16 +948,16 @@ def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
 def test_a_new_character_takes_no_storyguides_fields_from_its_player(
     path: Path, writer: SingleWriter
 ):
+    said: Any = {"name": "Trianoma", "play_state": "In Creation", "concept": "Bold"}
     sent = Character(
         id="",
-        name="Trianoma",
         owner="ana",
         storyguide_id="sg",
         known=True,
         secrets=(SECRET,),
-        concept="Bold",
         confidence_raises=5,
         creation_ledger=(SPENT,),
+        **said,
     )
 
     first = writer.submit(Create(actor=ANA, record=sent, words="Created.")).result(10)
@@ -970,7 +970,7 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
     )
     with SagaReader.open(path) as saga:
         assert saga.get(Character, first.created_id).record == Character(
-            id=first.created_id, name="Trianoma", owner="ana", concept="Bold"
+            id=first.created_id, owner="ana", **said
         )
 
     pooled = replace(sent, owner=TROUPE)
@@ -979,13 +979,12 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
     assert isinstance(third, Applied) and third.created_id
     with SagaReader.open(path) as saga:
         assert saga.get(Character, third.created_id).record == Character(
-            id=third.created_id, name="Trianoma", owner=TROUPE, concept="Bold"
+            id=third.created_id, owner=TROUPE, **said
         )
 
+    # In Play is every character's default, and not a player's to start at.
     for name, value in (
-        ("type", "magus"),
-        ("year_of_birth", 1190),
-        ("apprenticed_at", 10),
+        ("play_state", "In Play"),
         ("stamina", 1),
         ("house", "house_a"),
         ("mythic_kind", "kind_a"),
@@ -1012,14 +1011,13 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
         (ANA, Covenant(id="", name="Not a player's")),
         (SG, Covenant(id="", name="For another", storyguide_id="other")),
     ):
-        assert (
-            outcome(
-                writer.submit(Create(actor=actor, record=record, words="No.")).result(
-                    10
-                )
-            )
-            == "not permitted"
-        )
+        asked = Create(actor=actor, record=record, words="No.")
+        assert outcome(writer.submit(asked).result(10)) == "not permitted"
+
+
+def test_only_a_field_its_player_sets_says_how_it_starts():
+    with pytest.raises(ValueError, match="its player sets"):
+        Field(read="anyone", change="storyguide", starts=("In Creation",))
 
 
 @pytest.mark.parametrize(

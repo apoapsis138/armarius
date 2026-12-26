@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 
 from ..catalog import Ability, CreationStage
-from ..commands import AbilitySpend, Command
+from ..commands import AbilitySpend, Command, SetAllCreationXp
 from ..records import AbilityXp
 from ..rules import (
     RuleContext,
@@ -228,6 +228,20 @@ class XpRows:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Changed:
+    """A row that differs from what is saved."""
+
+    #: The Ability, the same on every step.
+    row: tuple[str, str]
+    ability: AbilityXp
+    #: What the step pays for in it, as saved and as typed.
+    was: int
+    xp: int
+    #: The Specialty typed; None if it is as saved.
+    specialty: str | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class XpTable:
     """One step's table, for the character as they were read."""
 
@@ -338,17 +352,26 @@ class XpTable:
     def command(self, typed: Typed) -> Command | None:
         """What saves the rows that were changed, all of them or none; None
         for no change."""
+        spends = tuple(
+            row_spend(each.ability, each.was, each.xp, each.specialty)
+            for each in self.changed(typed)
+        )
+        return self.found.spend(self.step.stage, spends) if spends else None
+
+    def changed(self, typed: Typed) -> tuple[Changed, ...]:
+        """The rows that saving `typed` would change."""
         typed, paid = self.current(typed), self.found.pays(self.step.stage)
-        spends: list[AbilitySpend] = []
+        changed: list[Changed] = []
         for key, ability in self._held(typed.added).items():
-            was = paid.get(self._row(ability), 0)
+            row = self._row(ability)
+            was = paid.get(row, 0)
             xp = typed.xp_of(key, was)
             specialty = typed.specialty_of(key, ability.specialty).strip()
-            changed = specialty != ability.specialty
-            if xp != was or changed:
-                said = specialty if changed else None
-                spends.append(row_spend(ability, was, xp, said))
-        return self.found.spend(self.step.stage, tuple(spends)) if spends else None
+            said = specialty if specialty != ability.specialty else None
+            if xp != was or said is not None:
+                each = Changed(row=row, ability=ability, was=was, xp=xp, specialty=said)
+                changed.append(each)
+        return tuple(changed)
 
     def _held(self, added: tuple[Picked, ...]) -> dict[str, AbilityXp]:
         """The Abilities the table lists, by key: those the steps up to this
@@ -400,6 +423,48 @@ def xp_table(found: Subject, step: XpStep) -> XpTable:
         if any(found.pays(stage) for stage in stages)
     ]
     return XpTable(found=found, step=step, earlier=tuple(gave))
+
+
+#: Steps with rows changed and not saved, in their order.
+Unsaved = tuple[tuple[CreationStage, tuple[Changed, ...]], ...]
+
+
+def unsaved(found: Subject, typed: Mapping[str, Typed]) -> Unsaved:
+    """The steps with rows that differ from what is saved, by what was `typed`
+    under each one's id."""
+    changed = [
+        (step.stage, xp_table(found, step).changed(typed[step.stage.id]))
+        for step in xp_steps(found.viewed)
+        if step.is_typed and step.stage.id in typed
+    ]
+    return tuple((stage, rows) for stage, rows in changed if rows)
+
+
+def save_all(found: Subject, steps: Unsaved) -> Command:
+    """What saves the rows changed on several steps, all of them or none, as
+    saving each step in turn would. A Specialty typed on a step before the one
+    that gives its Ability experience waits for it."""
+    last = {each.row: each for _, rows in steps for each in rows}
+    now: dict[tuple[str, str], AbilityXp] = {}
+    budgets: dict[str, tuple[AbilitySpend, ...]] = {}
+    for stage, rows in steps:
+        spends: list[AbilitySpend] = []
+        for each in rows:
+            held = now.get(each.row, each.ability)
+            if each.specialty is not None:
+                held = replace(held, specialty=each.specialty)
+            # Only the last step to change it can say there is no xp under it.
+            said = each.specialty if each is last[each.row] else None
+            spends.append(row_spend(held, each.was, each.xp, said))
+            xp = max(held.xp + each.xp - each.was, held.granted_xp)
+            now[each.row] = replace(held, xp=xp)
+        budgets[stage.id] = tuple(spends)
+    return SetAllCreationXp(
+        actor=found.actor,
+        read=found.read,
+        character_id=found.character.id,
+        budgets=budgets,
+    )
 
 
 def _column(stage: CreationStage) -> XpColumn:

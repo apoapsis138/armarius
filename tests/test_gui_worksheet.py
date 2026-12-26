@@ -9,6 +9,7 @@ Books cited:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
 from html import unescape
@@ -665,6 +666,83 @@ def test_they_move_to_in_play_unless_the_saga_holds_them_and_back_when_agreed(
     assert window.crumb_names()[-1] == "Creation Worksheet"
 
 
+def test_what_is_typed_and_not_saved_is_asked_about_before_in_play(
+    window: MainWindow, sagas: Path
+):
+    path = _sheet_of(window, sagas)
+
+    def refuses(box: QDialog) -> None:
+        """Changed by another seat while the box is open, nothing is saved."""
+        read = RecordsRead({"ch-nova": 1})
+        elder = replace(NOVA, name="Nova the Elder")
+        _elsewhere(window, Put(actor=Desk(), read=read, record=elder, words="Renamed."))
+        _choose("Save and Move")(box)
+
+    # Enter cancels, and so does a save that is refused: what was typed stays.
+    _type_awareness(window, "20")
+    for drive in (lambda box: QTest.keyClick(box, Qt.Key.Key_Return), refuses):
+        assert _moved(window, drive) == ["Move Nova to In Play?"]
+        assert _saved(path).play_state == "In Creation"
+        assert _saved(path).abilities == NOVA.abilities
+        click_rail(_worksheet(window).codex, "Later Life")
+        assert _table(window).boxes["ab_awareness"].text() == "20"
+
+    # Saved, and still held by a saga that enforces the rules.
+    for strict in (True, False):
+        rule = SwitchRule(actor=Desk(), key="strict_creation", on=strict)
+        _elsewhere(window, rule)
+        QApplication.processEvents()
+        if strict:
+            titles = _moved(window, _choose("Save and Move"), lambda _box: None)
+            assert titles[1] == "Nova the Elder can't move to In Play yet"
+            assert _saved(path).play_state == "In Creation"
+            assert _awareness(path) == 30
+
+    # Both at once, with nothing more to ask.
+    _type_awareness(window, "5")
+    assert len(_moved(window, _choose("Save and Move"))) == 1
+    assert _saved(path).play_state == "In Play" and _awareness(path) == 15
+
+    # From the sheet's own switch too, and what isn't saved is gone for good.
+    answers(window, lambda box: press(box, "Yes"), _choose("Move Without Saving"))
+    press_on(window.page(), "In Play")
+    _type_awareness(window, "40")
+    window.open_character("ch-nova")
+    press_on(window.page(), "In Creation")
+    assert _saved(path).play_state == "In Play" and _awareness(path) == 15
+    assert not window.changes.typed
+
+
+def _type_awareness(window: MainWindow, xp: str) -> None:
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Later Life")
+    _type_xp(window, "ab_awareness", xp)
+
+
+def _awareness(path: Path) -> int:
+    return {each.id: each.xp for each in _saved(path).abilities}["ab_awareness"]
+
+
+def _moved(window: MainWindow, *drives: Callable[[QDialog], Any]) -> list[str]:
+    """Press Move to In Play on the Worksheet: what each box it asks in is
+    titled."""
+    titles = answers(window, *drives)
+    click_rail(_worksheet(window).codex, "Finishing Touches")
+    press_on(_step(window), "Move to In Play")
+    return titles
+
+
+def _choose(button: str) -> Callable[[QDialog], None]:
+    def drive(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        said = box.says.text()
+        assert "Later Life: Awareness" in said and "Against the rules" in said
+        assert box.says.height() >= box.says.heightForWidth(box.says.width())
+        press(box, button)
+
+    return drive
+
+
 @pytest.mark.parametrize("dark", [False, True])
 def test_a_record_in_creation_is_drawn_on_drafting_vellum(
     window: MainWindow, sagas: Path, dark: bool
@@ -737,12 +815,33 @@ def _wheel(widget: QWidget) -> None:
     QApplication.processEvents()
 
 
+def _caret_stays(window: MainWindow) -> None:
+    """Drawn again while a number is typed, the caret and what is selected stay
+    as they were."""
+    _type_xp(window, "ab_awareness", "15")
+    for start, length, caret, selected in (
+        (1, 0, 1, ""),
+        (0, 1, 1, "1"),
+        (2, -1, 1, "5"),
+    ):
+        typing = _table(window).boxes["ab_awareness"]
+        typing.setFocus()
+        typing.lineEdit().setSelection(start, length)
+        window.redraw_in_place()
+        again = _table(window).boxes["ab_awareness"]
+        assert again is not typing and again.hasFocus()
+        line = again.lineEdit()
+        assert (line.cursorPosition(), line.selectedText()) == (caret, selected)
+    press_on(_step(window), "Undo changes")
+
+
 def test_the_wheel_over_a_box_scrolls_the_page_and_changes_nothing(
     window: MainWindow, sagas: Path
 ):
     _sheet_of(window, sagas)
     window.open_worksheet("ch-nova")
     click_rail(_worksheet(window).codex, "Later Life")
+    _caret_stays(window)
     # Any box of the app, not only the table's.
     area, inside = QScrollArea(), QWidget()
     column = QVBoxLayout(inside)

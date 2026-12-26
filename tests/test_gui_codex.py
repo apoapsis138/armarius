@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from conftest import INFO
 from gui_kit import (
     FLAMMA,
     RECORDS,
@@ -16,12 +17,13 @@ from gui_kit import (
     app_fixture,  # noqa: F401
     click_rail,
     click_row,
+    press_on,
     saga,
     sagas_fixture,  # noqa: F401
     window_fixture,  # noqa: F401
     words,
 )
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, Qt, QVariantAnimation
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -214,6 +216,13 @@ def test_codex_runs_on_port_summary_and_edge_grip_folds_inspector(
         app.processEvents()
         assert not codex.inspector_pane.collapsed
 
+    handle = codex.handle(2)
+    start = handle.rect().center()
+    QTest.mousePress(handle, Qt.MouseButton.LeftButton, pos=start)
+    QTest.mouseMove(handle, start + QPoint(1200, 0))
+    QTest.mouseRelease(handle, Qt.MouseButton.LeftButton, pos=start + QPoint(1200, 0))
+    assert codex.sizes()[2] >= codex.inspector.minimumWidth()
+
     _assert_codex_retries_and_cleans_rows(codex, attempts, built)
     codex.close()
 
@@ -339,11 +348,8 @@ def _assert_read_in_full_survives_redraw_and_cleans_up(
     )
     QApplication.processEvents()
     assert isValid(reading) and reading.isVisible()
-    reading.close()
-    QApplication.processEvents()
-    assert not isValid(reading)
 
-    # Opening and closing Read in full repeatedly leaves no hidden dialogs behind.
+    # What the redrawn page opens takes its place, and none is left when closed.
     redrawn = window.page().findChild(Codex)
     assert redrawn is not None
     assert redrawn is not codex  # and what was chosen still is
@@ -357,7 +363,8 @@ def _assert_read_in_full_survives_redraw_and_cleans_up(
         QTest.mouseClick(again_button, Qt.MouseButton.LeftButton)
         QApplication.processEvents()
         opened_dialog = redrawn.inspector.reading.window
-        assert opened_dialog is not None
+        assert opened_dialog is not None and not isValid(reading)
+        assert window.findChildren(QDialog) == [opened_dialog]
         opened_dialog.close()
         QApplication.processEvents()
     assert not window.findChildren(QDialog)
@@ -430,6 +437,61 @@ def test_sheet_inspector_rules_totals_fold_memory_and_themes(
     assert reopened.inspector_pane.pulses == 1
     QTest.mouseClick(reopened.inspector_pane.strip, Qt.MouseButton.LeftButton)
     assert not reopened.inspector_pane.collapsed
+
+    _assert_a_page_turned_to_twice_ends_in_its_place()
+    click_rail(reopened, "Abilities")
+    click_row(reopened.pages.currentWidget(), "Artes Liberales")
+    press_on(reopened.inspector, "Read in full")
+    assert [each.isVisible() for each in window.findChildren(QDialog)] == [True]
+    # An entry left open to read goes with its saga.
+    window.open_saga(saga(sagas, replace(INFO, name="Semita"), RECORDS))
+    QApplication.processEvents()
+    assert not window.findChildren(QDialog)
+
+
+def _assert_a_page_turned_to_twice_ends_in_its_place() -> None:
+    from armarius.gui import motion
+
+    stack = QWidget()
+    page = QWidget(stack)
+    home = page.pos()
+    motion.slide_in(page)
+    assert page.pos() != home
+    motion.slide_in(page)
+    slide = page.findChild(QVariantAnimation, "slide")
+    assert slide is not None
+    slide.setCurrentTime(slide.duration())
+    assert page.pos() == home
+
+
+def test_a_box_over_a_sheet_takes_its_own_clicks_from_a_score_being_typed(
+    window: MainWindow, sagas: Path
+):
+    window.open_saga(saga(sagas, records=(replace(FLAMMA, play_state="In Creation"),)))
+    window.open_character(FLAMMA.id)
+    header = window.page().findChild(CharacterHeader)
+    assert header is not None and header.cards is not None
+    card = header.cards.cards["stamina"]
+    QTest.mouseDClick(card, Qt.MouseButton.LeftButton)
+    field = card.editing
+    assert field is not None
+    QTest.keyClicks(field, "2")
+
+    box, pressed = QDialog(window), list[bool]()
+    button = QPushButton("OK", box)
+    button.clicked.connect(lambda: pressed.append(True))
+    box.setModal(True)
+    box.show()
+    assert QApplication.activeModalWidget() is box
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert pressed and card.editing is field
+    box.close()
+    # With the box gone, a click away saves as ever.
+    QTest.mouseClick(header, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert window.saga is not None
+    assert window.saga.reader.get(Character, FLAMMA.id).record.stamina == 2
 
 
 def _renamed(window: MainWindow, name: str, read: int) -> Codex:

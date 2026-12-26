@@ -515,6 +515,19 @@ def test_what_a_character_has_from_a_source_out_of_play_does_nothing_and_can_go(
         assert isinstance(answer(writer, drop), Applied)
         assert standing()[1] == 0
 
+        # Nor can it become a kind of an Ability that has none.
+        with SagaReader.open(path) as saga:
+            alys = saga.get(Character, "alys")
+        [lore] = alys.record.abilities
+        kind = replace(alys.record, abilities=(replace(lore, detail="Reeds"),))
+        put = Put(
+            actor=Desk(),
+            read=RecordsRead({"alys": alys.version}),
+            record=kind,
+            words="Changed.",
+        )
+        assert_refused_unchanged(writer, path, put, match="with no kinds")
+
 
 def test_a_house_or_a_kind_from_a_source_out_of_play_is_marked(
     tmp_path: Path, path: Path

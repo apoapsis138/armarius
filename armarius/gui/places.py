@@ -62,10 +62,10 @@ def focused(page: QWidget) -> Place:
     widget = QApplication.focusWidget()
     while widget is not None and widget is not page:
         if name := widget.property(_PLACE):
-            if not isinstance(widget, QLineEdit):
+            if (line := _line_of(widget)) is None:
                 return Place(name)
-            caret, start = widget.cursorPosition(), widget.selectionStart()
-            ends = {start, widget.selectionEnd()} - {caret}
+            caret, start = line.cursorPosition(), line.selectionStart()
+            ends = {start, line.selectionEnd()} - {caret}
             return Place(name, caret, ends.pop() - caret if start >= 0 else 0)
         widget = widget.parentWidget()
     return Place()
@@ -83,7 +83,14 @@ def refocus(page: QWidget, place: Place) -> bool:
             )
             reason = Qt.FocusReason.MouseFocusReason
             widget.setFocus(reason if unchosen else Qt.FocusReason.OtherFocusReason)
-            if isinstance(widget, QLineEdit):
-                widget.setSelection(place.caret + place.selected, -place.selected)
+            if (line := _line_of(widget)) is not None:
+                line.setSelection(place.caret + place.selected, -place.selected)
             return True
     return False
+
+
+def _line_of(widget: QWidget) -> QLineEdit | None:
+    """The line `widget` is typed in, if it is a box of one."""
+    if isinstance(widget, QAbstractSpinBox):
+        return widget.lineEdit()
+    return widget if isinstance(widget, QLineEdit) else None

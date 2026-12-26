@@ -145,8 +145,7 @@ def _specialty(
     held = _held(context, ability)
     own = specialty_in_use(context, held)
     if (
-        held.xp
-        and stage.lab_specialty
+        stage.lab_specialty
         and own
         and NonBlankText(own) == NonBlankText(stage.lab_specialty)
     ):

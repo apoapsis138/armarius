@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import bare, taken_as
+from conftest import bare, saga_snapshot, taken_as
 from seat_kit import (
     edit_ana,
     host_fixture,  # noqa: F401
@@ -49,6 +49,38 @@ IN_THE_GROUP = {"blank": "abilities in it", "value": "ab_guile"}
 def _everything(saga_path: Path) -> object:
     with SagaReader.open(saga_path) as saga:
         return saga.change_counter, saga.get(Character, "ch-ana"), saga.diary()
+
+
+async def test_a_players_new_character_must_say_it_is_in_creation_over_wire(
+    host: RemoteHost, identity: ident.HostIdentity, saga_path: Path
+) -> None:
+    """One that says nothing of it isn't taken as In Play, every character's
+    default."""
+    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    before = saga_snapshot(saga_path)
+    for state, expected in (
+        ({}, "refused"),
+        ({"play_state": "In Play", "type": "grog"}, "refused"),
+        ({"play_state": "In Creation", "type": "grog"}, "applied"),
+    ):
+        assert saga_snapshot(saga_path) == before
+        await send_json(
+            ana_ch,
+            {
+                "type": "create",
+                "request_id": "made",
+                "kind": "character",
+                "fields": {"name": "Trianoma", "owner": "ana", **state},
+                "words": "Joined.",
+                "as_role": "player",
+            },
+        )
+        answer = await recv_result(ana_ch, "made")
+        assert answer["status"] == expected
+        assert expected == "applied" or (
+            answer["reason"] == "invalid" and "'play_state'" in answer["words"]
+        )
+    ana_pipe.close_peer()
 
 
 async def test_buying_checking_and_finishing_creation_over_wire(

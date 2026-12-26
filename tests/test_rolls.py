@@ -242,6 +242,10 @@ def test_ability_total_comes_from_xp(xp: int, score: int) -> None:
         ("Awareness", score, 161),
     ]
     assert [line.amount for line in plain.botch_dice] == ([] if xp else [3])
+    if not xp:
+        with pytest.raises(ValueError, match="has no specialty in Awareness"):
+            total(specialty=True)
+        return
     with_specialty = total(specialty=True)
     assert with_specialty.total == 2 + score + 1
     assert with_specialty.lines[-1].label == "Specialty: searching"

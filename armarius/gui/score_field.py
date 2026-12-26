@@ -138,6 +138,10 @@ class ScoreField(QSpinBox):
             or self._owns(watched)
         ):
             return False
+        # A box over the page keeps its own clicks, and the field stays open.
+        box = QApplication.activeModalWidget()
+        if box is not None and not box.isAncestorOf(self):
+            return False
         # A click away saves, which draws the page again (or first asks):
         # the click is then made on what is under it now, not on the page
         # that was there. That takes two turns of the event loop: the page is

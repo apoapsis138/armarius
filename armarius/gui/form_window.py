@@ -40,11 +40,12 @@ from ..port import (
     Asked,
     FormBaseline,
     FormRequest,
+    Passage,
     Question,
     reconcile,
 )
 from ..store import StoreError
-from .choices import PickerButton
+from .choices import NarrowingPick, PickerButton
 from .form_fields import FIELDS, Field, Rows, Said
 from .listed_field import Asks, ListedField
 from .markup_html import marked, to_html
@@ -94,6 +95,14 @@ def _mnemonic_labels(labels: list[str]) -> list[str]:
             words = words[:at] + "&" + words[at:]
         marked.append(words)
     return marked
+
+
+def _part(passage: Passage) -> str:
+    """A passage in markup under its title, all in the colour of advice if the
+    title starts with its mark."""
+    opening = f"[b]{escape(passage.title)}[/]{escape(passage.lead)}"
+    words = "\n".join((opening, *map(marked, passage.lines)))
+    return f"[$text-warning]{words}[/]" if passage.title.startswith("☞") else words
 
 
 @dataclass(frozen=True, slots=True)
@@ -285,6 +294,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         words = marked(problem or asked.says)
         if asked.advice:
             words += f"\n[$text-warning]{escape(asked.advice)}[/]"
+        words = "\n\n".join(filter(None, (words, *map(_part, asked.passages))))
         self.says.setText(to_html(words, self.p))
         self._foot.setVisible(bool(words))
         self.confirm.setText(asked.confirm or self.request.confirm)
@@ -413,6 +423,11 @@ class FormWindow[Built = Command, Done = Applied](Window):
         return answers is not None
 
     def _agree(self) -> None:
+        # Settling a drop-down may change which rows there are.
+        for row in tuple(self._rows.values()):
+            field = row.field.widget
+            if isinstance(field, NarrowingPick) and not field.settle():
+                return
         if self._listing and not self._ask_the_rest():
             return
         asked = self._baseline.asked()

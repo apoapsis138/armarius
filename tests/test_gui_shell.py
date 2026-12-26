@@ -786,10 +786,19 @@ def test_typing_in_a_drop_down_narrows_it(window: MainWindow, sagas: Path):
         QApplication.processEvents()
         assert not field.isEditable() and field.currentData() == "ab_swim"
         assert box.isVisible() and "Specialty" in rows(box)
+        # The button takes what is typed, as Enter does, but nothing in place of
+        # what isn't listed.
+        typed(box, "Pool xp", "5")
+        pick(box, "Ability", "ab_living_language")
+        for searched, still_open in (("zither", True), ("wim", False)):
+            field.setFocus()
+            QTest.keyClicks(field, searched)
+            press(box, "Spend")
+            assert box.isVisible() == still_open and not field.isEditable()
 
     agreed, nova = answer_spend(window, saga(sagas, records=(NOVA,)), drive)
 
-    assert not agreed and nova == NOVA
+    assert agreed and nova.abilities == (AbilityXp(id="ab_swim", xp=5),)
 
 
 def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(

@@ -5,6 +5,7 @@ is saved and marked."""
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
 from ..catalog import Ability, Catalog, CreationStage, Spell
@@ -104,52 +105,93 @@ class SetCreationXp(CreationCommand):
 
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
-        stage, unopened = _asked_stage(context, self.budget)
-        character, said = context.character, list[str]()
-        paid = Counter[tuple[str, str]]()
-        for line in spends_of(character):
-            if (line.budget, line.buys) == (self.budget, "abilities"):
-                paid[ability_row(character, line.target, line.detail)] += line.amount
-        if unopened and not paid:
-            raise Refusal(unopened)
-        if stage.follows:
-            raise Refusal(f"{stage.label()} is spent year by year.")
-        if not self.spends:
-            raise Refusal("No Ability was named.")
-        named: set[tuple[str, str]] = set()
-        for spend in self.spends:
-            key = ability_row(context.character, spend.target, spend.detail)
-            # One of a source out of play can still be taken back.
-            catalog, less = change.catalog, spend.amount <= paid[key]
-            if not (key in paid and less and catalog.set_aside(spend.target)):
-                buys = _purchase(catalog, spend.target, spend.detail)
-                if buys != "abilities" or buys not in stage.buys:
-                    raise Refusal(f"{stage.label()} can't be spent on that.")
-            label = label_of(context, "abilities", spend.target, spend.detail)
-            # What it already pays for can still be taken back.
-            if unopened and (key not in paid or spend.amount > paid[key]):
-                raise Refusal(unopened)
-            if stage.refuses(spend.detail) and (spend.amount or key not in paid):
-                raise Refusal(f"{stage.label()} can't be spent on that.")
-            if key in named:
-                raise Refusal(f"{label} is there twice.")
-            named.add(key)
-            try:
-                asked = AbilityXp(
-                    id=spend.target,
-                    detail=spend.detail,
-                    xp=0,
-                    specialty=spend.specialty,
-                )
-                character = set_xp(character, self.budget, asked, spend.amount)
-            except ValueError as error:
-                raise Refusal(f"{label}: {error}") from error
-            said.append(f"{label} {spend.amount}")
+        character, words = _set_budget(context, self.budget, self.spends)
         _keep(change, context, character)
-        return (
-            f"The {stage.label()} experience of {character.name} was set: "
-            f"{', '.join(said)}."
-        )
+        return words
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetAllCreationXp(CreationCommand):
+    """`SetCreationXp` for several budgets, all of them or none, each on what
+    the one before it left."""
+
+    #: What each budget is to pay for, by its catalog id.
+    budgets: Mapping[str, tuple[AbilitySpend, ...]]
+
+    def apply(self, change: Change) -> str:
+        context = self.subject(change.saga, change.catalog)
+        character, said = context.character, list[str]()
+        place = {(a.id, a.detail): at for at, a in enumerate(character.abilities)}
+        for budget, spends in self.budgets.items():
+            # One a step emptied keeps its place, or one in another case gets its xp.
+            left = {(a.id, a.detail) for a in character.abilities}
+            gone = place.keys() - left
+            empty = [AbilityXp(id=id, detail=detail, xp=0) for id, detail in gone]
+            rows = sorted(
+                (*character.abilities, *empty),
+                key=lambda a: place.get((a.id, a.detail), len(place)),
+            )
+            then = replace(character, abilities=tuple(rows))
+            then, words = _set_budget(replace(context, character=then), budget, spends)
+            kept = tuple(a for a in then.abilities if a not in empty)
+            character = replace(then, abilities=kept)
+            said.append(words)
+        if not said:
+            raise Refusal("No step was named.")
+        _keep(change, context, character)
+        return " ".join(said)
+
+
+def _set_budget(
+    context: RuleContext, budget: str, spends: tuple[AbilitySpend, ...]
+) -> tuple[Character, str]:
+    """The character with the budget paying for just what `spends` says, and
+    what was done in words. Refusal if any of it can't be."""
+    stage, unopened = _asked_stage(context, budget)
+    catalog, character, said = context.catalog, context.character, list[str]()
+    paid = Counter[tuple[str, str]]()
+    for line in spends_of(character):
+        if (line.budget, line.buys) == (budget, "abilities"):
+            paid[ability_row(character, line.target, line.detail)] += line.amount
+    if unopened and not paid:
+        raise Refusal(unopened)
+    if stage.follows:
+        raise Refusal(f"{stage.label()} is spent year by year.")
+    if not spends:
+        raise Refusal("No Ability was named.")
+    named: set[tuple[str, str]] = set()
+    for spend in spends:
+        key = ability_row(context.character, spend.target, spend.detail)
+        # One of a source out of play can still be taken back.
+        less = spend.amount <= paid[key]
+        if not (key in paid and less and catalog.set_aside(spend.target)):
+            buys = _purchase(catalog, spend.target, spend.detail)
+            if buys != "abilities" or buys not in stage.buys:
+                raise Refusal(f"{stage.label()} can't be spent on that.")
+        label = label_of(context, "abilities", spend.target, spend.detail)
+        # What it already pays for can still be taken back.
+        if unopened and (key not in paid or spend.amount > paid[key]):
+            raise Refusal(unopened)
+        if stage.refuses(spend.detail) and (spend.amount or key not in paid):
+            raise Refusal(f"{stage.label()} can't be spent on that.")
+        if key in named:
+            raise Refusal(f"{label} is there twice.")
+        named.add(key)
+        try:
+            asked = AbilityXp(
+                id=spend.target,
+                detail=spend.detail,
+                xp=0,
+                specialty=spend.specialty,
+            )
+            character = set_xp(character, budget, asked, spend.amount)
+        except ValueError as error:
+            raise Refusal(f"{label}: {error}") from error
+        said.append(f"{label} {spend.amount}")
+    return character, (
+        f"The {stage.label()} experience of {character.name} was set: "
+        f"{', '.join(said)}."
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

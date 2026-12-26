@@ -29,6 +29,7 @@ from .edits import Create, Put, SetPortrait
 from .experience import (
     DeclareLabSeasons,
     RefundCreationXp,
+    SetAllCreationXp,
     SetCreationXp,
     SpendCreationXp,
     TakeStartingSpell,
@@ -145,6 +146,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     ChooseMythicKind: _may_act_for,
     SpendCreationXp: _may_act_for,
     SetCreationXp: _may_act_for,
+    SetAllCreationXp: _may_act_for,
     RefundCreationXp: _may_act_for,
     TakeStartingSpell: _may_act_for,
     DeclareLabSeasons: _may_act_for,

@@ -67,16 +67,24 @@ def put_back[R: Record](
     at its default in a record the saga hasn't yet, but for what one may
     start with (`Field.starts`). `read` is the ids of the records the edit was
     based on. InvalidRecord if a record `viewer` can't read has the id of
-    `new`, or if a field closed to them, or the fixed part of one, is altered."""
+    `new`, if a field closed to them, or the fixed part of one, is altered, or
+    if a new record's field with `starts` has any other value, its default
+    included."""
     stored = seen(viewer, saga, new.id)
     if stored is None and saga.look_up(new.id):
         raise id_taken(type(new), new.id)
     held = stored.record if stored and type(stored.record) is type(new) else None
     standing = viewer.standing(held or new)
+    table = FIELDS[type(new)].fields
+    if held is None and standing != "storyguide":
+        # First, as which other fields are closed may turn on these.
+        for name, field in table.items():
+            if field.starts and getattr(new, name) not in field.starts:
+                raise _closed(name)
     kept: dict[str, Any] = {}
     for each in fields(new):
         name = each.name
-        field = FIELDS[type(new)].fields.get(name)
+        field = table.get(name)
         closed = (
             field is not None
             and field.closed is not None

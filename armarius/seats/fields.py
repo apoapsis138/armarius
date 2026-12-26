@@ -64,13 +64,17 @@ class Field:
     #: of a closed field is.
     fixed: Callable[[Any, Any], object] | None = None
     #: What it may be in a new record though it is closed: `closed` alone gives
-    #: way, and every other rule here still holds.
+    #: way, and every other rule here still holds. Where there are any, a new
+    #: record from anyone but its storyguide must have one of them, and its
+    #: default isn't one by itself. So its player must be let set it.
     starts: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         says_it_differs = self.closed or self.fixed
         if says_it_differs and (self.read != "anyone" or self.link or self.picture):
             raise ValueError("Only a field every reader reads whole may be closed.")
+        if self.starts and self.change != "player":
+            raise ValueError("Only a field its player sets may say how it starts.")
 
 
 @dataclass(frozen=True, slots=True)

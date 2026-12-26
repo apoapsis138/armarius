@@ -114,8 +114,8 @@ class Codex(QSplitter):
         self.addWidget(self.side)
         self.addWidget(self.pages)
         self.addWidget(self.inspector_pane)
-        # Folded, never dragged shut: its strip is the way to open it.
-        self.setCollapsible(2, not self.inspector_pane.collapsed)
+        # Folded, never dragged shut: only its strip opens it again.
+        self.setCollapsible(2, False)
         self.setStretchFactor(1, 1)
         self.fit_rail()
         chapter, inspector = self.SIZES
@@ -136,9 +136,8 @@ class Codex(QSplitter):
         """Folded, the chapter takes the inspector's room; opened again,
         the inspector takes the width it had back from the chapter."""
         rail, chapter, inspector = self.sizes()
-        if folded:  # dragged shut first, it opens at its usual width
-            self._open_width = inspector or self.SIZES[1]
-        self.setCollapsible(2, not folded)
+        if folded:
+            self._open_width = inspector
         self.setSizes([rail, *self._room(chapter, inspector, folded)])
 
     def add(

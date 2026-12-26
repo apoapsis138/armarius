@@ -33,6 +33,7 @@ from armarius.port import (
     MoveToCreationForm,
     MoveToPlayForm,
     OneAbilityForm,
+    SaveBeforePlayForm,
     StepView,
     Told,
     Typed,
@@ -410,3 +411,72 @@ def test_moving_to_play_is_held_only_by_a_saga_that_enforces_the_rules(
         assert asking is not None and asking.asked().says
         assert isinstance(writer.submit(asking.command({})).result(10), Applied)
     assert _nova(path).play_state == "In Creation"
+
+
+def test_what_is_typed_on_every_step_is_told_of_and_saved_before_play(
+    tmp_path: Path,
+) -> None:
+    # A Virtue no Flaw pays for breaks a rule.
+    virtues = (TakenEntry(id="vf_tough"),)
+    path = new_saga(tmp_path, replace(NOVA, virtues_and_flaws=virtues))
+    childhood, later = (_step(path, ANA, key).table for key in (CHILDHOOD, LATER))
+    assert childhood is not None and later is not None
+    # Swim's Specialty is typed on the step before the one that gives it xp, and
+    # Awareness has its xp moved from one step to the other.
+    swim = Typed(added=(("ab_swim", ""),))
+    early = childhood.type_specialty(swim, "ab_swim", "diving")
+    early = childhood.type_xp(early, "ab_awareness", 0)
+    late = later.type_xp(swim, "ab_swim", 5)
+    late = later.type_xp(late, "ab_awareness", 15)
+    late = later.type_xp(late, "ab_area_lore Rhine", 0)
+
+    def form(typed: Mapping[str, Typed]) -> SaveBeforePlayForm:
+        return SaveBeforePlayForm(character_id="ch-nova", typed=typed)
+
+    # An Ability added with nothing typed for it is nothing to save.
+    for nothing in ({}, {LATER: swim}):
+        assert _asked(path, ANA, form(nothing)) is None
+    typed = {CHILDHOOD: early, LATER: late}
+    assert _asked(path, BEN, form(typed)) is None
+    request = _asked(path, ANA, form(typed))
+    assert request is not None
+    assert (request.title, request.instead, request.confirm) == (
+        "Move Nova to In Play?",
+        "Move Without Saving",
+        "Save and Move",
+    )
+    unsaved, *recap = request.asked().passages
+    assert unsaved.title == "☞ Not saved on the Worksheet"
+    assert unsaved.lines == (
+        "Early Childhood: Awareness, Swim",
+        "Later Life: Area Lore: Rhine, Awareness, Swim",
+        "Moving to In Play drops them.",
+    )
+    # The checks are of what is saved, at most ten of each kind.
+    made = _worksheet(path, ANA)
+    assert made is not None
+    marks = "".join(check.mark for step in made.steps for check in step.checks)
+    broken, undone = marks.count("✘"), marks.count("○") + marks.count("☞")
+    assert broken and undone
+    assert [(each.title, len(each.lines)) for each in recap] == [
+        (f"Against the rules ({broken})", min(broken, 10)),
+        (f"Not yet done (fine) ({undone})", min(undone, 10)),
+    ]
+
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        saved = writer.submit(request.command({})).result(10)
+        assert isinstance(saved, Applied), saved
+    nova = _nova(path)
+    held = {(each.id, each.detail): each for each in nova.abilities}
+    assert (held["ab_swim", ""].xp, held["ab_swim", ""].specialty) == (5, "diving")
+    assert held["ab_awareness", ""].xp == 15
+    assert ("ab_area_lore", "Rhine") not in held
+    assert held["ab_area_lore", "rhine"] == NOVA.abilities[3]
+    assert nova.creation_ledger == (
+        _spent(NATIVE, "ab_living_language", 75, "German"),
+        _spent(LATER, "ab_awareness", 15),
+        _spent(LATER, "ab_swim", 5),
+    )
+    assert nova.play_state == "In Creation"
+    assert _asked(path, ANA, form(typed)) is None

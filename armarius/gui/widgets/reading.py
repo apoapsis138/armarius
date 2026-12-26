@@ -12,7 +12,6 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from shiboken6 import isValid
 
 from ...catalog import Citation
 from ...markup import escape, markdown_text
@@ -32,6 +31,8 @@ LONG_ENTRY_HINT: Final = f"A long entry: {READ_IN_FULL} shows all of it."
 
 LEAF_MARGIN: Final = 26
 
+_NAME: Final = "reading"
+
 
 class Reading:
     """The one entry open to be read from a place that offers it."""
@@ -42,9 +43,9 @@ class Reading:
     def open(
         self, owner: QWidget, p: Palette, summary: Summary, citation: Citation | None
     ) -> None:
-        """Show the entry's whole text in place of the one open before."""
-        if self.window is not None and isValid(self.window):
-            self.window.close()
+        """Show the entry's whole text in place of any open before over
+        `owner`, by a page since redrawn included."""
+        close_readings(owner)
         window = self.window = _reading_window(owner, p, summary, citation)
 
         def forget() -> None:
@@ -55,6 +56,13 @@ class Reading:
         window.show()
 
 
+def close_readings(window: QWidget) -> None:
+    """Close every entry open to be read over `window`, whichever page it was
+    opened from."""
+    for each in window.findChildren(QDialog, _NAME):
+        each.close()
+
+
 def _reading_window(
     parent: QWidget,
     p: Palette,
@@ -63,6 +71,7 @@ def _reading_window(
 ) -> QDialog:
     """Read-only window showing an abridged entry's complete book text."""
     dialog = QDialog(parent)
+    dialog.setObjectName(_NAME)
     dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
     dialog.setWindowTitle(summary.title)
     dialog.resize(620, 520)
