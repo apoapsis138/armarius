@@ -27,6 +27,7 @@ from .models import (
     Blank,
     Catalog,
     CatalogEntry,
+    Grants,
     OutOfPlay,
     PackInfo,
     VirtueOrFlaw,
@@ -74,7 +75,7 @@ def titled(entry: SourceEntry) -> tuple[str, str]:
     kind, name = fields.get("kind"), fields.get("name")
     return (
         kind.replace("_", " ").title() if isinstance(kind, str) else "Entry",
-        name if isinstance(name, str) else entry.id,
+        NAME_BLANK.sub(r"\1", name) if isinstance(name, str) else entry.id,
     )
 
 
@@ -243,13 +244,25 @@ def _fits(was: SourceEntry, now: SourceEntry) -> bool:
     except CatalogError:  # Nothing says what this version can't read asked for.
         return True
     if not (isinstance(before, VirtueOrFlaw) and isinstance(after, VirtueOrFlaw)):
-        return set(NAME_BLANK.findall(before.name)) == set(
-            NAME_BLANK.findall(after.name)
-        )
+        return _gives_choices(before) <= _gives_choices(after) and set(
+            NAME_BLANK.findall(before.name)
+        ) == set(NAME_BLANK.findall(after.name))
+    if after.choices_differ and not before.choices_differ:
+        return False
+    if after.own_realm not in (None, before.own_realm):
+        return False
+    if not _gives_choices(before) <= _gives_choices(after):
+        return False
     asked = {blank.name: blank for blank in after.asks}
     return asked.keys() == {blank.name for blank in before.asks} and all(
         _takes_what(asked[blank.name], blank) for blank in before.asks
     )
+
+
+def _gives_choices(entry: CatalogEntry) -> set[str]:
+    """The key of each choice among what `entry` gives its holder."""
+    given = [getattr(entry, name, None) for name in ("grants", "free", "required")]
+    return {c.key for each in given if isinstance(each, Grants) for c in each.choices}
 
 
 def _takes_what(now: Blank, was: Blank) -> bool:

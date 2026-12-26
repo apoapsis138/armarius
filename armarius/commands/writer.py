@@ -139,9 +139,9 @@ class SingleWriter:
         `SagaStore.open` does if the saga can't be opened."""
         self._dice = dice
         self._books = load_definitive_edition() if catalog is None else catalog
-        #: Replaced whole, under `_lock`, and only once what it is built from
-        #: has been committed.
-        self._catalog = self._books
+        #: Each with the change counter the saga is played by it from, the
+        #: latest last. Replaced whole, under `_lock`.
+        self._catalogs: tuple[tuple[int, Catalog], ...] = ()
         self._permissions = permissions
         self._jobs: queue.SimpleQueue[_Job | None] = queue.SimpleQueue()
         self._lock = threading.Lock()
@@ -165,11 +165,24 @@ class SingleWriter:
         self._thread.start()
         ready.result()
 
-    @property
-    def catalog(self) -> Catalog:
-        """The entries the saga is played by now: the books' and those of its own
-        sources in play. A listener told of a change finds it already changed."""
-        return self._catalog
+    def catalog_for(self, saga: SagaReads) -> Catalog:
+        """The entries `saga` is played by as it reads: the books' and those of
+        its own sources in play. Read in the snapshot the saga is, the two always
+        agree, whatever is committed meanwhile."""
+        counter = saga.change_counter
+        catalogs = self._catalogs
+        return next(
+            (c for since, c in reversed(catalogs) if since <= counter), catalogs[0][1]
+        )
+
+    def _play_by(self, catalog: Catalog, since: int) -> None:
+        """Have the saga played by `catalog` from that change on. Called before
+        the change is committed, so nobody reads the one without the other. If it
+        never is, the next change to get its number takes its place."""
+        # Whoever read the saga just before may still ask for the one it had.
+        were = tuple(each for each in self._catalogs if each[0] < since)[-2:]
+        same = were[-1][1] is catalog
+        self._catalogs = were if same else (*were, (since, catalog))
 
     def admit(self, seat: str, role: Role) -> int:
         """Let `seat` ask for changes as `role` from now on; returns its
@@ -435,7 +448,7 @@ class SingleWriter:
             asked,
             saga,
             expected_role,
-            lambda: botch_dice_for(asked, saga, self._catalog),
+            lambda: botch_dice_for(asked, saga, self.catalog_for(saga)),
         )
 
     def creation_checklist(
@@ -452,7 +465,7 @@ class SingleWriter:
             asked,
             saga,
             expected_role,
-            lambda: asked.checklist(saga, self._catalog),
+            lambda: asked.checklist(saga, self.catalog_for(saga)),
         )
 
     def _ask[A](
@@ -492,7 +505,8 @@ class SingleWriter:
             ready.set_exception(error)
             return
         try:
-            self._catalog = saga_catalog(self._books, store.saga_sources())
+            catalog = saga_catalog(self._books, store.saga_sources())
+            self._catalogs = ((store.change_counter, catalog),)
         except BaseException as error:  # noqa: BLE001 - as above
             store.close()
             ready.set_exception(error)
@@ -558,6 +572,7 @@ class SingleWriter:
                 if refused is not None:
                     raise _Refuse(refused)
                 before_counter = store.change_counter
+                catalog = self.catalog_for(store)
                 captured = (
                     season_snapshot.capture_state(store)
                     if command.takes_snapshot
@@ -568,7 +583,7 @@ class SingleWriter:
                     tx,
                     self._dice,
                     viewer,
-                    self._catalog,
+                    catalog,
                     rolls,
                     checks,
                     {
@@ -581,7 +596,8 @@ class SingleWriter:
                     words = command.apply(change)
                     if tx.change_counter is None:
                         return _applied(None, rolls, checks)
-                    catalog = self._catalog_with(tx.sources, store)
+                    if tx.sources:
+                        catalog = self._catalog_with(tx.sources, store, catalog)
                     about = tx.records | _found(command)
                     tx.write_diary(
                         actor_name(command.actor),
@@ -604,6 +620,7 @@ class SingleWriter:
                 )
                 created_id = tx.created_id
                 removed = frozenset(tx.removed)
+                self._play_by(catalog, tx.change_counter)
         except _Refuse as error:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
@@ -618,21 +635,23 @@ class SingleWriter:
             raise
         if staged_snapshot is not None:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
-        self._catalog = catalog
         # An id could be put back for another character.
         self._drop_rolls(lambda character_id, _: character_id in removed)
         return _applied(event, rolls, checks, created_id)
 
-    def _catalog_with(self, changed: Collection[str], store: SagaStore) -> Catalog:
+    def _catalog_with(
+        self, changed: Collection[str], store: SagaStore, before: Catalog
+    ) -> Catalog:
         """The catalog the open change leaves, having `changed` those sources.
-        Refusal if one of them, or one that passed the checks until now, doesn't
-        pass. One that already didn't is no reason to refuse another."""
-        if not changed:
-            return self._catalog
-        now = saga_catalog(self._books, store.saga_sources())
-        unfit = {out.source_id for out in self._catalog.out_of_play if out.problem}
+        Refusal if one of them, or one that passed the checks `before`, is meant
+        to be in play and doesn't pass. One that already didn't is no reason to
+        refuse another."""
+        sources = store.saga_sources()
+        now = saga_catalog(self._books, sources)
+        unfit = {out.source_id for out in before.out_of_play if out.problem}
+        meant = {source.id for source in sources if source.in_play}
         for out in now.out_of_play:
-            if out.problem and (out.source_id in changed or out.source_id not in unfit):
+            if out.problem and out.source_id in (meant - unfit) | (meant & {*changed}):
                 raise Refusal(out.problem)
         return now
 
@@ -753,9 +772,9 @@ class SingleWriter:
                     as_player=viewer.role == "player",
                 )
                 event = ChangeEvent(tx.change_counter, frozenset(affected), saga=True)
+                self._play_by(catalog, tx.change_counter)
         except StoreError as error:
             return store_error_refusal(error)
-        self._catalog = catalog
         _remove_snapshot_best_effort(store.path)
         # The points spent on them may have come back with the older saga.
         self._latest_rolls.clear()

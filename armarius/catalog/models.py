@@ -2145,6 +2145,9 @@ class OutOfPlay:
     #: Why it doesn't pass this version's checks; empty if it was only disabled.
     problem: str = ""
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "entries", MappingProxyType(dict(self.entries)))
+
 
 @dataclass(frozen=True, slots=True)
 class Catalog:

@@ -423,9 +423,9 @@ class MainWindow(QMainWindow):
         return sheet
 
     def loaded_catalog(self) -> Catalog:
-        """The entries the open saga is played by now, as its writer has them."""
+        """The entries the open saga is played by, as its reader reads it."""
         assert self.saga is not None
-        return self.saga.writer.catalog
+        return self.saga.writer.catalog_for(self.saga.reader)
 
     def _show(self, page: QWidget, *, turned: bool = False) -> None:
         """Put `page` in place of the one on show. The keyboard stays on what it

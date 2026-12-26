@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass, field, fields, is_dataclass, replace
+from typing import ClassVar
 
 from ..catalog import BOOK_CODES, Catalog, replacement, titled, used_by, users_of
 from ..records import Character, SagaSource, SourceEntry
@@ -28,8 +29,18 @@ def abbreviation_problem(abbreviation: str, sources: tuple[SagaSource, ...]) -> 
 
 
 def held_by(character: Character, source: SagaSource) -> tuple[SourceEntry, ...]:
-    """The entries of `source` that `character` has, wherever on them it is."""
-    ids = frozenset(_words_of(character))
+    """The entries of `source` that `character` has, wherever on them it is. What
+    someone wrote about them is no entry of theirs, whatever it says."""
+    having = (
+        character.house,
+        character.mythic_kind,
+        character.abilities,
+        character.creation_ledger,
+        character.spells,
+        character.virtues_and_flaws,
+        character.reputations,
+    )
+    ids = frozenset(_words_of(having))
     return tuple(entry for entry in source.entries if entry.id in ids)
 
 
@@ -57,6 +68,7 @@ class SourceCommand(Command):
     """Any change to the saga's own sources. It says how the source is to be
     rather than flipping it, so it needs no version."""
 
+    discloses: ClassVar[bool] = True
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
 
 
@@ -117,10 +129,15 @@ class ReplaceSource(SourceCommand):
     character has stays, whatever the pack has now."""
 
     source_id: str
+    #: The source's entries as whoever asked saw them, for them to be asked
+    #: again if they have changed.
+    instead_of: tuple[SourceEntry, ...]
     entries: tuple[SourceEntry, ...]
 
     def apply(self, change: Change) -> str:
         source = source_called(change.saga, self.source_id)
+        if source.entries != self.instead_of:
+            raise Refusal(f"{source.title} has changed since. Look it over again.")
         held = _held(source, change)
         ids = {entry.id for _, entries in held for entry in entries}
         now = replacement(source, self.entries, ids)
@@ -173,11 +190,11 @@ def _named(held: list[Held], change: Change) -> str:
     named."""
     known = [each for each in held if can_read(change.viewer, each[0])]
     lines = [
-        f"• {character.name}: {', '.join(titled(entry)[1] for entry in entries)}."
+        f"• {character.name}: {', '.join(titled(entry)[1] for entry in entries)}"
         for character, entries in known
     ]
     if len(known) < len(held):
-        lines.append("• A character another storyguide runs.")
+        lines.append("• A character another storyguide runs")
     return "\n".join(lines)
 
 

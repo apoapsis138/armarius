@@ -44,8 +44,13 @@ class Changes:
         needs in a pop-up box: what came of it, or None if it wasn't made."""
         if self.window.saga is None:
             return None
-        saga, catalog = self.window.saga.reader, self.window.loaded_catalog()
-        return self.ask_form(lambda: act.form.request(saga, DESKTOP, catalog))
+        saga = self.window.saga.reader
+
+        def make() -> FormRequest | None:
+            with saga.snapshot():
+                return act.form.request(saga, DESKTOP, self.window.loaded_catalog())
+
+        return self.ask_form(make)
 
     def ask_new(self, act: Act) -> None:
         """Ask what an act that makes someone asks, then show their sheet."""
