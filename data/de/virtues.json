@@ -563,7 +563,7 @@
           "condition": {
             "kind": "at_table"
           },
-          "words": "Only for a male character."
+          "words": "Only for a male character, or a female one with Paid Rights."
         }
       ],
       "not_applied": [
@@ -627,11 +627,18 @@
             "entry": "vf_muqta",
             "least": 1
           }
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a female character."
         }
       ],
       "not_applied": [
         {
-          "effect": "Only for a female character, and what she has paid to do",
+          "effect": "What she has paid to do",
           "at_table": "The storyguide judges what they may do."
         }
       ]
@@ -1953,7 +1960,7 @@
           "condition": {
             "kind": "at_table"
           },
-          "words": "Only for a male character."
+          "words": "Only for a male character, or a female one with Paid Rights."
         }
       ]
     },
@@ -2258,7 +2265,7 @@
           "condition": {
             "kind": "at_table"
           },
-          "words": "Only for a male character."
+          "words": "Only for a male character, or a female one with Paid Rights."
         }
       ]
     },
@@ -2484,7 +2491,7 @@
           "condition": {
             "kind": "at_table"
           },
-          "words": "Only for a male character."
+          "words": "Only for a male character, or a female one with Paid Rights."
         }
       ],
       "not_applied": [
@@ -2518,12 +2525,13 @@
             "kind": "at_table"
           },
           "words": "Only for a male character."
-        }
-      ],
-      "not_applied": [
+        },
         {
-          "effect": "Sexually incapable",
-          "at_table": "The app doesn't record it."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "They must be sexually incapable."
         }
       ]
     },
@@ -3320,7 +3328,7 @@
           "condition": {
             "kind": "at_table"
           },
-          "words": "Only for a male character."
+          "words": "Only for a male character, or a female one with Paid Rights."
         }
       ]
     },
@@ -3441,7 +3449,7 @@
           "condition": {
             "kind": "at_table"
           },
-          "words": "Only for a male character."
+          "words": "Only for a male character, or a female one with Paid Rights."
         }
       ],
       "creation_xp": {
@@ -4677,7 +4685,7 @@
           "condition": {
             "kind": "at_table"
           },
-          "words": "Only for a male character."
+          "words": "Only for a male character, or a female one with Paid Rights."
         }
       ]
     },
@@ -4854,7 +4862,7 @@
           "condition": {
             "kind": "at_table"
           },
-          "words": "Only for a male character."
+          "words": "Only for a male character, or a female one with Paid Rights."
         }
       ],
       "not_applied": [
@@ -5156,7 +5164,7 @@
           "condition": {
             "kind": "at_table"
           },
-          "words": "Only for a male character."
+          "words": "Only for a male character, or a female one with Paid Rights."
         },
         {
           "strength": "should",
@@ -5403,6 +5411,13 @@
             "kind": "at_table"
           },
           "words": "A female character is usually an abbess, and Paid Rights opens no other position."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "They must be celibate, and tonsured if male."
         }
       ],
       "not_applied": [
@@ -7229,7 +7244,7 @@
           "condition": {
             "kind": "at_table"
           },
-          "words": "They need a bardic Social Status Virtue too, if they are training as a bard."
+          "words": "If they are training as a bard, they should take a bardic Social Status Virtue too."
         }
       ],
       "creation_xp": {
