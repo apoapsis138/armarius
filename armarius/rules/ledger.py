@@ -7,8 +7,16 @@ from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import replace
 
-from ..catalog import Ability, CreationStage, Spell, folded
-from ..records import ARTS, Art, Character, CreationSpend, LabSeasons, Purchase
+from ..catalog import Ability, CreationStage, Spell
+from ..records import (
+    ARTS,
+    AbilityKey,
+    Art,
+    Character,
+    CreationSpend,
+    LabSeasons,
+    Purchase,
+)
 from .breakdown import Line
 from .context import RuleContext
 
@@ -48,7 +56,8 @@ def as_they_were(
     they have for a stage that follows another, and for any other what they had
     before one that does."""
     character = context.character
-    later: Counter[tuple[str, str, str]] = Counter()
+    later_arts: Counter[str] = Counter()
+    later_abilities: Counter[AbilityKey] = Counter()
     for spend in spends_of(character):
         if stage.follows:
             is_later = (
@@ -58,11 +67,14 @@ def as_they_were(
             paid_by = context.catalog.get(spend.budget)
             is_later = isinstance(paid_by, CreationStage) and bool(paid_by.follows)
         if is_later:
-            later[spend.buys, spend.target, folded(spend.detail)] += spend.amount
+            if spend.buys == "arts":
+                later_arts[spend.target] += spend.amount
+            elif spend.buys == "abilities":
+                later_abilities[spend.ability_key] += spend.amount
     return replace(
         character,
         arts=tuple(
-            replace(held, xp=max(0, held.xp - later["arts", held.art, ""]))
+            replace(held, xp=max(0, held.xp - later_arts[held.art]))
             for held in character.arts
         ),
         abilities=tuple(
@@ -70,7 +82,7 @@ def as_they_were(
                 held,
                 xp=max(
                     held.granted_xp,
-                    held.xp - later["abilities", held.id, folded(held.detail)],
+                    held.xp - later_abilities[held.key],
                 ),
             )
             for held in character.abilities

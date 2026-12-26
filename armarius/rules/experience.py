@@ -409,12 +409,19 @@ def _check_by_hand(context: RuleContext) -> Check | None:
     nothing to say."""
     character = context.character
     unpaid: dict[tuple[Purchase, str, str], int] = {
-        ("abilities", a.id, a.detail): a.xp - a.granted_xp for a in character.abilities
+        ("abilities", *ability_row(character, a.id, a.detail)): a.xp - a.granted_xp
+        for a in character.abilities
     }
     unpaid |= {("arts", held.art, ""): held.xp for held in character.arts}
     spends = [s for s in spends_of(character) if s.buys != "spells"]
     for spend in spends:
-        key = (spend.buys, spend.target, spend.detail)
+        if spend.buys == "abilities":
+            key: tuple[Purchase, str, str] = (
+                "abilities",
+                *ability_row(character, spend.target, spend.detail),
+            )
+        else:
+            key = (spend.buys, spend.target, spend.detail)
         unpaid[key] = unpaid.get(key, 0) - spend.amount
     words = [
         f"{label_of(context, buys, target, detail)}: "
@@ -446,8 +453,8 @@ def _has_lab_work(context: RuleContext, stage_id: str) -> bool:
 
 
 def _held(character: Character, spend: CreationSpend) -> AbilityXp | None:
-    key = (spend.target, spend.detail)
-    return next((a for a in character.abilities if (a.id, a.detail) == key), None)
+    held = ability_held(character, spend.target, spend.detail)
+    return held if held in character.abilities else None
 
 
 def _with(character: Character, ability: AbilityXp) -> Character:

@@ -23,7 +23,13 @@ from ..catalog import (
     folded,
     is_among,
 )
-from ..records import AbilityXp, CreationSpend, SupernaturalRealm, TakenEntry
+from ..records import (
+    AbilityKey,
+    AbilityXp,
+    CreationSpend,
+    SupernaturalRealm,
+    TakenEntry,
+)
 from .abilities import (
     USE_CITATION,
     ability_key,
@@ -156,7 +162,7 @@ def check_access(
     something they hold closes to them, that only others may learn, or that is
     past the score it was opened to. Where a stage's own list or types bar one,
     the stage's check says so."""
-    found: dict[tuple[str, str], Check] = {}
+    found: dict[AbilityKey, Check] = {}
     for ability, spend, access in _learned(context, stages):
         if access.reason in ("closed", "barred"):
             key = ability_key(ability.id, spend.detail)
@@ -207,7 +213,7 @@ class _Limited:
 def _limited(
     context: RuleContext, stages: Iterable[CreationStage]
 ) -> tuple[_Limited, ...]:
-    found: dict[tuple[str, str], _Limited] = {}
+    found: dict[AbilityKey, _Limited] = {}
     for ability, spend, access in _learned(context, stages):
         if not access.so_far:
             continue

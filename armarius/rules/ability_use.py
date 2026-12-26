@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation, GivenStage
 from ..records import AbilityXp, Characteristic
-from .abilities import USE_CITATION, ability_score
+from .abilities import USE_CITATION, ability_held, ability_score
 from .access import ability_access
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
@@ -32,11 +32,8 @@ def _resolve_held_ability(
     if detail and not ability.has_blank:
         raise ValueError(f"{ability.name} is a single Ability, with no kinds.")
     character = context.character
-    held = next(
-        (a for a in character.abilities if (a.id, a.detail) == (ability.id, detail)),
-        AbilityXp(id=ability.id, detail=detail, xp=0),
-    )
-    label = ability.label(detail)
+    held = ability_held(character, ability.id, detail)
+    label = ability.label(held.detail)
     if ability.type == "supernatural" and not held.xp:
         raise ValueError(
             f"{character.name} has no experience in {label} "

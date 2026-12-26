@@ -247,7 +247,8 @@ class XpTable:
         # Until it is held, its key is how it compares. Any other name was one
         # they held, and mustn't become another that differs only in case.
         added = {
-            _key(ability_key(*each)): _key(self._named(*each)) for each in typed.added
+            _key(ability_key(*each).canonical): _key(self._named(*each))
+            for each in typed.added
         }
 
         def named(key: str) -> str:
