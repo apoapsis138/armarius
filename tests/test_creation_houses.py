@@ -13,6 +13,7 @@ from creation_kit import (
     APART,
     LEAST,
     MAKING,
+    SERVED,
     SUITED,
     UNSPENT,
     checks_of,
@@ -191,16 +192,14 @@ def test_a_house_choice_the_book_doesnt_allow_is_saved_and_marked(
     picks: tuple[tuple[str, str, str], ...],
     mark: Mark,
 ):
-    edit(chooser, path, type="magus", stamina=3, presence=1, abilities=LEAST)
-    edit(chooser, path, virtues_and_flaws=SUITED)
+    edit(chooser, path, type="magus", year_of_birth=SERVED, stamina=3, presence=1)
+    edit(chooser, path, abilities=LEAST, virtues_and_flaws=SUITED)
     chosen = send(chooser, path, ChooseHouse, house=house, picks=picked(*picks))
     assert isinstance(chosen, Applied) and marks(chosen) == [mark]
     given = [taken.id for taken in held(path)[0].virtues_and_flaws if taken.grant]
     assert set(given) >= {entry for _, entry, _ in picks}
     finished = send(chooser, path, FinishCreation)
-    # A Major Magical Focus is held without a Minor one, as it requires.
-    asks = ["✔"] * given.count("vf_major_magical_focus")
-    assert marks(finished) == [mark, "✔", *asks, *UNSPENT, "✔", "✔"]
+    assert marks(finished) == [mark, "✔", *UNSPENT, "✔", "✔"]
     assert isinstance(finished, Refused if strict and mark in "✘○" else Applied)
 
 
@@ -491,7 +490,7 @@ def test_a_choice_the_catalog_has_as_something_else_stands(houses: Catalog):
     check = check_house(
         RuleContext(saga=INFO, character=magus, place=NO_AURA, catalog=houses)
     )
-    assert check and (check.mark, check.words) == ("✔", "House Odd.")
+    assert check and (check.mark, check.words) == ("✔", "")
 
 
 def test_a_companion_joins_a_house_only_through_what_opens_it(
@@ -508,7 +507,8 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
         assert everything(path) == before
 
     refused("house_mercere")
-    edit(chooser, path, virtues_and_flaws=(TakenEntry(id="vf_redcap"),))
+    redcap = (TakenEntry(id="vf_redcap"),)
+    edit(chooser, path, year_of_birth=SERVED, virtues_and_flaws=redcap)
     refused("house_flambeau")
     refused("house_elsewhere")
     refused("vf_redcap")
@@ -563,7 +563,8 @@ def test_what_a_house_gave_a_magus_is_marked_once_it_isnt_theirs(
     """A player may change their character's type, and can't edit away what
     was given: only choosing again takes it back."""
     redcap = TakenEntry(id="vf_redcap")
-    edit(chooser, path, type="magus", virtues_and_flaws=(redcap,), stamina=1)
+    edit(chooser, path, type="magus", year_of_birth=SERVED, stamina=1)
+    edit(chooser, path, virtues_and_flaws=(redcap,))
     send(
         chooser,
         path,

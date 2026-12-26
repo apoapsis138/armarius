@@ -1641,10 +1641,7 @@ def test_pack_virtue_picks_requirements_and_gift_checks_work_with_prefixed_ids(
                 character=ch, catalog=catalog, saga=reader.info(), place=NO_AURA
             )
         )
-        patron_check = next(
-            c for c in checks if c.step == "What Forest Patron requires"
-        )
-        assert patron_check.mark == "✔"
+        assert "What Forest Patron requires" not in {c.step for c in checks}
 
     chained = _write_pack(
         tmp_path / "chained",

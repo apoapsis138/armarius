@@ -24,6 +24,7 @@ from creation_kit import (
     LEAST,
     MAKING,
     RANKED,
+    SERVED,
     SUITED,
     TAUGHT,
     checks_of,
@@ -733,7 +734,14 @@ def test_an_ability_they_may_not_learn_is_saved_marked_and_may_hold_them_back(
     holds = (*SUITED, TakenEntry(id="vf_sheltered"), TakenEntry(id="vf_child"))
     with writer_on(path, catalog=ours) as writer:
         writer.admit("ana", "player")
-        edit(writer, path, type="magus", house="house_plain", stamina=1)
+        edit(
+            writer,
+            path,
+            type="magus",
+            house="house_plain",
+            year_of_birth=SERVED,
+            stamina=1,
+        )
         edit(writer, path, abilities=LEAST, virtues_and_flaws=holds)
 
         def spend(budget: str, ability: str, step: str | None, words: str = "") -> None:
@@ -918,7 +926,14 @@ def test_an_ability_with_no_specialty_is_named_unless_it_takes_none(ours: Catalo
 def test_advice_on_what_they_learned_never_holds_them_back(path: Path, ours: Catalog):
     with writer_on(path, catalog=ours) as writer:
         writer.admit("ana", "player")
-        edit(writer, path, type="magus", house="house_plain", stamina=1)
+        edit(
+            writer,
+            path,
+            type="magus",
+            house="house_plain",
+            year_of_birth=SERVED,
+            stamina=1,
+        )
         edit(writer, path, abilities=LEAST, virtues_and_flaws=SUITED)
         asked = partial(SpendCreationXp, budget=APPRENTICE, amount=5, target=ARTES.id)
         assert isinstance(send(writer, path, asked), Applied)

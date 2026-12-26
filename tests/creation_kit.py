@@ -96,6 +96,9 @@ MAKING = Character(
     apprenticed_at=20,
 )
 
+#: The year of birth that has him serve his whole apprenticeship by the start.
+SERVED = 1185
+
 
 P48 = Citation(book=DE_BOOK, page=48, verified=True)
 

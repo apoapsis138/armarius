@@ -158,7 +158,10 @@ def _years(context: RuleContext, stage: CreationStage, own: Meter) -> list[Phras
             )
         )
     if cap := creation_ability_cap(context):
-        said.append(Phrase(words=f"Ability cap at this age: {cap.total}"))
+        table = context.catalog.table_for("creation_ability_cap")
+        by_age = table and all(line.source_id == table.id for line in cap.lines)
+        what = "Ability cap at this age" if by_age else "Ability cap"
+        said.append(Phrase(words=f"{what}: {cap.total}"))
     return said
 
 

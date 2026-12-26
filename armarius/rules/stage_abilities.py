@@ -45,7 +45,7 @@ def check_minimums(
     time than now."""
     missing = [need for need in needs if not meets(context, need)]
     mark: Mark = "✔"
-    words = "They have every Ability they must."
+    words = ""
     if missing:
         begun = any(_held(context, need).xp for need in missing)
         mark = "✘" if begun else "○"
@@ -69,7 +69,7 @@ def _check_advice(
     return Check(
         step=f"{stage.label()}: advice",
         mark="☞" if words else "✔",
-        words=" ".join(words) or "They have every Ability the book recommends.",
+        words=" ".join(words),
         citation=advice.citation,
     )
 

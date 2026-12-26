@@ -308,7 +308,7 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
         left = budget.total
         points = count(abs(left), stage.unit)
         mark: Mark = "✔"
-        words = "Every point is spent."
+        words = ""
         if left and years and at_age == years.last:
             words = f"{points} left to spend."
         elif left:

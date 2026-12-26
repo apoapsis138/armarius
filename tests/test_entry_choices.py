@@ -389,7 +389,7 @@ ASKS = {
     "a gift suppressed": (
         ("vf_the_gift",),
         EntryRef(id="vf_suppressed_gift"),
-        "✔ ",
+        "",
     ),
     "The Gift, and offensive without the Gentle Gift": (
         ("vf_the_gift",),
@@ -420,7 +420,7 @@ def test_what_an_entry_asks_of_whoever_takes_it_is_said(
         took = take(writer, path, takes)
         assert isinstance(took, Applied), took
         step = step_of(took, f"What {SHIPPED.label(takes)} requires")
-        assert step and f"{step.mark} {step.words}" == says
+        assert (f"{step.mark} {step.words}" if step else "") == says
 
 
 @pytest.mark.parametrize(

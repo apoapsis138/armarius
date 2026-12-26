@@ -349,9 +349,9 @@ def _drawn(drawing: Sequence[_Limited]) -> dict[TakenEntry, _Pool]:
 def check_must_spend(
     context: RuleContext, stages: Iterable[CreationStage]
 ) -> Iterator[Check]:
-    """How each Virtue and Flaw stands that has them spend experience on
-    certain Abilities. What another one gives them to spend doesn't count
-    towards it."""
+    """Each Virtue and Flaw that has them spend experience on certain
+    Abilities, where they haven't or have spent too much. What another one
+    gives them to spend doesn't count towards it."""
     normal = [each for each in stages if not isinstance(each, GivenStage)]
     spends = [spend for _, spend, _ in _learned(context, normal)]
     drawing = [each for each in _limited(context, normal) if not each.is_covered]
@@ -365,10 +365,8 @@ def check_must_spend(
             if is_among(must.abilities, spend.target, spend.detail)
         )
         points = count(must.xp, "experience point")
-        mark: Mark = "✔"
-        words = f"At least {points} spent as it asks."
         if paid < must.xp:
-            mark = "✘" if paid else "○"
+            mark: Mark = "✘" if paid else "○"
             names = (
                 label_of(context, "abilities", each.id, each.detail)
                 for each in must.abilities
@@ -385,6 +383,8 @@ def check_must_spend(
                 f"It opens {listed(labels)} to them for no more than {points} in "
                 f"all, not {drew.total()}."
             )
+        else:
+            continue
         yield Check(
             step=context.catalog.label(taken),
             mark=mark,

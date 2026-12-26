@@ -477,9 +477,18 @@ def test_only_a_redcap_spends_the_years_of_their_apprenticeship(
     found = next(check for check in checks_of(writer, path) if check.step == age)
     assert found.mark == "✘" and future in found.words
     edit(writer, path, hair="Grey")
-    edit(writer, path, apprenticed_at=40)
-    assert age not in {check.step for check in checks_of(writer, path)}
-    assert stands(CATALOG, type="magus", apprenticed_at=21)[age].mark == "✘"
+    # One that has started and isn't over is marked, and never refused.
+    for began, said in (
+        (40, ["✘ Only 0 of 15 years served."]),
+        (26, ["✘ Only 14 of 15 years served."]),
+        (25, []),
+    ):
+        assert isinstance(dated(apprenticed_at=began), Applied)
+        checks = checks_of(writer, path)
+        assert [f"{c.mark} {c.words}" for c in checks if c.step == age] == said
+    for began, amiss in ((21, True), (6, True), (5, False)):
+        magus = stands(CATALOG, type="magus", apprenticed_at=began)
+        assert (age in magus) == amiss
 
 
 def test_a_redcap_may_close_what_their_apprenticeship_taught() -> None:
@@ -628,6 +637,8 @@ def test_what_a_status_must_have_blocks_a_strict_finish_and_advice_never_does(
         assert "They must be a citizen of the town." in {
             check.words for check in checks if check.mark == "☞"
         }
+        # What it requires is said only while it isn't so.
+        assert "✔" not in {check.mark for check in checks}
         beauty = {c.words for c in checks if c.mark == "✘"}
         assert beauty == (
             set() if presence else {"Their Presence must be above 0. It is 0."}

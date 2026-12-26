@@ -131,7 +131,7 @@ def check_characteristics(context: RuleContext) -> Check:
     left = budget.total
     points = in_points(abs(left))
     mark: Mark = "✔"
-    words = f"{points} left to spend." if left else "Every point is spent."
+    words = f"{points} left to spend." if left else ""
     if left < 0:
         mark = "✘"
         words = f"{points} too many spent."
@@ -163,7 +163,7 @@ def check_personality_traits(context: RuleContext) -> Check:
         for entry, taken in held
     )
     mark: Mark = "✔"
-    words = "Every Personality Trait is chosen." if traits else "None chosen."
+    words = ""
     if beyond and not major:
         mark = "☞"
         words = (
@@ -223,7 +223,7 @@ def check_reputations(context: RuleContext) -> Check:
             f"A character normally starts with a Reputation only from a Virtue or "
             f"Flaw: {by_hand}."
             if by_hand
-            else "None but what a Virtue or Flaw gives."
+            else ""
         ),
         citation=STARTING_REPUTATION_CITATION,
     )

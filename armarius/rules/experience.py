@@ -201,12 +201,31 @@ def check_apprenticeship(context: RuleContext) -> Check | None:
     if born is None or begun is None or born + begun <= context.saga.year:
         return None
     stage = _apprenticeship(context)
-    return stage and Check(
-        step="Age of Apprenticeship",
-        mark="✘",
-        words="An apprenticeship can't start in the future. They reach "
+    return stage and _apprenticed(
+        stage,
+        "An apprenticeship can't start in the future. They reach "
         f"{begun} in {born + begun}, and it is {context.saga.year}.",
-        citation=stage.citation,
+    )
+
+
+def check_apprenticeship_years(context: RuleContext) -> Check | None:
+    """That their apprenticeship starts after the saga's year, or that not all
+    its years are served by then; None as `check_apprenticeship`."""
+    if late := check_apprenticeship(context):
+        return late
+    reached, begun = age(context), context.character.apprenticed_at
+    stage = _apprenticeship(context)
+    if reached is None or begun is None or stage is None:
+        return None
+    served = reached - begun
+    if served >= stage.years:
+        return None
+    return _apprenticed(stage, f"Only {served} of {count(stage.years, 'year')} served.")
+
+
+def _apprenticed(stage: CreationStage, words: str) -> Check:
+    return Check(
+        step="Age of Apprenticeship", mark="✘", words=words, citation=stage.citation
     )
 
 
@@ -323,7 +342,6 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
     budget = experience_left(context, stage)
     left = budget.total
     points = count(abs(left), stage.unit)
-    spends = tuple(spends_from(context, stage.id))
     parts: list[tuple[Mark, str]] = [("☞", note) for note in budget.notes]
     if instead := replacement_of(context, stage):
         words = f"{instead} gives them other experience in place of this step's."
@@ -336,17 +354,15 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
         parts.append(("☞", remind))
     elif left:
         parts.append(("✔", f"{points} left to spend."))
-    elif spends:
-        parts.append(("✔", "Every point is spent."))
     else:
-        parts.append(("✔", f"No {stage.unit}s to spend."))
+        parts.append(("✔", ""))
     if not is_open_to(context, stage):
         parts.append(("✘", "Nothing they are or hold opens this step to them."))
     parts.extend(_misspent(context, stage))
     return Check(
         step=stage.label(),
         mark=worst(mark for mark, _ in parts),
-        words=" ".join(words for _, words in parts),
+        words=" ".join(words for _, words in parts if words),
         citation=stage.citation,
         budget=budget,
     )
@@ -433,10 +449,8 @@ def _check_cap(context: RuleContext) -> Check | None:
         )
     elif by_age and limits == {None}:
         return None
-    elif len(limits) > 1:
-        words = "No Ability is above its limit."
-    elif usual is None:
-        words = "Nothing limits how high an Ability may be."
+    elif len(limits) > 1 or usual is None:
+        words = ""
     else:
         words = f"No Ability is above {usual}."
     return Check(

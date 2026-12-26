@@ -60,10 +60,10 @@ def bars(context: RuleContext, need: Requirement) -> bool:
 
 def check_requirements(context: RuleContext) -> tuple[Check, ...]:
     """How each thing their type asks of them stands, and then all that each
-    Virtue and Flaw they hold asks. What is met is said of a "must" alone. One
-    they hold may not be held without what it needs, so that is marked as what
-    it can't be held with is. What several come to alike is said once, about
-    each of them."""
+    Virtue and Flaw they hold asks. A "must" of their type is said met, and
+    nothing an entry asks is. One they hold may not be held without what it
+    needs, so that is marked as what it can't be held with is. What several
+    come to alike is said once, about each of them."""
     created = as_created(context)
     found: dict[Check, dict[Concern, None]] = {}
     if allowed := context.catalog.allowance_for(context.character.type):
@@ -169,7 +169,7 @@ def check_social_statuses(context: RuleContext) -> Check | None:
     return Check(
         step="Social Statuses together",
         mark="✘" if pairs else "✔",
-        words=apart(pairs) if pairs else "Each may be held with the others.",
+        words=apart(pairs) if pairs else "",
         citation=STATUS_CITATION,
         about=tuple(
             Concern(taken.copy_id, apart(pair for pair in pairs if taken in pair))
@@ -277,7 +277,7 @@ def _stands(context: RuleContext, need: Requirement) -> tuple[Standing, str]:
 
 def _check(context: RuleContext, need: Requirement, entry_step: str) -> Check | None:
     stands, beside = _stands(context, need)
-    if need.strength == "should" and stands == "met":
+    if stands == "met" and (entry_step or need.strength == "should"):
         return None
     words = "" if stands == "met" else need.words + beside
     if entry_step and stands == "lacking":

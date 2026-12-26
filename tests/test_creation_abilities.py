@@ -15,6 +15,7 @@ from creation_kit import (
     LATER,
     LEAST,
     NATIVE,
+    SERVED,
     SUITED,
     drawn,
     edit,
@@ -95,8 +96,10 @@ def test_each_step_buys_only_the_types_of_ability_the_book_allows(
     writer = SingleWriter(path, dice=SeededDice(1220), catalog=catalog)
     writer.admit("ana", "player")
     held_now = (*SUITED, *((TakenEntry(id="vf_opener"),) if opened else ()))
-    edit(writer, path, type="magus", house="house_plain", stamina=1, abilities=LEAST)
-    edit(writer, path, virtues_and_flaws=held_now)
+    edit(
+        writer, path, type="magus", house="house_plain", year_of_birth=SERVED, stamina=1
+    )
+    edit(writer, path, abilities=LEAST, virtues_and_flaws=held_now)
     try:
         spent = send(
             writer, path, SpendCreationXp, budget=stage, amount=5, target="ab_ours"
@@ -201,7 +204,14 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
         return result
 
     try:
-        edit(writer, path, type="magus", house="house_plain", stamina=1)
+        edit(
+            writer,
+            path,
+            type="magus",
+            house="house_plain",
+            year_of_birth=SERVED,
+            stamina=1,
+        )
         edit(writer, path, virtues_and_flaws=SUITED)
         least = "Apprenticeship: least Abilities"
         begun = replace(parma, xp=4, granted_xp=4)

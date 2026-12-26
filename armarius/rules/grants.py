@@ -183,8 +183,7 @@ def _with_its_gifts(
 
 
 def check_gifts(context: RuleContext) -> tuple[Check, ...]:
-    """How what each Virtue or Flaw they hold gives them stands, for each that
-    gives something they keep or once did."""
+    """What is amiss with what each Virtue or Flaw they hold gives them."""
     # A copy in a damaged save may have no id to tell what it gave by.
     context = replace(context, character=with_copy_ids(context.character))
     found: list[Check] = []
@@ -210,11 +209,14 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
         if stray:
             words = f"They have something the {giver} doesn't give them."
             parts.append(("✘", words))
-        words = " ".join(words for _, words in parts if words) or "All of it is held."
+        mark = worst(("✔", *(mark for mark, _ in parts)))
+        if mark == "✔":
+            continue
+        words = " ".join(words for _, words in parts if words)
         found.append(
             Check(
                 step=f"What {context.catalog.label(taken)} gives",
-                mark=worst(("✔", *(mark for mark, _ in parts))),
+                mark=mark,
                 words=words,
                 citation=entry.citation,
                 about=(Concern(taken.copy_id, words),),

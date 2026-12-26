@@ -31,7 +31,7 @@ def check_supernatural_abilities(context: RuleContext) -> Check | None:
     most = _most_with_no_virtue(context)
     names = listed({label for _, label in learned})
     if len(learned) <= most:
-        words = f"The Gift lets them have {names} with no Virtue."
+        words = ""
     elif most:
         words = f"The Gift lets them have only one of these with no Virtue: {names}."
     else:

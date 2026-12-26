@@ -107,7 +107,7 @@ def check_house(context: RuleContext) -> Check | None:
         ):
             parts.append(_STRAY)
         return _check(*parts)
-    parts.append(("✔", f"House {known.label()}."))
+    parts.append(("✔", ""))
     gifts = _gifts(character, known)
     if holds_a_stray(context, gifts, _by_house):
         parts.append(_STRAY)
