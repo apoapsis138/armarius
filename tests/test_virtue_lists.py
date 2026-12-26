@@ -120,6 +120,14 @@ def test_each_entry_is_of_the_sizes_and_types_the_lists_print():
     }
     left = [kind for kind, name in printed if (kind, name) not in shipped]
     assert {kind: left.count(kind) for kind in NOT_YET} == NOT_YET
+    whole = ("Personality, ", "Story, ")
+    assert not [
+        key
+        for key in printed
+        if key[0] == "flaw"
+        and key not in shipped
+        and any(own.startswith(whole) for own in printed[key])
+    ]
 
 
 def test_no_entry_is_silent_about_what_it_does():
@@ -136,6 +144,7 @@ def test_no_entry_is_silent_about_what_it_does():
             or entry.grants != Grants()
             or entry.creation_xp
             or entry.must_spend
+            or entry.trait_limit
             or entry.not_applied
         ), entry.id
         for effect in entry.not_applied:

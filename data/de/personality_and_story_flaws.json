@@ -192,7 +192,7 @@
       "not_applied": [
         {
           "effect": "Labor Points for the second household",
-          "at_table": "They are in another book."
+          "at_table": "They are in City & Guild."
         },
         {
           "effect": "How they keep two lives and two spouses apart",
@@ -286,6 +286,10 @@
         {
           "effect": "How their family and its enemies treat them",
           "at_table": "It makes stories, which the storyguide tells."
+        },
+        {
+          "effect": "Only those who respect their family know of the Reputation",
+          "at_table": "The storyguide judges it."
         }
       ]
     },
