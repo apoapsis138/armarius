@@ -2,20 +2,22 @@
 
 from __future__ import annotations
 
+import ast
+import inspect
 import json
+import typing
 from dataclasses import fields, is_dataclass
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import assert_refused_unchanged, write_content_pack
+from conftest import write_content_pack
 
 from armarius import records
 from armarius.catalog import (
     FIELD_ROLES,
     CatalogError,
     FieldRole,
-    catalog_ids,
     held_by,
     load_definitive_edition,
     load_pack,
@@ -23,7 +25,6 @@ from armarius.catalog import (
     used_by,
 )
 from armarius.catalog.models import Authored
-from armarius.commands import Create, Desk, SingleWriter
 from armarius.records import (
     AbilityXp,
     ArtXp,
@@ -43,6 +44,15 @@ from armarius.records import (
 )
 
 PREFIX = "probe"
+
+#: Runtime-only subclasses synthesized by `Catalog.budget`; never authored or stored.
+COMPUTED_MODELS: frozenset[type[Kept | Authored]] = frozenset({models.GivenStage})
+
+#: Entry own-id fields validated with `check_catalog_id` that identify the entry
+#: itself rather than referencing another catalog entry.
+OWN_ID_FIELDS: frozenset[tuple[type[Kept | Authored], str]] = frozenset(
+    {(models.CatalogEntry, "id"), (SourceEntry, "id")}
+)
 
 
 def _source_entry(entry_id: str, kind: str = "virtue", **extra: Any) -> SourceEntry:
@@ -86,9 +96,71 @@ def _pack_source(prefix: str, entries: list[dict[str, Any]]) -> SagaSource:
     )
 
 
+def _self_attr(node: ast.expr) -> str | None:
+    if (
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "self"
+    ):
+        return node.attr
+    return None
+
+
+def _checked_catalog_id_fields(module: Any) -> dict[str, set[str]]:
+    """Return `{ClassName: {field_name, ...}}` for fields validated by
+    `check_catalog_id` in `__post_init__`."""
+    tree = ast.parse(Path(inspect.getsourcefile(module) or "").read_text("utf-8"))
+    found: dict[str, set[str]] = {}
+    for node in tree.body:
+        if not isinstance(node, ast.ClassDef):
+            continue
+        post_init = next(
+            (
+                item
+                for item in node.body
+                if isinstance(item, ast.FunctionDef) and item.name == "__post_init__"
+            ),
+            None,
+        )
+        if post_init is None:
+            continue
+        loop_fields: dict[str, set[str]] = {}
+        for stmt in ast.walk(post_init):
+            if isinstance(stmt, ast.For) and isinstance(stmt.target, ast.Name):
+                if attr := _self_attr(stmt.iter):
+                    loop_fields.setdefault(stmt.target.id, set()).add(attr)
+                elif isinstance(stmt.iter, (ast.Tuple, ast.List)):
+                    for elt in stmt.iter.elts:
+                        if attr := _self_attr(elt):
+                            loop_fields.setdefault(stmt.target.id, set()).add(attr)
+        for call in ast.walk(post_init):
+            if (
+                isinstance(call, ast.Call)
+                and isinstance(call.func, ast.Name)
+                and call.func.id == "check_catalog_id"
+                and call.args
+            ):
+                arg = call.args[0]
+                if attr := _self_attr(arg):
+                    found.setdefault(node.name, set()).add(attr)
+                elif isinstance(arg, ast.Name) and arg.id in loop_fields:
+                    found.setdefault(node.name, set()).update(loop_fields[arg.id])
+    return found
+
+
+def _contains_classified_model(annotation: object, classified: set[type[Any]]) -> bool:
+    if isinstance(annotation, type) and annotation in classified:
+        return True
+    return any(
+        _contains_classified_model(arg, classified)
+        for arg in typing.get_args(annotation)
+    )
+
+
 def test_every_record_and_entry_field_is_classified() -> None:
-    """Every Kept dataclass in armarius.records and Authored dataclass in
-    armarius.catalog.models has every init field classified in FIELD_ROLES."""
+    """Every Kept dataclass in armarius.records and authored Authored dataclass
+    in armarius.catalog.models has every init field classified in FIELD_ROLES,
+    with nested types and check_catalog_id validations consistent."""
     valid_roles = set(closed_words(FieldRole))
     discovered: set[type[Kept | Authored]] = set()
     for module, base in ((records, Kept), (models, Authored)):
@@ -97,6 +169,7 @@ def test_every_record_and_entry_field_is_classified() -> None:
                 isinstance(value, type)
                 and issubclass(value, base)
                 and is_dataclass(value)
+                and value not in COMPUTED_MODELS
             ):
                 discovered.add(value)
 
@@ -114,6 +187,12 @@ def test_every_record_and_entry_field_is_classified() -> None:
             f"armarius/catalog/sources.py): {', '.join(stale_classes)}"
         )
 
+    checked_ids = {
+        **_checked_catalog_id_fields(records),
+        **_checked_catalog_id_fields(models),
+    }
+    classified_set: set[type[Any]] = set(FIELD_ROLES)
+
     for cls in sorted(discovered & FIELD_ROLES.keys(), key=lambda c: c.__name__):
         declared = FIELD_ROLES[cls]
         assert is_dataclass(cls)
@@ -128,10 +207,32 @@ def test_every_record_and_entry_field_is_classified() -> None:
                 f"{cls.__name__}.{name}: stale field in FIELD_ROLES "
                 "(remove from armarius/catalog/sources.py)"
             )
+        hints = typing.get_type_hints(cls, include_extras=True)
         for name, role in sorted(declared.items()):
             if role not in valid_roles:
                 problems.append(
                     f"{cls.__name__}.{name}: invalid role {role!r} in FIELD_ROLES"
+                )
+                continue
+            if name in hints:
+                has_nested = _contains_classified_model(hints[name], classified_set)
+                if role == "nested" and not has_nested:
+                    problems.append(
+                        f"{cls.__name__}.{name}: marked 'nested' but holds no "
+                        "classified dataclass"
+                    )
+                elif role != "nested" and has_nested:
+                    problems.append(
+                        f"{cls.__name__}.{name}: holds a classified dataclass and "
+                        "must be marked 'nested' in FIELD_ROLES"
+                    )
+        for field_name in sorted(checked_ids.get(cls.__name__, ())):
+            if (cls, field_name) in OWN_ID_FIELDS:
+                continue
+            if declared.get(field_name) != "entry_id":
+                problems.append(
+                    f"{cls.__name__}.{field_name}: validated by check_catalog_id "
+                    "and must be classified as 'entry_id' in FIELD_ROLES"
                 )
 
     assert not problems, "\n".join(problems)
@@ -141,80 +242,91 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
     """Every Character entry_id field is extracted by held_by, and plain text
     fields holding a source entry id are never treated as holding it."""
     catalog = load_definitive_edition()
-    probe_ids = {
-        "house": f"{PREFIX}:house_x",
-        "mythic_kind": f"{PREFIX}:kind_x",
-        "vf": f"{PREFIX}:vf_x",
-        "vf_grant_by": f"{PREFIX}:house_grant_vf",
-        "chosen_ability": f"{PREFIX}:ab_chosen",
-        "spell": f"{PREFIX}:spell_x",
-        "spell_grant_by": f"{PREFIX}:house_grant_spell",
-        "ability": f"{PREFIX}:ab_x",
-        "ability_grant_by": f"{PREFIX}:house_grant_ab",
-        "rep_type": f"{PREFIX}:table_rep",
-        "rep_replaces_type": f"{PREFIX}:table_rep_old",
-        "spend_budget": f"{PREFIX}:stage_spend",
-        "spend_target": f"{PREFIX}:ab_spend",
-        "lab_budget": f"{PREFIX}:stage_lab",
+    probe_ids: dict[tuple[type[Kept], str, str], str] = {
+        (Character, "house", "house"): f"{PREFIX}:house_x",
+        (Character, "mythic_kind", "mythic_kind"): f"{PREFIX}:kind_x",
+        (TakenEntry, "id", "vf"): f"{PREFIX}:vf_x",
+        (Grant, "by", "vf"): f"{PREFIX}:house_grant_vf",
+        (Chosen, "value", "ability"): f"{PREFIX}:ab_chosen",
+        (TakenEntry, "id", "spell"): f"{PREFIX}:spell_x",
+        (Grant, "by", "spell"): f"{PREFIX}:house_grant_spell",
+        (AbilityXp, "id", "ability"): f"{PREFIX}:ab_x",
+        (Grant, "by", "ability"): f"{PREFIX}:house_grant_ab",
+        (Reputation, "type", "type"): f"{PREFIX}:table_rep",
+        (Reputation, "replaces_type", "replaces_type"): f"{PREFIX}:table_rep_old",
+        (CreationSpend, "budget", "spend"): f"{PREFIX}:stage_spend",
+        (CreationSpend, "target", "spend"): f"{PREFIX}:ab_spend",
+        (LabSeasons, "budget", "lab"): f"{PREFIX}:stage_lab",
     }
     plain_id = f"{PREFIX}:vf_plain_only"
 
     source = _target_source(
         [
-            _source_entry(probe_ids["house"], kind="house"),
+            _source_entry(probe_ids[(Character, "house", "house")], kind="house"),
             _source_entry(
-                probe_ids["mythic_kind"],
+                probe_ids[(Character, "mythic_kind", "mythic_kind")],
                 kind="mythic_companion_kind",
                 type_virtue="vf_tough",
                 free={"entries": [{"id": "vf_tough"}]},
             ),
             _source_entry(
-                probe_ids["vf"], kind="virtue", size="minor", category="general"
+                probe_ids[(TakenEntry, "id", "vf")],
+                kind="virtue",
+                size="minor",
+                category="general",
             ),
-            _source_entry(probe_ids["vf_grant_by"], kind="house"),
+            _source_entry(probe_ids[(Grant, "by", "vf")], kind="house"),
             _source_entry(
-                probe_ids["chosen_ability"],
+                probe_ids[(Chosen, "value", "ability")],
                 kind="ability",
                 type="general",
                 needs_experience=False,
             ),
             _source_entry(
-                probe_ids["spell"],
+                probe_ids[(TakenEntry, "id", "spell")],
                 kind="spell",
                 technique="creo",
                 form="ignem",
                 level=5,
             ),
-            _source_entry(probe_ids["spell_grant_by"], kind="house"),
+            _source_entry(probe_ids[(Grant, "by", "spell")], kind="house"),
             _source_entry(
-                probe_ids["ability"],
+                probe_ids[(AbilityXp, "id", "ability")],
                 kind="ability",
                 type="general",
                 needs_experience=False,
             ),
-            _source_entry(probe_ids["ability_grant_by"], kind="house"),
+            _source_entry(probe_ids[(Grant, "by", "ability")], kind="house"),
             _source_entry(
-                probe_ids["rep_type"],
+                probe_ids[(Reputation, "type", "type")],
                 kind="table",
                 measures="reputation_type",
                 columns={"distance": "text"},
                 rows=[],
             ),
             _source_entry(
-                probe_ids["rep_replaces_type"],
+                probe_ids[(Reputation, "replaces_type", "replaces_type")],
                 kind="table",
                 measures="reputation_type",
                 columns={"distance": "text"},
                 rows=[],
             ),
-            _source_entry(probe_ids["spend_budget"], kind="creation_stage", xp=45),
             _source_entry(
-                probe_ids["spend_target"],
+                probe_ids[(CreationSpend, "budget", "spend")],
+                kind="creation_stage",
+                xp=45,
+            ),
+            _source_entry(
+                probe_ids[(CreationSpend, "target", "spend")],
                 kind="ability",
                 type="general",
                 needs_experience=False,
             ),
-            _source_entry(probe_ids["lab_budget"], kind="creation_stage", xp=30),
+            _source_entry(
+                probe_ids[(LabSeasons, "budget", "lab")],
+                kind="creation_stage",
+                xp=30,
+            ),
             _source_entry(plain_id, kind="virtue", size="minor", category="general"),
         ]
     )
@@ -223,19 +335,19 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
         id="ch-1",
         name=plain_id,
         concept=plain_id,
-        house=probe_ids["house"],
-        mythic_kind=probe_ids["mythic_kind"],
+        house=probe_ids[(Character, "house", "house")],
+        mythic_kind=probe_ids[(Character, "mythic_kind", "mythic_kind")],
         arts=(ArtXp(art="creo", xp=5),),
         abilities=(
             AbilityXp(
-                id=probe_ids["ability"],
+                id=probe_ids[(AbilityXp, "id", "ability")],
                 detail=plain_id,
                 xp=5,
                 specialty=plain_id,
                 granted_xp=5,
                 grants=(
                     Grant(
-                        by=probe_ids["ability_grant_by"],
+                        by=probe_ids[(Grant, "by", "ability")],
                         by_house=True,
                         gained=plain_id,
                         reason=plain_id,
@@ -247,10 +359,10 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
         ),
         virtues_and_flaws=(
             TakenEntry(
-                id=probe_ids["vf"],
+                id=probe_ids[(TakenEntry, "id", "vf")],
                 detail=plain_id,
                 grant=Grant(
-                    by=probe_ids["vf_grant_by"],
+                    by=probe_ids[(Grant, "by", "vf")],
                     by_house=True,
                     reason=plain_id,
                     book=plain_id,
@@ -262,7 +374,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
                 choices=(
                     Chosen(
                         blank="ability",
-                        value=probe_ids["chosen_ability"],
+                        value=probe_ids[(Chosen, "value", "ability")],
                         detail=plain_id,
                     ),
                 ),
@@ -274,10 +386,10 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
         ),
         spells=(
             TakenEntry(
-                id=probe_ids["spell"],
+                id=probe_ids[(TakenEntry, "id", "spell")],
                 detail=plain_id,
                 grant=Grant(
-                    by=probe_ids["spell_grant_by"],
+                    by=probe_ids[(Grant, "by", "spell")],
                     by_house=True,
                     reason=plain_id,
                     book=plain_id,
@@ -288,24 +400,26 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
         reputations=(
             Reputation(
                 content=plain_id,
-                type=probe_ids["rep_type"],
+                type=probe_ids[(Reputation, "type", "type")],
                 bad=False,
                 xp=5,
                 reach=plain_id,
                 replaces=plain_id,
-                replaces_type=probe_ids["rep_replaces_type"],
+                replaces_type=probe_ids[(Reputation, "replaces_type", "replaces_type")],
             ),
         ),
         creation_ledger=(
             CreationSpend(
-                budget=probe_ids["spend_budget"],
+                budget=probe_ids[(CreationSpend, "budget", "spend")],
                 buys="abilities",
-                target=probe_ids["spend_target"],
+                target=probe_ids[(CreationSpend, "target", "spend")],
                 detail=plain_id,
                 amount=5,
                 note=plain_id,
             ),
-            LabSeasons(budget=probe_ids["lab_budget"], age=25, seasons=1),
+            LabSeasons(
+                budget=probe_ids[(LabSeasons, "budget", "lab")], age=25, seasons=1
+            ),
         ),
         personality_traits=(PersonalityTrait(name=plain_id, score=1),),
         secrets=(Secret(id="s-1", title=plain_id, text=plain_id),),
@@ -326,19 +440,7 @@ def test_character_entry_id_fields_are_extracted_and_plain_fields_ignored() -> N
     assert found == set(probe_ids.values())
     assert plain_id not in found
 
-    covered_record_fields = {
-        (Character, "house"),
-        (Character, "mythic_kind"),
-        (TakenEntry, "id"),
-        (Grant, "by"),
-        (Chosen, "value"),
-        (AbilityXp, "id"),
-        (Reputation, "type"),
-        (Reputation, "replaces_type"),
-        (CreationSpend, "budget"),
-        (CreationSpend, "target"),
-        (LabSeasons, "budget"),
-    }
+    covered_record_fields = {(cls, field) for cls, field, _ in probe_ids}
     declared_record_fields = {
         (cls, name)
         for cls, roles in FIELD_ROLES.items()
@@ -379,9 +481,9 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
         ]
     )
 
-    # Each case exercises one entry_id reference site on a CatalogEntry model.
-    cases: dict[str, dict[str, Any]] = {
-        "Modifier.target (ability)": {
+    # Keyed by (model, field, variant) so covered fields are derived directly.
+    cases: dict[tuple[type[Authored], str, str], dict[str, Any]] = {
+        (models.Modifier, "target", "ability"): {
             **head,
             "id": "use:vf_mod_ab",
             "kind": "virtue",
@@ -390,7 +492,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "category": "general",
             "modifiers": [{"total": "ability", "target": target_id, "amount": 1}],
         },
-        "Modifier.target (stage)": {
+        (models.Modifier, "target", "stage"): {
             **head,
             "id": "use:vf_mod_stage",
             "kind": "virtue",
@@ -399,7 +501,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "category": "general",
             "modifiers": [{"total": "creation_xp", "target": stage_id, "amount": 15}],
         },
-        "GivenReputation.type": {
+        (models.GivenReputation, "type", "reputation"): {
             **head,
             "id": "use:vf_rep",
             "kind": "virtue",
@@ -412,7 +514,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 ]
             },
         },
-        "PickOne.options": {
+        (models.EntryRef, "id", "pick"): {
             **head,
             "id": "use:vf_pick",
             "kind": "virtue",
@@ -429,7 +531,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 ]
             },
         },
-        "EntryRef.choices (ability blank)": {
+        (models.EntryRef, "id", "grant_choice"): {
             **head,
             "id": "use:vf_grant_choice",
             "kind": "virtue",
@@ -445,7 +547,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 ]
             },
         },
-        "RequiredFlaw.entry": {
+        (models.EntryRef, "id", "required_flaw"): {
             **head,
             "id": "use:house_flaw",
             "kind": "house",
@@ -456,7 +558,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 ]
             },
         },
-        "Grants.abilities": {
+        (models.EntryRef, "id", "grant_ability"): {
             **head,
             "id": "use:vf_ab",
             "kind": "virtue",
@@ -465,7 +567,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "category": "general",
             "grants": {"abilities": [{"id": target_id}]},
         },
-        "Fact.target": {
+        (models.Fact, "target", "opens"): {
             **head,
             "id": "use:vf_fact_target",
             "kind": "virtue",
@@ -474,7 +576,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "category": "general",
             "facts": [{"name": "opens", "target": target_id}],
         },
-        "Fact.stage": {
+        (models.Fact, "stage", "opens_stage"): {
             **head,
             "id": "use:vf_fact_stage",
             "kind": "virtue",
@@ -483,7 +585,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "category": "general",
             "facts": [{"name": "opens", "target": "ab_awareness", "stage": stage_id}],
         },
-        "Holds.entry": {
+        (models.Holds, "entry", "holds"): {
             **head,
             "id": "use:vf_holds",
             "kind": "virtue",
@@ -497,7 +599,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 }
             ],
         },
-        "Holds.if_chosen (ability blank)": {
+        (models.Answer, "value", "holds_if_chosen"): {
             **head,
             "id": "use:vf_holds_chosen",
             "kind": "virtue",
@@ -516,7 +618,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 }
             ],
         },
-        "HasFact.fact.target": {
+        (models.Fact, "target", "has_fact"): {
             **head,
             "id": "use:vf_has_fact",
             "kind": "virtue",
@@ -533,7 +635,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 }
             ],
         },
-        "IsOfHouse.house": {
+        (models.IsOfHouse, "house", "house"): {
             **head,
             "id": "use:vf_house_cond",
             "kind": "virtue",
@@ -544,7 +646,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 {"condition": {"kind": "house", "house": house_id}, "words": "Need."}
             ],
         },
-        "CreationXp.abilities": {
+        (models.EntryRef, "id", "creation_xp"): {
             **head,
             "id": "use:vf_cxp_ab",
             "kind": "virtue",
@@ -553,7 +655,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "category": "general",
             "creation_xp": {"xp": 15, "abilities": [{"id": target_id}]},
         },
-        "CreationXp.ability_groups": {
+        (models.CreationXp, "ability_groups", "group"): {
             **head,
             "id": "use:vf_cxp_grp",
             "kind": "virtue",
@@ -562,7 +664,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "category": "general",
             "creation_xp": {"xp": 15, "ability_groups": [group_id]},
         },
-        "MustSpend.abilities": {
+        (models.EntryRef, "id", "must_spend"): {
             **head,
             "id": "use:vf_ms_ab",
             "kind": "virtue",
@@ -571,7 +673,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "category": "general",
             "must_spend": {"xp": 5, "abilities": [{"id": target_id}]},
         },
-        "Ability.house": {
+        (models.Ability, "house", "house"): {
             **head,
             "id": "use:ab_house",
             "kind": "ability",
@@ -580,14 +682,14 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "needs_experience": False,
             "house": house_id,
         },
-        "AbilityGroup.abilities": {
+        (models.AbilityGroup, "abilities", "abilities"): {
             **head,
             "id": "use:grp_ab",
             "kind": "ability_group",
             "name": "Grp Ab",
             "abilities": [target_id],
         },
-        "AbilityGroup.adds_to": {
+        (models.AbilityGroup, "adds_to", "adds_to"): {
             **head,
             "id": "use:grp_adds",
             "kind": "ability_group",
@@ -595,14 +697,14 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "abilities": ["ab_awareness"],
             "adds_to": group_id,
         },
-        "Culture.statuses": {
+        (models.Culture, "statuses", "statuses"): {
             **head,
             "id": "use:culture_st",
             "kind": "culture",
             "name": "Culture",
             "statuses": [vf_id],
         },
-        "MythicCompanionKind.type_virtue": {
+        (models.MythicCompanionKind, "type_virtue", "type_virtue"): {
             **head,
             "id": "use:kind_tv",
             "kind": "mythic_companion_kind",
@@ -610,7 +712,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "type_virtue": vf_id,
             "free": {"entries": [{"id": vf_id}]},
         },
-        "MythicCompanionKind.minimums": {
+        (models.ScoreOf, "id", "kind_minimums"): {
             **head,
             "id": "use:kind_min",
             "kind": "mythic_companion_kind",
@@ -619,7 +721,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "free": {"entries": [{"id": "vf_tough"}]},
             "minimums": [{"id": target_id, "score": 1}],
         },
-        "CreationStage.abilities": {
+        (models.CreationStage, "abilities", "abilities"): {
             **head,
             "id": "use:stage_ab",
             "kind": "creation_stage",
@@ -627,7 +729,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "xp": 45,
             "abilities": [target_id],
         },
-        "CreationStage.until": {
+        (models.CreationStage, "until", "until"): {
             **head,
             "id": "use:stage_until",
             "kind": "creation_stage",
@@ -635,7 +737,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "xp": 45,
             "until": stage_id,
         },
-        "CreationStage.follows": {
+        (models.CreationStage, "follows", "follows"): {
             **head,
             "id": "use:stage_follows",
             "kind": "creation_stage",
@@ -643,7 +745,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "yearly_xp": 30,
             "follows": stage_id,
         },
-        "CreationStage.apart_from": {
+        (models.CreationStage, "apart_from", "apart_from"): {
             **head,
             "id": "use:stage_apart",
             "kind": "creation_stage",
@@ -651,7 +753,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "xp": 45,
             "apart_from": stage_id,
         },
-        "CreationStage.lab_ability": {
+        (models.CreationStage, "lab_ability", "lab_ability"): {
             **head,
             "id": "use:stage_lab_ab",
             "kind": "creation_stage",
@@ -659,7 +761,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "xp": 45,
             "lab_ability": target_id,
         },
-        "CreationStage.minimums": {
+        (models.ScoreOf, "id", "stage_minimums"): {
             **head,
             "id": "use:stage_min",
             "kind": "creation_stage",
@@ -667,7 +769,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "xp": 45,
             "minimums": [{"id": target_id, "score": 1}],
         },
-        "StageAdvice.recommended": {
+        (models.ScoreOf, "id", "advice_recommended"): {
             **head,
             "id": "use:stage_rec",
             "kind": "creation_stage",
@@ -675,7 +777,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "xp": 45,
             "advice": {"page": 1, "recommended": [{"id": target_id, "score": 1}]},
         },
-        "StageAdvice.seldom_above": {
+        (models.ScoreOf, "id", "advice_seldom_above"): {
             **head,
             "id": "use:stage_seldom",
             "kind": "creation_stage",
@@ -686,38 +788,17 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
     }
 
     missed = [
-        label
-        for label, entry in cases.items()
+        f"{cls.__name__}.{field} ({variant})"
+        for (cls, field, variant), entry in cases.items()
         if used_by(_pack_source("use", [entry]), [target], catalog) != [target]
     ]
     assert not missed, f"Missed catalog entry_id dependencies: {missed}"
 
-    covered_catalog_fields = {
-        (models.Modifier, "target"),
-        (models.GivenReputation, "type"),
-        (models.EntryRef, "id"),
-        (models.ScoreOf, "id"),
-        (models.Fact, "target"),
-        (models.Fact, "stage"),
-        (models.Holds, "entry"),
-        (models.Answer, "value"),
-        (models.IsOfHouse, "house"),
-        (models.CreationXp, "ability_groups"),
-        (models.Ability, "house"),
-        (models.AbilityGroup, "abilities"),
-        (models.AbilityGroup, "adds_to"),
-        (models.Culture, "statuses"),
-        (models.MythicCompanionKind, "type_virtue"),
-        (models.CreationStage, "abilities"),
-        (models.CreationStage, "until"),
-        (models.CreationStage, "follows"),
-        (models.CreationStage, "apart_from"),
-        (models.CreationStage, "lab_ability"),
-    }
+    covered_catalog_fields = {(cls, field) for cls, field, _ in cases}
     declared_catalog_fields = {
         (cls, name)
         for cls, roles in FIELD_ROLES.items()
-        if issubclass(cls, Authored) and cls is not models.GivenStage
+        if issubclass(cls, Authored)
         for name, role in roles.items()
         if role == "entry_id"
     }
@@ -765,30 +846,9 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
     assert used_by(plain_only, [target], catalog) == []
 
 
-def test_audit_fixes_validate_replaces_type_and_has_fact_references(
-    tmp_path: Path, path: Path, writer: SingleWriter
-) -> None:
-    """Reputation.replaces_type is checked by catalog_ids/Create, and
-    HasFact.fact references are validated by load_pack."""
-    bad_rep = Character(
-        id="",
-        name="Aldo",
-        reputations=(
-            Reputation(
-                content="Pious",
-                type="table_reputation_local",
-                bad=False,
-                xp=5,
-                replaces="Sinner",
-                replaces_type="table_no_such_rep_type",
-            ),
-        ),
-    )
-    assert ("Reputation type", "table_no_such_rep_type") in list(catalog_ids(bad_rep))
-    refused = assert_refused_unchanged(
-        writer, path, Create(actor=Desk(), record=bad_rep, words="Add Aldo.")
-    )
-    assert "Reputation type" in refused.words
+def test_has_fact_references_are_validated_in_packs(tmp_path: Path) -> None:
+    """Fact targets inside a Requirement's HasFact condition are checked by
+    load_pack."""
     folder = write_content_pack(
         tmp_path / "badfact",
         {

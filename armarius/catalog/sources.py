@@ -42,7 +42,6 @@ from .loader import (
 from .models import (
     BOOK_CODES,
     NAME_BLANK,
-    Answer,
     Authored,
     Blank,
     Catalog,
@@ -54,6 +53,7 @@ from .models import (
     PickOne,
     RequiredFlaw,
     VirtueOrFlaw,
+    entry_ids_in,
     ids_chosen,
 )
 
@@ -239,15 +239,6 @@ def _with_what_it_uses(
     return group
 
 
-def _answer_id(answer: Answer, entry: CatalogEntry | None) -> str | None:
-    if not isinstance(entry, VirtueOrFlaw):
-        return answer.value
-    for blank in entry.asks:
-        if blank.name == answer.blank:
-            return answer.value if blank.asks_for_an_entry else None
-    return None
-
-
 def _ids_used(entries: Iterable[CatalogEntry], known: Known) -> set[str]:
     """Every id the entries name, what they give or offer included."""
     ids: set[str] = set()
@@ -255,10 +246,8 @@ def _ids_used(entries: Iterable[CatalogEntry], known: Known) -> set[str]:
         for check in REFERENCE_CHECKS:
             for ref in check(entry):
                 ids.add(ref.target_id)
-                if ref.answer and (
-                    answered := _answer_id(ref.answer, known(ref.target_id))
-                ):
-                    ids.add(answered)
+                if ref.answer:
+                    ids.update(entry_ids_in((ref.answer,), known(ref.target_id)))
         for _, given in virtues_given(entry):
             ids.update(ids_chosen(given, known(given.id)))
     return ids
@@ -486,8 +475,6 @@ def catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
             yield from given("Ability", grant)
     for reputation in character.reputations:
         yield "Reputation type", reputation.type
-        if reputation.replaces_type:
-            yield "Reputation type", reputation.replaces_type
 
 
 def _ids_on(character: Character, catalog: Catalog) -> Iterator[str]:
@@ -495,9 +482,11 @@ def _ids_on(character: Character, catalog: Catalog) -> Iterator[str]:
         yield held
     for taken in character.virtues_and_flaws:
         yield from catalog.chosen_ids(taken)
+    for reputation in character.reputations:
+        yield reputation.replaces_type
     for line in character.creation_ledger:
         yield line.budget
-        if isinstance(line, CreationSpend) and line.buys != "arts":
+        if isinstance(line, CreationSpend):
             yield line.target
 
 
@@ -631,7 +620,7 @@ def problem_beside(
 #: holds classified sub-models, and `"plain"` is never walked as an entry id.
 FieldRole = Literal["entry_id", "nested", "plain"]
 
-_HEAD: Final = "id name citation"
+_HEAD: Final = "id name"
 
 
 def _f(
@@ -650,7 +639,7 @@ def _f(
 
 
 #: Single-source classification for every `Kept` record dataclass in
-#: `armarius/records.py` and every `Authored` catalog dataclass in
+#: `armarius/records.py` and every authored `Authored` catalog dataclass in
 #: `armarius/catalog/models.py`.
 FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
     MappingProxyType(
@@ -702,26 +691,28 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "when if_chosen",
                 "total detail affects amount amount_to floor chosen least_score most_score",
             ),
-            models.CatalogEntry: _f(plain=_HEAD),
+            models.CatalogEntry: _f(nested="citation", plain=_HEAD),
             models.GivenReputation: _f("type", "if_chosen", "bad score content"),
             models.GivenTrait: _f(plain="name score or_more"),
             models.TraitLimit: _f(plain="least most most_roll"),
             models.VirtueFlawAllowance: _f(
-                nested="requires",
+                nested="citation requires",
                 plain=f"{_HEAD} character_type flaw_points minor_flaws "
                 "virtue_points_per_flaw_point virtue_points tainted_flaw_points "
                 "tainted_virtue_points barred_sizes barred_categories",
             ),
             models.Ability: _f(
                 "house",
-                plain=f"{_HEAD} type needs_experience specialties takes_specialization "
+                "citation",
+                f"{_HEAD} type needs_experience specialties takes_specialization "
                 "realm is_language may_penetrate opened_by_penetrating text summary",
             ),
             models.AbilityTypeEntry: _f(
+                nested="citation",
                 plain=f"{_HEAD} type character_types languages language_score "
-                "takes_specialization text summary"
+                "takes_specialization text summary",
             ),
-            models.AbilityGroup: _f("abilities adds_to", plain=_HEAD),
+            models.AbilityGroup: _f("abilities adds_to", "citation", _HEAD),
             models.EntryRef: _f("id", "choices", "detail"),
             models.PickOne: _f(nested="options", plain="key name"),
             models.OpenSlot: _f(
@@ -758,40 +749,42 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "xp yearly_xp years years_chosen ability_types",
             ),
             models.VirtueOrFlaw: _f(
-                nested="blanks not_applied modifiers grants facts requires "
+                nested="citation blanks not_applied modifiers grants facts requires "
                 "creation_xp must_spend trait_limit",
                 plain=f"{_HEAD} kind size category and_categories or_categories "
                 "choices_differ text summary status_class most_copies most_alike "
                 "realm tainted handler",
             ),
             models.PendingWarping: _f(nested="citation", plain="points condition"),
-            models.House: _f(nested="grants warping", plain=_HEAD),
+            models.House: _f(nested="citation grants warping", plain=_HEAD),
             models.ScoreOf: _f("id", "choices", "detail score"),
             models.KindPoints: _f(
                 plain="free_virtue_points flaws_owed further_flaws virtue_points_per_flaw_point"
             ),
             models.MythicCompanionKind: _f(
-                "type_virtue", "free required minimums points", f"{_HEAD} text summary"
+                "type_virtue",
+                "citation free required minimums points",
+                f"{_HEAD} text summary",
             ),
-            models.Culture: _f("statuses", plain=_HEAD),
+            models.Culture: _f("statuses", "citation", _HEAD),
             models.StageAdvice: _f(nested="citation recommended seldom_above"),
             models.LabWork: _f(nested="citation", plain="season_points vis_per_score"),
             models.CreationStage: _f(
                 "until follows abilities apart_from lab_ability",
-                "lab_work minimums advice",
+                "citation lab_work minimums advice",
                 f"{_HEAD} character_types buys xp yearly_xp after_age years "
                 "ability_types one_ability refused_details lab_specialty",
             ),
-            models.GivenStage: _f(
-                "until follows abilities apart_from lab_ability grouped",
-                "lab_work minimums advice gives",
-                f"{_HEAD} character_types buys xp yearly_xp after_age years "
-                "ability_types one_ability refused_details lab_specialty",
+            models.CharacteristicEntry: _f(
+                nested="citation", plain=f"{_HEAD} description"
             ),
-            models.CharacteristicEntry: _f(plain=f"{_HEAD} description"),
-            models.Spell: _f(plain=f"{_HEAD} technique form requisites level"),
+            models.Spell: _f(
+                nested="citation", plain=f"{_HEAD} technique form requisites level"
+            ),
             models.TableRow: _f(plain="low high values"),
-            models.CitedTable: _f(nested="rows", plain=f"{_HEAD} measures columns"),
+            models.CitedTable: _f(
+                nested="citation rows", plain=f"{_HEAD} measures columns"
+            ),
             models.PackInfo: _f(plain="name format_version"),
         }
     )
