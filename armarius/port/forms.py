@@ -216,33 +216,65 @@ class FormRequest[Built = Command]:
         return self.build(answers)
 
 
+def still_answered(
+    form: FormRequest[Any], given: Mapping[str, Answer]
+) -> dict[str, Answer]:
+    """Those of the answers `given` that `form` still asks for and allows."""
+    return {
+        each.key: each.now
+        for each in form.asked(given).questions
+        if each.key in given and not each.unmade
+    }
+
+
+def _starts_from(
+    form: FormRequest[Any], given: Mapping[str, Answer], key: str
+) -> Answer | None:
+    """What the question under `key` starts from beside the other answers
+    `given`; None if it isn't asked."""
+    others = {name: answer for name, answer in given.items() if name != key}
+    asked = form.asked(others).questions
+    return next((each.now for each in asked if each.key == key), None)
+
+
 def refused_words(
     result: Refused | NeedsConfirmation,
-    was: FormRequest[Any],
+    opened: FormRequest[Any],
     newer: FormRequest[Any] | None,
     given: Mapping[str, Answer],
 ) -> str:
-    """What to say of a refusal over a form that `was` answered with `given`
-    and is `newer` now, or None with nothing left to ask. Out of date, it says
-    which of those answers would replace what has been saved meanwhile."""
+    """What to say of a refusal over a form that was `opened`, then answered
+    with `given`, and is `newer` now, or None with nothing left to ask. Out of
+    date, it says which of those answers can't be kept, and which would replace
+    what has been saved meanwhile."""
     if not isinstance(result, Refused) or result.reason != "stale":
         return result.words
     if newer is None:
         return f"{OUT_OF_DATE} There is nothing left here to change."
-    before = {each.key: each.now for each in was.asked().questions}
+    kept = still_answered(newer, given)
+    labels = {
+        each.key: each.label
+        for form in (opened, newer)
+        for each in form.asked(given).questions
+    }
+    lost = [labels[key] for key in given if key in labels and key not in kept]
     both = [
-        each.label
-        for each in newer.asked().questions
-        if each.key in given
-        and each.now not in (before.get(each.key, each.now), given[each.key])
+        labels[key]
+        for key, answer in kept.items()
+        if _starts_from(newer, kept, key)
+        not in (_starts_from(opened, given, key), answer)
     ]
     said = [OUT_OF_DATE]
-    if given:
-        said.append("What you answered is still here.")
+    if lost:
+        said.append(f"Your answer for {', '.join(lost)} can't be kept.")
+    if kept:
+        rest = "The rest of what" if lost else "What"
+        said.append(f"{rest} you answered is still here.")
     if both:
         said.append(f"It would replace what is now saved for {', '.join(both)}.")
-    confirm = newer.asked(given).confirm or newer.confirm
-    said.append(f"Press {confirm} again if it is still right.")
+    if kept or not lost:
+        confirm = newer.asked(kept).confirm or newer.confirm
+        said.append(f"Press {confirm} again if it is still right.")
     return " ".join(said)
 
 

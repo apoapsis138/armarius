@@ -507,7 +507,6 @@ class Transaction:
         body: str,
         *,
         conflict: str,
-        link_message: str,
     ) -> None:
         names = list(columns)
         try:
@@ -517,7 +516,9 @@ class Transaction:
                 [*columns.values(), body],
             )
         except sqlite3.IntegrityError:
-            raise LinkError(link_message) from None
+            raise LinkError(
+                f"{kind.name} not saved: it links to something that isn't in the saga."
+            ) from None
 
     def _upsert_record(
         self,
@@ -540,16 +541,7 @@ class Transaction:
         conflict = " ON CONFLICT (id) DO UPDATE SET " + ", ".join(
             f"{name} = excluded.{name}" for name in [*names[1:], "body"]
         )
-        self._insert_kind_row(
-            kind,
-            columns,
-            body,
-            conflict=conflict,
-            link_message=(
-                f"{kind.name} {columns['id']!r} not saved: it links to "
-                "something that isn't in the saga."
-            ),
-        )
+        self._insert_kind_row(kind, columns, body, conflict=conflict)
         version: int = found[0]
         return version
 
@@ -564,15 +556,7 @@ class Transaction:
             "INSERT INTO record (id, kind, version, changed_at) VALUES (?, ?, ?, ?)",
             (columns["id"], kind.name, stamp, stamp),
         )
-        self._insert_kind_row(
-            kind,
-            columns,
-            body,
-            conflict="",
-            link_message=(
-                f"{kind.name} not saved: it links to something that isn't in the saga."
-            ),
-        )
+        self._insert_kind_row(kind, columns, body, conflict="")
 
     def _fresh_id(self, kind: Kind[Record]) -> str:
         while True:

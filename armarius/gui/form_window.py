@@ -28,7 +28,14 @@ from PySide6.QtWidgets import (
 )
 
 from ..commands import Applied, Command, NeedsConfirmation, Refused
-from ..port import Answer, Asked, FormRequest, Question, refused_words
+from ..port import (
+    Answer,
+    Asked,
+    FormRequest,
+    Question,
+    refused_words,
+    still_answered,
+)
 from .choices import PickerButton
 from .form_fields import FIELDS, Field, Rows, Said
 from .listed_field import Asks, ListedField
@@ -111,8 +118,12 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.answers: dict[str, Answer] = {}
         #: Refused, and there is no form left to agree to.
         self._over = False
-        #: What the person has answered themselves, by the question's key.
+        #: The form as it was first asked, which the answers were given to.
+        self._opened = request
+        #: What has been answered, by the question's key, and the keys of what
+        #: the person answered themselves.
         self.given: dict[str, Answer] = {}
+        self._touched: set[str] = set()
         #: What came of agreeing to it; None until it is done.
         self.outcome: Done | None = None
         #: Each question on show, by its key.
@@ -190,6 +201,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
 
     def _answered(self, key: str, answer: Answer) -> None:
         self.given[key] = answer
+        self._touched.add(key)
         if not self._over:  # else it is why the button is greyed out
             self.error.hide()
         self._draw()
@@ -355,6 +367,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         )
         answers = self._asked_first(request)
         self.given |= answers or {}
+        self._touched |= (answers or {}).keys()
         return answers is not None
 
     def _agree(self) -> None:
@@ -376,16 +389,10 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.accept()
             return
         newer = self.again()
-        self._refused(refused_words(result, self.request, newer, self.given))
+        given = {key: self.given[key] for key in self.given if key in self._touched}
+        self._refused(refused_words(result, self._opened, newer, given))
         if newer is None:
             self._over = True
         else:
-            self.request = newer
-            # What is asked no more is forgotten, and an answer that no longer
-            # does is taken as it now stands.
-            self.given = {
-                question.key: question.now
-                for question in newer.asked(self.given).questions
-                if question.key in self.given
-            }
+            self.request, self.given = newer, still_answered(newer, given)
         self._draw()

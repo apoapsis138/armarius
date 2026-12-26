@@ -12,16 +12,18 @@ from ..catalog import Catalog
 from ..commands import Put
 from ..records import Character, Handedness
 from ..seats import FIELDS, Viewer
+from ..seats.fields import reaches
 from ..store import SagaReads
 from .creation import Subject, called, subject
 from .entry_choices import Asking
 from .forms import Act, Answer, Asked, FormRequest
-from .houses import NONE
 from .sheet import SectionView
 
 #: The religions offered, as the sheet writes them. One written otherwise
 #: stays theirs until another is picked.
 RELIGIONS: Final = ("Christian", "Muslim", "Jewish", "Mazdean", "Pagan", "Other")
+#: The pick for no religion, which none can be written as: it ends in a space.
+_NO_RELIGION: Final = "none "
 FORMATTING: Final = (
     "Formatting: **bold**, *italic*, ~~struck through~~; start a line with - for "
     "a bullet or 1. for a numbered list."
@@ -68,6 +70,8 @@ def _measure(asking: Asking, key: str, label: str, now: float | None) -> float |
 def may_write(found: Subject, name: str) -> bool:
     """Whether whoever asked may change that field of theirs by an edit."""
     field = FIELDS[Character].fields[name]
+    if not reaches(found.standing, field.change):
+        return False
     runs = found.standing == "storyguide"
     return runs or field.closed is None or not field.closed(found.character)
 
@@ -85,7 +89,7 @@ class BiographyForm:
         if found is None:
             return None
         who = found.character
-        faiths = {NONE: "(not set: counts as Christian)"}
+        faiths = {_NO_RELIGION: "(not set: counts as Christian)"}
         faiths |= {name: name for name in (*RELIGIONS, who.religion) if name}
         hands: dict[str, Handedness] = {hand: hand for hand in get_args(Handedness)}
 
@@ -104,7 +108,9 @@ class BiographyForm:
             origin = asking.words(
                 "place_of_origin", "Place of Origin", who.place_of_origin
             )
-            faith = asking.pick("religion", "Religion", faiths, who.religion or NONE)
+            faith = asking.pick(
+                "religion", "Religion", faiths, who.religion or _NO_RELIGION
+            )
             title = asking.words(
                 "title_profession", "Title/Profession", who.title_profession
             )
@@ -131,7 +137,7 @@ class BiographyForm:
                 year_of_birth=born,
                 race_nationality=race,
                 place_of_origin=origin,
-                religion="" if faith == NONE else faith,
+                religion="" if faith == _NO_RELIGION else faith,
                 title_profession=title,
                 height=height,
                 weight=weight,

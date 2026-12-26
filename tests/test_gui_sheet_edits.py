@@ -114,6 +114,8 @@ def test_what_is_written_of_someone_is_edited_and_never_overwrites_another_chang
     assert (pia.hair, pia.eyes, pia.height) == ("red", "green", 1.7)
     assert _saved(path, TOM).hair == "black"
 
+    _answer_what_is_offered_no_more(window, path)
+
     def every_kind(box: FormWindow) -> None:
         typed(box, "Year Born", "MCC")
         press(box, "Save")
@@ -142,6 +144,29 @@ def test_what_is_written_of_someone_is_edited_and_never_overwrites_another_chang
     assert _saved(path, PIA) == pia
 
     _as_their_player(window, path, monkeypatch)
+
+
+def _answer_what_is_offered_no_more(window: MainWindow, path: Path) -> None:
+    """A field only passed over takes what was saved meanwhile, and an answer
+    that can't be given any more is said to be lost."""
+    was = _saved(path, PIA)
+
+    def lost_meanwhile(box: FormWindow) -> None:
+        pick(box, "Religion", "Pagan")
+        pick(box, "Religion", PIA.religion)
+        typed(box, "Weight", "-3")
+        press(box, "Save")
+        typed(box, "Weight", "70")
+        _elsewhere(window, path, replace(was, religion="Jewish", hair="grey"))
+        press(box, "Save")
+        said = box.error.text()
+        assert "answer for Religion can't be kept. The rest" in said
+        assert "would replace" not in said
+        press(box, "Save")
+
+    _press(window, "Edit", DETAIL, lost_meanwhile)
+    pia = _saved(path, PIA)
+    assert (pia.religion, pia.hair, pia.weight) == ("Jewish", "grey", 70)
 
 
 def _as_their_player(

@@ -42,7 +42,7 @@ def _link(
     if held is None or seen(viewer, saga, held) is None:
         return held
     if held not in read:
-        raise InvalidRecord(f"{held!r} wasn't read before the link to it was cleared.")
+        raise InvalidRecord("What this links to has changed since it was read.")
     return None
 
 
