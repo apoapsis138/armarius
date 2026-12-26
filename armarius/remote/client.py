@@ -28,7 +28,14 @@ from typing import Any, Self, cast
 import aiohttp
 from pydantic import TypeAdapter, ValidationError
 
-from ..records import Character, Covenant, SagaInfo, Season, check_plain_id
+from ..records import (
+    Character,
+    Covenant,
+    SagaInfo,
+    Season,
+    check_plain_id,
+    is_whole_number,
+)
 from ..seats import Role
 from ..settings import normalize_host_url
 from ..store import InvalidRecord
@@ -430,7 +437,7 @@ class RemoteView:
 
 
 def _as_strict_int(value: object, name: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int):
+    if not is_whole_number(value):
         raise UnreadableReply(f"Host view has invalid {name}.")
     return value
 

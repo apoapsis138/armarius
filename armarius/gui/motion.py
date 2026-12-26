@@ -33,6 +33,7 @@ from PySide6.QtGui import QPainter, QPaintEvent, QPixmap
 from PySide6.QtWidgets import QWidget
 
 from .. import settings
+from ..records import is_whole_number
 
 #: Turns every movement off whatever the setting says (the tests set it).
 ENV_VAR = "ARMARIUS_MOTION"
@@ -122,7 +123,7 @@ class Moving:
         )
 
         def on_value(value: object) -> None:
-            if isinstance(value, (int, float)):
+            if is_whole_number(value) or isinstance(value, float):
                 step(float(value))
 
         tween.valueChanged.connect(on_value)

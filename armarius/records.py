@@ -11,7 +11,7 @@ import math
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import Field, dataclass
-from typing import Any, ClassVar, Literal, get_args
+from typing import Any, ClassVar, Literal, TypeGuard, get_args
 
 Season = Literal["Spring", "Summer", "Autumn", "Winter"]
 SEASONS: tuple[Season, ...] = get_args(Season)
@@ -151,9 +151,14 @@ def check_catalog_id(value: object, what: str = "catalog id") -> str:
     return str(parse_catalog_id(value, what))
 
 
+def is_whole_number(value: object) -> TypeGuard[int]:
+    """Return True for an exact integer, rejecting `bool`."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def check_int(value: object, what: str, *, minimum: int | None = None) -> int:
     """Require an exact integer (not a bool or float), optionally >= `minimum`."""
-    if not isinstance(value, int) or isinstance(value, bool):
+    if not is_whole_number(value):
         raise ValueError(f"{what} must be an integer.")
     if minimum is not None and value < minimum:
         if minimum == 1:
@@ -178,8 +183,9 @@ def _check_words(value: object, what: str) -> None:
 def _check_measure(value: object, what: str) -> None:
     if value is None:
         return
-    number = value if isinstance(value, int | float) else -1
-    if isinstance(value, bool) or not (math.isfinite(number) and number >= 0):
+    if not (is_whole_number(value) or isinstance(value, float)) or not (
+        math.isfinite(value) and value >= 0
+    ):
         raise ValueError(f"{what} must be a number that is not negative.")
 
 

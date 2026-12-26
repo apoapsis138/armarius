@@ -105,6 +105,9 @@ can hold yet are listed at the end with what will hold them.
   entry ids all carry `<pack>:` as prefix (`read_pack`; threat model in
   `docs/threat-model-content-packs.md`). Shipped catalogs (`data/de/`) stay
   unprefixed (`load_catalog`).
+- **Numeric checks reject `bool`.** Use `is_whole_number`, `check_int`, or
+  `type(x) is int` rather than bare `isinstance(..., int)`
+  (`tests/test_bool_as_int_guard.py`).
 - **A saved field is never renamed or dropped without a converter entry.**
 - **No generative-AI art.** Every image, icon, symbol, texture or font is
   drawn in code or taken from a source under a free licence, with its
