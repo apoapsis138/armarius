@@ -848,32 +848,32 @@ async def test_a_seat_whose_role_changed_or_ended_isnt_told_what_it_asked_before
             await asyncio.wait_for(sg_ch.receive(), timeout=0.15)
 
     # Made, refused and asked about, each answered just as the role changes.
-    look = {**LOOK, "read": {"ch-ana": 2}}
-    asked = {**look, "as_role": "storyguide"}
-    question = {"type": "base_botch_dice", "roll": look, "as_role": "storyguide"}
+    look, sg = {**LOOK, "read": {"ch-ana": 2}}, {"as_role": "storyguide"}
+    asked, question = {**look, **sg}, {"type": "base_botch_dice", "roll": look, **sg}
     of_ana = {name: asked[name] for name in ("character_id", "read", "as_role")}
-    buying = {"scores": {"stamina": 0}}
     spend = {"type": "spend_confidence", "roll_id": "none", "points": 1}
     award = {"type": "award_confidence", "points": 1, "difficult_task": 1, "bonus": 1}
-    raised = {"type": "raise_confidence_score", "note": " "}
     for method, message in (
         ("submit", asked),
         ("submit", {**asked, "specialty": True}),
         ("submit", {**of_ana, **spend}),
         ("submit", ROLL_AGAIN),
         ("submit", {**of_ana, **award}),
-        ("submit", {**of_ana, **raised}),
+        ("submit", {**of_ana, "type": "raise_confidence_score", "note": " "}),
+        ("submit", {**sg, "type": "switch_rule", "key": "magical_focus", "on": True}),
+        ("submit", {**sg, "type": "advance_season", "change_counter": 0}),
+        ("submit", {**sg, "type": "undo_season"}),
         ("base_botch_dice", question),
         *(
             asking
             for roll in ({**each, "read": look["read"]} for each in (BRAVE, HEARD))
             for asking in (
-                ("submit", {**roll, "as_role": "storyguide"}),
+                ("submit", {**roll, **sg}),
                 ("base_botch_dice", {**question, "roll": roll}),
             )
         ),
         ("creation_checklist", {**of_ana, "type": "creation_checklist"}),
-        ("submit", {**of_ana, **buying, "type": "buy_characteristics"}),
+        ("submit", {**of_ana, "scores": {"stamina": 0}, "type": "buy_characteristics"}),
         ("submit", {**of_ana, "type": "choose_house", "house": None, "picks": []}),
         ("submit", {**of_ana, "type": "choose_mythic_kind", "kind": None}),
         ("submit", {**of_ana, **SPEND_NONE}),

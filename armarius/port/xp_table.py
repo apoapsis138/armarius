@@ -44,7 +44,7 @@ from .creation import (
     which_ability,
 )
 from .forms import FormRequest
-from .sheet import Fact, Summary
+from .sheet import Fact, SeenContext, Summary
 from .views import ability_entry
 
 #: A step's name over a narrow column.
@@ -319,7 +319,7 @@ class XpTable:
                     specialty=typed.specialty_of(key, ability.specialty),
                     is_open=known and (was > 0 or self._buys(ability)),
                     is_known=known,
-                    details=_details(context, ability),
+                    details=_details(self.found.viewed, ability),
                 )
             )
         rows.sort(key=lambda each: each.name)
@@ -409,19 +409,20 @@ def _key(row: tuple[str, str]) -> str:
     return " ".join(row).rstrip()
 
 
-def _details(context: RuleContext, held: AbilityXp) -> Summary:
+def _details(context: SeenContext, held: AbilityXp) -> Summary:
     """The Ability as their sheet has it, with its limit while they are being
     made and which steps paid for it."""
+    rules = context.rules
     ability = context.catalog.get(held.id)
     if not isinstance(ability, Ability):
-        return Summary(title=label_of(context, "abilities", held.id, held.detail))
+        return Summary(title=label_of(rules, "abilities", held.id, held.detail))
     entry = ability_entry(context, ability, held)
     assert entry.details
     facts = list(entry.details.facts)
-    if cap := creation_ability_cap(context):
+    if cap := creation_ability_cap(rules):
         over = " (over it)" if ability_score(held) > cap.total else ""
         facts.append(Fact(label="Creation cap", value=f"{cap.total}{over}"))
-    if spent := _spent_on(context, held):
+    if spent := _spent_on(rules, held):
         facts.append(Fact(label="Spent on it", value=spent))
     return replace(entry.details, facts=tuple(facts))
 

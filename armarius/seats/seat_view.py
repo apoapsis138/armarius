@@ -9,7 +9,7 @@ than hidden when it is drawn, and nothing says that something was left out.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import MISSING, dataclass, field, fields, replace
+from dataclasses import MISSING, InitVar, dataclass, fields, replace
 from typing import Any, cast, overload
 
 from ..records import Character, Covenant, Kept, Record, Season
@@ -117,14 +117,16 @@ class SeenCharacter:
 
     Pattern: Proxy / Wrapper (branded Value Object). Only `as_seen` holds the
     private token needed to construct one, so strict pyright refuses a raw
-    `Character` at any seam that asks for `SeenCharacter`.
+    `Character` at any seam that asks for `SeenCharacter`, and `InitVar`
+    prevents `dataclasses.replace` from forging one with a stored token.
     """
 
     character: Character
-    _token: _SeenToken = field(repr=False, compare=False)
+    standing: Standing
+    _token: InitVar[_SeenToken]
 
-    def __post_init__(self) -> None:
-        if self._token is not _SEEN_TOKEN:
+    def __post_init__(self, _token: _SeenToken) -> None:
+        if _token is not _SEEN_TOKEN:
             raise TypeError("SeenCharacter can only be built by seats.as_seen.")
 
 
@@ -150,7 +152,7 @@ def as_seen(
     projection = _Projection(FIELDS, knows, _record)
     redacted = _record(kept, projection.fields_of(kept, standing))
     if isinstance(redacted, Character):
-        return SeenCharacter(redacted, _SEEN_TOKEN)
+        return SeenCharacter(redacted, standing, _SEEN_TOKEN)
     assert isinstance(redacted, Covenant)
     return redacted
 

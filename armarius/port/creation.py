@@ -93,11 +93,14 @@ class Subject:
     viewed: SeenContext
     read: RecordsRead
     actor: Actor
-    standing: Standing
 
     @property
     def seen(self) -> SeenCharacter:
         return self.viewed.seen
+
+    @property
+    def standing(self) -> Standing:
+        return self.viewed.standing
 
     @property
     def context(self) -> RuleContext:
@@ -136,10 +139,9 @@ def checks_of(context: RuleContext, part: CreationPart) -> tuple[Check, ...]:
 
 def character_read(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
-) -> tuple[SeenContext, Standing, int] | None:
+) -> tuple[SeenContext, int] | None:
     """The character with that id as `viewer` may read them, for the port and
-    rules, with where the viewer stands to them and the version saved; None if
-    there is none they may read."""
+    rules, with the version saved; None if there is none they may read."""
     with saga.snapshot():
         stored, info = seen(viewer, saga, character_id), saga.info()
         if stored is None or not isinstance(stored.record, Character):
@@ -151,7 +153,7 @@ def character_read(
             lambda other: bool(other) and seen(viewer, saga, other) is not None,
         )
     viewed = SeenContext(saga=info, seen=seen_character, place=NO_AURA, catalog=catalog)
-    return viewed, standing, stored.version
+    return viewed, stored.version
 
 
 def subject(
@@ -166,14 +168,16 @@ def subject(
     found = character_read(saga, viewer, character_id, catalog)
     if found is None:
         return None
-    viewed, standing, version = found
-    if standing == "anyone" or play_state not in (None, viewed.character.play_state):
+    viewed, version = found
+    if viewed.standing == "anyone" or play_state not in (
+        None,
+        viewed.character.play_state,
+    ):
         return None
     return Subject(
         viewed=viewed,
         read=RecordsRead({character_id: version}),
         actor=actor_for(viewer),
-        standing=standing,
     )
 
 

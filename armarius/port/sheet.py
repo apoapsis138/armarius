@@ -181,6 +181,10 @@ class SeenContext:
         return self.seen.character
 
     @property
+    def standing(self) -> Standing:
+        return self.seen.standing
+
+    @property
     def rules(self) -> RuleContext:
         return RuleContext(
             saga=self.saga,
@@ -211,14 +215,14 @@ class Section:
     groups: Callable[[SeenContext], tuple[Group, ...]] = lambda _: ()
     #: What it says when it lists nothing.
     empty: str = ""
-    #: Whether this character has it, before a viewer who stands so to them.
-    given: Callable[[SeenContext, Standing], bool] = lambda _context, _standing: True
+    #: Whether this character has it, before the viewer `context` was built for.
+    given: Callable[[SeenContext], bool] = lambda _context: True
 
     def __post_init__(self) -> None:
         if not set(self.reads) <= set(FIELDS[Character].fields):
             raise ValueError(f"{self.title} reads what no character has.")
 
 
-def for_magi(context: SeenContext, _standing: Standing) -> bool:
+def for_magi(context: SeenContext) -> bool:
     """`Section.given` for what only a magus has."""
     return context.character.type == "magus"

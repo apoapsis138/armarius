@@ -22,7 +22,7 @@ from ..rules import (
     next_reputation_xp,
     replaced_by,
 )
-from ..seats import SeenCharacter, Standing
+from ..seats import SeenCharacter
 from .creation import signed
 from .sheet import Entry, Fact, Group, Section, SeenContext, Summary
 
@@ -251,13 +251,13 @@ def known_secrets(context: SeenContext) -> tuple[Entry, ...]:
     return _listed(_revealed(context.seen))
 
 
-def _runs_them(_context: SeenContext, standing: Standing) -> bool:
-    return standing == "storyguide"
+def _runs_them(context: SeenContext) -> bool:
+    return context.standing == "storyguide"
 
 
-def _knows_some(context: SeenContext, standing: Standing) -> bool:
+def _knows_some(context: SeenContext) -> bool:
     """With none revealed, a player isn't told that there might be any."""
-    return bool(_revealed(context.seen)) and standing != "storyguide"
+    return bool(_revealed(context.seen)) and context.standing != "storyguide"
 
 
 DESCRIPTION: dict[str, Section] = {
@@ -272,7 +272,7 @@ DESCRIPTION: dict[str, Section] = {
             "sigil_holder_id",
         ),
         entries=hermetic_background,
-        given=lambda context, _: is_of_the_order(context.rules),
+        given=lambda context: is_of_the_order(context.rules),
     ),
     "personality_traits": Section(
         title="Personality Traits",

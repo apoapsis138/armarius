@@ -26,7 +26,7 @@ from ..rules import (
     remove_grants,
     with_copy_ids,
 )
-from ..seats import SeenCharacter, Viewer, readable, seen
+from ..seats import SeenCharacter, Viewer, as_seen, readable, seen
 from ..store import SagaReads
 from .creation import Subject, called, character_read, subject
 from .entry_choices import Asking, GivenFor, listed_entry
@@ -188,7 +188,7 @@ class VotingSigilForm:
                     each.id == held
                     or (each.id != character.id and is_of_the_order(read[0].rules))
                 ):
-                    others[each.id] = (called(read[0].character), read[2])
+                    others[each.id] = (called(read[0].character), read[1])
         by_name = sorted(others, key=lambda id: others[id][0].casefold())
         named = {NONE: "(they cast it)"} | {id: others[id][0] for id in by_name}
         question = Question(
@@ -252,7 +252,10 @@ def sigil_holder(saga: SagaReads, viewer: Viewer, seen_character: SeenCharacter)
     know of."""
     stored = seen(viewer, saga, seen_character.character.sigil_holder_id or "")
     holder = stored.record if stored else None
-    return called(holder) if isinstance(holder, Character) else ""
+    if not isinstance(holder, Character):
+        return ""
+    projected = as_seen(holder, viewer.standing(holder), lambda _: False)
+    return called(projected.character)
 
 
 def with_sigil(found: Subject, listed: SectionView, holder: str) -> SectionView:

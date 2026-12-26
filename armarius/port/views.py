@@ -68,7 +68,7 @@ from ..rules import (
     short_arts,
     size_total,
 )
-from ..seats import FIELDS, SeenCharacter, Standing, Viewer, as_seen, seen
+from ..seats import FIELDS, SeenCharacter, Viewer, as_seen, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
 from .creation import (
@@ -245,7 +245,7 @@ def characteristics(context: SeenContext) -> tuple[Entry, ...]:
     return tuple(entries)
 
 
-def ability_entry(context: RuleContext, ability: Ability, held: AbilityXp) -> Entry:
+def ability_entry(context: SeenContext, ability: Ability, held: AbilityXp) -> Entry:
     """An Ability at the experience `held` has in it."""
     label = ability.label(held.detail)
     score, next_xp = ability_score(held), next_ability_score_xp(held)
@@ -255,7 +255,7 @@ def ability_entry(context: RuleContext, ability: Ability, held: AbilityXp) -> En
     if not (held.detail and not ability.has_blank) and (
         held.xp > 0 or (not ability.needs_experience and ability.type != "supernatural")
     ):
-        made = _changed(ability_score_total(context, ability, detail=held.detail))
+        made = _changed(ability_score_total(context.rules, ability, detail=held.detail))
     description, abridged, full_description = _abridged(ability.text, ability.summary)
     return Entry(
         key=ability.id,
@@ -281,10 +281,8 @@ def ability_entry(context: RuleContext, ability: Ability, held: AbilityXp) -> En
 
 
 def abilities(context: SeenContext) -> tuple[Entry, ...]:
-    rules = context.rules
-
     def shown(ability: Ability, held: AbilityXp) -> Entry:
-        return ability_entry(rules, ability, held)
+        return ability_entry(context, ability, held)
 
     listed = _listed(context, context.character.abilities, Ability, shown)
     order = (*ABILITY_TYPES, "")
@@ -607,16 +605,19 @@ SECTIONS: dict[str, Section] = {
 }
 
 
-def has_worksheet(seen_character: SeenCharacter, standing: Standing) -> bool:
+def has_worksheet(seen_character: SeenCharacter) -> bool:
     """Whether they are still being made, before one who runs or plays them."""
-    return standing != "anyone" and seen_character.character.play_state == "In Creation"
+    return (
+        seen_character.standing != "anyone"
+        and seen_character.character.play_state == "In Creation"
+    )
 
 
-def _move(seen_character: SeenCharacter, standing: Standing) -> Act | None:
-    if has_worksheet(seen_character, standing):
+def _move(seen_character: SeenCharacter) -> Act | None:
+    if has_worksheet(seen_character):
         form = MoveToPlayForm(character_id=seen_character.character.id)
         return Act(label="Move to In Play", form=form)
-    if standing == "storyguide":
+    if seen_character.standing == "storyguide":
         back = MoveToCreationForm(character_id=seen_character.character.id)
         return Act(label="Move back to In Creation", form=back)
     return None
@@ -639,16 +640,15 @@ def character_sheet(
         found = character_read(saga, viewer, character_id, catalog)
         if found is None:
             return None
-        viewed, standing, version = found
+        viewed, version = found
         covenant = _covenant_name(viewed.seen, saga, viewer)
         holder = sigil_holder(saga, viewer, viewed.seen)
-    character = viewed.character
+    character, standing = viewed.character, viewed.standing
     may_read = FIELDS[Character].fields
     subject = Subject(
         viewed=viewed,
         read=RecordsRead({character_id: version}),
         actor=actor_for(viewer),
-        standing=standing,
     )
 
     acts = {**_ACTS, "hermetic_background": partial(with_sigil, holder=holder)}
@@ -667,15 +667,15 @@ def character_sheet(
     return SheetView(
         id=character.id,
         play_state=character.play_state,
-        move=_move(viewed.seen, standing),
-        has_worksheet=has_worksheet(viewed.seen, standing),
+        move=_move(viewed.seen),
+        has_worksheet=has_worksheet(viewed.seen),
         name=character.name,
         subtitle=_who_where_and_when(viewed, covenant),
         summary=_character_summary(viewed),
         sections=tuple(
             listed(key, section)
             for key, section in SECTIONS.items()
-            if section.given(viewed, standing)
+            if section.given(viewed)
             and all(reaches(standing, may_read[name].read) for name in section.reads)
         ),
         portrait=character.portrait or "",

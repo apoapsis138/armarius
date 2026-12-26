@@ -15,7 +15,6 @@ from ..rules import (
     SIZE_POINTS,
     Check,
     Mark,
-    RuleContext,
     age,
     as_created,
     characteristic_total,
@@ -44,7 +43,7 @@ from .creation import (
 from .description import house_marked, personality_traits, reputations
 from .forms import Act
 from .houses import concept_acts, still_to_come
-from .sheet import Entry, Fact, Passage, SectionView, Summary
+from .sheet import Entry, Fact, Passage, SectionView, SeenContext, Summary
 from .taking import SIDES, AddVirtuesForm, entry_acts
 from .traits import finishing_list
 from .views import PAIRED, virtues_and_flaws
@@ -144,14 +143,14 @@ def _steps(found: Subject) -> Iterator[StepView]:
         key="concept",
         title="Concept",
         checks=(*checks_of(context, "concept"), *still_to_come(context)),
-        facts=(*_concept(context),),
+        facts=(*_concept(found.viewed),),
         acts=(*concept_acts(found),),
     )
     yield StepView(
         key="virtues",
         title="Virtues and Flaws",
         checks=checks_of(context, "virtues"),
-        facts=(*_points(context),),
+        facts=(*_points(found.viewed),),
         sections=(*_virtues_and_flaws(found),),
     )
     points = characteristics_meter(context)
@@ -214,7 +213,7 @@ def _experience(found: Subject) -> Iterator[StepView]:
         )
 
 
-def _concept(context: RuleContext) -> Iterator[Fact]:
+def _concept(context: SeenContext) -> Iterator[Fact]:
     character = context.character
     kind = character.type
     yield Fact(label="Type", value=f"{kind[:1].upper()}{kind[1:]}")
@@ -224,22 +223,23 @@ def _concept(context: RuleContext) -> Iterator[Fact]:
         if isinstance(house, House):
             named = house_marked(house, context.catalog)
         yield Fact(label="House", value=named)
-    years, born = age(context), character.year_of_birth
+    years, born = age(context.rules), character.year_of_birth
     known = years is not None
     yield Fact(
         label="Age", value=f"{years} (born {born})" if known else "(set Year Born)"
     )
 
 
-def _points(context: RuleContext) -> Iterator[Fact]:
-    virtues, flaws = virtue_points(context), flaw_points(context)
+def _points(context: SeenContext) -> Iterator[Fact]:
+    rules = context.rules
+    virtues, flaws = virtue_points(rules), flaw_points(rules)
     if virtues is None or flaws is None:
         return
-    created = as_created(context)
+    created = as_created(rules)
     spent, taken = points_held(created, "virtue"), points_held(created, "flaw")
     allowed = virtues.total + spent
     yield Fact(label="Virtue points", value=f"{spent} (allowed {allowed})")
-    minor, most = minor_flaws(context)
+    minor, most = minor_flaws(rules)
     limit = "" if most is None else f", {minor} of {most} Minor Flaws"
     yield Fact(label="Flaw points", value=f"{taken} of {flaws.total + taken}{limit}")
     house = context.catalog.known(context.character.house or "")

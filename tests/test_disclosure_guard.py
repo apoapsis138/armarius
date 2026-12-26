@@ -7,7 +7,7 @@ import json
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -57,12 +57,15 @@ def test_seen_character_is_only_built_by_as_seen() -> None:
         secrets=(Secret(id="s-1", title="Oath", text="Secret."),),
     )
     with pytest.raises(TypeError, match="as_seen"):
-        SeenCharacter(raw, cast(Any, object()))
+        SeenCharacter(raw, "anyone", cast(Any, object()))
 
     redacted = as_seen(raw, "anyone", lambda _: False)
     assert isinstance(redacted, SeenCharacter)
+    assert redacted.standing == "anyone"
     assert redacted.character.private_notes == ""
     assert redacted.character.secrets == ()
+    with pytest.raises(TypeError, match="_token"):
+        replace(redacted, character=raw)
 
 
 def test_pyright_rejects_raw_character_at_port_seam(tmp_path: Path) -> None:
