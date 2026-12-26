@@ -381,44 +381,44 @@ def _bought(
 
 
 def _check_cap(context: RuleContext) -> Check | None:
-    """Whether each Ability is as high as it may be at most, or lower. Only
-    advised on while their age isn't known."""
+    """Whether each Ability is as high as it may be at most, or lower. While
+    their age isn't known, a limit that turns on it is only advised on."""
     table = context.catalog.table_for("creation_ability_cap")
     if table is None:
         return None
     cap = creation_ability_cap(context)
     usual = cap.total if cap else None
     by_age = is_limited_by_age(context)
+    over: dict[int, set[str]] = {}
+    limits = {usual}
+    for held in context.character.abilities:
+        most = creation_ability_cap(context, held.id, held.detail)
+        limits.add(limit := most.total if most else None)
+        score = ability_score(context, held)
+        if limit is not None and score > limit:
+            name = label_of(context, "abilities", held.id, held.detail)
+            over.setdefault(limit, set()).add(f"{name} {score}")
     mark: Mark = "✔"
-    if by_age and age(context) is None:
+    if over:
+        mark = "✘"
+        words = " ".join(
+            f"An Ability may be at most {limit}: {listed(over[limit])}."
+            for limit in sorted(over)
+        )
+    elif by_age and age(context) is None:
         mark = "☞"
         words = (
             "Their age isn't known, and it says how high an Ability may be. "
             "Their year of birth gives it."
         )
+    elif by_age and limits == {None}:
+        return None
+    elif len(limits) > 1:
+        words = "No Ability is above its limit."
+    elif usual is None:
+        words = "Nothing limits how high an Ability may be."
     else:
-        over: dict[int, set[str]] = {}
-        limits = {usual}
-        for held in context.character.abilities:
-            most = creation_ability_cap(context, held.id, held.detail)
-            limits.add(limit := most.total if most else None)
-            score = ability_score(context, held)
-            if limit is not None and score > limit:
-                name = label_of(context, "abilities", held.id, held.detail)
-                over.setdefault(limit, set()).add(f"{name} {score}")
-        if by_age and limits == {None}:
-            return None
         words = f"No Ability is above {usual}."
-        if len(limits) > 1:
-            words = "No Ability is above its limit."
-        elif usual is None:
-            words = "Nothing limits how high an Ability may be."
-        if over:
-            mark = "✘"
-            words = " ".join(
-                f"An Ability may be at most {limit}: {listed(over[limit])}."
-                for limit in sorted(over)
-            )
     return Check(
         step="Highest Ability",
         mark=mark,

@@ -7,7 +7,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
+from fractions import Fraction
 from itertools import combinations
+from math import prod
 
 from ..catalog import CreationChange, VirtueOrFlaw, XpIncrease
 from ..records import AbilityKey, AbilityXp, Art, CreationSpend, TakenEntry
@@ -112,9 +114,13 @@ def _counted(
     """`xp` and what is added to so much of what was `paid`, `most` at most,
     as is still in it. A storyguide may have taken some away, which is of what
     counts for least, whatever it was spent on first."""
-    named = {each.apart_from for each in increases}
+
+    def worth(spend: CreationSpend) -> Fraction:
+        parts = (1 + i.part for i in increases if i.apart_from != spend.budget)
+        return prod(parts, start=Fraction(1))
+
     left: list[CreationSpend] = []
-    for spend in sorted(paid, key=lambda each: (each.budget in named, each.budget)):
+    for spend in sorted(paid, key=lambda each: (-worth(each), each.budget)):
         if (room := most - sum(each.amount for each in left)) <= 0:
             break
         left.append(replace(spend, amount=min(room, spend.amount)))

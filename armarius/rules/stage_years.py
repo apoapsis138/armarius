@@ -85,12 +85,12 @@ def is_theirs(context: RuleContext, stage: CreationStage) -> bool:
 
 
 def interrupting(context: RuleContext, stage: CreationStage) -> CreationStage | None:
-    """The stage open to them whose years this one's stop for, and the longest
-    if there are several, as all of them begin at one age."""
+    """The stage of theirs whose years this one's stop for, and the longest if
+    there are several, as all of them begin at one age."""
     found = (
         each
         for each in context.catalog.creation_stages
-        if each.interrupts == stage.id and is_open_to(context, each)
+        if each.interrupts == stage.id and is_theirs(context, each)
     )
     return max(found, key=lambda each: each.years, default=None)
 

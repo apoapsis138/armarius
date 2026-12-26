@@ -531,6 +531,25 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
             ),
             "must_spend.abilities.1 names 'ab_second_sight', a Supernatural Ability",
         ),
+        (
+            _virtue(
+                "vf_x",
+                blanks=[{"name": "of", "kind": "ability"}],
+                creation={
+                    "xp_increases": [
+                        {"numerator": 1, "denominator": 2, "chosen": "of"}
+                        | {"apart_from": f"stage_{stage}"}
+                        for stage in (
+                            "childhood",
+                            "later_life",
+                            "apprenticeship",
+                            "after_apprenticeship",
+                        )
+                    ]
+                },
+            ),
+            "increases may be apart from 4 creation stages in all",
+        ),
         (_virtue("vf_x", {"name": "closes"}), "closes needs a target"),
         (
             _virtue("vf_x", {"name": "zero_always_botches", "target": "vf_tough"}),

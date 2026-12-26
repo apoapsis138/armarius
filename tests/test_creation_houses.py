@@ -514,7 +514,6 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     refused("vf_redcap")
     refused("house_mercere", ("virtue", "vf_puissant_art", "creo"))
 
-    # With the experience of a Redcap's apprenticeship to spend.
     assert checklist(chooser, path) == ["☞", "○", *UNSPENT, "✔", "✔", "✔"]
     assert marks(send(chooser, path, ChooseHouse, house="house_mercere")) == ["✔"]
     now, _ = held(path)

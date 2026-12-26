@@ -3,6 +3,7 @@ deleted, and a spell they know deleted."""
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 
@@ -282,11 +283,12 @@ def _score_line(found: Subject, made: AbilityXp) -> str:
     # than was spent on it as they were made.
     needed = next_ability_score_xp(then, made)
     most = made.xp + needed - counted_xp(then, made)
-    next_xp = next(
-        xp
-        for xp in range(made.xp + 1, most + 1)
-        if counted_xp(then, replace(made, xp=xp)) >= needed
-    )
+    totals = range(made.xp + 1, most + 1)
+    next_xp = totals[
+        bisect_left(
+            totals, needed, key=lambda xp: counted_xp(then, replace(made, xp=xp))
+        )
+    ]
     return f"Score {score_cell(score, used)} · Score {score + 1} at {next_xp} xp"
 
 

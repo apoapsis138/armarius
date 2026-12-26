@@ -818,12 +818,26 @@ def _check_source(
         raise CatalogError(f"{source}: entry {entry.id!r} names an unlisted book.")
 
 
+#: How many stages the increases of a catalog may be apart from in all. What
+#: experience counts for is worked out for each lot of them, so one more
+#: doubles the work.
+MOST_STAGES_APART = 4
+
+
 def _check_virtues_and_flaws(
     entries: Iterable[tuple[str, CatalogEntry]], catalog: Catalog
 ) -> None:
     """Refuse a Reputation of a type no table has, a Supernatural Ability that
-    experience must be spent on, and a state nothing lets a character be in.
-    What each needs may be in any file, so every one is loaded."""
+    experience must be spent on, a state nothing lets a character be in, and an
+    increase apart from one stage too many. What each needs may be in any file,
+    so every one is loaded."""
+    apart = {
+        increase.apart_from
+        for entry in catalog.entries.values()
+        if isinstance(entry, VirtueOrFlaw)
+        for increase in entry.creation.xp_increases
+        if increase.apart_from
+    }
     offered = {
         fact.target
         for entry in catalog.entries.values()
@@ -833,6 +847,12 @@ def _check_virtues_and_flaws(
     for rel, entry in entries:
         if not isinstance(entry, VirtueOrFlaw):
             continue
+        increases = entry.creation.xp_increases
+        if len(apart) > MOST_STAGES_APART and any(i.apart_from for i in increases):
+            raise CatalogError(
+                f"{rel}: entry {entry.id!r} creation.xp_increases: increases may be "
+                f"apart from {MOST_STAGES_APART} creation stages in all."
+            )
         for given in entry.grants.reputations:
             if catalog.table(given.type, measures="reputation_type") is None:
                 raise CatalogError(

@@ -31,11 +31,11 @@ def creation_ability_cap(
     """The highest score that kind of the Ability may have while the character
     is being made (DE p. 48), which nothing limits once they are played, or any
     that nothing they hold names if it is None. None while nothing limits it,
-    or their age is what does and isn't known.
+    or nothing but their age, which isn't known.
 
-    What an entry prints for an Ability takes the place of all that turns on
-    their age. Else what is added comes first, then each halving, and last the
-    least that any lets every Ability be."""
+    What an entry prints for an Ability takes the place of all the rest. Else
+    what is added to the most for their age comes first, then each halving, and
+    last the least that any lets every Ability be."""
     context = as_created(context)
     key = None if ability is None else AbilityKey(ability, detail)
     changes = _changes(context, key)
@@ -56,17 +56,15 @@ def creation_ability_cap(
     if printed:
         lines.append(min(printed, key=lambda each: each[0])[1])
         bounds = []
-    elif not any(cap.lifted for *_, cap in changes):
-        if (by_age := _by_age(context)) is None:
-            return None
+    elif not any(cap.lifted for *_, cap in changes) and (by_age := _by_age(context)):
         lines += (by_age, *added)
-    elif not bounds:
+        for entry, taken, cap in changes:
+            if cap.halved:
+                total = _sum(lines)
+                half = _half(total, up=cap.halved == "up")
+                lines.append(_line(context, entry, taken, half - total))
+    if not lines and not bounds:
         return None
-    for entry, taken, cap in changes:
-        if cap.halved and lines:
-            total = _sum(lines)
-            half = _half(total, up=cap.halved == "up")
-            lines.append(_line(context, entry, taken, half - total))
     if bounds:
         most, entry, taken = min(bounds, key=lambda each: each[0])
         if not lines:

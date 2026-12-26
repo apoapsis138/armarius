@@ -18,7 +18,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, assert_refused_unchanged, write_content_pack
+from conftest import (
+    INFO,
+    assert_refused_unchanged,
+    write_content_pack,
+    writer_on,
+)
 from creation_kit import (
     AFTER,
     LATER,
@@ -27,8 +32,10 @@ from creation_kit import (
     checks_of,
     drop,
     edit,
+    everything,
     held,
     path_fixture,  # noqa: F401
+    saga_at,
     send,
     stands,
     strict_fixture,  # noqa: F401
@@ -41,18 +48,22 @@ from armarius.catalog import (
     Catalog,
     CreationStage,
     EntryRef,
+    Spell,
     VirtueOrFlaw,
     load_definitive_edition,
     load_pack,
 )
 from armarius.commands import (
     Applied,
+    Desk,
     FinishCreation,
     FinishSteps,
     RefundCreationXp,
     Result,
+    RollAbility,
     SingleWriter,
     SpendCreationXp,
+    TakeStartingSpell,
     TakeVirtueOrFlaw,
 )
 from armarius.records import (
@@ -204,12 +215,40 @@ def test_an_entry_gained_later_changes_nothing_they_were_made_with() -> None:
     assert isinstance(linguist, VirtueOrFlaw) and touches_abilities(linguist, LINGUIST)
 
 
-def test_a_storyguides_edit_counts_the_same_whatever_was_spent_first() -> None:
+def test_a_storyguides_edit_counts_the_same_whatever_was_spent_first(
+    tmp_path: Path,
+) -> None:
+    """What they take away is of what counts for least."""
+    chatty: dict[str, Any] = {
+        "id": "mypack:vf_chatty",
+        "kind": "virtue",
+        "name": "Chatty",
+        "size": "minor",
+        "category": "general",
+        "book": "House Rules",
+        "page": 9,
+        "verified": False,
+        "creation": {
+            "xp_increases": [
+                {"numerator": 1, "denominator": 2, "apart_from": LATER}
+                | {"ability_groups": ["mypack:grp_spoken"]}
+            ]
+        },
+    }
+    spoken = {"id": "mypack:grp_spoken", "kind": "ability_group", "name": "Spoken"}
+    spoken |= {key: chatty[key] for key in ("book", "page", "verified")}
+    entries = [chatty, {**spoken, "abilities": [OCCITAN[0]]}]
+    pack = write_content_pack(tmp_path / "pack", {"chatty.json": entries})
+    catalog = load_pack(pack, base=CATALOG)
     lots = [(NATIVE, OCCITAN, 75), (LATER, OCCITAN, 10)]
-    for lines in (lots, lots[::-1]):
-        who = _spent(*lines, virtues_and_flaws=(LINGUIST,))
-        lowered = replace(who, abilities=(replace(who.abilities[0], xp=80),))
-        assert counted_xp(_of(lowered), lowered.abilities[0]) == 83
+    more = TakenEntry(id="mypack:vf_chatty")
+    # With both, 75 at half again and 5 at a quarter again.
+    for holds, counts in (((LINGUIST,), 83), ((LINGUIST, more), 80 + 38 + 2)):
+        for lines in (lots, lots[::-1]):
+            who = _spent(*lines, virtues_and_flaws=holds)
+            lowered = replace(who, abilities=(replace(who.abilities[0], xp=80),))
+            context = replace(_of(lowered), catalog=catalog)
+            assert counted_xp(context, lowered.abilities[0]) == counts
 
 
 def test_an_affinity_raises_the_limit_for_the_one_ability() -> None:
@@ -225,8 +264,12 @@ def test_an_affinity_raises_the_limit_for_the_one_ability() -> None:
 FOREIGN, MENTORED = (
     TakenEntry(id=id) for id in ("vf_foreign_upbringing", "vf_mentored_by_demons")
 )
-SAVANT = TakenEntry(
-    id="vf_savantism", choices=(Chosen(blank="favored ability", value=SWIM),)
+SAVANT, GUIDE = (
+    TakenEntry(
+        id="vf_savantism",
+        choices=(Chosen(blank="favored ability", value=id, detail=detail),),
+    )
+    for id, detail in ((SWIM, ""), ("ab_area_lore", "Provence"))
 )
 
 
@@ -243,6 +286,7 @@ SAVANT = TakenEntry(
         ((SAVANT, _affinity(SWIM)), (6, 3, 3, 3), (6, 3, 3, 3)),
         ((SAVANT, MENTORED), (6, 3, 3, 3), (6, 3, 3, 3)),
         ((SAVANT, FOREIGN), (6, 3, 3, 3), (6, 3, 3, 3)),
+        ((GUIDE, FOREIGN), (3, 6, 3, 3), (3, 6, 3, 3)),
     ],
 )
 def test_entries_change_how_high_an_ability_starts(
@@ -267,8 +311,9 @@ def test_a_savant_is_made_with_half_the_experience(
     path: Path, writer: SingleWriter, strict: bool
 ) -> None:
     """Every stage's points are halved and rounded down, though not what a
-    Virtue gives, and the favored Ability's specialty adds 3."""
-    edit(writer, path, type="companion")
+    Virtue gives, and the favored Ability's specialty adds 3 to a roll."""
+    bardic = TakenEntry(id="vf_educated_bardic")
+    edit(writer, path, type="companion", virtues_and_flaws=(bardic,))
     chosen = Chosen(blank="favored ability", value=SWIM)
     entry = EntryRef(id="vf_savantism", choices=(chosen,))
     given = {LATER: 225, NATIVE: 75}
@@ -282,17 +327,32 @@ def test_a_savant_is_made_with_half_the_experience(
             stage = CATALOG.get(id)
             assert isinstance(stage, CreationStage)
             assert experience_left(_of(who), stage).total == xp // half
+        gift = CATALOG.budget(bardic.id)
+        assert gift and experience_left(_of(who), gift).total == 50
 
-    edit(writer, path, abilities=(AbilityXp(id=SWIM, xp=5, specialty="rivers"),))
-    who, _ = held(path)
-    swim = CATALOG.get(SWIM)
-    assert isinstance(swim, Ability)
-    assert ability_score_total(_of(who), swim, specialty=True).total == 4
-    assert ability_score_total(_of(who), swim).total == 1
+    known = tuple(AbilityXp(id=id, xp=5, specialty="any") for id in (SWIM, "ab_brawl"))
+    edit(writer, path, abilities=known)
+    for ability, bonus in ((SWIM, 3), ("ab_brawl", 1)):
+        totals: list[int] = []
+        for specialty in (False, True):
+            asked: dict[str, Any] = {"ability_id": ability, "specialty": specialty}
+            asked |= {"characteristic": "strength", "place": NO_AURA, "mode": "simple"}
+            rolled = send(writer, path, RollAbility, actor=Desk(), **asked)
+            assert isinstance(rolled, Applied)
+            lines = rolled.rolls[0].breakdown.lines
+            totals.append(sum(each.amount for each in lines))
+        assert totals[1] - totals[0] == bonus
 
+    # What the Flaw prints limits them whether or not their age is known.
     edit(writer, path, abilities=(AbilityXp(id="ab_brawl", xp=50),))
+    for born in (MAKING.year_of_birth, None):
+        edit(writer, path, year_of_birth=born)
+        said = {check.step: check for check in checks_of(writer, path)}
+        assert said["Highest Ability"].mark == "✘"
+        assert said["Highest Ability"].words == "An Ability may be at most 3: Brawl 4."
+    edit(writer, path, abilities=known)
     said = {check.step: check for check in checks_of(writer, path)}
-    assert said["Highest Ability"].words == "An Ability may be at most 3: Brawl 4."
+    assert said["Highest Ability"].mark == "☞"
 
 
 def test_a_magus_who_is_a_savant_has_half_of_each_year() -> None:
@@ -369,14 +429,19 @@ def test_only_a_redcap_spends_the_years_of_their_apprenticeship(
     edit(writer, path, type="companion")
     born = MAKING.year_of_birth
     assert born is not None
-    edit(writer, path, year_of_birth=born - 20)
+    edit(writer, path, year_of_birth=born - 20, apprenticed_at=None)
     assert LATER in {
         check.stage for check in checks_of(writer, path) if "525" in check.words
     }
     entry = EntryRef(id="vf_redcap")
     assert isinstance(send(writer, path, TakeVirtueOrFlaw, entry=entry), Applied)
+    edit(writer, path, apprenticed_at=20)
     said = {check.stage: check for check in checks_of(writer, path)}
     assert "300" in said[LATER].words and "300" in said[REDCAPS].words
+    entries = CATALOG.entries.values()
+    known = next(each.id for each in entries if isinstance(each, Spell))
+    learn = partial(send, writer, path, TakeStartingSpell, budget=REDCAPS, spell=known)
+    assert_refused_unchanged(writer, path, learn, match="can't be spent on that")
     for wrong in ("ignem", "spell_5", "ab_unknown"):
         refused = assert_refused_unchanged(
             writer, path, partial(spend, wrong), reason="invalid"
@@ -416,6 +481,7 @@ type Scores = dict[tuple[str, str], int]
     ("id", "choice", "ages", "mark", "scores"),
     [
         # Each age is for an Intelligence of +2, where the book takes it away.
+        # DE p. 73, and pp. 76-77 for a doctor.
         ("cathedral_school_master", "", (28, None), "✘", {**LEARNED, TEACHING: 3}),
         ("doctor_in_faculty", "medicine", (25, None), "✘", {**LEARNED, MEDICINE: 5}),
         ("doctor_in_faculty", "canon_law", (25, None), "✘", {**LEARNED, LAW: 5}),
@@ -427,6 +493,7 @@ type Scores = dict[tuple[str, str], int]
             "✘",
             {**LEARNED, ("ab_theology_christian", ""): 5},
         ),
+        # DE pp. 93, 94 and 106.
         ("magister_in_artibus", "", (23, None), "✘", LEARNED),
         ("magister_in_medicina", "", (25, None), "✘", {**LEARNED, MEDICINE: 5}),
         (
@@ -436,16 +503,19 @@ type Scores = dict[tuple[str, str], int]
             "✘",
             {HEBREW: 5, ("ab_rabbinic_law", ""): 5, ("ab_theology_judaism", ""): 5},
         ),
+        # DE pp. 149, 96, 107 and 113.
         ("university_dean", "", (40, None), "✘", {}),
         ("master_bard", "", (25, None), "☞✘", {POET: 5, REGION: 5}),
         ("senior_bard", "", (22, None), "✘☞", {REGION: 5}),
         ("town_magistrate", "", (None, None), "✘", {LAW: 3}),
         ("town_magistrate", "", (None, None), "✘", {("ab_common_law", ""): 3}),
+        # DE pp. 70, 71, 71, 84 and 108.
         ("apprentice", "", (None, 13), "☞", {}),
         ("baccalaureus", "", (16, 19), "☞", {}),
         ("bard", "", (20, None), "☞", {}),
         ("guild_apprentice", "", (10, 20), "☞", {}),
         ("simple_student", "", (14, 16), "☞", {}),
+        # DE pp. 80, 95, 96 and 114.
         ("falconer", "", (None, None), "☞", {("ab_profession", "Falconer"): 1}),
         ("marshal", "", (None, None), "☞", {("ab_profession", "Marshal"): 1}),
         (
@@ -465,7 +535,7 @@ def test_an_entry_asks_an_age_and_scores_of_whoever_holds_it(
     mark: str,
     scores: Scores,
 ) -> None:
-    """DE pp. 70-114 and 149. The first of two marks is for the age."""
+    """The first of two marks is for the age."""
     choices = (Chosen(blank="faculty", value=choice),) if choice else ()
     entry = TakenEntry(id=f"vf_{id}", choices=choices)
     least, most = ages
@@ -551,7 +621,10 @@ SMITH: dict[str, Any] = {
     "category": "general",
     "blanks": [{"name": "craft", "kind": "ability"}, {"name": "art", "kind": "art"}],
     "facts": [{"name": "opens", "target": "mypack:stage_forge"}],
-    "modifiers": [{"total": "creation_ability_cap", "chosen": "craft", "amount": 2}],
+    "modifiers": [
+        {"total": "creation_ability_cap", "chosen": "craft", "amount": 2},
+        {"total": "specialty_bonus", "chosen": "craft", "amount": 1},
+    ],
     "creation": {
         "halves_xp": True,
         "xp_increases": [
@@ -561,6 +634,7 @@ SMITH: dict[str, Any] = {
         "ability_caps": [
             {"halved": "down", "ability_groups": ["mypack:grp_fights"]},
             {"lifted": True, "ability_groups": ["mypack:grp_games"]},
+            {"most": 7, "ability_groups": ["mypack:grp_songs"]},
         ],
     },
     "requires": [
@@ -591,7 +665,7 @@ SMITH: dict[str, Any] = {
 
 
 def test_a_content_pack_changes_every_rule_of_creation_by_data(tmp_path: Path) -> None:
-    """And nothing of whoever holds none of it."""
+    """And nothing of whoever holds none of it, or of a saga kept without it."""
     head = {"book": "House Rules", "page": 9, "verified": False}
     forge = ("mypack:ab_forge", "")
     entries: list[dict[str, Any]] = [
@@ -612,8 +686,21 @@ def test_a_content_pack_changes_every_rule_of_creation_by_data(tmp_path: Path) -
         *(
             {"id": f"mypack:grp_{name}", "kind": "ability_group", "name": name}
             | {"abilities": [ability]}
-            for name, ability in (("fights", "ab_brawl"), ("games", "ab_athletics"))
+            for name, ability in (
+                ("fights", "ab_brawl"),
+                ("games", "ab_athletics"),
+                ("songs", "ab_music"),
+            )
         ),
+        {
+            "id": "mypack:vf_sold_the_forge",
+            "kind": "flaw",
+            "name": "Sold the Forge",
+            "size": "minor",
+            "category": "general",
+            "replaces_stages": ["mypack:stage_forge"],
+            "creation_xp": {"xp": 5, "abilities": [{"id": SWIM}]},
+        },
     ]
     files = {"smith.json": [{**head, **entry} for entry in entries]}
     catalog = load_pack(write_content_pack(tmp_path / "pack", files), base=CATALOG)
@@ -639,7 +726,7 @@ def test_a_content_pack_changes_every_rule_of_creation_by_data(tmp_path: Path) -
         who = replace(_of(replace(spent, virtues_and_flaws=held)), catalog=loaded)
         caps = [
             creation_ability_cap(who, id)
-            for id in (SWIM, "ab_brawl", "ab_athletics", forge[0])
+            for id in (SWIM, "ab_brawl", "ab_athletics", "ab_music", forge[0])
         ]
         return [
             *(counted_xp(who, each) for each in spent.abilities),
@@ -649,17 +736,22 @@ def test_a_content_pack_changes_every_rule_of_creation_by_data(tmp_path: Path) -
         ]
 
     # At 20: Later Life is 15 years less the 4 at the forge, then halved.
-    assert made(catalog, smith) == [45, 30, 8, 82 - 30, 5, 2, None, 7]
-    plain = [30, 30, 5, 225 - 30, 5, 5, 5, 5]
+    assert made(catalog, smith) == [45, 30, 8, 82 - 30, 5, 2, None, 7, 7]
+    # They don't stop for a stage that something else takes the place of.
+    sold = TakenEntry(id="mypack:vf_sold_the_forge")
+    assert made(catalog, smith, sold)[3] == 112 - 30
+    plain = [30, 30, 5, 225 - 30, 5, 5, 5, 5, 5]
     assert made(catalog) == made(CATALOG) == plain
 
+    def asked(context: RuleContext) -> set[tuple[str, str]]:
+        return {
+            (check.mark, check.words)
+            for check in check_requirements(context)
+            if check.step.startswith("What Smith of") and check.mark != "✔"
+        }
+
     context = replace(_of(replace(spent, virtues_and_flaws=(smith,))), catalog=catalog)
-    said = {
-        (check.mark, check.words)
-        for check in check_requirements(context)
-        if check.step.startswith("What Smith of")
-    }
-    assert said == {
+    assert asked(context) == {
         ("✘", "Grown. They are 20."),
         ("✘", "Skilled."),
         ("☞", "Strong. It is 0."),
@@ -668,3 +760,29 @@ def test_a_content_pack_changes_every_rule_of_creation_by_data(tmp_path: Path) -
     stage = catalog.get("mypack:stage_forge")
     assert isinstance(stage, CreationStage)
     assert experience_left(context, stage).total == 0
+
+    able = replace(
+        context.character,
+        abilities=(AbilityXp(id=forge[0], xp=50, specialty="nails"),),
+        strength=1,
+        year_of_birth=INFO.year - 21,
+    )
+    suited = replace(context, character=able)
+    assert asked(suited) == {("☞", "Born by a forge.")}
+    craft = catalog.get(forge[0])
+    assert isinstance(craft, Ability)
+    least, most = (
+        ability_score_total(suited, craft, specialty=each).total
+        for each in (False, True)
+    )
+    assert most - least == 2
+
+    kept = saga_at(tmp_path, strict=False)
+    before = everything(kept)
+    found: list[object] = []
+    for loaded in (CATALOG, catalog):
+        with writer_on(kept, catalog=loaded) as single:
+            single.admit("ana", "player")
+            found.append(checks_of(single, kept))
+    assert found[0] == found[1]
+    assert everything(kept) == before

@@ -363,7 +363,9 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     Ability of a group. An `XpIncrease` makes experience spent there count for
     a part as much again. The saved experience and the ledger keep only what
     was paid. What it counts for is worked out from both each time, and every
-    score is read from that (`armarius/rules/counted_xp.py`). An `AbilityCap`
+    score is read from that (`armarius/rules/counted_xp.py`). The increases of
+    a catalog may leave out experience from four stages in all, or it is
+    refused. An `AbilityCap`
     sets, halves or lifts how high an Ability may start, and `halves_xp`
     halves what each stage gives, after all that is added to it and a year at
     a time for years gone through one by one

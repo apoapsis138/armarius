@@ -310,4 +310,5 @@ def test_blood_of_a_magic_human_moves_the_characteristic_chosen(
     )
     assert characteristic_total(context, "stamina").total == saved + added
     assert characteristic_total(context, "strength").total == 0
-    assert check_raised_scores(context) == ()
+    wasted = being == "magic_human" and not added
+    assert [each.mark for each in check_raised_scores(context)] == ["✘"] * wasted
