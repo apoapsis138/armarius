@@ -27,7 +27,6 @@ from PySide6.QtWidgets import (
 from ...markup import plain
 from ...paths import APP_NAME
 from ...style.palettes import Palette
-from ..plain_text import set_plain_tooltip
 from . import snapping, tab_order
 from .frame import (
     CLOSE,
@@ -37,6 +36,7 @@ from .frame import (
     WindowButtons,
     keep_on_screen,
     native_frame_event,
+    window_state_changed,
 )
 from .look import DIALOG
 from .ornaments import FleuronRule
@@ -191,13 +191,6 @@ class Window(QDialog):
         return super().nativeEvent(eventType, message)  # pyright: ignore[reportReturnType]
 
     def changeEvent(self, event: QEvent) -> None:
-        """Maximise turns to restore (and back) as the window does."""
         if event.type() == QEvent.Type.WindowStateChange:
-            snapping.make_snappable(self)
-            if MAXIMISE in self.controls:
-                button = self.window_buttons.buttons[MAXIMISE]
-                button.update()
-                set_plain_tooltip(
-                    button, "Restore" if self.isMaximized() else "Maximise"
-                )
+            window_state_changed(self, self.window_buttons)
         super().changeEvent(event)

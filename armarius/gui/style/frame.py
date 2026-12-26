@@ -57,6 +57,16 @@ def native_frame_event(
     return snapping.native_event(window, bytes(raw), int(message))
 
 
+def window_state_changed(window: QWidget, buttons: WindowButtons) -> None:
+    """Maximise turns to restore (and back) as the window does."""
+    snapping.make_snappable(window)
+    buttons.update()
+    button = buttons.buttons.get(MAXIMISE)
+    if button is not None:
+        button.update()
+        set_plain_tooltip(button, "Restore" if window.isMaximized() else "Maximise")
+
+
 def fitted(
     available: QRect, size: QSize, least: QSize, centre: QPoint | None = None
 ) -> QRect | None:
