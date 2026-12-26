@@ -3,7 +3,6 @@ making one is Character Creation's, on the sheet (`creation.py`)."""
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
@@ -13,6 +12,7 @@ from ..commands import Command, Create
 from ..records import UNNAMED, Character, CharacterType, Covenant
 from ..seats import Viewer, readable
 from ..store import SagaReads
+from .biography import ask_age
 from .creation import covenants_by_name
 from .forms import Answer, Asked, Choice, FormRequest, Question, actor_for
 from .identity import TYPE_NAMES
@@ -33,7 +33,7 @@ class NewCharacterForm:
 
     def request(self, saga: SagaReads, viewer: Viewer, catalog: Catalog) -> FormRequest:
         with saga.snapshot():
-            reached = saga.info().year
+            year = saga.info().year
             found = readable(saga, Covenant, viewer)
         covenants = covenants_by_name(found, viewer, {each.id for each in found})
         questions = (
@@ -63,17 +63,23 @@ class NewCharacterForm:
                     ),
                 ),
             ),
-            Question(
-                key="year_of_birth",
-                label="Year of Birth",
-                kind="text",
-                now="",
-                example="e.g. 1200",
-            ),
         )
 
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            aged = ask_age(given, year, example="e.g. 25")
+            # A name not given yet is not wrong yet.
+            unnamed = "name" in given and not str(given["name"]).strip()
+            return Asked(
+                questions=(*questions, aged.question),
+                problem="Name: give them one." if unnamed else aged.problem,
+            )
+
         def build(answers: Mapping[str, Answer]) -> Command:
-            made = _character(answers, "" if viewer.role == "storyguide" else viewer.id)
+            made = _character(
+                answers,
+                "" if viewer.role == "storyguide" else viewer.id,
+                ask_age(answers, year).year_of_birth,
+            )
             return Create(
                 actor=actor_for(viewer), record=made, words=f"{made.name} was made."
             )
@@ -81,24 +87,9 @@ class NewCharacterForm:
         return FormRequest(
             title="New Character",
             confirm="Create",
-            asks=lambda given: Asked(
-                questions=questions, problem=_problem(given, reached)
-            ),
+            asks=asks,
             build=build,
         )
-
-
-def _problem(given: Mapping[str, Answer], reached: int) -> str:
-    """What is wrong with the answers `given`, in a saga that has reached the
-    year `reached`. One not given yet is not wrong yet."""
-    if not str(given.get("name", "unanswered")).strip():
-        return "Name: give them one."
-    born = str(given.get("year_of_birth", "")).strip()
-    if born and not re.fullmatch(r"[0-9]{1,6}", born):
-        return "Year of Birth: a year such as 1200."
-    if born and int(born) > reached:
-        return f"Year of Birth: the saga has only reached {reached}."
-    return ""
 
 
 def _character_type(raw: str) -> CharacterType:
@@ -108,8 +99,10 @@ def _character_type(raw: str) -> CharacterType:
     raise KeyError(raw)
 
 
-def _character(answers: Mapping[str, Answer], owner: str) -> Character:
-    covenant, born = str(answers["covenant"]), str(answers["year_of_birth"]).strip()
+def _character(
+    answers: Mapping[str, Answer], owner: str, year_of_birth: int | None
+) -> Character:
+    covenant = str(answers["covenant"])
     return Character(
         id="",
         name=str(answers["name"]).strip(),
@@ -117,5 +110,5 @@ def _character(answers: Mapping[str, Answer], owner: str) -> Character:
         owner=owner,
         play_state="In Creation",
         covenant_id=None if covenant == _NO_COVENANT else covenant.removeprefix(_IN),
-        year_of_birth=int(born) if born else None,
+        year_of_birth=year_of_birth,
     )

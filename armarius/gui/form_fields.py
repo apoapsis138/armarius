@@ -29,6 +29,8 @@ from .style.tokens import S
 _NONE_PICKED = "(choose one)"
 #: How high a box for words of any length is, in pixels.
 _LONG_TEXT = 120
+#: How wide a line for a short answer is, in pixels.
+_SHORT_TEXT = 96
 
 
 class Rows(QScrollArea):
@@ -87,6 +89,12 @@ def _text_field(question: Question, said: Said) -> Field:
             line.setText(str(now.now))
 
     return Field(line, show)
+
+
+def _short_text_field(question: Question, said: Said) -> Field:
+    field = _text_field(question, said)
+    field.widget.setFixedWidth(_SHORT_TEXT)
+    return field
 
 
 def _long_text_field(question: Question, said: Said) -> Field:
@@ -181,6 +189,7 @@ def _pick_field(question: Question, said: Said) -> Field:
 
 FIELDS: dict[AnswerKind, Callable[[Question, Said], Field]] = {
     "text": _text_field,
+    "short_text": _short_text_field,
     "long_text": _long_text_field,
     "number": _number_field,
     "yes_no": _yes_no_field,

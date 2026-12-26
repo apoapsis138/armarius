@@ -251,9 +251,7 @@ def _concept(context: SeenContext) -> Iterator[Fact]:
         yield Fact(label="House", value=named)
     years, born = age(context.rules), character.year_of_birth
     known = years is not None
-    yield Fact(
-        label="Age", value=f"{years} (born {born})" if known else "(set Year Born)"
-    )
+    yield Fact(label="Age", value=f"{years} (born {born})" if known else "(set Age)")
     if has_apprenticeship(context.rules):
         begun = character.apprenticed_at
         said = "(not set)" if begun is None else str(begun)

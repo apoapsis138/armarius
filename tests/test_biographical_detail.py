@@ -20,6 +20,7 @@ from armarius.port import (
     SheetView,
     character_sheet,
 )
+from armarius.port.biography import AgeForm, BiographyForm
 from armarius.port.description import reputations
 from armarius.records import (
     Character,
@@ -111,6 +112,46 @@ def test_a_type_or_year_of_birth_the_saga_cant_hold_is_refused(
             words="Changed.",
         )
         assert_refused_unchanged(writer, path, asked, reason="invalid")
+
+
+@pytest.mark.parametrize("form", [AgeForm, BiographyForm])
+@pytest.mark.parametrize(
+    ("born", "typed", "starts", "beside", "saved"),
+    [
+        # Left as it is, it moves no year: not one unset, nor one to come.
+        (1190, None, "30", "born 1190", 1190),
+        (None, None, "", "", None),
+        (1300, None, "", "born 1300", 1300),
+        (None, "0", "", "born 1220", 1220),
+        (1190, "25", "30", "born 1195", 1195),
+        (1190, "", "30", "", None),
+        *((1190, wrong, "30", "", "wrong") for wrong in ("-1", "MCC", "２５")),
+    ],
+)
+def test_an_age_is_saved_as_the_year_of_birth_it_gives(
+    tmp_path: Path,
+    form: type[AgeForm | BiographyForm],
+    born: int | None,
+    typed: str | None,
+    starts: str,
+    beside: str,
+    saved: int | str | None,
+) -> None:
+    alys = replace(ALYS, play_state="In Creation", year_of_birth=born)
+    path = new_saga(tmp_path, alys)
+    with SagaReader.open(path) as saga:
+        request = form(character_id=ALYS.id).request(saga, DESKTOP, CATALOG)
+    assert request is not None
+    assert {each.key: each.now for each in request.asked().questions}["age"] == starts
+    asked = request.asked({} if typed is None else {"age": typed})
+    questions = {each.key: each for each in asked.questions}
+    assert questions["age"].beside == beside
+    if saved == "wrong":
+        assert asked.problem == "Age is a whole number, or nothing."
+        return
+    made = request.command({key: each.now for key, each in questions.items()})
+    assert isinstance(made, Put)
+    assert made.record == replace(alys, year_of_birth=saved)
 
 
 def test_a_character_saved_before_the_detail_was_kept_opens_without_any(

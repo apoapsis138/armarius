@@ -282,8 +282,8 @@ def test_the_concept_step_sets_the_age_an_apprenticeship_began(
             assert form.request(reader, DESKTOP, load_definitive_edition()) is None
         detail = BiographyForm(character_id=PIA.id)
         asked = detail.request(reader, DESKTOP, load_definitive_edition())
-        assert asked is not None and not asked.asks({"year_of_birth": "1210"}).problem
-        assert "in the future" in asked.asks({"year_of_birth": "1211"}).problem
+        assert asked is not None and not asked.asks({"age": "10"}).problem
+        assert "in the future" in asked.asks({"age": "9"}).problem
 
     window.open_worksheet(otto.id)
     assert label not in words(_shown(window))

@@ -77,7 +77,7 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 - **Name**, which every new character needs. Two characters may share one.
 - **Type**: companion, Mythic Companion or grog. Magi come with a later version.
 - **Covenant**: one of the saga's, or none, which lists them under Unassigned Characters.
-- **Year of Birth**, such as 1200. Leave it empty if you haven't decided, and no age is shown. It can't be after the year the saga has reached.
+- **Age**, such as 25. The year of birth it gives is shown with it, and is what is saved, so they grow older as the saga's years pass. Leave it empty if you haven't decided.
 
 **Create** makes the character and opens their sheet. They start In Creation, to be built there step by step. One a player makes is theirs to play. **Cancel**, or `Esc`, makes no one.
 
@@ -192,7 +192,7 @@ The player's own notes on the character. Only the character's players and the st
 
 Who the character is on paper: the name of their player, their birth name, year born, race or nationality, place of origin, religion, profession, height, weight, hair, eyes and which hand they use. A dash stands for anything nobody has written yet. Their **Appearance** and **Biography** are written out in full.
 
-**Edit** changes all of it at once, for the character's player and their storyguide. The app works out their Age from **Year Born**, which only their storyguide changes once they are In Play. The Biography can have **bold** and *italic* words.
+**Edit** changes all of it at once, for the character's player and their storyguide. It asks for their **Age** and shows the year of birth that gives, which is what is saved: they grow older as the saga's years pass. Once they are In Play, only their storyguide changes it. The Biography can have **bold** and *italic* words.
 
 Everyone who can open the sheet reads these.
 
@@ -294,7 +294,7 @@ The steps of a magus's training come with later versions.
 ### House and status Virtue
 <!-- help: creation-worksheet-house -->
 
-The Concept step also has **Edit type** and **Edit Year Born**. The steps follow the type. What an earlier type's steps recorded is kept, but no longer counts.
+The Concept step also has **Edit type** and **Edit Age**. The steps follow the type. What an earlier type's steps recorded is kept, but no longer counts. **Edit Age** asks for nothing but their age, and shows the year of birth it gives.
 
 Anyone with an apprenticeship ahead of them also has **Edit Age of Apprenticeship** there. Leave it empty if you haven't decided. The years of creation that end or begin at an apprenticeship aren't counted until it is set.
 

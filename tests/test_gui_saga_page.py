@@ -373,7 +373,7 @@ def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas
     click_rail(codex(window.page()), "The Covenants")
 
     def drive(box: FormWindow) -> None:
-        assert list(rows(box)) == ["Name", "Type", "Covenant", "Year of Birth"]
+        assert list(rows(box)) == ["Name", "Type", "Covenant", "Age"]
         covenants = rows(box)["Covenant"]
         assert isinstance(covenants, QComboBox)
         offered = [covenants.itemText(at) for at in range(covenants.count())]
@@ -382,7 +382,10 @@ def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas
         typed(box, "Name", "Gunnar")
         pick(box, "Type", "Mythic Companion")
         pick(box, "Covenant", "in:cov-1")
-        typed(box, "Year of Birth", "1195")
+        typed(box, "Age", "2")
+        assert "born 1218" in words(box)
+        typed(box, "Age", "25")
+        assert "born 1195" in words(box) and "born 1218" not in words(box)
         press(box, "Create")
         assert not box.isVisible()
 
@@ -436,10 +439,10 @@ def test_new_character_says_what_is_wrong_and_makes_no_one_when_cancelled(
         press(box, "Create")
         assert box.isVisible() and box.says.text() == "Name: give them one."
         typed(box, "Name", "Gunnar")
-        typed(box, "Year of Birth", "1221")
+        typed(box, "Age", "-1")
         press(box, "Create")
-        late = "Year of Birth: the saga has only reached 1220."
-        assert box.isVisible() and box.says.text() == late
+        wrong = "Age is a whole number, or nothing."
+        assert box.isVisible() and box.says.text() == wrong
         press(box, "Cancel")
 
     answered(window, drive)
