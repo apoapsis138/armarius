@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation
-from ..records import AbilityXp, Characteristic
-from .abilities import USE_CITATION, ability_score, specialty_in_use
+from ..records import AbilityKey, AbilityXp, Characteristic
+from .abilities import USE_CITATION, ability_held, ability_score, specialty_in_use
 from .access import may_ever_learn
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
@@ -26,17 +26,14 @@ def _resolve_held_ability(
     context: RuleContext,
     ability: Ability,
     *,
-    detail: str,
+    key: AbilityKey,
     specialty: bool,
 ) -> tuple[AbilityXp, str]:
-    if detail and not ability.has_blank:
+    if key.detail and not ability.has_blank:
         raise ValueError(f"{ability.name} is a single Ability, with no kinds.")
     character = context.character
-    held = next(
-        (a for a in character.abilities if (a.id, a.detail) == (ability.id, detail)),
-        AbilityXp(id=ability.id, detail=detail, xp=0),
-    )
-    label = ability.label(detail)
+    held = ability_held(character, key.ability_id, key.detail)
+    label = ability.label(held.detail)
     if ability.type == "supernatural" and not held.xp:
         raise ValueError(
             f"{character.name} has no experience in {label} "
@@ -45,7 +42,7 @@ def _resolve_held_ability(
     if (
         ability.needs_experience
         and not held.xp
-        and not _may_try(context, ability, detail)
+        and not _may_try(context, ability, key.detail)
     ):
         raise ValueError(f"{character.name} has no experience in {label}.")
     if specialty and not specialty_in_use(context, held):
@@ -83,9 +80,8 @@ def ability_score_total(
     of several with a blank in the name, as each Area Lore is. ValueError for an
     Ability that can't be used untrained, a specialty the character doesn't
     have, or a `detail` for an Ability with no blank."""
-    held, label = _resolve_held_ability(
-        context, ability, detail=detail, specialty=specialty
-    )
+    key = AbilityKey(ability.id, detail)
+    held, label = _resolve_held_ability(context, ability, key=key, specialty=specialty)
     lines = [entry_line(ability, label, ability_score(held))]
     if specialty:
         lines.append(
@@ -99,15 +95,15 @@ def ability_score_total(
         else ()
     )
     modifiers, unknown = collect_modifiers(
-        context, "ability", ability.id, detail=detail
+        context, "ability", key.ability_id, detail=key.detail
     )
     botch_modifiers, _ = collect_modifiers(
-        context, "ability", ability.id, detail=detail, affects="botch_dice"
+        context, "ability", key.ability_id, detail=key.detail, affects="botch_dice"
     )
     careless = (
         entry_line(entry, context.catalog.label(taken), 0)
         for entry, taken, fact in facts_in_force(context, "zero_always_botches")
-        if fact.names(ability.id, detail)
+        if fact.names(key)
     )
     return Breakdown(
         total_kind="ability",

@@ -3,8 +3,8 @@ pp. 49, 157)."""
 
 from __future__ import annotations
 
-from ..catalog import DE_BOOK, Ability, Citation, folded
-from ..records import AbilityXp, Character
+from ..catalog import DE_BOOK, Ability, Citation
+from ..records import AbilityKey, AbilityXp, Character
 from .context import RuleContext
 from .modifiers import facts_in_force
 from .scores import score_from_xp, xp_for_score
@@ -20,20 +20,20 @@ def ability_score(held: AbilityXp) -> int:
     return score_from_xp(held.xp, ABILITY_STEP)
 
 
-def ability_key(ability_id: str, detail: str) -> tuple[str, str]:
+def ability_key(ability_id: str, detail: str) -> AbilityKey:
     """An Ability as it compares: one in another case is the same one."""
-    return ability_id, folded(detail)
+    return AbilityKey(ability_id, detail)
 
 
 def ability_held(character: Character, ability_id: str, detail: str) -> AbilityXp:
     """What more experience in the Ability adds to: the one the character has, else
     one differing only in case, else one with nothing in it yet."""
+    key = AbilityKey(ability_id, detail)
     records = character.abilities
-    exact = (a for a in records if (a.id, a.detail) == (ability_id, detail))
-    key = ability_key(ability_id, detail)
-    alike = (a for a in records if ability_key(a.id, a.detail) == key)
+    exact = (a for a in records if (a.id, a.detail) == (key.ability_id, key.detail))
+    alike = (a for a in records if a.key == key)
     return next(exact, None) or next(
-        alike, AbilityXp(id=ability_id, detail=detail, xp=0)
+        alike, AbilityXp(id=key.ability_id, detail=key.detail, xp=0)
     )
 
 
@@ -41,10 +41,11 @@ def ability_row(character: Character, ability_id: str, detail: str) -> tuple[str
     """Which Ability of theirs that is: the one more experience would go into,
     since two they hold may differ only in case, or how it compares if they
     have none."""
-    held = ability_held(character, ability_id, detail)
+    key = AbilityKey(ability_id, detail)
+    held = ability_held(character, key.ability_id, key.detail)
     if held in character.abilities:
         return held.id, held.detail
-    return ability_key(ability_id, detail)
+    return key.canonical
 
 
 def next_ability_score_xp(held: AbilityXp) -> int:

@@ -19,6 +19,7 @@ from ..records import (
     Character,
     CreationSpend,
     Grant,
+    NonBlankText,
     SagaSource,
     SourceEntry,
     TakenEntry,
@@ -424,15 +425,16 @@ def _read(source: SagaSource) -> _Read:
 
 def abbreviation_problem(abbreviation: str, sources: tuple[SagaSource, ...]) -> str:
     """Why a new source can't be cited by `abbreviation`, or nothing if it can."""
-    asked = abbreviation.strip()
-    if not asked:
+    try:
+        asked = NonBlankText(abbreviation)
+    except ValueError:
         return "Give the source an abbreviation."
-    if ";" in asked:
+    if ";" in asked.text:
         return "An abbreviation can't contain ';'."
-    if asked.casefold() in {code.casefold() for code in BOOK_CODES.values()}:
-        return f"{asked} is already a book's abbreviation."
-    if asked.casefold() in {source.abbreviation.casefold() for source in sources}:
-        return f"The saga already has a source called {asked}."
+    if asked in {NonBlankText(code) for code in BOOK_CODES.values()}:
+        return f"{asked.text} is already a book's abbreviation."
+    if asked in {NonBlankText(source.abbreviation) for source in sources}:
+        return f"The saga already has a source called {asked.text}."
     return ""
 
 

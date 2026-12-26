@@ -13,8 +13,8 @@ from ..catalog import (
     VirtueOrFlaw,
     is_among,
 )
-from ..records import TakenEntry
-from .abilities import ABILITY_STEP, ability_key
+from ..records import AbilityKey, TakenEntry
+from .abilities import ABILITY_STEP
 from .context import RuleContext
 from .ledger import spends_from
 from .modifiers import facts_in_force, held_entries
@@ -139,13 +139,13 @@ def _learned_apart(
         return True
     if in_play and not context.character.creation_ledger:
         taught = context.catalog.budget(fact.apart_from)
-        known = [(a.id, a.detail) for a in context.character.abilities if a.xp]
+        known = {held.key for held in context.character.abilities if held.xp}
         if not (taught and taught.lists(ability, detail)):
             return False
     else:
         spent = spends_from(context, fact.apart_from)
-        known = [(spend.target, spend.detail) for spend in spent]
-    return ability_key(ability.id, detail) in {ability_key(*each) for each in known}
+        known = {spend.ability_key for spend in spent if spend.buys == "abilities"}
+    return AbilityKey(ability.id, detail) in known
 
 
 def kinds_named(context: RuleContext, ability: Ability) -> set[str]:
@@ -181,7 +181,7 @@ def covered(context: RuleContext, fact: Fact) -> tuple[Ability, ...]:
 
 def is_of(context: RuleContext, fact: Fact, ability: Ability, detail: str) -> bool:
     """Whether the fact names that kind of the Ability, or its whole type."""
-    if fact.names(ability.id, detail):
+    if fact.names(AbilityKey(ability.id, detail)):
         return True
     whole = context.catalog.ability_type(ability.type)
     return whole is not None and fact.target == whole.id

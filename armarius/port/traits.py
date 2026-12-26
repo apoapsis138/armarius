@@ -7,9 +7,9 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ..catalog import Catalog, folded
+from ..catalog import Catalog
 from ..commands import Applied, Command, Put, RollPersonality, RollReputation
-from ..records import MOST_TRAIT, PersonalityTrait, Reputation
+from ..records import MOST_TRAIT, NonBlankText, PersonalityTrait, Reputation
 from ..rules import (
     PERSONALITY_CITATION,
     HeldReputation,
@@ -56,7 +56,7 @@ def _others(
 ) -> tuple[PersonalityTrait, ...]:
     """Those kept under another name. A name counts as `held_traits` counts it,
     so what the sheet shows as one Trait is changed or deleted as one."""
-    return tuple(each for each in held if folded(each.name) != folded(one.name))
+    return tuple(each for each in held if each.key != one.key)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -77,7 +77,7 @@ class TraitForm:
         if found is None or (before and before not in held):
             return None
         others = _others(held, before) if before else held
-        names = {folded(trait.name) for trait in others}
+        names = {trait.key for trait in others}
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, str, int]:
             asking = Asking(found.context, given)
@@ -95,7 +95,7 @@ class TraitForm:
                 f"From -{MOST_TRAIT} to +{MOST_TRAIT}; beyond 3 either way needs a "
                 f"Major Personality Flaw ({PERSONALITY_CITATION.printed}).",
             )
-            if folded(name) in names:
+            if name and NonBlankText(name) in names:
                 asking.wrong(f"They have a Personality Trait called {name} already.")
             if abs(score) > MOST_TRAIT:
                 asking.wrong(
@@ -322,10 +322,31 @@ def _reputation(
     )
     bad = asking.yes("bad", "Bad Reputation?", now=before.bad if before else False)
     replaces, replaces_type = _replaced(asking, before)
-    if (replaces, replaces_type) == (content, type):
+    same_identity = (
+        before is not None
+        and content
+        and (NonBlankText(content), type) == (before.content_key, before.type)
+    )
+    if (
+        replaces
+        and content
+        and (
+            (replaces, replaces_type) == (content, type)
+            if same_identity
+            else (NonBlankText(replaces), replaces_type)
+            == (NonBlankText(content), type)
+        )
+    ):
         asking.wrong("Give it another name or type than the one it replaces.")
     others = [held for held in context.character.reputations if held != before]
-    if any((held.content, held.type) == (content, type) for held in others):
+    if content and any(
+        (
+            (held.content, held.type) == (content, type)
+            if same_identity
+            else (held.content_key, held.type) == (NonBlankText(content), type)
+        )
+        for held in others
+    ):
         asking.wrong(f"They have the {types[type]} Reputation {content} already.")
     as_it_was = before is not None and score == bought
     if score < 1 and not as_it_was:
