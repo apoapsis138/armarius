@@ -663,7 +663,7 @@ def _quoted_words_in(text: str, words: set[str]) -> list[str]:
 
 
 def hand_kept_error_lists(
-    source: str, sets: dict[str, set[str]]
+    source: str, sets: dict[str, set[str]], *, skip_ddl: bool = False
 ) -> list[tuple[int, str]]:
     """String error lists and inline `in (...)` checks that repeat or drift from
     a closed set's words instead of deriving with `closed_words` / `choices_text`."""
@@ -698,6 +698,10 @@ def hand_kept_error_lists(
             isinstance(node, ast.Constant)
             and isinstance(node.value, str)
             and node.lineno not in seen_lines
+            and not (
+                skip_ddl
+                and ("CREATE TABLE" in node.value or "ALTER TABLE" in node.value)
+            )
             and (" or " in node.value or ", " in node.value)
         ):
             for _, alias, words in aliases:
@@ -827,8 +831,9 @@ def test_no_hand_kept_closed_set_error_or_validation_lists() -> None:
     found = [
         f"{path.relative_to(REPO).as_posix()}:{line}: {why}"
         for path in trees
-        if path != schema_path
-        for line, why in hand_kept_error_lists(path.read_text(encoding="utf-8"), sets)
+        for line, why in hand_kept_error_lists(
+            path.read_text(encoding="utf-8"), sets, skip_ddl=path == schema_path
+        )
     ]
     assert not found, "\n".join(found)
 
@@ -952,12 +957,15 @@ def test_guard_catches_past_mistakes_and_drifted_lists() -> None:
             {"DieMode": {"simple", "stress"}, **seasons, **entry_kind},
         )
     ] == [2, 3, 4, 6]
-    assert (
-        hand_kept_error_lists(
-            "def check(x: str) -> None:\n"
-            "    if x not in closed_words(DieMode):\n"
-            '        raise ValueError(f"mode must be {choices_text(DieMode)}")\n',
-            {"DieMode": {"simple", "stress"}},
+    assert hand_kept_error_lists(
+        "DDL = \"CREATE TABLE t (season TEXT CHECK (season IN ('Spring', 'Summer', 'Autumn', 'Winter')))\"\n"
+        "def check(s: str) -> bool:\n"
+        '    return s in ("Spring", "Summer", "Autumn", "Winter")\n',
+        seasons,
+        skip_ddl=True,
+    ) == [
+        (
+            3,
+            "membership check repeats records.Season's words by hand; use closed_words(records.Season) or get_args(records.Season)",
         )
-        == []
-    )
+    ]
