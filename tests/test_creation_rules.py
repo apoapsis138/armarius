@@ -218,7 +218,7 @@ def test_an_entry_gained_later_changes_nothing_they_were_made_with() -> None:
 def test_a_storyguides_edit_counts_the_same_whatever_was_spent_first(
     tmp_path: Path,
 ) -> None:
-    """What they take away is of what counts for least."""
+    """What they take away is of the stage with the least added for a point."""
     chatty: dict[str, Any] = {
         "id": "mypack:vf_chatty",
         "kind": "virtue",

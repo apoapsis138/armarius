@@ -112,8 +112,8 @@ def _counted(
     xp: int, most: int, paid: list[CreationSpend], increases: Sequence[XpIncrease]
 ) -> int:
     """`xp` and what is added to so much of what was `paid`, `most` at most,
-    as is still in it. A storyguide may have taken some away, which is of what
-    counts for least, whatever it was spent on first."""
+    as is still in it. A storyguide may have taken some away, which is of the
+    stage that has the least added for each point, whatever was spent first."""
 
     def worth(spend: CreationSpend) -> Fraction:
         parts = (1 + i.part for i in increases if i.apart_from != spend.budget)
