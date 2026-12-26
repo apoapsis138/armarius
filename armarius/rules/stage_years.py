@@ -27,6 +27,19 @@ def is_open_to(context: RuleContext, stage: CreationStage) -> bool:
     return not types or context.character.type in types or is_opened(context, stage.id)
 
 
+def replacement_of(context: RuleContext, stage: CreationStage) -> str:
+    """What they hold whose own experience takes the place of the stage's, as
+    it is called; empty if nothing does (DE p. 130)."""
+    return next(
+        (
+            context.catalog.label(taken)
+            for entry, taken in held_entries(context)[0]
+            if stage.id in entry.replaces_stages
+        ),
+        "",
+    )
+
+
 def years_given(
     context: RuleContext, stage: CreationStage
 ) -> tuple[range, tuple[str, ...]]:

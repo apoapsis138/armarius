@@ -326,16 +326,17 @@ def _house_references(entry: CatalogEntry) -> Iterable[EntryReference]:
 
 
 def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
-    """What an entry's facts open and close. Only an Ability has kinds, and only
-    one or a whole type of them is learned at a stage."""
+    """What an entry's facts open, close and botch, and the stages its own
+    experience replaces. Only an Ability has kinds, and only one or a whole type
+    of them is learned at a stage."""
     if not isinstance(entry, VirtueOrFlaw):
         return
     others = (House, MythicCompanionKind, CreationStage)
     for index, fact in enumerate(entry.facts):
-        if fact.name not in ("opens", "closes") or fact.target is None:
+        if fact.name == "may_enter" or fact.target is None:
             continue
         expected: tuple[type[CatalogEntry], ...] = (Ability,)
-        if not fact.detail:
+        if not fact.detail and fact.name != "zero_always_botches":
             expected += (AbilityTypeEntry,)
             if fact.name == "opens" and not fact.stage and not fact.most_score:
                 expected += others
@@ -345,12 +346,19 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             expected_kind=expected,
             detail=fact.detail,
         )
-        if fact.stage:
-            yield EntryReference(
-                where=f"facts.{index}.stage",
-                target_id=fact.stage,
-                expected_kind=CreationStage,
-            )
+        for field, stage in (("stage", fact.stage), ("apart_from", fact.apart_from)):
+            if stage:
+                yield EntryReference(
+                    where=f"facts.{index}.{field}",
+                    target_id=stage,
+                    expected_kind=CreationStage,
+                )
+    for index, stage in enumerate(entry.replaces_stages):
+        yield EntryReference(
+            where=f"replaces_stages.{index}",
+            target_id=stage,
+            expected_kind=CreationStage,
+        )
 
 
 def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ..catalog import DE_BOOK, Ability, Citation, GivenStage
+from ..catalog import DE_BOOK, Ability, Citation
 from ..records import AbilityXp, Characteristic
-from .abilities import USE_CITATION, ability_score
-from .access import ability_access
+from .abilities import USE_CITATION, ability_score, specialty_in_use
+from .access import may_ever_learn
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
@@ -48,7 +48,7 @@ def _resolve_held_ability(
         and not _may_try(context, ability, detail)
     ):
         raise ValueError(f"{character.name} has no experience in {label}.")
-    if specialty and not held.specialty:
+    if specialty and not specialty_in_use(context, held):
         raise ValueError(f"{character.name} has no specialty in {label}.")
     return held, label
 
@@ -64,10 +64,8 @@ def _may_try(context: RuleContext, ability: Ability, detail: str) -> bool:
     they are normally able to learn it (DE p. 87), which experience given for it
     alone doesn't make them."""
     over = context.character.play_state == "In Play"
-    return _uses_untrained(context) and any(
-        ability_access(context, ability, stage, detail, creation_over=over).allowed
-        for stage in creation_stages(context)
-        if not isinstance(stage, GivenStage)
+    return _uses_untrained(context) and may_ever_learn(
+        context, creation_stages(context), ability, detail, creation_over=over
     )
 
 
@@ -80,8 +78,8 @@ def ability_score_total(
 ) -> Breakdown:
     """An Ability's score with all that changes it, for another total to add:
     1 more when the roller says the character's `specialty` applies, each
-    Modifier that reaches the Ability, and the botch dice of having no
-    experience in it (DE p. 157). `detail` picks one of several with a blank
+    Modifier that reaches the Ability, the botch dice of having no experience
+    in it (DE p. 157), and what makes any 0 with it a botch. `detail` picks one of several with a blank
     in the name, as each Area Lore is. ValueError for an Ability that can't be
     used untrained, a specialty the character doesn't have, or a `detail` for
     an Ability with no blank."""
@@ -106,11 +104,17 @@ def ability_score_total(
     botch_modifiers, _ = collect_modifiers(
         context, "ability", ability.id, detail=detail, affects="botch_dice"
     )
+    careless = (
+        entry_line(entry, context.catalog.label(taken), 0)
+        for entry, taken, fact in facts_in_force(context, "zero_always_botches")
+        if fact.names(ability.id, detail)
+    )
     return Breakdown(
         total_kind="ability",
         lines=(*lines, *modifiers),
         botch_dice=(*untrained, *botch_modifiers),
         unknown=unknown,
+        always_botches=next(careless, None),
     )
 
 
@@ -127,7 +131,11 @@ def ability_total(
     Characteristic."""
     rolled = characteristic_total(context, characteristic, ROLL_CITATION)
     score = ability_score_total(context, ability, detail=detail, specialty=specialty)
-    return replace(score, lines=(*rolled.lines, *score.lines))
+    return replace(
+        score,
+        lines=(*rolled.lines, *score.lines),
+        botch_dice=(*rolled.botch_dice, *score.botch_dice),
+    )
 
 
 def _use_line(source_id: str, label: str, amount: int) -> Line:

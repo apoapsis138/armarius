@@ -11,8 +11,15 @@ from __future__ import annotations
 import itertools
 import re
 from collections import Counter
-from collections.abc import Callable, Collection, Generator, Iterable, Mapping
-from contextlib import contextmanager
+from collections.abc import (
+    Callable,
+    Collection,
+    Generator,
+    Iterable,
+    Iterator,
+    Mapping,
+)
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field, fields, replace
 from types import MappingProxyType
 from typing import Annotated, Any, ClassVar, Final, Literal, cast, get_args
@@ -547,9 +554,13 @@ class Answer(Authored):
         _check_non_blank(self.blank, "the blank an answer is to")
         _check_non_blank(self.value, "an answer")
 
+    @property
+    def key(self) -> tuple[str, str]:
+        return self.blank, self.value
+
     def was_given(self, held: Held) -> bool:
         """Whether that blank of `held` is filled with that value."""
-        return any((c.blank, c.value) == (self.blank, self.value) for c in held.choices)
+        return any((c.blank, c.value) == self.key for c in held.choices)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -572,8 +583,11 @@ class Modifier(Authored):
     when: Annotated[Condition, BY_KIND] | None = None
     #: The blank whose answer is what it changes, in place of a `target`.
     chosen: str = ""
-    #: The least saved score of a Characteristic that it is for, and the most it
-    #: can raise that score to, counting what others with a most add.
+    #: Its limits on a Characteristic. One that raises it is for a saved score of
+    #: at least `least_score`, and raises it to `most_score` at most, counting
+    #: what others with a limit add. One that lowers it is for at most
+    #: `most_score`, and lowers it to `least_score` at least. One of 0 holds the
+    #: whole Characteristic to `most_score`.
     least_score: int | None = None
     most_score: int | None = None
     #: What must have been chosen as the entry was taken; anything, if None.
@@ -591,8 +605,8 @@ class Modifier(Authored):
             check_modifier_aim(self.total, self.affects)
         with naming("amount"):
             check_modifier_amount(self.affects, self.amount)
-        if self.most_score is not None and self.amount < 1:
-            raise BadField("only what raises a score has a most", "most_score")
+        if self.amount == 0 and self.least_score is not None:
+            raise BadField("what adds nothing has only a most_score", "least_score")
         check_counts(self, "floor")
         if self.floor and not (self.affects == "botch_dice" and self.amount < 0):
             raise BadField("only what takes botch dice away has a floor", "floor")
@@ -606,7 +620,7 @@ class Modifier(Authored):
                 raise ValueError("it should be further from 0 than the amount")
             if not self.circumstance:
                 raise ValueError("a range is picked from in a circumstance")
-            if self.most_score is not None:
+            if self.limit is not None:
                 raise ValueError("a range takes no most_score")
             if self.floor:
                 raise ValueError("a range takes no floor")
@@ -616,6 +630,11 @@ class Modifier(Authored):
             raise BadField("this total takes no target", "chosen")
         if self.target is not None or self.detail:
             raise BadField("use 'chosen' or 'target', not both", "chosen")
+
+    @property
+    def limit(self) -> int | None:
+        """The furthest score it raises, lowers or holds a Characteristic to."""
+        return self.least_score if self.amount < 0 else self.most_score
 
     @property
     def amounts(self) -> range:
@@ -934,7 +953,9 @@ class TargetSpec:
 TARGETS: Final[Mapping[TotalKind, TargetSpec]] = MappingProxyType(
     {
         "art": TargetSpec(allowed=ARTS, required=True),
-        "characteristic": TargetSpec(allowed=CHARACTERISTICS, required=True),
+        "characteristic": TargetSpec(
+            allowed=CHARACTERISTICS, required=True, allows_botch_dice=True
+        ),
         "ability": TargetSpec(
             entry_kind=Ability,
             required=False,
@@ -1085,8 +1106,9 @@ class Grants(Authored):
 #: they have no Confidence, that they may choose or learn the entry it names
 #: though their type alone couldn't, that they can't learn the Abilities it
 #: names whatever opens them, that they may be in the state it names, that they
-#: have The Gift, that they can't have a good Reputation, and that having no
-#: experience in an Ability hinders them less.
+#: have The Gift, that they can't have a good Reputation, that having no
+#: experience in an Ability hinders them less, that any 0 they roll with the
+#: Ability it names is a botch, and that no specialty of theirs counts.
 FactName = Literal[
     "removes_confidence",
     "opens",
@@ -1095,9 +1117,15 @@ FactName = Literal[
     "has_the_gift",
     "bars_positive_reputation",
     "uses_untrained",
+    "zero_always_botches",
+    "ignores_specialties",
 ]
-#: Whether each names a target (a catalog id for `opens` and `closes`, a plain
-#: state id for `may_enter`).
+#: Those about Abilities, which name them by catalog id or by a blank.
+_OF_ABILITIES: Final[frozenset[FactName]] = frozenset(
+    {"opens", "closes", "zero_always_botches"}
+)
+#: Whether each names a target (a catalog id for those of `_OF_ABILITIES`, a
+#: plain state id for `may_enter`).
 FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
     {
         "removes_confidence": False,
@@ -1107,6 +1135,8 @@ FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
         "has_the_gift": False,
         "bars_positive_reputation": False,
         "uses_untrained": False,
+        "zero_always_botches": True,
+        "ignores_specialties": False,
     }
 )
 
@@ -1117,13 +1147,18 @@ class Fact(Authored):
 
     name: FactName
     target: str | None = None
-    #: The one kind meant of an Ability it opens or closes; empty for every one.
+    #: The one kind meant of an Ability it names; empty for every one.
     detail: str = ""
+    #: The blank whose every answer is an Ability it is of, in place of a `target`.
+    chosen: str = ""
     #: The one creation stage at which it opens an Ability, whatever Abilities
     #: the stage lists; None for any time.
     stage: str | None = None
     #: Whether it closes an Ability only until play begins.
     creation_only: bool = False
+    #: The creation stage that still teaches an Ability it closes. What was
+    #: learned there stays open.
+    apart_from: str | None = None
     #: The highest score it opens an Ability to, and then only as they are made;
     #: None for any score, in play as well.
     most_score: int | None = None
@@ -1134,25 +1169,34 @@ class Fact(Authored):
 
     def __post_init__(self) -> None:
         check_trimmed(self.detail, "detail")
-        if self.detail and self.name not in ("opens", "closes"):
+        if self.detail and self.name not in _OF_ABILITIES:
             raise ValueError(f"{self.name} takes no detail")
+        if self.chosen:
+            if self.name not in _OF_ABILITIES - {"opens"}:
+                raise BadField(f"{self.name} takes no blank", "chosen")
+            if self.target is not None or self.detail:
+                raise BadField("use 'chosen' or 'target', not both", "chosen")
         if self.stage is not None:
             if self.name != "opens":
                 raise ValueError(f"{self.name} takes no stage")
             check_catalog_id(self.stage, "stage")
         if self.creation_only and self.name != "closes":
             raise ValueError(f"{self.name} is never for creation only")
+        if self.apart_from is not None:
+            if self.name != "closes":
+                raise BadField(f"{self.name} is apart from no stage", "apart_from")
+            check_catalog_id(self.apart_from, "apart_from")
         if self.most_score is not None:
             if self.name != "opens":
                 raise ValueError(f"{self.name} takes no most_score")
             if self.stage is not None:
                 raise ValueError("it has either a stage or a most_score")
             check_counts(self, "most_score", least=1)
-        if FACTS[self.name] != (self.target is not None):
+        if FACTS[self.name] != (self.target is not None or bool(self.chosen)):
             needs = "needs a" if FACTS[self.name] else "takes no"
             raise ValueError(f"{self.name} {needs} target")
         if self.target is not None:
-            if self.name in ("opens", "closes"):
+            if self.name in _OF_ABILITIES:
                 check_catalog_id(self.target, "target")
             else:
                 check_plain_id(self.target, "target")
@@ -1164,9 +1208,13 @@ class Fact(Authored):
             raise ValueError("a fact can't depend on a fact")
 
     @property
-    def said(self) -> tuple[FactName, str | None, str, str | None]:
+    def said(self) -> tuple[FactName, str | None, str, str, str | None]:
         """What it says, whenever it is so, as two of them compare."""
-        return self.name, self.target, folded(self.detail), self.stage
+        return self.name, self.target, folded(self.detail), self.chosen, self.stage
+
+    def names(self, ability: str, detail: str) -> bool:
+        """Whether it is of that kind of the Ability itself."""
+        return self.target == ability and (folded(self.detail) in ("", folded(detail)))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1182,10 +1230,12 @@ class HasFact(Authored):
     """True of whoever holds a Virtue or Flaw that makes `fact` so."""
 
     kind: ClassVar[Literal["fact"]] = "fact"
-    fact: Annotated[Fact, NotWritten("when"), NotWritten("if_chosen")]
+    fact: Annotated[
+        Fact, NotWritten("when"), NotWritten("if_chosen"), NotWritten("chosen")
+    ]
 
     def __post_init__(self) -> None:
-        if self.fact.when is not None or self.fact.if_chosen is not None:
+        if self.fact.when or self.fact.if_chosen or self.fact.chosen:
             raise ValueError("a fact asked for has no condition of its own")
 
 
@@ -1428,6 +1478,11 @@ class Blank(Authored):
     types: tuple[AbilityType, ...] = ()
     #: Whether two copies with different answers to it are different choices.
     tells_apart: bool = True
+    #: What must have been chosen for a list before it for this to be asked;
+    #: anything, if None.
+    if_chosen: Answer | None = None
+    #: Whether one or more different Abilities fill it, each a choice of its own.
+    several: bool = False
 
     def __post_init__(self) -> None:
         with naming("name"):
@@ -1443,6 +1498,8 @@ class Blank(Authored):
                 raise ValueError("each option has an id of its own")
         if self.types and self.kind != "ability":
             raise BadField("only an Ability has a type", "types")
+        if self.several and self.kind != "ability":
+            raise BadField("only an Ability blank takes several", "several")
 
     @property
     def asks_for_an_entry(self) -> bool:
@@ -1605,6 +1662,8 @@ class VirtueOrFlaw(CatalogEntry):
     #: What must or should be so of whoever holds it, all of it.
     requires: tuple[Requirement, ...] = ()
     creation_xp: CreationXp | None = None
+    #: The creation stages whose experience its own takes the place of.
+    replaces_stages: tuple[str, ...] = ()
     must_spend: MustSpend | None = None
     trait_limit: TraitLimit | None = None
 
@@ -1623,6 +1682,8 @@ class VirtueOrFlaw(CatalogEntry):
         told = any(blank.tells_apart for blank in self.asks)
         check_copies(self.most_copies, self.most_alike, blank=told)
         check_status(self.all_categories, self.status_class, self.requires)
+        if self.replaces_stages and self.creation_xp is None:
+            raise BadField("it has no experience in their place", "replaces_stages")
         check_realm(self.realm, tainted=self.tainted)
         if self.creation_xp and (named := self.creation_xp.years_chosen):
             ids = {id for b in self.blanks if b.name == named for id in b.ids}
@@ -1643,9 +1704,11 @@ class VirtueOrFlaw(CatalogEntry):
 
     def _check_blanks(self) -> None:
         """ValueError for a blank that its name, a Reputation or a Personality
-        Trait has and it doesn't declare, and for a `Modifier` aimed by one it
-        hasn't or that can't be what the `Modifier` changes."""
+        Trait has and it doesn't declare as filled once, whatever else is
+        chosen, and for a `Modifier` or a `Fact` aimed by one it hasn't or that
+        can't be what that is of."""
         kinds = {blank.name: blank.kind for blank in self.blanks}
+        once = {b.name for b in self.blanks if not (b.several or b.if_chosen)}
         with naming("blanks"):
             if len(kinds) != len(self.blanks) or TYPE_BLANK in kinds:
                 raise ValueError(f"each needs a name of its own, not {TYPE_BLANK!r}")
@@ -1655,20 +1718,38 @@ class VirtueOrFlaw(CatalogEntry):
         written += [("grants", given.content) for given in self.grants.reputations]
         written += [("grants", given.name) for given in self.grants.traits]
         for where, text in written:
-            if not kinds.keys() >= set(NAME_BLANK.findall(text)):
+            if not once >= set(NAME_BLANK.findall(text)):
                 raise BadField("a {blank} in it isn't one of its blanks", where)
         for index, modifier in enumerate(self.modifiers):
             if not modifier.chosen:
                 continue
             with naming("modifiers", index, "chosen"):
-                if modifier.chosen not in kinds:
+                if modifier.chosen not in once:
                     raise ValueError("the entry has no such blank")
                 if kinds[modifier.chosen] not in AIMED_BY[modifier.total]:
                     raise ValueError("that blank can't name what this total is of")
+        for index, fact in enumerate(self.facts):
+            if fact.chosen and kinds.get(fact.chosen) != "ability":
+                raise BadField(
+                    "the entry has no such blank for an Ability",
+                    "facts",
+                    index,
+                    "chosen",
+                )
         ranges = {m.amounts for m in self.modifiers if m.amount_to is not None}
         if len(ranges) > 1:
             raise BadField("one range is picked from for all of them", "modifiers")
-        answers = {(blank.name, each) for blank in self.asks for each in blank.ids}
+        answers: set[tuple[str, str]] = set()
+        for index, blank in enumerate(self.asks):
+            lead = blank.if_chosen
+            if lead and (lead.blank not in once or lead.key not in answers):
+                raise BadField(
+                    "that isn't an answer to a list before it",
+                    "blanks",
+                    index,
+                    "if_chosen",
+                )
+            answers |= {(blank.name, each) for each in blank.ids}
         for path, items in (
             (("facts",), self.facts),
             (("modifiers",), self.modifiers),
@@ -1677,7 +1758,7 @@ class VirtueOrFlaw(CatalogEntry):
         ):
             for index, item in enumerate(items):
                 asked = item.if_chosen
-                if asked and (asked.blank, asked.value) not in answers:
+                if asked and asked.key not in answers:
                     raise BadField(
                         "that isn't an answer to a list of the entry's",
                         *path,
@@ -1702,6 +1783,10 @@ class VirtueOrFlaw(CatalogEntry):
         )
         chosen = Blank(name=TYPE_BLANK, kind="list", options=types, tells_apart=False)
         return (*self.blanks, chosen)
+
+    def asked_of(self, held: Held) -> tuple[Blank, ...]:
+        """Of all it asks, what it does ask while `held` so."""
+        return tuple(b for b in self.asks if self.was_chosen(b.if_chosen, held))
 
     @property
     def own_words(self) -> str:
@@ -2483,7 +2568,8 @@ class Catalog:
     def label(self, held: Held | AbilityXp) -> str:
         """What a held thing is called, each of its blanks filled by what was
         chosen and by the blank's own word while nothing is. What fills a blank
-        its name leaves out follows in brackets, but for its type."""
+        its name leaves out follows in brackets, but for its type, for several
+        answers to one blank and for an answer that only led to another."""
         entry = self.known(held.id)
         if entry is None:
             choices = () if isinstance(held, AbilityXp) else held.choices
@@ -2492,11 +2578,15 @@ class Catalog:
         if isinstance(held, AbilityXp) or not isinstance(entry, VirtueOrFlaw):
             return entry.label(held.detail)
         held = self.as_chosen(held)
-        named = NAME_BLANK.findall(entry.name)
+        unsaid = {TYPE_BLANK, *NAME_BLANK.findall(entry.name)}
+        asked = entry.asked_of(held)
+        unsaid |= {blank.if_chosen.blank for blank in asked if blank.if_chosen}
         rest = [
             self._shown(entry, chosen)
-            for blank in entry.blanks
-            if blank.name not in named and (chosen := entry.answer(held, blank.name))
+            for blank in asked
+            if blank.name not in unsaid
+            and not blank.several
+            and (chosen := entry.answer(held, blank.name))
         ]
         return _bracketed(self.filled(entry, held, entry.name), rest)
 
@@ -2577,17 +2667,25 @@ class Catalog:
         self, held: Held, *, every: bool = True, kept: Collection[Chosen] = ()
     ) -> None:
         """ValueError unless what `held` chooses are answers its Virtue or Flaw
-        may have, one for each blank, and none is missing where `every` one is
+        may have, one for each blank it asks as `held` has it, or different ones
+        for a blank that takes several, and none is missing where `every` one is
         needed. Those `kept` as they were saved may be any. Of one the catalog
         lacks, only that no blank is filled twice can be checked."""
-        given = [chosen.blank for chosen in held.choices]
-        new = tuple(Counter(held.choices) - Counter(kept))
-        if any(given.count(chosen.blank) > 1 for chosen in new):
-            raise ValueError("Each choice is made once.")
         entry = self.get(held.id)
+        blanks = entry.asked_of(held) if isinstance(entry, VirtueOrFlaw) else ()
+        asks = {blank.name: blank for blank in blanks}
+        several = {blank.name for blank in blanks if blank.several}
+
+        def told(chosen: Chosen) -> tuple[str, ...]:
+            return folded_choice(chosen) if chosen.blank in several else (chosen.blank,)
+
+        given = [chosen.blank for chosen in held.choices]
+        said = Counter(map(told, held.choices))
+        new = tuple(Counter(held.choices) - Counter(kept))
+        if any(said[told(chosen)] > 1 for chosen in new):
+            raise ValueError("Each choice is made once.")
         if not isinstance(entry, VirtueOrFlaw):
             return
-        asks = {blank.name: blank for blank in entry.asks}
         if held.detail or not asks.keys() >= {chosen.blank for chosen in new}:
             raise ValueError(
                 "That Virtue or Flaw has no such choice."
@@ -2609,16 +2707,19 @@ class Catalog:
     def aimed_at(self, entry: VirtueOrFlaw, held: Held, blank: str) -> Chosen | None:
         """What `held` chose for that blank, for a `Modifier` to change. None if
         it chose nothing, or what the blank may no longer be filled with."""
-        chosen = entry.answer(held, blank)
-        if chosen is None:
-            return None
-        try:
-            for each in entry.asks:
-                if each.name == blank:
-                    self._check_choice(each, chosen)
-        except ValueError:
-            return None
-        return chosen
+        return next(self.all_aimed_at(entry, held, blank), None)
+
+    def all_aimed_at(
+        self, entry: VirtueOrFlaw, held: Held, name: str
+    ) -> Iterator[Chosen]:
+        """Each answer of `held` to that blank, if it asks it, that may still
+        fill it."""
+        for blank in entry.asked_of(held):
+            for chosen in held.choices:
+                if blank.name == name == chosen.blank:
+                    with suppress(ValueError):
+                        self._check_choice(blank, chosen)
+                        yield chosen
 
     def _check_choice(self, blank: Blank, chosen: Chosen) -> None:
         ability = self.get(chosen.value) if blank.kind == "ability" else None

@@ -63,6 +63,8 @@ class Breakdown:
     passed_over: tuple[Line, ...] = ()
     #: What a higher roll of it counts as, if a rule holds it to a most.
     most: Line | None = None
+    #: What makes any stress roll of it that falls on a 0 botch at least once.
+    always_botches: Line | None = None
 
     @property
     def total(self) -> int:

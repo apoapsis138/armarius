@@ -29,6 +29,7 @@ from ..rules import (
     how_many,
     is_open_to,
     label_of,
+    replacement_of,
     set_xp,
     spends_of,
     yearly_xp,
@@ -94,13 +95,15 @@ class XpStep:
 
 def xp_steps(context: SeenContext) -> tuple[XpStep, ...]:
     """The steps that give the character experience, in the book's order,
-    with one no longer open to them while anything is spent from it."""
+    with one no longer open to them, or whose experience something they hold
+    replaces, while anything is spent from it."""
     rules = context.rules
     spent = {line.budget for line in context.character.creation_ledger}
     stages = {
         stage.id: stage
         for stage in creation_stages(rules)
-        if stage.id in spent or is_open_to(rules, stage)
+        if stage.id in spent
+        or (is_open_to(rules, stage) and not replacement_of(rules, stage))
     }
     beside = {
         stage.id: before

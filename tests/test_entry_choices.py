@@ -605,9 +605,9 @@ def test_a_score_rises_no_further_than_an_entry_says(path: Path, tmp_path: Path)
         now = replace(now_of(path), catalog=pack, character=strong)
         assert characteristic_total(now, "strength").total == total
         assert len(check_raised_scores(now)) == over
-    lowers = raises | {"target": "strength", "amount": -1}
-    with pytest.raises(CatalogError, match="most_score"):
-        made_up_pack(tmp_path / "lowering", _marked(id="vf_low", modifiers=[lowers]))
+    holds_down = raises | {"target": "strength", "amount": 0}
+    with pytest.raises(CatalogError, match="least_score"):
+        made_up_pack(tmp_path / "held", _marked(id="vf_held", modifiers=[holds_down]))
 
 
 def test_two_blanks_may_be_filled_alike_unless_the_entry_says(

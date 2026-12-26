@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation, CreationStage, Spell, folded
 from ..records import AbilityXp
-from .abilities import ability_score
+from .abilities import ability_score, specialty_in_use
 from .arts import applicable_art
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
@@ -142,10 +142,10 @@ def _specialty(
     context: RuleContext, stage: CreationStage, ability: Ability
 ) -> Iterator[Line]:
     held = _held(context, ability)
-    named = folded(stage.lab_specialty)
-    if held.xp and named and folded(held.specialty) == named:
+    named, own = folded(stage.lab_specialty), specialty_in_use(context, held)
+    if held.xp and named and folded(own) == named:
         yield replace(
-            _line("specialty", f"Specialty: {held.specialty}", 1),
+            _line("specialty", f"Specialty: {own}", 1),
             citation=SPECIALTY_CITATION,
         )
 

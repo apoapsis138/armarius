@@ -41,6 +41,9 @@ from armarius.store import SagaReader, Stored
 
 IGNEM = {"blank": "art", "value": "ignem"}
 CANDLES = {"blank": "focus", "value": "candles"}
+#: A ready-made group of Ability Block, and an Ability only a named one asks for.
+LOGIC = {"blank": "abilities", "value": "logic"}
+IN_THE_GROUP = {"blank": "abilities in it", "value": "ab_guile"}
 
 
 def _everything(saga_path: Path) -> object:
@@ -500,6 +503,14 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
     ana_pipe.close_peer()
 
 
+def block(name: str, *abilities: str) -> dict[str, object]:
+    """Ability Block of a group the player names, with these in it."""
+    answers = [("abilities", "named"), ("name of the group", name)]
+    answers += [("abilities in it", each) for each in abilities]
+    choices = [{"blank": blank, "value": value} for blank, value in answers]
+    return {"id": "vf_ability_block", "choices": choices}
+
+
 async def test_taking_and_dropping_over_wire(
     host: RemoteHost,
     writer: SingleWriter,
@@ -553,6 +564,11 @@ async def test_taking_and_dropping_over_wire(
         await ask("take", id="vf_redcap", picks=[pick]),
         await ask("take", id="vf_tough", realm="magic"),
         await ask("take", id=focus["id"], choices=[CANDLES, {**CANDLES, "value": "b"}]),
+        await ask("take", **block("Street skills")),
+        await ask("take", **block("Street skills", "ab_guile", "ab_guile")),
+        await ask("take", **block("Street skills", "ab_guile", "vf_tough")),
+        await ask("take", **block("Street skills", "ab_no_such")),
+        await ask("take", id="vf_ability_block", choices=[LOGIC, IN_THE_GROUP]),
     ):
         assert (refused["status"], refused["reason"]) == ("refused", "invalid")
         assert "_" not in refused["words"]
@@ -588,7 +604,9 @@ async def test_taking_and_dropping_over_wire(
                 {"grant": None},
             )
         ),
-        {"choices": [CANDLES] * 11},
+        {"choices": [CANDLES] * 51},
+        block("a" * 201, "ab_guile"),
+        block("Street skills", "Not Plain!" * 21),
         {"grant": None},
         {"gained": "in Twilight"},
         {"copy_id": "made_up"},

@@ -6,6 +6,7 @@ from __future__ import annotations
 from ..catalog import DE_BOOK, Ability, Citation, folded
 from ..records import AbilityXp, Character
 from .context import RuleContext
+from .modifiers import facts_in_force
 from .scores import score_from_xp, xp_for_score
 
 USE_CITATION = Citation(book=DE_BOOK, page=157, verified=True)
@@ -52,6 +53,17 @@ def next_ability_score_xp(held: AbilityXp) -> int:
     return xp_for_score(ability_score(held) + 1, ABILITY_STEP)
 
 
+def ignores_specialties(context: RuleContext) -> bool:
+    """Whether something they hold keeps any specialty of theirs from counting
+    (DE p. 149)."""
+    return any(True for _ in facts_in_force(context, "ignores_specialties"))
+
+
+def specialty_in_use(context: RuleContext, held: AbilityXp) -> str:
+    """The specialty of theirs that may add to the Ability, if any may."""
+    return "" if ignores_specialties(context) else held.specialty
+
+
 def takes_specialization(context: RuleContext, ability: Ability) -> bool:
     """Whether whoever learns the Ability should have a specialty in it: as the
     Ability says, or else as its type does (DE p. 157)."""
@@ -63,11 +75,13 @@ def takes_specialization(context: RuleContext, ability: Ability) -> bool:
 
 def lacks_specialization(context: RuleContext, held: AbilityXp) -> bool:
     """Whether they have experience in an Ability, but not the specialty they
-    should have in it. One the catalog lacks asks for none."""
+    should have in it. One the catalog lacks asks for none, and nor does any of
+    theirs while no specialty counts."""
     ability = context.catalog.get(held.id)
     return (
         isinstance(ability, Ability)
         and held.xp > 0
         and not held.specialty
         and takes_specialization(context, ability)
+        and not ignores_specialties(context)
     )

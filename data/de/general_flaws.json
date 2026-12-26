@@ -1,0 +1,325 @@
+{
+  "entries": [
+    {
+      "id": "vf_ability_block",
+      "kind": "flaw",
+      "name": "Ability Block",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "abilities",
+          "kind": "list",
+          "options": [
+            {
+              "id": "martial",
+              "name": "Martial Abilities"
+            },
+            {
+              "id": "logic",
+              "name": "Logic"
+            },
+            {
+              "id": "languages",
+              "name": "Languages"
+            },
+            {
+              "id": "named",
+              "name": "A group you name"
+            }
+          ]
+        },
+        {
+          "name": "name of the group",
+          "kind": "words",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "named"
+          }
+        },
+        {
+          "name": "abilities in it",
+          "kind": "ability",
+          "several": true,
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "named"
+          }
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 119,
+      "verified": true,
+      "text": "You are completely unable to learn a certain class of Abilities, for some reason. This may be Martial Abilities, or a more limited set of the others. A profound inability to master logic would rule out Artes Liberales, Philosophiae, any Law, Medicine, and Theology. Alternatively, you might be unable to learn any languages other than your native tongue. It must be possible for your character to learn the abilities in question in the absence of this Flaw, but she need have no intention of doing so. You may only take this Flaw once.",
+      "facts": [
+        {
+          "name": "closes",
+          "target": "abtype_martial",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "martial"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_artes_liberales",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "logic"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_philosophiae",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "logic"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_civil_and_canon_law",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "logic"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_common_law",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "logic"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_islamic_law",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "logic"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_rabbinic_law",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "logic"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_medicine",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "logic"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_theology_christian",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "logic"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_theology_islam",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "logic"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_theology_judaism",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "logic"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_living_language",
+          "apart_from": "stage_native_language",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "languages"
+          }
+        },
+        {
+          "name": "closes",
+          "target": "ab_dead_language",
+          "apart_from": "stage_native_language",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "languages"
+          }
+        },
+        {
+          "name": "closes",
+          "chosen": "abilities in it",
+          "if_chosen": {
+            "blank": "abilities",
+            "value": "named"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_careless_with_ability",
+      "kind": "flaw",
+      "name": "Careless with {ability}",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "ability",
+          "kind": "ability"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "The character is particularly reckless when it comes to a particular Ability, chosen when this Virtue is taken. This Ability should be one that is important to the character, or the troupe may veto the choice of this Flaw. When she fails, she does so dramatically. Whenever she rolls a zero when using the Ability, that zero is treated as a botch. She may need to roll extra botch dice depending on the circumstances, but she always suffer the effects of at least a single botch. This Flaw may be taken more than once; each time, it applies to a different Ability.",
+      "most_copies": null,
+      "most_alike": 1,
+      "facts": [
+        {
+          "name": "zero_always_botches",
+          "chosen": "ability"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "The Ability should be one that is important to them",
+          "at_table": "The troupe judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_feral_upbringing",
+      "kind": "flaw",
+      "name": "Feral Upbringing",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 129,
+      "verified": true,
+      "text": "You grew up in the wilderness, either raised by wild animals or surviving on your own. For much of your life you could not speak, and knew nothing of human ways. Now that you have joined human society (or the covenant), you have learned to understand some basic spoken phrases, but civilized life is still a mystery you want little part of. You may only choose beginning Abilities that you could have learned in the wilds. In particular, you may not start with a score in a Language. In your first five years you gain 120 experience points, which must be split between (Area) Lore, Animal Handling, Athletics, Awareness, Brawl, Hunt, Stealth, Survival, and Swim.",
+      "facts": [
+        {
+          "name": "closes",
+          "target": "ab_living_language",
+          "creation_only": true
+        },
+        {
+          "name": "closes",
+          "target": "ab_dead_language",
+          "creation_only": true
+        }
+      ],
+      "creation_xp": {
+        "xp": 120,
+        "abilities": [
+          {
+            "id": "ab_area_lore"
+          },
+          {
+            "id": "ab_animal_handling"
+          },
+          {
+            "id": "ab_athletics"
+          },
+          {
+            "id": "ab_awareness"
+          },
+          {
+            "id": "ab_brawl"
+          },
+          {
+            "id": "ab_hunt"
+          },
+          {
+            "id": "ab_stealth"
+          },
+          {
+            "id": "ab_survival"
+          },
+          {
+            "id": "ab_swim"
+          }
+        ]
+      },
+      "replaces_stages": [
+        "stage_native_language",
+        "stage_childhood"
+      ],
+      "not_applied": [
+        {
+          "effect": "Later beginning Abilities only if they could be learned in the wilds",
+          "at_table": "The troupe judges which those are."
+        }
+      ]
+    },
+    {
+      "id": "vf_uninspirational",
+      "kind": "flaw",
+      "name": "Uninspirational",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 148,
+      "verified": true,
+      "text": "This character is bland, boring, and simple, with almost no chance of ever getting noticed or enticing anyone. His Presence and Communication may not be greater than 0. Any use of Abilities like Leadership, Charm, Intrigue, Etiquette or similar — as well as Personality Rolls — to stir or impress people suffers a –3 penalty.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 0,
+          "most_score": 0
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 0,
+          "most_score": 0
+        }
+      ]
+    },
+    {
+      "id": "vf_low_self_esteem",
+      "kind": "flaw",
+      "name": "Low Self-Esteem",
+      "size": "major",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true,
+      "text": "You have a deflated opinion of your own self-worth. You begin the game with no Confidence Score, and never have any Confidence Points.",
+      "facts": [
+        {
+          "name": "removes_confidence"
+        }
+      ]
+    },
+    {
+      "id": "vf_unspecialized",
+      "kind": "flaw",
+      "name": "Unspecialized",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 149,
+      "verified": true,
+      "text": "The character does not have any specialties for any of her Abilities.",
+      "facts": [
+        {
+          "name": "ignores_specialties"
+        }
+      ]
+    }
+  ]
+}

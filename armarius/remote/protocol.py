@@ -339,9 +339,10 @@ class PersonalityChoices(_RollChoices):
     ease_factor: int = Field(ge=-MOST_EASE_FACTOR, le=MOST_EASE_FACTOR)
 
 
-#: What fills the blanks of a Virtue or Flaw. The entry says which it has, and
-#: the Command refuses any other; this only keeps a message small.
-Choices = Annotated[list[Chosen], Field(max_length=10)]
+#: What fills the blanks of a Virtue or Flaw, one of which may take many
+#: Abilities. The entry says which it has, and the Command refuses any other;
+#: this only keeps a message small.
+Choices = Annotated[list[Chosen], Field(max_length=50)]
 
 
 class _GivenBy(_WireModel):

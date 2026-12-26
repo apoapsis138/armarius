@@ -11,12 +11,12 @@ from ..catalog import (
     Fact,
     GivenStage,
     VirtueOrFlaw,
-    folded,
     is_among,
 )
 from ..records import TakenEntry
-from .abilities import ABILITY_STEP
+from .abilities import ABILITY_STEP, ability_key
 from .context import RuleContext
+from .ledger import spends_from
 from .modifiers import facts_in_force, held_entries
 from .scores import xp_for_score
 
@@ -63,7 +63,7 @@ def opener(
         for entry, taken, fact in facts_in_force(context, "opens")
         if fact.stage in stages
         and fact.most_score is None
-        and _names(context, fact, ability, detail)
+        and is_of(context, fact, ability, detail)
     ]
     if found:
         return min(found, key=lambda each: each[0])[1]
@@ -83,7 +83,7 @@ def openers_so_far(
     found = [
         replace(_said_by(context, entry, taken), most_score=fact.most_score)
         for entry, taken, fact in facts_in_force(context, "opens")
-        if fact.most_score is not None and _names(context, fact, ability, detail)
+        if fact.most_score is not None and is_of(context, fact, ability, detail)
     ]
     found += (
         replace(_said_by(context, entry, taken), most_xp=must.xp)
@@ -98,22 +98,52 @@ def closer(
     ability: Ability,
     detail: str,
     *,
+    stage: str = "",
     in_play: bool = False,
     leaving_out: str = "",
 ) -> SaidBy | None:
     """The Virtue or Flaw they hold that closes that kind of the Ability to
-    them, whatever opens it. `leaving_out` is the copy id of one not to count,
-    to ask whether they could learn it but for that one."""
+    them, whatever opens it. `stage` is the id of the creation stage they learn
+    it at, if they do at one, and `leaving_out` the copy id of an entry not to
+    count, to ask whether they could learn it but for that one."""
     return next(
         (
             _said_by(context, entry, taken)
             for entry, taken, fact in facts_in_force(context, "closes")
-            if _names(context, fact, ability, detail)
+            if is_of(context, fact, ability, detail)
             and not (in_play and fact.creation_only)
             and not (leaving_out and taken.copy_id == leaving_out)
+            and not _learned_apart(
+                context, fact, ability, detail, stage=stage, in_play=in_play
+            )
         ),
         None,
     )
+
+
+def _learned_apart(
+    context: RuleContext,
+    fact: Fact,
+    ability: Ability,
+    detail: str,
+    *,
+    stage: str,
+    in_play: bool,
+) -> bool:
+    """Whether they learn that kind of the Ability at the one stage the closing
+    `fact` is apart from, or did. In play, where no line of the ledger says what
+    that stage taught them, it is whatever kinds they have."""
+    if fact.apart_from is None:
+        return False
+    learned = {
+        ability_key(spend.target, spend.detail)
+        for spend in spends_from(context, fact.apart_from)
+    }
+    if in_play and not learned:
+        learned = {
+            ability_key(a.id, a.detail) for a in context.character.abilities if a.xp
+        }
+    return stage == fact.apart_from or ability_key(ability.id, detail) in learned
 
 
 def kinds_named(context: RuleContext, ability: Ability) -> set[str]:
@@ -137,8 +167,9 @@ def _said_by(context: RuleContext, entry: VirtueOrFlaw, taken: TakenEntry) -> Sa
     return SaidBy(label=label, citation=entry.citation, held=taken)
 
 
-def _names(context: RuleContext, fact: Fact, ability: Ability, detail: str) -> bool:
-    if fact.target == ability.id:
-        return not fact.detail or folded(fact.detail) == folded(detail)
+def is_of(context: RuleContext, fact: Fact, ability: Ability, detail: str) -> bool:
+    """Whether the fact names that kind of the Ability, or its whole type."""
+    if fact.names(ability.id, detail):
+        return True
     whole = context.catalog.ability_type(ability.type)
     return whole is not None and fact.target == whole.id

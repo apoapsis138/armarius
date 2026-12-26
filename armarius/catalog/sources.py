@@ -400,7 +400,7 @@ def _answers_still(now: Choice | None, was: Choice) -> bool:
 def _takes_what(now: Blank, was: Blank) -> bool:
     """Whether every answer to `was` is still one to `now`."""
     return (
-        now.kind == was.kind
+        (now.kind, now.several, now.if_chosen) == (was.kind, was.several, was.if_chosen)
         and set(was.ids) <= set(now.ids)
         and (not now.types or bool(was.types) and set(was.types) <= set(now.types))
     )
