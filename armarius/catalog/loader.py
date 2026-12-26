@@ -53,6 +53,7 @@ from .models import (
     Culture,
     EntryRef,
     Grants,
+    Holds,
     House,
     InCircumstance,
     MythicCompanionKind,
@@ -115,6 +116,8 @@ class EntryReference:
     category: VirtueCategory | None = None
     #: Whether nothing else can fill the referenced entry's blank.
     needs_detail: bool = False
+    #: The blank it must have, if what was chosen for one is asked about.
+    blank: str = ""
 
     @property
     def expected(self) -> str:
@@ -299,6 +302,15 @@ def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                 yield EntryReference(
                     where=where, target_id=named, expected_kind=expected, may_await=True
                 )
+        for leaf in leaves(condition):
+            if isinstance(leaf, Holds) and leaf.entry and leaf.if_chosen:
+                yield EntryReference(
+                    where=where,
+                    target_id=leaf.entry,
+                    expected_kind=VirtueOrFlaw,
+                    may_await=True,
+                    blank=leaf.if_chosen.blank,
+                )
 
 
 def _house_references(entry: CatalogEntry) -> Iterable[EntryReference]:
@@ -438,6 +450,15 @@ def _check_references(
                     raise CatalogError(
                         f"{where_source}: entry {entry.id!r} {ref.where} names a "
                         f"detail for {found.id!r}, which has no blank."
+                    )
+                if (
+                    ref.blank
+                    and isinstance(found, VirtueOrFlaw)
+                    and ref.blank not in {blank.name for blank in found.asks}
+                ):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} asks what "
+                        f"was chosen for a blank that {found.id!r} doesn't have."
                     )
                 if ref.needs_detail and found.has_blank and not ref.detail:
                     raise CatalogError(

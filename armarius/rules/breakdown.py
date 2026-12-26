@@ -23,6 +23,8 @@ class Line:
     citation: Citation
     #: The circumstance the roller claimed for it, or "" if it always counts.
     circumstance: str = ""
+    #: The fewest botch dice it may leave, if it takes some away.
+    floor: int = 0
 
     def __post_init__(self) -> None:
         check_catalog_id(self.source_id, "source id")

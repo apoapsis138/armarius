@@ -8,6 +8,7 @@ says only what its total is made of.
 from __future__ import annotations
 
 from abc import abstractmethod
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import ClassVar
 
@@ -21,6 +22,7 @@ from ..rules import (
     Place,
     RuleContext,
     check_claimed,
+    check_picked,
     check_throw,
     declared_circumstances,
     roll,
@@ -58,6 +60,9 @@ class RollCommand(Command):
     cant_botch: bool = False
     #: The circumstances the roller says the roll is made in.
     claimed_circumstances: tuple[str, ...] = ()
+    #: What the storyguide picks for each held entry whose claimed amount the
+    #: book prints as a range, by entry id. No seat's message carries it.
+    picked_amounts: Mapping[str, int] = field(default_factory=dict[str, int])
     #: What the asker's app calls this request, to find the roll by if the
     #: answer is lost.
     request_id: str = ""
@@ -117,6 +122,7 @@ class RollCommand(Command):
             place=self.place,
             catalog=catalog,
             claimed_circumstances=claimed,
+            picked_amounts=self.picked_amounts,
         )
         try:
             # First, so a roll the rules don't allow is refused in their words.
@@ -125,6 +131,8 @@ class RollCommand(Command):
                 raise Refusal(
                     "A circumstance claimed on this roll changes nothing on it."
                 )
+            shown = (*breakdown.lines, *breakdown.botch_dice, *breakdown.passed_over)
+            check_picked(context, shown)
             return WorkedOut(context, breakdown, target)
         except ValueError as error:
             raise Refusal(str(error)) from error

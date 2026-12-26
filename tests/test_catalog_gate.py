@@ -956,8 +956,7 @@ def test_escape_hatch_holds_only_approved_rules_that_name_their_page() -> None:
 
 #: Facts no rule reads yet, each with the rules area that will.
 AWAITING_A_RULE: dict[FactName, str] = {}
-#: Facts on one shipped entry alone, which more will carry. A fact is for what
-#: several entries say, so adding one to either list is a design decision.
+#: Facts on one shipped entry so far. Adding to either list is a design decision.
 ONE_SO_FAR: dict[FactName, str] = {
     "may_enter": "Fury (DE p. 131) offers a state as Berserk does",
 }
@@ -965,6 +964,7 @@ ONE_SO_FAR: dict[FactName, str] = {
 ONE_OF_A_KIND: dict[FactName, str] = {
     "has_the_gift": "a requirement asks for The Gift without naming its entry",
     "removes_confidence": "no number says Confidence Points are never had (DE p. 135)",
+    "uses_untrained": "Jack-of-All-Trades alone lifts the untrained rule (DE p. 87)",
 }
 #: Facts no shipped entry carries, each with the entries that will.
 AWAITING_AN_ENTRY: dict[FactName, str] = {

@@ -18,7 +18,7 @@ from .rolling import RollCommand
 
 @dataclass(frozen=True, slots=True)
 class BotchDice:
-    """The botch dice a roll would have before its adjustment, as the saga
+    """The botch dice a roll would have beside its adjustment, as the saga
     stood when it was asked. The roll works them out again."""
 
     lines: tuple[Line, ...]
@@ -54,6 +54,6 @@ def botch_dice_for(asked: RollCommand, saga: SagaReads, catalog: Catalog) -> Bot
     ready = asked.work_out(saga, catalog)
     mode = mode_thrown(ready.context.saga, asked.mode)
     return BotchDice(
-        lines=base_botch_dice(ready.breakdown),
+        lines=base_botch_dice(ready.breakdown, adjustment=asked.botch_adjustment),
         can_botch=mode == "stress" and not asked.cant_botch,
     )

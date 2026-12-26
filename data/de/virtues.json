@@ -4847,6 +4847,579 @@
           "at_table": "The storyguide judges what they may do."
         }
       ]
+    },
+    {
+      "id": "vf_keen_vision",
+      "kind": "virtue",
+      "name": "Keen Vision",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 88,
+      "verified": true,
+      "text": "You can see farther and more clearly than most. You get a +3 bonus to all rolls involving sight, not including attacks with missile weapons.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "sight"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "It never counts on attacks with missile weapons",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_sharp_ears",
+      "kind": "virtue",
+      "name": "Sharp Ears",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 108,
+      "verified": true,
+      "text": "You hear better than most. You get a +3 bonus to all rolls involving hearing.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "hearing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_perfect_balance",
+      "kind": "virtue",
+      "name": "Perfect Balance",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 100,
+      "verified": true,
+      "text": "You are skilled at keeping your balance, especially on narrow ledges or tightropes. Add +6 to any roll to avoid falling or tripping.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 6,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "falling"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vf_luck",
+      "kind": "virtue",
+      "name": "Luck",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 92,
+      "verified": true,
+      "text": "You perform well in situations where luck is more of a factor than skill or talent. You get +1 to +3 (storyguide's discretion) on rolls in such situations, depending upon how much luck is involved. You do well at games of chance, but may be labeled a cheater if you play them too often.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "luck"
+          },
+          "amount_to": 3
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Being called a cheater at games of chance",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_light_touch",
+      "kind": "virtue",
+      "name": "Light Touch",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 91,
+      "verified": true,
+      "text": "You have especially good hand-eye coordination and great proficiency for using your hands in precise, fast ways. You gain +1 to all rolls involving subtle manipulation of objects (like picking pockets) and roll one less botch die than you normally would in such activities (minimum of one). This bonus does not apply to archery, but does apply to playing musical instruments.",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        },
+        {
+          "total": "ability",
+          "affects": "botch_dice",
+          "floor": 1,
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "subtle_manipulation"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "It never counts on archery",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "One less botch die on a roll of a Characteristic with no Ability",
+          "at_table": "The storyguide takes it away as they ask for the roll."
+        }
+      ]
+    },
+    {
+      "id": "vf_cautious_with_ability",
+      "kind": "virtue",
+      "name": "Cautious with {ability}",
+      "size": "minor",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "ability",
+          "kind": "ability"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 73,
+      "verified": true,
+      "text": "You are very careful with a specific Ability, and are less likely to fail spectacularly if you do fail when using it. You roll two fewer botch dice than normal whenever you are required to roll botch dice for that Ability. This may mean that you roll no botch dice. This Virtue may apply to any Ability, even one you cannot learn at character creation.",
+      "modifiers": [
+        {
+          "total": "ability",
+          "chosen": "ability",
+          "affects": "botch_dice",
+          "amount": -2
+        }
+      ]
+    },
+    {
+      "id": "vf_ways_of_the_land",
+      "kind": "virtue",
+      "name": "Ways of the {land}",
+      "size": "major",
+      "category": "general",
+      "blanks": [
+        {
+          "name": "land",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 115,
+      "verified": true,
+      "text": "You have a deep understanding of a type of terrain, feeling more natural and at home there than anywhere else. Examples include Ways of the Forest, Ways of the Mountain, Ways of the Steppe or Ways of the Town. You get a +3 bonus to all rolls, including combat and Casting Scores, that directly involve that area and its inhabitants; mundane, magical, or faerie. In addition, you roll one fewer botch die than normal (which may mean you roll no botch dice) in rolls that pertain to your area of understanding. You are not normally molested by animals of the terrain, and though particularly vicious creatures may still attack you, at least they'll accord you proper respect. (For Ways of the Town, this still applies to town animals, of which there are plenty in the medieval world, rather than people. The +3 bonus does apply to people.) You may choose this Virtue multiple times, for different types of terrain.",
+      "summary": "Deep understanding of one type of terrain, such as the Forest, the Mountain, the Steppe or the Town, where they feel more at home than anywhere else. They have +3 to all rolls, including combat and Casting Scores, that directly involve that area and its inhabitants, mundane, magical or faerie, and roll one fewer botch die there, which may mean none. Animals of the terrain don't normally molest them; particularly vicious ones may still attack, but accord them proper respect. For the Town that covers town animals, not people, though the +3 does apply to people. It may be taken again for different types of terrain.",
+      "most_copies": null,
+      "modifiers": [
+        {
+          "total": "ability",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_land"
+          }
+        },
+        {
+          "total": "ability",
+          "affects": "botch_dice",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_land"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "+3 and one fewer botch die in combat there",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "+3 to Casting Scores there, and one fewer botch die",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "The same on a roll of a Characteristic with no Ability",
+          "at_table": "The storyguide allows for it as they ask for the roll."
+        },
+        {
+          "effect": "Animals of the terrain leave them alone",
+          "at_table": "The storyguide judges it."
+        }
+      ]
+    },
+    {
+      "id": "vf_jack_of_all_trades",
+      "kind": "virtue",
+      "name": "Jack-of-All-Trades",
+      "size": "minor",
+      "category": "general",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 87,
+      "verified": true,
+      "text": "The character is capable of turning his hand to almost anything. He suffers no additional botch dice for attempting an Ability roll for an Ability that he has no score in (see page 157). If it is an asterisked Ability, then he can attempt a roll as if he had a score of zero with three extra botch dice, if and only if he is normally able to take Abilities of that type. Characters without this Virtue cannot even attempt rolls on an asterisked Ability without at least one experience point in it. For example, he must have a Virtue permitting him to take Arcane Abilities to attempt an unskilled Magic Lore roll. Some Abilities are excepted from this Virtue, including those that are not rolled (such as Parma Magica or Penetration), and all Supernatural Abilities (which require a specific Virtue for each Ability, rather than the type). The troupe may make other exceptions on a case-by-case basis, but this Virtue is supposed to allow the character to attempt things that would normally require training.",
+      "summary": "Can turn their hand to almost anything. They have no additional botch dice for rolling an Ability they have no score in. They can try an asterisked Ability as if they had a score of 0, with 3 extra botch dice, but only if they are normally able to take Abilities of that type: an unskilled Magic Lore roll needs a Virtue that permits Arcane Abilities. Without this Virtue, no one can roll an asterisked Ability without at least one experience point in it. Abilities that are not rolled, such as Parma Magica and Penetration, and all Supernatural Abilities are excepted, and the troupe may make other exceptions.",
+      "facts": [
+        {
+          "name": "uses_untrained"
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Not for an Ability that is never rolled, such as Parma Magica or Penetration, or for any other the troupe excepts",
+          "at_table": "The troupe judges it."
+        }
+      ]
     }
   ]
 }

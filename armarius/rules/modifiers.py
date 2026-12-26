@@ -9,7 +9,7 @@ missing from the catalog are reported in `unknown` rather than dropped.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import replace
 from typing import Literal
 
@@ -168,8 +168,8 @@ def declared_circumstances(context: RuleContext) -> frozenset[str]:
     """Every circumstance the held Virtues and Flaws name, for any total."""
     return frozenset(
         modifier.circumstance
-        for entry, _ in held_entries(context)[0]
-        for modifier in entry.modifiers
+        for entry, taken in held_entries(context)[0]
+        for modifier in entry.modifiers_of(taken)
         if modifier.circumstance
     )
 
@@ -247,6 +247,32 @@ def amounts_added(modifiers: Sequence[Modifier], score: int) -> list[int]:
     return added
 
 
+def _one_of_unlike_copies(
+    found: Sequence[tuple[VirtueOrFlaw, TakenEntry, Modifier]],
+) -> list[tuple[VirtueOrFlaw, TakenEntry, Modifier]]:
+    """`found` with each claimed Modifier of an entry counted for one choice
+    alone: a roll is made in one of the lands, or tempted by one of the sins,
+    that unlike copies are for (DE pp. 70, 115). Nothing says which, so that
+    copy is named with no choice."""
+    first: dict[tuple[str, Modifier], TakenEntry] = {}
+    unlike: set[tuple[str, Modifier]] = set()
+    kept: list[tuple[VirtueOrFlaw, TakenEntry, Modifier]] = []
+    for entry, taken, modifier in found:
+        same = first.setdefault((entry.id, modifier), taken)
+        if modifier.circumstance and not entry.are_alike(same, taken):
+            unlike.add((entry.id, modifier))
+        else:
+            kept.append((entry, taken, modifier))
+    return [
+        (
+            entry,
+            replace(taken, choices=()) if (entry.id, modifier) in unlike else taken,
+            modifier,
+        )
+        for entry, taken, modifier in kept
+    ]
+
+
 def collect_modifiers(
     context: RuleContext,
     total_kind: TotalKind,
@@ -264,7 +290,7 @@ def collect_modifiers(
     held, unknown = held_entries(context)
     found: list[tuple[VirtueOrFlaw, TakenEntry, Modifier]] = []
     for entry, taken in held:
-        for modifier in entry.modifiers:
+        for modifier in entry.modifiers_of(taken):
             aim = modifier.chosen
             chosen = context.catalog.aimed_at(entry, taken, aim) if aim else None
             if (
@@ -272,7 +298,11 @@ def collect_modifiers(
                 and _matches_target(modifier, total_kind, target, detail, chosen)
                 and matches(modifier.when, context)
             ):
+                if modifier.amount_to is not None:
+                    picked = context.picked_amounts.get(entry.id, modifier.amount)
+                    modifier = replace(modifier, amount=picked, amount_to=None)
                 found.append((entry, taken, modifier))
+    found = _one_of_unlike_copies(found)
     score = saved_score(context, target) if total_kind == "characteristic" else 0
     lines: list[Line] = []
     for (entry, taken, modifier), amount in zip(
@@ -280,5 +310,27 @@ def collect_modifiers(
     ):
         if amount or modifier.most_score is None:
             line = entry_line(entry, context.catalog.label(taken), amount)
-            lines.append(replace(line, circumstance=modifier.circumstance))
+            lines.append(
+                replace(line, circumstance=modifier.circumstance, floor=modifier.floor)
+            )
     return tuple(lines), unknown
+
+
+def check_picked(context: RuleContext, lines: Iterable[Line]) -> None:
+    """ValueError unless the storyguide picked an amount for each of a roll's
+    `lines` that the book prints as a range, within it, and for nothing else."""
+    shown = {(line.source_id, line.circumstance) for line in lines}
+    ranged = {
+        entry.id: (context.catalog.label(taken), modifier.amounts)
+        for entry, taken in held_entries(context)[0]
+        for modifier in entry.modifiers_of(taken)
+        if modifier.amount_to is not None and (entry.id, modifier.circumstance) in shown
+    }
+    if context.picked_amounts.keys() - ranged.keys():
+        raise ValueError("An amount picked for this roll changes nothing on it.")
+    for entry_id, (label, amounts) in ranged.items():
+        if context.picked_amounts.get(entry_id) not in amounts:
+            least, most = sorted((amounts[0], amounts[-1]), key=abs)
+            raise ValueError(
+                f"The storyguide picks what {label} adds, from {least:+} to {most:+}."
+            )

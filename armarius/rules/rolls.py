@@ -7,7 +7,7 @@ its total, its botches and whether it succeeded are worked out from those.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from typing import Literal, NamedTuple, get_args
 
@@ -178,10 +178,25 @@ class Roll:
         return None if self.target is None else against(self.total, self.target)
 
 
-def base_botch_dice(breakdown: Breakdown) -> tuple[Line, ...]:
+def base_botch_dice(breakdown: Breakdown, *, adjustment: int) -> tuple[Line, ...]:
     """The botch dice a stress roll of `breakdown` has before anyone changes
-    them: one, and what the rules add."""
-    return (BASE_BOTCH_DIE, *breakdown.botch_dice)
+    them: one, and what the rules add or take away. `adjustment` is that change,
+    which leaves more for a line with a floor to take (DE p. 91, "one less
+    botch die than you normally would"). One with nothing left to take has no
+    line."""
+    lines = (BASE_BOTCH_DIE, *breakdown.botch_dice)
+    count = adjustment + sum(line.amount for line in lines if line.amount > 0)
+    taken: dict[int, int] = {}
+    # The highest floor first, so the order they were taken in changes nothing.
+    floored = [(line.floor, at) for at, line in enumerate(lines) if line.floor]
+    for floor, at in sorted(floored, reverse=True):
+        taken[at] = max(lines[at].amount, min(0, floor - count))
+        count += taken[at]
+    settled = (
+        replace(line, amount=taken.get(at, line.amount))
+        for at, line in enumerate(lines)
+    )
+    return tuple(line for line in settled if line.amount or not line.floor)
 
 
 def botch_chance(botch_dice: int) -> Fraction:
@@ -215,7 +230,8 @@ def roll(
         faces.append(_face(dice))
     botch_faces: tuple[int, ...] = ()
     if thrown_mode == "stress" and faces == [0] and not cant_botch:
-        base = sum(line.amount for line in base_botch_dice(breakdown))
+        lines = base_botch_dice(breakdown, adjustment=botch_adjustment)
+        base = sum(line.amount for line in lines)
         thrown = min(MOST_BOTCH_DICE, max(0, base + botch_adjustment))
         botch_faces = tuple(_face(dice) for _ in range(thrown))
     return Roll(

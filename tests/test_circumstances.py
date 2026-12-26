@@ -1,18 +1,19 @@
 """Circumstances claimed on a roll, and the entries that count in them.
 
-Book cited: Requisites, Ars Magica Fifth Edition: Definitive Edition, p. 312
+Book cited: Requisites, Ars Magica Fifth Edition: Definitive Edition, p. 312;
+General Virtues, pp. 73, 88, 91, 92, 100 and 115
 """
 
 from __future__ import annotations
 
-from collections.abc import Generator
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import Falls, made_up_pack, writer_on
+from conftest import Falls, assert_refused_unchanged, made_up_pack, taken_as, writer_on
 from rules_kit import CAST, FLAMMA, LOOK, MUNDANE, cited_line, roll_made
 
 from armarius.catalog import (
@@ -25,11 +26,13 @@ from armarius.commands import (
     Refused,
     RollAbility,
     RollEvent,
+    Seat,
     SingleWriter,
 )
 from armarius.records import (
     CHARACTERISTICS,
     ArtXp,
+    Character,
     TakenEntry,
 )
 from armarius.remote.protocol import RollSummary
@@ -108,6 +111,7 @@ def _circumstance_pack(tmp_path: Path) -> Catalog:
 
 
 BARE = replace(LOOK, ability_id=None)
+ANA = Seat("ana")
 
 
 @contextmanager
@@ -333,3 +337,143 @@ def test_a_claim_on_an_art_a_spell_compares_is_shown_though_another_is_used(
     assert [line.label for line in RollSummary.of(made, "r1").passed_over] == [
         at.title() for at in passed_over
     ]
+
+
+@contextmanager
+def _holding(path: Path, *held: TakenEntry, dice: Any) -> Generator[SingleWriter]:
+    """A writer for a saga where Ana plays Flamma, who holds only `held`."""
+    flamma: Character = replace(FLAMMA, owner="ana", virtues_and_flaws=held)
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(flamma)
+        tx.write_diary("", "Added Flamma.")
+    with writer_on(path, dice=dice) as single:
+        single.admit("ana", "player")
+        yield single
+
+
+@pytest.mark.parametrize("asked", [LOOK, BARE, replace(LOOK, actor=ANA)])
+@pytest.mark.parametrize(
+    ("line", "circumstance"),
+    [
+        (cited_line("vf_keen_vision", "Keen Vision", 3, 88), "sight"),
+        (cited_line("vf_sharp_ears", "Sharp Ears", 3, 108), "hearing"),
+        (cited_line("vf_perfect_balance", "Perfect Balance", 6, 100), "falling"),
+    ],
+)
+def test_a_printed_bonus_counts_only_where_the_roller_claims_its_circumstance(
+    path: Path, asked: RollAbility, line: Line, circumstance: str
+) -> None:
+    claiming = replace(asked, claimed_circumstances=(circumstance,))
+    with _holding(path, TakenEntry(id=line.source_id), dice=Falls(5, 5)) as writer:
+        plain, _ = roll_made(writer, asked)
+        claimed, _ = roll_made(writer, claiming)
+    added = [each for each in claimed.lines if each not in plain.lines]
+    assert added == [replace(line, circumstance=circumstance)]
+    assert claimed.total == plain.total + line.amount
+
+
+OUTSIDE = "The storyguide picks what Luck adds, from +1 to +3."
+IDLE = "An amount picked for this roll changes nothing on it."
+
+
+@pytest.mark.parametrize(
+    ("claims", "picked", "actor", "outcome"),
+    [
+        (("luck",), {"vf_luck": 1}, LOOK.actor, 1),
+        (("luck",), {"vf_luck": 3}, LOOK.actor, 3),
+        (("luck",), {"vf_luck": 0}, LOOK.actor, OUTSIDE),
+        (("luck",), {"vf_luck": 4}, LOOK.actor, OUTSIDE),
+        (
+            ("luck",),
+            {"vf_luck": True},
+            LOOK.actor,
+            "Modifier amount must be an integer.",
+        ),
+        (("luck",), {}, LOOK.actor, OUTSIDE),
+        ((), {"vf_luck": 2}, LOOK.actor, IDLE),
+        (("luck",), {"vf_luck": 2, "vf_tough": 1}, LOOK.actor, IDLE),
+        # A player may claim it, but the amount is the storyguide's.
+        (("luck",), {}, ANA, OUTSIDE),
+        (
+            ("luck",),
+            {"vf_luck": 2},
+            ANA,
+            "A player may not make that change.",
+        ),
+    ],
+)
+def test_the_storyguide_picks_what_luck_adds_within_its_printed_range(
+    path: Path,
+    claims: tuple[str, ...],
+    picked: Mapping[str, int],
+    actor: Any,
+    outcome: int | str,
+) -> None:
+    """DE p. 92: "a +1 to +3 bonus on rolls in situations where luck, rather
+    than skill or talent, is a factor"."""
+    asked = replace(
+        BARE, actor=actor, claimed_circumstances=claims, picked_amounts=picked
+    )
+    dice = Falls(5)
+    with _holding(path, TakenEntry(id="vf_luck"), dice=dice) as writer:
+        if isinstance(outcome, str):
+            said = assert_refused_unchanged(writer, path, asked, dice=dice)
+            with SagaReader.open(path) as saga:
+                assert said == writer.base_botch_dice(asked, saga)
+            assert said.words == outcome
+            return
+        made, _ = roll_made(writer, asked)
+    line = cited_line("vf_luck", "Luck", outcome, 92)
+    assert replace(line, circumstance="luck") in made.lines
+
+
+LIGHT = TakenEntry(id="vf_light_touch")
+CAUTIOUS = taken_as("vf_cautious_with_ability", "ab_awareness")
+FOREST = taken_as("vf_ways_of_the_land", "Forest", copy_id="a")
+TOWN = taken_as("vf_ways_of_the_land", "Town", copy_id="b")
+
+
+@pytest.mark.parametrize(
+    ("held", "claims", "adjustment", "lines", "thrown"),
+    [
+        # No experience of Awareness adds 3 to the one.
+        ([LIGHT], ["subtle_manipulation"], 0, [1, 3, -1], 3),
+        ([LIGHT], ["subtle_manipulation"], -3, [1, 3], 1),
+        ([LIGHT], ["subtle_manipulation"], -2, [1, 3, -1], 1),
+        ([CAUTIOUS], [], -2, [1, 3, -2], 0),
+        # Light Touch leaves one, and the others then take that too.
+        ([CAUTIOUS, LIGHT], ["subtle_manipulation"], -3, [1, 3, -2], 0),
+        ([FOREST], ["their_land"], -3, [1, 3, -1], 0),
+        # A roll is made in one of their lands.
+        ([FOREST, TOWN], ["their_land"], 0, [1, 3, -1], 3),
+    ],
+)
+def test_a_floor_stops_only_the_entry_that_prints_one(
+    path: Path,
+    held: list[TakenEntry],
+    claims: list[str],
+    adjustment: int,
+    lines: list[int],
+    thrown: int,
+) -> None:
+    """DE p. 91 rolls "one less botch die than you normally would (to a minimum
+    of one)"; Cautious (p. 73) and Ways of the (Land) (p. 115) may leave none."""
+    asked = replace(
+        LOOK,
+        place=MUNDANE,
+        claimed_circumstances=tuple(claims),
+        botch_adjustment=adjustment,
+    )
+    with _holding(path, *held, dice=Falls(0, *[5] * thrown)) as writer:
+        with SagaReader.open(path) as saga:
+            base = writer.base_botch_dice(asked, saga)
+        made, _ = roll_made(writer, asked)
+    assert isinstance(base, BotchDice)
+    assert [line.amount for line in base.lines] == lines
+    assert len(made.die.botch_faces) == thrown
+    assert [line.amount for line in RollSummary.of(made, "r1").botch_dice] == lines
+    of_a_land = [line.label for line in made.lines if line.amount == 3]
+    assert of_a_land == {
+        1: ["Ways of the Forest"],
+        2: ["Ways of the land"],
+    }.get(sum(taken in (FOREST, TOWN) for taken in held), [])

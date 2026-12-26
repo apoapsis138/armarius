@@ -84,7 +84,7 @@ def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
         )
 
     for entry, taken in held_entries(created)[0]:
-        for modifier in entry.modifiers:
+        for modifier in entry.modifiers_of(taken):
             aim = modifier.chosen
             chosen = context.catalog.aimed_at(entry, taken, aim) if aim else None
             name = chosen.value if chosen else modifier.target

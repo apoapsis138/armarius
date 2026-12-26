@@ -151,7 +151,7 @@ def test_botch_dice_are_a_base_and_an_adjustment(
     """DE p. 7: "The base for most situations is a single botch die", and with
     none to throw a first 0 is "simply a roll of zero"."""
     breakdown = _sum(-4, botch_dice=rule_dice)
-    base = base_botch_dice(breakdown)
+    base = base_botch_dice(breakdown, adjustment=adjustment)
     assert (base[0].amount, base[0].citation) == (1, PAGE)
     assert base[1:] == breakdown.botch_dice
 
@@ -167,6 +167,20 @@ def test_botch_dice_are_a_base_and_an_adjustment(
     assert (made.botch_adjustment, made.cant_botch) == (adjustment, cant_botch)
     # A first 0 that doesn't botch adds nothing, and keeps a sum below 0.
     assert (made.total, made.botched) == (-4, False)
+
+
+def test_floored_lines_take_the_same_botch_dice_in_either_order() -> None:
+    """Each takes what it can above its own floor (DE p. 91), so the higher
+    goes first: 4 to 3, and then 3 to 1."""
+    more = _sum(0, botch_dice=3).botch_dice
+    high, low = (
+        replace(more[0], source_id=f"floor_{floor}", amount=-2, floor=floor)
+        for floor in (3, 1)
+    )
+    for floored in ((high, low), (low, high)):
+        breakdown = replace(_sum(0), botch_dice=(*more, *floored))
+        base = base_botch_dice(breakdown, adjustment=0)
+        assert sum(line.amount for line in base) == 1
 
 
 @pytest.mark.parametrize(

@@ -383,7 +383,7 @@ def houses_fixture(tmp_path: Path) -> Catalog:
                 ("vf_weak", "flaw", "major", "hermetic"),
                 ("vf_scholar", "virtue", "minor", "general"),
                 ("vf_hex", "virtue", "minor", "supernatural"),
-                ("vf_luck", "virtue", "minor", "supernatural"),
+                ("vf_boon", "virtue", "minor", "supernatural"),
                 ("vf_omen", "virtue", "minor", "supernatural"),
                 ("vf_slip", "flaw", "minor", "general"),
                 ("vf_fault", "flaw", "major", "general"),

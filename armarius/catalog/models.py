@@ -535,6 +535,14 @@ Condition = HasState | InCircumstance
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Answer(Authored):
+    """One answer to one blank of the entry that has it."""
+
+    blank: str
+    value: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Modifier(Authored):
     """One data-driven numeric effect carried by a catalog entry (ADR 0002)."""
 
@@ -546,6 +554,11 @@ class Modifier(Authored):
     #: Whether it changes the total itself or its stress-roll botch dice.
     affects: ModifierAim = "total"
     amount: int
+    #: The end furthest from 0 of an amount the book prints as a range, which
+    #: starts at `amount`: the storyguide picks within it for each roll.
+    amount_to: int | None = None
+    #: The fewest botch dice that one taking some away may leave.
+    floor: int = 0
     when: Annotated[Condition, BY_KIND] | None = None
     #: The blank whose answer is what it changes, in place of a `target`.
     chosen: str = ""
@@ -553,6 +566,8 @@ class Modifier(Authored):
     #: can raise that score to, counting what others with a most add.
     least_score: int | None = None
     most_score: int | None = None
+    #: What must have been chosen as the entry was taken; anything, if None.
+    if_chosen: Answer | None = None
 
     def __post_init__(self) -> None:
         if self.chosen:
@@ -568,12 +583,33 @@ class Modifier(Authored):
             check_modifier_amount(self.affects, self.amount)
         if self.most_score is not None and self.amount < 1:
             raise BadField("only what raises a score has a most", "most_score")
+        check_counts(self, "floor")
+        if self.floor and not (self.affects == "botch_dice" and self.amount < 0):
+            raise BadField("only what takes botch dice away has a floor", "floor")
+        if self.amount_to is not None:
+            self._check_range(self.amount_to)
+
+    def _check_range(self, to: int) -> None:
+        with naming("amount_to"):
+            check_modifier_amount(self.affects, to)
+            if self.amount * to <= 0 or abs(to) <= abs(self.amount):
+                raise ValueError("it should be further from 0 than the amount")
+            if not self.circumstance:
+                raise ValueError("a range is picked from in a circumstance")
+            if self.most_score is not None:
+                raise ValueError("a range takes no most_score")
 
     def _check_chosen(self) -> None:
         if self.total not in AIMED_BY:
             raise BadField("this total takes no target", "chosen")
         if self.target is not None or self.detail:
             raise BadField("use 'chosen' or 'target', not both", "chosen")
+
+    @property
+    def amounts(self) -> range:
+        """Every amount it may be."""
+        ends = self.amount, self.amount if self.amount_to is None else self.amount_to
+        return range(min(ends), max(ends) + 1)
 
     @property
     def circumstance(self) -> str:
@@ -620,14 +656,6 @@ class CatalogEntry(Authored):
     def label(self, detail: str = "") -> str:
         """The name with its blank filled by `detail`."""
         return fill_blank(self.name, detail)
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Answer(Authored):
-    """One answer to one blank of the entry that has it."""
-
-    blank: str
-    value: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -990,7 +1018,8 @@ class Grants(Authored):
 #: they have no Confidence, that they may choose or learn the entry it names
 #: though their type alone couldn't, that they can't learn the Abilities it
 #: names whatever opens them, that they may be in the state it names, that they
-#: have The Gift, and that they can't have a good Reputation.
+#: have The Gift, that they can't have a good Reputation, and that having no
+#: experience in an Ability hinders them less.
 FactName = Literal[
     "removes_confidence",
     "opens",
@@ -998,6 +1027,7 @@ FactName = Literal[
     "may_enter",
     "has_the_gift",
     "bars_positive_reputation",
+    "uses_untrained",
 ]
 #: Whether each names a target (a catalog id for `opens` and `closes`, a plain
 #: state id for `may_enter`).
@@ -1009,6 +1039,7 @@ FACTS: Final[Mapping[FactName, bool]] = MappingProxyType(
         "may_enter": True,
         "has_the_gift": False,
         "bars_positive_reputation": False,
+        "uses_untrained": False,
     }
 )
 
@@ -1090,6 +1121,8 @@ class Holds(Authored):
 
     kind: ClassVar[str] = "holds"
     entry: str | None = None
+    #: What must have been chosen as that one entry was taken; anything, if None.
+    if_chosen: Answer | None = None
     of_kind: VirtueKind | None = None
     size: VirtueSize | None = None
     category: VirtueCategory | None = None
@@ -1114,6 +1147,8 @@ class Holds(Authored):
             check_catalog_id(self.entry, "entry")
         if (self.entry is None) == (set(sort) == {None}):
             raise ValueError("holding needs an entry or a sort, and not both")
+        if self.if_chosen and self.entry is None:
+            raise BadField("only one entry has that blank", "if_chosen")
         check_int(self.least, "least", minimum=0)
         if self.most is not None:
             check_int(self.most, "most", minimum=self.least)
@@ -1124,6 +1159,7 @@ class Holds(Authored):
         """Whether `entry`, as `held` has it, is of the sort."""
         return (
             self.entry in (None, entry.id)
+            and entry.was_chosen(self.if_chosen, held)
             and self.of_kind in (None, entry.kind)
             and self.size in (None, entry.size)
             and (self.category is None or self.category in entry.categories(held))
@@ -1504,9 +1540,13 @@ class VirtueOrFlaw(CatalogEntry):
                     raise ValueError("the entry has no such blank")
                 if kinds[modifier.chosen] not in AIMED_BY[modifier.total]:
                     raise ValueError("that blank can't name what this total is of")
+        ranges = {m.amounts for m in self.modifiers if m.amount_to is not None}
+        if len(ranges) > 1:
+            raise BadField("one range is picked from for all of them", "modifiers")
         answers = {(blank.name, each) for blank in self.asks for each in blank.ids}
         for path, items in (
             (("facts",), self.facts),
+            (("modifiers",), self.modifiers),
             (("grants", "reputations"), self.grants.reputations),
         ):
             for index, item in enumerate(items):
@@ -1615,7 +1655,7 @@ class VirtueOrFlaw(CatalogEntry):
         return frozenset(
             each.total
             for each in self.modifiers
-            if each.when is None and each.affects == "total"
+            if each.when is None and each.affects == "total" and not each.if_chosen
         )
 
     def was_chosen(self, asked: Answer | None, held: Held) -> bool:
@@ -1624,6 +1664,10 @@ class VirtueOrFlaw(CatalogEntry):
             return True
         chosen = self.answer(held, asked.blank)
         return chosen is not None and chosen.value == asked.value
+
+    def modifiers_of(self, held: Held) -> tuple[Modifier, ...]:
+        """Its Modifiers that are for what was chosen, as it is held so."""
+        return tuple(m for m in self.modifiers if self.was_chosen(m.if_chosen, held))
 
     def reputations(self, held: Held) -> tuple[GivenReputation, ...]:
         """The Reputations it gives while it is held so."""

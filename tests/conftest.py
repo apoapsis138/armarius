@@ -192,6 +192,7 @@ class Falls:
 
 #: The one blank of each shipped or made-up entry that isn't a `thing`.
 BLANKS = {
+    "vf_cautious_with_ability": "ability",
     "vf_ferocity": "situation",
     "vf_great_characteristic": "characteristic",
     "vf_greater_immunity": "hazard",
@@ -205,6 +206,7 @@ BLANKS = {
     "vf_puissant_ability": "ability",
     "vf_puissant_art": "art",
     "vf_unbearable_to_beings": "beings",
+    "vf_ways_of_the_land": "land",
     "vf_wise_one": "abilities",
 }
 

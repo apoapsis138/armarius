@@ -1,0 +1,131 @@
+"""Using an Ability (DE p. 157 and p. 158)."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+from ..catalog import DE_BOOK, Ability, Citation
+from ..records import AbilityXp, Characteristic
+from .abilities import USE_CITATION, ability_score
+from .access import ability_access
+from .breakdown import Breakdown, Line, entry_line
+from .characteristics import characteristic_total
+from .context import RuleContext
+from .experience import creation_stages
+from .modifiers import collect_modifiers, facts_in_force
+
+ROLL_CITATION = Citation(book=DE_BOOK, page=158, verified=True)
+
+#: What using an Ability's specialty adds to its effective score (DE p. 157).
+SPECIALTY_BONUS = 1
+#: What having no experience in an Ability adds to a stress roll (DE p. 157).
+UNTRAINED_BOTCH_DICE = 3
+
+
+def _resolve_held_ability(
+    context: RuleContext,
+    ability: Ability,
+    *,
+    detail: str,
+    specialty: bool,
+) -> tuple[AbilityXp, str]:
+    if detail and not ability.has_blank:
+        raise ValueError(f"{ability.name} is a single Ability, with no kinds.")
+    character = context.character
+    held = next(
+        (a for a in character.abilities if (a.id, a.detail) == (ability.id, detail)),
+        AbilityXp(id=ability.id, detail=detail, xp=0),
+    )
+    label = ability.label(detail)
+    if ability.type == "supernatural" and not held.xp:
+        raise ValueError(
+            f"{character.name} has no experience in {label} "
+            f"(Supernatural Abilities need experience, {USE_CITATION.printed})."
+        )
+    if (
+        ability.needs_experience
+        and not held.xp
+        and not _may_try(context, ability, detail)
+    ):
+        raise ValueError(f"{character.name} has no experience in {label}.")
+    if specialty and not held.specialty:
+        raise ValueError(f"{character.name} has no specialty in {label}.")
+    return held, label
+
+
+def _uses_untrained(context: RuleContext) -> bool:
+    """Whether something they hold lets them use Abilities they have no
+    experience in as Jack-of-All-Trades does (DE p. 87)."""
+    return any(True for _ in facts_in_force(context, "uses_untrained"))
+
+
+def _may_try(context: RuleContext, ability: Ability, detail: str) -> bool:
+    """Whether they may use an Ability that takes experience with none: only if
+    it is one they could have learned before play (DE p. 87)."""
+    return _uses_untrained(context) and any(
+        ability_access(context, ability, stage, detail).allowed
+        for stage in creation_stages(context)
+    )
+
+
+def ability_score_total(
+    context: RuleContext,
+    ability: Ability,
+    *,
+    detail: str = "",
+    specialty: bool = False,
+) -> Breakdown:
+    """An Ability's score with all that changes it, for another total to add:
+    1 more when the roller says the character's `specialty` applies, each
+    Modifier that reaches the Ability, and the botch dice of having no
+    experience in it (DE p. 157). `detail` picks one of several with a blank
+    in the name, as each Area Lore is. ValueError for an Ability that can't be
+    used untrained, a specialty the character doesn't have, or a `detail` for
+    an Ability with no blank."""
+    held, label = _resolve_held_ability(
+        context, ability, detail=detail, specialty=specialty
+    )
+    lines = [entry_line(ability, label, ability_score(held))]
+    if specialty:
+        lines.append(
+            _use_line("specialty", f"Specialty: {held.specialty}", SPECIALTY_BONUS)
+        )
+    # What they could never try without it still has the botch dice (DE p. 87).
+    hindered = ability.needs_experience or not _uses_untrained(context)
+    untrained = (
+        (_use_line("untrained", f"No {label}", UNTRAINED_BOTCH_DICE),)
+        if hindered and not held.xp
+        else ()
+    )
+    modifiers, unknown = collect_modifiers(
+        context, "ability", ability.id, detail=detail
+    )
+    botch_modifiers, _ = collect_modifiers(
+        context, "ability", ability.id, detail=detail, affects="botch_dice"
+    )
+    return Breakdown(
+        total_kind="ability",
+        lines=(*lines, *modifiers),
+        botch_dice=(*untrained, *botch_modifiers),
+        unknown=unknown,
+    )
+
+
+def ability_total(
+    context: RuleContext,
+    ability: Ability,
+    *,
+    detail: str = "",
+    characteristic: Characteristic,
+    specialty: bool,
+) -> Breakdown:
+    """Characteristic + Ability (DE p. 158), the Ability as
+    `ability_score_total` has it. ValueError for what that refuses, or no such
+    Characteristic."""
+    rolled = characteristic_total(context, characteristic, ROLL_CITATION)
+    score = ability_score_total(context, ability, detail=detail, specialty=specialty)
+    return replace(score, lines=(*rolled.lines, *score.lines))
+
+
+def _use_line(source_id: str, label: str, amount: int) -> Line:
+    return Line(source_id=source_id, label=label, amount=amount, citation=USE_CITATION)

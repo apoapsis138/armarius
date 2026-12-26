@@ -74,6 +74,15 @@ SECOND_ONLY = {
     "kind": "list",
     "options": [{"id": "second", "name": "Second"}],
 }
+ASKS_ANOTHERS_BLANK = {
+    "condition": {
+        "kind": "holds",
+        "entry": "vf_tough",
+        "most": 0,
+        "if_chosen": FIRST,
+    },
+    "words": "That one.",
+}
 ASKS_AN_ANSWER = {
     "condition": {"kind": "fact", "fact": _opens("ab_swim", if_chosen=FIRST)},
     "words": "That fact.",
@@ -397,6 +406,10 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
         (
             _virtue("vf_x", requires=[ASKS_AN_ANSWER]),
             "if_chosen can't be written here",
+        ),
+        (
+            _virtue("vf_x", requires=[ASKS_ANOTHERS_BLANK]),
+            "asks what was chosen for a blank that 'vf_tough' doesn't have",
         ),
         ({"type": "arcane", "house": "house_elsewhere"}, "house names unknown House"),
         ({"type": "arcane", "house": ""}, "House id"),
