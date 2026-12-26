@@ -9,18 +9,26 @@ from pathlib import Path
 from sqlite3 import Connection
 from urllib.parse import quote
 
-from .errors import NewerSaga, NotASaga, UnreadableSaga
+from .errors import NewerSaga, NotASaga, ReadOnlySaga, UnreadableSaga
 from .schema import APPLICATION_ID
 
 
 @contextmanager
-def readable(path: Path) -> Generator[None]:
+def readable(path: Path, *, done: str = "read") -> Generator[None]:
     """UnreadableSaga for whatever SQLite can't do to the saga at `path`
-    inside: a damaged file, or one that can't be opened."""
+    inside, `done` being what that is: a damaged file, or one that can't be
+    opened. ReadOnlySaga for a change to a file that is read-only."""
     try:
         yield
     except sqlite3.DatabaseError as error:
-        raise UnreadableSaga(f"{path.name} can't be read: {error}.") from error
+        # The low byte is the error, and the rest its cause. Errors of
+        # Python's own carry no code.
+        code: int = getattr(error, "sqlite_errorcode", 0)
+        if code & 0xFF == sqlite3.SQLITE_READONLY:
+            raise ReadOnlySaga(
+                f"{path.name} is read-only, so it can't be changed."
+            ) from error
+        raise UnreadableSaga(f"{path.name} can't be {done}: {error}.") from error
 
 
 def connect_reader(path: Path) -> Connection:

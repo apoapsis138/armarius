@@ -528,3 +528,25 @@ def _a_seat_changes_no_portrait(
     assert_refused_unchanged(window.saga.writer, path, sent, reason="not permitted")
     monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
     window.redraw()
+
+
+def test_a_change_to_a_read_only_saga_is_refused_in_words(
+    window: MainWindow, sagas: Path
+):
+    path = saga(sagas, records=(PIA, TOM))
+    path.chmod(0o444)
+    try:
+        window.open_saga(path)
+        window.open_character(PIA.id)
+
+        def refused(box: FormWindow) -> None:
+            typed(box, "Hair", "red")
+            press(box, "Save")
+            assert box.error.text() == "Not saved: the saga's file is read-only."
+            assert box.isVisible() and box.given["hair"] == "red"
+            press(box, "Cancel")
+
+        _press(window, "Edit", DETAIL, refused)
+        assert _saved(path, PIA) == PIA
+    finally:
+        path.chmod(0o666)

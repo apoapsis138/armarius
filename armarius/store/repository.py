@@ -839,7 +839,7 @@ class SagaStore(SagaReads):
     @contextmanager
     def write(self) -> Generator[Transaction]:
         """One transaction: all of its changes land, or none if it raises."""
-        try:
+        with readable(self.path, done="written"):
             self._connection.execute("BEGIN IMMEDIATE")
             transaction = Transaction(self._connection, self.path)
             try:
@@ -851,7 +851,3 @@ class SagaStore(SagaReads):
                 raise
             finally:
                 transaction.end()
-        except sqlite3.DatabaseError as error:
-            raise UnreadableSaga(
-                f"{self.path.name} can't be written: {error}."
-            ) from error
