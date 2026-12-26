@@ -592,6 +592,14 @@ MOST_CHARACTERISTIC = 3
 MOST_TRAIT = 6
 
 
+def check_trait_score(value: object) -> int:
+    """Require a score a Personality Trait may have."""
+    score = check_int(value, "Personality Trait score")
+    if abs(score) > MOST_TRAIT:
+        raise ValueError(f"A Personality Trait is from -{MOST_TRAIT} to +{MOST_TRAIT}.")
+    return score
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PersonalityTrait(Kept):
     """How the character tends to behave, such as Brave +3 (DE p. 28)."""
@@ -601,10 +609,7 @@ class PersonalityTrait(Kept):
 
     def __post_init__(self) -> None:
         _check_words(self.name, "A Personality Trait's name")
-        if abs(check_int(self.score, "Personality Trait score")) > MOST_TRAIT:
-            raise ValueError(
-                f"A Personality Trait is from -{MOST_TRAIT} to +{MOST_TRAIT}."
-            )
+        check_trait_score(self.score)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -150,7 +150,7 @@ KINDS: dict[
         58,
         (SIGHT,),
         {("", "vf_spirit_votary", ""), ("", "vf_second_sight", "")},
-        {("", "vf_spiritual_pact", ""), ("flaw", "vf_pagan", ""), SIGHT},
+        {("", "vf_spiritual_pact", ""), ("flaw", "vf_major_pagan", "magic"), SIGHT},
         {"ab_second_sight"},
         {
             ("ab_area_lore", "", 1),
@@ -229,10 +229,13 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
     assert (flaws.lines[0].amount, flaws.lines[0].citation.page) == (
         (10, page) if points else (10, 63)
     )
-    counted = {line.source_id for line in virtues.lines if line.amount < 0}
-    assert counted == {
-        key for _, key, _ in required if isinstance(houses.get(key), VirtueOrFlaw)
-    }
+    for budget, sort in ((virtues, "virtue"), (flaws, "flaw")):
+        counted = {line.source_id for line in budget.lines if line.amount < 0}
+        assert counted == {
+            key
+            for _, key, _ in required
+            if isinstance(entry := houses.get(key), VirtueOrFlaw) and entry.kind == sort
+        }
     kind = houses.get(f"kind_{name}")
     assert isinstance(kind, MythicCompanionKind)
     assert kind.points == points

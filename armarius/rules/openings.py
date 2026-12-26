@@ -3,12 +3,22 @@ pp. 119, 144, 158, 167)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from ..catalog import Ability, Citation, Fact, GivenStage, VirtueOrFlaw, folded
+from ..catalog import (
+    Ability,
+    Citation,
+    Fact,
+    GivenStage,
+    VirtueOrFlaw,
+    folded,
+    is_among,
+)
 from ..records import TakenEntry
+from .abilities import ABILITY_STEP
 from .context import RuleContext
 from .modifiers import facts_in_force, held_entries
+from .scores import xp_for_score
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -17,6 +27,18 @@ class SaidBy:
 
     label: str
     citation: Citation
+    held: TakenEntry
+    #: The highest score it opens the Ability to, or the most experience it
+    #: opens in all to every Ability it opens; None for any.
+    most_score: int | None = None
+    most_xp: int | None = None
+
+    @property
+    def xp(self) -> int:
+        """The most experience it lets one Ability have, if it says a most."""
+        if self.most_score is None:
+            return self.most_xp or 0
+        return xp_for_score(self.most_score + 1, ABILITY_STEP) - 1
 
 
 def opener(
@@ -39,7 +61,9 @@ def opener(
             _said_by(context, entry, taken),
         )
         for entry, taken, fact in facts_in_force(context, "opens")
-        if fact.stage in stages and _names(context, fact, ability, detail)
+        if fact.stage in stages
+        and fact.most_score is None
+        and _names(context, fact, ability, detail)
     ]
     if found:
         return min(found, key=lambda each: each[0])[1]
@@ -48,6 +72,25 @@ def opener(
         return None
     copies = (each for each in held_entries(context)[0] if each[0].id == gives.id)
     return next((_said_by(context, *each) for each in copies), None)
+
+
+def openers_so_far(
+    context: RuleContext, ability: Ability, detail: str
+) -> tuple[SaidBy, ...]:
+    """Each Virtue and Flaw they hold that opens that kind of the Ability to
+    them only up to a limit and as they are made, the one that opens it furthest
+    first."""
+    found = [
+        replace(_said_by(context, entry, taken), most_score=fact.most_score)
+        for entry, taken, fact in facts_in_force(context, "opens")
+        if fact.most_score is not None and _names(context, fact, ability, detail)
+    ]
+    found += (
+        replace(_said_by(context, entry, taken), most_xp=must.xp)
+        for entry, taken in held_entries(context)[0]
+        if (must := entry.must_spend) and is_among(must.abilities, ability.id, detail)
+    )
+    return tuple(sorted(found, key=lambda each: each.xp, reverse=True))
 
 
 def closer(
@@ -75,15 +118,23 @@ def closer(
 
 def kinds_named(context: RuleContext, ability: Ability) -> set[str]:
     """Each kind of the Ability that something they hold opens by name."""
-    return {
+    named = {
         fact.detail
         for *_, fact in facts_in_force(context, "opens")
-        if fact.target == ability.id and fact.detail
+        if fact.target == ability.id
     }
+    named |= {
+        ref.detail
+        for entry, _ in held_entries(context)[0]
+        for ref in (entry.must_spend.abilities if entry.must_spend else ())
+        if ref.id == ability.id
+    }
+    return named - {""}
 
 
 def _said_by(context: RuleContext, entry: VirtueOrFlaw, taken: TakenEntry) -> SaidBy:
-    return SaidBy(label=context.catalog.label(taken), citation=entry.citation)
+    label = context.catalog.label(taken)
+    return SaidBy(label=label, citation=entry.citation, held=taken)
 
 
 def _names(context: RuleContext, fact: Fact, ability: Ability, detail: str) -> bool:

@@ -28,7 +28,11 @@ CHECKS_BY_PART: Final[Mapping[CreationPart, tuple[CreationCheck, ...]]] = {
     "virtues": VIRTUE_AND_FLAW_CHECKS,
     "characteristics": (check_characteristics,),
     "experience": (check_experience,),
-    "finishing": (check_aging_rolls, check_personality_traits, check_reputations),
+    "finishing": (
+        check_aging_rolls,
+        check_personality_traits,
+        check_reputations,
+    ),
 }
 CHARACTER_CHECKS: tuple[CreationCheck, ...] = tuple(
     chain.from_iterable(CHECKS_BY_PART.values())

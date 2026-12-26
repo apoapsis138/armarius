@@ -95,7 +95,12 @@ from .mythic_kinds import (
     open_kinds,
 )
 from .options import OPTIONS, RuleKey, is_on, switched
-from .personality import PERSONALITY_CITATION, personality_roll
+from .personality import (
+    PERSONALITY_CITATION,
+    HeldTrait,
+    held_traits,
+    personality_roll,
+)
 from .reputations import (
     HeldReputation,
     held_reputations,
@@ -185,6 +190,7 @@ __all__ = [
     "DieMode",
     "DieSource",
     "HeldReputation",
+    "HeldTrait",
     "Line",
     "Mark",
     "Outcome",
@@ -254,6 +260,7 @@ __all__ = [
     "has_the_gift",
     "held_copy",
     "held_reputations",
+    "held_traits",
     "how_many",
     "in_points",
     "is_a",

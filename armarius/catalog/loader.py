@@ -337,7 +337,7 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         expected: tuple[type[CatalogEntry], ...] = (Ability,)
         if not fact.detail:
             expected += (AbilityTypeEntry,)
-            if fact.name == "opens" and not fact.stage:
+            if fact.name == "opens" and not fact.stage and not fact.most_score:
                 expected += others
         yield EntryReference(
             where=f"facts.{index}.target",
@@ -354,15 +354,21 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
 
 
 def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
-    if not isinstance(entry, VirtueOrFlaw) or entry.creation_xp is None:
+    if not isinstance(entry, VirtueOrFlaw):
         return
-    for index, ref in enumerate(entry.creation_xp.abilities):
-        yield EntryReference(
-            where=f"creation_xp.abilities.{index}",
-            target_id=ref.id,
-            expected_kind=Ability,
-            detail=ref.detail,
-        )
+    for field, spent in (
+        ("creation_xp", entry.creation_xp),
+        ("must_spend", entry.must_spend),
+    ):
+        for index, ref in enumerate(spent.abilities if spent else ()):
+            yield EntryReference(
+                where=f"{field}.abilities.{index}",
+                target_id=ref.id,
+                expected_kind=Ability,
+                detail=ref.detail,
+            )
+    if entry.creation_xp is None:
+        return
     for index, group in enumerate(entry.creation_xp.ability_groups):
         yield EntryReference(
             where=f"creation_xp.ability_groups.{index}",
@@ -729,8 +735,9 @@ def _check_source(
 def _check_virtues_and_flaws(
     entries: Iterable[tuple[str, CatalogEntry]], catalog: Catalog
 ) -> None:
-    """Refuse a Reputation of a type no table has, and a state nothing lets a
-    character be in. What each needs may be in any file, so every one is loaded."""
+    """Refuse a Reputation of a type no table has, a Supernatural Ability that
+    experience must be spent on, and a state nothing lets a character be in.
+    What each needs may be in any file, so every one is loaded."""
     offered = {
         fact.target
         for entry in catalog.entries.values()
@@ -745,6 +752,16 @@ def _check_virtues_and_flaws(
                 raise CatalogError(
                     f"{rel}: entry {entry.id!r} gives a Reputation of a type "
                     f"no table has, {given.type!r}."
+                )
+        for index, ref in enumerate(
+            entry.must_spend.abilities if entry.must_spend else ()
+        ):
+            ability = catalog.get(ref.id)
+            if isinstance(ability, Ability) and ability.type == "supernatural":
+                raise CatalogError(
+                    f"{rel}: entry {entry.id!r} must_spend.abilities.{index} names "
+                    f"{ref.id!r}, a Supernatural Ability, which only a Virtue or "
+                    "The Gift opens."
                 )
         for what, items in (("modifiers", entry.modifiers), ("facts", entry.facts)):
             for index, item in enumerate(items):
