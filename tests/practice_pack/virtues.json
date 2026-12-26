@@ -1,0 +1,67 @@
+{
+  "entries": [
+    {
+      "id": "practice:turnip_champion",
+      "kind": "virtue",
+      "name": "Turnip Champion (Practice)",
+      "size": "minor",
+      "category": "general",
+      "text": "A turnip of prodigious size once came up in your hand. Nothing has worried you since.",
+      "modifiers": [{"total": "confidence_score", "amount": 1}],
+      "book": "Practice Pack",
+      "page": 2,
+      "verified": false
+    },
+    {
+      "id": "practice:oddly_gifted",
+      "kind": "virtue",
+      "name": "Oddly Good {characteristic} (Practice)",
+      "size": "minor",
+      "category": "general",
+      "text": "One thing about you is better than anyone can explain.",
+      "blanks": [{"name": "characteristic", "kind": "characteristic"}],
+      "modifiers": [
+        {"total": "characteristic", "chosen": "characteristic", "amount": 1}
+      ],
+      "book": "Practice Pack",
+      "page": 3,
+      "verified": false
+    },
+    {
+      "id": "practice:turnip_farmer",
+      "kind": "virtue",
+      "name": "Raised on a Turnip Farm (Practice)",
+      "size": "minor",
+      "category": "general",
+      "text": "You grew up among turnips and learned their ways.",
+      "grants": {"abilities": [{"id": "practice:turnip_lore"}]},
+      "book": "Practice Pack",
+      "page": 4,
+      "verified": false
+    },
+    {
+      "id": "practice:drill_yard_child",
+      "kind": "virtue",
+      "name": "Drill-Yard Child (Practice)",
+      "size": "minor",
+      "category": "general",
+      "text": "Soldiers let you carry their spears. You may learn Martial Abilities.",
+      "facts": [{"name": "opens", "target": "abtype_martial"}],
+      "book": "Practice Pack",
+      "page": 5,
+      "verified": false
+    },
+    {
+      "id": "practice:extra_chores",
+      "kind": "virtue",
+      "name": "Endless Chores (Practice)",
+      "size": "minor",
+      "category": "general",
+      "text": "There was always one more job, and you learned from each.",
+      "creation_xp": {"xp": 30, "ability_types": ["general"]},
+      "book": "Practice Pack",
+      "page": 6,
+      "verified": false
+    }
+  ]
+}

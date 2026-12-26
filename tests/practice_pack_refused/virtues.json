@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "practice_refused:sturdy_boots",
+      "kind": "virtue",
+      "name": "Sturdy Boots (Practice)",
+      "size": "minor",
+      "category": "general",
+      "modifiers": [{"total": "toughness", "amount": 1}],
+      "book": "Practice Pack",
+      "page": 1,
+      "verified": false
+    }
+  ]
+}

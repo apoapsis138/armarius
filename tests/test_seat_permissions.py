@@ -1200,7 +1200,7 @@ def test_a_seat_cant_take_the_hosts_name_or_the_troupes(
     with pytest.raises(ValueError, match="seat"):
         writer.admit(name, "storyguide")
     with pytest.raises(ValueError, match="seat"):
-        writer.sync_admissions([(name, "storyguide")])
+        writer.seats.sync_admissions([(name, "storyguide")])
     with pytest.raises(InviteError, match="seat"):
         SeatRegistry("0" * 64, "saga").add_player(name, "storyguide", None)
     with pytest.raises(InvalidRecord, match="Player id"):

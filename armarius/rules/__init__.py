@@ -2,12 +2,10 @@
 
 from .abilities import (
     ABILITY_STEP,
-    AbilityStanding,
     ability_held,
     ability_key,
     ability_row,
     ability_score,
-    ability_standing,
     next_ability_score_xp,
 )
 from .ability_use import ability_score_total, ability_total
@@ -178,7 +176,6 @@ __all__ = [
     "SIZE_POINTS",
     "UNMET",
     "VIRTUE_AND_FLAW_CHECKS",
-    "AbilityStanding",
     "Access",
     "AccessReason",
     "Breakdown",
@@ -205,7 +202,6 @@ __all__ = [
     "ability_row",
     "ability_score",
     "ability_score_total",
-    "ability_standing",
     "ability_total",
     "against",
     "age",

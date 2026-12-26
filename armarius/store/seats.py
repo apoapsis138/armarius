@@ -12,7 +12,7 @@ import json
 import math
 import re
 import secrets
-from collections.abc import Generator, Mapping
+from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,13 +22,15 @@ from typing import Literal, cast, get_args
 from ..records import (
     NOT_PLAYER_IDS,
     ROLES,
-    Character,
     Record,
     Role,
     check_plain_id,
     choices_text,
+    owner_of,
 )
+from . import kinds as store_kinds
 from .errors import InvalidRecord, LinkError, MissingRecord, UnreadableSaga
+from .kinds import Kind
 from .reader import readable
 
 JoinRequestState = Literal["waiting", "rejected"]
@@ -241,14 +243,38 @@ def player_reference_problem(
             return "That storyguide has been removed."
         if roles.get(record.storyguide_id) == "player":
             return "That Player is no longer a storyguide."
-    if (
-        check_owner
-        and isinstance(record, Character)
-        and record.owner
-        and record.owner in retired
-    ):
+    if check_owner and (owner := owner_of(record)) and owner in retired:
         return "That Player has been removed."
     return None
+
+
+def _field_expr(kind: Kind[Record], field_name: str) -> str | None:
+    """SQL predicate matching `field_name` on `kind`'s table, or None if
+    `kind` does not carry that field."""
+    if field_name not in kind.record.__dataclass_fields__:
+        return None
+    if field_name in kind.columns:
+        return f"{field_name} = ?"
+    return f"json_extract(body, '$.{field_name}') = ?"
+
+
+def _record_reference_selects(
+    kinds: Sequence[Kind[Record]], field_names: tuple[str, ...]
+) -> tuple[list[str], int]:
+    """`SELECT 1` branches across every registered record table carrying any
+    of `field_names`, plus the total placeholder count."""
+    selects: list[str] = []
+    params = 0
+    for kind in kinds:
+        exprs = [
+            expr
+            for name in field_names
+            if (expr := _field_expr(kind, name)) is not None
+        ]
+        if exprs:
+            selects.append(f"SELECT 1 FROM {kind.name} WHERE {' OR '.join(exprs)}")
+            params += len(exprs)
+    return selects, params
 
 
 def load_players(connection: Connection, path: Path) -> tuple[SavedPlayer, ...]:
@@ -371,17 +397,16 @@ class SeatRepository:
                 raise
 
     def _player_id_used(self, conn: Connection, candidate: str) -> bool:
-        row = conn.execute(
-            "SELECT 1 FROM player WHERE id = ? "
-            "UNION ALL SELECT 1 FROM retired_player WHERE id = ? "
-            "UNION ALL SELECT 1 FROM diary WHERE actor = ? "
-            "UNION ALL SELECT 1 FROM character WHERE owner = ? "
-            "OR json_extract(body, '$.storyguide_id') = ? "
-            "UNION ALL SELECT 1 FROM covenant "
-            "WHERE json_extract(body, '$.storyguide_id') = ? "
-            "LIMIT 1",
-            (candidate,) * 6,
-        ).fetchone()
+        base = [
+            "SELECT 1 FROM player WHERE id = ?",
+            "SELECT 1 FROM retired_player WHERE id = ?",
+            "SELECT 1 FROM diary WHERE actor = ?",
+        ]
+        record_selects, record_params = _record_reference_selects(
+            store_kinds.KINDS, ("owner", "storyguide_id")
+        )
+        sql = " UNION ALL ".join([*base, *record_selects]) + " LIMIT 1"
+        row = conn.execute(sql, (candidate,) * (len(base) + record_params)).fetchone()
         return row is not None
 
     def _mint_player_id(self, conn: Connection) -> str:
@@ -390,24 +415,20 @@ class SeatRepository:
             if not self._player_id_used(conn, candidate):
                 return candidate
 
+    def _is_referenced(
+        self, conn: Connection, player_id: str, field_names: tuple[str, ...]
+    ) -> bool:
+        selects, count = _record_reference_selects(store_kinds.KINDS, field_names)
+        if not selects:
+            return False
+        sql = " UNION ALL ".join(selects) + " LIMIT 1"
+        return conn.execute(sql, (player_id,) * count).fetchone() is not None
+
     def _is_referenced_as_storyguide(self, conn: Connection, player_id: str) -> bool:
-        row = conn.execute(
-            "SELECT 1 FROM character WHERE json_extract(body, '$.storyguide_id') = ? "
-            "UNION ALL "
-            "SELECT 1 FROM covenant WHERE json_extract(body, '$.storyguide_id') = ? "
-            "LIMIT 1",
-            (player_id, player_id),
-        ).fetchone()
-        return row is not None
+        return self._is_referenced(conn, player_id, ("storyguide_id",))
 
     def _is_referenced_by_record(self, conn: Connection, player_id: str) -> bool:
-        if self._is_referenced_as_storyguide(conn, player_id):
-            return True
-        row = conn.execute(
-            "SELECT 1 FROM character WHERE owner = ? LIMIT 1",
-            (player_id,),
-        ).fetchone()
-        return row is not None
+        return self._is_referenced(conn, player_id, ("storyguide_id", "owner"))
 
     def _sweep_expired(self, conn: Connection, host_pin: str, now: float) -> None:
         conn.execute(

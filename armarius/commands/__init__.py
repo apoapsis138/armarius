@@ -46,14 +46,8 @@ from .personality import RollPersonality, RollReputation
 from .questions import BotchDice
 from .rolling import LatestRoll
 from .season import AdvanceSeason, UndoSeason
-from .sources import (
-    AddSource,
-    RemoveSource,
-    ReplaceSource,
-    SwitchSource,
-    abbreviation_problem,
-    held_by,
-)
+from .seats import DeviceRevocation, SeatWriter
+from .sources import AddSource, RemoveSource, ReplaceSource, SwitchSource
 from .switches import SwitchRule
 from .taking import (
     ChangeVirtuesAndFlaws,
@@ -84,6 +78,7 @@ __all__ = [
     "Create",
     "DeclareLabSeasons",
     "Desk",
+    "DeviceRevocation",
     "DropVirtueOrFlaw",
     "FinishCreation",
     "FinishEffect",
@@ -108,6 +103,7 @@ __all__ = [
     "Rule",
     "SagaCommand",
     "Seat",
+    "SeatWriter",
     "SetCreationXp",
     "SetPortrait",
     "SingleWriter",
@@ -120,6 +116,4 @@ __all__ = [
     "TakeVirtueOrFlaw",
     "UndoSeason",
     "WholeSaga",
-    "abbreviation_problem",
-    "held_by",
 ]

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from typing import Final
 
@@ -16,8 +15,17 @@ from ..catalog import (
     MythicCompanionKind,
     Spell,
     VirtueOrFlaw,
+    catalog_ids,
 )
-from ..records import UNNAMED, Character, Chosen, Grant, Record, TakenEntry
+from ..records import (
+    UNNAMED,
+    Character,
+    Chosen,
+    Grant,
+    Record,
+    TakenEntry,
+    owner_of,
+)
 from ..rules import (
     NO_AURA,
     RuleContext,
@@ -41,34 +49,6 @@ _NAMED: Final[dict[str, type[CatalogEntry]]] = {
     "Spell": Spell,
     "Reputation type": CitedTable,
 }
-
-
-def catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
-    """Each catalog id an edit can put on a character, after what it is there
-    as. The creation ledger is left out, since no edit changes it."""
-
-    def given(what: str, grant: Grant) -> Iterator[tuple[str, str]]:
-        if grant.by:
-            yield f"giver for this {what}", grant.by
-
-    if character.house is not None:
-        yield "House", character.house
-    if character.mythic_kind is not None:
-        yield "Mythic Companion kind", character.mythic_kind
-    for what, held in (
-        ("Virtue or Flaw", character.virtues_and_flaws),
-        ("Spell", character.spells),
-    ):
-        for taken in held:
-            yield what, taken.id
-            if taken.grant:
-                yield from given(what, taken.grant)
-    for ability in character.abilities:
-        yield "Ability", ability.id
-        for grant in ability.grants:
-            yield from given("Ability", grant)
-    for reputation in character.reputations:
-        yield "Reputation type", reputation.type
 
 
 def _refuse_unknown_ids(
@@ -214,11 +194,9 @@ def _refuse_removed_or_demoted_players(
     sg_changed = bool(new.storyguide_id) and (
         saved is None or new.storyguide_id != saved.storyguide_id
     )
-    owner_changed = (
-        isinstance(new, Character)
-        and bool(new.owner)
-        and (not isinstance(saved, Character) or new.owner != saved.owner)
-    )
+    new_owner = owner_of(new)
+    saved_owner = owner_of(saved) if saved is not None else ""
+    owner_changed = bool(new_owner) and new_owner != saved_owner
     if not sg_changed and not owner_changed:
         return
     retired = change.saga.retired_players()

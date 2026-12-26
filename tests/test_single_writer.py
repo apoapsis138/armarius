@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
-from conftest import holding, writer_on
+from conftest import assert_refused_unchanged, holding, writer_on
 
 from armarius.commands import (
     PERMISSIONS,
@@ -26,10 +26,11 @@ from armarius.commands import (
     Result,
     RollAbility,
     Seat,
+    SeatWriter,
     SingleWriter,
     SpendConfidence,
 )
-from armarius.records import Character, Covenant, Record
+from armarius.records import HOST, Character, Covenant, Record
 from armarius.rules import Place
 from armarius.rules.dice import SeededDice
 from armarius.seats import Role, Viewer
@@ -599,3 +600,140 @@ def test_what_a_seat_queued_in_one_role_isnt_applied_in_another(
         expected_role=other_role,
     ).result(10)
     assert isinstance(wrong_role, Refused) and wrong_role.reason == "stale"
+
+
+def test_seat_writer_collaborator_serializes_persistence_and_admissions(
+    path: Path, writer: SingleWriter
+):
+    """Persisted role changes serialize with open Command transactions, and
+    stale queued Commands leave the saga unchanged."""
+    assert isinstance(writer.seats, SeatWriter)
+    sg = writer.seats.create_player("Ana", "storyguide")
+    admission = writer.seats.admit(sg.id, "storyguide")
+    assert writer.seats.load().players == (sg,)
+
+    with pytest.raises(ValueError, match="seat"):
+        writer.seats.sync_admissions([(HOST, "storyguide")])
+    with pytest.raises(ValueError, match="seat"):
+        writer.revoke(HOST)
+
+    # Acquiring the transaction lock waits for the open transaction to finish.
+    tx_entered, tx_release = threading.Event(), threading.Event()
+    in_tx = writer.submit(
+        Waiting(
+            actor=Desk(), read=RecordsRead({}), entered=tx_entered, release=tx_release
+        )
+    )
+    assert tx_entered.wait(10)
+
+    changed_admission: list[int | None] = []
+    role_done = threading.Event()
+
+    def demote() -> None:
+        changed_admission.append(writer.seats.set_role(sg.id, "player"))
+        role_done.set()
+
+    worker = threading.Thread(target=demote)
+    worker.start()
+    assert not role_done.wait(0.05)
+    tx_release.set()
+    worker.join(10)
+    assert isinstance(in_tx.result(10), Applied)
+    assert changed_admission == [admission]
+
+    # A Command queued before a persisted role change is refused as stale.
+    writer.seats.set_role(sg.id, "storyguide")
+    paused, resume = holding(writer)
+    writer.submit(create(Desk(), Covenant(id="", name="Durenmar")))
+    queued = writer.submit(
+        create(Seat(sg.id), Covenant(id="", name="Crintera")),
+        expected_admission=admission,
+        expected_role="storyguide",
+    )
+    assert paused.wait(10)
+    assert writer.seats.set_role(sg.id, "player") == admission
+
+    def wait_queued() -> Result:
+        resume.set()
+        return queued.result(10)
+
+    assert_refused_unchanged(
+        writer, path, wait_queued, reason="stale", match="role has changed"
+    )
+
+    writer.close()
+    with pytest.raises(RuntimeError, match="closed"):
+        writer.seats.load()
+
+
+def test_seat_wide_resets_drop_remote_rolls_and_keep_desk_rolls(
+    path: Path, writer: SingleWriter
+):
+    """Syncing admissions and rotating the host pin drop remote seats' held
+    rolls while keeping the host desk's own held rolls spendable."""
+    sg = writer.seats.create_player("Ana", "storyguide")
+    writer.seats.admit(sg.id, "storyguide")
+    made = writer.submit(
+        create(Desk(), Character(id="", name="Aldric", confidence_gained=3))
+    ).result(10)
+    assert isinstance(made, Applied) and made.created_id is not None
+    ch_id = made.created_id
+    with read(path) as saga:
+        ch_ver = saga.get(Character, ch_id).version
+
+    def roll_as(actor: Actor) -> str:
+        res = writer.submit(
+            RollAbility(
+                actor=actor,
+                read=RecordsRead({ch_id: ch_ver}),
+                character_id=ch_id,
+                ability_id="ab_awareness",
+                characteristic="perception",
+                mode="simple",
+                place=Place(realm="mundane", aura=0),
+            )
+        ).result(10)
+        assert isinstance(res, Applied) and res.roll_ids
+        return res.roll_ids[0]
+
+    desk_roll = roll_as(Desk())
+    seat_roll = roll_as(Seat(sg.id))
+    writer.seats.sync_admissions([(sg.id, "storyguide")])
+    assert_refused_unchanged(
+        writer,
+        path,
+        SpendConfidence(
+            actor=Seat(sg.id),
+            read=RecordsRead({ch_id: ch_ver}),
+            character_id=ch_id,
+            roll_id=seat_roll,
+            points=1,
+        ),
+        reason="invalid",
+    )
+
+    seat_roll_2 = roll_as(Seat(sg.id))
+    writer.seats.rotate_host_pin("0" * 64)
+    writer.seats.admit(sg.id, "storyguide")
+    assert_refused_unchanged(
+        writer,
+        path,
+        SpendConfidence(
+            actor=Seat(sg.id),
+            read=RecordsRead({ch_id: ch_ver}),
+            character_id=ch_id,
+            roll_id=seat_roll_2,
+            points=1,
+        ),
+        reason="invalid",
+    )
+    spent = writer.submit(
+        SpendConfidence(
+            actor=Desk(),
+            read=RecordsRead({ch_id: ch_ver}),
+            character_id=ch_id,
+            roll_id=desk_roll,
+            points=1,
+        )
+    ).result(10)
+    assert isinstance(spent, Applied)
