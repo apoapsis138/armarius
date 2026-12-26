@@ -29,6 +29,10 @@ can hold yet are listed at the end with what will hold them.
 - **Tests drive public seams.** No test imports a `_private` name from the
   app (`tests/test_test_hygiene.py`). A check that scans every module is one
   test whose message names each offender, not a case per file.
+- **Guard tests reuse `tests/ast_kit.py`.** New AST and tracked-file scans use
+  `tracked_files`, `tracked_python_files`, `module_name`,
+  `resolve_import_from`, and `walk_scopes` / `Scope` from `tests/ast_kit.py`
+  instead of hand-rolling `git ls-files` or alias maps (`tests/test_ast_kit.py`).
 - **Tests are isolated**: each gets a temporary saga folder and settings,
   and `tests/conftest.py` closes every window a test leaves open, so
   parallel runs are safe.
