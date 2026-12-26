@@ -45,6 +45,14 @@ from .personality import RollPersonality, RollReputation
 from .questions import BotchDice
 from .rolling import LatestRoll
 from .season import AdvanceSeason, UndoSeason
+from .sources import (
+    AddSource,
+    RemoveSource,
+    ReplaceSource,
+    SwitchSource,
+    abbreviation_problem,
+    held_by,
+)
 from .switches import SwitchRule
 from .taking import (
     ChangeVirtuesAndFlaws,
@@ -59,6 +67,7 @@ __all__ = [
     "PERMISSIONS",
     "AbilitySpend",
     "Actor",
+    "AddSource",
     "AdvanceSeason",
     "Applied",
     "AwardConfidence",
@@ -87,6 +96,8 @@ __all__ = [
     "RefundCreationXp",
     "Refusal",
     "Refused",
+    "RemoveSource",
+    "ReplaceSource",
     "Result",
     "RollAbility",
     "RollEvent",
@@ -100,9 +111,12 @@ __all__ = [
     "SpendConfidence",
     "SpendCreationXp",
     "SwitchRule",
+    "SwitchSource",
     "Take",
     "TakeStartingSpell",
     "TakeVirtueOrFlaw",
     "UndoSeason",
     "WholeSaga",
+    "abbreviation_problem",
+    "held_by",
 ]

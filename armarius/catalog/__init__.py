@@ -18,10 +18,12 @@ from .loader import (
     EntryReference,
     NewerPack,
     PackLimits,
+    ReadPack,
     ReferenceExtractor,
     load_catalog,
     load_definitive_edition,
     load_pack,
+    read_pack,
 )
 from .models import (
     ABILITY_TYPES,
@@ -79,6 +81,7 @@ from .models import (
     NotApplied,
     OpenSlot,
     Option,
+    OutOfPlay,
     PackInfo,
     PendingWarping,
     PickOne,
@@ -105,6 +108,15 @@ from .models import (
     fill_blank,
     folded,
     houses_named,
+)
+from .sources import (
+    Replacement,
+    replacement,
+    saga_catalog,
+    source_entries,
+    titled,
+    used_by,
+    users_of,
 )
 
 __all__ = [
@@ -173,11 +185,14 @@ __all__ = [
     "NotApplied",
     "OpenSlot",
     "Option",
+    "OutOfPlay",
     "PackInfo",
     "PackLimits",
     "PendingWarping",
     "PickOne",
+    "ReadPack",
     "ReferenceExtractor",
+    "Replacement",
     "RequiredFlaw",
     "Requirement",
     "ScoreOf",
@@ -207,4 +222,11 @@ __all__ = [
     "load_definitive_edition",
     "load_pack",
     "parse_catalog_id",
+    "read_pack",
+    "replacement",
+    "saga_catalog",
+    "source_entries",
+    "titled",
+    "used_by",
+    "users_of",
 ]

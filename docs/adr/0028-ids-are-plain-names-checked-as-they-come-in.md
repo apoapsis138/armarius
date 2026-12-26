@@ -26,4 +26,4 @@ It is the validator-at-the-trust-boundary pattern again: one check, at the one p
 - Every saga, backup and export in the maintainer's save folder and every shipped pack already passed the rule when it came in, so no real save is refused.
 - `admin saga import` dropped its own safe-id rule; the shape check refuses first.
 - A saga id that doesn't match its file's name is still allowed (left for later).
-- In Armarius 6, homebrew pack catalog entry ids carry a single pack prefix (`<pack>:<name>`, where both parts are plain ids and the whole is at most 200 characters); see [ADR 0049](0049-catalogs-and-packs-are-authored-data.md). Record, seat, wire, copy, choice, rule and state ids remain plain ids with no `:`.
+- In Armarius 6, Content pack catalog entry ids carry a single pack prefix (`<pack>:<name>`, where both parts are plain ids and the whole is at most 200 characters); see [ADR 0049](0049-catalogs-and-packs-are-authored-data.md). Record, seat, wire, copy, choice, rule and state ids remain plain ids with no `:`.

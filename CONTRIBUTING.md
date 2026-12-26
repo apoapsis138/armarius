@@ -35,7 +35,7 @@ can hold yet are listed at the end with what will hold them.
 - **A new test uses the shared helpers.** `tests/conftest.py` has the saga
   and writer setup (`new_saga`, `writer_on`, and the `path` and `writer`
   fixtures), `made_up_pack` for unprefixed test catalogs, and
-  `write_homebrew_pack` for homebrew pack folders (`pack.json` and prefixed
+  `write_content_pack` for Content pack folders (`pack.json` and prefixed
   entry files). A creation test
   also uses `tests/creation_kit.py`, with `send` to ask a Command of its
   character. The actor, saved version or budget a test is about stays written
@@ -98,12 +98,12 @@ can hold yet are listed at the end with what will hold them.
   (`tests/test_source_hygiene.py`).
 - **Data coming in is checked at the boundary**, a network message, an
   imported saga or a pack, and refused whole with the field named; inside
-  the core, records and Commands are frozen dataclasses. A homebrew pack
+  the core, records and Commands are frozen dataclasses. A Content pack
   folder holds one root `pack.json` (`name`, a plain id up to 64 characters,
   and `format_version`, a whole number starting at 1; newer versions are
   refused with a message to update) plus lowercase `.json` entry files whose
-  entry ids all carry `<pack>:` as prefix (`load_pack`; threat model in
-  `docs/threat-model-homebrew-packs.md`). Shipped catalogs (`data/de/`) stay
+  entry ids all carry `<pack>:` as prefix (`read_pack`; threat model in
+  `docs/threat-model-content-packs.md`). Shipped catalogs (`data/de/`) stay
   unprefixed (`load_catalog`).
 - **A saved field is never renamed or dropped without a converter entry.**
 - **No generative-AI art.** Every image, icon, symbol, texture or font is

@@ -266,9 +266,10 @@ out of play. A saga source has no Content only.
 _Avoid_: Partly in play, entries only
 
 **Saga source**:
-A source the saga invents for its own entries, beside the sourcebooks, so
-homebrew can be cited and switched in and out of play like a book.
-_Avoid_: Custom book, homebrew book
+A source the saga has for its own entries, beside the sourcebooks, so its
+House rules can be cited and switched in and out of play like a book. A
+Content pack brought in becomes one.
+_Avoid_: Custom book
 
 **Catalog**:
 The app's shared reference list of one kind of entry (Virtues and Flaws,
@@ -277,9 +278,9 @@ from.
 _Avoid_: Database, list
 
 **House rule**:
-An entry made for one saga (a Virtue, Flaw, Boon, Hook or Ability), offered
-beside the catalog's own.
-_Avoid_: Homebrew entry, custom entry
+An entry of the saga's own (a Virtue, Flaw, Boon, Hook or Ability), offered
+beside the catalog's. It was made in the saga, or came in a Content pack.
+_Avoid_: Custom entry
 
 **Optional rule**:
 A rule a supplement offers on one subject, beside or instead of the
@@ -311,9 +312,10 @@ A saga's own wording for a Tribunal ruling, with blanks to fill in when a
 case is ruled on.
 
 **Content pack**:
-A Tribunal or region sourcebook's world, written out as records (its
-Tribunal, covenants, magi, places, neighbours, stories and history) that a
-saga imports to begin in a land already peopled.
+Content made to be brought into a saga: House rules, which the saga then
+has as a Saga source, or a Tribunal or region sourcebook's world written out
+as records (its Tribunal, covenants, magi, places, neighbours, stories and
+history), so a saga begins in a land already peopled, or both.
 _Avoid_: Book pack, package, module
 
 **Export**:

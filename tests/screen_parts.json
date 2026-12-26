@@ -72,7 +72,7 @@
 {"screen": "page/saga", "part": "Hidden or Known seal under the ribbon", "kind": "control", "moment": "hosting", "card": "STORY-4073"},
 {"screen": "page/saga", "part": "Saga header: storyguide and description", "kind": "control", "on_screen": true, "test": "tests/test_gui_saga_page.py::test_the_troupe_lists_every_character_and_a_card_opens_their_sheet"},
 {"screen": "page/saga", "part": "Saga summary in the Inspector", "kind": "control", "on_screen": true, "test": "tests/test_gui_saga_page.py::test_the_troupe_lists_every_character_and_a_card_opens_their_sheet"},
-{"screen": "page/saga", "part": "Turn a homebrew pack on or off", "kind": "control", "moment": 1, "card": "STORY-4103"},
+{"screen": "page/saga", "part": "Switch a Saga source in or out of play", "kind": "control", "moment": 1, "card": "STORY-4103"},
 {"screen": "page/saga", "part": "Offer of corrected magi on opening a saga", "kind": "control", "left": "supplement only, waits for its book"},
 {"screen": "page/saga", "part": "Inspector: storyguide name", "kind": "inspector", "id": "gap 28", "on_screen": true, "test": "tests/test_gui_saga_page.py::test_the_troupe_lists_every_character_and_a_card_opens_their_sheet"},
 {"screen": "page/saga", "part": "Host for Players", "kind": "control", "moment": "hosting", "card": "STORY-4071"},

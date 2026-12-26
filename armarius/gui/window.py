@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import paths
-from ..catalog import Catalog, load_definitive_edition
+from ..catalog import Catalog
 from ..paths import APP_NAME
 from ..port import (
     SheetView,
@@ -83,8 +83,8 @@ class MainWindow(QMainWindow):
         #: The feature's page on show, by its `SHELL_PAGES` key; None on any
         #: other page.
         self._slot: str | None = None
-        #: The rules' entries a sheet is read against: the Definitive
-        #: Edition's, as the saga's writer has, once a sheet first needs them.
+        #: The books' entries each saga is opened with; None for the Definitive
+        #: Edition's. A saga's own sources are added by its writer.
         self.catalog: Catalog | None = None
         #: The Settings window, once opened.
         self._settings: SettingsWindow | None = None
@@ -243,7 +243,7 @@ class MainWindow(QMainWindow):
         self._close_saga()
         self.in_joined = False
         try:
-            self.saga = OpenSaga(path, self)
+            self.saga = OpenSaga(path, self, catalog=self.catalog)
             self.saga.changed.connect(self._saga_changed)
             self.redraw()
         except (StoreError, OSError) as error:
@@ -423,9 +423,9 @@ class MainWindow(QMainWindow):
         return sheet
 
     def loaded_catalog(self) -> Catalog:
-        if self.catalog is None:
-            self.catalog = load_definitive_edition()
-        return self.catalog
+        """The entries the open saga is played by now, as its writer has them."""
+        assert self.saga is not None
+        return self.saga.writer.catalog
 
     def _show(self, page: QWidget, *, turned: bool = False) -> None:
         """Put `page` in place of the one on show. The keyboard stays on what it

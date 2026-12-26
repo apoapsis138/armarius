@@ -80,14 +80,14 @@ def write_pack(
     (folder / file).write_text(json.dumps(whole), encoding="utf-8")
 
 
-def write_homebrew_pack(
+def write_content_pack(
     folder: Path,
     files: Mapping[str, Iterable[Mapping[str, Any]]],
     *,
     name: str = "mypack",
     format_version: int = 1,
 ) -> Path:
-    """A homebrew pack folder (`pack.json` + entry `.json` files) for
+    """A Content pack folder (`pack.json` + entry `.json` files) for
     `load_pack`."""
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "pack.json").write_text(

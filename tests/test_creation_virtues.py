@@ -651,7 +651,7 @@ def test_a_held_copy_and_what_it_gave_are_told_apart():
             replace(mark, **wrong)
 
 
-#: Homebrew entries by what each is: its kind, size, category and whether it may
+#: House rules by what each is: its kind, size, category and whether it may
 #: be taken again.
 SORTS: dict[str, tuple[str, str, str, bool]] = {
     "vf_small": ("virtue", "minor", "general", True),

@@ -96,7 +96,7 @@ def put_record(
 
 
 def virtue_pack(folder: Path, *entries: dict[str, Any]) -> Catalog:
-    """A pack of Virtues loaded as a homebrew one is."""
+    """A pack of Virtues loaded as anyone's is."""
     virtue = {
         "kind": "virtue",
         "size": "minor",

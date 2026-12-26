@@ -73,7 +73,7 @@ NOT_PLAYER_IDS = frozenset({"", HOST, TROUPE})
 PLAIN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,199}$")
 #: Maximum length of any id, prefixed catalog ids included (ADR 0028).
 MAX_ID_LENGTH = 200
-#: Maximum length of a homebrew pack name/prefix, leaving room for `:name`.
+#: Maximum length of a Content pack's name, its entries' prefix, leaving room for `:name`.
 MAX_PACK_NAME_LENGTH = 64
 
 
@@ -242,6 +242,48 @@ class SagaInfo(Kept):
 
     def __post_init__(self) -> None:
         _check_distinct([choice.key for choice in self.rule_choices], "rule_choices")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SourceEntry(Kept):
+    """One House rule of a Saga source, written as a pack's file writes it."""
+
+    #: Its catalog id, `<prefix>:<name>`.
+    id: str
+    #: The entry as the saga has it, as JSON.
+    entry: str
+    #: The entry as its Content pack delivered it, as JSON.
+    delivered: str
+
+    def __post_init__(self) -> None:
+        check_catalog_id(self.id, "entry id")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SagaSource(Kept):
+    """A named group of House rules the saga holds as its own, put in or out of
+    play together. Its entries' own shape is the catalog's to check."""
+
+    #: Lasting, whatever else about it changes; empty until the writer gives it.
+    id: str
+    #: What every id of its entries starts with: the name of its Content pack.
+    prefix: str
+    title: str
+    #: What its entries cite, as a book's code is cited.
+    abbreviation: str
+    in_play: bool
+    entries: tuple[SourceEntry, ...]
+
+    def __post_init__(self) -> None:
+        if self.id:
+            check_plain_id(self.id, "source id")
+        check_pack_name(self.prefix, "prefix")
+        _check_words(self.title, "title")
+        _check_words(self.abbreviation, "abbreviation")
+        ids = [entry.id for entry in self.entries]
+        _check_distinct(ids, "entries")
+        if any(parse_catalog_id(each).prefix != self.prefix for each in ids):
+            raise ValueError("entries must each carry the source's prefix.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

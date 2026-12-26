@@ -1,7 +1,7 @@
 """Game-state-only Memento snapshot kept beside a saga for Season Undo.
 
 Pattern: Memento. A snapshot captures only game-state tables (`saga` info,
-records, overflow and picture listings) — never the Diary, seat admissions
+records, overflow, picture listings and the saga's own sources) — never the Diary, seat admissions
 or revocations, or monotonic record versions and change counter. It is
 written beside `<saga>.armarius` as `<saga>.season-undo.json` through a
 `.part` file and atomic rename, and checked whole at the boundary on load.
@@ -17,8 +17,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
 
-from ..records import Record, SagaInfo, Season
-from . import boundary, pictures
+from ..records import Record, SagaInfo, SagaSource, Season
+from . import boundary, pictures, sources
 from .errors import InvalidRecord, MissingSnapshot
 from .kinds import BY_NAME, KINDS, SAGA
 from .repository import Overflow, SagaReads
@@ -56,6 +56,8 @@ class SeasonSnapshot(_Strict):
     records: dict[str, list[dict[str, JsonValue]]]
     overflow: list[SnapshotOverflow]
     pictures: list[SnapshotPicture]
+    #: Absent from one taken before a saga could have any.
+    sources: list[dict[str, JsonValue]] = []
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +68,7 @@ class CapturedState:
     records: dict[str, list[dict[str, JsonValue]]]
     overflow: list[SnapshotOverflow]
     pictures: list[SnapshotPicture]
+    sources: list[dict[str, JsonValue]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +84,7 @@ class LoadedSnapshot:
     records: tuple[Record, ...]
     overflow: tuple[Overflow, ...]
     pictures: tuple[tuple[pictures.PictureKindName, str], ...]
+    sources: tuple[SagaSource, ...]
 
 
 def snapshot_path(saga_path: Path) -> Path:
@@ -117,6 +121,7 @@ def capture_state(saga: SagaReads) -> CapturedState:
             for entry in saga.kept_overflow()
         ],
         pictures=kept_pictures,
+        sources=sources.dump(saga.saga_sources()),
     )
 
 
@@ -143,6 +148,7 @@ def stage_snapshot(
         records=state.records,
         overflow=state.overflow,
         pictures=state.pictures,
+        sources=state.sources,
     )
     target = snapshot_path(saga_path)
     part = target.with_name(f"{target.name}.{os.getpid()}.part")
@@ -242,4 +248,5 @@ def load_snapshot(saga_path: Path) -> LoadedSnapshot:
         records=records,
         overflow=overflow,
         pictures=tuple(kept_pictures),
+        sources=sources.parse(document.sources, found_in="season snapshot"),
     )

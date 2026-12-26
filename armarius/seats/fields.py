@@ -28,7 +28,9 @@ from ..records import (
     Reputation,
     RuleChoice,
     SagaInfo,
+    SagaSource,
     Secret,
+    SourceEntry,
     TakenEntry,
 )
 from .viewer import Standing, Viewer
@@ -135,6 +137,15 @@ FIELDS: Table = {
         "name", "year", "season", "storyguide", "description", "rule_choices"
     ),
     RuleChoice: _open("key", "on"),
+    SagaSource: _open("id", "prefix", "title", "abbreviation", "in_play", "entries"),
+    SourceEntry: Shape(
+        {
+            "id": Field("anyone"),
+            "entry": Field("anyone"),
+            "delivered": Field("storyguide"),
+        },
+        shown=_always,
+    ),
     Secret: Shape(
         {
             "id": Field("anyone"),

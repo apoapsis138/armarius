@@ -297,7 +297,7 @@ NATIVE, CHILDHOOD, LATER, APPRENTICE = XP
 
 @pytest.fixture(name="stages")
 def stages_fixture(tmp_path: Path) -> Catalog:
-    """The shipped catalog, with a homebrew budget and entries that change
+    """The shipped catalog, with a House rule budget and entries that change
     what creation gives."""
     changes: dict[str, list[dict[str, object]]] = {
         "vf_rich": [{"total": "creation_yearly_xp", "target": LATER, "amount": 5}],
@@ -376,8 +376,8 @@ CREO, IGNEM = ({"blank": "thing", "value": art} for art in ("Creo", "Ignem"))
 
 @pytest.fixture(name="houses")
 def houses_fixture(tmp_path: Path) -> Catalog:
-    """The shipped catalog, with homebrew Houses, one of them offering an Ability
-    as a Virtue, a homebrew kind of Mythic Companion, and what their slots may
+    """The shipped catalog, with Houses of a pack, one of them offering an Ability
+    as a Virtue, its kind of Mythic Companion, and what their slots may
     hold."""
     slot = {"kind": "virtue", "size": "minor", "category": "hermetic"}
     entries = [

@@ -29,13 +29,13 @@ parts that face other people are the ones that matter most:
   and Mystery Cult files from someone else, which are shape-checked as
   they load, and a saga is checked again before it is saved. Every record
   and wire id in them must be a plain name (lowercase letters, digits, `_`
-  and `-`), and homebrew pack catalog ids carry their pack's name as a
+  and `-`), and Content pack catalog ids carry their pack's name as a
   prefix (`<pack>:<name>`), so none can name a file outside its folder.
   They are read within size and depth limits (50 MB for a file or pack,
   unpacked or not; 10 MB per pack JSON file; for a picture, 5 MB for a
   portrait, 10 MB for a Handout's picture and 25 MB for a map). The
-  homebrew pack loader's threat model is
-  [docs/threat-model-homebrew-packs.md](docs/threat-model-homebrew-packs.md).
+  Content pack threat model is
+  [docs/threat-model-content-packs.md](docs/threat-model-content-packs.md).
 - **The App update check**: the desktop app asks GitHub's API,
   read-only, for the latest Release (at most once a day, or on Check now),
   sending only the app's version; the release notes it reads are shown as

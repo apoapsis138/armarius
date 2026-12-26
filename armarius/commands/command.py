@@ -16,7 +16,7 @@ from types import MappingProxyType
 from typing import ClassVar, Final, Literal, Protocol
 
 from ..catalog import Catalog
-from ..records import Character, Record, SagaInfo
+from ..records import Character, Record, SagaInfo, SagaSource
 from ..rules import Check, DieSource, Roll
 from ..seats import Viewer
 from ..store import SagaReads
@@ -102,6 +102,10 @@ class Writes(Protocol):
 
     def set_info(self, info: SagaInfo) -> None: ...
 
+    def keep_source(self, source: SagaSource) -> str: ...
+
+    def remove_source(self, source_id: str) -> None: ...
+
 
 @dataclass(frozen=True, slots=True)
 class Change:
@@ -113,6 +117,7 @@ class Change:
     dice: DieSource
     #: Who asked, in the role they asked in and still hold.
     viewer: Viewer
+    #: The saga's catalog as it was before this Command.
     catalog: Catalog
     #: What `apply` rolled, for it to add to. The writer sends these on once
     #: the transaction has committed, and drops them if it is refused.

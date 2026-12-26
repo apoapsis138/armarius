@@ -1,6 +1,6 @@
-# Threat model: Homebrew packs
+# Threat model: Content packs and Saga sources
 
-Status: reviewed for Armarius 6 on 2026-12-24. Design: [ADR 0049](adr/0049-catalogs-and-packs-are-authored-data.md), with plain ids from [ADR 0028](adr/0028-ids-are-plain-names-checked-as-they-come-in.md) and versioned envelopes from [ADR 0043](adr/0043-an-export-versions-its-envelope-its-body-migrates-with-the-save.md). Terms: see GLOSSARY.md (saga, storyguide, Remote seat).
+Status: reviewed for Armarius 6 on 2026-12-26. Design: [ADR 0049](adr/0049-catalogs-and-packs-are-authored-data.md), with plain ids from [ADR 0028](adr/0028-ids-are-plain-names-checked-as-they-come-in.md) and versioned envelopes from [ADR 0043](adr/0043-an-export-versions-its-envelope-its-body-migrates-with-the-save.md). Terms: see GLOSSARY.md (Content pack, House rule, Saga source, storyguide, Remote seat).
 
 Every control below is **built**, naming its module and test.
 
@@ -11,13 +11,14 @@ Ranked by what a leak or a change would cost.
 1. **The storyguide's computer and files outside the pack folder**: loading a pack from someone else must never read files outside its folder, run code, or exhaust memory or disk traversal.
 2. **The integrity of the loaded catalog and the saga**: a pack must not replace shipped Definitive Edition entries, hijack single-measure tables, allowances or Characteristics, smuggle malformed ids into saved records, or leave a half-loaded catalog behind when it fails.
 3. **Privacy of local paths and secrets**: error messages must never disclose local machine directory paths, symlink targets, or rejected untrusted text.
-4. **Continuity of saved sagas**: removing a pack later must never prevent a saga that used it from opening or being edited.
+4. **Continuity of saved sagas**: whatever becomes of a pack, or of the sources a saga copied from packs, the saga still opens and can still be edited.
 
 ## 2. Who we defend against
 
 | | Actor | What they can do with no exploit |
 |---|---|---|
 | A | A hostile or careless pack author | Craft any folder tree, file names, symlinks or junctions, JSON structure, sizes, entry ids, citations and references inside a pack folder they share with a storyguide |
+| C | The author of a saga file or an export from someone else | Write anything into its Saga sources and House rules, with no pack folder and so no pack loader in the way |
 | B | A player holding a Remote seat | Send any wire message the protocol allows, naming arbitrary catalog ids or record ids, and probe catalog entries permitted commands accept |
 
 An attacker who already controls the storyguide's computer or account is out of scope ([SECURITY.md](../SECURITY.md)).
@@ -28,8 +29,11 @@ An attacker who already controls the storyguide's computer or account is out of 
 flowchart LR
     PA["Pack author (untrusted)"]
     PF[("Pack folder on disk: pack.json + entry .json files")]
-    LD["Pack loader: armarius/catalog/loader.py (load_pack)"]
-    CAT["Immutable Catalog (entries + packs)"]
+    LD["Pack loader: armarius/catalog/loader.py (read_pack, then the entry checks)"]
+    CMD["Commands: AddSource, SwitchSource, ReplaceSource, RemoveSource"]
+    SRC[("Saga sources and House rules in the saga file")]
+    BUILD["saga_catalog: armarius/catalog/sources.py"]
+    CAT["Immutable Catalog (books + sources in play)"]
     WIRE["Wire decoder: armarius/remote/protocol.py"]
     RS["Remote seat (untrusted input)"]
     CORE["Core rules, Commands, SingleWriter, port"]
@@ -37,7 +41,10 @@ flowchart LR
 
     PA --> PF
     PF -. "B1: untrusted directory tree and JSON bytes" .-> LD
-    LD -. "B2: validated immutable entries" .-> CAT
+    LD --> CMD
+    CMD -. "B5: one transaction of the single writer" .-> SRC
+    SRC -. "B5: kept entries, checked again every time" .-> BUILD
+    BUILD -. "B2: validated immutable entries" .-> CAT
     RS -. "B3: wire JSON with catalog and record ids" .-> WIRE
     WIRE --> CORE
     CAT --> CORE
@@ -45,10 +52,11 @@ flowchart LR
     SAGA -. "B4: reopened with or without pack loaded" .-> CORE
 ```
 
-1. **B1**: a pack folder on disk to `load_pack` (`armarius/catalog/loader.py`). Untrusted input lands here; all containment, size, naming, manifest, prefix and schema checks run here before any entry enters `Catalog`.
+1. **B1**: a pack folder on disk to `read_pack` (`armarius/catalog/loader.py`). Untrusted input lands here; all containment, size, naming, manifest, prefix and schema checks run before the saga keeps anything. The folder is read once, when the storyguide brings it in, and never again.
 2. **B2**: the validated immutable `Catalog` to the core rules, Commands and port.
 3. **B3**: a Remote seat's wire message to `armarius/remote/protocol.py` (`CatalogIdStr` vs `PlainId`).
-4. **B4**: saved `.armarius` records and JSON exports to `armarius/store/boundary.py` and `armarius/records.py`, including when a previously used pack is no longer loaded.
+4. **B4**: saved `.armarius` records and JSON exports to `armarius/store/boundary.py` and `armarius/records.py`, including when a source is out of play or a pack is gone.
+5. **B5**: Saga sources and House rules in a saga file, a season snapshot or an export to `saga_catalog` (`armarius/catalog/sources.py`). They were checked when they were brought in, but by another version of the app, or never if someone else wrote the file.
 
 ## 4. Decisions made while modelling
 
@@ -60,6 +68,11 @@ flowchart LR
 - **Strict id separation.** Catalog entry ids accept plain ids or `<pack>:<name>` (pack name at most 64 plain-id characters, total at most 200 characters, single `:`), parsed by `parse_catalog_id`. Record, seat, request, copy, choice, rule, state and circumstance ids remain `PLAIN_ID` and refuse `:` (built: `armarius/records.py`, `armarius/remote/protocol.py`, `test_catalog_id_parses_unprefixed_and_prefixed_and_refuses_bad_shapes`, `test_prefixed_catalog_ids_cross_the_wire_while_record_ids_refuse_colons`).
 - **All-or-nothing loading and order-independent checks.** `load_pack` builds into fresh dicts and re-checks `base` entries alongside new entries, so a wrong-kind reference or failing pack leaves `base` untouched in every load order (built: `armarius/catalog/loader.py`, `test_pack_entries_run_through_the_full_catalog_schema_and_checks`, `test_pack_entries_may_reference_shipped_and_other_pack_entries`).
 - **Path-safe errors.** Errors name only `directory.name` or the POSIX relative path inside the pack folder and never echo rejected ids, unknown keys, symlink targets or local parent paths (built: `armarius/catalog/loader.py`, `armarius/records.py`, `test_pack_manifest_reads_name_and_version_and_refuses_newer_or_malformed`, `test_pack_loader_refuses_symlinks_junctions_and_paths_outside_pack_folder`).
+
+- **A saga keeps its own copy.** Bringing a pack in copies its entries into the saga. The saga never reads the folder again, and doesn't keep its path, so a folder changed, swapped or deleted later changes nothing (built: `armarius/commands/sources.py`, `test_a_source_changes_the_open_sagas_catalog_as_it_is_switched`).
+- **Kept is not trusted.** The checks a pack's file gets run again on every kept entry each time the catalog is built: on opening, on each change to the sources and after Season Undo. A source that fails is out of play with the reason, as is any other that needs it, and the saga still opens (built: `saga_catalog`, `test_an_entry_kept_in_the_saga_passes_the_checks_a_file_does`).
+- **One catalog, replaced whole.** Only the single writer changes a source. It builds the new catalog inside the transaction, refuses the change if a source would stop passing, and puts the new catalog in place of the old after the commit and before anyone is told. The desktop reads that same catalog (built: `armarius/commands/writer.py`, `test_a_source_changes_the_open_sagas_catalog_as_it_is_switched`).
+- **Sources are the storyguide's.** A player's seat may change none of them, and no wire message asks for it (built: `armarius/commands/permissions.py`, `test_only_a_storyguide_changes_the_sagas_sources`).
 
 ## 5. Threats and controls
 
@@ -80,10 +93,21 @@ S spoofing, T tampering, R repudiation, I information disclosure, D denial of se
 | B3 seat wire to core | E, T | Seat sends a prefixed id as a record, seat, request, copy, choice or rule id, or sends malformed `a:b:c` / path chars (B) | Medium | Wire models keep non-catalog ids as `PlainId` (refusing `:`) and validate catalog ids with `CatalogIdStr`; Commands still require the id to exist in the loaded `Catalog` (built: `armarius/remote/protocol.py`, `test_prefixed_catalog_ids_cross_the_wire_while_record_ids_refuse_colons`) |
 | B4 saga to core | D | Removing a pack breaks reopening or editing a saga that saved its entries (A) | Medium | Catalog ids live in record JSON bodies validated by `check_catalog_id`; missing Abilities, Virtues, Flaws and Spells stay saved and render on sheets by prefixed id as `"Not in the catalog"`, missing Virtues/Flaws appear in `Breakdown.unknown`, creation checks report missing Houses/kinds/budgets without echoing unknown ids over the wire, and edits keep already-saved missing ids while refusing new ones (built: `armarius/records.py`, `armarius/port/views.py`, `armarius/commands/edits.py`, `test_saga_whose_pack_is_gone_reopens_with_entries_listed_as_not_in_catalog`) |
 
+| B5 saga to catalog | T, D | An entry kept in someone else's saga file or export is malformed, hostile or claims another source's prefix, and breaks the app on opening (C) | Medium | `SagaSource` refuses an entry without its source's prefix; the whole import is refused if two sources share an id, prefix or abbreviation; each entry is then parsed and checked as a pack's is, and a source that fails is out of play (built: `armarius/records.py`, `armarius/store/sources.py`, `armarius/catalog/sources.py`, `test_an_entry_kept_in_the_saga_passes_the_checks_a_file_does`) |
+| | T | A pack brought in again takes away or remakes what a character has (A) | Medium | A held entry gone from the pack stays as it was, with what it names; one now of another kind or asking for other choices refuses the whole replacement. Who holds what is worked out in the transaction, not on the screen that asked (built: `ReplaceSource`, `replacement`, `test_a_pack_brought_in_again_keeps_what_a_character_has`) |
+| | T, D | A source is removed or switched off under a character or another source that uses it | Medium | Removing is refused while a character has an entry from it; both are refused while another source in play names one of its entries (built: `armarius/commands/sources.py`, `test_a_source_in_use_is_neither_removed_nor_switched_off`) |
+| | T | The desktop and the writer play by different entries, or a reader sees half a change | High | One immutable `Catalog`, replaced by a single assignment after the commit; a refused or failed change replaces nothing (built: `armarius/commands/writer.py`, `test_a_source_changes_the_open_sagas_catalog_as_it_is_switched`, `test_a_pack_brought_in_again_keeps_what_a_character_has`) |
+| | T | Season Undo brings characters back without the sources they took entries from | Medium | The season snapshot holds the sources, restored in the same transaction, and the catalog is built again from them (built: `armarius/store/snapshot.py`, `test_undoing_a_season_puts_the_sources_and_their_entries_back`) |
+| | E | A player's seat changes the saga's sources (B) | Medium | The permission table lets only a storyguide ask, and a joined seat has no message for it (built: `armarius/commands/permissions.py`, `test_only_a_storyguide_changes_the_sagas_sources`) |
+| | I | A refusal names a character that whoever asked may not know of (B) | Low | Only characters the asker may read are named; the rest are "A character another storyguide runs" (built: `_named` in `armarius/commands/sources.py`) |
+
 ## 6. Residual risks
 
-- **Pack citations and `verified` flag:** a homebrew pack author sets the `book`, `page` and `verified` fields on their own entries. A dishonest author could mark a homebrew entry `verified: true` or name a real book; every pack entry's `source_id` still carries its `<pack>:` prefix so the app and storyguide can tell it apart from shipped entries.
+- **Size of a saga file:** a pack at the limit adds up to twice 50 MiB to the saga, since each House rule keeps the entry as it is and as it was delivered, and the season snapshot and an export carry the same again. Only the storyguide can bring one in. A saga file from someone else has no such limit on its sources.
+- **What a joined seat is told:** a joined seat is sent no source and no House rule text. A character's held ids reach whoever may read the character, as any catalog id does.
+
+- **Pack citations and `verified` flag:** a pack's author sets the `book`, `page` and `verified` fields on their own entries. A dishonest author could mark a House rule `verified: true` or name a real book; every pack entry's `source_id` still carries its `<pack>:` prefix so the app and storyguide can tell it apart from shipped entries.
 - **Shared state and circumstance names:** `Character.states` (offered by `may_enter`) and `circumstance` claims remain unprefixed plain ids so packs can interact with shipped states (such as `berserk`). Two packs defining the same plain state name share it on a character holding both entries.
 - **Catalog presence probing by seats:** a seat permitted to act on a character can learn whether a prefixed catalog id is loaded on the host from acceptance vs `"The catalog has no such ..."` refusal. Loaded catalogs and packs are table-wide game rules, not Secrets.
-- **Pack replacement under the same name:** unloading one pack named `mypack` and later loading a different pack also named `mypack` rebinds any saved `mypack:<name>` ids in a saga to the new pack's entries.
+- **Two packs of one name:** packs are told apart by name alone, so a different pack also named `mypack` is offered as a newer copy of the one the saga has. The storyguide is shown what it adds, changes and removes before agreeing.
 - **Ignored non-JSON files:** files inside a pack folder whose names do not end in `.json` are not read, though they are still checked for containment and counted against `max_files`.

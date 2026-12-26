@@ -278,10 +278,10 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   saga, so no Command that rolls can leave the switch out.
 - **Catalogs and packs are authored data** (ADR 0049): JSON files under
   `data/de/` (shipped books, loaded unprefixed via `load_catalog`) and
-  homebrew pack folders (loaded via `load_pack`) are validated whole at the
+  Content pack folders (read via `read_pack`) are validated whole at the
   boundary by `armarius/catalog/`, which reads each shape strictly into the
   one dataclass that defines it (non-blank `book`, printed `page >= 1`,
-  boolean `verified`, no duplicates across loaded folders or subfolders). A homebrew pack folder carries one
+  boolean `verified`, no duplicates across loaded folders or subfolders). A Content pack folder carries one
   root `pack.json` (`name`, a plain id up to 64 characters, and
   `format_version`, a whole number starting at 1; newer versions are refused
   with `NewerPack` and a message to update) plus lowercase `.json` entry
@@ -290,9 +290,12 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   choices, states, rules) stay plain ids without `:`. One bad entry, an
   unprefixed or wrong-prefix id, a duplicate pack name, a symlink/escaping
   path or a size/count/depth breach refuses the whole pack
-  (`docs/threat-model-homebrew-packs.md`). A pack loads on top of the shipped
-  catalog (`load_pack(folder, base=...)`) and may reference shipped entries
-  or other loaded packs; if a pack is later gone, a saga that used it still
+  (`docs/threat-model-content-packs.md`). A pack's entries are copied into the
+  saga as one Saga source, and may reference shipped entries or another
+  source's. `saga_catalog` adds the sources in play to the shipped catalog,
+  checking them again; the single writer replaces its `catalog` whole after
+  a commit that changed a source, and the desktop reads that one. An entry
+  the saga no longer has any source for leaves its holder be: the saga still
   opens, with missing Abilities, Virtues, Flaws and Spells listed on the
   sheet by prefixed id as not in the catalog (and missing Houses, kinds or
   creation budgets reported by creation checks without echoing unknown ids

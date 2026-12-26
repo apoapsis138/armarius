@@ -39,6 +39,7 @@ from ..records import (
     check_pack_name,
     check_plain_id,
     in_order,
+    parse_catalog_id,
 )
 
 
@@ -2104,7 +2105,7 @@ class CitedTable(CatalogEntry):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PackInfo(Authored):
-    """The manifest of one loaded homebrew pack (`pack.json`, ADR 0049)."""
+    """The manifest of one loaded Content pack (`pack.json`, ADR 0049)."""
 
     name: str
     format_version: int
@@ -2132,12 +2133,29 @@ def _bracketed(name: str, parts: Collection[str]) -> str:
     return f"{name} ({', '.join(parts)})" if parts else name
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OutOfPlay:
+    """A saga's own source as it stands while its entries take no part in play."""
+
+    source_id: str
+    prefix: str
+    title: str
+    #: Its entries by id, but for any this version can't read.
+    entries: Mapping[str, CatalogEntry]
+    #: Why it doesn't pass this version's checks; empty if it was only disabled.
+    problem: str = ""
+
+
 @dataclass(frozen=True, slots=True)
 class Catalog:
     """Read-only lookup over loaded catalog entries, keyed by catalog id."""
 
+    #: What is in play: all that may be taken, and all that has any effect.
     entries: Mapping[str, CatalogEntry]
     packs: Mapping[str, PackInfo] = field(default_factory=lambda: MappingProxyType({}))
+    #: The saga's own sources that aren't. Only names and text are read from
+    #: them, by `known`.
+    out_of_play: tuple[OutOfPlay, ...] = ()
     _hash: int = field(init=False, repr=False, compare=False)
     _tables_by_measure: Mapping[TableMeasure, tuple[CitedTable, ...]] = field(
         init=False, repr=False, compare=False
@@ -2207,7 +2225,34 @@ class Catalog:
         return self._hash
 
     def get(self, entry_id: str) -> CatalogEntry | None:
+        """The entry in play with that id."""
         return self.entries.get(entry_id)
+
+    def known(self, entry_id: str) -> CatalogEntry | None:
+        """The entry with that id, in play or not: to say what a held one is
+        called and what it reads, never for what it does."""
+        if (entry := self.entries.get(entry_id)) is not None:
+            return entry
+        out = self.set_aside(entry_id)
+        return None if out is None else out.entries.get(entry_id)
+
+    def set_aside(self, entry_id: str) -> OutOfPlay | None:
+        """The source out of play that the id is from, if it is from one."""
+        prefix = entry_id.partition(":")[0]
+        return next(
+            (out for out in self.out_of_play if out.prefix == prefix != entry_id), None
+        )
+
+    def without(self, prefixes: Collection[str]) -> Catalog:
+        """The catalog as it is with none of the packs called `prefixes`."""
+        return Catalog(
+            {
+                entry_id: entry
+                for entry_id, entry in self.entries.items()
+                if parse_catalog_id(entry_id).prefix not in prefixes
+            },
+            {name: info for name, info in self.packs.items() if name not in prefixes},
+        )
 
     def budget(self, entry_id: str) -> CreationStage | None:
         """The creation budget with that id: a stage, or what the Virtue or Flaw
