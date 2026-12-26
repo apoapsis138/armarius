@@ -1337,7 +1337,7 @@
           "amount": -1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           }
         },
         {
@@ -1346,7 +1346,7 @@
           "amount": -1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           }
         },
         {
@@ -1355,7 +1355,7 @@
           "amount": -1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           }
         },
         {
@@ -1364,7 +1364,7 @@
           "amount": -1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           }
         },
         {
@@ -1373,7 +1373,7 @@
           "amount": -1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           }
         },
         {
@@ -1382,7 +1382,7 @@
           "amount": -1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           }
         },
         {
@@ -1391,7 +1391,7 @@
           "amount": -1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           }
         },
         {
@@ -1400,7 +1400,7 @@
           "amount": -1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           }
         },
         {
@@ -1409,7 +1409,7 @@
           "amount": 1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           },
           "affects": "botch_dice"
         },
@@ -1419,7 +1419,7 @@
           "amount": 1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           },
           "affects": "botch_dice"
         },
@@ -1429,7 +1429,7 @@
           "amount": 1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           },
           "affects": "botch_dice"
         },
@@ -1439,7 +1439,7 @@
           "amount": 1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           },
           "affects": "botch_dice"
         },
@@ -1449,7 +1449,7 @@
           "amount": 1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           },
           "affects": "botch_dice"
         },
@@ -1459,7 +1459,7 @@
           "amount": 1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           },
           "affects": "botch_dice"
         },
@@ -1469,7 +1469,7 @@
           "amount": 1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           },
           "affects": "botch_dice"
         },
@@ -1479,7 +1479,7 @@
           "amount": 1,
           "when": {
             "kind": "circumstance",
-            "circumstance": "outside_their_terrain"
+            "circumstance": "a_stress_roll_outside_their_terrain"
           },
           "affects": "botch_dice"
         }
@@ -3243,7 +3243,7 @@
       "page": 141,
       "verified": true,
       "text": "The character is capable of using only the simplest tools and equipment. Perhaps her training was incomplete, or she has been affected by some sort of curse, or maybe she originates from a less technologically capable society and refuses to adapt. She is restricted to Inexpensive weapons and armor only, regardless of what is made available to her. If forced by order or necessity to use other equipment, her Burden is one point higher when she uses anything other than Inexpensive weapons, and one point higher when she uses anything other than Inexpensive armor. She suffers a –1 penalty to Attack and Defense if using inappropriate weapons, and a –1 penalty to Initiative and Protection if using inappropriate armor. If the character works as a laborer or craftsman, she uses simple tools and primitive procedures. Unless working with simple tasks, the base Craft Value (see City & Guild, page 67) is raised by 1–3 at the storyguide's discretion, based on complexity. Further, her workshop may not be improved with regards to Innovation (City & Guild, page 65). Other Profession Abilities dependent on tools and equipment suffer a similar penalty for complex tasks. You should only take this Flaw if the character belongs to a profession that relies heavily on equipment, such as a smith, mason, or soldier.",
-      "summary": "They can use only the simplest tools and equipment, and are restricted to Inexpensive weapons and armor. If they must use others, their Burden is 1 higher for the weapons and 1 higher for the armor. Such weapons give -1 to Attack and Defense, and such armor -1 to Initiative and Protection. As a laborer or craftsman they work with simple tools and primitive procedures: but for simple tasks the base Craft Value (City & Guild, p. 67) is 1 to 3 higher at the storyguide's discretion, and their workshop may not be improved with regards to Innovation (p. 65). Other Profession Abilities that depend on tools suffer much the same for complex tasks. Take it only if they rely heavily on equipment, as a smith, mason or soldier does.",
+      "summary": "They can use only the simplest tools and equipment, and are restricted to Inexpensive weapons and armor. If they must use others, their Burden is 1 higher for the weapons and 1 higher for the armor. Such weapons give -1 to Attack and Defense, and such armor -1 to Initiative and Protection. As a laborer or craftsman they use simple tools and primitive procedures. Unless the task is simple, the base Craft Value (City & Guild, p. 67) is 1 to 3 higher at the storyguide's discretion. Their workshop may not be improved with regards to Innovation (p. 65). Other Profession Abilities that depend on tools suffer much the same for complex tasks. Take it only if they rely heavily on equipment, as a smith, mason or soldier does.",
       "not_applied": [
         {
           "effect": "With any but Inexpensive weapons, 1 more Burden, and –1 to Attack and Defense",
@@ -4142,7 +4142,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 151,
       "verified": true,
-      "text": "The character has become overly sensitive to environmental conditions, which affects his behavior in certain uncommon circumstances. Some examples include:\n\nSensitive (Sense): One of your senses is so sensitive that it is overwhelmed under circumstances that others find normal. If it is sight, normal daylight dazzles you. If it is hearing, sounds above normal speaking volume hurt your ears. If it is taste, only bland food is tolerable. If it is smell, strong odors, good or bad, are nauseating. You suffer a –2 penalty on all activities under relevant circumstances. (It is inadvisable to combine Sensitive Sight with Keen Vision, and Sensitive Hearing with Sharp Ears, and these are incompatible with Blind and Deaf, respectively.)\n\nWeak (Sense): One of your senses is so weak that it is useless under circumstances that others find normal. If it is sight, you can only see well in good illumination (e.g. broad daylight). If it is hearing, you can only hear sounds above normal speaking volume. If taste, only highly flavored food is palatable. If smell, you can only detect strong odors. You suffer a –2 penalty on all activities under relevant circumstances. (Weak Sight is incompatible with Sensitive Sight, Keen Vision, and Blind and you cannot take Weak Hearing with Sensitive Hearing, Sharp Ears, or Deaf.)\n\nSensitive to Cold: You function normally at temperatures considerably above the norm for your part of the world. You lose 1 Fatigue level for every hour you spend in an environment two steps or more below your accustomed conditions on the Environmental Temperatures chart (see sidebar). Your responses to heat are reduced in intensity by 2 (page 407).\n\nSensitive to Heat: You function normally at temperatures considerably below the norm for your part of the world. You lose 1 Fatigue level for every hour you spend in an environment two steps or more above your habituated conditions on the Environmental Temperatures chart (see sidebar). Your response to ice is reduced in intensity to 0 (page 407).\n\nThis is a common Flaw for characters who become Warped by a strong magic environment.",
+      "text": "The character has become overly sensitive to environmental conditions, which affects his behavior in certain uncommon circumstances. Some examples include:\n\nSensitive (Sense): One of your senses is so sensitive that it is overwhelmed under circumstances that others find normal. If it is sight, normal daylight dazzles you. If it is hearing, sounds above normal speaking volume hurt your ears. If it is taste, only bland food is tolerable. If it is smell, strong odors, good or bad, are nauseating. You suffer a –2 penalty on all activities under relevant circumstances. (It is inadvisable to combine Sensitive Sight with Keen Vision, and Sensitive Hearing with Sharp Ears, and these are incompatible with Blind and Deaf, respectively.)\n\nWeak (Sense): One of your senses is so weak that it is useless under circumstances that others find normal. If it is sight, you can only see well in good illumination (e.g. broad daylight). If it is hearing, you can only hear sounds above normal speaking volume. If taste, only highly flavored food is palatable. If smell, you can only detect strong odors. You suffer a –2 penalty on all activities under relevant circumstances. (Weak Sight is incompatible with Sensitive Sight, Keen Vision, and Blind and you cannot take Weak Hearing with Sensitive Hearing, Sharp Ears, or Deaf.)\n\nSensitive to Cold: You function normally at temperatures considerably above the norm for your part of the world. You lose 1 Fatigue level for every hour you spend in an environment two steps or more below your accustomed conditions on the Environmental Temperatures chart (see sidebar). Your responses to heat are reduced in intensity by 2 (page 407).\n\nSensitive to Heat: You function normally at temperatures considerably below the norm for your part of the world. You lose 1 Fatigue level for every hour you spend in an environment two steps or more above your habituated conditions on the Environmental Temperatures chart (see sidebar). Your response to ice is reduced in intensity to 0 (page 407).\n\nThis is a common Flaw for characters who become Warped by a strong magic environment.\n\n**Environmental Temperatures**\n\n- Unnaturally hot\n- As hot as being next to a raging fire, molten lava, or molten iron\n- Tropical mid-day\n- As warm as a fine summer's day in southern Europe\n- Comfortable for a normal inhabitant of the Normandy, Rhine, Stonehenge, and Hibernia Tribunals\n- As cold as a chilly winter's day in Western Europe\n- Arctic winter\n- Unnaturally cold",
       "summary": "A warping that shows in certain uncommon circumstances. Sensitive (Sense): what others find normal overwhelms it, such as daylight, sounds above speaking volume, all but bland food, or strong odors. Weak (Sense): it is useless where others find it normal, such as sight in anything but good light. Either gives -2 on all activities under relevant circumstances. Neither fits with being blind or deaf in that sense, nor well with a Virtue that sharpens it. Sensitive to Cold or to Heat: they lose 1 Fatigue level for every hour spent two steps or more below, or above, what they are used to on the Environmental Temperatures chart. Their response to the other extreme is weaker (p. 407): heat 2 less intense for the first, ice 0 for the second.",
       "most_copies": null,
       "most_alike": 1,

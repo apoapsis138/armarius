@@ -189,6 +189,13 @@ def lineage(*abilities: str) -> EntryRef:
     return EntryRef(id="vf_major_magian_lineage", choices=tuple(chosen))
 
 
+def block(group: str, *abilities: str) -> EntryRef:
+    """Ability Block of that group, and these Abilities in it (DE p. 119)."""
+    chosen = [Chosen(blank="abilities", value=group)]
+    chosen += (Chosen(blank="abilities in it", value=each) for each in abilities)
+    return EntryRef(id="vf_ability_block", choices=tuple(chosen))
+
+
 WRONG = {
     "nothing chosen": (ref(GREAT), "needs its characteristic chosen"),
     "no such answer": (ref(GREAT, "luck"), "can't be its characteristic"),
@@ -218,6 +225,15 @@ WRONG = {
         "made once",
     ),
     "the old single answer": (EntryRef(id=GREAT, detail="stamina"), "no such choice"),
+    "one Ability twice where several may be": (
+        block("named", "ab_guile", "ab_guile"),
+        "made once",
+    ),
+    "no Ability among several": (block("named", "ab_guile", "ab_nothing"), "can't be"),
+    "an answer the first doesn't ask for": (
+        block("martial", "ab_guile"),
+        "no such choice",
+    ),
 }
 
 
@@ -613,6 +629,20 @@ def test_a_score_rises_no_further_than_an_entry_says(path: Path, tmp_path: Path)
             (on_strength | {"most_score": 1}, "less than the least"),
             (on_strength | {"affects": "botch_dice"}, "botch dice"),
             (ceiling | {"chosen": "one"}, "one Characteristic"),
+            ({"total": "soak", "amount": 0}, "one Characteristic"),
+            (
+                {"total": "characteristic", "target": "strength", "amount": 0},
+                "one Characteristic",
+            ),
+            (
+                {
+                    "total": "ability",
+                    "target": "ab_swim",
+                    "affects": "botch_dice",
+                    "amount": 0,
+                },
+                "one Characteristic",
+            ),
             (
                 ceiling | {"target": "strength"} | lifting,
                 "one Characteristic",
@@ -629,20 +659,6 @@ def test_a_score_rises_no_further_than_an_entry_says(path: Path, tmp_path: Path)
 def test_two_blanks_may_be_filled_alike_unless_the_entry_says(
     path: Path, tmp_path: Path
 ):
-            ({"total": "soak", "amount": 0}, "one Characteristic"),
-            (
-                {"total": "characteristic", "target": "strength", "amount": 0},
-                "one Characteristic",
-            ),
-            (
-                {
-                    "total": "ability",
-                    "target": "ab_swim",
-                    "affects": "botch_dice",
-                    "amount": 0,
-                },
-                "one Characteristic",
-            ),
     """DE p. 92 asks for three different Abilities, and p. 138 has a realm and
     an Ability, of which the Ability alone tells one copy from another."""
     blanks = [{"name": name, "kind": "words"} for name in ("one", "other")]

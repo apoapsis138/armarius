@@ -341,7 +341,7 @@ def _check(
 
 def check_closed_abilities(context: RuleContext) -> tuple[Check, ...]:
     """What they were made with that closes Abilities they never could learn."""
-    # A copy in a damaged save may have no id to leave it out by.
+    # Each is asked about with that one copy left out, by an id of its own.
     created = as_created(replace(context, character=with_copy_ids(context.character)))
     return tuple(check_closed_classes(created, creation_stages(created)))
 

@@ -1,7 +1,7 @@
 """What the shipped General Flaws change, close, replace and take away.
 
-Books cited, all in Ars Magica Fifth Edition: Definitive Edition: pp. 119, 122,
-129, 130 and 148, as each case says.
+Books cited, all in Ars Magica Fifth Edition: Definitive Edition: pp. 87, 91,
+119, 120, 122, 126-131, 134, 135, 141, 148, 149 and 152, as each case says.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from conftest import INFO, assert_refused_unchanged, writer_on
+from conftest import INFO, Falls, assert_refused_unchanged, writer_on
 from creation_kit import (
     CHILDHOOD,
     LATER,
@@ -44,6 +44,7 @@ from armarius.commands import (
     SpendCreationXp,
     TakeVirtueOrFlaw,
 )
+from armarius.port.rolls import dice_line
 from armarius.records import (
     AbilityXp,
     Characteristic,
@@ -59,11 +60,11 @@ from armarius.rules import (
     ability_total,
     characteristic_total,
     check_raised_scores,
-)
     check_requirements,
     confidence_score,
     held_reputations,
     soak_total,
+)
 from armarius.rules.rolls import base_botch_dice
 from armarius.rules.virtue_points import check_closed_abilities
 
@@ -77,8 +78,8 @@ STREET = (
     ("abilities in it", "ab_guile"),
 )
 MARTIAL = (("abilities", "martial"),)
-
 LOGIC = (("abilities", "logic"),)
+
 
 def flaw(key: str, *choices: tuple[str, ...]) -> TakenEntry:
     """It held with each (blank, answer), or (blank, answer, kind), chosen."""
@@ -97,18 +98,16 @@ def take(writer: SingleWriter, path: Path, wanted: TakenEntry) -> Applied | Refu
     return result
 
 
-class Falls:
-    """Dice that fall on these faces and no more."""
-
-    def __init__(self, *faces: int) -> None:
-        self.faces = list(faces)
-
-    def face(self, sides: int) -> int:
-        return self.faces.pop(0) or sides
-
-
-def whoever(*holds: TakenEntry, **scores: int) -> RuleContext:
-    now = replace(MAKING, virtues_and_flaws=holds, **scores)  # type: ignore[arg-type]
+def whoever(
+    *holds: TakenEntry, strength: int = 0, presence: int = 0, communication: int = 0
+) -> RuleContext:
+    now = replace(
+        MAKING,
+        virtues_and_flaws=holds,
+        strength=strength,
+        presence=presence,
+        communication=communication,
+    )
     return RuleContext(saga=INFO, character=now, place=NO_AURA, catalog=SHIPPED)
 
 
@@ -153,6 +152,8 @@ def test_any_zero_with_an_ability_they_are_careless_with_is_a_botch(
     assert (always and always.label) == (
         "Careless with Brawl" if ability == BRAWL else None
     )
+    all_the_same = "botch all the same (Careless with Brawl)" in dice_line(roll, "+3")
+    assert all_the_same == (botches == 1 and falls != (0, 0))
 
 
 @pytest.mark.parametrize(
@@ -213,8 +214,23 @@ def test_a_feral_upbringing_takes_the_place_of_the_first_five_years(
     assert childhood is not None and childhood.total == -30
     own = steps["Feral Upbringing"].budget
     assert own is not None and own.total == 120
+    # Their own points buy what the wilds teach. More from a step they replace
+    # is saved too, and marked.
+    for budget, mark in (("vf_feral_upbringing", "✔"), (CHILDHOOD, "✘")):
+        spent = send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget=budget,
+            target="ab_survival",
+            amount=5,
+        )
+        assert isinstance(spent, Applied)
+        stage = SHIPPED.budget(budget)
+        assert stage and (step := step_of(spent, stage.label()))
+        assert step.mark == mark
     assert steps["Living Language: Occitan"].mark == "✘"
-    assert len(held(path)[0].creation_ledger) == 2
+    assert len(held(path)[0].creation_ledger) == 4
     finish = partial(send, writer, path, FinishCreation)
     if strict:
         assert_refused_unchanged(writer, path, finish, match="creation rules")
@@ -229,6 +245,8 @@ def test_a_feral_upbringing_takes_the_place_of_the_first_five_years(
         (True, MARTIAL, (LATER, "ab_bows", ""), (LATER, "ab_brawl", "")),
         # They could learn none of these without it, so it is marked too.
         (False, MARTIAL, (LATER, "ab_bows", ""), (LATER, "ab_brawl", "")),
+        # "Artes Liberales, Philosophiae, any Law, Medicine, and Theology".
+        (False, LOGIC, (LATER, "ab_common_law", ""), (LATER, "ab_folk_ken", "")),
         # All but their native language.
         (
             True,
@@ -245,8 +263,8 @@ def test_an_ability_block_closes_its_whole_group_and_marks_what_was_spent(
     block: tuple[tuple[str, str], ...],
     closed: tuple[str, str, str],
     left: tuple[str, str, str],
-        # "Artes Liberales, Philosophiae, any Law, Medicine, and Theology".
-        (False, LOGIC, (LATER, "ab_common_law", ""), (LATER, "ab_folk_ken", "")),
+    *,
+    strict: bool,
 ):
     """DE p. 119."""
     if trained:
@@ -254,6 +272,16 @@ def test_an_ability_block_closes_its_whole_group_and_marks_what_was_spent(
     blocked = flaw("ability_block", *block)
     step = step_of(take(writer, path, blocked), SHIPPED.label(blocked))
     assert (step and step.mark) == (None if trained else "✘")
+    if not trained:
+        # Nothing else is amiss, so it alone is what a strict saga refuses.
+        amiss = [check for check in checks_of(writer, path) if check.mark == "✘"]
+        assert amiss == [step]
+        finish = partial(send, writer, path, FinishCreation)
+        if strict:
+            assert_refused_unchanged(writer, path, finish, match="creation rules")
+        else:
+            assert isinstance(finish(), Applied)
+            edit(writer, path, play_state="In Creation")
     for budget, target, detail in (closed, left):
         spent = send(
             writer,
@@ -279,7 +307,7 @@ def test_an_ability_block_closes_its_whole_group_and_marks_what_was_spent(
         # Saved with no copy id, it still isn't what closes them to itself.
         ((flaw("warrior"), flaw("ability_block", *MARTIAL)), False),
         ((flaw("ability_block", *STREET[:2]),), True),
-        # What they never chose needn't have been open to them (DE p. 129).
+        # What they never chose needn't have been open to them (DE p. 127).
         ((flaw("enfeebled"),), False),
     ],
 )
@@ -331,6 +359,23 @@ def test_a_block_of_languages_leaves_their_native_one_open_in_play(
         assert again.allowed == opened
 
 
+@pytest.mark.parametrize("change", ["sensitive", "cold"])
+def test_an_answer_to_a_blank_no_longer_asked_counts_for_nothing(change: str):
+    """DE pp. 120 and 152: Sensitive Sight can't be held with Blind or Weak
+    Sight. An edit may change which sort of Warped Senses it is and leave the
+    sense that was chosen."""
+    warped = flaw("warped_senses", ("change", change), ("sensitive sense", "sight"))
+    weak = flaw("warped_senses", ("change", "weak"), ("weak sense", "sight"))
+    said = " ".join(
+        check.words
+        for check in check_requirements(whoever(warped, weak, flaw("blind")))
+    )
+    counts = change == "sensitive"
+    assert ("Sensitive Sight can't be held with Blind" in said) == counts
+    assert ("Weak Sight can't be held with Sensitive Sight" in said) == counts
+    assert "Weak Sight can't be held with Blind" in said
+
+
 def test_copies_of_a_group_are_alike_whatever_an_edit_left_in_them():
     """The answers count that it asks for now, in any order and any case."""
     block = SHIPPED.get("vf_ability_block")
@@ -355,30 +400,13 @@ def test_copies_of_a_group_are_alike_whatever_an_edit_left_in_them():
         (flaw("clumsy"), "clumsiness", "quickness", -3, 0),
         # DE p. 130.
         (AT_SEA, "", "stamina", 0, 0),
-        (AT_SEA, "outside_their_terrain", "stamina", -1, 1),
+        (AT_SEA, "a_stress_roll_outside_their_terrain", "stamina", -1, 1),
         # DE p. 148.
         (flaw("uncontrollable_strength"), "", "strength", 0, 1),
         # DE p. 149, picked from -1 to -3.
         (flaw("unlucky"), "luck", "stamina", -2, 0),
         # DE p. 91.
         (flaw("light_touch"), "subtle_manipulation", "dexterity", 1, -1),
-@pytest.mark.parametrize("change", ["sensitive", "cold"])
-def test_an_answer_to_a_blank_no_longer_asked_counts_for_nothing(change: str):
-    """DE pp. 120 and 152: Sensitive Sight can't be held with Blind or Weak
-    Sight. An edit may change which sort of Warped Senses it is and leave the
-    sense that was chosen."""
-    warped = flaw("warped_senses", ("change", change), ("sensitive sense", "sight"))
-    weak = flaw("warped_senses", ("change", "weak"), ("weak sense", "sight"))
-    said = " ".join(
-        check.words
-        for check in check_requirements(whoever(warped, weak, flaw("blind")))
-    )
-    counts = change == "sensitive"
-    assert ("Sensitive Sight can't be held with Blind" in said) == counts
-    assert ("Weak Sight can't be held with Sensitive Sight" in said) == counts
-    assert "Weak Sight can't be held with Blind" in said
-
-
     ],
 )
 def test_a_flaw_counts_once_with_an_ability_and_without(
@@ -401,3 +429,51 @@ def test_a_flaw_counts_once_with_an_ability_and_without(
         assert rolled.total == added
         dice = base_botch_dice(rolled, adjustment=1)
         assert sum(line.amount for line in dice) == 1 + untrained + botch_dice
+
+
+def test_each_flaw_does_what_it_says():
+    """DE pp. 119, 128, 131, 134, 135, 141 and 149."""
+    plain = whoever()
+    lesser = whoever(flaw("frail"), flaw("low_self_esteem"))
+    assert soak_total(lesser).total == soak_total(plain).total - 3
+    assert (confidence_score(plain).total, confidence_score(lesser).total) == (1, 0)
+
+    concentration = SHIPPED.get("ab_concentration")
+    assert isinstance(concentration, Ability)
+    trained = AbilityXp(id=concentration.id, xp=15, specialty="spells")
+    for holds, scores in (
+        ((), (2, 3)),
+        ((flaw("poor_concentration"),), (-1, 0)),
+        ((flaw("unspecialized"),), (2, None)),
+    ):
+        context = whoever(*holds)
+        character = replace(context.character, abilities=(trained,))
+        used = partial(
+            ability_total,
+            replace(context, character=character),
+            concentration,
+            characteristic="stamina",
+        )
+        assert used(specialty=False).total == scores[0]
+        if scores[1] is None:
+            with pytest.raises(ValueError, match="no specialty"):
+                used(specialty=True)
+        else:
+            assert used(specialty=True).total == scores[1]
+
+    for one, told in (
+        (
+            flaw("apostate", ("previous faith", "Islam"), ("known among", "local")),
+            ("Apostate from Islam", "table_reputation_local", 4),
+        ),
+        (flaw("failed_student"), ("Failed Student", "table_reputation_academic", 2)),
+        (
+            flaw(
+                "infamous", ("reputation", "Cruel"), ("kind of reputation", "hermetic")
+            ),
+            ("Cruel", "table_reputation_hermetic", 4),
+        ),
+    ):
+        [given] = held_reputations(whoever(one))
+        assert given.bad
+        assert (given.content, given.type, given.line.amount) == told

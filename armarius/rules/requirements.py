@@ -109,9 +109,9 @@ def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
                 and matches(modifier.when, created)
             ):
                 capped.setdefault(name, []).append((entry, taken, modifier))
-    for name, raising in capped.items():
-        added = amounts_added([each[2] for each in raising], saved_score(created, name))
-        for (entry, taken, modifier), amount in zip(raising, added, strict=True):
+    for name, moving in capped.items():
+        added = amounts_added([each[2] for each in moving], saved_score(created, name))
+        for (entry, taken, modifier), amount in zip(moving, added, strict=True):
             if not amount and modifier.limit is not None and modifier.if_chosen is None:
                 raises = modifier.amount > 0
                 does, bound = ("raises", "more") if raises else ("lowers", "less")
