@@ -72,7 +72,7 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 
 Who a character is: their background, personality and Reputations, and what has been written about them. A character's sheet opens on it, or on the chapter you last left.
 
-**At a Glance** lists their Age, Covenant, Type and Size. The other parts say who they are. For now the sheet only shows them: writing and changing them comes with later versions.
+**At a Glance** lists their Age, Covenant, Type and Size. The other parts say who they are. Personality Traits, Reputations and the voting sigil are changed here. Writing the rest comes with later versions.
 
 **The sheet's header**, the same for every chapter, holds their portrait. Without one, a magus has their House's symbol and anyone else a figure. A portrait marked **✘** has a picture that can't be drawn, and the Inspector says so while nothing is chosen. **Confidence** gives their Confidence Score and a dot for each Confidence Point they have left. A character with no Confidence, such as a grog, shows none.
 
@@ -92,12 +92,22 @@ Each Personality Trait recorded for the character, and its score. The bar grows 
 
 A new character's Traits run from -3 to +3. A Personality Flaw should have a Trait of its own: 3 for a Minor Flaw, 6 for a Major one, above or below 0 (DE p. 52). The sheet doesn't add that Trait for you.
 
+**Add** writes a new one. Choose a Trait for **Edit** and **Delete**. The character's player can change them, and so can their storyguide. The book has them change only between sessions (DE p. 28).
+
+**Roll** throws a stress die, adds the Trait and nothing else, and says whether it holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. A line under it says what each means for the Trait chosen (DE p. 28). The roll goes on no record.
+
 ### Reputations
 <!-- help: section-reputations -->
 
 What the character is known for, each with its score. A bad Reputation says **(bad)** after its name.
 
-One that grows by experience also shows the experience it has and what its next score needs, such as "7/15". One that comes from a Virtue or Flaw shows none, since its score is the one the Virtue or Flaw gives.
+One that grows by experience also shows the experience it has and what its next score needs, such as "7/15". One that comes from a Virtue or Flaw shows none, since its score is the one the Virtue or Flaw gives. It can't be edited or deleted here: it goes when the Virtue or Flaw does.
+
+**Add**, **Edit** and **Delete** are the storyguide's. A Reputation has a type, which says how far it is likely to be known, and a score of 1 or more. **Reaches** is for anything more exact, such as "the Rhine Tribunal". Choose a Reputation to read all of it in the Inspector.
+
+**Replaces** appears once the character has a bad Reputation. A spectacular deed can start a new Reputation to take a bad one's place (DE p. 386). The sheet only notes which one it is meant to replace. It doesn't take the bad one off.
+
+**Roll** says whether someone has heard of the character. It adds the Reputation's score to a stress die, against an Ease Factor for where the listener is. The more the roll beats it by, the more they've heard (DE p. 28). A character's player can roll too. The roll goes on no record.
 
 ### Notes
 <!-- help: section-char-notes -->
@@ -172,7 +182,7 @@ The rail lists the steps: Concept, Virtues and Flaws, Characteristics, Early Chi
 
 **Rules broken** names each step with a rule broken. Click a name to go to that step. While nothing is chosen, the Inspector names the **Next step**. Choose a Virtue, a Flaw or an Ability to read its details there.
 
-Changing the type, the Year of Birth, Personality Traits and Reputations comes with later versions, as do the steps of a magus's training.
+Changing the type and the Year of Birth comes with later versions, as do the steps of a magus's training.
 
 ### House and status Virtue
 <!-- help: creation-worksheet-house -->
@@ -209,6 +219,15 @@ Early Childhood and Later Life show the character's Abilities as one table. A ro
 - **Undo changes** drops what you typed.
 
 What you type and don't save stays while you visit other steps and pages, until you close the saga.
+
+### Personality Traits and Reputations on the Worksheet
+<!-- help: creation-worksheet-traits -->
+
+Finishing Touches lists them together. **Add a Personality Trait** and **Add a Reputation** write new ones, and choosing a row lets you **Edit** or **Delete** it. Only the storyguide adds or changes a Reputation.
+
+The book gives a new character a Reputation only through a Virtue or Flaw. One added by hand is saved and marked **☞** in the checks.
+
+**See also:** [Personality Traits](help:section-personality-traits), [Reputations](help:section-reputations)
 
 ### In Creation and In Play
 <!-- help: creation-worksheet-modes -->

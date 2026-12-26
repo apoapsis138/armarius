@@ -179,17 +179,22 @@ def press(box: FormWindow, button: str) -> None:
     QTest.mouseClick(found[0], Qt.MouseButton.LeftButton)
 
 
-def button_of(within: QWidget, label: str) -> QPushButton:
-    (button,) = [
-        each
-        for each in within.findChildren(QPushButton)
-        if each.text().strip() == label
-    ]
+def buttons_of(within: QWidget, section: str = "") -> dict[str, list[QPushButton]]:
+    """The buttons of the section with that key, or of all, by what they say."""
+    found: dict[str, list[QPushButton]] = {}
+    for each in within.findChildren(QPushButton):
+        if not section or str(each.property("place")).startswith(f"('{section}'"):
+            found.setdefault(each.text().strip(), []).append(each)
+    return found
+
+
+def button_of(within: QWidget, label: str, section: str = "") -> QPushButton:
+    (button,) = buttons_of(within, section).get(label, [])
     return button
 
 
-def press_on(within: QWidget, label: str) -> None:
-    button = button_of(within, label)
+def press_on(within: QWidget, label: str, section: str = "") -> None:
+    button = button_of(within, label, section)
     assert button.isEnabled()
     button.click()
     QApplication.processEvents()  # the page is drawn again once it is saved

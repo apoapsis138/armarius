@@ -199,8 +199,10 @@ class FormWindow[Built = Command, Done = Applied](Window):
         """`again` asks the form from the saga as it now is, for after a
         refusal; `send` has what the answers became done, and answers what
         came of it or why nothing did. `ask` shows a box this one opens."""
-        super().__init__(request.title, p, parent)
+        super().__init__(request.title, p, parent, as_written=True)
         self.request, self.again, self.send, self.ask = request, again, send, ask
+        #: What was agreed to; nothing until it is made.
+        self.answers: dict[str, Answer] = {}
         #: Refused, and there is no form left to agree to.
         self._over = False
         #: What the person has answered themselves, by the question's key.
@@ -438,7 +440,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             return
         result = self.send(self.request.command(answers))
         if not isinstance(result, (NeedsConfirmation, Refused)):
-            self.outcome = result
+            self.outcome, self.answers = result, answers
             self.accept()
             return
         newer = self.again()

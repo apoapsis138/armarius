@@ -41,12 +41,12 @@ from ..port import (
     WorksheetView,
 )
 from ..rules import Check, Mark
-from .acts import list_buttons
+from .acts import list_buttons, table_section
 from .cards import PageHeader, as_written, edit_button
 from .markup_html import MARK_COLOURS
 from .picks import Pick, Picks, Shown
 from .places import at
-from .sections import fact_grid, link_line, section
+from .sections import dim_line, fact_grid, link_line, section
 from .sheet_parts import TextBlock
 from .step_abilities import AbilitiesTable, Drafts, xp_entries
 from .style.pieces import scrolling_page, serif, text
@@ -55,6 +55,7 @@ from .themes import Palette
 from .widgets import Codex
 from .widgets.inspector import Manner
 from .widgets.ledgers import mark_key, rows_model, rows_view
+from .xp_table import grouped_names
 
 
 class WorksheetPage(QWidget):
@@ -76,7 +77,7 @@ class WorksheetPage(QWidget):
         entries: dict[Pick, Entry] = {}
         shown: dict[str, Shown] = {}
         for step in sheet.steps:
-            for listed in step.sections:
+            for listed in (*step.sections, *filter(None, (step.listed,))):
                 shown[listed.key] = Shown(manner=Manner(bold=True))
                 for entry in listed.entries:
                     entries[Pick(listed.key, entry.key)] = entry
@@ -149,23 +150,33 @@ class WorksheetPage(QWidget):
                 )
             )
         buttons = [self._act(step, act) for act in step.acts]
+        if (listed := step.listed) is not None:
+            buttons = self._listed_with(listed, parts) + buttons
         return scrolling_page(
             p,
             section(step.title, p, *parts, buttons=buttons),
             *(
-                section(
-                    each.title,
-                    p,
-                    self._listed(each),
-                    buttons=list_buttons(
-                        each, p, self.picks, self.ask, _takes_off, each.entry_acts
-                    ),
+                table_section(
+                    each, p, self.picks, self.ask, self._listed(each), but=_takes_off
                 )
                 for each in step.sections
             ),
-            *(section(each.title, p, _lines(each, p)) for each in step.passages),
             section("Creation Checks", p, checks_view(step.checks, p)),
         )
+
+    def _listed_with(
+        self, listed: SectionView, parts: list[QWidget]
+    ) -> list[QPushButton]:
+        """Put what the step itself lists after its other `parts`; the buttons
+        for it."""
+        p, picks = self.p, self.picks
+        if listed.entries:
+            view = grouped_names(listed, p, picks.chooser(listed.key))
+            picks.listed(listed.key, partial(mark_key, view))
+            parts.append(at(view, listed.key))
+        else:
+            parts.append(dim_line(listed.empty, p))
+        return list_buttons(listed, p, picks, self.ask, labels=listed.entry_acts)
 
     def _act(self, step: StepView, act: Act) -> QPushButton:
         icon: Concept = "saga" if isinstance(act.form, MoveToPlayForm) else "edit"

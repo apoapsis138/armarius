@@ -104,6 +104,9 @@ class SectionView:
     acts: tuple[Act, ...] = ()
     #: As `Group.entry_acts`, for a list of no groups.
     entry_acts: tuple[str, ...] = ()
+    #: As `acts`, but shown after what may be done with one entry. An entry
+    #: with an act of the same label has that one done while it is chosen.
+    then: tuple[Act, ...] = ()
 
     def __post_init__(self) -> None:
         keys = [entry.key for entry in self.entries]

@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, Literal, Protocol
 
 from ..catalog import Catalog
-from ..commands import Actor, Command, Desk, Refused, Seat, SwitchRule
+from ..commands import Actor, Applied, Command, Desk, Refused, Seat, SwitchRule
 from ..records import SagaInfo
 from ..rules import OPTIONS, RuleKey, is_on
 from ..seats import DESKTOP, Viewer
@@ -136,6 +136,10 @@ def _nothing_more(_: Refused) -> Told | None:
     return None
 
 
+def _made(_answers: Mapping[str, Answer], _: Applied) -> Told | None:
+    return None
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FormRequest[Built = Command]:
     """A change waiting on its answers. They become a Command for the single
@@ -157,6 +161,9 @@ class FormRequest[Built = Command]:
     confirm: str = "OK"
     #: What to say of a refusal in place of its own words; None to leave them.
     refused: Callable[[Refused], Told | None] = _nothing_more
+    #: What to say once a Command built from the answers is applied, such as
+    #: how a roll fell; None to say nothing.
+    done: Callable[[Mapping[str, Answer], Applied], Told | None] = _made
 
     def asked(self, given: Mapping[str, Answer] | None = None) -> Asked:
         """What the form asks of someone who has answered `given`, each

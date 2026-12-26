@@ -97,7 +97,7 @@ from .mythic_kinds import (
     open_kinds,
 )
 from .options import OPTIONS, RuleKey, is_on, switched
-from .personality import personality_roll
+from .personality import PERSONALITY_CITATION, personality_roll
 from .reputations import (
     HeldReputation,
     held_reputations,
@@ -105,6 +105,8 @@ from .reputations import (
     reputation_at,
     reputation_roll,
     reputation_score,
+    reputation_types,
+    with_reputation,
 )
 from .requirements import check_raised_scores, check_requirements
 from .rolls import (
@@ -170,6 +172,7 @@ __all__ = [
     "MOST_EASE_FACTOR",
     "NO_AURA",
     "OPTIONS",
+    "PERSONALITY_CITATION",
     "SIZE_POINTS",
     "UNMET",
     "VIRTUE_AND_FLAW_CHECKS",
@@ -283,6 +286,7 @@ __all__ = [
     "reputation_at",
     "reputation_roll",
     "reputation_score",
+    "reputation_types",
     "retake_with_gifts",
     "roll",
     "round_down",
@@ -307,6 +311,7 @@ __all__ = [
     "virtue_points",
     "with_copy_ids",
     "with_realms",
+    "with_reputation",
     "worst",
     "year_left",
     "yearly_vis",

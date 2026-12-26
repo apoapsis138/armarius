@@ -1,0 +1,1 @@
+**Personality Traits and Reputations can be written, changed and rolled.** Add them on the sheet or on the Worksheet's Finishing Touches. A Personality roll says whether the Trait holds, and a Reputation roll whether someone has heard of the character. A Reputation can also say how far it reaches and which bad one it is meant to replace. Only the storyguide changes Reputations.

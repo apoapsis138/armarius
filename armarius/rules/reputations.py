@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from ..catalog import DE_BOOK, Citation, CitedTable, EntryRef
-from ..records import Reputation, check_int
+from ..catalog import DE_BOOK, Catalog, Citation, CitedTable, EntryRef
+from ..records import Character, Reputation, check_int
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .modifiers import held_entries
@@ -93,6 +93,42 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
         for reputation in entry.grants.reputations
     )
     return kept + given
+
+
+def reputation_types(catalog: Catalog) -> tuple[CitedTable, ...]:
+    """What a Reputation may be among, in the catalog's order (DE p. 28)."""
+    return tuple(
+        entry
+        for entry in catalog.entries.values()
+        if isinstance(entry, CitedTable) and entry.measures == "reputation_type"
+    )
+
+
+def with_reputation(
+    context: RuleContext, before: Reputation | None, after: Reputation | None
+) -> Character:
+    """The character with `after` kept in place of `before`: one gained if
+    there is nothing before, and lost if there is nothing after. Another that
+    is meant to replace `before` (DE p. 386) follows it to its new name, and
+    replaces nothing once it is no longer a bad one."""
+    character = context.character
+    kept = [after if held == before else held for held in character.reputations]
+    if before is None:
+        kept.append(after)
+    changed = replace(character, reputations=tuple(filter(None, kept)))
+    if before is None:
+        return changed
+    now = held_reputations(replace(context, character=changed))
+    if any(each.bad and each.content == before.content for each in now):
+        return changed
+    name = after.content if after is not None and after.bad else ""
+    return replace(
+        changed,
+        reputations=tuple(
+            replace(held, replaces=name) if held.replaces == before.content else held
+            for held in changed.reputations
+        ),
+    )
 
 
 def reputation_roll(

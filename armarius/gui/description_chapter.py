@@ -15,9 +15,10 @@ from PySide6.QtWidgets import QWidget
 
 from ..markup import escape, markdown_text
 from ..port import Act, Entry, Fact, SectionView, SheetView
-from .acts import list_buttons
-from .picks import Picks
-from .score_bars import trait_list
+from .acts import table_section
+from .picks import Picks, mark_among
+from .places import at
+from .score_bars import Band, trait_list
 from .sections import dim_line, fact_grid, prose, section
 from .sheet_parts import TextBlock, subheading
 from .style.tokens import S
@@ -37,11 +38,12 @@ class On:
     ask: Callable[[Act], object]
 
 
-def _part(
-    title: str, p: Palette, *widgets: QWidget, buttons: Sequence[QWidget] = ()
-) -> QWidget:
-    """A section, with room under it before the next."""
-    part = section(title, p, *widgets, buttons=buttons)
+def _part(title: str, p: Palette, *widgets: QWidget) -> QWidget:
+    return _spaced(section(title, p, *widgets))
+
+
+def _spaced(part: QWidget) -> QWidget:
+    """A section with room under it before the next."""
     part.setContentsMargins(0, 0, 0, S)
     return part
 
@@ -56,18 +58,26 @@ def _cells(entries: Sequence[Entry]) -> list[tuple[str, str]]:
 
 
 def _background(listed: SectionView, on: On) -> QWidget:
-    buttons = list_buttons(listed, on.p, on.picks, on.ask)
     facts = _facts(listed.entries, on.p, 3)
-    return _part(listed.title, on.p, facts, buttons=buttons)
+    return _spaced(table_section(listed, on.p, on.picks, on.ask, facts))
 
 
 def _scores(listed: SectionView, on: On) -> QWidget:
-    p = on.p
-    entries = listed.entries
-    rows = [(entry.cells[0], entry.score or 0) for entry in entries]
-    xp = [entry.cells[2] if len(entry.cells) > 2 else "" for entry in entries]
-    shown = trait_list(rows, p, xp=xp) if rows else dim_line(listed.empty, p)
-    return _part(_counted(listed), p, shown)
+    """Scores as bars, each chosen by its row."""
+    p, entries = on.p, listed.entries
+    if entries:
+        rows = [(entry.cells[0], entry.score or 0) for entry in entries]
+        xp = [entry.cells[2] if len(entry.cells) > 2 else "" for entry in entries]
+        choose, bands = on.picks.chooser(listed.key), list[Band]()
+        shown = trait_list(rows, p, lambda row: choose(entries[row].key), xp, bands)
+        marked = {entry.key: band for entry, band in zip(entries, bands, strict=True)}
+        on.picks.listed(listed.key, mark_among(marked))
+    else:
+        shown = dim_line(listed.empty, p)
+    title = _counted(listed)
+    return _spaced(
+        table_section(listed, p, on.picks, on.ask, at(shown, listed.key), title=title)
+    )
 
 
 def _notes(listed: SectionView, on: On) -> QWidget:

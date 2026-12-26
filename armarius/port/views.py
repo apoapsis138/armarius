@@ -91,6 +91,7 @@ from .sheet import (
     Summary,
     for_magi,
 )
+from .traits import with_reputation_acts, with_trait_acts
 
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
@@ -558,6 +559,8 @@ def _move(character: Character, standing: Standing) -> Act | None:
 #: What puts in a section what its viewer may do there, by the section's key.
 _ACTS: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
     "virtues_and_flaws": with_virtue_acts,
+    "personality_traits": with_trait_acts,
+    "reputations": with_reputation_acts,
 }
 
 

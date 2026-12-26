@@ -196,6 +196,11 @@ def test_a_reputation_is_kept_as_experience_and_reopens_at_its_score(path: Path)
         reputation_at(score, content=f"Deed {score}", type=LOCAL, bad=score > 4)
         for score in range(1, 10)
     )
+    # How far it reaches, and the bad one it is meant to replace (DE p. 386).
+    known = (
+        replace(known[0], reach="the Rhine Tribunal", replaces="Deed 9"),
+        *known[1:],
+    )
     edited = replace(DARIUS, reputations=known)
     saved = ask(path, Put(actor=Desk(), read=READ, record=edited, words="Known."))
     assert isinstance(saved, Applied)
@@ -210,6 +215,9 @@ def test_a_reputation_is_kept_as_experience_and_reopens_at_its_score(path: Path)
         reputation_at(0, content="Deed", type=LOCAL, bad=False)
     with pytest.raises(ValueError, match="empty"):
         replace(short, content=" ")
+    for name in ("reach", "replaces"):
+        with pytest.raises(ValueError, match="spaces"):
+            replace(short, **{name: " Dragons"})
     with pytest.raises(ValueError, match="duplicate"):
         replace(DARIUS, reputations=(short, replace(short, bad=True, xp=5)))
 

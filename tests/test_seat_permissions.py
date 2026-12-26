@@ -86,10 +86,9 @@ HIDDEN = Covenant(id="hidden", name="Unknown", storyguide_id="sg")
 SECRET = Secret(id="s-1", title="Lineage", text="Merinita's.")
 PILUM = TakenEntry(id="spell_pilum_of_fire")
 BRAVE = PersonalityTrait(name="Brave", score=3)
-KNOWN_FOR = Reputation(
-    content="Dragons", type="table_reputation_local", bad=False, xp=5
-)
+KNOWN_FOR = Reputation(content="Art", type="table_reputation_local", bad=False, xp=5)
 BAD = replace(KNOWN_FOR, bad=True)
+RESAID = ({"xp": 15}, {"bad": True}, {"reach": "Rome"}, {"replaces": "Greed"})
 #: Ana's magus, run by no storyguide in particular.
 ANAS = Character(
     id="anas",
@@ -323,9 +322,10 @@ NEW = Character(id="new", name="Trianoma")
         (ANA, replace(SEEN, personality_traits=()), 1, "applied"),
         (ANA, replace(BENS, personality_traits=()), 1, "not permitted"),
         # A Reputation is the storyguide's to give, take, raise or call bad.
-        (ANA, replace(SEEN, reputations=()), 1, "invalid"),
-        (ANA, replace(SEEN, reputations=(replace(KNOWN_FOR, xp=15),)), 1, "invalid"),
-        (ANA, replace(SEEN, reputations=(BAD,)), 1, "invalid"),
+        *(
+            (ANA, replace(SEEN, reputations=known), 1, "invalid")
+            for known in ((), *((replace(KNOWN_FOR, **said),) for said in RESAID))
+        ),
         (ANA, replace(MAKING, reputations=(KNOWN_FOR,)), 1, "invalid"),
         (SG, replace(BENS, reputations=(BAD,)), 1, "applied"),
         (SG, replace(MAKING, reputations=(KNOWN_FOR,)), 1, "applied"),

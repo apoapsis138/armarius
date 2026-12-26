@@ -313,17 +313,27 @@ class Asking:
         self.unmade = True
         return ""
 
-    def yes(self, key: str, label: str, note: str) -> bool:
-        """Ask a yes or no, which is no until it is answered."""
+    def yes(self, key: str, label: str, note: str = "", now: bool = False) -> bool:
+        """Ask a yes or no, which is `now` until it is answered."""
         self.questions.append(
-            Question(key=key, label=label, kind="yes_no", now=False, note=note)
+            Question(key=key, label=label, kind="yes_no", now=now, note=note)
         )
-        return self.given.get(key) is True
+        answer = self.given.get(key, now)
+        return answer if isinstance(answer, bool) else now
+
+    def number(self, key: str, label: str, now: int, note: str = "") -> int:
+        """Ask for a whole number."""
+        self.questions.append(
+            Question(key=key, label=label, kind="number", now=now, note=note)
+        )
+        answer = self.given.get(key, now)
+        return answer if type(answer) is int else now
 
     def words(
-        self, key: str, label: str, now: str, unsaid: str, example: str = ""
+        self, key: str, label: str, now: str, unsaid: str = "", example: str = ""
     ) -> str:
-        """Ask for words; `unsaid` is what is wrong while there are none."""
+        """Ask for words; `unsaid` is what is wrong while there are none, if
+        anything is."""
         self.questions.append(
             Question(key=key, label=label, kind="text", now=now, example=example)
         )

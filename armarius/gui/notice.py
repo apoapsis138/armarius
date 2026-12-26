@@ -26,8 +26,8 @@ class Notice(Window):
     controls = (CLOSE,)
 
     def __init__(self, title: str, words: str, p: Palette, parent: QWidget) -> None:
-        """`words` are shown as written: they may name a file."""
-        super().__init__(title, p, parent)
+        """Both are shown as written: they may name a file or a person."""
+        super().__init__(title, p, parent, as_written=True)
         self.add_heading(title)
         said = text(words, p["foreground"], serif(VALUE, symbols=True), wrap=True)
         said.setTextFormat(Qt.TextFormat.PlainText)

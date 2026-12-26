@@ -11,9 +11,11 @@ from collections.abc import Iterable
 from itertools import zip_longest
 from textwrap import shorten
 
-from ..catalog import House
-from ..records import Character, Secret
+from ..catalog import House, VirtueOrFlaw
+from ..records import Character, Reputation, Secret
 from ..rules import (
+    PERSONALITY_CITATION,
+    HeldReputation,
     RuleContext,
     held_reputations,
     is_of_the_order,
@@ -53,33 +55,84 @@ def hermetic_background(context: RuleContext) -> tuple[Entry, ...]:
 def personality_traits(context: RuleContext) -> tuple[Entry, ...]:
     return tuple(
         Entry(
-            key=trait.name, cells=(trait.name, signed(trait.score)), score=trait.score
+            key=trait.name,
+            cells=(trait.name, signed(trait.score)),
+            score=trait.score,
+            details=Summary(
+                title=trait.name,
+                subtitle="Personality Trait",
+                facts=(Fact(label="Score", value=signed(trait.score)),),
+                note="Added to a stress die to see whether it decides what they do "
+                f"({PERSONALITY_CITATION.printed}).",
+            ),
         )
         for trait in context.character.personality_traits
     )
 
 
-def reputations(context: RuleContext) -> tuple[Entry, ...]:
-    """Those kept, with the experience in them, then those their Virtues and
-    Flaws give, which no experience buys."""
-    entries: dict[str, Entry] = {}
+def keyed_reputations(
+    context: RuleContext,
+) -> dict[str, tuple[HeldReputation, Reputation | None]]:
+    """Each of their Reputations by its entry's key: those kept, as saved, then
+    those their Virtues and Flaws give, which aren't."""
+    keyed: dict[str, tuple[HeldReputation, Reputation | None]] = {}
     kept = context.character.reputations
     for held, saved in zip_longest(held_reputations(context), kept):
-        name = f"{held.content} (bad)" if held.bad else held.content
-        score = held.line.amount
-        bought = f"{saved.xp}/{next_reputation_xp(saved)}" if saved else ""
         key = f"{held.type} {held.content}"
         if held.given_by is not None:
             # No type starts with "#", so one given never takes a kept one's key.
             key = f"#{held.given_copy or held.given_by.id} {key}"
-        while key in entries:
+        while key in keyed:
             key += "#"
-        entries[key] = Entry(
+        keyed[key] = (held, saved)
+    return keyed
+
+
+def reputation_name(held: HeldReputation) -> str:
+    return f"{held.content} (bad)" if held.bad else held.content
+
+
+def reputations(context: RuleContext) -> tuple[Entry, ...]:
+    """Those kept, with the experience in them, then those their Virtues and
+    Flaws give, which no experience buys."""
+    return tuple(
+        Entry(
             key=key,
-            cells=(name, signed(score), bought),
-            score=score,
+            cells=(
+                reputation_name(held),
+                signed(held.line.amount),
+                f"{saved.xp}/{next_reputation_xp(saved)}" if saved else "",
+            ),
+            score=held.line.amount,
+            details=_known_for(context, held, saved),
         )
-    return tuple(entries.values())
+        for key, (held, saved) in keyed_reputations(context).items()
+    )
+
+
+def _known_for(
+    context: RuleContext, held: HeldReputation, saved: Reputation | None
+) -> Summary:
+    facts = (
+        ("Score", signed(held.line.amount)),
+        ("Reaches", saved.reach if saved else ""),
+        ("Good or bad", "bad" if held.bad else "good"),
+        ("Replaces", saved.replaces if saved else ""),
+    )
+    note, catalog = "", context.catalog
+    if (ref := held.given_by) is not None:
+        entry = catalog.get(ref.id)
+        kind = entry.kind.capitalize() if isinstance(entry, VirtueOrFlaw) else "entry"
+        note = (
+            f"Given by: {catalog.label(ref)} ({held.line.citation.printed}), so it "
+            f"can't be edited or deleted here. It goes if that {kind} does."
+        )
+    return Summary(
+        title=held.content,
+        subtitle=held.table.name if held.table else held.type,
+        facts=tuple(Fact(label=label, value=value) for label, value in facts if value),
+        note=note,
+    )
 
 
 def notes(context: RuleContext) -> tuple[Entry, ...]:

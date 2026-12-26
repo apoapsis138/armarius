@@ -17,6 +17,7 @@ import pytest
 from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
+    buttons_of,
     listed_in,
     pick,
     press,
@@ -27,7 +28,7 @@ from gui_kit import (
     window_fixture,  # noqa: F401
     words,
 )
-from PySide6.QtWidgets import QComboBox, QDialog, QPushButton, QWidget
+from PySide6.QtWidgets import QComboBox, QDialog, QWidget
 
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
@@ -69,11 +70,14 @@ def _shown(window: MainWindow) -> QWidget:
 
 
 def _press(
-    window: MainWindow, label: str, *drives: Callable[[QDialog], None]
+    window: MainWindow,
+    label: str,
+    *drives: Callable[[QDialog], None],
+    section: str = "",
 ) -> list[str]:
     """Press the button on show; what each box it opens is titled."""
     titles = answers(window, *drives)
-    press_on(_shown(window), label)
+    press_on(_shown(window), label, section)
     return titles
 
 
@@ -182,7 +186,7 @@ def test_a_storyguide_says_who_holds_a_voting_sigil(
 
     window.open_character(pia.id)
     assert says() == ["Voting sigil", "They cast it"]
-    _press(window, "Edit", held_by(RHYS.id))
+    _press(window, "Edit", held_by(RHYS.id), section="hermetic_background")
     assert says() == ["Voting sigil", "Rhys holds it"]
     assert _saved(path, pia.id).sigil_holder_id == RHYS.id
 
@@ -190,9 +194,9 @@ def test_a_storyguide_says_who_holds_a_voting_sigil(
     monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
     window.open_character(pia.id)
     assert "Voting sigil" not in words(_shown(window))
-    assert not [b for b in _shown(window).findChildren(QPushButton) if b.text()]
+    assert not buttons_of(_shown(window), "hermetic_background")
 
     monkeypatch.undo()
     window.open_character(pia.id)
-    _press(window, "Edit", held_by("(none)"))
+    _press(window, "Edit", held_by("(none)"), section="hermetic_background")
     assert _saved(path, pia.id).sigil_holder_id is None

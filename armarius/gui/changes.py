@@ -18,6 +18,7 @@ from ..port import (
     MoveToPlayForm,
     Picked,
     SheetView,
+    Told,
     Typed,
     WorksheetView,
 )
@@ -72,12 +73,19 @@ class Changes:
             self.window.ask,
         )
         self.window.ask(box)
+        if box.outcome is not None:
+            self._tell(box.request.done(box.answers, box.outcome))
         return box.outcome
+
+    def _tell(self, told: Told | None) -> None:
+        if told is not None:
+            self.window.tell(told.title, told.words)
 
     def _make_now(self, request: FormRequest) -> Applied | None:
         """Make the change of a form that asks nothing, or tell why not."""
         result = self._submit(request.command({}))
         if isinstance(result, Applied):
+            self._tell(request.done({}, result))
             return result
         told = request.refused(result) if isinstance(result, Refused) else None
         if told is not None:

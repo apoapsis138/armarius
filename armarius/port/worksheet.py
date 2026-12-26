@@ -23,7 +23,6 @@ from ..rules import (
     confidence_score,
     count,
     flaw_points,
-    held_reputations,
     minor_flaws,
     points_held,
     virtue_points,
@@ -39,13 +38,14 @@ from .creation import (
     Subject,
     characteristics_meter,
     checks_of,
-    signed,
     subject,
 )
+from .description import personality_traits, reputations
 from .forms import Act
 from .houses import concept_acts, still_to_come
 from .sheet import Entry, Fact, SectionView, Summary
 from .taking import SIDES, AddVirtuesForm, entry_acts
+from .traits import finishing_list
 from .views import PAIRED, virtues_and_flaws
 from .xp_table import Phrase, XpTable, budget_of, xp_steps, xp_table
 
@@ -71,7 +71,8 @@ class StepView:
     #: What the other steps still have to say, before the last is taken.
     review: Passage | None = None
     sections: tuple[SectionView, ...] = ()
-    passages: tuple[Passage, ...] = ()
+    #: What the step itself lists, its buttons among the step's own.
+    listed: SectionView | None = None
     #: What the step's points are typed in, if they are.
     table: XpTable | None = None
     acts: tuple[Act, ...] = ()
@@ -301,11 +302,6 @@ def _finishing(found: Subject, steps: tuple[StepView, ...]) -> StepView:
         for step in steps
         if any(check.mark != "✔" for check in step.checks)
     )
-    traits = tuple(f"{t.name}: {signed(t.score)}" for t in character.personality_traits)
-    reputations = tuple(
-        f"{held.content}: {signed(held.line.amount)}"
-        for held in held_reputations(context)
-    )
     score, points = confidence_score(context), confidence_points(context)
     return StepView(
         key="finishing",
@@ -318,14 +314,7 @@ def _finishing(found: Subject, steps: tuple[StepView, ...]) -> StepView:
             ),
         ),
         review=Passage(title="Review", lines=review or ("every check passes",)),
-        passages=tuple(
-            Passage(title=title, lines=lines)
-            for title, lines in (
-                ("Personality Traits", traits),
-                ("Reputations", reputations),
-            )
-            if lines
-        ),
+        listed=finishing_list(found, personality_traits(context), reputations(context)),
         acts=(
             Act(
                 label="Move to In Play",

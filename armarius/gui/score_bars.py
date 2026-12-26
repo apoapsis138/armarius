@@ -4,9 +4,10 @@ and the pips of a paper sheet."""
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from functools import partial
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPaintEvent, QPen
+from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QGridLayout, QWidget
 
 from .cards import as_written
@@ -65,21 +66,23 @@ def trait_list(
     p: Palette,
     on_choose: Callable[[int], None] | None = None,
     xp: Sequence[str] = (),
+    bands: list[Band] | None = None,
 ) -> QWidget:
     """Traits as name, score and a bar, one under another. With `on_choose`,
-    clicking a row calls it with the row's place and shades the row. `xp`, one
-    per trait ("" for none), is each trait's experience ("18/30"), shown
-    quietly after its bar when any trait has some."""
+    clicking a row calls it with the row's place and shades the row, whose
+    band is put in `bands`. `xp`, one per trait ("" for none), is each trait's
+    experience ("18/30"), shown quietly after its bar when any trait has
+    some."""
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
     grid.setHorizontalSpacing(M)
     grid.setVerticalSpacing(S)
     with_xp = any(xp)
-    bands: list[_Band] = []
+    bands = [] if bands is None else bands
     for row, (name, score) in enumerate(traits):
         if on_choose is not None:
-            band = _Band(row, p, lambda place: _chose(bands, place, on_choose))
+            band = Band(name, row, p, partial(_chose, bands, on_choose))
             grid.addWidget(band, row, 0, 1, 4 if with_xp else 3)
             bands.append(band)
         number = text(f"{score:+d}", p["heading"], serif(HEADING, bold=True))
@@ -103,28 +106,40 @@ def trait_list(
     return box
 
 
-def _chose(
-    bands: Sequence[_Band], place: int, on_choose: Callable[[int], None]
-) -> None:
+def _chose(bands: Sequence[Band], on_choose: Callable[[int], None], place: int) -> None:
     for band in bands:
-        band.chosen = band.place == place
-        band.update()
+        band.set_chosen(band.place == place)
     on_choose(place)
 
 
-class _Band(QWidget):
-    """What is behind one trait's row: clicking it chooses the row, and the
-    chosen row is shaded."""
+class Band(QWidget):
+    """What is behind one trait's row: a click, or Enter or Space once the
+    keyboard comes to it, chooses the row, and the chosen row is shaded."""
 
-    def __init__(self, place: int, p: Palette, clicked: Callable[[int], None]) -> None:
+    def __init__(
+        self, name: str, place: int, p: Palette, clicked: Callable[[int], None]
+    ) -> None:
         super().__init__()
         self.place, self.p, self.clicked = place, p, clicked
         self.chosen = False
+        self.setAccessibleName(name)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+
+    def set_chosen(self, chosen: bool) -> None:
+        if chosen != self.chosen:
+            self.chosen = chosen
+            self.update()
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self.clicked(self.place)
         super().mousePressEvent(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.clicked(self.place)
+        else:
+            super().keyPressEvent(event)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         if not self.chosen:

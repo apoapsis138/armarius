@@ -872,6 +872,7 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
 
     # The last step of the one still being made moves them to In Play unasked.
     titles = ["Add Virtues", "Add Flaws", "Edit Characteristics", "Native Language"]
+    titles += ["Add a Personality Trait", "Add a Reputation"]
     assert [title for on, title in asked if on == "Creation Worksheet"] == titles
     assert ("Leandro", "Gain or Lose in Play: Leandro") in asked
     QApplication.processEvents()
@@ -947,9 +948,8 @@ def test_the_style_sheet_draws_a_rule_in_its_pages_colours_and_a_rail_short(
     scrolled.setWidgetResizable(True)
     scrolled.setWidget(within)
     column.addWidget(inspector)
-    places = (column, QVBoxLayout(within))
     rules: list[tuple[QLabel, Palette]] = []
-    for place in places:
+    for place in (column, QVBoxLayout(within)):
         for p in (theirs, for_mode(theirs, True)):
             line = QLabel()
             line.setFixedHeight(4)
