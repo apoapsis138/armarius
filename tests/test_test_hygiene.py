@@ -1,6 +1,7 @@
 """Test-hygiene CI guards: no private imports from the app in tests/, no new
-hand-built writer, no new bare Refused assertion, no test file past
-`MAX_TEST_FILE_LINES`, and no blanket `# noqa: F401` on multi-name imports."""
+hand-built writer, no new bare Refused assertion, no new sleep call, no test
+file past `MAX_TEST_FILE_LINES`, and no blanket `# noqa: F401` on multi-name
+imports."""
 
 from __future__ import annotations
 
@@ -75,6 +76,14 @@ BARE_REFUSALS = {
     "test_seat_permissions.py": 15,
     "test_single_writer.py": 15,
     "test_social_statuses.py": 1,
+}
+
+
+#: `time.sleep(` and `asyncio.sleep(` calls allowed in each file. A count only
+#: goes down, and no file is added.
+TEST_SLEEPS = {
+    "test_gui_join.py": 1,
+    "test_remote_client_sessions.py": 1,
 }
 
 
@@ -324,6 +333,167 @@ def bare_refusal_violations(
     )
 
 
+_SLEEP_MODULES = frozenset({"time", "asyncio"})
+_SLEEP_FROM_MODULES = frozenset({"time", "asyncio", "asyncio.tasks"})
+
+
+def _is_sleep_ref(expr: ast.AST | None, modules: set[str], funcs: set[str]) -> bool:
+    if isinstance(expr, ast.Attribute):
+        return (
+            expr.attr == "sleep"
+            and isinstance(expr.value, ast.Name)
+            and expr.value.id in modules
+        )
+    return isinstance(expr, ast.Name) and expr.id in funcs
+
+
+def _bind_sleep_target(
+    target: ast.AST,
+    value: ast.AST | None,
+    modules: set[str],
+    funcs: set[str],
+) -> bool:
+    if isinstance(target, ast.Name):
+        if isinstance(value, ast.Name) and value.id in modules:
+            if target.id not in modules:
+                modules.add(target.id)
+                return True
+        elif _is_sleep_ref(value, modules, funcs) and target.id not in funcs:
+            funcs.add(target.id)
+            return True
+    elif isinstance(target, ast.Tuple | ast.List) and isinstance(
+        value, ast.Tuple | ast.List
+    ):
+        changed = False
+        for sub_target, sub_value in zip(target.elts, value.elts, strict=False):
+            changed |= _bind_sleep_target(sub_target, sub_value, modules, funcs)
+        return changed
+    return False
+
+
+def _scope_nodes(stmts: list[ast.stmt]) -> list[ast.AST]:
+    """Nodes belonging to one scope, stopping at nested function/class/lambda
+    boundaries."""
+    out: list[ast.AST] = []
+    stack: list[ast.AST] = list(stmts)
+    while stack:
+        node = stack.pop()
+        out.append(node)
+        if not isinstance(
+            node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef | ast.Lambda
+        ):
+            stack.extend(ast.iter_child_nodes(node))
+    return out
+
+
+def _collect_scope_bindings(
+    stmts: list[ast.stmt], modules: set[str], funcs: set[str]
+) -> None:
+    nodes = _scope_nodes(stmts)
+    for node in nodes:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name in _SLEEP_MODULES and alias.asname:
+                    modules.add(alias.asname)
+        elif isinstance(node, ast.ImportFrom) and node.module in _SLEEP_FROM_MODULES:
+            for alias in node.names:
+                if alias.name == "sleep":
+                    funcs.add(alias.asname or alias.name)
+    changed = True
+    while changed:
+        changed = False
+        for node in nodes:
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    changed |= _bind_sleep_target(target, node.value, modules, funcs)
+            elif isinstance(node, ast.AnnAssign) and node.value is not None:
+                changed |= _bind_sleep_target(node.target, node.value, modules, funcs)
+
+
+def _bind_param_defaults(
+    args: ast.arguments,
+    outer_modules: set[str],
+    outer_funcs: set[str],
+    inner_modules: set[str],
+    inner_funcs: set[str],
+) -> None:
+    pos_args = [*args.posonlyargs, *args.args]
+    for param, default in zip(
+        pos_args[len(pos_args) - len(args.defaults) :], args.defaults, strict=False
+    ):
+        if isinstance(default, ast.Name) and default.id in outer_modules:
+            inner_modules.add(param.arg)
+        elif _is_sleep_ref(default, outer_modules, outer_funcs):
+            inner_funcs.add(param.arg)
+    for param, default in zip(args.kwonlyargs, args.kw_defaults, strict=False):
+        if default is None:
+            continue
+        if isinstance(default, ast.Name) and default.id in outer_modules:
+            inner_modules.add(param.arg)
+        elif _is_sleep_ref(default, outer_modules, outer_funcs):
+            inner_funcs.add(param.arg)
+
+
+def _count_sleep_calls(tree: ast.AST) -> int:
+    count = 0
+
+    def visit(node: ast.AST, modules: set[str], funcs: set[str]) -> None:
+        nonlocal count
+        if isinstance(node, ast.Module):
+            _collect_scope_bindings(node.body, modules, funcs)
+            for stmt in node.body:
+                visit(stmt, modules, funcs)
+            return
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            for dec in node.decorator_list:
+                visit(dec, modules, funcs)
+            for default in (
+                *node.args.defaults,
+                *(d for d in node.args.kw_defaults if d is not None),
+            ):
+                visit(default, modules, funcs)
+            inner_modules, inner_funcs = set(modules), set(funcs)
+            _bind_param_defaults(node.args, modules, funcs, inner_modules, inner_funcs)
+            _collect_scope_bindings(node.body, inner_modules, inner_funcs)
+            for stmt in node.body:
+                visit(stmt, inner_modules, inner_funcs)
+            return
+        if isinstance(node, ast.ClassDef):
+            for child in (*node.decorator_list, *node.bases, *node.keywords):
+                visit(child, modules, funcs)
+            inner_modules, inner_funcs = set(modules), set(funcs)
+            _collect_scope_bindings(node.body, inner_modules, inner_funcs)
+            for stmt in node.body:
+                visit(stmt, inner_modules, inner_funcs)
+            return
+        if isinstance(node, ast.Lambda):
+            for default in (
+                *node.args.defaults,
+                *(d for d in node.args.kw_defaults if d is not None),
+            ):
+                visit(default, modules, funcs)
+            inner_modules, inner_funcs = set(modules), set(funcs)
+            _bind_param_defaults(node.args, modules, funcs, inner_modules, inner_funcs)
+            visit(node.body, inner_modules, inner_funcs)
+            return
+        if isinstance(node, ast.Call) and _is_sleep_ref(node.func, modules, funcs):
+            count += 1
+        for child in ast.iter_child_nodes(node):
+            visit(child, modules, funcs)
+
+    visit(tree, set(_SLEEP_MODULES), set())
+    return count
+
+
+def sleep_call_violations(
+    tests_dir: Path = TESTS_DIR, allowed: dict[str, int] = TEST_SLEEPS
+) -> list[str]:
+    """Files with more `time.sleep` or `asyncio.sleep` calls than listed, and
+    entries left too high."""
+    counts = _per_file_counts(tests_dir, _count_sleep_calls, skip=set())
+    return _ratchet_violations(counts, allowed, "sleep calls", "TEST_SLEEPS")
+
+
 def long_test_file_violations(
     tests_dir: Path = TESTS_DIR, allowed: dict[str, int] = LONG_TEST_FILES
 ) -> list[str]:
@@ -502,6 +672,66 @@ def test_assert_refused_unchanged_checks_result_saga_and_dice(tmp_path: Path):
 
         with pytest.raises(TypeError, match="thrown"):
             assert_refused_unchanged(writer, path, denied, dice=object())
+
+
+def test_no_test_adds_sleep_calls():
+    bad = sleep_call_violations()
+    assert not bad, (
+        "Use threading.Event, asyncio.Event, or an injected clock/wait callable "
+        "instead of time.sleep/asyncio.sleep in tests, and keep TEST_SLEEPS at "
+        "what is left (calls found, then calls listed):\n" + "\n".join(bad)
+    )
+
+
+def test_guard_catches_sleep_calls(tmp_path: Path):
+    two = "import asyncio, time\ntime.sleep(0.1)\nasyncio.sleep(0.1)\n"
+    for name in ("test_listed.py", "test_new.py"):
+        (tmp_path / name).write_text(two, encoding="utf-8")
+    (tmp_path / "test_fewer.py").write_text(
+        "import time\ntime.sleep(0.1)\n", encoding="utf-8"
+    )
+    (tmp_path / "test_mod_alias.py").write_text(
+        "import asyncio as aio\nimport time as t\nt.sleep(0.1)\naio.sleep(0.1)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "test_fn_alias.py").write_text(
+        "from time import sleep\n"
+        "from asyncio import sleep as pause\n"
+        "from asyncio.tasks import sleep as task_sleep\n"
+        "sleep(0.1)\n"
+        "pause(0.1)\n"
+        "task_sleep(0.1)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "test_rebound.py").write_text(
+        "import asyncio, time\n"
+        "def f(p=time.sleep):\n"
+        "    wait = asyncio.sleep\n"
+        "    a, _ = time.sleep, 1\n"
+        "    wait(0.1)\n"
+        "    a(0.1)\n"
+        "    p(0.1)\n"
+        "    nap(0.1)\n"
+        "def g():\n"
+        "    wait(0.1)\n"
+        "nap = time.sleep\n"
+        "(lambda q=time.sleep: q(0.1))()\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "test_other.py").write_text(
+        "def sleep(x):\n    return x\nsleep(0.1)\nfake.sleep(0.1)\n",
+        encoding="utf-8",
+    )
+    allowed = {"test_fewer.py": 2, "test_gone.py": 3, "test_listed.py": 1}
+    assert sleep_call_violations(tmp_path, allowed) == [
+        "test_fewer.py: 1 sleep calls (2): lower TEST_SLEEPS['test_fewer.py'] to 1",
+        "test_fn_alias.py: 3 sleep calls (0)",
+        "test_gone.py: 0 sleep calls (3): remove TEST_SLEEPS['test_gone.py']",
+        "test_listed.py: 2 sleep calls (1)",
+        "test_mod_alias.py: 2 sleep calls (0)",
+        "test_new.py: 2 sleep calls (0)",
+        "test_rebound.py: 5 sleep calls (0)",
+    ]
 
 
 def test_no_test_file_grows_past_the_limit():

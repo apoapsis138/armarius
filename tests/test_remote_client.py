@@ -8,7 +8,6 @@ import asyncio
 import base64
 import json
 import threading
-import time
 from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -226,13 +225,17 @@ def _assert_authenticated_tampering_stops_session(
     signed_in_opens = 0
     oversize_err: list[Exception] = []
     oversize_ev = threading.Event()
+    retry_waits: list[float] = []
+
+    async def _record_wait(delay: float) -> None:
+        retry_waits.append(delay)
 
     async def _send_oversize(ch: SecureChannel) -> None:
         nonlocal signed_in_opens
         signed_in_opens += 1
         ch._tls.write((MAX_MESSAGE + 1).to_bytes(4, "big") + b"xxxx")  # type: ignore[attr-defined]
         await ch._flush()  # type: ignore[attr-defined]
-        await asyncio.sleep(0.2)
+        await ch.receive()
 
     def _on_oversize_err(err: Exception) -> None:
         oversize_err.append(err)
@@ -246,14 +249,15 @@ def _assert_authenticated_tampering_stops_session(
         callbacks=ClientCallbacks(on_error=_on_oversize_err),
         backoff_base=0.02,
         backoff_max=0.05,
+        wait=_record_wait,
     ) as oclient:
         oclient.sign_in("https://saga.example.org", identity.pin, "s1", PASSCODE)
         assert oversize_ev.wait(timeout=3.0)
         assert isinstance(oversize_err[0], UnreadableReply)
         assert not oclient.signed_in and oclient.view is None
         assert not oclient.has_derived_key
-        time.sleep(0.08)
-        assert signed_in_opens == 1
+    assert signed_in_opens == 1
+    assert not retry_waits
 
     async def _bad_passcode_reply(ch: SecureChannel) -> None:
         req = json.loads((await ch.receive()).decode("utf-8"))
@@ -262,7 +266,7 @@ def _assert_authenticated_tampering_stops_session(
                 {"type": "reset_requested", "request_id": req["request_id"]}
             ).encode()
         )
-        await asyncio.sleep(0.5)
+        await ch.receive()
 
     with SeatClient(
         vault=vault,
@@ -452,7 +456,7 @@ def test_client_refuses_wrong_host_key_and_legacy_invites(
             _ = data
 
         async def receive(self) -> bytes:
-            await asyncio.sleep(10)
+            await asyncio.Event().wait()
             raise ChannelClosed("never")
 
         async def aclose(self) -> None:

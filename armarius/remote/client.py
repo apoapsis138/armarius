@@ -91,6 +91,7 @@ _SEASONS: frozenset[str] = frozenset({"Spring", "Summer", "Autumn", "Winter"})
 _SERVER_ADAPTER: TypeAdapter[ServerMessage] = TypeAdapter(ServerMessage)
 
 WireOpener = Callable[[str], Awaitable[Wire]]
+WaitFn = Callable[[float], Awaitable[None]]
 
 
 class SeatClientError(Exception):
@@ -765,6 +766,7 @@ class SeatClient:
         backoff_max: float = 30.0,
         keepalive_interval: float = DEFAULT_KEEPALIVE_SECONDS,
         protocol_version: int = PROTOCOL_VERSION,
+        wait: WaitFn = asyncio.sleep,
     ) -> None:
         self._vault = vault if vault is not None else DeviceVault()
         self._opener: WireOpener = opener if opener is not None else _open_websocket
@@ -774,6 +776,7 @@ class SeatClient:
         self._backoff_max = backoff_max
         self._keepalive_interval = keepalive_interval
         self._protocol_version = protocol_version
+        self._wait: WaitFn = wait
 
         # Cross-thread session snapshot guarded by `_state_lock`.
         self._state_lock = threading.Lock()
@@ -1956,7 +1959,7 @@ class SeatClient:
                 log.exception("on_connection_lost callback raised an error.")
         delay = self._backoff_base
         while not self._closed:
-            await asyncio.sleep(delay)
+            await self._wait(delay)
             with self._state_lock:
                 if self._closed or self._generation != gen:
                     return False
@@ -2021,6 +2024,7 @@ __all__ = [
     "StoredCredential",
     "UnreadableReply",
     "VersionMismatchError",
+    "WaitFn",
     "WireOpener",
     "decode_server_message",
     "normalize_host_url",
