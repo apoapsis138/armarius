@@ -629,6 +629,20 @@ def test_a_score_rises_no_further_than_an_entry_says(path: Path, tmp_path: Path)
 def test_two_blanks_may_be_filled_alike_unless_the_entry_says(
     path: Path, tmp_path: Path
 ):
+            ({"total": "soak", "amount": 0}, "one Characteristic"),
+            (
+                {"total": "characteristic", "target": "strength", "amount": 0},
+                "one Characteristic",
+            ),
+            (
+                {
+                    "total": "ability",
+                    "target": "ab_swim",
+                    "affects": "botch_dice",
+                    "amount": 0,
+                },
+                "one Characteristic",
+            ),
     """DE p. 92 asks for three different Abilities, and p. 138 has a realm and
     an Ability, of which the Ability alone tells one copy from another."""
     blanks = [{"name": name, "kind": "words"} for name in ("one", "other")]

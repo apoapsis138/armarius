@@ -616,7 +616,8 @@ class Modifier(Authored):
         with naming("amount"):
             check_modifier_amount(self.affects, self.amount)
         least, most = self.least_score, self.most_score
-        if self.amount == 0 and (self.chosen or self.when or least is not None):
+        holds = most is not None and least is None and not (self.chosen or self.when)
+        if self.amount == 0 and not holds:
             raise ValueError("0 only holds one Characteristic to a most_score, always")
         if self.affects == "botch_dice" and self.limit is not None:
             raise ValueError("botch dice are raised or lowered to no score")
