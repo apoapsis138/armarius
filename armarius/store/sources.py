@@ -13,7 +13,7 @@ from typing import Any
 
 from pydantic import JsonValue
 
-from ..records import NonBlankText, SagaSource
+from ..records import SagaSource
 from . import boundary
 from .errors import InvalidRecord, MissingRecord
 from .kinds import Kind
@@ -114,7 +114,7 @@ def parse(
     for what in (
         [source.id for source in sources],
         [source.prefix for source in sources],
-        [NonBlankText(source.abbreviation).canonical for source in sources],
+        [source.abbreviation.casefold() for source in sources],
     ):
         if (named := boundary.first_duplicate((each,) for each in what)) is not None:
             raise InvalidRecord(f"The {found_in} holds two sources called {named}.")

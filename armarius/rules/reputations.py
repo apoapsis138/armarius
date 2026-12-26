@@ -154,19 +154,32 @@ def with_reputation(
     was_exact = (before.content, before.type) if before and before.bad else None
     was_key = (before.content_key, before.type) if before and before.bad else None
     all_held = held_reputations(context)
-    if was_key is not None and any(
+    if was_exact is not None and any(
         each.given_by is not None
         and each.bad
-        and (NonBlankText(each.content), each.type) == was_key
+        and (each.content, each.type) == was_exact
         for each in all_held
     ):
         was_exact = None
         was_key = None
     other_bad = {
         (each.content, each.type)
-        for each in context.character.reputations
-        if each.bad and each != before
+        for each in all_held
+        if each.bad
+        and (each.given_by is not None or (each.content, each.type) != was_exact)
     }
+    first_bad = (
+        next(
+            (
+                (each.content, each.type)
+                for each in all_held
+                if each.bad and (NonBlankText(each.content), each.type) == was_key
+            ),
+            None,
+        )
+        if was_key is not None
+        else None
+    )
 
     def following(other: Reputation) -> Reputation:
         if was_exact is None or was_key is None or not other.replaces:
@@ -174,11 +187,14 @@ def with_reputation(
         target_exact = (other.replaces, other.replaces_type)
         matches_exact = target_exact == was_exact
         matches_folded = (
-            target_exact not in other_bad
+            first_bad == was_exact
+            and target_exact not in other_bad
             and (NonBlankText(other.replaces), other.replaces_type) == was_key
         )
         if not (matches_exact or matches_folded):
             return other
+        if now is not None and (now.content, now.type) == (other.content, other.type):
+            return replace(other, replaces="", replaces_type="")
         return replace(
             other,
             replaces=now.content if now else "",

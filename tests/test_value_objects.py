@@ -355,6 +355,13 @@ def test_traits_and_reputations_match_canonically_and_preserve_legacy_twins(
         assert edit_lower is not None
         assert edit_lower.asks({"score": 4}).problem == ""
 
+        # Editing score of a legacy Reputation that replaces its case-twin succeeds.
+        edit_self = ReputationForm(character_id="ch-3", reputation=legacy_self).request(
+            saga, DESKTOP, CATALOG
+        )
+        assert edit_self is not None
+        assert edit_self.asks({"score": 2}).problem == ""
+
     ctx = RuleContext(saga=SAGA, character=character, place=None, catalog=CATALOG)
     assert held_traits(ctx)[0].name == "Brave"
     breakdown, _ = personality_roll(ctx, trait="  brave  ", ease_factor=9)
@@ -370,6 +377,28 @@ def test_traits_and_reputations_match_canonically_and_preserve_legacy_twins(
     after_delete = with_reputation(ctx, coward_upper, None)
     hero_after = next(r for r in after_delete.reputations if r.content == "Hero")
     assert hero_after.replaces == "coward"
+
+    # Deleting the second twin does not clear a link that resolved to the first twin.
+    hero_upper_ref = Reputation(
+        content="Hero",
+        type=rep_type,
+        bad=False,
+        xp=5,
+        replaces="COWARD",
+        replaces_type=rep_type,
+    )
+    twin_ctx = RuleContext(
+        saga=SAGA,
+        character=Character(
+            id="ch-3b",
+            name="Marcus",
+            reputations=(coward_upper, coward_lower, hero_upper_ref),
+        ),
+        place=None,
+        catalog=CATALOG,
+    )
+    after_del_second = with_reputation(twin_ctx, coward_lower, None)
+    assert after_del_second.reputations[1].replaces == "COWARD"
 
     # Non-twin canonical lookup still works across case/whitespace.
     hero_roll, _ = reputation_roll(

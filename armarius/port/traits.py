@@ -322,18 +322,23 @@ def _reputation(
     )
     bad = asking.yes("bad", "Bad Reputation?", now=before.bad if before else False)
     replaces, replaces_type = _replaced(asking, before)
-    if (
-        replaces
-        and content
-        and (NonBlankText(replaces), replaces_type) == (NonBlankText(content), type)
-    ):
-        asking.wrong("Give it another name or type than the one it replaces.")
-    others = [held for held in context.character.reputations if held != before]
     same_identity = (
         before is not None
         and content
         and (NonBlankText(content), type) == (before.content_key, before.type)
     )
+    if (
+        replaces
+        and content
+        and (
+            (replaces, replaces_type) == (content, type)
+            if same_identity
+            else (NonBlankText(replaces), replaces_type)
+            == (NonBlankText(content), type)
+        )
+    ):
+        asking.wrong("Give it another name or type than the one it replaces.")
+    others = [held for held in context.character.reputations if held != before]
     if content and any(
         (
             (held.content, held.type) == (content, type)
