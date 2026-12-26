@@ -42,7 +42,7 @@ WAITING = {
 PART_KINDS = {
     "section": 651,
     "action": 251,
-    "control": 751,
+    "control": 753,
     "dialog-part": 95,
     "inspector": 99,
 }
@@ -53,13 +53,13 @@ VERBS = 1521
 
 #: Waiting parts for each moment, lowered as WAITING is.
 WAITING_PARTS = {
-    "1": 31,
-    "2": 84,
+    "1": 30,
+    "2": 85,
     "3": 90,
-    "4": 55,
+    "4": 56,
     "5": 146,
     "6": 153,
-    "7": 173,
+    "7": 174,
     "8": 193,
     "9": 29,
     "hosting": 29,
