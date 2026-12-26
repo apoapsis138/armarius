@@ -51,6 +51,7 @@ from armarius.commands import (
     SpendConfidence,
     SwitchRule,
 )
+from armarius.port.rolls import dice_line
 from armarius.port.sheet import Entry, SectionView
 from armarius.port.traits import ReputationRollForm, TraitForm, TraitRollForm
 from armarius.port.views import character_sheet
@@ -685,6 +686,7 @@ def test_a_held_entry_gives_its_traits_while_it_is_held(
         )
 
 
+AS_SIX = ", counted as 6 (Weak Personality)"
 GIVEN = "Given by: Berserk (DE p. 72)"
 FIXED = ", so it can't be edited or deleted here. It goes if that"
 BOTH = "Edit and Delete change only that."
@@ -778,18 +780,19 @@ def test_the_sheet_shows_what_gives_a_trait_and_what_of_it_is_theirs(
 
 
 @pytest.mark.parametrize(
-    ("entries", "faces", "spent", "total", "most"),
+    ("entries", "faces", "spent", "said", "most"),
     [
-        ((), (9,), 0, 10, None),
-        (("vf_weak_personality",), (4,), 0, 5, "Weak Personality"),
-        (("vf_weak_personality",), (9,), 0, 6, "Weak Personality"),
+        ((), (9,), 0, "10", None),
+        (("vf_weak_personality",), (4,), 0, "5", "Weak Personality"),
+        (("vf_weak_personality",), (5,), 0, "6", "Weak Personality"),
+        (("vf_weak_personality",), (9,), 0, f"10{AS_SIX}", "Weak Personality"),
         # A Confidence Point raises the roll, and the roll is still a 6.
-        (("vf_weak_personality",), (5,), 1, 6, "Weak Personality"),
-        (("vf_weak_personality",), (0, 0), 0, 0, "Weak Personality"),
+        (("vf_weak_personality",), (5,), 1, f"9{AS_SIX}", "Weak Personality"),
+        (("vf_weak_personality",), (0, 0), 0, "0", "Weak Personality"),
         # The lowest most counts, whichever was taken first.
-        ((MILD, "vf_weak_personality"), (9,), 0, 6, "Weak Personality"),
-        (("vf_weak_personality", MILD), (9,), 0, 6, "Weak Personality"),
-        ((MILD,), (9,), 0, 9, "Mild"),
+        ((MILD, "vf_weak_personality"), (9,), 0, f"10{AS_SIX}", "Weak Personality"),
+        (("vf_weak_personality", MILD), (9,), 0, f"10{AS_SIX}", "Weak Personality"),
+        ((MILD,), (9,), 0, "10, counted as 9 (Mild)", "Mild"),
     ],
 )
 def test_an_entry_may_hold_a_personality_roll_to_a_most(
@@ -798,7 +801,7 @@ def test_an_entry_may_hold_a_personality_roll_to_a_most(
     entries: tuple[str, ...],
     faces: tuple[int, ...],
     spent: int,
-    total: int,
+    said: str,
     most: str | None,
 ):
     """DE p. 153: "treat any roll above 6 as merely 6"."""
@@ -825,7 +828,9 @@ def test_an_entry_may_hold_a_personality_roll_to_a_most(
             result = writer.submit(spend).result(10)
             assert isinstance(result, Applied)
     (made,) = result.rolls
+    total = int(said.partition("counted as ")[2].split()[0] if "," in said else said)
     assert (made.total, made.outcome) == (total, (total >= 6, total - 6))
+    assert f" = {said} vs 6" in dice_line(made, "Brave +1")
     told = RollSummary.of(made, "r1")
     assert (told.total, told.most and told.most.label) == (total, most)
 

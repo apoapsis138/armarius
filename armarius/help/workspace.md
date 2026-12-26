@@ -139,7 +139,7 @@ A Trait that comes from a Virtue or Flaw can't be edited or deleted here: it goe
 
 **Add** writes a new one. Choose a Trait for **Edit** and **Delete**. The character's player can change them, and so can their storyguide. The book has them change only between sessions (DE p. 28).
 
-**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. It adds the Trait and nothing else, and says whether it holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). The roll goes on no record.
+**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. It adds the Trait and nothing else, and says whether it holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). A Flaw may hold the roll to a most, as Weak Personality holds it to 6 (DE p. 153). The result then says what the roll came to and what it counted as. The roll goes on no record.
 
 ### Reputations
 <!-- help: section-reputations -->
