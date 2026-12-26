@@ -37,6 +37,7 @@ from ..port.filters import (
     offered,
 )
 from .places import at
+from .plain_text import set_plain_tooltip
 from .style.pieces import serif, text
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
@@ -192,7 +193,7 @@ class FilterBar(QWidget):
                     max(0, combo.findData(self.asked.chosen.get(name)))
                 )
             # The value in full, where the box cuts it short.
-            combo.setToolTip(combo.currentText())
+            set_plain_tooltip(combo, combo.currentText())
         for spin, level in zip(self._levels, self.asked.levels, strict=False):
             with QSignalBlocker(spin):
                 spin.setValue(spin.minimum() if level is None else level)

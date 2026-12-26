@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from ..records import SagaInfo
 from .medallions import Medallion
+from .plain_text import set_plain_tooltip
 from .style import gilding, liveries
 from .style.ornaments import corner_flourishes
 from .style.paper import paper, shade
@@ -48,7 +49,7 @@ class SeasonPanel(QWidget):
         self.medallion = Medallion(
             self.season, self.year, p, radius=self.RADIUS, now=True
         )
-        self.medallion.setToolTip("")
+        set_plain_tooltip(self.medallion, "")
         line.addWidget(self.medallion, 0, Qt.AlignmentFlag.AlignVCenter)
         self.date = text(
             f"{self.season} {self.year}", p["heading"], serif(VALUE, caps=True)

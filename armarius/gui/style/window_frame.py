@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 from ...markup import plain
 from ...paths import APP_NAME
 from ...style.palettes import Palette
+from ..plain_text import set_plain_tooltip
 from . import snapping, tab_order
 from .frame import (
     CLOSE,
@@ -105,8 +106,6 @@ class Window(QDialog):
             title_font(PAGE_TITLE, self.p),
             wrap=self.as_written,
         )
-        if self.as_written:
-            heading.setTextFormat(Qt.TextFormat.PlainText)
         self.column.addWidget(heading)
         self.column.addWidget(FleuronRule(self.p))
         return heading
@@ -198,5 +197,7 @@ class Window(QDialog):
             if MAXIMISE in self.controls:
                 button = self.window_buttons.buttons[MAXIMISE]
                 button.update()
-                button.setToolTip("Restore" if self.isMaximized() else "Maximise")
+                set_plain_tooltip(
+                    button, "Restore" if self.isMaximized() else "Maximise"
+                )
         super().changeEvent(event)

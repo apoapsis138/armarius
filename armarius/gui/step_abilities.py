@@ -37,6 +37,7 @@ from ..port import (
 from .markup_html import to_html
 from .picks import Pick, Picks
 from .places import at
+from .plain_text import set_plain_tooltip
 from .sections import hint_line
 from .sheet_parts import TextBlock
 from .style.pieces import serif, text
@@ -179,7 +180,7 @@ class AbilitiesTable(QWidget):
         model = rows_model(columns, cells, numeric=range(1, specialty))
         for place, each in enumerate(steps, start=1):
             if each.short != each.title:
-                model.horizontalHeaderItem(place).setToolTip(each.title)
+                set_plain_tooltip(model.horizontalHeaderItem(place), each.title)
         view = rows_view(model, self.p, choose, stretch=specialty)
         view.setAccessibleName(LABEL_WORDS)
         for place, row in enumerate(rows):
@@ -203,7 +204,7 @@ class AbilitiesTable(QWidget):
         spin.setAccessibleName(f"{row.name}: {self.step.title} xp")
         if not row.is_open:
             spin.setEnabled(False)
-            spin.setToolTip(f"{self.step.title} xp can't buy {row.name}.")
+            set_plain_tooltip(spin, f"{self.step.title} xp can't buy {row.name}.")
 
         def changed(xp: int) -> None:
             self._type(self.table.type_xp(self.typed, row.key, xp))

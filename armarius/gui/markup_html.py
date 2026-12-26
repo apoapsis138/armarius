@@ -16,8 +16,6 @@ import re
 from collections.abc import Mapping
 from typing import Final
 
-from PySide6.QtGui import Qt
-
 from ..markup import BULLET, LIST_LINE, escape, plain
 from ..markup import TOKEN as _TOKEN
 from ..rules import Mark
@@ -169,10 +167,3 @@ def cell_style(text: str, palette: Palette) -> tuple[str, str | None, bool, bool
             elif word.startswith("$") and word[1:] in palette.colours:
                 colour = colour or palette[word[1:]]
     return plain(text), colour, bold, italic
-
-
-def plain_tip(words: str) -> str:
-    """`words` as a tooltip that shows them as written: Qt reads one that
-    looks like HTML as HTML."""
-    looks_like_html = Qt.mightBeRichText(words)
-    return Qt.convertFromPlainText(words) if looks_like_html else words

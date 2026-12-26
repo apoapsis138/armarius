@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from .. import settings
 from . import motion
+from .plain_text import set_plain_tooltip
 from .style import gilding
 from .style.fonts import number_font
 from .style.paper import paper
@@ -89,7 +90,7 @@ class FoldStrip(QAbstractButton):
         self.setFixedWidth(STRIP)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip(f"Open the {name}")
+        set_plain_tooltip(self, f"Open the {name}")
         self.setAccessibleName(name)
 
     def set_count(self, count: int) -> None:
@@ -159,7 +160,7 @@ class FoldingPane(QWidget):
         self.fold_button.setIcon(_grip_icon(p["heading"]))
         self.fold_button.setIconSize(QSize(GRIP_WIDTH, GRIP_HEIGHT - 8))
         self.fold_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.fold_button.setToolTip(f"Fold the {name} to a strip")
+        set_plain_tooltip(self.fold_button, f"Fold the {name} to a strip")
         self.fold_button.setAccessibleName(f"Fold the {name}")
         self.fold_button.clicked.connect(lambda: self.set_collapsed(True))
         self.outer.addWidget(self.fold_button, 0, Qt.AlignmentFlag.AlignVCenter)

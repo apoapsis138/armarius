@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
 from ...style import fonts
 from ...style import palettes as pal
 from ...style.palettes import Palette
-from ..markup_html import plain_tip
+from ..plain_text import PlainLabel, RichLabel, plain_label, set_plain_tooltip
 from . import gilding, liveries
 from .ornaments import FleuronRule, Tailpiece, corner_flourishes
 from .paper import lift, translucent
@@ -120,7 +120,7 @@ def text(
     words: str, colour: str, font: QFont | None = None, *, wrap: bool = False
 ) -> QLabel:
     """A plain label in one palette colour."""
-    label = QLabel(words)
+    label = plain_label(words)
     label.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
     if font is not None:
         label.setFont(font)
@@ -165,7 +165,7 @@ def chapter_title(
     return box
 
 
-class GiltName(QLabel):
+class GiltName(RichLabel):
     """A record's name in the book face, its first letter a rubricated
     initial in the display face with a gilt edge, as a chapter of a
     manuscript opens. Its text is
@@ -182,7 +182,6 @@ class GiltName(QLabel):
         self.name, self.p, self.cut = name, p, False
         self.initial = QFont(fonts.DISPLAY)
         self.setObjectName("sheetName")
-        self.setTextFormat(Qt.TextFormat.RichText)
         self._set_initial(size)
 
     def set_cut(self, cut: bool) -> None:
@@ -200,7 +199,7 @@ class GiltName(QLabel):
         )
 
     def _fit(self) -> None:
-        self.setToolTip(plain_tip(self.name) if self.shown() != self.name else "")
+        set_plain_tooltip(self, self.name if self.shown() != self.name else "")
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -308,7 +307,7 @@ def initial_letter(letter: str, p: Palette, size: float) -> QWidget:
     small illuminated letter."""
     if liveries.look(p).paints_passage_initials:
         return PaintedInitial(letter, p, size)
-    label = QLabel(letter)
+    label = plain_label(letter)
     label.setFont(QFont(fonts.DISPLAY, round(size)))
     label.setStyleSheet(own_sheet(f"color:{p['heading']}; background:transparent"))
     return label
@@ -328,7 +327,7 @@ def display_name(name: str, p: Palette) -> GiltName:
     return GiltName(name or "(unnamed)", p, PAGE_TITLE.size * INITIAL_SCALE)
 
 
-class EndLine(QLabel):
+class EndLine(PlainLabel):
     """A line that, once `cut` is set, asks for no width of its own and is
     cut short with "…" where room runs out (the whole of it in its
     tooltip)."""
@@ -336,7 +335,6 @@ class EndLine(QLabel):
     def __init__(self, words: str, colour: str, font: QFont) -> None:
         super().__init__(words)
         self.words, self.cut = words, False
-        self.setTextFormat(Qt.TextFormat.PlainText)
         self.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
         self.setFont(font)
 
@@ -370,7 +368,7 @@ class EndLine(QLabel):
             )
         if shown != self.text():
             self.setText(shown)
-        self.setToolTip(plain_tip(self.words) if shown != self.words else "")
+        set_plain_tooltip(self, self.words if shown != self.words else "")
 
 
 class NameTitle(QWidget):
@@ -538,7 +536,7 @@ class SettingValue(QPushButton):
         painter.end()
 
 
-class StatusPill(QLabel):
+class StatusPill(PlainLabel):
     """A status pill's label: the arrow cursor, as a click on it does
     nothing; inside something a click opens (a clickable card), the click
     goes on to that, so the pill shows its hand instead."""

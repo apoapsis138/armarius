@@ -8,7 +8,6 @@ from functools import partial
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtWidgets import (
     QHBoxLayout,
-    QLabel,
     QLayout,
     QLayoutItem,
     QPushButton,
@@ -17,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..places import at
+from ..plain_text import plain_label
 from ..style.pieces import FILTER, NameTitle, light_chip, pill, serif, text
 from ..style.sheet import styled
 from ..style.tokens import HINT, XS, S
@@ -26,7 +26,7 @@ from ..themes import Palette
 def rule(p: Palette) -> QWidget:
     """A thin line across, in the theme's rule colour: between parts of a
     page, or rows of a list."""
-    line = QLabel()
+    line = plain_label()
     line.setFixedHeight(1)
     styled(line, p, "rowRule")
     return line

@@ -14,7 +14,6 @@ from PySide6.QtGui import QFontMetrics, QKeyEvent
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
-    QLabel,
     QListWidget,
     QListWidgetItem,
     QScrollArea,
@@ -28,6 +27,7 @@ from ..port import Answer, Entry, FormRequest, Question, SectionView, Ticked
 from ..port.filters import nothing_matches
 from .cards import edit_button
 from .filter_bar import FilterBar
+from .plain_text import plain_label, set_plain_tooltip
 from .style.pieces import serif, text
 from .style.tokens import VALUE, XS, M
 from .themes import Palette
@@ -100,8 +100,7 @@ class ListedField(QWidget):
         return listed
 
     def _facts_pane(self) -> QWidget:
-        self.facts = QLabel()
-        self.facts.setTextFormat(Qt.TextFormat.PlainText)
+        self.facts = plain_label()
         self.facts.setWordWrap(True)
         self.facts.setAlignment(Qt.AlignmentFlag.AlignTop)
         scroll = QScrollArea()
@@ -274,4 +273,4 @@ class ListedField(QWidget):
             for item in self._items():
                 words = item.text()
                 too_long = metrics.horizontalAdvance(words) > room
-                item.setToolTip(words if too_long else "")
+                set_plain_tooltip(item, words if too_long else "")

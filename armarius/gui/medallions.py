@@ -34,6 +34,7 @@ from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 from ..records import SagaInfo, Season
 from .pictures import SERIF
+from .plain_text import set_plain_tooltip
 from .style.illumination import gold
 from .style.ornaments import Headpiece
 from .style.paper import shade
@@ -860,10 +861,9 @@ class Medallion(QWidget):
         super().__init__()
         self.year, self.p = year, p
         self.season: Season | Literal[""] = season
-        self.drawn_as = drawn_as
-        self.now, self.caption = now, caption
+        self.drawn_as, self.now, self.caption = drawn_as, now, caption
         self.set_radius(radius)
-        self.setToolTip(f"{season} {year}" + (" (now)" if now else ""))
+        set_plain_tooltip(self, f"{season} {year}" + (" (now)" if now else ""))
 
     def set_radius(self, radius: float) -> None:
         """Draw it `radius` across, its room round it growing or shrinking

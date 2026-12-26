@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
 
 from ...style import fonts
 from ...style.palettes import Palette
+from ..plain_text import set_plain_tooltip
 from . import snapping
 from .tokens import HEADING, S
 
@@ -125,7 +126,7 @@ class GlyphButton(QAbstractButton):
         self.setFixedSize(40, height)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         name = {MINIMISE: "Minimise", MAXIMISE: "Maximise", CLOSE: "Close"}[kind]
-        self.setToolTip(name)
+        set_plain_tooltip(self, name)
         self.setAccessibleName(name)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
 
