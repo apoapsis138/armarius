@@ -78,6 +78,7 @@ STREET = (
 )
 MARTIAL = (("abilities", "martial"),)
 
+LOGIC = (("abilities", "logic"),)
 
 def flaw(key: str, *choices: tuple[str, ...]) -> TakenEntry:
     """It held with each (blank, answer), or (blank, answer, kind), chosen."""
@@ -244,6 +245,8 @@ def test_an_ability_block_closes_its_whole_group_and_marks_what_was_spent(
     block: tuple[tuple[str, str], ...],
     closed: tuple[str, str, str],
     left: tuple[str, str, str],
+        # "Artes Liberales, Philosophiae, any Law, Medicine, and Theology".
+        (False, LOGIC, (LATER, "ab_common_law", ""), (LATER, "ab_folk_ken", "")),
 ):
     """DE p. 119."""
     if trained:

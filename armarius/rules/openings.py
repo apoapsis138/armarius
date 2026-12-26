@@ -170,7 +170,8 @@ def _said_by(context: RuleContext, entry: VirtueOrFlaw, taken: TakenEntry) -> Sa
 
 
 def covered(context: RuleContext, fact: Fact) -> tuple[Ability, ...]:
-    """Every Ability the fact names, by itself or by its type, by name."""
+    """Every Ability the fact names, by itself, its type or a group it is in, by
+    name."""
     found = (
         each
         for each in context.catalog.entries.values()
@@ -180,8 +181,11 @@ def covered(context: RuleContext, fact: Fact) -> tuple[Ability, ...]:
 
 
 def is_of(context: RuleContext, fact: Fact, ability: Ability, detail: str) -> bool:
-    """Whether the fact names that kind of the Ability, or its whole type."""
+    """Whether the fact names that kind of the Ability, its whole type or a
+    group it is in."""
     if fact.names(AbilityKey(ability.id, detail)):
         return True
     whole = context.catalog.ability_type(ability.type)
-    return whole is not None and fact.target == whole.id
+    if whole is not None and fact.target == whole.id:
+        return True
+    return ability.id in context.catalog.grouped(fact.target or "")

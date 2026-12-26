@@ -919,8 +919,9 @@ class AbilityTypeEntry(CatalogEntry):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AbilityGroup(CatalogEntry):
-    """Abilities the book names together and doesn't list, such as its social
-    ones (DE p. 107). `Catalog.grouped` says all that are in one."""
+    """Abilities the book names together, such as its social ones (DE p. 107) and
+    those that need logic (DE p. 119), and that no type of Ability holds.
+    `Catalog.grouped` says all that are in one."""
 
     #: The id of each.
     abilities: tuple[str, ...]

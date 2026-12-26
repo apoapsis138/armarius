@@ -327,8 +327,8 @@ def _house_references(entry: CatalogEntry) -> Iterable[EntryReference]:
 
 def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     """What an entry's facts open, close and botch, and the stages its own
-    experience replaces. Only an Ability has kinds, and only one or a whole type
-    of them is learned at a stage."""
+    experience replaces. Only an Ability has kinds, and only one, or a whole type
+    or group of them, is learned at a stage."""
     if not isinstance(entry, VirtueOrFlaw):
         return
     others = (House, MythicCompanionKind, CreationStage)
@@ -346,7 +346,7 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             continue
         expected: tuple[type[CatalogEntry], ...] = (Ability,)
         if not fact.detail and fact.name != "zero_always_botches":
-            expected += (AbilityTypeEntry,)
+            expected += (AbilityTypeEntry, AbilityGroup)
             if fact.name == "opens" and not fact.stage and not fact.most_score:
                 expected += others
         yield EntryReference(

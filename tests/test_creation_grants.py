@@ -268,6 +268,20 @@ def test_a_pack_adds_to_the_social_abilities_a_shadchan_buys(tmp_path: Path):
         assert step.budget and step.budget.total == 45
         return step.mark
 
+    # An Ability Block of logic closes what a pack adds to logic (DE p. 119).
+    law = {"kind": "ability_group", "id": "abgroup_law", "name": "More law"}
+    law |= {"adds_to": "abgroup_logic", "abilities": ["ab_music"]}
+    logical = made_up_pack(tmp_path / "logic", law, base=shipped)
+    logic = (Chosen(blank="abilities", value="logic"),)
+    for catalog, closed in ((shipped, False), (logical, True)):
+        checks = stands(
+            catalog,
+            virtues_and_flaws=(TakenEntry(id="vf_ability_block", choices=logic),),
+            abilities=(AbilityXp(id="ab_music", xp=5),),
+            creation_ledger=(CreationSpend(budget=LATER, target="ab_music", amount=5),),
+        )
+        assert ("Music" in checks) == closed
+
     listed = "bargain carouse charm etiquette folk_ken guile intrigue leadership"
     for ability in listed.split():
         assert bought(shipped, f"ab_{ability}") == "✔"
@@ -283,6 +297,15 @@ def test_a_pack_adds_to_the_social_abilities_a_shadchan_buys(tmp_path: Path):
             (
                 {**seer, "creation_xp": {"xp": 5, "ability_groups": ["ab_charm"]}},
                 "creation_xp.ability_groups.0 names unknown AbilityGroup",
+            ),
+            (
+                {
+                    **seer,
+                    "facts": [
+                        {"name": "zero_always_botches", "target": "abgroup_social"}
+                    ],
+                },
+                "facts.0.target names unknown Ability",
             ),
         )
     ):
