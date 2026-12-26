@@ -8,7 +8,8 @@ row of eight, or two rows of four.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from functools import partial
 
 from PySide6.QtCore import QRect, QSize, Qt
@@ -23,16 +24,27 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
 from .. import settings
 from ..artwork import Concept
-from ..port import SHORT_NAMES, Confidence, SectionView, SheetView
+from ..markup import escape
+from ..port import (
+    SHORT_NAMES,
+    Act,
+    Confidence,
+    ScoreEdits,
+    SectionView,
+    SheetView,
+)
+from ..records import CHARACTERISTICS, Characteristic
 from . import pictures
-from .cards import ClickableCard, stat_box
+from .acts import act_button
 from .places import at
 from .plain_text import PlainLabel, set_plain_tooltip
 from .portrait_frame import Frame
 from .score_bars import Pips
+from .score_field import ScoreCard, score_label
 from .style.pieces import (
     COMPACT_PICTURE,
     PAGE_MARGIN,
@@ -41,9 +53,9 @@ from .style.pieces import (
     serif,
     text,
 )
-from .style.tokens import HEADING, LABEL, XS, L, S
+from .style.tokens import HEADING, LABEL, XS, L, M, S
 from .themes import Palette
-from .widgets import Codex, choice_chips, relight_chips
+from .widgets import Codex, FlowBlock, WrapBeforeCut, choice_chips, relight_chips
 from .widgets.rail import FOOT_GAP
 
 #: The app setting holding how the cards sit, and its two values.
@@ -61,6 +73,9 @@ CARD_HEIGHT = 64
 
 #: The fewest pips Confidence is shown on.
 PIPS = 5
+
+#: The most height the buttons beside a name may take, in pixels.
+BUTTONS_HEIGHT = 104
 
 
 class Caption(PlainLabel):
@@ -99,26 +114,97 @@ class Caption(PlainLabel):
             caption.setText(caption.short if short else caption.words)
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Edits:
+    """How the cards' scores are typed over: `ask` makes a change, and `say`
+    says a typed score's points beside its card's description."""
+
+    scores: ScoreEdits
+    ask: Callable[[Act], object]
+    say: Callable[[str], None]
+
+
 class CharacteristicCards(QWidget):
     """The Characteristics as cards, each score coloured by its sign; a click
-    calls `choose` with its key."""
+    calls `choose` with its key. With `edits`, a score can be typed over."""
 
     def __init__(
-        self, section: SectionView, p: Palette, choose: Callable[[str], None]
+        self,
+        section: SectionView,
+        p: Palette,
+        choose: Callable[[str], None],
+        edits: Edits | None = None,
     ) -> None:
         super().__init__()
+        self.edits, self.choose = edits, choose
+        #: The cards drawn in place of these, once there are any.
+        self.heir: CharacteristicCards | None = None
         self.grid = QGridLayout(self)
         self.grid.setContentsMargins(0, 0, 0, 0)
         self.grid.setSpacing(S)
-        self.cards: dict[str, ClickableCard] = {}
+        self.cards: dict[str, ScoreCard] = {}
         fellows: list[Caption] = []
+        keys: dict[str, Characteristic] = {each: each for each in CHARACTERISTICS}
         for entry in section.entries:
-            name, score = entry.cells
-            caption = Caption(name, SHORT_NAMES[entry.key], p["label"], fellows)
-            card = stat_box(score, caption, p, partial(choose, entry.key))
+            key, (name, score) = keys[entry.key], entry.cells
+            card = ScoreCard(
+                p,
+                int(score),
+                score_label(int(score), score, p),
+                Caption(name, SHORT_NAMES[key], p["label"], fellows),
+                partial(self._edited, key) if edits else None,
+                partial(self._typed, key),
+                most=edits.scores.most if edits else 0,
+                place=(section.key, key),
+            )
+            card.clicked = partial(self._clicked, key)
             card.setAccessibleName(f"{name} {score}")
             card.setFixedHeight(CARD_HEIGHT)
-            self.cards[entry.key] = at(card, section.key, entry.key)
+            self.cards[key] = card
+
+    def _clicked(self, key: Characteristic) -> None:
+        if self.edits is not None:
+            self.edits.say("")
+        self.choose(key)
+
+    def _typed(self, key: Characteristic, score: int) -> None:
+        if self.edits is not None:
+            points = self.edits.scores.points(key, score)
+            lines = [f"[b]{each.label}:[/] {escape(each.value)}" for each in points]
+            self.edits.say("\n".join(lines))
+
+    def _edited(self, key: Characteristic, score: int, move: int) -> None:
+        """Have a score typed over saved, then carry on: with the card `move`
+        along, if there is one, else with this one."""
+        if self.edits is not None and score != self.cards[key].score:
+            self.edits.ask(self.edits.scores.act(key, score))
+        # Asking may have had the page drawn again.
+        cards = self
+        while cards.heir is not None:
+            cards = cards.heir
+        if not isValid(cards) or not cards.isVisible():
+            return
+        keys = [*cards.cards]
+        place = keys.index(key) + move
+        if move and 0 <= place < len(keys):
+            cards.cards[keys[place]].start()
+        else:
+            cards.cards[key].setFocus()
+            cards._clicked(key)
+
+    def carry_on_from(self, before: CharacteristicCards) -> None:
+        """Take the place of the cards `before`, a score half typed in one
+        still open here, unless the score it was to replace has changed."""
+        before.heir = self
+        for key, old in before.cards.items():
+            card = self.cards.get(key)
+            if old.editing is None:
+                continue
+            typing = old.editing.drop()
+            if card is not None and card.score == old.score:
+                card.start()
+                if card.editing is not None:
+                    card.editing.resume(typing)
 
     def lay(self, per_row: int) -> None:
         """Lay the cards out `per_row` to a row, each the same card as before,
@@ -225,11 +311,24 @@ def confidence_box(confidence: Confidence, p: Palette) -> QWidget:
     return box
 
 
+def header_buttons(
+    acts: tuple[Act, ...], p: Palette, ask: Callable[[Act], object]
+) -> list[QPushButton]:
+    """A button for each of the `acts` that change who they are."""
+    buttons: list[QPushButton] = []
+    for act in acts:
+        button = act_button(act.label, p, partial(ask, act), "header", act.in_full)
+        set_plain_tooltip(button, act.in_full)
+        buttons.append(button)
+    return buttons
+
+
 class CharacterHeader(QWidget):
-    """The `frame` over the rail; then the name and its line, `confidence` and
-    `mode` at their right, over the Characteristic `cards`, if there are any,
-    from the left edge of the Codex's chapter to the page's right edge.
-    Compact, for a short window, the name takes one line and so do the cards."""
+    """The `frame` over the rail; then the name and its line, `confidence`, and
+    `mode` and the `buttons` at their right, over the Characteristic `cards`, if
+    there are any, from the left edge of the Codex's chapter to the page's right
+    edge. Compact, for a short window, the name takes one line and so do the
+    cards."""
 
     def __init__(
         self,
@@ -239,6 +338,7 @@ class CharacterHeader(QWidget):
         frame: Frame,
         confidence: QWidget | None,
         mode: ModeToggle,
+        buttons: Sequence[QWidget],
         cards: CharacteristicCards | None,
         codex: Codex,
     ) -> None:
@@ -257,12 +357,19 @@ class CharacterHeader(QWidget):
         column = QVBoxLayout()
         column.setSpacing(S)
         self.across.addLayout(column, 1)
-        named = QHBoxLayout()
-        named.addWidget(self.title, 1)
+        row = QWidget()
+        named = WrapBeforeCut(row)
+        named.setContentsMargins(0, 0, 0, 0)
+        named.setSpacing(M)
+        named.addWidget(self.title, 1, Qt.AlignmentFlag.AlignTop)
         if confidence is not None:
             named.addWidget(confidence, 0, Qt.AlignmentFlag.AlignTop)
-        named.addWidget(mode, 0, Qt.AlignmentFlag.AlignTop)
-        column.addLayout(named)
+        block = FlowBlock(tallest=BUTTONS_HEIGHT)
+        for each in (mode, *buttons):
+            block.flow.addWidget(each)
+        named.addWidget(block, 0, Qt.AlignmentFlag.AlignTop)
+        named.keep(self.title, block)
+        column.addWidget(row)
         if cards is not None:
             column.addWidget(cards)
         self.lay(self.layout_name)

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from ..catalog import Citation
-from ..records import Art, Character, PlayState
+from ..records import Art, Character, Characteristic, PlayState
 from ..rules import Breakdown, RuleContext
 from ..seats import FIELDS, Standing
 from .forms import Act
@@ -142,6 +142,17 @@ class Confidence:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class ScoreEdits:
+    """How a Characteristic's score is changed where it is shown."""
+
+    #: The furthest a score may be from 0.
+    most: int
+    act: Callable[[Characteristic, int], Act]
+    #: What the points come to with a score typed; empty when none buy it.
+    points: Callable[[Characteristic, int], tuple[Fact, ...]]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SheetView:
     """A record's sheet as one viewer may have it."""
 
@@ -163,6 +174,10 @@ class SheetView:
     confidence: Confidence | None = None
     #: Who they are in a few facts.
     glance: tuple[Fact, ...] = ()
+    #: What the viewer may change of who they are.
+    acts: tuple[Act, ...] = ()
+    #: None for a viewer who may not change a score.
+    scores: ScoreEdits | None = None
 
 
 class SectionSlot(Protocol):

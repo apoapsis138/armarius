@@ -23,8 +23,10 @@ from .character_magic import SpellsListing, magic_parts
 from .characteristic_cards import (
     CharacterHeader,
     CharacteristicCards,
+    Edits,
     ModeToggle,
     confidence_box,
+    header_buttons,
     layout_switch,
 )
 from .description_chapter import (
@@ -82,9 +84,12 @@ class CharacterSheet(QWidget):
         }
         self.picks = Picks(self.codex, entries, _shown(self.sections, p))
         self.spells = SpellsListing()
-        if isinstance(before, CharacterSheet) and before.sheet.id == sheet.id:
-            self.spells = before.spells
-            if (chosen := before.picks.chosen) is not None:
+        same = before if isinstance(before, CharacterSheet) else None
+        if same is not None and same.sheet.id != sheet.id:
+            same = None
+        if same is not None:
+            self.spells = same.spells
+            if (chosen := same.picks.chosen) is not None:
                 self.picks.choose(*chosen, quietly=True)
 
         for title, chapter in CHAPTERS.items():
@@ -98,9 +103,12 @@ class CharacterSheet(QWidget):
             frame,
             confidence_box(sheet.confidence, p) if sheet.confidence else None,
             ModeToggle(sheet, p, move, make),
-            self._cards(),
+            header_buttons(sheet.acts, p, ask),
+            cards := self._cards(),
             self.codex,
         )
+        if same and cards is not None and same.header.cards is not None:
+            cards.carry_on_from(same.header.cards)
         column = QVBoxLayout(self)
         column.setContentsMargins(L, M, M, S)
         column.setSpacing(S)
@@ -116,7 +124,10 @@ class CharacterSheet(QWidget):
         section = self.sections.get("characteristics")
         if section is None:
             return None
-        cards = CharacteristicCards(section, self.p, self.picks.chooser(section.key))
+        scores, say = self.sheet.scores, self.codex.inspector.say_under
+        edits = Edits(scores=scores, ask=self.ask, say=say) if scores else None
+        choose = self.picks.chooser(section.key)
+        cards = CharacteristicCards(section, self.p, choose, edits)
         self.picks.listed(section.key, mark_among(cards.cards))
         return cards
 

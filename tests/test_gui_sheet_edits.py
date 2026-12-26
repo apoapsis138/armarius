@@ -9,9 +9,11 @@ from pathlib import Path
 
 import pytest
 from gui_kit import (
+    FLAMMA,
     WAIT,
     answers,
     app_fixture,  # noqa: F401
+    buttons_of,
     pick,
     press,
     press_on,
@@ -20,15 +22,25 @@ from gui_kit import (
     sagas_fixture,  # noqa: F401
     typed,
     window_fixture,  # noqa: F401
+    words,
 )
+from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QDialog, QPlainTextEdit, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QDialog,
+    QPlainTextEdit,
+    QWidget,
+)
 
 from armarius.commands import Applied, Desk, Put, RecordsRead
+from armarius.gui.characteristic_cards import CharacterHeader
 from armarius.gui.form_window import FormWindow
+from armarius.gui.score_field import ScoreCard
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.records import Character, Record
+from armarius.records import Character, Covenant, Record
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
@@ -36,6 +48,7 @@ PIA = Character(
     id="ch-pia", name="Pia", owner="ana", known=True, religion="Of the old gods"
 )
 TOM = Character(id="ch-tom", name="Tom")
+NOVA = Character(id="ch-nova", name="Nova", play_state="In Creation")
 DETAIL, NOTES = "biographical_detail", "notes"
 type Drive = Callable[[FormWindow], None]
 
@@ -203,3 +216,202 @@ def _as_their_player(
 
     _press(window, "Edit", NOTES, taken_from_them)
     assert _saved(path, PIA).private_notes == "They fear the dark."
+
+
+def _header(window: MainWindow) -> CharacterHeader:
+    QApplication.processEvents()  # the page is drawn again once it is saved
+    header = window.page().findChild(CharacterHeader)
+    assert header is not None
+    return header
+
+
+def _card(window: MainWindow, name: str) -> ScoreCard:
+    cards = _header(window).cards
+    assert cards is not None
+    return cards.cards[name]
+
+
+def _type_over(window: MainWindow, name: str, *keys: Qt.Key | str) -> None:
+    """Double-click a Characteristic's card, then press the `keys` in the field
+    that opens."""
+    left = Qt.MouseButton.LeftButton
+    card = _card(window, name)
+    QTest.mouseClick(card, left)
+    QTest.mouseDClick(card, left)
+    _keys(window, name, *keys)
+
+
+def _keys(window: MainWindow, name: str, *keys: Qt.Key | str) -> None:
+    field = _card(window, name).editing
+    assert field is not None
+    for key in keys:
+        if isinstance(key, str):
+            QTest.keyClicks(field, key)
+        else:
+            QTest.keyClick(field, key)
+
+
+def _open(window: MainWindow) -> list[str]:
+    """The Characteristics whose fields are open."""
+    cards = _header(window).cards
+    assert cards is not None
+    return [key for key, card in cards.cards.items() if card.editing is not None]
+
+
+def _chosen(window: MainWindow) -> str:
+    cards = _header(window).cards
+    assert cards is not None
+    lit = [key for key, card in cards.cards.items() if getattr(card, "chosen", False)]
+    return " ".join(lit)
+
+
+def _says(window: MainWindow) -> str:
+    codex = window.page().findChild(Codex)
+    assert codex is not None
+    return " ".join(words(codex.inspector))
+
+
+def _press_header(window: MainWindow, label: str, *drives: Drive) -> list[str]:
+    titles = answers(window, *(partial(_drive, drive) for drive in drives))
+    press_on(_header(window), label)
+    assert len(titles) == len(drives)
+    return titles
+
+
+@pytest.mark.shows("page/character | Character info: Edit")
+@pytest.mark.shows("page/character | Characteristics: Edit")
+@pytest.mark.shows("tab/worksheet/Concept | Edit type")
+@pytest.mark.shows("tab/worksheet/Concept | Edit Year Born")
+def test_who_someone_is_is_changed_from_their_sheet_and_worksheet(
+    window: MainWindow, sagas: Path
+):
+    home = Covenant(id="cov-home", name="Durenmar")
+    path = saga(sagas, records=(home, NOVA, TOM, FLAMMA))
+    window.open_saga(path)
+    window.open_character(NOVA.id)
+
+    def renamed(box: FormWindow) -> None:
+        typed(box, "Name", " ")
+        press(box, "Save")
+        assert "give them one" in box.says.text()
+        typed(box, "Name", "Nova of Bonn")
+        pick(box, "Type", "grog")
+        pick(box, "Covenant", home.id)
+        press(box, "Save")
+
+    assert _press_header(window, "Edit", renamed) == ["Edit Character Info"]
+    nova = _saved(path, NOVA)
+    assert (nova.name, nova.type) == ("Nova of Bonn", "grog")
+    assert nova.covenant_id == home.id
+    assert "ova of Bonn Grog  ·  Durenmar" in " ".join(words(_header(window)))
+
+    def bought(box: FormWindow) -> None:
+        typed(box, "Stamina (Sta)", "2")
+        press(box, "Save")
+
+    assert _press_header(window, "Characteristics", bought) == ["Edit Characteristics"]
+    assert _saved(path, NOVA).stamina == 2
+
+    def companion(box: FormWindow) -> None:
+        pick(box, "Type", "companion")
+        press(box, "Save")
+
+    def born(box: FormWindow) -> None:
+        typed(box, "Year Born", "1195")
+        press(box, "Save")
+
+    window.open_worksheet(NOVA.id)
+    assert _press(window, "Edit type", "", companion) == ["Edit Character Info"]
+    _press(window, "Edit Year Born", "", born)
+    nova = _saved(path, NOVA)
+    assert (nova.type, nova.year_of_birth) == ("companion", 1195)
+
+    def homeless(box: FormWindow) -> None:
+        kinds = rows(box)["Type"]
+        assert isinstance(kinds, QComboBox) and kinds.count() == 2
+        pick(box, "Type", "Mythic Companion")
+        press(box, "Save")
+
+    # In Play, only the two kinds of companion change places.
+    window.open_character(TOM.id)
+    assert "Characteristics" not in buttons_of(_header(window))
+    _press_header(window, "Edit", homeless)
+    assert _saved(path, TOM).type == "Mythic Companion"
+
+    def settled(box: FormWindow) -> None:
+        assert [*rows(box)] == ["Name", "Covenant"]
+        press(box, "Cancel")
+
+    window.open_character(FLAMMA.id)
+    _press_header(window, "Edit", settled)
+
+
+@pytest.mark.shows("page/character | Characteristic card: edit the score in place")
+@pytest.mark.shows("page/character | Creation points line under Characteristics")
+def test_a_characteristic_is_typed_over_on_its_card(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    path = saga(sagas, records=(NOVA, PIA, TOM))
+    window.open_saga(path)
+    window.open_character(NOVA.id)
+    keys = Qt.Key
+
+    QTest.mouseClick(_card(window, "stamina"), Qt.MouseButton.LeftButton)
+    assert _open(window) == [] and "Points:" not in _says(window)
+    _type_over(window, "stamina", "2")
+    assert "3 of 7 spent" in _says(window)
+    # Tab saves it and opens the next card, whatever was saved elsewhere.
+    _keys(window, "stamina", keys.Key_Tab)
+    assert _saved(path, NOVA).stamina == 2
+    assert _open(window) == ["presence"]
+    _keys(window, "presence", "1")
+    _elsewhere(window, path, replace(_saved(path, NOVA), hair="red"))
+    assert _open(window) == ["presence"]
+    _keys(window, "presence", keys.Key_Return)
+    nova = _saved(path, NOVA)
+    assert (nova.presence, nova.hair) == (1, "red") and _open(window) == []
+
+    _type_over(window, "presence", "3", keys.Key_Escape)
+    assert _open(window) == [] and "Points:" not in _says(window)
+    _type_over(window, "presence", "3")
+    _elsewhere(window, path, replace(nova, presence=2))
+    assert _open(window) == [] and _saved(path, NOVA).presence == 2
+    _type_over(window, "dexterity", "-1")
+    QTest.mouseClick(_card(window, "perception"), Qt.MouseButton.LeftButton)
+    # The click is made on the page as drawn again, once it is there.
+    for _ in range(3):
+        QApplication.processEvents()
+    assert _chosen(window) == "perception"
+    assert _saved(path, NOVA).dexterity == -1 and _open(window) == []
+
+    _typed_over_in_play(window, path, monkeypatch)
+
+
+def _typed_over_in_play(
+    window: MainWindow, path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """In Play the storyguide is asked first, and a player can't."""
+    window.open_character(PIA.id)
+
+    def answered(button: str) -> Callable[[QDialog], None]:
+        def answer(box: QDialog) -> None:
+            assert isinstance(box, FormWindow)
+            assert "Stamina from 0 to +1" in box.says.text()
+            press(box, button)
+
+        return answer
+
+    titles = answers(window, answered("Cancel"), answered("Change"))
+    _type_over(window, "stamina", "1", Qt.Key.Key_Tab)
+    assert _saved(path, PIA).stamina == 0 and _open(window) == ["presence"]
+    _keys(window, "presence", Qt.Key.Key_Escape)
+    _type_over(window, "stamina", "1", Qt.Key.Key_Return)
+    assert titles == ["Change Stamina"] * 2
+    assert _saved(path, PIA).stamina == 1
+
+    assert window.saga is not None
+    window.saga.writer.admit("ana", "player")
+    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
+    window.open_character(PIA.id)
+    QTest.mouseDClick(_card(window, "stamina"), Qt.MouseButton.LeftButton)
+    assert _open(window) == []

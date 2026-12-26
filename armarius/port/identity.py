@@ -1,0 +1,212 @@
+"""Who a character is and how each Characteristic stands, as the top of their
+sheet changes them."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, replace
+from typing import Final
+
+from ..catalog import Catalog
+from ..commands import BuyCharacteristics, Command, Put, RecordsRead
+from ..records import (
+    MOST_CHARACTERISTIC,
+    UNNAMED,
+    Character,
+    Characteristic,
+    CharacterType,
+    Covenant,
+)
+from ..seats import Viewer, readable, seen
+from ..store import SagaReads
+from .biography import BiographyForm, may_write
+from .creation import (
+    EditCharacteristicsForm,
+    Subject,
+    by_name,
+    called,
+    points_of,
+    signed,
+    subject,
+)
+from .entry_choices import Asking
+from .forms import Act, Answer, Asked, FormRequest
+from .houses import NONE, concept_acts
+from .sheet import Fact, ScoreEdits
+
+#: The types one may still change between once In Play, by what each is called.
+_COMPANIONS: Final[Mapping[CharacterType, str]] = {
+    "companion": "Companion",
+    "Mythic Companion": "Mythic Companion",
+}
+#: Every type, in the order offered.
+_TYPES: Final[Mapping[CharacterType, str]] = {
+    "magus": "Magus",
+    **_COMPANIONS,
+    "grog": "Grog",
+}
+_WHILE_CREATING: Final = (
+    "While In Creation. The worksheet's steps follow the type; what earlier "
+    "steps recorded is kept but no longer counts."
+)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CharacterInfoForm:
+    """Their name, what type of character they are and which covenant they
+    belong to."""
+
+    character_id: str
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        with saga.snapshot():
+            found = subject(saga, viewer, self.character_id, catalog, play_state=None)
+            if found is None:
+                return None
+            covenants = readable(saga, Covenant, viewer)
+            versions = {
+                each.id: stored.version
+                for each in covenants
+                if (stored := seen(viewer, saga, each.id))
+            }
+        who, types = found.character, _types(found)
+        homes = {NONE: "(unassigned)"} | {
+            each.id: each.name or UNNAMED
+            for each in by_name(covenants, viewer, versions)
+        }
+
+        def answered(given: Mapping[str, Answer]) -> tuple[Asking, Character]:
+            asking, kind = Asking(found.context, given), who.type
+            name = asking.words("name", "Name", who.name, "Name: give them one.")
+            if types:
+                note = _WHILE_CREATING if who.play_state == "In Creation" else ""
+                named = {str(each): label for each, label in types.items()}
+                picked = asking.pick("type", "Type", named, who.type, note)
+                kind = next((each for each in types if each == picked), who.type)
+            home = asking.pick("covenant", "Covenant", homes, who.covenant_id or NONE)
+            return asking, replace(
+                who, name=name, type=kind, covenant_id=None if home == NONE else home
+            )
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            asking, _ = answered(given)
+            return Asked(questions=tuple(asking.questions), problem=asking.problem)
+
+        def build(answers: Mapping[str, Answer]) -> Put:
+            made = answered(answers)[1]
+            links = {who.covenant_id, made.covenant_id} & versions.keys()
+            read = {id: versions[id] for id in links if id is not None}
+            return Put(
+                actor=found.actor,
+                read=RecordsRead({**found.read.versions, **read}),
+                record=made,
+                words=f"{called(made)}'s Character Info changed.",
+            )
+
+        return FormRequest(
+            title="Edit Character Info", asks=asks, build=build, confirm="Save"
+        )
+
+
+def _types(found: Subject) -> Mapping[CharacterType, str]:
+    """The types whoever asks may make them; none if their type is settled."""
+    who = found.character
+    if not may_write(found, "type"):
+        return {}
+    if who.play_state == "In Creation":
+        return _TYPES
+    return _COMPANIONS if who.type in _COMPANIONS else {}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetScoreForm:
+    """Whether to have a Characteristic at the score typed for it. In Creation
+    it is bought at once. In Play only a storyguide may, and is asked first, as
+    they are fixed for most (DE p. 27)."""
+
+    character_id: str
+    name: Characteristic
+    score: int
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        found = subject(saga, viewer, self.character_id, catalog, play_state=None)
+        if found is None or not _may_score(found):
+            return None
+        who, caption = found.character, self.name.capitalize()
+        was: int = getattr(who, self.name)
+        if was == self.score:
+            return None
+        if who.play_state == "In Creation":
+            bought = BuyCharacteristics(
+                actor=found.actor,
+                read=found.read,
+                character_id=who.id,
+                scores={self.name: self.score},
+            )
+            return _asking_only("Edit Characteristics", "", bought, "Save")
+        change = f"{caption} from {signed(was)} to {signed(self.score)}"
+        changed = Put(
+            actor=found.actor,
+            read=found.read,
+            record=replace(who, **{self.name: self.score}),
+            words=f"{called(who)}'s {caption} went from {signed(was)} "
+            f"to {signed(self.score)}.",
+        )
+        return _asking_only(f"Change {caption}", f"Change {change}?", changed, "Change")
+
+
+def _asking_only(title: str, says: str, command: Command, confirm: str) -> FormRequest:
+    """A form that asks no more than whether to make the change."""
+    return FormRequest(
+        title=title,
+        asks=lambda _: Asked(questions=(), says=says),
+        build=lambda _: command,
+        confirm=confirm,
+    )
+
+
+def _may_score(found: Subject) -> bool:
+    if found.character.play_state == "In Creation":
+        return found.standing != "anyone"
+    return found.standing == "storyguide"
+
+
+def score_edits(found: Subject) -> ScoreEdits | None:
+    """How each Characteristic is changed where it is shown; None for whoever
+    may not."""
+    if not _may_score(found):
+        return None
+    creating = found.character.play_state == "In Creation"
+
+    def act(name: Characteristic, score: int) -> Act:
+        form = SetScoreForm(character_id=found.character.id, name=name, score=score)
+        return Act(label="Edit", form=form)
+
+    def points(name: Characteristic, score: int) -> tuple[Fact, ...]:
+        return points_of(found.context, {name: score}) if creating else ()
+
+    return ScoreEdits(most=MOST_CHARACTERISTIC, act=act, points=points)
+
+
+def header_acts(found: Subject) -> Iterator[Act]:
+    """What the top of their sheet changes, for whoever may."""
+    if found.standing == "anyone":
+        return
+    who = found.character
+    info = CharacterInfoForm(character_id=who.id)
+    yield Act(label="Edit", form=info, in_full="Edit Character Info")
+    if who.play_state == "In Creation":
+        scores = EditCharacteristicsForm(character_id=who.id)
+        yield Act(label="Characteristics", form=scores, in_full="Edit Characteristics")
+
+
+def concept_step_acts(found: Subject) -> Iterator[Act]:
+    """What the Concept step of their creation changes."""
+    who = found.character.id
+    yield Act(label="Edit type", form=CharacterInfoForm(character_id=who))
+    yield Act(label="Edit Year Born", form=BiographyForm(character_id=who))
+    yield from concept_acts(found)

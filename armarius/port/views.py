@@ -11,7 +11,7 @@ its own `Section`, and the sheet works without it.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Container, Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import replace
 from functools import partial
 from typing import Final
@@ -67,7 +67,7 @@ from ..rules import (
     short_arts,
     size_total,
 )
-from ..seats import FIELDS, Standing, Viewer, as_seen, seen
+from ..seats import FIELDS, Standing, Viewer, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
 from .biography import with_biography_act, with_notes_act
@@ -82,6 +82,7 @@ from .creation import (
 from .description import DESCRIPTION, OUT_OF_PLAY, SECRETS
 from .forms import Act, actor_for
 from .houses import sigil_holder, with_sigil
+from .identity import header_acts, score_edits
 from .in_play import with_virtue_acts
 from .sheet import (
     Confidence,
@@ -430,18 +431,6 @@ def spells(context: RuleContext) -> tuple[Entry, ...]:
     return _listed(context, context.character.spells, Spell, shown)
 
 
-def by_name[R: (Character, Covenant)](
-    records: Iterable[R], viewer: Viewer, known: Container[str]
-) -> list[R]:
-    """What `viewer` may read of `records`, by name; two of one name go by
-    id, so they keep one order. A link to a record whose id isn't
-    `known` is left out."""
-    read = [
-        as_seen(each, viewer.standing(each), known.__contains__) for each in records
-    ]
-    return sorted(read, key=lambda each: (each.name.casefold(), each.id))
-
-
 def what_they_are(character: Character, catalog: Catalog) -> str:
     """A character's type, with a magus's House."""
     kind = character.type[:1].upper() + character.type[1:]
@@ -637,4 +626,6 @@ def character_sheet(
         house=(character.house or "") if character.type == "magus" else "",
         confidence=_confidence(context),
         glance=_glance(context, covenant),
+        acts=(*header_acts(subject),),
+        scores=score_edits(subject),
     )

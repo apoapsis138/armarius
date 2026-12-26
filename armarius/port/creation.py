@@ -5,7 +5,7 @@ character since changed are refused as stale."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Container, Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
@@ -28,6 +28,7 @@ from ..records import (
     AbilityXp,
     Character,
     Characteristic,
+    Covenant,
     PlayState,
 )
 from ..rules import (
@@ -48,6 +49,7 @@ from ..rules import (
 from ..seats import Standing, Viewer, as_seen, seen
 from ..store import SagaReads
 from .forms import Answer, Asked, Choice, FormRequest, Question, Told, actor_for
+from .sheet import Fact
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -170,6 +172,18 @@ def subject(
     )
 
 
+def by_name[R: (Character, Covenant)](
+    records: Iterable[R], viewer: Viewer, known: Container[str]
+) -> list[R]:
+    """What `viewer` may read of `records`, by name; two of one name go by
+    id, so they keep one order. A link to a record whose id isn't
+    `known` is left out."""
+    read = [
+        as_seen(each, viewer.standing(each), known.__contains__) for each in records
+    ]
+    return sorted(read, key=lambda each: (each.name.casefold(), each.id))
+
+
 #: The books write Quickness "Qik", and cut the rest short.
 SHORT_NAMES: Final[Mapping[str, str]] = {
     name: "Qik" if name == "quickness" else name[:3].capitalize()
@@ -208,17 +222,9 @@ class EditCharacteristicsForm:
                         f"to +{MOST_CHARACTERISTIC}."
                     )
                     return Asked(questions=questions, says=words, problem=words)
-            then = replace(found.character, **scores)
-            points = characteristics_meter(replace(found.context, character=then))
-            costs = " ".join(
-                f"{SHORT_NAMES[name]} {signed(CHARACTERISTIC_COSTS[score])}"
-                for name, score in scores.items()
-            )
-            return Asked(
-                questions=questions,
-                says=f"Points: {points.spent} of {points.total} spent, "
-                f"{points.left_words}\nCost: {costs}",
-            )
+            points = points_of(found.context, scores)
+            says = "\n".join(f"{each.label}: {each.value}" for each in points)
+            return Asked(questions=questions, says=says)
 
         return FormRequest(
             title="Edit Characteristics",
@@ -243,6 +249,21 @@ def _scores(
         saved: int = getattr(character, name)
         scores[name] = answer if type(answer) is int else saved
     return scores
+
+
+def points_of(
+    context: RuleContext, scores: Mapping[Characteristic, int]
+) -> tuple[Fact, ...]:
+    """What the points would come to with those `scores`, and what each of
+    their Characteristics costs."""
+    then = replace(context.character, **scores)
+    points = characteristics_meter(replace(context, character=then))
+    costs = " ".join(
+        f"{short} {signed(CHARACTERISTIC_COSTS[getattr(then, name)])}"
+        for name, short in SHORT_NAMES.items()
+    )
+    spent = f"{points.spent} of {points.total} spent, {points.left_words}"
+    return Fact(label="Points", value=spent), Fact(label="Cost", value=costs)
 
 
 def characteristics_meter(context: RuleContext) -> Meter:

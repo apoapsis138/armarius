@@ -47,9 +47,9 @@ from ..records import Character, SagaSource, SourceEntry
 from ..rules import count
 from ..seats import Viewer, readable
 from ..store import SagaReads
+from .creation import by_name
 from .forms import Act, Answer, Asked, FormRequest, Question, Told, actor_for
 from .sheet import Entry, Fact, Passage, SectionView, Summary
-from .views import by_name
 
 SOURCES = "saga_sources"
 OWN: Final = "The saga's own source"

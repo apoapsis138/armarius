@@ -17,7 +17,7 @@ from gui_kit import (
     window_fixture,  # noqa: F401
     words,
 )
-from PySide6.QtCore import QBuffer, QIODevice, QSize, Qt
+from PySide6.QtCore import QBuffer, QIODevice, QPoint, QSize, Qt
 from PySide6.QtGui import QImage, QImageWriter
 from PySide6.QtWidgets import QApplication, QLabel
 
@@ -203,4 +203,5 @@ def test_the_header_shows_a_portrait_and_the_inspector_says_when_it_cannot(
         header = window.page().findChild(CharacterHeader)
         assert header is not None
         assert header.rect().contains(header.frame.geometry())
-        assert header.frame.geometry().right() < header.title.x()
+        name = header.title.mapTo(header, QPoint(0, 0))
+        assert header.frame.geometry().right() < name.x()

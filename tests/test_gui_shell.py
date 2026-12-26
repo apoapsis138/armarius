@@ -866,12 +866,12 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
             codex.open_chapter(chapter)
             current = codex.pages.currentWidget()
             assert "Not in the catalog" not in words(current)
-            for button in current.findChildren(QPushButton):
-                if button.objectName() == "edit":
-                    button.click()
+            for button in current.findChildren(QPushButton, "edit"):
+                button.click()
 
     # The last step of the one still being made moves them to In Play unasked.
-    titles = ["Add Virtues", "Add Flaws", "Edit Characteristics", "Native Language"]
+    titles = ["Edit Character Info", "Edit Biographical Detail"]
+    titles += ["Add Virtues", "Add Flaws", "Edit Characteristics", "Native Language"]
     titles += ["Add a Personality Trait", "Add a Reputation"]
     assert [title for on, title in asked if on == "Creation Worksheet"] == titles
     assert ("Leandro", "Gain or Lose in Play: Leandro") in asked

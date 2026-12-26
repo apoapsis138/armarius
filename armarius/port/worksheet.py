@@ -43,7 +43,8 @@ from .creation import (
 )
 from .description import house_marked, personality_traits, reputations
 from .forms import Act
-from .houses import concept_acts, still_to_come
+from .houses import still_to_come
+from .identity import concept_step_acts
 from .sheet import Entry, Fact, Passage, SectionView, Summary
 from .taking import SIDES, AddVirtuesForm, entry_acts
 from .traits import finishing_list
@@ -145,7 +146,7 @@ def _steps(found: Subject) -> Iterator[StepView]:
         title="Concept",
         checks=(*checks_of(context, "concept"), *still_to_come(context)),
         facts=(*_concept(context),),
-        acts=(*concept_acts(found),),
+        acts=(*concept_step_acts(found),),
     )
     yield StepView(
         key="virtues",
