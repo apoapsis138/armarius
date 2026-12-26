@@ -110,7 +110,7 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
 
 _GIVES_NOTHING = (
     "Virtue: Sturdy Boots (Practice): entry 'practice_refused:sturdy_boots' "
-    "grants.abilities names unknown Ability 'other_pack:lore'."
+    "grants.abilities.0 names unknown Ability 'other_pack:lore'."
 )
 
 

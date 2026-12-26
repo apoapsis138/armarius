@@ -260,9 +260,10 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     may_await=may_await,
                     virtue_kind="flaw" if name == "flaws" else None,
                 )
-        for ref in grants.abilities:
+        for index, ref in enumerate(grants.abilities):
+            at = f"{where}.abilities.{index}"
             yield EntryReference(
-                where=f"{where}.abilities",
+                where=f"{at}.chosen" if ref.chosen else at,
                 target_id=ref.id,
                 expected_kind=Ability,
                 # A blank of the entry's says which kind, as a detail would.

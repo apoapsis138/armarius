@@ -348,16 +348,29 @@ def test_a_bad_entry_of_each_kind_is_refused_at_the_field_its_author_wrote(
     assert "leak" not in message
 
 
-def test_a_blank_can_only_fill_an_ability_that_has_one(tmp_path: Path) -> None:
-    given = _gives(chosen="thing")
-    given["grants"]["abilities"][0]["id"] = "ab_second_sight"
+@pytest.mark.parametrize(
+    ("given", "words"),
+    [
+        (
+            {"id": "ab_second_sight", "chosen": "thing"},
+            "1.chosen names a detail for 'ab_second_sight', which has no blank.",
+        ),
+        # Its own one blank for words isn't taken to be the Ability's.
+        ({"id": "ab_area_lore"}, "1 gives 'ab_area_lore' and doesn't say which."),
+    ],
+)
+def test_a_blank_fills_an_ability_that_has_one_and_names_it(
+    tmp_path: Path, given: dict[str, Any], words: str
+) -> None:
+    grants = {"abilities": [{"id": "ab_awareness"}, given]}
     seer = {"id": "vf_seer", "kind": "virtue", "name": "Seer", **LEAST["virtue"]}
     with pytest.raises(CatalogError) as raised:
-        made_up_pack(tmp_path, {**seer, **given}, base=load_definitive_edition())
-    assert str(raised.value) == (
-        "pack.json: entry 'vf_seer' grants.abilities names a detail for "
-        "'ab_second_sight', which has no blank."
-    )
+        made_up_pack(
+            tmp_path,
+            {**seer, **_blank(), "grants": grants},
+            base=load_definitive_edition(),
+        )
+    assert str(raised.value) == (f"pack.json: entry 'vf_seer' grants.abilities.{words}")
 
 
 @pytest.mark.parametrize(
