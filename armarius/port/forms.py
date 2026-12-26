@@ -6,8 +6,9 @@ submit"). Nothing here mutates a saga, and no question says how it is drawn.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from itertools import chain
 from typing import TYPE_CHECKING, Any, Final, Literal, Protocol
 
 from ..catalog import Catalog
@@ -240,17 +241,24 @@ def _starts_from(
     return next((each.now for each in asked if each.key == key), None)
 
 
+def altered(form: FormRequest[Any], given: Mapping[str, Answer]) -> frozenset[str]:
+    """The keys of the answers `given` that aren't what `form` started from."""
+    return frozenset(
+        key for key, answer in given.items() if _starts_from(form, given, key) != answer
+    )
+
+
 def refused_words(
     result: Refused | NeedsConfirmation,
-    opened: Mapping[str, FormRequest[Any]],
+    since: Mapping[str, Sequence[FormRequest[Any]]],
     newer: FormRequest[Any] | None,
     given: Mapping[str, Answer],
 ) -> str:
-    """What to say of a refusal over a form answered with `given`, each answer
-    to the form as it stood when `opened` under its key, which is `newer` now,
-    or None with nothing left to ask. Out of date, it says which of those
-    answers can't be kept, and which would replace what has been saved
-    meanwhile."""
+    """What to say of a refusal over a form answered with `given`, which is
+    `newer` now, or None with nothing left to ask. `since` has, under an answer's
+    key, every form it has stood in from the one it was first given to. Out of
+    date, it says which of those answers can't be kept, and which would replace
+    what has been saved meanwhile."""
     if not isinstance(result, Refused) or result.reason != "stale":
         return result.words
     if newer is None:
@@ -258,17 +266,18 @@ def refused_words(
     kept = still_answered(newer, given)
     labels = {
         each.key: each.label
-        for form in (*opened.values(), newer)
+        for form in (*chain.from_iterable(since.values()), newer)
         for each in form.asked(given).questions
     }
     lost = [labels[key] for key in given if key in labels and key not in kept]
     # What was ticked may be kept in part.
     part = [labels[key] for key in kept if kept[key] != given[key]]
+    now = {key: _starts_from(newer, kept, key) for key in altered(newer, kept)}
     both = [
         labels[key]
-        for key, answer in kept.items()
-        if _starts_from(newer, kept, key)
-        not in (_starts_from(opened[key], given, key), answer)
+        for key in kept
+        if key in now
+        and any(_starts_from(form, given, key) != now[key] for form in since[key])
     ]
     said = [OUT_OF_DATE]
     if lost:
@@ -280,9 +289,9 @@ def refused_words(
         said.append(f"{rest} you answered is still here.")
     if both:
         said.append(f"It would replace what is now saved for {', '.join(both)}.")
-    now = newer.asked(kept)
-    if (kept or not lost) and not now.problem:
-        confirm = now.confirm or newer.confirm
+    asked = newer.asked(kept)
+    if (kept or not lost) and not asked.problem:
+        confirm = asked.confirm or newer.confirm
         said.append(f"Press {confirm} again if it is still right.")
     return " ".join(said)
 
