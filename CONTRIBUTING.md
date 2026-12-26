@@ -11,9 +11,9 @@ can hold yet are listed at the end with what will hold them.
 
 ## Checks
 
-- **While working:** `uv run python tools/story_check.py` runs plain
-  `pytest`, import sorting, `ruff format`, `ruff check` and `pyright` in one
-  call.
+- **While working:** `uv run python tools/story_check.py` runs `pytest`
+  in parallel on 8 workers (`-n 8 --dist worksteal`), import sorting,
+  `ruff format`, `ruff check` and `pyright` in one call.
 - **Before handing a change over:** `uv run python tools/story_check.py
   --full` runs the same checks on a clean commit and records HEAD in
   `.git/story-check-passed/`. A single test runs on its own with
