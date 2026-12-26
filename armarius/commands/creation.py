@@ -7,7 +7,6 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from types import MappingProxyType
-from typing import ClassVar
 
 from ..catalog import Catalog, House, MythicCompanionKind
 from ..records import CHARACTERISTICS, Character, Characteristic
@@ -108,19 +107,18 @@ def as_player_sees(context: RuleContext, saga: SagaReads) -> RuleContext:
     """`context` with only what whoever plays the character may read of them,
     for a check: its words go to its player, and are the same whoever asks."""
     player = Viewer(context.character.owner, "player")
-    character = as_seen(
+    seen_character = as_seen(
         context.character,
         "player",
         lambda other: bool(other) and seen(player, saga, other) is not None,
     )
-    return replace(context, character=character)
+    return replace(context, character=seen_character.character)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CreationCommand(Command):
     """A step of making one character, for as long as they are In Creation."""
 
-    discloses: ClassVar[bool] = True
     read: RecordsRead
     character_id: str
 

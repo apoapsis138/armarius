@@ -290,7 +290,7 @@ def with_virtue_acts(found: Subject, listed: SectionView) -> SectionView:
     """The Virtues and Flaws `listed` on a sheet, with what its viewer may do
     to each, on each side and during the saga."""
     character = found.character
-    if not may_take(character, found.standing):
+    if not may_take(found.seen):
         return listed
 
     def added() -> Iterator[tuple[Act, ...]]:
