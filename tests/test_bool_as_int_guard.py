@@ -136,33 +136,105 @@ def _match_class_is(pattern: ast.AST, name: str) -> bool:
     )
 
 
-def _pattern_has_int(pattern: ast.AST) -> list[int]:
-    """Line numbers of `int()` class patterns not paired with `bool()`."""
-    if isinstance(pattern, ast.MatchOr) and any(
-        _match_class_is(alt, "bool") for alt in pattern.patterns
-    ):
-        return []
+def _pattern_int_targets(
+    pattern: ast.AST,
+    subject: ast.expr,
+    *,
+    top_level: bool = True,
+    bound_name: str | None = None,
+    skip_top_level: bool = False,
+) -> list[tuple[int, str | None]]:
+    """`(lineno, target_dump)` for each `int()` pattern not paired with `bool()`.
+
+    `target_dump` is None when a nested `int()` is unbound and therefore cannot
+    be excluded by a guard.
+    """
+    if isinstance(pattern, ast.MatchOr):
+        if any(_match_class_is(alt, "bool") for alt in pattern.patterns):
+            return []
+        out: list[tuple[int, str | None]] = []
+        for alt in pattern.patterns:
+            out.extend(
+                _pattern_int_targets(
+                    alt,
+                    subject,
+                    top_level=top_level,
+                    bound_name=bound_name,
+                    skip_top_level=skip_top_level,
+                )
+            )
+        return out
+    if isinstance(pattern, ast.MatchAs):
+        if pattern.pattern is None:
+            return []
+        return _pattern_int_targets(
+            pattern.pattern,
+            subject,
+            top_level=top_level,
+            bound_name=pattern.name or bound_name,
+            skip_top_level=skip_top_level,
+        )
     if _match_class_is(pattern, "int"):
-        return [pattern.lineno]
-    lines: list[int] = []
+        if top_level and skip_top_level:
+            return []
+        if bound_name is not None:
+            target: str | None = ast.dump(ast.Name(id=bound_name, ctx=ast.Load()))
+        elif top_level:
+            target = ast.dump(subject)
+        else:
+            target = None
+        return [(pattern.lineno, target)]
+    out = []
     for child in ast.iter_child_nodes(pattern):
-        lines.extend(_pattern_has_int(child))
-    return lines
+        out.extend(
+            _pattern_int_targets(
+                child,
+                subject,
+                top_level=False,
+                bound_name=None,
+                skip_top_level=skip_top_level,
+            )
+        )
+    return out
 
 
-def _guard_excludes_bool(guard: ast.expr | None, aliases: dict[str, ast.expr]) -> bool:
+def _positive_bool_targets(
+    node: ast.AST,
+    aliases: dict[str, ast.expr],
+) -> set[str]:
+    """Targets that are `bool` when `node` evaluates true (for `not (... or ...)`)."""
+    if (target := _is_isinstance_of(node, "bool", aliases)) is not None:
+        return {ast.dump(target)}
+    if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
+        out: set[str] = set()
+        for value in node.values:
+            out.update(_positive_bool_targets(value, aliases))
+        return out
+    return set()
+
+
+def _excluded_bool_targets(
+    guard: ast.expr | None,
+    aliases: dict[str, ast.expr],
+) -> set[str]:
+    """Targets guaranteed not to be `bool` when `guard` evaluates true."""
     if guard is None:
-        return False
-    for node in ast.walk(guard):
-        if _is_isinstance_of(node, "bool", aliases) is not None:
-            return True
-        if (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id == "is_whole_number"
-        ):
-            return True
-    return False
+        return set()
+    if isinstance(guard, ast.BoolOp) and isinstance(guard.op, ast.And):
+        out: set[str] = set()
+        for value in guard.values:
+            out.update(_excluded_bool_targets(value, aliases))
+        return out
+    if isinstance(guard, ast.UnaryOp) and isinstance(guard.op, ast.Not):
+        return _positive_bool_targets(guard.operand, aliases)
+    if (
+        isinstance(guard, ast.Call)
+        and isinstance(guard.func, ast.Name)
+        and guard.func.id == "is_whole_number"
+        and len(guard.args) == 1
+    ):
+        return {ast.dump(guard.args[0])}
+    return set()
 
 
 def _unguarded_match_int_checks(
@@ -178,11 +250,15 @@ def _unguarded_match_int_checks(
             if case.guard is None and _match_class_is(case.pattern, "bool"):
                 bool_caught = True
                 continue
-            if bool_caught:
+            targets = _pattern_int_targets(
+                case.pattern, node.subject, skip_top_level=bool_caught
+            )
+            if not targets:
                 continue
-            int_lines = _pattern_has_int(case.pattern)
-            if int_lines and not _guard_excludes_bool(case.guard, aliases):
-                lines.extend(int_lines)
+            excluded = _excluded_bool_targets(case.guard, aliases)
+            for lineno, target in targets:
+                if target is None or target not in excluded:
+                    lines.append(lineno)
     return lines
 
 
@@ -238,11 +314,31 @@ def test_guard_catches_past_mistake_and_variants() -> None:
         "            return low, high\n"
     )
     assert _unguarded_int_checks(guarded_match) == []
-    # Earlier unguarded `case bool():` passes:
+    # Earlier unguarded `case bool():` clears top-level `case int():`,
+    # but nested `int()` in a later sequence case is still flagged:
     bool_first_match = (
         "match x:\n    case bool():\n        pass\n    case int():\n        pass\n"
     )
     assert _unguarded_int_checks(bool_first_match) == []
+    nested_after_bool = (
+        "match s:\n"
+        "    case bool():\n"
+        "        pass\n"
+        "    case [None | int() as a, None | int() as b]:\n"
+        "        pass\n"
+    )
+    assert _unguarded_int_checks(nested_after_bool) == [4]
+    # Half-guarded or wrong-polarity `match` guards are flagged:
+    half_guarded = (
+        "match s:\n"
+        "    case [int() as a, int() as b] if not isinstance(a, bool):\n"
+        "        pass\n"
+    )
+    assert _unguarded_int_checks(half_guarded) == [2]
+    wrong_polarity_match = (
+        "match s:\n    case int() if isinstance(s, bool):\n        pass\n"
+    )
+    assert _unguarded_int_checks(wrong_polarity_match) == [2]
     # `isinstance` variants caught:
     assert _unguarded_int_checks("isinstance(x, int)") == [1]
     assert _unguarded_int_checks("isinstance(x, (int, float))") == [1]
