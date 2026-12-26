@@ -574,25 +574,32 @@ def test_guard_catches_second_sqlite_writer_and_allows_readonly(tmp_path: Path):
     )
     (pkg / "store" / "reader.py").write_text(
         "import sqlite3\n"
-        "from sqlite3 import dbapi2\n"
+        "import sqlite3 as db\n"
+        "from sqlite3 import connect as open_db, dbapi2\n"
         "def ok(p): return sqlite3.connect(f'file:{p}?mode=ro', uri=True)\n"
         "def ok_lit(): return sqlite3.connect('file:saga.armarius?mode=ro', uri=True)\n"
         "def bad(p): return sqlite3.connect(p)\n"
         "def bad_name(): return sqlite3.connect('file:saga-mode=ro.armarius', uri=True)\n"
         "def bad_conn(p): return sqlite3.Connection(p)\n"
-        "def bad_alias(p):\n"
+        "def bad_alias(p, op=db.connect):\n"
         "    opener = sqlite3.connect\n"
-        "    return opener(p)\n"
-        "def bad_dbapi(p): return dbapi2.connect(p)\n",
+        "    return opener(p), op(p), open_db(p)\n"
+        "def bad_dbapi(p): return dbapi2.connect(p)\n"
+        "class Store:\n"
+        "    def connect(self, p): return open_db(p)\n",
         encoding="utf-8",
     )
     assert sqlite_writer_violations(pkg) == [
-        f"{PACKAGE}.store.reader:5 opens writable sqlite3 connection",
         f"{PACKAGE}.store.reader:6 opens writable sqlite3 connection",
         f"{PACKAGE}.store.reader:7 opens writable sqlite3 connection",
-        f"{PACKAGE}.store.reader:10 opens writable sqlite3 connection",
+        f"{PACKAGE}.store.reader:8 opens writable sqlite3 connection",
         f"{PACKAGE}.store.reader:11 opens writable sqlite3 connection",
+        f"{PACKAGE}.store.reader:11 opens writable sqlite3 connection",
+        f"{PACKAGE}.store.reader:11 opens writable sqlite3 connection",
+        f"{PACKAGE}.store.reader:12 opens writable sqlite3 connection",
+        f"{PACKAGE}.store.reader:14 opens writable sqlite3 connection",
         f"{PACKAGE}.store.reader:9 opens writable sqlite3 connection",
+        f"{PACKAGE}.store.reader:10 opens writable sqlite3 connection",
     ]
 
 

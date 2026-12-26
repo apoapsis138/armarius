@@ -20,11 +20,9 @@ from armarius.records import check_int, is_whole_number
 
 ARMARIUS = REPO / "armarius"
 
-_UNION_NAMES = frozenset({"Union", "typing.Union"})
-
 
 def _is_union_subscript(node: ast.Subscript, scope: Scope) -> bool:
-    return bool(scope.resolve_names(node.value) & _UNION_NAMES)
+    return scope.matches_symbol(node.value, "Union")
 
 
 def _mentions_type(
@@ -333,6 +331,12 @@ def test_guard_catches_past_mistake_and_variants() -> None:
     assert _unguarded_int_checks(
         "from typing import Union as U\ntype Num = U[int, float]\nisinstance(x, Num)"
     ) == [3]
+    assert _unguarded_int_checks(
+        "import typing_extensions as te\nisinstance(x, te.Union[int, str])"
+    ) == [2]
+    assert _unguarded_int_checks(
+        "def f(x: Annotated[object, V(lambda v: isinstance(v, int))]):\n    pass\n"
+    ) == [1]
     assert (
         _unguarded_int_checks(
             "Num = int\ndef f():\n    Num = str\n    isinstance(x, Num)\n"

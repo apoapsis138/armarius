@@ -32,7 +32,7 @@ can hold yet are listed at the end with what will hold them.
 - **Guard tests reuse `tests/ast_kit.py`.** New AST and tracked-file scans use
   `tracked_files`, `tracked_python_files`, `module_name`,
   `resolve_import_from`, and `walk_scopes` / `Scope` from `tests/ast_kit.py`
-  instead of hand-rolling `git ls-files` or alias maps.
+  instead of hand-rolling `git ls-files` or alias maps (`tests/test_ast_kit.py`).
 - **Tests are isolated**: each gets a temporary saga folder and settings,
   and `tests/conftest.py` closes every window a test leaves open, so
   parallel runs are safe.

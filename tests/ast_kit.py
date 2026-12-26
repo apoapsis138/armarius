@@ -40,9 +40,15 @@ def module_name(path: Path, repo: Path = REPO) -> str:
 
 
 def resolve_import_from(node: ast.ImportFrom, module: str, *, is_package: bool) -> str:
-    """Resolve an absolute or relative `from ... import ...` module path."""
+    """Resolve an absolute or relative `from ... import ...` module path.
+
+    When `module` is empty and the import is relative, keeps the leading dots
+    so relative imports are never mistaken for top-level modules.
+    """
     if node.level == 0:
         return node.module or ""
+    if not module:
+        return "." * node.level + (node.module or "")
     base = module.split(".") if is_package else module.split(".")[:-1]
     up = node.level - 1
     if up > len(base):
@@ -52,10 +58,17 @@ def resolve_import_from(node: ast.ImportFrom, module: str, *, is_package: bool) 
 
 
 class Scope:
-    """Lexical binding table for one Python scope (module, class, function, lambda)."""
+    """Static lexical binding table for one Python scope.
 
-    def __init__(self, parent: Scope | None = None) -> None:
+    Tracks imports, assignments, annotated assignments, tuple/list unpacking,
+    PEP 695 `type` aliases, walrus bindings, parameter defaults, and local
+    shadowing from `def`/`class`/parameters/`for`/`with`/`except`/`match` and
+    comprehensions. Dynamic mutations via `global`/`nonlocal` are not tracked.
+    """
+
+    def __init__(self, parent: Scope | None = None, *, is_class: bool = False) -> None:
         self.parent = parent
+        self.is_class = is_class
         self._bindings: dict[str, list[_Binding]] = {}
 
     def bind_import(self, local: str, target: str) -> None:
@@ -70,7 +83,7 @@ class Scope:
     def _owner(self, name: str) -> Scope | None:
         cur: Scope | None = self
         while cur is not None:
-            if name in cur._bindings:
+            if (cur is self or not cur.is_class) and name in cur._bindings:
                 return cur
             cur = cur.parent
         return None
@@ -78,6 +91,15 @@ class Scope:
     def resolve_names(self, expr: ast.expr) -> set[str]:
         """Dotted target names `expr` can refer to in this scope."""
         return self._resolve_names(expr, frozenset())
+
+    def matches_symbol(self, expr: ast.expr, symbol: str) -> bool:
+        """True if `expr` accesses `.symbol` or resolves to `symbol` / `*.symbol`."""
+        if isinstance(expr, ast.Attribute) and expr.attr == symbol:
+            return True
+        suffix = f".{symbol}"
+        return any(
+            name == symbol or name.endswith(suffix) for name in self.resolve_names(expr)
+        )
 
     def _resolve_names(self, expr: ast.expr, seen: _Seen) -> set[str]:
         if isinstance(expr, ast.NamedExpr):
@@ -133,14 +155,32 @@ class Scope:
         return out
 
 
+def _shadow_target(scope: Scope, target: ast.AST) -> None:
+    if isinstance(target, ast.Name):
+        scope.bind_shadow(target.id)
+    elif isinstance(target, ast.Tuple | ast.List):
+        for elt in target.elts:
+            _shadow_target(scope, elt)
+    elif isinstance(target, ast.Starred):
+        _shadow_target(scope, target.value)
+
+
 def _bind_target(scope: Scope, target: ast.AST, value: ast.expr) -> None:
     if isinstance(target, ast.Name):
         scope.bind_expr(target.id, value, scope)
-    elif isinstance(target, ast.Tuple | ast.List) and isinstance(
-        value, ast.Tuple | ast.List
-    ):
-        for sub_target, sub_value in zip(target.elts, value.elts, strict=False):
-            _bind_target(scope, sub_target, sub_value)
+    elif isinstance(target, ast.Tuple | ast.List):
+        if isinstance(value, ast.Tuple | ast.List) and not any(
+            isinstance(elt, ast.Starred) for elt in target.elts
+        ):
+            for idx, sub_target in enumerate(target.elts):
+                if idx < len(value.elts):
+                    _bind_target(scope, sub_target, value.elts[idx])
+                else:
+                    _shadow_target(scope, sub_target)
+        else:
+            _shadow_target(scope, target)
+    elif isinstance(target, ast.Starred):
+        _shadow_target(scope, target.value)
 
 
 def _bind_params(args: ast.arguments, outer: Scope, inner: Scope) -> None:
@@ -175,7 +215,10 @@ def _collect_bindings(
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
             scope.bind_shadow(node.name)
             continue
-        if isinstance(node, ast.Lambda):
+        if isinstance(
+            node,
+            ast.Lambda | ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp,
+        ):
             continue
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -200,6 +243,19 @@ def _collect_bindings(
             scope.bind_expr(node.name.id, node.value, scope)
         elif isinstance(node, ast.NamedExpr):
             _bind_target(scope, node.target, node.value)
+        elif isinstance(node, ast.For | ast.AsyncFor):
+            _shadow_target(scope, node.target)
+        elif isinstance(node, ast.With | ast.AsyncWith):
+            for item in node.items:
+                if item.optional_vars is not None:
+                    _shadow_target(scope, item.optional_vars)
+        elif (
+            isinstance(node, ast.ExceptHandler | ast.MatchAs | ast.MatchStar)
+            and node.name
+        ):
+            scope.bind_shadow(node.name)
+        elif isinstance(node, ast.MatchMapping) and node.rest:
+            scope.bind_shadow(node.rest)
         stack.extend(ast.iter_child_nodes(node))
 
 
@@ -209,7 +265,7 @@ def walk_scopes(
     module: str = "",
     is_package: bool = False,
 ) -> Iterator[tuple[ast.AST, Scope]]:
-    """Yield `(node, scope)` for every AST node in `tree` with lexical bindings."""
+    """Yield `(node, scope)` for every AST node in `tree` with its lexical `Scope`."""
 
     def visit(node: ast.AST, scope: Scope) -> Iterator[tuple[ast.AST, Scope]]:
         if isinstance(node, ast.Module):
@@ -222,8 +278,8 @@ def walk_scopes(
             yield node, scope
             for child in (
                 *node.decorator_list,
-                *node.args.defaults,
-                *(d for d in node.args.kw_defaults if d is not None),
+                *node.type_params,
+                node.args,
                 *(a for a in (node.returns,) if a is not None),
             ):
                 yield from visit(child, scope)
@@ -235,23 +291,42 @@ def walk_scopes(
             return
         if isinstance(node, ast.ClassDef):
             yield node, scope
-            for child in (*node.decorator_list, *node.bases, *node.keywords):
+            for child in (
+                *node.decorator_list,
+                *node.type_params,
+                *node.bases,
+                *node.keywords,
+            ):
                 yield from visit(child, scope)
-            inner = Scope(scope)
+            inner = Scope(scope, is_class=True)
             _collect_bindings(node.body, inner, module, is_package=is_package)
             for stmt in node.body:
                 yield from visit(stmt, inner)
             return
         if isinstance(node, ast.Lambda):
             yield node, scope
-            for child in (
-                *node.args.defaults,
-                *(d for d in node.args.kw_defaults if d is not None),
-            ):
-                yield from visit(child, scope)
+            yield from visit(node.args, scope)
             inner = Scope(scope)
             _bind_params(node.args, scope, inner)
             yield from visit(node.body, inner)
+            return
+        if isinstance(
+            node, ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp
+        ):
+            yield node, scope
+            inner = Scope(scope)
+            for idx, gen in enumerate(node.generators):
+                yield gen, scope if idx == 0 else inner
+                yield from visit(gen.iter, scope if idx == 0 else inner)
+                _shadow_target(inner, gen.target)
+                yield from visit(gen.target, inner)
+                for cond in gen.ifs:
+                    yield from visit(cond, inner)
+            if isinstance(node, ast.DictComp):
+                yield from visit(node.key, inner)
+                yield from visit(node.value, inner)
+            else:
+                yield from visit(node.elt, inner)
             return
         yield node, scope
         for child in ast.iter_child_nodes(node):

@@ -23,9 +23,7 @@ HELPER_MODULE = "armarius/gui/plain_text.py"
 
 
 def _is_qlabel_ref(node: ast.expr, scope: Scope) -> bool:
-    return any(
-        t == "QLabel" or t.endswith(".QLabel") for t in scope.resolve_names(node)
-    )
+    return scope.matches_symbol(node, "QLabel")
 
 
 def plain_text_violations(
@@ -124,11 +122,12 @@ def test_guard_catches_raw_qlabel_aliases_subclasses_and_tooltips(tmp_path: Path
         "Local = RawLabel\n"
         "class BadSub(RawLabel): pass\n"
         "class BadAttrSub(W.QLabel): pass\n"
-        "def bad(w):\n"
+        "def bad(w, widgets):\n"
         "    RawLabel('a')\n"
         "    Local('b')\n"
         "    W.QLabel('c')\n"
-        "    w.setToolTip('d')\n",
+        "    w.setToolTip('d')\n"
+        "    widgets.QLabel('e')\n",
         encoding="utf-8",
     )
     bad = plain_text_violations(
@@ -149,6 +148,8 @@ def test_guard_catches_raw_qlabel_aliases_subclasses_and_tooltips(tmp_path: Path
         "use plain_label() or rich_label() from armarius.gui.plain_text",
         "armarius/gui/offenders.py:10 calls .setToolTip() directly; "
         "use set_plain_tooltip() from armarius.gui.plain_text",
+        "armarius/gui/offenders.py:11 calls QLabel() directly; "
+        "use plain_label() or rich_label() from armarius.gui.plain_text",
     ]
 
 

@@ -24,10 +24,10 @@ from __future__ import annotations
 
 import ast
 import re
-import subprocess
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+from ast_kit import REPO, tracked_files
+
 ADRS = REPO / "docs" / "adr"
 DOCS = ("DESIGN.md", "CONTRIBUTING.md")
 OWN_DOCS = (*DOCS, "docs/colour-vision.md")
@@ -141,10 +141,11 @@ def _superseded(path: Path) -> bool:
 
 
 def _tracked(root: Path) -> list[Path]:
-    listed = subprocess.run(
-        ["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True
-    ).stdout.splitlines()
-    return [root / name for name in listed if Path(name).suffix in POINTER_SUFFIXES]
+    return [
+        root / name
+        for name in tracked_files(root)
+        if Path(name).suffix in POINTER_SUFFIXES
+    ]
 
 
 def pointer_violations(root: Path = REPO, files: list[Path] | None = None) -> list[str]:

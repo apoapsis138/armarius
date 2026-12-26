@@ -130,14 +130,6 @@ def own_aliases(tree: ast.Module, known: dict[str, set[str]]) -> dict[str, set[s
     return found
 
 
-def _module(path: Path) -> str:
-    return module_name(path, REPO)
-
-
-def _imported(node: ast.ImportFrom, module: str, is_package: bool) -> str:
-    return resolve_import_from(node, module, is_package=is_package)
-
-
 def _top_imports(tree: ast.Module) -> list[ast.ImportFrom]:
     found: list[ast.ImportFrom] = []
     for node in tree.body:
@@ -158,16 +150,20 @@ def _package() -> dict[Path, ast.Module]:
 
 
 def package_aliases(trees: dict[Path, ast.Module]) -> dict[Path, dict[str, set[str]]]:
-    defined: dict[str, dict[str, set[str]]] = {_module(p): {} for p in trees}
+    defined: dict[str, dict[str, set[str]]] = {module_name(p, REPO): {} for p in trees}
     imports: dict[Path, dict[str, set[str]]] = {p: {} for p in trees}
     changed = True
     while changed:
         changed = False
         for path, tree in trees.items():
-            module = _module(path)
+            module = module_name(path, REPO)
             seen = imports[path]
             for node in _top_imports(tree):
-                source = defined.get(_imported(node, module, path.stem == "__init__"))
+                source = defined.get(
+                    resolve_import_from(
+                        node, module, is_package=path.stem == "__init__"
+                    )
+                )
                 for name in node.names:
                     words = (source or {}).get(name.name)
                     used = name.asname or name.name
@@ -186,14 +182,17 @@ def aliases_in_reach(
 ) -> dict[Path, dict[str, set[str]]]:
     imported = package_aliases(trees)
     defined = {
-        _module(path): own_aliases(tree, imported[path]) for path, tree in trees.items()
+        module_name(path, REPO): own_aliases(tree, imported[path])
+        for path, tree in trees.items()
     }
     reach: dict[Path, dict[str, set[str]]] = {}
     for path, tree in trees.items():
-        module = _module(path)
+        module = module_name(path, REPO)
         known = dict(defined[module])
         for node in _top_imports(tree):
-            source = _imported(node, module, path.stem == "__init__")
+            source = resolve_import_from(
+                node, module, is_package=path.stem == "__init__"
+            )
             for name in node.names:
                 inside = defined.get(f"{source}.{name.name}", {})
                 used = name.asname or name.name
@@ -224,14 +223,14 @@ def _every_alias(
     trees: dict[Path, ast.Module], imported: dict[Path, dict[str, set[str]]]
 ) -> dict[str, set[str]]:
     found = {
-        f"{_module(path).removeprefix('armarius.')}.{name}": words
+        f"{module_name(path, REPO).removeprefix('armarius.')}.{name}": words
         for path, tree in trees.items()
         for name, words in own_aliases(tree, imported[path]).items()
         if name not in imported[path]
     }
     for path, tree in trees.items():
         if tags := _class_kind_tags(tree):
-            found[f"{_module(path).removeprefix('armarius.')}.kind"] = tags
+            found[f"{module_name(path, REPO).removeprefix('armarius.')}.kind"] = tags
     return found
 
 
@@ -294,22 +293,29 @@ def _list_words(tree: ast.Module, known: dict[str, set[str]]) -> dict[str, set[s
 def module_lists(
     trees: dict[Path, ast.Module], aliases: dict[Path, dict[str, set[str]]]
 ) -> dict[Path, dict[str, set[str]]]:
-    own = {_module(p): _list_words(t, aliases.get(p, {})) for p, t in trees.items()}
-    found = {_module(path): dict(own[_module(path)]) for path in trees}
+    own = {
+        module_name(p, REPO): _list_words(t, aliases.get(p, {}))
+        for p, t in trees.items()
+    }
+    found = {
+        module_name(path, REPO): dict(own[module_name(path, REPO)]) for path in trees
+    }
     changed = True
     while changed:
         changed = False
         for path, tree in trees.items():
-            module = _module(path)
+            module = module_name(path, REPO)
             for node in _top_imports(tree):
-                source = _imported(node, module, path.stem == "__init__")
+                source = resolve_import_from(
+                    node, module, is_package=path.stem == "__init__"
+                )
                 there = found.get(source, {})
                 for name in node.names:
                     used = name.asname or name.name
                     if name.name in there and used not in found[module]:
                         found[module][used] = there[name.name]
                         changed = True
-    return {path: found[_module(path)] for path in trees}
+    return {path: found[module_name(path, REPO)] for path in trees}
 
 
 def _closed_tuples(tree: ast.Module) -> set[str]:

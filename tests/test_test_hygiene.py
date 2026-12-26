@@ -183,16 +183,6 @@ def _ratchet_violations(
     return bad
 
 
-def _imported_names(nodes: list[ast.AST], symbol: str) -> set[str]:
-    return {symbol} | {
-        alias.asname
-        for node in nodes
-        if isinstance(node, ast.ImportFrom)
-        for alias in node.names
-        if alias.name == symbol and alias.asname
-    }
-
-
 def _per_file_counts(
     tests_dir: Path, count_tree: Callable[[ast.AST], int], *, skip: set[str]
 ) -> dict[str, int]:
@@ -207,14 +197,12 @@ def _per_file_counts(
 
 
 def _count_hand_built_writers(tree: ast.AST) -> int:
-    count = 0
-    for node, scope in walk_scopes(tree):
-        if isinstance(node, ast.Call):
-            targets = scope.resolve_names(node.func)
-            count += any(
-                t == "SingleWriter" or t.endswith(".SingleWriter") for t in targets
-            )
-    return count
+    return sum(
+        1
+        for node, scope in walk_scopes(tree)
+        if isinstance(node, ast.Call)
+        and scope.matches_symbol(node.func, "SingleWriter")
+    )
 
 
 def hand_built_writer_violations(
@@ -230,9 +218,18 @@ def hand_built_writer_violations(
     )
 
 
-def _refused_names(nodes: list[ast.AST]) -> set[str]:
-    names = _imported_names(nodes, "Refused")
-    classes = [node for node in nodes if isinstance(node, ast.ClassDef)]
+def _refused_names(tree: ast.AST) -> set[str]:
+    names = {"Refused"}
+    classes: list[ast.ClassDef] = []
+    for node, scope in walk_scopes(tree):
+        if isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                if alias.name == "Refused" and alias.asname:
+                    names.add(alias.asname)
+        elif isinstance(node, ast.ClassDef):
+            classes.append(node)
+            if any(scope.matches_symbol(base, "Refused") for base in node.bases):
+                names.add(node.name)
     changed = True
     while changed:
         changed = False
@@ -263,7 +260,7 @@ def _is_isinstance(node: ast.AST) -> bool:
 
 
 def _count_bare_refusals(tree: ast.AST) -> int:
-    names = _refused_names(list(ast.walk(tree)))
+    names = _refused_names(tree)
     count = 0
 
     def visit(node: ast.AST) -> None:
@@ -381,12 +378,16 @@ def test_guard_catches_a_new_hand_built_writer(tmp_path: Path):
         (tmp_path / name).write_text(two, encoding="utf-8")
     (tmp_path / "test_fewer.py").write_text("SingleWriter(path)\n", encoding="utf-8")
     (tmp_path / "test_alias.py").write_text(
-        "from armarius.commands import SingleWriter as Writer\nWriter(path)\n",
+        "from armarius.commands import SingleWriter as Writer\n"
+        "Local = Writer\n"
+        "def f(commands):\n"
+        "    Local(path)\n"
+        "    commands.SingleWriter(path)\n",
         encoding="utf-8",
     )
     allowed = {"test_fewer.py": 2, "test_gone.py": 3, "test_listed.py": 1}
     assert hand_built_writer_violations(tmp_path, allowed) == [
-        "test_alias.py: 1 SingleWriter( calls (0)",
+        "test_alias.py: 2 SingleWriter( calls (0)",
         "test_fewer.py: 1 SingleWriter( calls (2): "
         "lower HAND_BUILT_WRITERS['test_fewer.py'] to 1",
         "test_gone.py: 0 SingleWriter( calls (3): "
@@ -575,7 +576,9 @@ def test_guard_catches_sleep_calls(tmp_path: Path):
         encoding="utf-8",
     )
     (tmp_path / "test_other.py").write_text(
-        "def sleep(x):\n    return x\nsleep(0.1)\nfake.sleep(0.1)\n",
+        "from .time import sleep as local_sleep\n"
+        "def sleep(x):\n    return x\n"
+        "sleep(0.1)\nlocal_sleep(0.1)\nfake.sleep(0.1)\n",
         encoding="utf-8",
     )
     allowed = {"test_fewer.py": 2, "test_gone.py": 3, "test_listed.py": 1}

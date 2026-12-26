@@ -64,6 +64,8 @@ def test_tracked_files_and_module_import_helpers(tmp_path: Path) -> None:
         resolve_import_from(n, "pkg.sub.mod", is_package=False) for n in imports
     ] == ["pkg.sub", "pkg.other", "abs.mod", ""]
     assert resolve_import_from(imports[0], "pkg.sub", is_package=True) == "pkg.sub"
+    assert resolve_import_from(imports[0], "", is_package=False) == "."
+    assert resolve_import_from(imports[1], "", is_package=False) == "..other"
     assert REPO.is_dir()
 
 
@@ -100,19 +102,25 @@ def test_scope_resolution_imports_rebindings_unpacking_and_defaults() -> None:
     ]
 
 
-def test_scope_isolation_shadowing_cycles_and_branch_rebinds() -> None:
+def test_scope_isolation_shadowing_classes_and_annotations() -> None:
     source = (
         "from time import sleep\n"
+        "from .time import sleep as local_sleep\n"
         "def f():\n"
         "    wait = sleep\n"
         "    wait(1)\n"
         "def g():\n"
         "    wait(1)\n"
-        "def shadow_fn():\n"
+        "def shadow_forms(sleep_p, fakes):\n"
         "    def sleep(x): return x\n"
         "    sleep(1)\n"
-        "def shadow_param(sleep):\n"
+        "    sleep_p(1)\n"
+        "def unpack_and_loop(fakes):\n"
+        "    sleep, _ = fakes()\n"
         "    sleep(1)\n"
+        "def for_shadow(fakes):\n"
+        "    for sleep in fakes:\n"
+        "        sleep(1)\n"
         "def same_name_default(sleep=sleep):\n"
         "    sleep(1)\n"
         "def cyclic():\n"
@@ -125,41 +133,62 @@ def test_scope_isolation_shadowing_cycles_and_branch_rebinds() -> None:
         "    else:\n"
         "        fn = other\n"
         "    fn(1)\n"
+        "class Box:\n"
+        "    def sleep(self):\n"
+        "        return sleep(1)\n"
+        "def annotated(x: Annotated[object, V(lambda v: sleep(v))]):\n"
+        "    local_sleep(1)\n"
+        "    return [sleep(1) for sleep in ()]\n"
     )
     found = _calls(source)
     assert found == [
-        (4, {"time.sleep"}),
-        (6, {"wait"}),
-        (9, set()),
+        (5, {"time.sleep"}),
+        (7, {"wait"}),
+        (10, set()),
         (11, set()),
-        (13, {"time.sleep"}),
+        (13, set()),
+        (14, set()),
         (17, set()),
-        (23, {"time.sleep", "other"}),
+        (19, {"time.sleep"}),
+        (23, set()),
+        (29, {"time.sleep", "other"}),
+        (32, {"time.sleep"}),
+        (33, {"V"}),
+        (33, {"time.sleep"}),
+        (34, {".time.sleep"}),
+        (35, set()),
     ]
 
 
-def test_pep695_type_aliases_and_resolve_exprs() -> None:
+def test_pep695_type_aliases_and_matches_symbol() -> None:
     source = (
         "from typing import Union as U\n"
         "type Num = int | float\n"
         "type Boxed = U[Num, str]\n"
-        "def f():\n"
+        "def f(commands):\n"
         "    type Num = str\n"
         "    isinstance(x, Num)\n"
+        "    commands.SingleWriter(p)\n"
+        "    import_module('x').SingleWriter(p)\n"
         "isinstance(x, Boxed)\n"
     )
     tree = ast.parse(source)
     seen: list[tuple[int, list[str]]] = []
+    matched_writers: list[int] = []
     for node, scope in walk_scopes(tree):
-        if isinstance(node, ast.Call) and len(node.args) == 2:
-            exprs = scope.resolve_exprs(node.args[1])
-            seen.append((node.lineno, [ast.dump(e) for e, _ in exprs]))
+        if isinstance(node, ast.Call):
+            if scope.matches_symbol(node.func, "SingleWriter"):
+                matched_writers.append(node.lineno)
+            elif len(node.args) == 2:
+                exprs = scope.resolve_exprs(node.args[1])
+                seen.append((node.lineno, [ast.dump(e) for e, _ in exprs]))
+    assert matched_writers == [7, 8]
     assert len(seen) == 2
     assert seen[0][0] == 6 and "id='str'" in seen[0][1][0]
-    assert seen[1][0] == 7 and "id='U'" in seen[1][1][0]
+    assert seen[1][0] == 9 and "id='U'" in seen[1][1][0]
 
 
-def test_resolver_catches_past_alias_and_spelling_misses() -> None:
+def test_resolver_handles_aliased_openers_writers_sleeps_and_unions() -> None:
     # 1. Aliased SQLite connect/Connection and local opener rebind.
     sqlite_src = (
         "import sqlite3 as db\n"
@@ -209,10 +238,9 @@ def test_resolver_catches_past_alias_and_spelling_misses() -> None:
         "isinstance(x, Whole)\n"
     )
     tree = ast.parse(int_src)
-    call_scope = next(
+    node, scope = next(
         (node, scope) for node, scope in walk_scopes(tree) if isinstance(node, ast.Call)
     )
-    node, scope = call_scope
     resolved = scope.resolve_exprs(node.args[1])
     assert len(resolved) == 1
     sub, sub_scope = resolved[0]
@@ -220,3 +248,20 @@ def test_resolver_catches_past_alias_and_spelling_misses() -> None:
     assert sub_scope.resolve_names(sub.value) == {"typing.Union"}
     assert isinstance(sub.slice, ast.Tuple)
     assert sub_scope.resolve_names(sub.slice.elts[0]) == {"builtins.int"}
+
+
+def test_tests_reuse_ast_kit_for_git_ls_files() -> None:
+    tests_dir = REPO / "tests"
+    offenders: list[str] = []
+    for path in sorted(tests_dir.rglob("*.py")):
+        rel = path.relative_to(REPO).as_posix()
+        if rel in ("tests/ast_kit.py", "tests/test_ast_kit.py"):
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and node.value == "ls-files":
+                offenders.append(f"{rel}:{node.lineno}")
+    assert not offenders, (
+        "Use `tracked_files` or `tracked_python_files` from tests/ast_kit.py "
+        "instead of calling `git ls-files` directly: " + ", ".join(offenders)
+    )
