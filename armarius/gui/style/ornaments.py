@@ -24,6 +24,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QPushButton, QWidget
 
 from ...style.palettes import Palette
+from ..plain_text import set_plain_tooltip
 from . import liveries
 from .flourish import HEDERA, HEDERA_LEFT, HEDERA_RIGHT, fading, leaf
 from .flourish import alpha as _alpha
@@ -126,7 +127,7 @@ class FleuronButton(QPushButton):
     def __init__(self, p: Palette, tip: str) -> None:
         super().__init__()
         self.p = p
-        self.setToolTip(tip)
+        set_plain_tooltip(self, tip)
         self.setAccessibleName(tip)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFlat(True)

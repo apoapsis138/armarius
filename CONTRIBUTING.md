@@ -84,6 +84,11 @@ can hold yet are listed at the end with what will hold them.
   `QImage`. Never raise one. When a port leaves fewer, the suite fails until
   you lower or remove the entry and the pinned total its message names. A
   long file may be shorter than its entry until it is back within 500 lines.
+- **Ported desktop labels and tooltips render plain text by default**
+  (`tests/test_gui_plain_text.py`): ported `armarius/gui/` code creates
+  labels through `plain_label` / `rich_label` (or subclasses `PlainLabel` /
+  `RichLabel`) and sets tooltips through `set_plain_tooltip` in
+  `armarius/gui/plain_text.py`, never raw `QLabel(` or `.setToolTip(`.
 
 ## Code rules
 

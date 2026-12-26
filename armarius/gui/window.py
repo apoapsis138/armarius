@@ -49,6 +49,7 @@ from .icon import app_icon
 from .medallions import SeasonHeadpiece
 from .notice import Notice, reason
 from .open_saga import OpenSaga
+from .plain_text import set_plain_tooltip
 from .saga_page import SagaPage
 from .settings_window import SettingsWindow
 from .slots import SHELL_PAGES
@@ -129,7 +130,7 @@ class MainWindow(QMainWindow):
         bar.addWidget(self.drag, 1)
         self.settings = QPushButton()
         self.settings.setFlat(True)
-        self.settings.setToolTip("Settings")
+        set_plain_tooltip(self.settings, "Settings")
         self.settings.setAccessibleName("Settings")
         self.settings.clicked.connect(self.open_settings)
         bar.addWidget(self.settings)
@@ -225,9 +226,8 @@ class MainWindow(QMainWindow):
             snapping.make_snappable(self)
             self.controls.update()
             self.controls.buttons[MAXIMISE].update()
-            self.controls.buttons[MAXIMISE].setToolTip(
-                "Restore" if self.isMaximized() else "Maximise"
-            )
+            tip = "Restore" if self.isMaximized() else "Maximise"
+            set_plain_tooltip(self.controls.buttons[MAXIMISE], tip)
         super().changeEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:

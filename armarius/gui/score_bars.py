@@ -11,6 +11,7 @@ from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent,
 from PySide6.QtWidgets import QGridLayout, QWidget
 
 from .cards import as_written
+from .plain_text import set_plain_tooltip
 from .style.pieces import serif, text
 from .style.tokens import HEADING, HINT, VALUE, M, S
 from .themes import Palette
@@ -163,7 +164,7 @@ class Pips(QWidget):
         self.filled, self.total, self.colour = filled, total, colour
         self.step = self.SIZE * min(1, (self.MOST - 1) / max(1, total - 1))
         self.setFixedSize(min(total, self.MOST) * self.SIZE, self.SIZE)
-        self.setToolTip(f"{filled} of {total}")
+        set_plain_tooltip(self, f"{filled} of {total}")
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)

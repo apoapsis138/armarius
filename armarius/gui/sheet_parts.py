@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from .markup_html import to_html
+from .plain_text import RichLabel
 from .style.pieces import (
     serif,
     text,
@@ -33,7 +34,7 @@ def _fixed_font() -> QFont:
     return font
 
 
-class TextBlock(QLabel):
+class TextBlock(RichLabel):
     """Core text (app markup) as a selectable, wrapping label."""
 
     def __init__(

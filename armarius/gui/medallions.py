@@ -1,5 +1,4 @@
 """The season medallions, drawn: six sets of roundels, each a painter keyed by its set (a Strategy), all drawn in code.
-
 The glass, enamel, wax and illumination keep their own pigments on either
 theme, as the illuminated initial does; only the rings and ink of the
 quieter sets, and the present season's glow, follow the theme.
@@ -34,6 +33,7 @@ from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 from ..records import SagaInfo, Season
 from .pictures import SERIF
+from .plain_text import set_plain_tooltip
 from .style.illumination import gold
 from .style.ornaments import Headpiece
 from .style.paper import shade
@@ -863,7 +863,7 @@ class Medallion(QWidget):
         self.drawn_as = drawn_as
         self.now, self.caption = now, caption
         self.set_radius(radius)
-        self.setToolTip(f"{season} {year}" + (" (now)" if now else ""))
+        set_plain_tooltip(self, f"{season} {year}" + (" (now)" if now else ""))
 
     def set_radius(self, radius: float) -> None:
         """Draw it `radius` across, its room round it growing or shrinking

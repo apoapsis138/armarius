@@ -43,9 +43,10 @@ from ..port import (
 from ..rules import Check, Mark
 from .acts import list_buttons, table_section
 from .cards import PageHeader, as_written, edit_button
-from .markup_html import MARK_COLOURS, plain_tip
+from .markup_html import MARK_COLOURS
 from .picks import Pick, Picks, Shown
 from .places import at
+from .plain_text import set_plain_tooltip
 from .sections import dim_line, fact_grid, link_line, section
 from .sheet_parts import TextBlock
 from .step_abilities import AbilitiesTable, Drafts, xp_entries
@@ -121,12 +122,13 @@ class WorksheetPage(QWidget):
             self.p["text-error"],
             self._turn_to,
         )
-        line.setToolTip(
+        set_plain_tooltip(
+            line,
             "\n".join(
                 f"{title}: {check.words}"
                 for title, broken in found.items()
                 for check in broken
-            )
+            ),
         )
         return line
 
@@ -207,7 +209,7 @@ class WorksheetPage(QWidget):
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         words = act.in_full.replace("Delete", "Remove", 1)
         button.setAccessibleName(words)
-        button.setToolTip(plain_tip(words))
+        set_plain_tooltip(button, words)
         button.clicked.connect(partial(self.ask, act))
         return button
 
@@ -332,7 +334,7 @@ class MeterBar(QWidget):
     def show_meter(self, meter: Meter) -> None:
         self.meter = meter
         said = f"{meter.label}: {meter.words}"
-        self.setToolTip(said)
+        set_plain_tooltip(self, said)
         self.setAccessibleName(said)
         self.update()
 

@@ -52,6 +52,7 @@ from PySide6.QtWidgets import (
 
 from . import pictures
 from .choices import OwnRows, paint_choice
+from .plain_text import set_plain_tooltip
 from .style.frame import CLOSE
 from .style.liveries import GROUPS, THEMES, Theme
 from .style.pieces import heading as heading_font
@@ -246,7 +247,7 @@ class BrightnessSwitch(QWidget):
         super().__init__()
         self.p, self.flip = p, flip
         self.setAccessibleName("Light or dark")
-        self.setToolTip("Every theme, light or dark")
+        set_plain_tooltip(self, "Every theme, light or dark")
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(XS)

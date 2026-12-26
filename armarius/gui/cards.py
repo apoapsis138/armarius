@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from .. import artwork
 from . import pictures
+from .plain_text import plain_label, set_plain_tooltip
 from .style import focus_ring
 from .style.ornaments import corner_flourishes
 from .style.pieces import (
@@ -166,12 +167,12 @@ class NewCard(QFrame):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setProperty(focus_ring.OUTSIDE, True)
-        self.setToolTip(hint or words)
+        set_plain_tooltip(self, hint or words)
         self.setMinimumHeight(64)
         row = QHBoxLayout(self)
         row.setContentsMargins(M, S, M, S)
         row.setSpacing(S)
-        symbol = QLabel()
+        symbol = plain_label()
         symbol.setPixmap(pictures.pixmap(artwork.icon(concept), p["dim"], 28, 2.0))
         row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignVCenter)
         column = QVBoxLayout()
@@ -206,7 +207,7 @@ def stat_box(
 
 
 def symbol_label(path: Path, p: Palette, size: int = 36) -> QLabel:
-    label = QLabel()
+    label = plain_label()
     label.setPixmap(pictures.pixmap(path, p["heading"], size, 2.0))
     return label
 

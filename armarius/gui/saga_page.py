@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from functools import partial
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from .. import artwork
 from ..port import Act, PersonView, SagaView
@@ -27,6 +27,7 @@ from .cards import (
 )
 from .pictures import PortraitSource, person_picture
 from .places import at
+from .plain_text import plain_label
 from .season_panel import SeasonPanel
 from .style.few_lines import FewLines
 from .style.pieces import Card, card_grid, chapter_title, scrolling_page, serif, text
@@ -115,7 +116,7 @@ class SagaPage(QWidget):
         return parts
 
     def _person_card(self, person: PersonView) -> Card:
-        figure = QLabel()
+        figure = plain_label()
         figure.setPixmap(self.figures[person.id])
         figure.setAlignment(Qt.AlignmentFlag.AlignTop)
         opens = partial(self.open_character, person.id)

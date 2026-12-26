@@ -17,7 +17,6 @@ from PySide6.QtWidgets import (
     QBoxLayout,
     QGridLayout,
     QHBoxLayout,
-    QLabel,
     QPushButton,
     QSizePolicy,
     QSpacerItem,
@@ -31,6 +30,7 @@ from ..port import SHORT_NAMES, Confidence, SectionView, SheetView
 from . import pictures
 from .cards import ClickableCard, stat_box
 from .places import at
+from .plain_text import PlainLabel, set_plain_tooltip
 from .portrait_frame import Frame
 from .score_bars import Pips
 from .style.pieces import (
@@ -63,7 +63,7 @@ CARD_HEIGHT = 64
 PIPS = 5
 
 
-class Caption(QLabel):
+class Caption(PlainLabel):
     """A card's caption: the whole word while every caption of its
     `fellows` (the other cards') fits, the books' abbreviation once any
     card is too narrow for its word, so the cards never mix the two."""
@@ -187,11 +187,11 @@ class ModeToggle(QWidget):
         switch.clicked.connect(lambda _checked=False: move(sheet))
         switch.setEnabled(sheet.move is not None)
         if sheet.move is not None:
-            switch.setToolTip(sheet.move.label)
+            set_plain_tooltip(switch, sheet.move.label)
         if sheet.has_worksheet:
             opens = self._add("Worksheet", "worksheet", p)
             opens.clicked.connect(lambda _checked=False: make(sheet.id))
-            opens.setToolTip("Open the Creation Worksheet")
+            set_plain_tooltip(opens, "Open the Creation Worksheet")
 
     def _add(self, words: str, icon: Concept, p: Palette) -> QPushButton:
         drawn = pictures.icon(icon, p["label"], 16)

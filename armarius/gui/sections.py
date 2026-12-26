@@ -13,6 +13,7 @@ from ..markup import markdown_text
 from ..port import Fact
 from .cards import as_written
 from .markup_html import to_html
+from .plain_text import rich_label
 from .style.ornaments import FleuronRule
 from .style.pieces import chapter_title, initial_letter, serif, text
 from .style.tokens import HINT, LABEL, VALUE, XL, XS, S
@@ -146,8 +147,9 @@ def link_line(
         f'<a href="{html.escape(key)}" style="color:{colour}">{html.escape(link)}</a>'
         for key, link in links
     )
-    line = QLabel(f'<span style="color:{colour}">{html.escape(words)} </span>{said}')
-    line.setTextFormat(Qt.TextFormat.RichText)
+    line = rich_label(
+        f'<span style="color:{colour}">{html.escape(words)} </span>{said}'
+    )
     line.setWordWrap(True)
     line.setFont(serif(VALUE, italic=True))
     line.setTextInteractionFlags(

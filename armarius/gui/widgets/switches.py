@@ -8,6 +8,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QWidget
 
+from ..plain_text import set_plain_tooltip
 from ..themes import Palette
 
 #: A read-only switch's tooltip: what it stands at, and who changes it.
@@ -38,7 +39,7 @@ class StateSwitch(QWidget):
         self.read_only = on_pick is None
         self.setFixedSize(self.STOP * len(self.stops) + 2, 18)
         if self.read_only:
-            self.setToolTip(READ_ONLY_SWITCH.format(state))
+            set_plain_tooltip(self, READ_ONLY_SWITCH.format(state))
             return
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)

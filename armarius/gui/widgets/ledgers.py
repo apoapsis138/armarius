@@ -19,6 +19,7 @@ from ... import artwork
 from ...port import SectionView
 from ...style.palettes import words_on
 from .. import pictures
+from ..plain_text import set_plain_tooltip
 from ..style.pieces import data_font, mix, serif
 from ..style.tokens import DATA, LABEL, VALUE
 from ..themes import Palette
@@ -199,7 +200,7 @@ def arts_heat_grid(
     for column, form in enumerate(forms):
         head = QStandardItem(form[:2])
         head.setIcon(art_icon(form.lower(), p, HEAT_SYMBOL))
-        head.setToolTip(form)
+        set_plain_tooltip(head, form)
         model.setHorizontalHeaderItem(column, head)
     for row, technique in enumerate(techniques):
         head = QStandardItem(technique)
@@ -218,7 +219,7 @@ def arts_heat_grid(
             font = data_font(DATA)
             font.setBold(heat > HOT)
             cell.setFont(font)
-            cell.setToolTip(f"{technique} {form}: {total}")
+            set_plain_tooltip(cell, f"{technique} {form}: {total}")
             model.setItem(row, column, cell)
     view = QTableView()
     view.setModel(model)

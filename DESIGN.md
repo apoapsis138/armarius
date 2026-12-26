@@ -385,3 +385,7 @@ checked by screenshots until their checks are ported with the pages.
   click, off in tests and probes (`ARMARIUS_MOTION`, `ARMARIUS_SOUNDS`).
 - **Printing adapts the page already drawn**, so a PDF says what the
   screen does.
+- **Plain text by default.** Ported desktop labels and tooltips go through
+  `armarius/gui/plain_text.py` (`plain_label`, `rich_label` for trusted
+  markup, `PlainLabel`/`RichLabel`, and `set_plain_tooltip`) so text with
+  angle brackets renders literally (`tests/test_gui_plain_text.py`).

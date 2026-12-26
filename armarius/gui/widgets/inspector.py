@@ -12,7 +12,6 @@ from PySide6.QtWidgets import (
     QDialog,
     QFrame,
     QHBoxLayout,
-    QLabel,
     QPushButton,
     QScrollArea,
     QVBoxLayout,
@@ -28,6 +27,7 @@ from .. import motion, pictures
 from ..cards import as_written
 from ..markup_html import to_html
 from ..places import at
+from ..plain_text import plain_label, rich_label
 from ..style import gilding, liveries
 from ..style.paper import lift
 from ..style.pieces import heading as heading_font
@@ -210,9 +210,8 @@ def _reading_dialog(
     if citation is not None:
         parts.append("")
         parts.append(f"[$label]Source:[/] [i]{escape(citation.printed)}[/i]")
-    body = QLabel(to_html("\n".join(parts), p))
+    body = rich_label(to_html("\n".join(parts), p))
     body.setFont(serif(VALUE))
-    body.setTextFormat(Qt.TextFormat.RichText)
     body.setWordWrap(True)
     body.setAlignment(Qt.AlignmentFlag.AlignTop)
     body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -250,7 +249,7 @@ class Inspector(QFrame):
         top = self.top = QHBoxLayout()
         self.action: QWidget | None = None
         self._reading: QDialog | None = None
-        self.symbol = QLabel()
+        self.symbol = plain_label()
         top.addWidget(self.symbol)
         self.title = as_written(
             text("", p["heading"], heading_font(HEADING, p), wrap=True)
@@ -263,9 +262,8 @@ class Inspector(QFrame):
         )
         column.addWidget(self.subtitle)
         column.addWidget(rule(p))
-        self.body = QLabel()
+        self.body = rich_label()
         self.body.setFont(serif(VALUE))
-        self.body.setTextFormat(Qt.TextFormat.RichText)
         self.body.setWordWrap(True)
         self.body.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
