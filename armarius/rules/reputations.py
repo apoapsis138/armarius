@@ -150,6 +150,21 @@ def with_reputation(
     return replace(context.character, reputations=tuple(filter(None, kept)))
 
 
+def rollable_type(held: HeldReputation) -> CitedTable:
+    """The type a roll with the Reputation takes its Ease Factor from. ValueError
+    for one the catalog doesn't have, or that the book gives no Ease Factors."""
+    if held.table is None:
+        raise ValueError(
+            "That Reputation's type isn't one this app has, so it can't be rolled."
+        )
+    if not held.table.rows:
+        raise ValueError(
+            f"The book gives {held.table.name} no Ease Factors, so the storyguide "
+            "says who has heard of it."
+        )
+    return held.table
+
+
 def reputation_roll(
     context: RuleContext,
     *,
@@ -172,19 +187,11 @@ def reputation_roll(
     )
     if held is None:
         raise ValueError(f"{context.character.name} has no such Reputation.")
-    if held.table is None:
-        raise ValueError(
-            "That Reputation's type isn't one this app has, so it can't be rolled."
-        )
-    if not held.table.rows:
-        raise ValueError(
-            f"The book gives {held.table.name} no Ease Factors, so the storyguide "
-            "says who has heard of it."
-        )
-    row = held.table.lookup(step)
+    table = rollable_type(held)
+    row = table.lookup(step)
     if row is None:
-        raise ValueError(f"A {held.table.name} has no distance at Ease Factor {step}.")
+        raise ValueError(f"A {table.name} has no distance at Ease Factor {step}.")
     return (
         Breakdown(total_kind="reputation", lines=(held.line,)),
-        entry_line(held.table, f"Ease Factor ({row.text('distance')})", step),
+        entry_line(table, f"Ease Factor ({row.text('distance')})", step),
     )

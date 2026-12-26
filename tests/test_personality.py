@@ -29,6 +29,7 @@ from armarius.commands import (
     SingleWriter,
     SwitchRule,
 )
+from armarius.port.traits import ReputationRollForm
 from armarius.records import (
     Character,
     Chosen,
@@ -47,6 +48,7 @@ from armarius.rules import (
     with_reputation,
 )
 from armarius.rules.requirements import check_good_reputations
+from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
 LOCAL = "table_reputation_local"
@@ -194,6 +196,20 @@ def test_a_reputation_that_cant_be_rolled_throws_nothing(
     path: Path, asked: RollReputation, words: str
 ):
     assert ask(path, asked) == Refused("invalid", words)
+
+
+@pytest.mark.parametrize("kind", ["table_from_elsewhere", ACADEMIC])
+def test_the_roll_form_says_why_a_reputation_cant_be_rolled(path: Path, kind: str):
+    """The form opens on it and gives the refusal the Command would."""
+    with SagaReader.open(path) as saga:
+        form = ReputationRollForm(
+            character_id="ch", reputation=f"{kind} {DRAGONS}"
+        ).request(saga, DESKTOP, load_definitive_edition())
+    assert form is not None
+    asked = form.asks({})
+    refused = ask(path, replace(HEARD, reputation_type=kind))
+    assert refused == Refused("invalid", asked.problem)
+    assert [question.key for question in asked.questions] == ["reputation"]
 
 
 def test_a_reputation_is_kept_as_experience_and_reopens_at_its_score(path: Path):
