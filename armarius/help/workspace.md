@@ -131,7 +131,7 @@ Who a character is: their background, personality and Reputations, and what has 
 
 The eight Characteristics, each a card with its score. Choose one to read about it in the Inspector.
 
-**To change a score**, double-click its card, or press **Enter** or `F2` on it, and type the new one. The **Up** and **Down** arrow keys step it by 1. **Enter** saves, `Tab` saves and moves to the next card, and `Esc` cancels. No score goes past 5 above or below 0.
+**To change a score**, double-click its card, or press **Enter** or `F2` on it, and type the new one. The **Up** and **Down** arrow keys step it by 1. **Enter** saves, `Tab` saves and moves to the next card, and `Esc` cancels. A score is from -3 to +3.
 
 - **In Creation**, their player can do this and so can their storyguide. A line says how many points the scores cost and how many there are. **Characteristics** asks all eight at once.
 - **In Play**, only their storyguide can, and the app asks first. Characteristics are fixed for most characters by then (DE p. 27).
