@@ -12,7 +12,7 @@ from typing import Final, get_args
 from ..catalog import Catalog
 from ..commands import Put
 from ..records import Character, Handedness
-from ..rules import age, check_apprenticeship, has_apprenticeship
+from ..rules import age_in, check_apprenticeship, has_apprenticeship
 from ..seats import FIELDS, Viewer
 from ..seats.fields import reaches
 from ..store import SagaReads
@@ -26,6 +26,8 @@ from .sheet import SectionView
 RELIGIONS: Final = ("Christian", "Muslim", "Jewish", "Mazdean", "Pagan", "Other")
 #: The pick for no religion, which none can be written as: it ends in a space.
 _NO_RELIGION: Final = "none "
+#: What an answer to an age starts with if it is no age: the words follow it.
+_NO_AGE: Final = "?"
 FORMATTING: Final = (
     "Formatting: **bold**, *italic*, ~~struck through~~; start a line with - for "
     "a bullet or 1. for a numbered list."
@@ -67,17 +69,26 @@ def ask_age(
     given: Mapping[str, Answer],
     year: int,
     *,
-    now: int | None = None,
     born: int | None = None,
     example: str = "Unknown",
 ) -> AgeAsked:
-    """Ask which age they reach in the saga's `year`, starting from `now`. One
-    left as it was moves no year of birth, though `born` gives no age."""
-    starts = written(now)
-    said, wrong = text(given, "age", starts).strip(), False
-    if said != starts:
-        wrong = bool(said) and not re.fullmatch(r"[0-9]{1,6}", said)
-        born = year - int(said) if said and not wrong else None
+    """Ask which age they reach in the saga's `year`, starting from the year of
+    birth `born`. The answer is the year of birth an age gives, so it means the
+    same when it is asked again in another year."""
+
+    def reads(words: str) -> str:
+        said = words.strip()
+        if re.fullmatch(r"[0-9]{1,6}", said):
+            return str(year - int(said))
+        return f"{_NO_AGE}{said}" if said else ""
+
+    starts = written(born)
+    answer = text(given, "age", starts)
+    if answer != starts:
+        born = int(answer) if re.fullmatch(r"-?[0-9]+", answer) else None
+    reached = age_in(year, born)
+    # A year still to come may stay, but no age gives one.
+    wrong = answer not in ("", starts) and reached is None
     return AgeAsked(
         question=Question(
             key="age",
@@ -86,6 +97,10 @@ def ask_age(
             now=starts,
             example=example,
             beside="" if born is None else f"born {born}",
+            shown=answer[len(_NO_AGE) :]
+            if answer.startswith(_NO_AGE)
+            else written(reached),
+            reads=reads,
         ),
         year_of_birth=born,
         problem="Age is a whole number, or nothing." if wrong else "",
@@ -94,10 +109,8 @@ def ask_age(
 
 def _born(found: Subject, asking: Asking) -> int | None:
     """Ask their age: the year of birth it gives."""
-    who, rules = found.character, found.context
-    asked = ask_age(
-        asking.given, rules.saga.year, now=age(rules), born=who.year_of_birth
-    )
+    who = found.character
+    asked = ask_age(asking.given, found.context.saga.year, born=who.year_of_birth)
     asking.questions.append(asked.question)
     asking.wrong(asked.problem)
     if asked.year_of_birth != who.year_of_birth:

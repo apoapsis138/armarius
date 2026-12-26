@@ -142,8 +142,9 @@ def test_an_age_is_saved_as_the_year_of_birth_it_gives(
     with SagaReader.open(path) as saga:
         request = form(character_id=ALYS.id).request(saga, DESKTOP, CATALOG)
     assert request is not None
-    assert {each.key: each.now for each in request.asked().questions}["age"] == starts
-    asked = request.asked({} if typed is None else {"age": typed})
+    age = {each.key: each for each in request.asked().questions}["age"]
+    assert age.shown == starts
+    asked = request.asked({} if typed is None else {"age": age.reads(typed)})
     questions = {each.key: each for each in asked.questions}
     assert questions["age"].beside == beside
     if saved == "wrong":

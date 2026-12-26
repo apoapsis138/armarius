@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO
+from conftest import INFO, writer_on
 from gui_kit import (
     RECORDS,
     answers,
@@ -33,12 +33,22 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QLabel,
+    QLineEdit,
     QVBoxLayout,
     QWidget,
 )
 
 from armarius.catalog import load_definitive_edition
-from armarius.commands import Desk
+from armarius.commands import (
+    AdvanceSeason,
+    Applied,
+    Command,
+    Desk,
+    Put,
+    RecordsRead,
+    Result,
+    WholeSaga,
+)
 from armarius.gui.cards import ClickableCard, NewCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.saga_page import SagaPage
@@ -48,9 +58,10 @@ from armarius.gui.style.tab_order import stops
 from armarius.gui.style.tokens import VALUE
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.port import saga_view, switch_rule
+from armarius.port import FormRequest, saga_view, switch_rule
+from armarius.port.biography import AgeForm
 from armarius.records import Character, Covenant
-from armarius.seats import Viewer
+from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader, SagaStore
 from armarius.store.pictures import file_of
 
@@ -363,6 +374,44 @@ def test_a_box_with_no_line_to_wrap_is_as_high_as_what_it_asks(window: MainWindo
         window.ask,
     )
     assert box.height() == box.sizeHint().height()
+
+
+def test_an_age_gives_the_same_year_of_birth_once_the_saga_reaches_another(
+    window: MainWindow, sagas: Path
+):
+    alone = replace(LEANDRO, covenant_id=None, play_state="In Creation")
+    path = saga(sagas, replace(LED, season="Winter"), (alone,))
+    with writer_on(path) as writer, SagaReader.open(path) as reader:
+
+        def ask() -> FormRequest | None:
+            form = AgeForm(character_id=alone.id)
+            return form.request(reader, DESKTOP, load_definitive_edition())
+
+        def send(command: Command) -> Result:
+            return writer.submit(command).result(10)
+
+        before = ask()
+        assert before is not None
+        box = FormWindow(before, ask, send, window.palette_, window, window.ask)
+        field = rows(box)["Age"]
+        assert isinstance(field, QLineEdit)
+        typed(box, "Age", " 050")
+        assert field.text() == " 050" and "born 1170" in words(box)
+        typed(box, "Age", "31")
+
+        moved = replace(alone, name="Leandro of Criamon")
+        read = RecordsRead({alone.id: 1})
+        put = Put(actor=Desk(), read=read, record=moved, words="Renamed.")
+        assert isinstance(send(put), Applied)
+        whole = WholeSaga(change_counter=reader.change_counter)
+        assert isinstance(send(AdvanceSeason(actor=Desk(), read=whole)), Applied)
+
+        press(box, "Save")
+        assert box.error.text() and field.text() == "32"
+        assert "born 1189" in words(box)
+        press(box, "Save")
+        saved = reader.get(Character, alone.id).record
+        assert saved == replace(moved, year_of_birth=1189)
 
 
 @pytest.mark.shows("tab/saga/The Covenants | New Character under Unassigned Characters")

@@ -92,9 +92,23 @@ def _text_field(question: Question, said: Said) -> Field:
 
 
 def _short_text_field(question: Question, said: Said) -> Field:
-    field = _text_field(question, said)
-    field.widget.setFixedWidth(_SHORT_TEXT)
-    return field
+    line, asked = QLineEdit(), question
+    line.setFixedWidth(_SHORT_TEXT)
+
+    def edited(words: str) -> None:
+        said(asked.reads(words))
+
+    line.textEdited.connect(edited)
+
+    def show(now: Question) -> None:
+        nonlocal asked
+        asked = now
+        line.setPlaceholderText(now.example)
+        # What is typed stays as it was typed while it gives that answer.
+        if now.reads(line.text()) != now.now:
+            line.setText(now.shown)
+
+    return Field(line, show)
 
 
 def _long_text_field(question: Question, said: Said) -> Field:

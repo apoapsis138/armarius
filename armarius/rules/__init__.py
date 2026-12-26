@@ -20,7 +20,13 @@ from .changed_in_play import (
     status_refusal,
     touches_abilities,
 )
-from .characteristics import age, characteristic_roll, characteristic_total, size_total
+from .characteristics import (
+    age,
+    age_in,
+    characteristic_roll,
+    characteristic_total,
+    size_total,
+)
 from .checklist import CHARACTER_CHECKS, CHECKS_BY_PART, CreationPart
 from .confidence import (
     award_confidence,
@@ -222,6 +228,7 @@ __all__ = [
     "ability_total",
     "against",
     "age",
+    "age_in",
     "art_score",
     "art_total",
     "as_art",

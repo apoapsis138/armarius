@@ -43,10 +43,15 @@ YOUNGEST = CHILD_BANDS[0].ages.start
 def age(context: RuleContext) -> int | None:
     """The age the character reaches in the saga's year, or None when no year
     of birth is known or it is still to come."""
-    born = context.character.year_of_birth
-    if born is None or born > context.saga.year:
+    return age_in(context.saga.year, context.character.year_of_birth)
+
+
+def age_in(year: int, year_of_birth: int | None) -> int | None:
+    """The age someone born in `year_of_birth` reaches in `year`; None if that
+    isn't known or is still to come."""
+    if year_of_birth is None or year_of_birth > year:
         return None
-    return context.saga.year - born
+    return year - year_of_birth
 
 
 def characteristic_total(

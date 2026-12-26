@@ -97,6 +97,10 @@ class Question:
     note: str = ""
     #: What the answer to a short text comes to, said with it.
     beside: str = ""
+    #: What the field of a short text says for the answer as it stands.
+    shown: str = ""
+    #: The answer that words typed in the field of a short text give.
+    reads: Callable[[str], str] = str
 
     def __post_init__(self) -> None:
         if not self.fits(self.now) and not self.unmade:
