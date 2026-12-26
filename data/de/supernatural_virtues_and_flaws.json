@@ -1,0 +1,274 @@
+{
+  "entries": [
+    {
+      "id": "vf_dowsing",
+      "kind": "virtue",
+      "name": "Dowsing",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 77,
+      "verified": true,
+      "text": "You have the ability to find things nearby through the use of a dowsing rod (usually a forked stick) and your own intuitive sense. Choosing this Virtue confers the Ability Dowsing 1 (page 164).",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_dowsing"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_folk_magic",
+      "kind": "virtue",
+      "name": "Folk Magic",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "magic",
+          "kind": "list",
+          "options": [
+            {
+              "id": "abjuration",
+              "name": "Abjuration"
+            },
+            {
+              "id": "divination",
+              "name": "Divination"
+            },
+            {
+              "id": "healing",
+              "name": "Healing"
+            },
+            {
+              "id": "evil_eye",
+              "name": "Evil Eye"
+            }
+          ]
+        },
+        {
+          "name": "realm",
+          "kind": "realm",
+          "tells_apart": false
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 81,
+      "verified": true,
+      "text": "The character is capable of performing very minor acts of magic through his knowledge of scraps of occult lore. Choose one (Realm) Lore that is the key Ability for this magic; he may learn this Ability at Character Creation even if he is normally unable to take Arcane Abilities. The choice of (Realm) Lore also determines which supernatural realm his magic is aligned to for the purposes of aura modifiers. He can only create spells in one narrow area, which must be one of the following four options:\n\n*Abjuration:* Creates a ward against animals or supernatural creatures. Uses the Rego Animal or Rego Vim guidelines.\n\n*Divination:* Acquire magical senses that detect health, wealth, and mental state. Uses Intellego Corpus, Intellego Mentem, and Intellego Terram guidelines.\n\n*Healing:* Grants a Recovery bonus for either wounds or diseases, and aids the birthing of children and livestock. Uses the Creo Corpus or Creo Animal guidelines. Infernal Lore cannot be used to produce this type of effect.\n\n*Evil Eye:* Causes minor acts of mischief like pain, blight of crops, hair loss, sneezing, and so forth. Uses the Perdo Corpus, Perdo Animal, or Perdo Herbam guidelines. Dominion Lore cannot be used to produce this type of effect.\n\nTo cast a spell the character must expend a Fatigue level, whether the spell succeeds or fails. He must also spend at least 15 minutes preparing the spell, during which time he needs unbroken concentration and access to his \"magical\" materials (while necessary, these materials offer no benefit to the casting). The spell is designed exactly like a Hermetic spell. The Casting Total is equal to (Stamina + (Realm) Lore + Aura modifier + stress die) / 2. Penetration is calculated in the normal fashion: Casting Total – Spell Level + Penetration modifiers. You may pick this Virtue more than once, to acquire expertise in a different category of spells. Each time you choose this Virtue, you can align it to the same Realm as before or pick a different one, although a character cannot have access to both the Divine and Infernal Realms.",
+      "summary": "Very minor magic from scraps of occult lore. Choose a (Realm) Lore, which they may learn at creation and which sets the magic's realm, and one area: Abjuration (wards against animals or supernatural creatures), Divination (magical senses for health, wealth and mental state), Healing (bonuses to Recovery, and help with births; never with Infernal Lore) or Evil Eye (minor mischief such as pain or blight; never with Dominion Lore). A spell is designed as a Hermetic one, and takes a Fatigue level and 15 minutes of unbroken concentration with their materials. Casting Total: (Stamina + (Realm) Lore + aura + stress die) / 2. It may be taken again for another area, with the same realm or a different one, but never both Divine and Infernal.",
+      "most_copies": null,
+      "most_alike": 1,
+      "facts": [
+        {
+          "name": "opens",
+          "target": "ab_dominion_lore",
+          "if_chosen": {
+            "blank": "realm",
+            "value": "divine"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore",
+          "if_chosen": {
+            "blank": "realm",
+            "value": "faerie"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_infernal_lore",
+          "if_chosen": {
+            "blank": "realm",
+            "value": "infernal"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_magic_lore",
+          "if_chosen": {
+            "blank": "realm",
+            "value": "magic"
+          }
+        }
+      ],
+      "requires": [
+        {
+          "if_chosen": {
+            "blank": "realm",
+            "value": "divine"
+          },
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_folk_magic",
+              "least": 1,
+              "if_chosen": {
+                "blank": "realm",
+                "value": "infernal"
+              }
+            }
+          },
+          "words": "No one may have Folk Magic of both the Divine and the Infernal."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Spells cast with (Stamina + (Realm) Lore + aura + stress die) / 2, for a Fatigue level and 15 minutes",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "No Healing with Infernal Lore, and no Evil Eye with Dominion Lore",
+          "at_table": "The troupe sees that none is."
+        }
+      ]
+    },
+    {
+      "id": "vf_minor_enchantments",
+      "kind": "virtue",
+      "name": "Minor Enchantments",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 98,
+      "verified": true,
+      "text": "The character has one or more items in his possession that have magical powers. These should be designed as Hermetic enchantments, and the total levels of powers in all the items, after adjustment for uses per day and so forth, must be 25 or less. The character may take this Virtue more than once: add the total levels together, but no single power can be greater than 30th level. If he loses the item or it is destroyed, then it is gone for good.",
+      "most_copies": null,
+      "most_alike": null,
+      "not_applied": [
+        {
+          "effect": "Magic items with powers of 25 levels in all, and none above 30",
+          "moment": "A laboratory season",
+          "rules": "Enchantment"
+        }
+      ]
+    },
+    {
+      "id": "vf_unaging",
+      "kind": "virtue",
+      "name": "Unaging",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 114,
+      "verified": true,
+      "text": "You do not suffer the effects of age. In game terms, your aging points do not decrease your Characteristics, only building up to give you Decrepitude points. If a crisis is not potentially fatal, you suffer no ill-effects. You may die from terminal and potentially fatal crises, according to the normal rules. You are not enfeebled when you reach four Decrepitude points, but you die as normal when you reach five. You may choose your apparent age freely, although if you are basically human it should be less than or equal to your actual age.",
+      "not_applied": [
+        {
+          "effect": "Aging Points that count only toward Decrepitude, and crises that matter only if they may kill",
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
+        },
+        {
+          "effect": "The age they seem",
+          "at_table": "Whoever plays them decides it."
+        }
+      ]
+    },
+    {
+      "id": "vf_bound_to_role",
+      "kind": "flaw",
+      "name": "Bound to {role} Role",
+      "size": "minor",
+      "category": "supernatural",
+      "blanks": [
+        {
+          "name": "role",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 121,
+      "verified": true,
+      "text": "This character is physically bonded to some form of device, whether through a mystic event, long years of exposure and warping, or the ministrations of an experimental magus. The degree of the bonding is for the troupe to define, but the bonding may be physical, such as a locksmith whose fingers are picks, files, and keys, or mystical, such as a watchman who is confined to his watch tower as though contained by an unbreakable ward.\n\nThe manner of this bonding determines the kind of life that the character may live. A watchman unable to leave his tower may make it his home, while a coachman who has become part of his coach cannot survive for long once separated from it.\n\nIf separated from the bonded device or place in any way, the character must make deprivation checks as though deprived of food (i.e., a check every three days). The effects of this are canceled if the character is brought into contact with the device or returned to his bound place, at which point they rebond.\n\nThis Flaw also includes the effects of the Unaging Virtue, but the character's apparent age advances in line with their physical age. Role-Bound characters retain the need to sleep and breathe and those not physically bonded to a device, such as those bound to a place, retain their other physical needs.\n\nThis Flaw may originate from any of the Supernatural Realms: a magical origin might represent the expression of an Essential Trait, a faerie origin could show that the character occupies an archetypal role, ready to play his part in the wider story, while divine and infernal origins may represent eternal punishment on Earth.\n\nThis Flaw may only be taken by grogs and is suitable for the Warping to a Pattern Minor Site Hook presented in *Covenants*, page 11.",
+      "summary": "Only for grogs. They are bonded to some device or place, physically, such as a locksmith whose fingers are picks and keys, or mystically, such as a watchman who can't leave the tower; the troupe decides how far. It decides the life they may live. If separated in any way, they make deprivation checks as though without food, one every three days, until they touch the device or return to the place, and bond again. They have Unaging's effects, but look their age. They still need sleep and breath, and those not bonded physically to a device keep their other physical needs. It may come from any realm: an Essential Trait, a faerie's archetypal role, or eternal punishment on Earth. It suits the Warping to a Pattern Site Hook in Covenants, p. 11.",
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_unaging"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "character_type",
+            "type": "grog"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "A deprivation check every three days while apart from what they are bonded to",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        },
+        {
+          "effect": "How they are bonded, and what it stops them doing",
+          "at_table": "The troupe judges it."
+        },
+        {
+          "effect": "They look as old as they are, unlike others who have Unaging",
+          "at_table": "Whoever plays them decides it."
+        },
+        {
+          "effect": "The Warping to a Pattern Site Hook",
+          "at_table": "They are in another book."
+        }
+      ]
+    },
+    {
+      "id": "vf_broken_vessel",
+      "kind": "flaw",
+      "name": "Broken Vessel",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 121,
+      "verified": true,
+      "text": "The character is constantly aware that her supernatural powers may only be temporary. Failures using those abilities represent the ebbing away of the power that sustains them. When a zero is rolled on any Stress Roll (not Simple Roll) for any of her Supernatural Abilities, Powers, or in casting spells, she loses 5 experience points from that Ability or an Art involved in the Power or Spell. If the roll then botches, the character automatically loses enough experience points to reduce her score in the affected Art or Ability by one full level (or 5 experience points, whichever is greater). Characters may only take this Flaw if they have at least one Supernatural Ability or Art normally improved through experience points.",
+      "not_applied": [
+        {
+          "effect": "5 experience points lost from the Ability or an Art on a 0, and a whole level on a botch",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        },
+        {
+          "effect": "Only for someone with a Supernatural Ability or an Art",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
+    },
+    {
+      "id": "vf_cursed_guile",
+      "kind": "flaw",
+      "name": "Cursed Guile",
+      "size": "minor",
+      "category": "supernatural",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 124,
+      "verified": true,
+      "text": "This is the Flaw for \"the boy who cried wolf,\" and probably results from Infernal influence. The character has three extra botch dice when using Guile. More importantly, the character is rarely believed, even when he is being honest. He must make a Communication + Guile roll against an Ease Factor of 9 in order to be believed when he tells the truth at important moments. For example, if the character is returning from a scouting mission, and you fail his Guile roll when he reports back, the maga may assume that he has been deficient in his duties; perhaps she thinks that he never went scouting at all, but instead went to the nearest town to entertain himself. This character may prefer the company of animals to that of people, as they do not respond to subterfuge.",
+      "summary": "The Flaw of \"the boy who cried wolf,\" probably from Infernal influence. They have three extra botch dice when they use Guile. Worse, they are rarely believed, even when they are honest: at important moments they must make a Communication + Guile roll against an Ease Factor of 9 to be believed when they tell the truth. If one returns from scouting and fails the roll while reporting back, a maga may assume they were lax, or never went at all and spent the time in the nearest town. They may prefer the company of animals, who don't respond to subterfuge.",
+      "modifiers": [
+        {
+          "total": "ability",
+          "target": "ab_guile",
+          "affects": "botch_dice",
+          "amount": 3
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Communication + Guile against 9 to be believed when they tell the truth",
+          "at_table": "The storyguide asks for it."
+        }
+      ]
+    }
+  ]
+}

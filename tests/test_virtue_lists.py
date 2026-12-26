@@ -39,7 +39,7 @@ LISTS: dict[str, dict[str, list[str]]] = json.loads(
     (Path(__file__).parent / "printed_virtue_lists.json").read_text("utf-8")
 )
 #: How many printed there have no entry yet. It may only shrink.
-NOT_YET = {"virtue": 120, "flaw": 279}
+NOT_YET = {"virtue": 116, "flaw": 276}
 #: Each printed in one place in a list and another in its own entry, which is
 #: right: where the entry says it belongs, and the entry's page. The lists leave
 #: the last three out, and Folk Magic is a Virtue and no Flaw.
@@ -160,7 +160,6 @@ AWAITING = {
     "vf_demonic_blood",
     "vf_demonic_might",
     "vf_demonic_powers",
-    "vf_dowsing",
     "vf_dutybound",
     "vf_faerie_friend",
     "vf_faerie_magic",
