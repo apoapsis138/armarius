@@ -1,5 +1,5 @@
 """How a roll fell, in one line: the die and each doubling, what was added, the
-total and what it had to reach, then the botch dice.
+total, the most it was held to and what it had to reach, then the botch dice.
 """
 
 from __future__ import annotations
@@ -30,7 +30,11 @@ def _botch_dice(roll: Roll) -> str:
 
 def dice_line(roll: Roll, added: str) -> str:
     """`added` is what was added to the die, in a few words."""
-    line = f"{_die(roll.die)}, {added} = {roll.total}"
+    most = roll.breakdown.most
+    total = f"{roll.total}"
+    if most is not None and not roll.botched and roll.uncapped > roll.total:
+        total = f"{roll.uncapped}, counted as {roll.total} ({most.label})"
+    line = f"{_die(roll.die)}, {added} = {total}"
     if (outcome := roll.outcome) is not None and roll.target is not None:
         line += f" vs {roll.target.amount}"
         if not roll.botched:  # a botch fails, even one that reaches 0

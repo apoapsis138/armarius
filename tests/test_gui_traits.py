@@ -4,6 +4,7 @@ Worksheet, then changed and rolled with on the Character sheet.
 Books cited:
 - Personality rolls, Reputations and their rolls: Ars Magica Fifth Edition:
   Definitive Edition, pp. 28-29 and 386
+- The Trait that Berserk gives: the same, p. 72
 """
 
 from __future__ import annotations
@@ -55,7 +56,10 @@ PIA = Character(
     known=True,
     play_state="In Creation",
     personality_traits=(PersonalityTrait(name=SLY, score=-1),),
-    virtues_and_flaws=(TakenEntry(id="vf_hermetic_prestige", copy_id="p"),),
+    virtues_and_flaws=(
+        TakenEntry(id="vf_hermetic_prestige", copy_id="p"),
+        TakenEntry(id="vf_berserk"),
+    ),
 )
 LOCAL, CHURCH = "table_reputation_local", "table_reputation_ecclesiastical"
 TRAITS, REPUTATIONS = "personality_traits", "reputations"
@@ -174,6 +178,18 @@ def _as_their_player(
     assert _saved(path).personality_traits == (timid,)
 
 
+def _given_by_a_virtue(window: MainWindow, dice: Faces) -> None:
+    """What a Virtue gives can be rolled with, and isn't theirs to change."""
+    _choose(window, "Angry")
+    assert "Given by: Berserk (DE p. 72)" in " ".join(words(_codex(window).inspector))
+    dice.next = [4]
+    _press(window, "Roll", TRAITS, _write("Roll"), _reads("Angry +2 = 6 vs 6"))
+    for name, section in (("Angry", TRAITS), ("Hermetic Prestige", REPUTATIONS)):
+        _choose(window, name)
+        for change in ("Edit", "Delete"):
+            assert not button_of(_shown(window), change, section).isEnabled()
+
+
 def _two_of_one_name(window: MainWindow, path: Path) -> None:
     """Two bad ones of a name are told apart by type, and only one is meant."""
 
@@ -243,6 +259,9 @@ def test_traits_and_reputations_are_written_on_the_worksheet_and_rolled_on_the_s
         press(box, "Delete")
 
     assert _press(window, "Delete", "finishing", as_written) == ["Are you sure?"]
+    click_row(_shown(window), "Angry: +2")
+    for change in ("Edit", "Delete"):
+        assert not button_of(_shown(window), change, "finishing").isEnabled()
     pia = _saved(path)
     assert pia.personality_traits == (PersonalityTrait(name="Brave", score=3),)
     rash = Reputation(content="Rash", type=LOCAL, bad=True, xp=5)
@@ -269,10 +288,7 @@ def test_traits_and_reputations_are_written_on_the_worksheet_and_rolled_on_the_s
     line = "Stress die 1, 4 → 4 × 2 = 8, Brave +3 = 11 vs 9: succeeds by 2."
     rolled = _write("Roll", **{"Ease Factor": "9"})
     _press(window, "Roll", TRAITS, rolled, _reads(line, "It holds."))
-    # The one a Virtue gives can be rolled with, and isn't theirs to change.
-    _choose(window, "Hermetic Prestige")
-    assert not button_of(_shown(window), "Edit", REPUTATIONS).isEnabled()
-    assert not button_of(_shown(window), "Delete", REPUTATIONS).isEnabled()
+    _given_by_a_virtue(window, dice)
     dice.next = [10, 5]
 
     def far(box: QDialog) -> None:

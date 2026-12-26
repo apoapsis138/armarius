@@ -27,7 +27,7 @@ from ..catalog import (
 from ..records import TakenEntry
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
-from .creation import Check, CreationCheck, Mark, in_points
+from .creation import Check, CreationCheck, Mark, check_trait_limits, in_points
 from .grants import check_gifts
 from .modifiers import collect_modifiers, entries_paid_for, held_entries
 from .mythic_kinds import (
@@ -344,6 +344,7 @@ VIRTUE_AND_FLAW_CHECKS: tuple[CreationCheck, ...] = (
     check_barred,
     check_tainted,
     check_requirements,
+    check_trait_limits,
     check_raised_scores,
     check_social_statuses,
     check_good_reputations,

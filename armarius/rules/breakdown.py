@@ -61,6 +61,8 @@ class Breakdown:
     #: Claimed lines on an Art a spell compared and didn't use (DE p. 312).
     #: They aren't in the total, but each claim is still shown and counts.
     passed_over: tuple[Line, ...] = ()
+    #: What a higher roll of it counts as, if a rule holds it to a most.
+    most: Line | None = None
 
     @property
     def total(self) -> int:

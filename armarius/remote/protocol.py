@@ -1144,6 +1144,9 @@ class RollSummary(_WireModel):
     #: What was claimed on an Art the spell compared and didn't use, which is
     #: not in the total.
     passed_over: list[LineMsg] = Field(default_factory=list[LineMsg])
+    #: The most a held entry lets the roll come to, which `total` already keeps
+    #: to, so `total` may be less than the die and its lines add up to.
+    most: LineMsg | None = None
     confidence_points: int = 0
     #: The Ease Factor, whether the total reached it and by how much. A
     #: botched 0 reaches an Ease Factor of 0 and is still a botch.
@@ -1171,6 +1174,7 @@ class RollSummary(_WireModel):
             cant_botch=roll.cant_botch,
             claimed_circumstances=sorted(roll.claimed_circumstances),
             passed_over=[LineMsg.of(line) for line in roll.breakdown.passed_over],
+            most=None if (most := roll.breakdown.most) is None else LineMsg.of(most),
             confidence_points=roll.confidence_points,
             ease_factor=None if roll.target is None else LineMsg.of(roll.target),
             met=None if outcome is None else outcome.met,

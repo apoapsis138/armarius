@@ -34,6 +34,7 @@ from .access import (
     ability_access,
     check_access,
     check_languages_known,
+    check_must_spend,
     check_specializations,
 )
 from .breakdown import Breakdown, Line, entry_line
@@ -262,6 +263,7 @@ def check_experience(context: RuleContext) -> tuple[Check, ...]:
             about.extend(check_stage_abilities(context, stage))
         checks.extend(replace(check, stage=stage.id) for check in about)
     checks += check_access(context, creation_stages(context))
+    checks += check_must_spend(context, creation_stages(context))
     checks += check_languages_known(context)
     checks += (check_specializations(context),)
     checks += _check_cap(context), check_supernatural_abilities(context)

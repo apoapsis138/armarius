@@ -146,13 +146,15 @@ The House of anyone who belongs to the Order, and the age a magus's apprenticesh
 ### Personality Traits
 <!-- help: section-personality-traits -->
 
-Each Personality Trait recorded for the character, and its score. The bar grows right of the middle line for a score above 0 and left for one below.
+Each of the character's Personality Traits and its score: those recorded for them, and those a Virtue or Flaw gives, such as Berserk's Angry +2 (DE p. 72). The bar grows right of the middle line for a score above 0 and left for one below.
 
-A new character's Traits run from -3 to +3. A Personality Flaw should have a Trait of its own: 3 for a Minor Flaw, 6 for a Major one, above or below 0 (DE p. 52). The sheet doesn't add that Trait for you.
+A new character's Traits run from -3 to +3. A Personality Flaw should have a Trait of its own: 3 for a Minor Flaw, 6 for a Major one, above or below 0 (DE p. 52). The sheet adds that Trait only where the Flaw's own text says which Trait and what score.
+
+A Trait that comes from a Virtue or Flaw can't be edited or deleted here: it goes when the Virtue or Flaw does. Some may be further from 0 than the score given. To raise one, **Add** a Trait of the same name with the score you want. The sheet then shows one row, at your score, and **Edit** and **Delete** change only what you added. Where the book gives a fixed score, that score stands whatever you add. Choose a Trait to read what gives it in the Inspector.
 
 **Add** writes a new one. Choose a Trait for **Edit** and **Delete**. The character's player can change them, and so can their storyguide. The book has them change only between sessions (DE p. 28).
 
-**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. It adds the Trait and nothing else, and says whether it holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). The roll goes on no record.
+**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. It adds the Trait and nothing else, and says whether it holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). A Flaw may hold the roll to a most, as Weak Personality holds it to 6 (DE p. 153). The result then says what the roll came to and what it counted as. The roll goes on no record.
 
 ### Reputations
 <!-- help: section-reputations -->
@@ -308,7 +310,7 @@ What you type and don't save stays while you visit other steps and pages, until 
 ### Personality Traits and Reputations on the Worksheet
 <!-- help: creation-worksheet-traits -->
 
-Finishing Touches lists them together. **Add a Personality Trait** and **Add a Reputation** write new ones, and choosing a row lets you **Edit** or **Delete** it. Only the storyguide adds or changes a Reputation.
+Finishing Touches lists them together. **Add a Personality Trait** and **Add a Reputation** write new ones, and choosing a row lets you **Edit** or **Delete** it, unless it comes only from a Virtue or Flaw. Only the storyguide adds or changes a Reputation.
 
 The book gives a new character a Reputation only through a Virtue or Flaw. One added by hand is saved and marked **☞** in the checks.
 
