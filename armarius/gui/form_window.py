@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..commands import Applied, Command, NeedsConfirmation, Refused
+from ..markup import escape
 from ..port import (
     Answer,
     Asked,
@@ -264,8 +265,10 @@ class FormWindow[Built = Command, Done = Applied](Window):
         for first, then in itertools.pairwise(order):
             QWidget.setTabOrder(first, then)
         problem = "" if later else asked.problem
-        words = problem or asked.says
-        self.says.setText(to_html(marked(words), self.p))
+        words = marked(problem or asked.says)
+        if asked.advice:
+            words += f"\n[$text-warning]{escape(asked.advice)}[/]"
+        self.says.setText(to_html(words, self.p))
         self._foot.setVisible(bool(words))
         self.confirm.setText(asked.confirm or self.request.confirm)
         unmade = any(question.unmade for question in shown)

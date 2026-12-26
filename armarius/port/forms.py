@@ -134,6 +134,8 @@ class Asked:
     problem: str = ""
     #: What agreeing to these answers is called, in place of the form's own.
     confirm: str = ""
+    #: What to beware of, whatever the answers.
+    advice: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -294,9 +296,10 @@ class ActForm(Protocol):
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest | None:
+    ) -> FormRequest | FormRequest[ActForm] | None:
         """The form as the saga now stands; None if `viewer` may not be asked
-        it, or there is nothing left to ask."""
+        it, or there is nothing left to ask. One whose answers settle what to
+        ask next becomes that form in place of a Command."""
         ...
 
 

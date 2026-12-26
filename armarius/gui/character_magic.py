@@ -3,7 +3,7 @@ Scores and the spells known."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import partial
 
@@ -23,8 +23,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..port import SectionView
+from ..port import Act, SectionView
 from ..port.filters import nothing_matches
+from .acts import table_section
 from .filter_bar import FilterBar
 from .picks import Picks
 from .places import at
@@ -62,6 +63,7 @@ def magic_parts(
     sections: Mapping[str, SectionView],
     p: Palette,
     picks: Picks,
+    ask: Callable[[Act], object],
     memory: str,
     listing: SpellsListing,
 ) -> list[QWidget]:
@@ -82,7 +84,8 @@ def magic_parts(
         parts += [chapter_title(scores.title, p), at(grid, scores.key)]
     if (spells := sections.get("spells")) is not None:
         title = f"{spells.title} ({len(spells.entries)})"
-        parts += [chapter_title(title, p), KnownSpells(spells, p, picks, listing)]
+        known = KnownSpells(spells, p, picks, listing)
+        parts.append(table_section(spells, p, picks, ask, known, title=title))
     return parts
 
 

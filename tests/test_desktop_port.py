@@ -261,13 +261,13 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
         and len(artes.details.full_description) > 750
         and "seven liberal arts" in artes.details.description
     )
-    assert rhine == Entry(
+    assert replace(rhine, acts=()) == Entry(
         key="ab_pack_lore Rhine",
         cells=("ab_pack_lore (Rhine)",),
         note="Not in the catalog",
         details=Summary(title="ab_pack_lore (Rhine)", note="Not in the catalog"),
     )
-    assert normandy == Entry(
+    assert replace(normandy, acts=()) == Entry(
         key="ab_pack_lore Normandy",
         cells=("ab_pack_lore (Normandy)",),
         note="Not in the catalog",
@@ -325,7 +325,7 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
             Fact(label="Casting Score", value="16"),
         ),
     )
-    assert unknown == Entry(
+    assert replace(unknown, acts=()) == Entry(
         key="spell_from_a_pack",
         cells=("spell_from_a_pack",),
         note="Not in the catalog",

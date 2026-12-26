@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from conftest import assert_refused_unchanged
+from creation_kit import TAUGHT
 from gui_kit import (
     FLAMMA,
     WAIT,
@@ -17,6 +18,7 @@ from gui_kit import (
     button_of,
     buttons_of,
     click_row,
+    listed_in,
     pick,
     press,
     press_on,
@@ -35,6 +37,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QFileDialog,
+    QListWidget,
     QPlainTextEdit,
     QPushButton,
     QWidget,
@@ -54,7 +57,14 @@ from armarius.gui.portrait_frame import Frame
 from armarius.gui.score_field import ScoreCard
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.records import Character, Covenant, Record, Secret
+from armarius.records import (
+    AbilityXp,
+    Character,
+    Covenant,
+    CreationSpend,
+    Record,
+    Secret,
+)
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
@@ -63,6 +73,7 @@ PIA = Character(
 )
 TOM = Character(id="ch-tom", name="Tom")
 NOVA = Character(id="ch-nova", name="Nova", play_state="In Creation")
+(AWARENESS,) = FLAMMA.abilities
 DETAIL, NOTES = "biographical_detail", "notes"
 type Drive = Callable[[FormWindow], None]
 
@@ -654,3 +665,141 @@ def _split_and_delete(window: MainWindow, path: Path, lineage: Secret) -> None:
 
     assert _press(window, "Delete", "secrets", delete) == ["Are you sure?"]
     assert _saved(path, PIA).secrets == (first, second)
+
+
+def _chapter(window: MainWindow, name: str) -> QWidget:
+    codex = window.page().findChild(Codex)
+    assert codex is not None and codex.open_chapter(name)
+    return _shown(window)
+
+
+def _choose(box: QDialog, name: str) -> None:
+    listed = box.findChild(QListWidget, "chooseList")
+    assert listed is not None
+    listed.setCurrentItem(listed_in(box)[name])
+    assert isinstance(box, FormWindow)
+    press(box, "Choose")
+
+
+def _buy(box: FormWindow, xp: str, specialty: str, agree: str) -> None:
+    typed(box, "XP", xp)
+    typed(box, "Specialty", specialty)
+    press(box, agree)
+
+
+@pytest.mark.shows("tab/character/Abilities | Abilities: Add, Edit and Remove")
+@pytest.mark.shows("tab/character/Abilities | Add Ability picker")
+def test_an_ability_is_added_changed_and_deleted_and_none_given_free_is_lost(
+    window: MainWindow, sagas: Path
+):
+    given = AbilityXp(id="ab_swim", xp=5, granted_xp=5, grants=(TAUGHT,))
+    path = saga(sagas, records=(replace(FLAMMA, abilities=(AWARENESS, given)),))
+    window.open_saga(path)
+    window.open_character(FLAMMA.id)
+    _chapter(window, "Abilities")
+    lore = "Area Lore: (Region)"
+
+    def picked(box: FormWindow) -> None:
+        assert lore in listed_in(box) and "Awareness" not in listed_in(box)
+        _choose(box, lore)
+
+    def which(box: FormWindow) -> None:
+        press(box, "Confirm")
+        assert box.isVisible() and "Say which region." in box.says.text()
+        typed(box, "Region", " Rhine ")
+        press(box, "Confirm")
+
+    def bought(box: FormWindow) -> None:
+        typed(box, "XP", "-1")
+        assert "be negative." in box.says.text()
+        typed(box, "XP", "15")
+        assert "Area Lore: Rhine: Score 2 · Score 3 at 30 xp" in box.says.text()
+        _buy(box, "15", " history ", "Confirm")
+
+    def again(box: FormWindow) -> None:
+        typed(box, "Region", "rhine")
+        press(box, "Confirm")
+        assert "They have Area Lore: Rhine already." in box.says.text()
+
+    def cancelled(box: FormWindow) -> None:
+        press(box, "Cancel")
+
+    asked = ["Add an Ability", lore]
+    titles = _press(window, "Add", "abilities", picked, which, cancelled)
+    assert titles == [*asked, "Area Lore: Rhine"]
+    assert _saved(path, FLAMMA).abilities == (AWARENESS, given)
+    assert _press(window, "Add", "abilities", picked, which, bought) == titles
+    rhine = AbilityXp(id="ab_area_lore", detail="Rhine", xp=15, specialty="history")
+    assert _saved(path, FLAMMA).abilities == (AWARENESS, given, rhine)
+    assert _press(window, "Add", "abilities", picked, again) == asked
+
+    click_row(_shown(window), "Swim")
+    assert not button_of(_shown(window), "Delete", "abilities").isEnabled()
+
+    def given_free(box: FormWindow) -> None:
+        _buy(box, "4", "", "Save")
+        assert "5 xp of it was given free" in box.says.text() and box.isVisible()
+        _buy(box, "6", "", "Save")
+
+    assert _press(window, "Edit", "abilities", given_free) == ["Swim"]
+    given = replace(given, xp=6)
+    assert _saved(path, FLAMMA).abilities == (AWARENESS, given, rhine)
+
+    click_row(_shown(window), "Area Lore: Rhine")
+
+    def delete(box: FormWindow) -> None:
+        assert "Delete Area Lore: Rhine?" in box.says.text()
+        press(box, "Delete")
+
+    assert _press(window, "Delete", "abilities", delete) == ["Are you sure?"]
+    assert _saved(path, FLAMMA).abilities == (AWARENESS, given)
+
+
+@pytest.mark.shows("tab/character/Hermetic Magic | Known Spells: Remove")
+def test_a_player_changes_only_a_specialty_until_creation_is_over(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    bought = CreationSpend(budget="stage_childhood", target=AWARENESS.id, amount=30)
+    making = replace(
+        FLAMMA, owner="ana", play_state="In Creation", creation_ledger=(bought,)
+    )
+    playing = replace(FLAMMA, id="ch-played", owner="ana")
+    path = saga(sagas, records=(making, playing))
+    window.open_saga(path)
+    window.open_character(making.id)
+    _chapter(window, "Abilities")
+    click_row(_shown(window), "Awareness")
+
+    def from_the_worksheet(box: FormWindow) -> None:
+        assert "Awareness 30 xp (30 spent). Take worksheet xp" in box.says.text()
+
+    _press(window, "Edit", "abilities", from_the_worksheet)
+
+    assert window.saga is not None
+    window.saga.writer.admit("ana", "player")
+    for drawn in ("window", "changes"):
+        monkeypatch.setattr(f"armarius.gui.{drawn}.DESKTOP", Viewer("ana", "player"))
+    window.redraw()
+    _chapter(window, "Abilities")
+    assert list(buttons_of(_shown(window), "abilities")) == ["Edit"]
+
+    def specialty(box: FormWindow) -> None:
+        assert list(rows(box)) == ["Specialty"]
+        typed(box, "Specialty", "listening")
+        press(box, "Save")
+
+    click_row(_shown(window), "Awareness")
+    _press(window, "Edit", "abilities", specialty)
+    heard = replace(AWARENESS, specialty="listening")
+    assert _saved(path, making).abilities == (heard,)
+    assert "Delete" not in buttons_of(_chapter(window, "Hermetic Magic"), "spells")
+
+    window.open_character(playing.id)
+    click_row(_chapter(window, "Hermetic Magic"), "Pilum of Fire")
+
+    def delete(box: FormWindow) -> None:
+        assert "Delete Pilum of Fire?" in box.says.text()
+        press(box, "Delete")
+
+    assert _press(window, "Delete", "spells", delete) == ["Are you sure?"]
+    assert _saved(path, playing).spells == FLAMMA.spells[1:]

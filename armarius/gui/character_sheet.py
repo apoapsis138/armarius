@@ -19,6 +19,7 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 from ..artwork import Concept, art_symbol
 from ..port import Act, Entry, PortraitEdits, SectionView, SheetView
 from ..records import SagaInfo
+from .acts import table_section
 from .character_magic import SpellsListing, magic_parts
 from .characteristic_cards import (
     CharacterHeader,
@@ -199,7 +200,8 @@ def _abilities(page: CharacterSheet) -> list[QWidget]:
     )
     picks.listed(section.key, partial(mark_key, table))
     title = f"{section.title} ({len(section.entries)})"
-    return [chapter_title(title, page.p), at(table, section.key)]
+    shown = at(table, section.key)
+    return [table_section(section, page.p, picks, page.ask, shown, title=title)]
 
 
 def _virtues_and_flaws(page: CharacterSheet) -> list[QWidget]:
@@ -208,7 +210,9 @@ def _virtues_and_flaws(page: CharacterSheet) -> list[QWidget]:
 
 
 def _hermetic_magic(page: CharacterSheet) -> list[QWidget]:
-    return magic_parts(page.sections, page.p, page.picks, page.sheet.id, page.spells)
+    return magic_parts(
+        page.sections, page.p, page.picks, page.ask, page.sheet.id, page.spells
+    )
 
 
 def _secrets(page: CharacterSheet) -> list[QWidget]:

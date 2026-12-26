@@ -48,7 +48,6 @@ from ..rules import (
     Breakdown,
     RuleContext,
     ability_score,
-    ability_score_total,
     age,
     art_score,
     art_total,
@@ -84,6 +83,13 @@ from .forms import Act, actor_for
 from .houses import sigil_holder, with_sigil
 from .identity import header_acts, score_edits
 from .in_play import with_virtue_acts
+from .learned import (
+    ability_in_use,
+    changed,
+    score_cell,
+    with_ability_acts,
+    with_spell_acts,
+)
 from .portrait import portrait_edits
 from .secret_forms import with_secret_acts
 from .sheet import (
@@ -174,23 +180,12 @@ def plain_label(key: str) -> str:
     return key.replace("_", " ").title()
 
 
-def _changed(checked: Breakdown) -> Breakdown | None:
-    """A score as it is in use, if anything changes it."""
-    return checked if len(checked.lines) > 1 else None
-
-
 def _used_at(made: Breakdown | None) -> tuple[Fact, ...]:
     if made is None:
         return ()
     added = made.total - made.lines[0].amount
     sources = ", ".join(line.label for line in made.lines[1:])
     return (Fact(label="Used at", value=f"{made.total} ({added:+d} from {sources})"),)
-
-
-def _score_cell(score: int, made: Breakdown | None) -> str:
-    """A score, and in brackets the one in use where that is another."""
-    used = made.total if made else score
-    return str(score) if used == score else f"{score} ({used})"
 
 
 def _bought(
@@ -222,7 +217,7 @@ def characteristics(context: RuleContext) -> tuple[Entry, ...]:
     entries: list[Entry] = []
     for name in PAIRED:
         checked = characteristic_total(context, name)
-        saved, made = checked.lines[0], _changed(checked)
+        saved, made = checked.lines[0], changed(checked)
         score = signed(saved.amount)
         found = context.catalog.get(name)
         described = isinstance(found, CharacteristicEntry)
@@ -249,18 +244,14 @@ def ability_entry(context: RuleContext, ability: Ability, held: AbilityXp) -> En
     score, next_xp = ability_score(held), next_ability_score_xp(held)
     kind_line = f"{plain_label(ability.type)} Ability"
     subtitle = f"{kind_line}  ·  {held.specialty}" if held.specialty else kind_line
-    made: Breakdown | None = None
-    if not (held.detail and not ability.has_blank) and (
-        held.xp > 0 or (not ability.needs_experience and ability.type != "supernatural")
-    ):
-        made = _changed(ability_score_total(context, ability, detail=held.detail))
+    made = ability_in_use(context, ability, held)
     description, abridged, full_description = _abridged(ability.text, ability.summary)
     return Entry(
         key=ability.id,
         cells=(
             label,
             held.specialty,
-            _score_cell(score, made),
+            score_cell(score, made),
             f"{held.xp} / {next_xp} xp",
         ),
         group=ability.type,
@@ -357,7 +348,7 @@ def arts(context: RuleContext) -> tuple[Entry, ...]:
     for art in ARTS:
         score, xp = art_score(context.character, art), studied.get(art, 0)
         next_xp = next_art_score_xp(context.character, art)
-        made = _changed(art_total(context, art, ADVANCEMENT))
+        made = changed(art_total(context, art, ADVANCEMENT))
         kind = "technique" if art in TECHNIQUES else "form"
         name = art.capitalize()
         entries.append(
@@ -365,7 +356,7 @@ def arts(context: RuleContext) -> tuple[Entry, ...]:
                 key=art,
                 group=kind,
                 art=art,
-                cells=(name, _score_cell(score, made), f"{xp} / {next_xp} xp"),
+                cells=(name, score_cell(score, made), f"{xp} / {next_xp} xp"),
                 progress=score_progress(xp, ART_STEP),
                 breakdown=made,
                 details=Summary(
@@ -568,7 +559,9 @@ def _move(character: Character, standing: Standing) -> Act | None:
 
 #: What puts in a section what its viewer may do there, by the section's key.
 _ACTS: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
+    "abilities": with_ability_acts,
     "virtues_and_flaws": with_virtue_acts,
+    "spells": with_spell_acts,
     "personality_traits": with_trait_acts,
     "reputations": with_reputation_acts,
     "notes": with_notes_act,

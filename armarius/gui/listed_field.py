@@ -23,11 +23,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..markup import escape, markdown_text
 from ..port import Answer, Entry, FormRequest, Question, SectionView, Ticked
 from ..port.filters import nothing_matches
 from .cards import edit_button
 from .filter_bar import FilterBar
-from .plain_text import plain_label, set_plain_tooltip
+from .markup_html import to_html
+from .plain_text import rich_label, set_plain_tooltip
 from .style.pieces import serif, text
 from .style.tokens import VALUE, XS, M
 from .themes import Palette
@@ -50,6 +52,22 @@ class Asks:
     tick: Callable[[FormRequest[Ticked]], Ticked | None]
     #: Agrees to the answers as they stand.
     agree: Callable[[], None]
+
+
+def _facts_of(entry: Entry) -> str:
+    """What is said beside the list of the highlighted one, as markup."""
+    if (details := entry.details) is None:
+        return ""
+    parts = [
+        "\n".join(
+            f"[b]{escape(it.label)}:[/] {escape(it.value)}" for it in details.facts
+        )
+    ]
+    if details.description:
+        parts.append(markdown_text(details.description))
+    if entry.citation:
+        parts.append(f"[dim]Source: {escape(entry.citation.book)}[/]")
+    return "\n\n".join(parts)
 
 
 class ListedField(QWidget):
@@ -100,7 +118,7 @@ class ListedField(QWidget):
         return listed
 
     def _facts_pane(self) -> QWidget:
-        self.facts = plain_label()
+        self.facts = rich_label()
         self.facts.setWordWrap(True)
         self.facts.setAlignment(Qt.AlignmentFlag.AlignTop)
         scroll = QScrollArea()
@@ -188,8 +206,7 @@ class ListedField(QWidget):
 
     def _highlight(self, _row: int = 0) -> None:
         entry = self._highlighted()
-        facts = entry.details.facts if entry and entry.details else ()
-        self.facts.setText("\n".join(f"{it.label}: {it.value}" for it in facts))
+        self.facts.setText(to_html(_facts_of(entry), self.p) if entry else "")
         self._show_again()
         if self._picks:
             self._say_picked()

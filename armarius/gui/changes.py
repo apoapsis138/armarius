@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtWidgets import QFileDialog
 
@@ -19,6 +19,7 @@ from ..commands import Applied, Command, NeedsConfirmation, Refused
 from ..port import (
     OUT_OF_DATE,
     Act,
+    ActForm,
     FormRequest,
     MoveToPlayForm,
     PackForm,
@@ -52,13 +53,16 @@ class Changes:
     def ask_act(self, act: Act) -> Applied | None:
         """Make the change an act a page was handed is for, asking what it
         needs in a pop-up box: what came of it, or None if it wasn't made."""
+        return self._ask(act.form)
+
+    def _ask(self, form: ActForm) -> Applied | None:
         if self.window.saga is None:
             return None
         saga = self.window.saga.reader
 
-        def make() -> FormRequest | None:
+        def make() -> FormRequest | FormRequest[ActForm] | None:
             with saga.snapshot():
-                return act.form.request(saga, DESKTOP, self.window.loaded_catalog())
+                return form.request(saga, DESKTOP, self.window.loaded_catalog())
 
         return self.ask_form(make)
 
@@ -120,37 +124,43 @@ class Changes:
         else:
             self.ask_act(edits.act(picture))
 
-    def ask_form(self, make: Callable[[], FormRequest | None]) -> Applied | None:
+    def ask_form(
+        self, make: Callable[[], FormRequest | FormRequest[ActForm] | None]
+    ) -> Applied | None:
         """Show the pop-up box for a change to the open saga: what came of it,
         or None if none was made. `make` asks the form from the saga as it is,
         and None shows nothing. A form with nothing to ask or say is made at
-        once."""
+        once, and one that leads on to another has that asked in its turn."""
         if self.window.saga is None or (request := self.window.reading(make)) is None:
             return None
         asked = request.asked()
         if not (asked.questions or asked.says or asked.problem):
             return self._make_now(request)
         again = partial(self.window.reading, make)
-        box = FormWindow(
+        box = FormWindow[Any, Applied | ActForm](
             request,
             again,
-            self._submit,
+            lambda made: self._submit(made) if isinstance(made, Command) else made,
             self.window.palette_,
             self.window,
             self.window.ask,
         )
         self.window.ask(box)
-        if box.outcome is not None:
+        if isinstance(box.outcome, Applied):
             self._tell(box.request.done(box.answers, box.outcome))
-        return box.outcome
+            return box.outcome
+        return self._ask(box.outcome) if box.outcome else None
 
     def _tell(self, told: Told | None) -> None:
         if told is not None:
             self.window.tell(told.title, told.words)
 
-    def _make_now(self, request: FormRequest) -> Applied | None:
+    def _make_now(self, request: FormRequest | FormRequest[ActForm]) -> Applied | None:
         """Make the change of a form that asks nothing, or tell why not."""
-        result = self._submit(request.command({}))
+        made = request.command({})
+        if not isinstance(made, Command):
+            return self._ask(made)
+        result = self._submit(made)
         if isinstance(result, Applied):
             self._tell(request.done({}, result))
             return result
