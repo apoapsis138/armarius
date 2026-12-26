@@ -140,7 +140,7 @@ def listed(book: HelpBook, *here: str, typed: str = "") -> dict[str, list[str]]:
     }
 
 
-def test_the_topics_are_listed_in_groups_and_filtered_by_typed_words(tmp_path: Path):
+def test_the_topics_are_listed_in_groups(tmp_path: Path):
     keys = "# Keys\n<!-- help: keys -->\n\n## More keys\n<!-- help: more-keys -->\n"
     book = read_help(help_folder(tmp_path, keys=keys, saga=SAGA))
     rest = {
@@ -157,12 +157,31 @@ def test_the_topics_are_listed_in_groups_and_filtered_by_typed_words(tmp_path: P
     assert this_screen == ["The saga", "  Books", "How to begin"]
     this_screen = listed(book, "saga", "guide-begin", "books")["THIS SCREEN"]
     assert this_screen == ["The saga", "How to begin", "Books"]
-    assert listed(book, "troupe", "guide-begin", typed=" TROUPE  the ") == {
-        "THIS SCREEN": ["The Troupe"],
-        "ALL PAGES": ["The saga"],
+    assert listed(book, typed="  ") == rest
+
+
+def test_typed_words_find_topics_by_title_then_by_text(tmp_path: Path):
+    more = """\
+# Wounds
+<!-- help: wounds -->
+
+Nursed from the beginning by the [healer](help:troupe).
+
+### Troupe secrets
+<!-- help: troupe-secrets -->
+
+Every wound.
+"""
+    book = read_help(help_folder(tmp_path, more=more, saga=SAGA))
+    assert listed(book, "saga", typed=" EVERY  troup") == {
+        "FOUND (2)": ["Troupe secrets", "The Troupe"]
     }
-    assert listed(book, typed="secrets") == {"ALL PAGES": ["Books"]}
-    assert listed(book, "troupe", typed="troupe nothing") == {}
+    # A title with the word goes above the text of an earlier topic.
+    assert listed(book, typed="begin") == {"FOUND (2)": ["How to begin", "Wounds"]}
+    # Where a link leads and a section's own text are not the page's.
+    assert listed(book, typed="healer wound") == {"FOUND (1)": ["Wounds"]}
+    assert listed(book, typed="healer troupe") == {"FOUND (0)": []}
+    assert listed(book, typed="fan-made") == {"FOUND (1)": ["About this App"]}
 
 
 def misdrawn(book: HelpBook) -> list[str]:
@@ -232,10 +251,18 @@ Lost
 
 
 def test_about_this_app_gives_the_version_the_source_and_the_notices():
+    assert help_book().topics[ABOUT].title == "About this App"
     about = page_text(help_book(), ABOUT) or ""
-    assert about.startswith(f"# About this App\n\nArmarius {__version__}\n")
-    assert "(https://github.com/apoapsis138/Armarius)" in about
-    assert "\n## Licences, credits and trademarks\n" in about
+    source = f"https://github.com/apoapsis138/Armarius/tree/v{__version__}"
+    assert about.startswith(
+        f"# Armarius v{__version__}\n\n"
+        "A saga manager for Ars Magica.\n\n"
+        f"The source of this version: <{source}>\n\n"
+        "This help, with how to install the app and answers to common setup "
+        "questions, is also on the "
+        "[Armarius docs](https://docs.armarius.apoapsis.me/).\n\n"
+        "## Licences, credits and trademarks\n"
+    )
     assert "/apoapsis138/Armarius/blob/main/LICENSE)" in about
 
 

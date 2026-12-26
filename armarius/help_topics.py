@@ -28,6 +28,7 @@ from . import ROOT, SOURCE_URL, __version__
 HELP_DIR: Final = Path(__file__).resolve().parent / "help"
 #: The id of the page made here, which no file may use.
 ABOUT: Final = "about"
+DOCS_URL: Final = "https://docs.armarius.apoapsis.me/"
 KEYS: Final = "keys"
 GUIDE: Final = "guide-"
 HELP_LINK: Final = "help:"
@@ -122,17 +123,9 @@ def topic_list(
 ) -> tuple[HelpGroup, ...]:
     """The groups of the topic list, leaving out an empty one. THIS SCREEN has
     the topics `here` names, in its order, and the rest have every page. With
-    words `typed`, a topic stays if each is in its title or, for a page, in
-    the title of one of its sections."""
-    words = typed.casefold().split()
-
-    def matches(topic: HelpTopic) -> bool:
-        titles = [
-            t.title for t in book.topics.values() if topic.id in (t.id, t.page_id)
-        ]
-        found = "\n".join(titles).casefold()
-        return all(word in found for word in words)
-
+    words `typed`, one group has the topics found instead, even if none is."""
+    if words := typed.casefold().split():
+        return (_found(book, words),)
     this_screen = [book.topics[i] for i in dict.fromkeys(here) if i in book.topics]
     reference: list[HelpTopic] = []
     guides: list[HelpTopic] = []
@@ -154,10 +147,25 @@ def topic_list(
         ("ALL PAGES", pages),
     )
     return tuple(
-        HelpGroup(heading, _entries(kept))
-        for heading, topics in groups
-        if (kept := [topic for topic in topics if matches(topic)])
+        HelpGroup(heading, _entries(topics)) for heading, topics in groups if topics
     )
+
+
+def _found(book: HelpBook, words: list[str]) -> HelpGroup:
+    """The topics, sections too, with every word in their title, then those
+    with every word in their title or their own text. Where a link leads is
+    not text, since the reader doesn't see it."""
+    by_title: list[HelpEntry] = []
+    by_text: list[HelpEntry] = []
+    for topic in book.topics.values():
+        title = topic.title.casefold()
+        text = f"{title}\n{_LINK.sub(']', topic.text).casefold()}"
+        if all(word in title for word in words):
+            by_title.append(HelpEntry(topic, indented=False))
+        elif all(word in text for word in words):
+            by_text.append(HelpEntry(topic, indented=False))
+    entries = (*by_title, *by_text)
+    return HelpGroup(f"FOUND ({len(entries)})", entries)
 
 
 def _entries(topics: list[HelpTopic]) -> tuple[HelpEntry, ...]:
@@ -233,14 +241,16 @@ def _in_repo(link: re.Match[str]) -> str:
 
 
 def _about() -> HelpTopic:
-    """About this App: the version, the source link and NOTICE.md, whose
-    headings go a level down to sit under the page's own."""
-    title = "About this App"
+    """About this App: the version, links to its source and to the docs, and
+    NOTICE.md, whose headings go a level down to sit under the page's own."""
     notice = (ROOT / "NOTICE.md").read_text(encoding="utf-8").strip()
     notice = re.sub(r"^(?=#+ )", "#", notice, flags=re.MULTILINE)
     notice = _LINK.sub(_in_repo, notice)
     text = (
-        f"# {title}\n\nArmarius {__version__}\n\n"
-        f"[Armarius's source code]({SOURCE_URL})\n\n{notice}"
+        f"# Armarius v{__version__}\n\n"
+        "A saga manager for Ars Magica.\n\n"
+        f"The source of this version: <{SOURCE_URL}/tree/v{__version__}>\n\n"
+        "This help, with how to install the app and answers to common setup "
+        f"questions, is also on the [Armarius docs]({DOCS_URL}).\n\n{notice}"
     )
-    return HelpTopic(ABOUT, title, 1, ABOUT, None, text)
+    return HelpTopic(ABOUT, "About this App", 1, ABOUT, None, text)
