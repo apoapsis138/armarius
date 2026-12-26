@@ -127,6 +127,8 @@ class SetScoreForm:
     they are fixed for most (DE p. 27)."""
 
     character_id: str
+    #: The character's version as the page with the card was drawn.
+    version: int
     name: Characteristic
     score: int
 
@@ -143,7 +145,7 @@ class SetScoreForm:
         if who.play_state == "In Creation":
             bought = BuyCharacteristics(
                 actor=found.actor,
-                read=found.read,
+                read=RecordsRead({who.id: self.version}),
                 character_id=who.id,
                 scores={self.name: self.score},
             )
@@ -180,10 +182,13 @@ def score_edits(found: Subject) -> ScoreEdits | None:
     may not."""
     if not _may_score(found):
         return None
-    creating = found.character.play_state == "In Creation"
+    who = found.character
+    creating, version = who.play_state == "In Creation", found.read.versions[who.id]
 
     def act(name: Characteristic, score: int) -> Act:
-        form = SetScoreForm(character_id=found.character.id, name=name, score=score)
+        form = SetScoreForm(
+            character_id=who.id, version=version, name=name, score=score
+        )
         return Act(label="Edit", form=form)
 
     def points(name: Characteristic, score: int) -> tuple[Fact, ...]:

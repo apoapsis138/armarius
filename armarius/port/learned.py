@@ -58,10 +58,24 @@ def _blank_name(ability: Ability) -> str:
 
 
 def _learns(found: Subject) -> bool:
-    """Whether the viewer may do more by hand than say a Specialty: while a
-    character is being made, a player spends on the rest."""
-    in_play = found.character.play_state == "In Play"
-    return found.standing == "storyguide" or in_play
+    """Whether the viewer may do more by hand than say a Specialty: their
+    storyguide always, and their player once they are In Play, as the worksheet
+    is where a player spends on the rest until then."""
+    if found.standing == "player":
+        return found.character.play_state == "In Play"
+    return found.standing == "storyguide"
+
+
+def row_key(held: AbilityXp | TakenEntry) -> str:
+    """What an entry held once for each id and detail is listed under."""
+    return f"{held.id} {held.detail}".rstrip()
+
+
+def _none_yet(asking: Asking, found: Subject, ability_id: str, detail: str) -> None:
+    """Say what is wrong with adding an Ability they have already."""
+    held = ability_held(found.character, ability_id, detail)
+    if held in found.character.abilities:
+        asking.wrong(f"They have {found.context.catalog.label(held)} already.")
 
 
 def _learner(
@@ -157,7 +171,6 @@ class WhichAbilityForm:
         ability = catalog.get(self.ability_id)
         if found is None or not isinstance(ability, Ability):
             return None
-        who = found.character
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, str]:
             asking = Asking(found.context, given)
@@ -168,9 +181,7 @@ class WhichAbilityForm:
                 f"Say which {ability.blank}.",
                 "e.g. Creo",
             )
-            held = ability_held(who, ability.id, detail)
-            if held in who.abilities:
-                asking.wrong(f"They have {ability.label(held.detail)} already.")
+            _none_yet(asking, found, ability.id, detail)
             return asking, detail
 
         def asks(given: Mapping[str, Answer]) -> Asked:
@@ -197,21 +208,25 @@ class AbilityForm:
     character_id: str
     ability_id: str
     detail: str = ""
-    #: Whether they may have none of it yet.
+    #: Whether it is one to add, which they may have none of yet.
     new: bool = False
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = subject(saga, viewer, self.character_id, catalog, play_state=None)
-        before = _held(found, self.ability_id, self.detail) if found else None
-        if found is None or (before is None and not (self.new and _learns(found))):
+        if found is None or (self.new and not _learns(found)):
             return None
-        start = before or AbilityXp(id=self.ability_id, detail=self.detail, xp=0)
+        none = AbilityXp(id=self.ability_id, detail=self.detail, xp=0)
+        start = none if self.new else _held(found, none.id, none.detail)
+        if start is None:
+            return None
         name = catalog.label(start)
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, AbilityXp]:
             asking = Asking(found.context, given)
+            if self.new:
+                _none_yet(asking, found, start.id, start.detail)
             xp = asking.number("xp", "XP", start.xp) if _learns(found) else start.xp
             specialty = asking.words(
                 "specialty", "Specialty", start.specialty, example="e.g. Swords"
@@ -240,7 +255,7 @@ class AbilityForm:
             title=name,
             asks=asks,
             build=build,
-            confirm="Save" if before else "Confirm",
+            confirm="Confirm" if self.new else "Save",
         )
 
 
@@ -267,8 +282,9 @@ def _score_line(found: Subject, made: AbilityXp) -> str:
 
 
 def _from_the_worksheet(found: Subject, held: AbilityXp, name: str) -> str:
+    """For whoever may change its xp here, how much was spent on it there."""
     who = found.character
-    if who.play_state != "In Creation":
+    if who.play_state != "In Creation" or not _learns(found):
         return ""
     row = ability_row(who, held.id, held.detail)
     spent = sum(
@@ -307,7 +323,7 @@ class DeleteAbilityForm:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DeleteSpellForm:
     character_id: str
-    #: As the page had it: it may be known twice over.
+    #: All the page had of it, so one changed since isn't deleted unseen.
     spell: TakenEntry
 
     def request(
@@ -338,7 +354,7 @@ def with_ability_acts(found: Subject, listed: SectionView) -> SectionView:
             yield Act(label="Delete", form=gone)
 
     # The page lists them by type, and each goes by its id and detail.
-    of = {f"{a.id} {a.detail}".rstrip(): tuple(acts(a)) for a in who.abilities}
+    of = {row_key(held): tuple(acts(held)) for held in who.abilities}
     add = Act(
         label="Add", form=AddAbilityForm(character_id=who.id), in_full="Add an Ability"
     )
@@ -350,7 +366,7 @@ def with_ability_acts(found: Subject, listed: SectionView) -> SectionView:
 
 
 def with_spell_acts(found: Subject, listed: SectionView) -> SectionView:
-    if found.standing == "anyone" or not _learns(found):
+    if not _learns(found):
         return listed
     id = found.character.id
     entries = tuple(

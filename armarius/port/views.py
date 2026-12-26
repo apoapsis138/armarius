@@ -87,6 +87,7 @@ from .in_play import with_virtue_acts
 from .learned import (
     ability_in_use,
     changed,
+    row_key,
     score_cell,
     with_ability_acts,
     with_spell_acts,
@@ -160,7 +161,7 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
             )
         copy_id = held.copy_id if isinstance(held, TakenEntry) else ""
         # No id has a space or "#" in it, so neither kind of key can be the other.
-        key = f"#{copy_id}" if copy_id else f"{held.id} {held.detail}".rstrip()
+        key = f"#{copy_id}" if copy_id else row_key(held)
         while key in entries:
             key += "#"
         entries[key] = replace(entry, key=key)

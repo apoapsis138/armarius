@@ -314,7 +314,7 @@ def confidence_box(confidence: Confidence, p: Palette) -> QWidget:
 def header_buttons(
     acts: tuple[Act, ...], p: Palette, ask: Callable[[Act], object]
 ) -> list[QPushButton]:
-    """A button for each of the `acts` that change who they are."""
+    """The `acts` as buttons, each one's label in full as its tooltip."""
     buttons: list[QPushButton] = []
     for act in acts:
         button = act_button(act.label, p, partial(ask, act), "header", act.in_full)
