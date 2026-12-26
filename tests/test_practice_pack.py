@@ -11,6 +11,7 @@ from typing import cast
 
 import pytest
 from conftest import new_saga, writer_on
+from creation_kit import send
 
 from armarius.catalog import (
     EntryRef,
@@ -22,7 +23,6 @@ from armarius.commands import (
     AddSource,
     Applied,
     Desk,
-    RecordsRead,
     SingleWriter,
     SpendCreationXp,
     TakeVirtueOrFlaw,
@@ -33,7 +33,7 @@ from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
 PACKS = Path(__file__).parent
-BO = Character(id="bo", name="Bo", play_state="In Creation", year_of_birth=1195)
+BO = Character(id="ch", name="Bo", play_state="In Creation", year_of_birth=1195)
 
 
 def _words(view: object) -> str:
@@ -47,31 +47,23 @@ def _words(view: object) -> str:
     return "".join(_words(getattr(view, each.name)) for each in fields(view))
 
 
-def _read(path: Path) -> RecordsRead:
-    with SagaReader.open(path) as saga:
-        return RecordsRead({BO.id: saga.get(Character, BO.id).version})
-
-
 def _take(writer: SingleWriter, path: Path, name: str, *chosen: Chosen) -> None:
     entry = EntryRef(id=f"practice:{name}", choices=chosen)
-    asked = TakeVirtueOrFlaw(
-        actor=Desk(), character_id=BO.id, read=_read(path), entry=entry
-    )
-    done = writer.submit(asked).result(10)
+    done = send(writer, path, TakeVirtueOrFlaw, actor=Desk(), entry=entry)
     assert isinstance(done, Applied), done
 
 
 def _spend_on_bows(writer: SingleWriter, path: Path) -> str:
     """What the worksheet says once 5 more experience points are in Bows."""
-    asked = SpendCreationXp(
+    done = send(
+        writer,
+        path,
+        SpendCreationXp,
         actor=Desk(),
-        character_id=BO.id,
-        read=_read(path),
         budget="stage_later_life",
         target="ab_bows",
         amount=5,
     )
-    done = writer.submit(asked).result(10)
     assert isinstance(done, Applied), done
     with SagaReader.open(path) as saga:
         catalog = writer.catalog_for(saga)
@@ -116,23 +108,32 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
     assert needs not in opened
 
 
+_GIVES_NOTHING = (
+    "Virtue: Sturdy Boots (Practice): entry 'practice_refused:sturdy_boots' "
+    "grants.abilities names unknown Ability 'other_pack:lore'."
+)
+
+
 @pytest.mark.parametrize(
     ("mistake", "said"),
     [
-        (
-            ("", ""),  # The folder as it is.
-            "virtues.json: entries.0.virtue.modifiers.0.total",
+        pytest.param(
+            ("", ""),
+            "practice_pack_refused/virtues.json: entries.0.virtue.modifiers.0.total",
+            id="value",
         ),
-        (
+        pytest.param(
             ('"modifiers"', '"modifer"'),
             "virtues.json: entries.0.virtue.modifer: Unexpected keyword argument",
+            id="field",
         ),
-        (
+        pytest.param(
             (
                 '"modifiers": [{"total": "toughness", "amount": 1}]',
-                '"grants": {"abilities": [{"id": "practice_refused:lor"}]}',
+                '"grants": {"abilities": [{"id": "other_pack:lore"}]}',
             ),
-            "grants.abilities names unknown Ability 'practice_refused:lor'.",
+            _GIVES_NOTHING,
+            id="grant",
         ),
     ],
 )
@@ -140,10 +141,12 @@ def test_a_practice_entry_with_a_mistake_is_refused_saying_where(
     tmp_path: Path, mistake: tuple[str, str], said: str
 ):
     path = new_saga(tmp_path, BO)
-    folder = shutil.copytree(PACKS / "practice_pack_refused", tmp_path / "refused")
+    folder = tmp_path / "practice_pack_refused"
+    shutil.copytree(PACKS / "practice_pack_refused", folder)
     entries = folder / "virtues.json"
     entries.write_text(entries.read_text("utf-8").replace(*mistake), "utf-8")
     with SagaReader.open(path) as saga:
         told = bring_in(folder, saga, DESKTOP, load_definitive_edition())
     assert isinstance(told, Told)
+    assert told.title == "Pack not added"
     assert said in told.words

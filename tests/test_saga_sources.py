@@ -170,8 +170,7 @@ def test_an_entry_kept_in_the_saga_passes_the_checks_a_file_does(
         assert user.problem == (
             "It uses entries from Practice Pack, which is out of play."
         )
-        assert out.problem.startswith("Ability: Fen Lore")
-        assert out.problem.endswith(f" {said} this version doesn't know.")
+        assert out.problem == f"Ability: Fen Lore has {said} this version doesn't know."
         assert played(writer, path).get("practice:marsh_born") is None
         assert played(writer, path).known("practice:marsh_born") is not None
         off = SwitchSource(actor=Desk(), source_id=out.source_id, in_play=False)

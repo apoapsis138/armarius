@@ -981,23 +981,11 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
 
     # Layered wrong-kind awaited reference is caught in every load order and
     # attributes the failure to the pack providing the wrong-kind entry.
-    house_only = _write_pack(
-        tmp_path / "house_only",
-        name="gamma",
-        files={
-            "g.json": [
-                {
-                    "id": "gamma:house_test",
-                    "kind": "house",
-                    "name": "Test",
-                    "book": "Gamma",
-                    "page": 1,
-                    "verified": False,
-                    "grants": {"entries": [{"id": "delta:wrong_kind"}]},
-                }
-            ]
-        },
+    held = {"kind": "holds", "entry": "delta:wrong_kind", "least": 1}
+    needs = _pack_entry(
+        id="gamma:vf_needs", requires=[{"condition": held, "words": "Needs it."}]
     )
+    needy = _write_pack(tmp_path / "needy", name="gamma", files={"g.json": [needs]})
     wrong_kind = _write_pack(
         tmp_path / "wrong_kind",
         name="delta",
@@ -1016,17 +1004,20 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
             ]
         },
     )
-    # A pack can't grant what isn't there, unlike a book.
-    with pytest.raises(CatalogError, match="house_only/g.json:.*'delta:wrong_kind'"):
-        load_pack(house_only, base=shipped)
+    first_needy = load_pack(needy, base=shipped)
+    with pytest.raises(
+        CatalogError,
+        match="wrong_kind/d.json:.*unknown VirtueOrFlaw 'delta:wrong_kind'",
+    ):
+        load_pack(wrong_kind, base=first_needy)
     first_delta = load_pack(wrong_kind, base=shipped)
     with pytest.raises(
         CatalogError,
-        match="house_only/g.json:.*unknown VirtueOrFlaw 'delta:wrong_kind'",
+        match="needy/g.json:.*unknown VirtueOrFlaw 'delta:wrong_kind'",
     ):
-        load_pack(house_only, base=first_delta)
+        load_pack(needy, base=first_delta)
     with pytest.raises(CatalogError, match="unknown VirtueOrFlaw 'delta:wrong_kind'"):
-        load_pack(house_only, wrong_kind, base=shipped)
+        load_pack(needy, wrong_kind, base=shipped)
 
     # A pack named after a shipped Ability keeps distinct specialty keys even
     # when both Abilities are held with details that collide under ':'.

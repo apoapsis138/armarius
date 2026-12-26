@@ -166,6 +166,7 @@ def _row(**fields: Any) -> dict[str, Any]:
             "why it stays at the table",
         ),
         ("virtue", {"columns": {"C:/leak": "text"}}, "columns", ""),
+        ("virtue", {"x" * 33: 1}, "", ""),
         ("virtue", {"rows": [{"at": "C:/leak"}]}, "rows", ""),
         ("house", {"requires": [{"citation": {}}]}, "requires", ""),
         ("house", {"lab_work": {"citation": {}}}, "lab_work", ""),
