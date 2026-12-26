@@ -360,7 +360,7 @@
       "page": 75,
       "verified": true,
       "text": "The character has a demon as a parent, and was conceived for a specific task by her Infernal mother or father. Because of this, she is an Infernal being and possesses an Infernal Might (Corpus) score of 5. This grants her Magic Resistance. Her body also contains one pawn of Corpus vis, which can only be extracted once she is dead. She is immune to Warping of any kind, need not eat or drink, and cannot produce a child; however, she suffers the natural urges associated with these activities, and may be required to make Personality rolls to overcome her desires.\n\nShe has up to 30 levels of Infernal Powers that may be invoked by spending Might Points. Design the effects using Hermetic spell guidelines, or the maleficia guidelines (see *Realms of Power: The Infernal*, Chapter 10: The Maleficia), taking into account the Powers of the demon parent. The Might cost for each Power is equal to its magnitude divided by two, rounded down (but always at least one point). These may be constant effects designed in the usual fashion (Sun duration, two uses per day, and an Environmental Trigger; see page 257); her Might Pool is always reduced by the cost of such a Power, and she cannot turn these Powers off. The Initiative total of each Power is the character's Quickness.\n\nShe may be unaware of her true heritage, in which case she probably has either the Delusion or Manufactured Ignorance Flaw to explain her remarkable capabilities. She has the close attention of Hell, and thus should offset this Virtue with a Story Flaw to reflect that attention, such as, Tragic Life. The character may learn Infernal Lore during character creation without needing to take the Arcane Lore Minor Virtue.\n\nShe is attended at nearly all times by a minor demon, which tends to remain in spiritual form, watching over her; if necessary, it protects her on behalf of her creator/parent. This demon is a ruach, who can use its Misfortune Power to blight her enemies. If she is unaware of her demonic heritage, she either considers herself exceedingly lucky, or believes the attending demon to be a Magical or Divine spirit. However, this attendant demon means that her demonic parent can always find her, and is kept apprised of what she is up to.\n\nA Demonic Blooded character's life span is short — roughly half that of a pure-blooded human. Her effective age (which applies as if it were her real age when creating a Longevity Ritual and when making rolls on the Aging Table) increases two years for every year that passes, and you must make two aging rolls each year once her effective age reaches 35. There is no way to halt or slow this other than Longevity Rituals, if she can convince someone to make one for her. However, she does not show the effects of aging; any Aging Points acquired do not get applied to her Characteristics, although they do still count as experience points towards Decrepitude.\n\nYou cannot take the Infernal Blessings Virtue described in *Realms of Power: The Infernal*; the Demonic Powers Virtue replaces that Virtue for the demon-blooded. You may not take any Virtue that affiliates her with a realm other than the Infernal. Also, you cannot take the Unaging Virtue or the Age Quickly Flaw. She may not have children, and so cannot have Dependents of this sort.",
-      "summary": "A demon's child, conceived for a task, and an Infernal being: Infernal Might (Corpus) 5, with its Magic Resistance, and a pawn of Corpus vis in the corpse. Immune to Warping; needn't eat or drink, but feels the urge; can't have children. They have up to 30 levels of Infernal Powers, each costing half its magnitude in Might (at least 1), with Initiative equal to Quickness. A ruach guards them and tells their parent all. Effective age rises two years a year, with two Aging rolls a year once it is 35, slowed only by Longevity Rituals; Aging Points count for Decrepitude alone. They may learn Infernal Lore at creation, and should have a Story Flaw like Tragic Life. Not with Unaging, Age Quickly, Infernal Blessings or a Virtue of another realm.",
+      "summary": "A demon's child, conceived for a task, and an Infernal being: Infernal Might (Corpus) 5, with Magic Resistance, and a pawn of Corpus vis in the corpse. Immune to Warping; needn't eat or drink, but feel the urge; can't have children. They have up to 30 levels of Infernal Powers, each costing half its magnitude in Might, rounded down, at least 1, with Initiative equal to Quickness. A ruach guards them and tells their parent all. Effective age rises two years a year, with two Aging rolls a year from 35, slowed only by Longevity Rituals; Aging Points count for Decrepitude alone. They may learn Infernal Lore at creation, and should have a Story Flaw like Tragic Life. Not with Unaging, Age Quickly, Infernal Blessings or a Virtue of another realm.",
       "tainted": true,
       "facts": [
         {
@@ -424,6 +424,10 @@
           "rules": "Combat and harm"
         },
         {
+          "effect": "No children of their own, and so none as Dependents",
+          "at_table": "The troupe sees that none is."
+        },
+        {
           "effect": "Aging two years for every year that passes, without showing it",
           "moment": "Familiars and creatures",
           "rules": "Aging, Warping, and Twilight"
@@ -472,7 +476,7 @@
           "rules": "Creatures"
         },
         {
-          "effect": "Corpus vis equal to their Infernal Might ÷ 5 in their corpse",
+          "effect": "Corpus vis equal to their Infernal Might ÷ 5, rounded up, in their corpse",
           "moment": "Familiars and creatures",
           "rules": "Creatures"
         },
@@ -670,7 +674,7 @@
           "amount": 2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "faeries"
+            "circumstance": "social_interaction_with_faeries"
           }
         },
         {
@@ -679,7 +683,7 @@
           "amount": 2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "faeries"
+            "circumstance": "social_interaction_with_faeries"
           }
         },
         {
@@ -688,7 +692,7 @@
           "amount": 2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "faeries"
+            "circumstance": "social_interaction_with_faeries"
           }
         },
         {
@@ -697,7 +701,7 @@
           "amount": 2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "faeries"
+            "circumstance": "social_interaction_with_faeries"
           }
         },
         {
@@ -706,7 +710,7 @@
           "amount": 2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "faeries"
+            "circumstance": "social_interaction_with_faeries"
           }
         },
         {
@@ -715,7 +719,7 @@
           "amount": 2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "faeries"
+            "circumstance": "social_interaction_with_faeries"
           }
         },
         {
@@ -724,7 +728,7 @@
           "amount": 2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "faeries"
+            "circumstance": "social_interaction_with_faeries"
           }
         },
         {
@@ -733,7 +737,7 @@
           "amount": 2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "faeries"
+            "circumstance": "social_interaction_with_faeries"
           }
         }
       ],
@@ -991,7 +995,7 @@
       },
       "not_applied": [
         {
-          "effect": "A Brave roll against 3 + Presence for all who witness it, or they flee or are cowed",
+          "effect": "A Brave roll against 3 + Presence, ignoring any negative sign, for all who witness it, or they flee or are cowed",
           "at_table": "The storyguide asks for it."
         },
         {
@@ -1497,6 +1501,7 @@
       "verified": true,
       "text": "The character's essential nature has been improved through exposure to the Magic realm, often from a magic being, which gives her true form special supernatural properties. This typically changes the character's appearance enough that others can recognize that there is something unusual about her, and people might say that she has magical blood — or \"faerie blood\" (since many people in Mythic Europe do not understand the differences between the Magic and Faerie realms).\n\nThe character may learn Magic Lore during character creation, and is resistant to aging, receiving a –1 bonus to all of her Aging rolls. In addition, she receives a minor physical advantage appropriate to one of the four different types of magic beings (magic animals, magic humans, magic spirits, and magic things), the one that is associated with the character's background. Some examples are below, or you can make up your own.\n\n*Magic Animal:* The character has a physical feature normally associated with animals, such as wings, scales, gills, teeth, or claws. These give as much as a +3 bonus to appropriate activities, or may allow the character to perform actions that a normal character could not manage (such as fly, or breathe underwater). This feature is very difficult to hide, making the character obviously different from other humans.\n\n*Magic Human:* The character may increase one of his Characteristics by 1, but not above +3. This is often Strength or Stamina (to represent the blood of giant ancestors), or Presence (to represent the blood of god-like beings). This often gives the character an otherworldly appearance. The character also has a positive Reputation at level 3 among others of his bloodline.\n\n*Magic Spirit:* The character gains an appropriate Supernatural Ability (one associated with a Minor Virtue), such as Magic Sensitivity, Premonitions, Second Sight, or Wilderness Sense, with an initial score of 1, though whenever the character uses this Ability, her appearance becomes obviously supernatural. For example, her eyes might turn black, she might rise a foot from the ground, or her hair might be blown about by a wind no one else can feel.\n\n*Magic Thing:* The character has a Lesser or Personal Power associated with an object or thing. Whenever she activates the effect, her appearance also changes in a way appropriate to the form of the power. For example, a power that protects against flames would cause her skin to become dark with soot and smell like smoke, and a power that lets her walk on water might cause her to become semitransparent, like water.",
       "summary": "Exposure to the Magic realm, often from a magic being, has improved their nature, and they look unusual enough for others to notice. They may learn Magic Lore at creation and get –1 to Aging rolls. They also gain a minor advantage by the being in their background, such as these or one of your own. Magic Animal: an animal feature that is hard to hide, such as wings or gills, giving up to +3 to suitable activities or allowing new ones, such as flight. Magic Human: +1 to a Characteristic, to no more than +3, and a good Reputation of 3 among their bloodline. Magic Spirit: a Supernatural Ability of a Minor Virtue at 1, whose use shows plainly. Magic Thing: a Lesser or Personal Power of an object, which changes how they look in use.",
+      "realm": "magic",
       "facts": [
         {
           "name": "opens",
@@ -1565,6 +1570,8 @@
       "verified": true,
       "text": "Textured vessels are those which have mystical patterns impressed into their surfaces before firing. A character with this Virtue has a repertoire of shapes: one shape per level in the Craft: Potter Ability. Each shape corresponds to an Ability, and the character gains additional shapes as the Craft skill increases. The character takes one season to learn each added shape when her Ability increases, and requires the assistance of someone who already knows the new shape desired.\n\nCrafting a vessel costs one Long-Term Fatigue level. Each vessel grants a +3 bonus in a single Ability. The materials used while attempting the roll must have been stored inside the vessel. Storing materials for Abilities in pots does not cause Warping. The first time a character uses a pot in this way, it accepts the user as its owner, and provides no bonus for anyone else. A pot is an Arcane Connection to its master. Characters with Magic Resistance cannot be claimed by pots, and gain no benefit from them.\n\nA separate version of this Virtue allows the character to make leather vessels, and relies on Craft: Leatherworker. It is otherwise identical. In the African cultures where this Virtue is most common, the pottery version is associated with women, and the leather version with men, but this does not limit which characters can take either Virtue.",
       "summary": "They make vessels with mystical patterns pressed into them, knowing one shape per level of Craft: Potter, each for one Ability. When that Ability rises, a new shape takes a season and the help of someone who knows it. Making a vessel costs a Long-Term Fatigue level. It gives +3 to its Ability if the materials used for the roll were stored in it, and storing them causes no Warping. The first to use it so becomes its owner: it helps no one else, and is an Arcane Connection to them. Vessels can't claim characters with Magic Resistance, who gain nothing from them. A separate version makes leather vessels with Craft: Leatherworker. African cultures link pottery with women and leather with men, but anyone may take either.",
+      "most_copies": null,
+      "most_alike": 1,
       "not_applied": [
         {
           "effect": "A Long-Term Fatigue level to make a vessel",
@@ -1614,6 +1621,8 @@
       "verified": true,
       "text": "A character who drinks from a magical water vessel made by a character with this Virtue may swap one Ability score for the Craft: Potter score of the crafter at the time the vessel was made. This effect lasts for one scene or three minutes, whichever is longer. Each vessel is tied, at its creation, to a particular Ability, by its shape.\n\nEach character knows a variety of vessel shapes, each shape corresponding to a single Ability. A starting character knows a number of shapes equal to her Craft: Potter score. The character takes one season to learn a new shape when her Ability increases, and requires the assistance of someone who already knows the new shape desired. Making a vessel costs a Long-Term Fatigue level.\n\nAfter a vessel is drunk from the first time, it takes the drinker as its owner. Other drinkers gain no benefit from the vessel, and it becomes an Arcane Connection to its owner. Characters with Magic Resistance cannot be claimed by vessels. The first drink from an unowned vessel, which establishes ownership, causes Warping, unless the drinker has Supernatural Virtues. Similarly, drinking from a vessel one does not own causes Warping, unless the drinker has Supernatural Virtues.\n\nA separate version of this Virtue allows the character to make leather vessels, and relies on Craft: Leatherworker. It is otherwise identical. In the African cultures where this Virtue is most common, the pottery version is associated with women, and the leather version with men, but this does not limit which characters can take either Virtue.",
       "summary": "Someone who drinks from a vessel they made may swap one Ability score, set by its shape, for the maker's Craft: Potter score when it was made, for a scene or three minutes, whichever is longer. They start with as many shapes as their Craft: Potter score; as it rises, a new one takes a season and the help of someone who knows it. Making a vessel costs a Long-Term Fatigue level. The first to drink becomes its owner, for whom alone it works, and it is an Arcane Connection to them. It can't claim someone with Magic Resistance. A first drink, or one from a vessel not one's own, causes Warping unless the drinker has Supernatural Virtues. A separate version makes leather vessels with Craft: Leatherworker. Anyone may take either.",
+      "most_copies": null,
+      "most_alike": 1,
       "not_applied": [
         {
           "effect": "A Long-Term Fatigue level to make a vessel",
@@ -1687,9 +1696,13 @@
       "most_alike": null,
       "not_applied": [
         {
-          "effect": "Magic items with powers of 25 levels in all, and none above 30",
+          "effect": "Magic items with powers of 25 levels in all each time it is taken, and no power above 30",
           "moment": "A laboratory season",
           "rules": "Enchantment"
+        },
+        {
+          "effect": "An item lost or destroyed is gone for good",
+          "at_table": "It makes stories, which the storyguide tells."
         }
       ]
     },
@@ -1963,10 +1976,10 @@
       "page": 109,
       "verified": true,
       "text": "The character has made a pact or agreement with a powerful Magical spirit, and in return for loyal service, is granted access to that spirit's power. The pact serves as an Arcane Connection to the character of indefinite duration, which the spirit can use to make itself aware of the current location and state of health of its servant.\n\nThe character can channel the power of the spirit by spending a Confidence Point. Make a Presence + Magic Lore + stress die roll: this is the amount of Magic Might Pool that the character acquires from his spiritual master. The Might points acquired are always less than the current Might points of the spirit, regardless of the roll's result. On a botch, the character loses all current Confidence points. This action is equivalent to spellcasting with regard to the concentration it requires. The character can spend these Might points on any of the spirit's powers. Penetration is calculated in the usual way for magical creatures using the initial Might Pool in place of Magic Might, and including the character's Penetration Ability, if any.\n\nThe character using this power does not have a Might score, just a Might pool. He does not gain Magic Resistance from the use of this power, nor does he leave behind vis if he is slain. He cannot be affected by Vim spells (or similar magics) that target the Might score of supernatural creatures. Without a Might score, the pool does not replenish; once the character has spent all of his Might points this power ends. All powers used have their duration lapse when the character uses his last point of Might Pool. If this power is evoked again while the character still possesses Might Pool, then the new points gained replace the points left over; the two pools do not add. The points acquired by the character are lost from the spirit's Might pool and cannot be returned by the character, but the spirit regenerates the spent points as normal.\n\nWhile the connection to the spirit is active, there is some visual manifestation of this, which makes it clear that some supernatural effect is taking place. For example, if contacting a fertility spirit, fruits and grains might spring from around the character's footsteps. While in contact with a war spirit, a character might appear to be clothed in ghostly armor. When the character is actively channeling the spirit, he acts as an Arcane Connection to the spirit of indefinite duration, although this connection lapses when the Might Pool is exhausted.\n\nThe storyguide should decide upon the powers of the spirit. With the agreement of the troupe, this Virtue could be used to channel the power from a spirit of a different Supernatural Realm; or from a group of closely related spirits, such as a small pantheon of pagan \"gods,\" but care should be taken not to grant the character too much flexibility with this one Virtue. A character can only have a single pact.",
-      "summary": "A pact with a powerful Magical spirit, which has a lasting Arcane Connection to them and knows where and how they are. They spend a Confidence Point and roll a stress die + Presence + Magic Lore for a pool of Magic Might, always less than the spirit's own, to spend on its powers; a botch loses all their Confidence Points. They have no Might score, so no Magic Resistance or vis, and the pool never refills: a new one replaces what is left. When it is spent, the powers end. While it lasts, the spirit shows itself visibly and they are an Arcane Connection to it. The storyguide decides its powers. The troupe may allow a spirit of another realm or a small group of related spirits. Only one pact each.",
+      "summary": "A pact with a powerful Magical spirit, which has a lasting Arcane Connection to them and knows where and how they are. They spend a Confidence Point and roll a stress die + Presence + Magic Lore for a pool of Magic Might, always less than the spirit's current Might points, to spend on its powers; a botch loses all their Confidence Points. They have no Might score, so no Magic Resistance or vis, and the pool never refills: a new one replaces what is left. When it is spent, the powers end. While it lasts, the spirit shows itself visibly and they are an Arcane Connection to it. The storyguide decides its powers. The troupe may allow a spirit of another realm or a small group of related spirits. Only one pact each.",
       "not_applied": [
         {
-          "effect": "A Confidence Point and Presence + Magic Lore + stress die for a pool of the spirit's Might, and what it buys",
+          "effect": "A Confidence Point and Presence + Magic Lore + stress die for a pool of Might, less than the spirit's current points, and what it buys",
           "moment": "Familiars and creatures",
           "rules": "Creatures"
         },
@@ -2087,6 +2100,261 @@
       "text": "The blood of the fay is strong in you. Perhaps one of your parents was actually a faerie, or maybe you were conceived or born in a place of great faerie power. This ancestry grants you several abilities.\n\nFirst, you have natural longevity. You start making aging rolls at the age of fifty, rather than the normal 35, and get –3 to Aging Rolls, cumulative with any other bonuses.\n\nSecond, you have faerie eyes. This gives you the Virtue Second Sight (see page 106) at no cost, and you can see normally in total darkness or semi-darkness, such as in deep woods or at night. Your eyes look mostly normal, but are an unusual and vivid color.\n\nThird, you may learn Faerie Lore during character generation.\n\nFinally, you get the benefits of a particular type of fay heritage, as given in the Virtue Faerie Blood (page 79). Your specific fay heritage is clearly visible. Choose one physical quirk, such as small horns, literally blue blood, or eyes without irises and pupils, appropriate to the faeries from which you are descended.\n\nYou may not have both Faerie Blood and Strong Faerie Blood.\n\nThis is a Supernatural Virtue, and you cannot lose it when being trained as a magus (see page 64). If your master cannot preserve the ability, you cannot be trained.",
       "summary": "The blood of the fay is strong in them, perhaps from a faerie parent. They start making Aging rolls at fifty rather than 35, with –3 to them that adds to any other bonus. They have Second Sight at no cost, and see normally in darkness, with eyes of an unusual and vivid color. They may learn Faerie Lore at creation. They get the benefits of one fay heritage given in Faerie Blood, which is clearly visible: choose a physical quirk to suit it, such as small horns, blue blood, or eyes without irises and pupils. They can't have Faerie Blood as well. It can't be lost in training as a magus, and one whose master can't preserve it can't be trained.",
       "realm": "faerie",
+      "modifiers": [
+        {
+          "total": "ability",
+          "target": "ab_craft",
+          "amount": 1,
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "dwarf_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stealth"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "goblin_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "dealing_with_someone_sexually_compatible"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "satyr_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "dealing_with_someone_sexually_compatible"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "satyr_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 1,
+          "most_score": 3,
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "sidhe_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "underwater"
+          },
+          "if_chosen": {
+            "blank": "heritage",
+            "value": "undine_blood"
+          }
+        }
+      ],
       "grants": {
         "entries": [
           {
@@ -2122,31 +2390,6 @@
         {
           "effect": "Sight in darkness",
           "at_table": "The storyguide judges what they may do."
-        },
-        {
-          "effect": "Dwarf Blood: +1 to a total with a Craft Ability",
-          "moment": "Play a season",
-          "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
-          "effect": "Goblin Blood: +1 to a total involving stealth",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "Satyr Blood: +1 to Communication and Presence totals with some characters",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "Sidhe Blood: +1 to Presence, to no more than +3",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "Undine Blood: +2 to any action taken underwater",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
         },
         {
           "effect": "Blood of the Bee King: commands to bees, at Penetration 25",
@@ -2270,6 +2513,11 @@
       "not_applied": [
         {
           "effect": "Five more levels, or a similar effect, for each level of what that power grows with",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "Only for someone with a power, and once for each they have",
           "moment": "Familiars and creatures",
           "rules": "Creatures"
         }
@@ -2538,7 +2786,7 @@
       "text": "The character is constantly aware that her supernatural powers may only be temporary. Failures using those abilities represent the ebbing away of the power that sustains them. When a zero is rolled on any Stress Roll (not Simple Roll) for any of her Supernatural Abilities, Powers, or in casting spells, she loses 5 experience points from that Ability or an Art involved in the Power or Spell. If the roll then botches, the character automatically loses enough experience points to reduce her score in the affected Art or Ability by one full level (or 5 experience points, whichever is greater). Characters may only take this Flaw if they have at least one Supernatural Ability or Art normally improved through experience points.",
       "not_applied": [
         {
-          "effect": "5 experience points lost from the Ability or an Art on a 0, and a whole level on a botch",
+          "effect": "On a stress roll of 0, 5 experience points lost from the Ability or an Art, or a whole level if more on a botch",
           "moment": "Roll at the table",
           "rules": "Supernatural Abilities"
         },
@@ -2631,6 +2879,11 @@
       "not_applied": [
         {
           "effect": "That power weakened by their age, spent Might or Warping",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "Only for someone with a power, and once for each they have",
           "moment": "Familiars and creatures",
           "rules": "Creatures"
         }
@@ -2958,6 +3211,14 @@
           "at_table": "The troupe sees that none is."
         },
         {
+          "effect": "Only for a Supernatural Virtue they have, and once for each",
+          "at_table": "The troupe sees that none is."
+        },
+        {
+          "effect": "The Flaw lost by repentance and absolution, and the Virtue with it",
+          "at_table": "The storyguide says when, and they are dropped."
+        },
+        {
           "effect": "An infernalist's sacrifices and ceremonies",
           "at_table": "They are in another book."
         }
@@ -2973,6 +3234,21 @@
         {
           "name": "sin",
           "kind": "words"
+        },
+        {
+          "name": "realm",
+          "kind": "list",
+          "options": [
+            {
+              "id": "divine",
+              "name": "Divine"
+            },
+            {
+              "id": "infernal",
+              "name": "Infernal"
+            }
+          ],
+          "tells_apart": false
         }
       ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2996,8 +3272,9 @@
           "rules": "Realms"
         },
         {
-          "effect": "Whether it is of the Divine or the Infernal",
-          "at_table": "Whoever plays them decides it."
+          "effect": "It is of the realm chosen, the Divine or the Infernal",
+          "moment": "Roll at the table",
+          "rules": "Realms"
         }
       ]
     },
@@ -3051,6 +3328,14 @@
           "at_table": "The troupe sees that none is."
         },
         {
+          "effect": "Only for a Supernatural Virtue they have, and once for each",
+          "at_table": "The troupe sees that none is."
+        },
+        {
+          "effect": "The Flaw lost by repentance and absolution, and the Virtue with it",
+          "at_table": "The storyguide says when, and they are dropped."
+        },
+        {
           "effect": "An infernalist's sacrifices and ceremonies",
           "at_table": "They are in another book."
         }
@@ -3091,6 +3376,7 @@
       "verified": true,
       "text": "The character's essential nature has been changed through exposure to the Magic realm, often because of a relationship to a magic being, which gives her true form unfortunate supernatural properties. This changes the character's appearance enough that others can immediately recognize that there is something wrong about her, and people might say that she has tainted blood. The character is more resistant to age and receives a –1 bonus to all Aging rolls, and may learn Magic Lore during character creation.\n\nHowever, the character also gains a minor physical deformity appropriate to the Magic being type that is associated with the character's background. Some examples are below, or you can make up your own.\n\n*Magic Animal:* The character has a physical feature normally associated with animals, such as wings, scales, gills, sharp teeth, or claws. These are not usable by the character, and give a –3 penalty to appropriate activities (such as running or climbing) as these deformities get in the way.\n\n*Magic Human:* The character must decrease one of his Characteristics by 1, but not below –3. This might be Strength or Stamina to represent weakened blood, or Presence to indicate a dowdy appearance. The character also has a poor Reputation of level 3 among other magic beings.\n\n*Magic Spirit:* The character has a mental block against many activities that are not supernatural, possibly due to a noticeable difficulty with retaining memories. Subtract 3 from all of the character's Intelligence and Perception rolls that do not involve a Supernatural Ability or Art.\n\n*Magic Thing:* The character has a constant Lesser Power that is mostly detrimental to it in some way, such as a ward that prevents it from picking up wooden objects, or that causes books it touches to burst into flame. The effect normally occurs involuntarily, but the character can spend a Confidence Point to prevent it from triggering.",
       "summary": "Exposure to the Magic realm, often by ties to a magic being, has changed their nature, and others see at once that something is wrong. They get –1 to Aging rolls and may learn Magic Lore at creation. They also gain a minor deformity by the being in their background, such as these or one of your own. Magic Animal: an animal feature they can't use, which gives –3 to suitable activities such as running or climbing. Magic Human: –1 to a Characteristic, to no less than –3, and a bad Reputation of 3 among other magic beings. Magic Spirit: –3 to Intelligence and Perception rolls without a Supernatural Ability or Art. Magic Thing: a constant, mostly harmful Lesser Power, which a Confidence Point stops from triggering.",
+      "realm": "magic",
       "facts": [
         {
           "name": "opens",
@@ -3201,6 +3487,11 @@
         {
           "effect": "The ceremony, targets or circumstances that power needs",
           "at_table": "The troupe makes up what it does."
+        },
+        {
+          "effect": "Only for someone with a power, and once for each they have",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
         }
       ]
     },
@@ -3225,6 +3516,11 @@
       "not_applied": [
         {
           "effect": "A round more to prepare that power",
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
+        },
+        {
+          "effect": "Only for someone with a power, and once for each they have",
           "moment": "Familiars and creatures",
           "rules": "Creatures"
         }
@@ -3269,7 +3565,7 @@
           "amount": -2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "bright_light"
+            "circumstance": "sight_in_bright_light"
           }
         },
         {
@@ -3278,7 +3574,7 @@
           "amount": -2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "bright_light"
+            "circumstance": "sight_in_bright_light"
           }
         },
         {
@@ -3287,7 +3583,7 @@
           "amount": -2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "bright_light"
+            "circumstance": "sight_in_bright_light"
           }
         },
         {
@@ -3296,7 +3592,7 @@
           "amount": -2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "bright_light"
+            "circumstance": "sight_in_bright_light"
           }
         },
         {
@@ -3305,7 +3601,7 @@
           "amount": -2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "bright_light"
+            "circumstance": "sight_in_bright_light"
           }
         },
         {
@@ -3314,7 +3610,7 @@
           "amount": -2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "bright_light"
+            "circumstance": "sight_in_bright_light"
           }
         },
         {
@@ -3323,7 +3619,7 @@
           "amount": -2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "bright_light"
+            "circumstance": "sight_in_bright_light"
           }
         },
         {
@@ -3332,7 +3628,7 @@
           "amount": -2,
           "when": {
             "kind": "circumstance",
-            "circumstance": "bright_light"
+            "circumstance": "sight_in_bright_light"
           }
         }
       ],
@@ -3356,7 +3652,7 @@
       "text": "Your character's constant exposure to magic has made him more susceptible to supernatural Warping than he might otherwise be.\n\nIn any year in which the character gains a Warping Point from any Realm or any source (including Longevity Rituals, living within an aura, and powerful supernatural effects), the character gains one additional Warping Point associated with that same Realm. This means that if he gains a single Warping Point from each Realm in a year, he gains four additional Warping Points, one from each Realm, at the end of that year.\n\nThese additional points do not contribute to Wizard's Twilight or to other events caused by the acquisition of Warping Points as they accrete slowly over the course of the year.",
       "not_applied": [
         {
-          "effect": "One more Warping Point from each realm that gave them any in a year",
+          "effect": "One more Warping Point from each realm that gave them any in a year, which brings on no Twilight or the like",
           "moment": "Familiars and creatures",
           "rules": "Aging, Warping, and Twilight"
         }
@@ -3422,6 +3718,17 @@
       "page": 151,
       "verified": true,
       "text": "The character's adventures have exposed him to powerful magical forces that have left a mark on him. He has five Warping Points and a Warping Score of 1, including a Minor Flaw (which is not balanced by a Virtue) that somehow reflects the source of the Warping. His encounters allow you to spend experience points on Magic Lore during character creation. A magus may take this Flaw to represent Warping gained before his apprenticeship. With the permission of the troupe, this Flaw may be modified to represent Warping from other Realms.",
+      "grants": {
+        "slots": [
+          {
+            "key": "warping_flaw",
+            "name": "Minor Flaw",
+            "kind": "flaw",
+            "size": "minor",
+            "about": "that somehow reflects the source of the Warping"
+          }
+        ]
+      },
       "facts": [
         {
           "name": "opens",
@@ -3433,11 +3740,6 @@
           "effect": "Five Warping Points, for a Warping Score of 1",
           "moment": "Familiars and creatures",
           "rules": "Aging, Warping, and Twilight"
-        },
-        {
-          "effect": "A Minor Flaw from the Warping, which counts for nothing",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
         },
         {
           "effect": "Warping from another realm",

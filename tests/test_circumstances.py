@@ -379,13 +379,13 @@ def _holding(path: Path, *held: TakenEntry, dice: Any) -> Generator[SingleWriter
             cited_line(
                 "vf_familiarity_with_the_fae", "Familiarity with the Fae", 2, 80
             ),
-            "faeries",
+            "social_interaction_with_faeries",
         ),
         (
             cited_line(
                 "vf_susceptibility_to_sunlight", "Susceptibility to Sunlight", -2, 146
             ),
-            "bright_light",
+            "sight_in_bright_light",
         ),
     ],
 )
