@@ -26,7 +26,7 @@ from ..rules import (
     remove_grants,
     with_copy_ids,
 )
-from ..seats import Viewer, readable, seen
+from ..seats import SeenCharacter, Viewer, as_seen, readable, seen
 from ..store import SagaReads
 from .creation import Subject, called, character_read, subject
 from .entry_choices import Asking, GivenFor, listed_entry
@@ -186,9 +186,9 @@ class VotingSigilForm:
                 # One who holds it already may keep it, whatever they now are.
                 if read and (
                     each.id == held
-                    or (each.id != character.id and is_of_the_order(read[0]))
+                    or (each.id != character.id and is_of_the_order(read[0].rules))
                 ):
-                    others[each.id] = (called(read[0].character), read[2])
+                    others[each.id] = (called(read[0].seen), read[1])
         by_name = sorted(others, key=lambda id: others[id][0].casefold())
         named = {NONE: "(they cast it)"} | {id: others[id][0] for id in by_name}
         question = Question(
@@ -203,12 +203,12 @@ class VotingSigilForm:
         def build(answers: Mapping[str, Answer]) -> Put:
             holder = str(answers["holder"])
             casts = holder == NONE
-            whose = f"{called(character)}'s voting sigil"
+            whose = f"{called(found.seen)}'s voting sigil"
             if holder == (held or NONE):
                 # It may be held by someone this viewer isn't told of.
                 words = f"{whose} stays as it was."
             elif casts:
-                words = f"{called(character)} casts their own voting sigil."
+                words = f"{called(found.seen)} casts their own voting sigil."
             else:
                 words = f"{named[holder]} holds {whose}."
             versions = {id: others[id][1] for id in (held, holder) if id in others}
@@ -247,12 +247,15 @@ def concept_acts(found: Subject) -> Iterator[Act]:
         yield Act(label="Choose status Virtue", form=form)
 
 
-def sigil_holder(saga: SagaReads, viewer: Viewer, character: Character) -> str:
+def sigil_holder(saga: SagaReads, viewer: Viewer, seen_character: SeenCharacter) -> str:
     """The name of who holds their voting sigil; empty for none `viewer` may
     know of."""
-    stored = seen(viewer, saga, character.sigil_holder_id or "")
+    stored = seen(viewer, saga, seen_character.character.sigil_holder_id or "")
     holder = stored.record if stored else None
-    return called(holder) if isinstance(holder, Character) else ""
+    if not isinstance(holder, Character):
+        return ""
+    projected = as_seen(holder, viewer.standing(holder), lambda _: False)
+    return called(projected)
 
 
 def with_sigil(found: Subject, listed: SectionView, holder: str) -> SectionView:

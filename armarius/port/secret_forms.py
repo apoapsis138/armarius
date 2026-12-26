@@ -60,7 +60,7 @@ def _keeping(found: Subject, kept: tuple[Secret, ...], did: str) -> Put:
         actor=found.actor,
         read=found.read,
         record=replace(who, secrets=kept),
-        words=f"A Secret of {called(who)}'s was {did}.",
+        words=f"A Secret of {called(found.seen)}'s was {did}.",
     )
 
 
@@ -110,9 +110,7 @@ class SecretForm:
             return _put(found, before.id, (made,), "changed")
 
         return FormRequest(
-            title=f"Edit Secret of {called(found.character)}"
-            if before
-            else "Add a Secret",
+            title=f"Edit Secret of {called(found.seen)}" if before else "Add a Secret",
             asks=asks,
             build=build,
             confirm="Save" if before else "Add",
@@ -208,12 +206,12 @@ class RevealSecretForm:
         if self.reveal:
             title, confirm, did = "Reveal the Secret", "Reveal", "revealed"
             says = (
-                f"Reveal {name} to the players? It shows in {called(who)}'s "
+                f"Reveal {name} to the players? It shows in {called(found.seen)}'s "
                 "Known section."
             )
             if not who.known:
                 says += (
-                    f" They don't know of {called(who)} yet, so it shows only once "
+                    f" They don't know of {called(found.seen)} yet, so it shows only once "
                     "that is revealed too."
                 )
             told = f"Revealed {name}."

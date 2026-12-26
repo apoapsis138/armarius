@@ -24,13 +24,13 @@ from pydantic import (
     field_validator,
 )
 
-from ..records import Record, SagaInfo, SagaSource, Season
+from ..records import Record, Role, SagaInfo, SagaSource, Season
 from . import boundary, pictures, sources
 from .errors import InvalidRecord, NewerSaga
 from .kinds import BY_NAME, KINDS, SAGA
 from .repository import SagaReads, SagaStore
 from .schema import give_copy_ids
-from .seats import PlayerRole, SavedPlayer
+from .seats import SavedPlayer
 from .workshop import make_at
 
 FORMAT = "armarius-saga"
@@ -78,7 +78,7 @@ class DiaryLine(_Strict):
 class PlayerEntry(_Strict):
     id: str
     name: str
-    role: PlayerRole
+    role: Role
 
 
 class SagaDocument(_Strict):

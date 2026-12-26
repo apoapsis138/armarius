@@ -2,12 +2,13 @@
 
 Pattern: Parameter Object. The saga, character, place and catalog have no
 defaults, so pyright refuses a caller that omits one. Only a roll has claimed
-circumstances, so those default to none.
+circumstances and picked amounts, so those default to none.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from ..catalog import Catalog
 from ..records import (
@@ -75,3 +76,8 @@ class RuleContext:
     #: What the roller says is so, such as that the roll involves sight. The
     #: troupe judges whether it is.
     claimed_circumstances: frozenset[str] = frozenset()
+    #: What the storyguide picked for this roll within a printed range, by the
+    #: id of the held entry that has it (DE p. 92, Luck).
+    picked_amounts: Mapping[str, int] = field(
+        default_factory=dict[str, int], hash=False
+    )

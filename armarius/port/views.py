@@ -41,6 +41,7 @@ from ..records import (
     Characteristic,
     Covenant,
     TakenEntry,
+    ordered,
 )
 from ..rules import (
     ABILITY_STEP,
@@ -66,7 +67,7 @@ from ..rules import (
     short_arts,
     size_total,
 )
-from ..seats import FIELDS, Standing, Viewer, seen
+from ..seats import FIELDS, SeenCharacter, Viewer, seen
 from ..seats.fields import reaches
 from ..store import SagaReads
 from .biography import with_biography_act, with_notes_act
@@ -99,6 +100,7 @@ from .sheet import (
     Group,
     Section,
     SectionView,
+    SeenContext,
     SheetView,
     Summary,
     for_magi,
@@ -119,7 +121,7 @@ FORMULAIC = (
 
 
 def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
-    context: RuleContext,
+    context: SeenContext,
     taken: Iterable[T],
     kind: type[E],
     shown: Callable[[E, T], Entry],
@@ -201,22 +203,26 @@ def _bought(
 
 
 #: In pairs, each beside the one it goes with.
-PAIRED: tuple[Characteristic, ...] = (
-    "intelligence",
-    "perception",
-    "strength",
-    "stamina",
-    "presence",
-    "communication",
-    "dexterity",
-    "quickness",
+PAIRED: tuple[Characteristic, ...] = ordered(
+    Characteristic,
+    (
+        "intelligence",
+        "perception",
+        "strength",
+        "stamina",
+        "presence",
+        "communication",
+        "dexterity",
+        "quickness",
+    ),
 )
 
 
-def characteristics(context: RuleContext) -> tuple[Entry, ...]:
+def characteristics(context: SeenContext) -> tuple[Entry, ...]:
+    rules = context.rules
     entries: list[Entry] = []
     for name in PAIRED:
-        checked = characteristic_total(context, name)
+        checked = characteristic_total(rules, name)
         saved, made = checked.lines[0], changed(checked)
         score = signed(saved.amount)
         found = context.catalog.get(name)
@@ -238,13 +244,13 @@ def characteristics(context: RuleContext) -> tuple[Entry, ...]:
     return tuple(entries)
 
 
-def ability_entry(context: RuleContext, ability: Ability, held: AbilityXp) -> Entry:
+def ability_entry(context: SeenContext, ability: Ability, held: AbilityXp) -> Entry:
     """An Ability at the experience `held` has in it."""
     label = ability.label(held.detail)
     score, next_xp = ability_score(held), next_ability_score_xp(held)
     kind_line = f"{plain_label(ability.type)} Ability"
     subtitle = f"{kind_line}  ·  {held.specialty}" if held.specialty else kind_line
-    made = ability_in_use(context, ability, held)
+    made = ability_in_use(context.rules, ability, held)
     description, abridged, full_description = _abridged(ability.text, ability.summary)
     return Entry(
         key=ability.id,
@@ -269,7 +275,7 @@ def ability_entry(context: RuleContext, ability: Ability, held: AbilityXp) -> En
     )
 
 
-def abilities(context: RuleContext) -> tuple[Entry, ...]:
+def abilities(context: SeenContext) -> tuple[Entry, ...]:
     def shown(ability: Ability, held: AbilityXp) -> Entry:
         return ability_entry(context, ability, held)
 
@@ -278,7 +284,7 @@ def abilities(context: RuleContext) -> tuple[Entry, ...]:
     return tuple(sorted(listed, key=lambda entry: order.index(entry.group)))
 
 
-def _ability_groups(context: RuleContext) -> tuple[Group, ...]:
+def _ability_groups(context: SeenContext) -> tuple[Group, ...]:
     """The types they have an Ability of, in the book's order."""
     held = (context.catalog.get(held.id) for held in context.character.abilities)
     types = {entry.type for entry in held if isinstance(entry, Ability)}
@@ -289,15 +295,17 @@ def _ability_groups(context: RuleContext) -> tuple[Group, ...]:
     )
 
 
-def virtues_and_flaws(context: RuleContext) -> tuple[Entry, ...]:
+def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
+    rules = context.rules
+
     def shown(entry: VirtueOrFlaw, held: TakenEntry) -> Entry:
         label, out = context.catalog.label(held), context.catalog.set_aside(entry.id)
         category = ", ".join(map(plain_label, entry.categories(held)))
-        size = "Free" if is_given_free(context, held) else entry.size.capitalize()
+        size = "Free" if is_given_free(rules, held) else entry.size.capitalize()
         facts = (
             Fact(label="Category", value=category),
             Fact(label="Tier", value=size),
-            *_how_it_came(context, held),
+            *_how_it_came(rules, held),
         )
         return Entry(
             key=entry.id,
@@ -329,26 +337,28 @@ def _how_it_came(context: RuleContext, held: TakenEntry) -> Iterator[Fact]:
         yield Fact(label="How it was gained", value=how)
 
 
-def _virtue_and_flaw_groups(context: RuleContext) -> tuple[Group, ...]:
+def _virtue_and_flaw_groups(context: SeenContext) -> tuple[Group, ...]:
+    rules = context.rules
     kinds: tuple[VirtueKind, ...] = ("virtue", "flaw")
     return tuple(
         Group(
             key=kind,
-            title=f"{kind.capitalize()}s  ·  {in_points(points_held(context, kind))}",
+            title=f"{kind.capitalize()}s  ·  {in_points(points_held(rules, kind))}",
             empty=f"No {kind.capitalize()}s.",
         )
         for kind in kinds
     )
 
 
-def arts(context: RuleContext) -> tuple[Entry, ...]:
+def arts(context: SeenContext) -> tuple[Entry, ...]:
     """All fifteen, whether or not the character has studied each."""
+    rules = context.rules
     studied = {held.art: held.xp for held in context.character.arts}
     entries: list[Entry] = []
     for art in ARTS:
         score, xp = art_score(context.character, art), studied.get(art, 0)
         next_xp = next_art_score_xp(context.character, art)
-        made = changed(art_total(context, art, ADVANCEMENT))
+        made = changed(art_total(rules, art, ADVANCEMENT))
         kind = "technique" if art in TECHNIQUES else "form"
         name = art.capitalize()
         entries.append(
@@ -369,12 +379,13 @@ def arts(context: RuleContext) -> tuple[Entry, ...]:
     return tuple(entries)
 
 
-def casting_scores(context: RuleContext) -> tuple[Entry, ...]:
+def casting_scores(context: SeenContext) -> tuple[Entry, ...]:
     """Every Technique with every Form."""
+    rules = context.rules
     entries: list[Entry] = []
     for technique in TECHNIQUES:
         for form in FORMS:
-            made = bare_casting_score(context, technique, form)
+            made = bare_casting_score(rules, technique, form)
             names = technique.capitalize(), form.capitalize()
             entries.append(
                 Entry(
@@ -393,11 +404,13 @@ def casting_scores(context: RuleContext) -> tuple[Entry, ...]:
     return tuple(entries)
 
 
-def spells(context: RuleContext) -> tuple[Entry, ...]:
+def spells(context: SeenContext) -> tuple[Entry, ...]:
+    rules = context.rules
+
     def shown(spell: Spell, held: TakenEntry) -> Entry:
         label = spell.label(held.detail)
         arts = short_arts(spell.technique, spell.form, spell.requisites)
-        made = casting_score(context, spell, within_focus=False)
+        made = casting_score(rules, spell, within_focus=False)
         return Entry(
             key=spell.id,
             cells=(label, arts, str(spell.level), str(made.total)),
@@ -424,8 +437,9 @@ def spells(context: RuleContext) -> tuple[Entry, ...]:
     return _listed(context, context.character.spells, Spell, shown)
 
 
-def what_they_are(character: Character, catalog: Catalog) -> str:
+def what_they_are(seen_character: SeenCharacter, catalog: Catalog) -> str:
     """A character's type, with a magus's House."""
+    character = seen_character.character
     kind = character.type[:1].upper() + character.type[1:]
     house = catalog.known(character.house or "")
     if character.type == "magus" and isinstance(house, House):
@@ -433,17 +447,17 @@ def what_they_are(character: Character, catalog: Catalog) -> str:
     return kind
 
 
-def _aged(context: RuleContext) -> str:
-    years = age(context)
+def _aged(context: SeenContext) -> str:
+    years = age(context.rules)
     return "—" if years is None else str(years)
 
 
-def _character_summary(context: RuleContext) -> Summary:
+def _character_summary(context: SeenContext) -> Summary:
     """What the page's brief shows while nothing on the sheet is chosen."""
     character = context.character
     work = character.title_profession if character.type != "magus" else ""
     return Summary(
-        title=called(character),
+        title=called(context.seen),
         facts=(
             Fact(label="Age", value=_aged(context)),
             *((Fact(label="Profession", value=work),) if work else ()),
@@ -451,37 +465,40 @@ def _character_summary(context: RuleContext) -> Summary:
     )
 
 
-def _covenant_name(character: Character, saga: SagaReads, viewer: Viewer) -> str:
+def _covenant_name(
+    seen_character: SeenCharacter, saga: SagaReads, viewer: Viewer
+) -> str:
     """Their covenant's name; empty if they have none `viewer` may know of."""
-    home = seen(viewer, saga, character.covenant_id or "")
+    home = seen(viewer, saga, seen_character.character.covenant_id or "")
     if not home or not isinstance(home.record, Covenant):
         return ""
     read = FIELDS[Covenant].fields["name"].read
     return home.record.name if reaches(viewer.standing(home.record), read) else ""
 
 
-def _who_where_and_when(context: RuleContext, covenant: str) -> str:
+def _who_where_and_when(context: SeenContext, covenant: str) -> str:
     """What the character is, their covenant and the season the saga has
     reached."""
-    kind, info = what_they_are(context.character, context.catalog), context.saga
+    kind, info = what_they_are(context.seen, context.catalog), context.saga
     return f"{kind}  ·  {covenant or 'no covenant'}  ·  {info.season} {info.year}"
 
 
-def _glance(context: RuleContext, covenant: str) -> tuple[Fact, ...]:
+def _glance(context: SeenContext, covenant: str) -> tuple[Fact, ...]:
     kind = context.character.type
     return (
         Fact(label="Age", value=_aged(context)),
         Fact(label="Covenant", value=covenant),
         Fact(label="Type", value=kind[:1].upper() + kind[1:]),
-        Fact(label="Size", value=signed(size_total(context).total)),
+        Fact(label="Size", value=signed(size_total(context.rules).total)),
     )
 
 
-def _confidence(context: RuleContext) -> Confidence | None:
-    if no_confidence(context) is not None:
+def _confidence(context: SeenContext) -> Confidence | None:
+    rules = context.rules
+    if no_confidence(rules) is not None:
         return None
     return Confidence(
-        score=confidence_score(context).total, points=confidence_points(context).total
+        score=confidence_score(rules).total, points=confidence_points(rules).total
     )
 
 
@@ -542,17 +559,20 @@ SECTIONS: dict[str, Section] = {
 }
 
 
-def has_worksheet(character: Character, standing: Standing) -> bool:
+def has_worksheet(seen_character: SeenCharacter) -> bool:
     """Whether they are still being made, before one who runs or plays them."""
-    return standing != "anyone" and character.play_state == "In Creation"
+    return (
+        seen_character.standing != "anyone"
+        and seen_character.character.play_state == "In Creation"
+    )
 
 
-def _move(character: Character, standing: Standing) -> Act | None:
-    if has_worksheet(character, standing):
-        form = MoveToPlayForm(character_id=character.id)
+def _move(seen_character: SeenCharacter) -> Act | None:
+    if has_worksheet(seen_character):
+        form = MoveToPlayForm(character_id=seen_character.character.id)
         return Act(label="Move to In Play", form=form)
-    if standing == "storyguide":
-        back = MoveToCreationForm(character_id=character.id)
+    if seen_character.standing == "storyguide":
+        back = MoveToCreationForm(character_id=seen_character.character.id)
         return Act(label="Move back to In Creation", form=back)
     return None
 
@@ -579,16 +599,15 @@ def character_sheet(
         found = character_read(saga, viewer, character_id, catalog)
         if found is None:
             return None
-        context, standing, version = found
-        covenant = _covenant_name(context.character, saga, viewer)
-        holder = sigil_holder(saga, viewer, context.character)
-    character = context.character
+        viewed, version = found
+        covenant = _covenant_name(viewed.seen, saga, viewer)
+        holder = sigil_holder(saga, viewer, viewed.seen)
+    character, standing = viewed.character, viewed.standing
     may_read = FIELDS[Character].fields
     subject = Subject(
-        context=context,
+        viewed=viewed,
         read=RecordsRead({character_id: version}),
         actor=actor_for(viewer),
-        standing=standing,
     )
 
     acts = {**_ACTS, "hermetic_background": partial(with_sigil, holder=holder)}
@@ -598,8 +617,8 @@ def character_sheet(
             key=key,
             title=section.title,
             columns=section.columns,
-            entries=section.entries(context),
-            groups=section.groups(context),
+            entries=section.entries(viewed),
+            groups=section.groups(viewed),
             empty=section.empty,
         )
         return acts[key](subject, view) if key in acts else view
@@ -607,22 +626,22 @@ def character_sheet(
     return SheetView(
         id=character.id,
         play_state=character.play_state,
-        move=_move(character, standing),
-        has_worksheet=has_worksheet(character, standing),
+        move=_move(viewed.seen),
+        has_worksheet=has_worksheet(viewed.seen),
         name=character.name,
-        subtitle=_who_where_and_when(context, covenant),
-        summary=_character_summary(context),
+        subtitle=_who_where_and_when(viewed, covenant),
+        summary=_character_summary(viewed),
         sections=tuple(
             listed(key, section)
             for key, section in SECTIONS.items()
-            if section.given(context, standing)
+            if section.given(viewed)
             and all(reaches(standing, may_read[name].read) for name in section.reads)
         ),
         portrait=character.portrait or "",
         portraits=portrait_edits(subject),
         house=(character.house or "") if character.type == "magus" else "",
-        confidence=_confidence(context),
-        glance=_glance(context, covenant),
+        confidence=_confidence(viewed),
+        glance=_glance(viewed, covenant),
         acts=(*header_acts(subject),),
         scores=score_edits(subject),
     )

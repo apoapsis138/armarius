@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import ClassVar, Final
+from typing import Final
 
 from ..catalog import (
     BOOK_CODES,
@@ -131,7 +131,6 @@ class SourceCommand(Command):
     """Any change to the saga's own sources. It says how the source is to be
     rather than flipping it, so it needs no version."""
 
-    discloses: ClassVar[bool] = True
     read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
 
 

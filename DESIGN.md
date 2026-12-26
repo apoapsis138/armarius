@@ -123,7 +123,10 @@ a revoked seat's queued Command never applies.
   confirms, and is refused once the saga's date has moved on.
 - **One permission rule per Command**, in `armarius/commands/permissions.py`,
   asked inside the transaction and the same for the desktop and a seat. A
-  Command with no rule is refused to everyone. An edit keeps the saga's own
+  Command with no rule is refused to everyone. Every `SagaCommand` defaults to
+  `discloses = True` (`tests/test_disclosure_guard.py`), so an answer asked
+  for in a role a seat no longer holds is dropped unless a Command explicitly
+  opts out. An edit keeps the saga's own
   value in each field its sender couldn't see or may not change, and is
   refused if it alters one that is `closed` (`armarius/seats/fields.py`):
   what a Command of its own changes, such as a Characteristic.
@@ -220,7 +223,10 @@ the total accepts it), and optionally a declarative `when` condition
 saga, character, place, loaded `Catalog` and the circumstances a roller
 claims (ADR 0002, ADR 0053). A condition is a state the character holds or a
 circumstance, such as a roll that involves sight; multipliers
-and `activity` join the shape as rules need them. `TARGETS`
+and `activity` join the shape as rules need them. An amount the book prints as
+a range names its far end in `amount_to`, botch dice taken away may leave a
+`floor`, and `if_chosen` limits a Modifier to one answer to its entry's blank.
+`TARGETS`
 (`armarius/catalog/models.py`) declares which `TotalKind`s take a required
 `target` from a closed list (such as `"characteristic"`), which take an
 optional catalog entry `target` and `detail` (such as `"ability"`, checked
@@ -269,6 +275,9 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   counts and is shown though the total doesn't add it. A claim that would
   change nothing is refused before a die is thrown. A bonus to every roll
   that adds a Characteristic goes on the Characteristics, each added once.
+  Where the claimed amount is a range, the character's own storyguide picks
+  within it for each roll (`picked_amounts`), and no seat's message carries
+  the pick. Unlike copies of one entry in one circumstance count once.
 - **Rules a saga can switch** are one list, `armarius/rules/options.py`
   (ADR 0053). Each says whether it starts on, and whatever applies the rule
   asks `is_on`, so off leaves no effect. Counting the years after
@@ -315,7 +324,8 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     change a number. `grants` are what it gives. `facts` are what is so of its
     holder that is no number, from a closed list in code (`FACTS`): they have no
     Confidence, they may choose something their type alone couldn't, or they may
-    be in a state. `requires` is what must be so of whoever takes it. A state a
+    be in a state. `requires` is what must be so of whoever takes it, or of
+    whoever takes it with one answer to its blank (`if_chosen`). A state a
     modifier waits on counts only while something they hold offers it, and a
     pack that names one nothing offers is refused.
   - **Given Reputations:** a Virtue or Flaw entry may give Reputations
@@ -340,7 +350,10 @@ message is checked for size before it is parsed, decoded and authenticated,
 then submitted to the same writer as the desktop's Commands. What a seat
 reads comes from one read model, the seat view (`armarius/seats/`): a table says who may read and
 change each field, a kind or field left out of it reaches nobody, and
-`tests/test_seat_view.py` holds both. The wire is `remote/secure.py`'s,
+`tests/test_seat_view.py` holds both. For the desktop port, `seats.as_seen`
+returns a `SeenCharacter` (carried in `SeenContext` across `port/`), so strict
+pyright refuses an unredacted `Character` at sheet and section seams
+(`tests/test_disclosure_guard.py`). The wire is `remote/secure.py`'s,
 carried from 5.x unchanged and held by `tests/test_remote_secure.py`: TLS
 1.3, the host's key pinned (ADR 0009) and kept in the keychain
 (`tests/test_remote_identity.py`). Passcodes never cross the internet

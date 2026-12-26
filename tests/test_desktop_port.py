@@ -34,6 +34,7 @@ from armarius.port import (
     Question,
     Section,
     SectionView,
+    SeenContext,
     SheetView,
     Summary,
     character_sheet,
@@ -49,8 +50,8 @@ from armarius.records import (
     Secret,
     TakenEntry,
 )
-from armarius.rules import NO_AURA, Line, RuleContext, SeededDice, is_on
-from armarius.seats import DESKTOP, FIELDS, Field, Viewer
+from armarius.rules import Line, SeededDice, is_on
+from armarius.seats import DESKTOP, FIELDS, Field, Viewer, as_seen
 from armarius.store import SagaReader
 
 CATALOG = load_definitive_edition()
@@ -178,7 +179,7 @@ def _each(*read: str) -> tuple[Entry, ...]:
     return tuple(Entry(key=f"{at}", cells=(cell,)) for at, cell in enumerate(read))
 
 
-def _peek(context: RuleContext) -> tuple[Entry, ...]:
+def _peek(context: SeenContext) -> tuple[Entry, ...]:
     """What a careless section could read of the character it is handed."""
     character = context.character
     secrets = ", ".join(secret.title for secret in character.secrets)
@@ -546,8 +547,12 @@ def test_a_hidden_secret_leaves_no_trace_on_a_players_sheet(tmp_path: Path) -> N
         ("Oath", "Not revealed"),
         ("Debt", "Revealed Autumn 1219"),
     ]
-    # Known withholds them itself, whatever character it is handed.
-    unmasked = RuleContext(character=PLAYED, saga=INFO, catalog=CATALOG, place=NO_AURA)
+    # Known withholds them itself, even when handed a storyguide's view.
+    unmasked = SeenContext(
+        seen=as_seen(PLAYED, "storyguide", lambda _: True),
+        saga=INFO,
+        catalog=CATALOG,
+    )
     assert [e.key for e in known_secrets(unmasked)] == [REVEALED.id]
     # With none revealed they have no such section, and none is owned to.
     only_hers = replace(PLAYED, secrets=(OATH,))

@@ -15,7 +15,6 @@ from ..rules import (
     SIZE_POINTS,
     Check,
     Mark,
-    RuleContext,
     age,
     as_created,
     characteristic_total,
@@ -45,7 +44,7 @@ from .description import house_marked, personality_traits, reputations
 from .forms import Act
 from .houses import still_to_come
 from .identity import concept_step_acts
-from .sheet import Entry, Fact, Passage, SectionView, Summary
+from .sheet import Entry, Fact, Passage, SectionView, SeenContext, Summary
 from .taking import SIDES, AddVirtuesForm, entry_acts
 from .traits import finishing_list
 from .views import PAIRED, virtues_and_flaws
@@ -112,7 +111,7 @@ def character_worksheet(
             )
         ),
         summary=Summary(
-            title=called(found.character),
+            title=called(found.seen),
             facts=(Fact(label="Next step", value=_next_step(steps)),),
         ),
         steps=steps,
@@ -145,14 +144,14 @@ def _steps(found: Subject) -> Iterator[StepView]:
         key="concept",
         title="Concept",
         checks=(*checks_of(context, "concept"), *still_to_come(context)),
-        facts=(*_concept(context),),
+        facts=(*_concept(found.viewed),),
         acts=(*concept_step_acts(found),),
     )
     yield StepView(
         key="virtues",
         title="Virtues and Flaws",
         checks=checks_of(context, "virtues"),
-        facts=(*_points(context),),
+        facts=(*_points(found.viewed),),
         sections=(*_virtues_and_flaws(found),),
     )
     points = characteristics_meter(context)
@@ -188,7 +187,7 @@ def _experience(found: Subject) -> Iterator[StepView]:
     """A step for each budget of experience, the checks about no one of them
     on the last."""
     context = found.context
-    checks, steps = checks_of(context, "experience"), xp_steps(context)
+    checks, steps = checks_of(context, "experience"), xp_steps(found.viewed)
     for step in steps:
         ids = {stage.id for stage in step.stages}
         if step == steps[-1]:
@@ -215,7 +214,7 @@ def _experience(found: Subject) -> Iterator[StepView]:
         )
 
 
-def _concept(context: RuleContext) -> Iterator[Fact]:
+def _concept(context: SeenContext) -> Iterator[Fact]:
     character = context.character
     kind = character.type
     yield Fact(label="Type", value=f"{kind[:1].upper()}{kind[1:]}")
@@ -225,22 +224,23 @@ def _concept(context: RuleContext) -> Iterator[Fact]:
         if isinstance(house, House):
             named = house_marked(house, context.catalog)
         yield Fact(label="House", value=named)
-    years, born = age(context), character.year_of_birth
+    years, born = age(context.rules), character.year_of_birth
     known = years is not None
     yield Fact(
         label="Age", value=f"{years} (born {born})" if known else "(set Year Born)"
     )
 
 
-def _points(context: RuleContext) -> Iterator[Fact]:
-    virtues, flaws = virtue_points(context), flaw_points(context)
+def _points(context: SeenContext) -> Iterator[Fact]:
+    rules = context.rules
+    virtues, flaws = virtue_points(rules), flaw_points(rules)
     if virtues is None or flaws is None:
         return
-    created = as_created(context)
+    created = as_created(rules)
     spent, taken = points_held(created, "virtue"), points_held(created, "flaw")
     allowed = virtues.total + spent
     yield Fact(label="Virtue points", value=f"{spent} (allowed {allowed})")
-    minor, most = minor_flaws(context)
+    minor, most = minor_flaws(rules)
     limit = "" if most is None else f", {minor} of {most} Minor Flaws"
     yield Fact(label="Flaw points", value=f"{taken} of {flaws.total + taken}{limit}")
     house = context.catalog.known(context.character.house or "")
@@ -257,7 +257,7 @@ def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
     held = found.character.virtues_and_flaws
     entries = [
         replace(entry, acts=entry_acts(found, taken, "Edit…"))
-        for entry, taken in zip(virtues_and_flaws(found.context), held, strict=True)
+        for entry, taken in zip(virtues_and_flaws(found.viewed), held, strict=True)
     ]
     columns = ("Name", "Tier", "Type", "Points")
     for kind, side in SIDES.items():
@@ -310,7 +310,11 @@ def _finishing(found: Subject, steps: tuple[StepView, ...]) -> StepView:
             ),
         ),
         review=Passage(title="Review", lines=review or ("every check passes",)),
-        listed=finishing_list(found, personality_traits(context), reputations(context)),
+        listed=finishing_list(
+            found,
+            personality_traits(found.viewed),
+            reputations(found.viewed),
+        ),
         acts=(
             Act(
                 label="Move to In Play",

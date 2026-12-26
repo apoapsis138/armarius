@@ -201,7 +201,7 @@ class TraitRollForm:
             )
 
         return FormRequest(
-            title=f"Roll: {called(found.character)}",
+            title=f"Roll: {called(found.seen)}",
             asks=asks,
             build=build,
             confirm="Roll",
@@ -229,7 +229,7 @@ def _fell(
     met = roll.outcome is not None and roll.outcome.met
     means = botched if roll.botched else held if met else failed
     return Told(
-        title=f"{name}: {called(found.character)}",
+        title=f"{name}: {called(found.seen)}",
         words=f"{dice_line(roll, f'{name} {signed(score)}')}.\n\n{means}",
     )
 
@@ -459,7 +459,7 @@ class ReputationRollForm:
             )
 
         return FormRequest(
-            title=f"Reputation Roll: {called(found.character)}",
+            title=f"Reputation Roll: {called(found.seen)}",
             asks=asks,
             build=build,
             confirm="Roll",

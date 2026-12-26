@@ -23,8 +23,8 @@ from .biography import BiographyForm, may_write
 from .creation import (
     EditCharacteristicsForm,
     Subject,
-    by_name,
     called,
+    covenants_by_name,
     points_of,
     signed,
     subject,
@@ -74,7 +74,7 @@ class CharacterInfoForm:
         who, types = found.character, _types(found)
         homes = {NONE: "(unassigned)"} | {
             each.id: each.name or UNNAMED
-            for each in by_name(covenants, viewer, versions)
+            for each in covenants_by_name(covenants, viewer, versions)
         }
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, Character]:
@@ -102,7 +102,7 @@ class CharacterInfoForm:
                 actor=found.actor,
                 read=RecordsRead({**found.read.versions, **read}),
                 record=made,
-                words=f"{called(made)}'s Character Info changed.",
+                words=f"{made.name}'s Character Info changed.",
             )
 
         return FormRequest(
@@ -153,7 +153,7 @@ class SetScoreForm:
             actor=found.actor,
             read=found.read,
             record=replace(who, **{self.name: self.score}),
-            words=f"{called(who)}'s {caption} went from {signed(was)} "
+            words=f"{called(found.seen)}'s {caption} went from {signed(was)} "
             f"to {signed(self.score)}.",
         )
         return _asking_only(f"Change {caption}", f"Change {change}?", changed, "Change")

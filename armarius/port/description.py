@@ -12,7 +12,7 @@ from itertools import zip_longest
 from textwrap import shorten
 
 from ..catalog import Catalog, CitedTable, House, VirtueOrFlaw
-from ..records import Character, Reputation, Secret
+from ..records import Reputation, Secret
 from ..rules import (
     PERSONALITY_CITATION,
     HeldReputation,
@@ -22,9 +22,9 @@ from ..rules import (
     next_reputation_xp,
     replaced_by,
 )
-from ..seats import Standing
+from ..seats import SeenCharacter
 from .creation import signed
-from .sheet import Entry, Fact, Group, Section, Summary
+from .sheet import Entry, Fact, Group, Section, SeenContext, Summary
 
 NOTHING = "Nothing recorded yet."
 NONE = "None recorded."
@@ -46,7 +46,7 @@ def _told(facts: Iterable[Fact]) -> tuple[Entry, ...]:
     return tuple(Entry(key=f.label, cells=(f.label, f.value)) for f in facts)
 
 
-def hermetic_background(context: RuleContext) -> tuple[Entry, ...]:
+def hermetic_background(context: SeenContext) -> tuple[Entry, ...]:
     character = context.character
     house = context.catalog.known(character.house or "")
     age = character.apprenticed_at
@@ -63,7 +63,7 @@ def hermetic_background(context: RuleContext) -> tuple[Entry, ...]:
     )
 
 
-def personality_traits(context: RuleContext) -> tuple[Entry, ...]:
+def personality_traits(context: SeenContext) -> tuple[Entry, ...]:
     return tuple(
         Entry(
             key=trait.name,
@@ -119,9 +119,10 @@ def told_apart(held: HeldReputation, bad: Iterable[HeldReputation]) -> str:
     )
 
 
-def reputations(context: RuleContext) -> tuple[Entry, ...]:
+def reputations(context: SeenContext) -> tuple[Entry, ...]:
     """Those kept, with the experience in them, then those their Virtues and
     Flaws give, which no experience buys."""
+    rules = context.rules
     return tuple(
         Entry(
             key=key,
@@ -131,9 +132,9 @@ def reputations(context: RuleContext) -> tuple[Entry, ...]:
                 f"{saved.xp}/{next_reputation_xp(saved)}" if saved else "",
             ),
             score=held.line.amount,
-            details=_known_for(context, held, saved),
+            details=_known_for(rules, held, saved),
         )
-        for key, (held, saved) in keyed_reputations(context).items()
+        for key, (held, saved) in keyed_reputations(rules).items()
     )
 
 
@@ -164,7 +165,7 @@ def _known_for(
     )
 
 
-def notes(context: RuleContext) -> tuple[Entry, ...]:
+def notes(context: SeenContext) -> tuple[Entry, ...]:
     words = context.character.private_notes
     return (Entry(key="notes", cells=(words,)),) if words.strip() else ()
 
@@ -173,7 +174,7 @@ def _measured(value: float | None) -> str:
     return "" if value is None else f"{value + 0:g}"
 
 
-def biographical_detail(context: RuleContext) -> tuple[Entry, ...]:
+def biographical_detail(context: SeenContext) -> tuple[Entry, ...]:
     """The short facts, then what is written at length, each of those in a
     group of its own if there is any."""
     who = context.character
@@ -236,25 +237,27 @@ def _listed(held: Iterable[Secret]) -> tuple[Entry, ...]:
     )
 
 
-def _revealed(character: Character) -> tuple[Secret, ...]:
-    return tuple(s for s in character.secrets if s.revealed_year is not None)
+def _revealed(seen_character: SeenCharacter) -> tuple[Secret, ...]:
+    return tuple(
+        s for s in seen_character.character.secrets if s.revealed_year is not None
+    )
 
 
-def secrets(context: RuleContext) -> tuple[Entry, ...]:
+def secrets(context: SeenContext) -> tuple[Entry, ...]:
     return _listed(context.character.secrets)
 
 
-def known_secrets(context: RuleContext) -> tuple[Entry, ...]:
-    return _listed(_revealed(context.character))
+def known_secrets(context: SeenContext) -> tuple[Entry, ...]:
+    return _listed(_revealed(context.seen))
 
 
-def _runs_them(_context: RuleContext, standing: Standing) -> bool:
-    return standing == "storyguide"
+def _runs_them(context: SeenContext) -> bool:
+    return context.standing == "storyguide"
 
 
-def _knows_some(context: RuleContext, standing: Standing) -> bool:
+def _knows_some(context: SeenContext) -> bool:
     """With none revealed, a player isn't told that there might be any."""
-    return bool(_revealed(context.character)) and standing != "storyguide"
+    return bool(_revealed(context.seen)) and context.standing != "storyguide"
 
 
 DESCRIPTION: dict[str, Section] = {
@@ -269,7 +272,7 @@ DESCRIPTION: dict[str, Section] = {
             "sigil_holder_id",
         ),
         entries=hermetic_background,
-        given=lambda context, _: is_of_the_order(context),
+        given=lambda context: is_of_the_order(context.rules),
     ),
     "personality_traits": Section(
         title="Personality Traits",

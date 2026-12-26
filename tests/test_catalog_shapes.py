@@ -90,6 +90,21 @@ def _aimed(chosen: str, **blank: Any) -> dict[str, Any]:
     return {**_blank(**blank), "modifiers": [raised]}
 
 
+SIGHT = {"kind": "circumstance", "circumstance": "sight"}
+
+
+def _changes(**fields: Any) -> dict[str, Any]:
+    return {"modifiers": [{"total": "ability", "amount": 1, **fields}]}
+
+
+def _holds(**fields: Any) -> dict[str, Any]:
+    condition = {"kind": "holds", "if_chosen": CHOSEN, **fields}
+    return {"requires": [{"condition": condition, "words": "That one."}]}
+
+
+CHOSEN = {"blank": "thing", "value": "x"}
+
+
 def _row(**fields: Any) -> dict[str, Any]:
     return {"rows": [{"values": {"label": "Easy"}, **fields}]}
 
@@ -147,6 +162,58 @@ def _row(**fields: Any) -> dict[str, Any]:
         ("virtue", _blank(types=["arcane"]), "blanks.0.types", "only an Ability"),
         ("virtue", _aimed("other"), "modifiers.0.chosen", "has no such blank"),
         ("virtue", _aimed("thing"), "modifiers.0.chosen", "can't name what"),
+        *(
+            ("virtue", _changes(**fields), "modifiers.0.amount_to", words)
+            for fields, words in (
+                ({"amount_to": 3}, "picked from in a circumstance"),
+                ({"amount_to": 1, "when": SIGHT}, "further from 0"),
+                ({"amount_to": -3, "when": SIGHT}, "further from 0"),
+                (
+                    {"amount": -1, "amount_to": -3, "when": SIGHT, "floor": 1}
+                    | {"affects": "botch_dice"},
+                    "takes no floor",
+                ),
+            )
+        ),
+        (
+            "virtue",
+            {
+                "modifiers": [
+                    {"total": "ability", "amount": 1, "amount_to": to, "when": SIGHT}
+                    for to in (2, 3)
+                ]
+            },
+            "modifiers",
+            "one range is picked from",
+        ),
+        *(
+            ("virtue", _changes(floor=1, **fields), "modifiers.0.floor", "has a floor")
+            for fields in ({"amount": -1}, {"affects": "botch_dice"})
+        ),
+        ("virtue", _changes(if_chosen=CHOSEN), "modifiers.0.if_chosen", "an answer"),
+        (
+            "virtue",
+            _holds(of_kind="flaw"),
+            "requires.0.condition.holds.if_chosen",
+            "only one entry has that blank",
+        ),
+        *(
+            ("virtue", {"requires": [{**need, "if_chosen": CHOSEN}]}, where, words)
+            for need, where, words in (
+                (NEED, "requires.0.if_chosen", "isn't an answer"),
+                (
+                    {**NEED, "condition": {"kind": "character_type", "type": "magus"}},
+                    "requires.0.if_chosen",
+                    "whatever was chosen",
+                ),
+            )
+        ),
+        (
+            "allowance",
+            {"requires": [{**NEED, "name": "It", "if_chosen": CHOSEN}]},
+            "requires",
+            "has no blanks",
+        ),
         (
             "virtue",
             {"and_categories": ["hermetic"], "or_categories": ["story"]},

@@ -185,7 +185,7 @@ class NotesForm:
             return asking, replace(who, private_notes=notes)
 
         return FormRequest(
-            title=f"Private notes of {called(who)}",
+            title=f"Private notes of {called(found.seen)}",
             asks=lambda given: Asked(questions=tuple(answered(given)[0].questions)),
             build=lambda answers: _keeping(found, answered(answers)[1], "notes"),
             confirm="Save",
@@ -193,7 +193,7 @@ class NotesForm:
 
 
 def _keeping(found: Subject, made: Character, what: str) -> Put:
-    words = f"{called(made)}'s {what} changed."
+    words = f"{called(found.seen)}'s {what} changed."
     return Put(actor=found.actor, read=found.read, record=made, words=words)
 
 

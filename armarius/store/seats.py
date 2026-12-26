@@ -17,13 +17,20 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from sqlite3 import Connection
-from typing import Literal, cast
+from typing import Literal, cast, get_args
 
-from ..records import NOT_PLAYER_IDS, Character, Record, check_plain_id
+from ..records import (
+    NOT_PLAYER_IDS,
+    ROLES,
+    Character,
+    Record,
+    Role,
+    check_plain_id,
+    choices_text,
+)
 from .errors import InvalidRecord, LinkError, MissingRecord, UnreadableSaga
 from .reader import readable
 
-PlayerRole = Literal["player", "storyguide"]
 JoinRequestState = Literal["waiting", "rejected"]
 
 _HEX32 = re.compile(r"^[0-9a-f]{32}$")
@@ -55,12 +62,10 @@ def _check_name(value: str, what: str) -> str:
     return value
 
 
-def _check_role(value: str) -> PlayerRole:
-    if value == "player":
-        return "player"
-    if value == "storyguide":
-        return "storyguide"
-    raise InvalidRecord("Player role must be 'player' or 'storyguide'.")
+def _check_role(value: str) -> Role:
+    if value in ROLES:
+        return value
+    raise InvalidRecord(f"Player role must be {choices_text(Role)}.")
 
 
 def _check_hex(value: str, pattern: re.Pattern[str], what: str) -> str:
@@ -100,7 +105,7 @@ class SavedPlayer:
 
     id: str
     name: str
-    role: PlayerRole
+    role: Role
     passcode_salt: str | None = None
     passcode_digest: str | None = field(default=None, repr=False)
 
@@ -176,8 +181,10 @@ class SavedJoinRequest:
         _check_name(self.name, "Computer name")
         _check_words(self.words)
         _check_hex(self.host_pin, _HEX64, "Host pin")
-        if self.state not in ("waiting", "rejected"):
-            raise InvalidRecord("Join request state must be 'waiting' or 'rejected'.")
+        if self.state not in get_args(JoinRequestState):
+            raise InvalidRecord(
+                f"Join request state must be {choices_text(JoinRequestState)}."
+            )
         _check_timestamp(self.expires_at, "expires_at")
 
 
@@ -202,7 +209,7 @@ class RevokedDevice:
     """Result of marking one saved device revoked in the saga file."""
 
     player_id: str
-    role: PlayerRole
+    role: Role
     has_remaining: bool
     cleared_reset: bool
 
@@ -429,7 +436,7 @@ class SeatRepository:
     def create_player(
         self,
         name: str,
-        role: PlayerRole,
+        role: Role,
         passcode_salt: str | None = None,
         passcode_digest: str | None = None,
     ) -> SavedPlayer:
@@ -472,7 +479,7 @@ class SeatRepository:
             if not changed:
                 raise MissingRecord(f"Unknown seat {player_id!r}.")
 
-    def set_role(self, player_id: str, role: PlayerRole) -> None:
+    def set_role(self, player_id: str, role: Role) -> None:
         """Update a Player's role, refusing storyguide demotion while any
         record names them as `storyguide_id`."""
         _check_role(role)

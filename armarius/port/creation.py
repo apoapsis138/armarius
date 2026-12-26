@@ -46,10 +46,10 @@ from ..rules import (
     experience_left,
     spends_from,
 )
-from ..seats import Standing, Viewer, as_seen, seen
+from ..seats import SeenCharacter, Standing, Viewer, as_seen, seen
 from ..store import SagaReads
 from .forms import Answer, Asked, Choice, FormRequest, Question, Told, actor_for
-from .sheet import Fact
+from .sheet import Fact, SeenContext
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -91,14 +91,25 @@ def stage_meter(context: RuleContext, stage: CreationStage) -> Meter:
 class Subject:
     """A character as one who runs or plays them read them."""
 
-    context: RuleContext
+    viewed: SeenContext
     read: RecordsRead
     actor: Actor
-    standing: Standing
+
+    @property
+    def seen(self) -> SeenCharacter:
+        return self.viewed.seen
+
+    @property
+    def standing(self) -> Standing:
+        return self.viewed.standing
+
+    @property
+    def context(self) -> RuleContext:
+        return self.viewed.rules
 
     @property
     def character(self) -> Character:
-        return self.context.character
+        return self.viewed.character
 
     def pays(self, stage: CreationStage) -> dict[tuple[str, str], int]:
         """What the budget pays for in each of their Abilities, by its row."""
@@ -129,7 +140,7 @@ def checks_of(context: RuleContext, part: CreationPart) -> tuple[Check, ...]:
 
 def saving(found: Subject, then: Character, did: str) -> Put:
     """The character kept as `then`, with what they did for the Diary."""
-    words = f"{called(then)} {did}."
+    words = f"{called(found.seen)} {did}."
     return Put(actor=found.actor, read=found.read, record=then, words=words)
 
 
@@ -145,24 +156,21 @@ def deleting(found: Subject, name: str, then: Character, what: str) -> FormReque
 
 def character_read(
     saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
-) -> tuple[RuleContext, Standing, int] | None:
-    """The character with that id as `viewer` may read them, for the rules,
-    with where the viewer stands to them and the version saved; None if there
-    is none they may read."""
+) -> tuple[SeenContext, int] | None:
+    """The character with that id as `viewer` may read them, for the port and
+    rules, with the version saved; None if there is none they may read."""
     with saga.snapshot():
         stored, info = seen(viewer, saga, character_id), saga.info()
         if stored is None or not isinstance(stored.record, Character):
             return None
         standing = viewer.standing(stored.record)
-        character = as_seen(
+        seen_character = as_seen(
             stored.record,
             standing,
             lambda other: bool(other) and seen(viewer, saga, other) is not None,
         )
-    context = RuleContext(
-        saga=info, character=character, place=NO_AURA, catalog=catalog
-    )
-    return context, standing, stored.version
+    viewed = SeenContext(saga=info, seen=seen_character, place=NO_AURA, catalog=catalog)
+    return viewed, stored.version
 
 
 def subject(
@@ -177,14 +185,16 @@ def subject(
     found = character_read(saga, viewer, character_id, catalog)
     if found is None:
         return None
-    context, standing, version = found
-    if standing == "anyone" or play_state not in (None, context.character.play_state):
+    viewed, version = found
+    if viewed.standing == "anyone" or play_state not in (
+        None,
+        viewed.character.play_state,
+    ):
         return None
     return Subject(
-        context=context,
+        viewed=viewed,
         read=RecordsRead({character_id: version}),
         actor=actor_for(viewer),
-        standing=standing,
     )
 
 
@@ -197,23 +207,44 @@ def run_by(
     return found if found and found.standing == "storyguide" else None
 
 
-def by_name[R: (Character, Covenant)](
-    records: Iterable[R], viewer: Viewer, known: Container[str]
-) -> list[R]:
-    """What `viewer` may read of `records`, by name; two of one name go by
-    id, so they keep one order. A link to a record whose id isn't
-    `known` is left out."""
+def characters_by_name(
+    characters: Iterable[Character], viewer: Viewer, known: Container[str]
+) -> list[SeenCharacter]:
+    """What `viewer` may read of `characters`, by name; two of one name go by
+    id, so they keep one order. A link to a record whose id isn't `known` is
+    left out."""
     read = [
-        as_seen(each, viewer.standing(each), known.__contains__) for each in records
+        as_seen(each, viewer.standing(each), known.__contains__) for each in characters
+    ]
+    return sorted(
+        read, key=lambda each: (each.character.name.casefold(), each.character.id)
+    )
+
+
+def covenants_by_name(
+    covenants: Iterable[Covenant], viewer: Viewer, known: Container[str]
+) -> list[Covenant]:
+    """What `viewer` may read of `covenants`, by name; two of one name go by
+    id, so they keep one order. A link to a record whose id isn't `known` is
+    left out."""
+    read = [
+        as_seen(each, viewer.standing(each), known.__contains__) for each in covenants
     ]
     return sorted(read, key=lambda each: (each.name.casefold(), each.id))
 
 
 #: The books write Quickness "Qik", and cut the rest short.
-SHORT_NAMES: Final[Mapping[str, str]] = {
+SHORT_NAMES: Final[Mapping[Characteristic, str]] = {
     name: "Qik" if name == "quickness" else name[:3].capitalize()
     for name in CHARACTERISTICS
 }
+
+
+def short_name(key: str) -> str:
+    """Abbreviation for a Characteristic key; raises KeyError for unknown keys."""
+    if key in CHARACTERISTICS:
+        return SHORT_NAMES[key]
+    raise KeyError(key)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -472,8 +503,8 @@ def number(given: Mapping[str, Answer], key: str, otherwise: int) -> int:
     return answer if type(answer) is int else otherwise
 
 
-def called(character: Character) -> str:
-    return character.name or UNNAMED
+def called(seen_character: SeenCharacter) -> str:
+    return seen_character.character.name or UNNAMED
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

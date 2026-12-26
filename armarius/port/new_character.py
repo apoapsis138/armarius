@@ -13,14 +13,11 @@ from ..commands import Command, Create
 from ..records import UNNAMED, Character, CharacterType, Covenant
 from ..seats import Viewer, readable
 from ..store import SagaReads
-from .creation import by_name
+from .creation import covenants_by_name
 from .forms import Answer, Asked, Choice, FormRequest, Question, actor_for
 
 #: The types whose creation can be finished.
-_TYPES: Final[Mapping[str, CharacterType]] = {
-    "companion": "companion",
-    "grog": "grog",
-}
+_TYPES: Final[tuple[CharacterType, ...]] = ("companion", "grog")
 #: The covenant pick's answers: none, or a covenant's id behind `_IN`, so that
 #: no id can be taken for none.
 _NO_COVENANT, _IN = "none", "in:"
@@ -35,7 +32,7 @@ class NewCharacterForm:
         with saga.snapshot():
             reached = saga.info().year
             found = readable(saga, Covenant, viewer)
-        covenants = by_name(found, viewer, {each.id for each in found})
+        covenants = covenants_by_name(found, viewer, {each.id for each in found})
         questions = (
             Question(
                 key="name", label="Name", kind="text", now="", example="e.g. Leandro"
@@ -101,12 +98,19 @@ def _problem(given: Mapping[str, Answer], reached: int) -> str:
     return ""
 
 
+def _character_type(raw: str) -> CharacterType:
+    for each in _TYPES:
+        if each == raw:
+            return each
+    raise KeyError(raw)
+
+
 def _character(answers: Mapping[str, Answer], owner: str) -> Character:
     covenant, born = str(answers["covenant"]), str(answers["year_of_birth"]).strip()
     return Character(
         id="",
         name=str(answers["name"]).strip(),
-        type=_TYPES[str(answers["type"])],
+        type=_character_type(str(answers["type"])),
         owner=owner,
         play_state="In Creation",
         covenant_id=None if covenant == _NO_COVENANT else covenant.removeprefix(_IN),
