@@ -29,6 +29,7 @@ from conftest import (
     made_up_pack,
     new_saga,
     ref,
+    saga_snapshot,
     value_of,
     writer_on,
 )
@@ -62,7 +63,6 @@ from armarius.commands import (
 from armarius.records import (
     AbilityXp,
     Character,
-    Covenant,
     Grant,
     SagaInfo,
     TakenEntry,
@@ -149,14 +149,7 @@ def held(path: Path) -> tuple[Character, RecordsRead]:
 
 def everything(path: Path) -> object:
     """All a refused Command must leave as it was."""
-    with SagaReader.open(path) as saga:
-        return (
-            saga.change_counter,
-            saga.info(),
-            saga.diary(),
-            saga.find(Character),
-            saga.find(Covenant),
-        )
+    return saga_snapshot(path)
 
 
 #: The steps on Virtues and Flaws, and those only a magus has, which have

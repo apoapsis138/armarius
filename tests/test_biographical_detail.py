@@ -8,10 +8,10 @@ from dataclasses import fields, replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, new_saga, writer_on
+from conftest import INFO, assert_refused_unchanged, new_saga, writer_on
 
 from armarius.catalog import load_definitive_edition
-from armarius.commands import Applied, Put, RecordsRead, Refused, Seat
+from armarius.commands import Applied, Put, RecordsRead, Seat
 from armarius.port import Confidence, Entry, Fact, SheetView, character_sheet
 from armarius.port.description import reputations
 from armarius.records import (
@@ -67,19 +67,16 @@ def test_whoever_plays_a_character_saves_all_of_their_biographical_detail(
         for player in ("ana", "ben"):
             writer.admit(player, "player")
 
-        def put(player: str, version: int) -> object:
-            asked = Put(
+        def ask(player: str, version: int) -> Put:
+            return Put(
                 actor=Seat(player),
                 read=RecordsRead({"alys": version}),
                 record=replace(TOLD, known=False),
                 words="Changed.",
             )
-            return writer.submit(asked).result(10)
 
-        assert isinstance(put("ben", 1), Refused)
-        with SagaReader.open(path) as saga:
-            assert saga.get(Character, "alys").record == ALYS
-        assert isinstance(put("ana", 1), Applied)
+        assert_refused_unchanged(writer, path, ask("ben", 1), reason="not permitted")
+        assert isinstance(writer.submit(ask("ana", 1)).result(10), Applied)
     with SagaReader.open(path) as saga:
         assert saga.get(Character, "alys").record == TOLD
 
@@ -107,11 +104,7 @@ def test_a_type_or_year_of_birth_the_saga_cant_hold_is_refused(
             record=replace(ALYS, **{name: value}),
             words="Changed.",
         )
-        refused = writer.submit(asked).result(10)
-    assert isinstance(refused, Refused) and refused.reason == "invalid"
-    with SagaReader.open(path) as saga:
-        assert saga.get(Character, "alys").record == ALYS
-        assert (saga.change_counter, saga.diary()) == (1, [])
+        assert_refused_unchanged(writer, path, asked, reason="invalid")
 
 
 def test_a_character_saved_before_the_detail_was_kept_opens_without_any(

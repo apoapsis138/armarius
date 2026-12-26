@@ -34,20 +34,22 @@ can hold yet are listed at the end with what will hold them.
   parallel runs are safe.
 - **A new test uses the shared helpers.** `tests/conftest.py` has the saga
   and writer setup (`new_saga`, `writer_on`, and the `path` and `writer`
-  fixtures), `made_up_pack` for unprefixed test catalogs, and
-  `write_content_pack` for Content pack folders (`pack.json` and prefixed
-  entry files). A creation test
+  fixtures), `assert_refused_unchanged` for asserting a Command refusal left
+  the saga (and any die source) untouched, `made_up_pack` for unprefixed test
+  catalogs, and `write_content_pack` for Content pack folders (`pack.json`
+  and prefixed entry files). A creation test
   also uses `tests/creation_kit.py`, with `send` to ask a Command of its
   character. The actor, saved version or budget a test is about stays written
   in the test.
-  A new `SingleWriter(` call outside `tests/conftest.py` fails the suite
-  (`tests/test_test_hygiene.py`).
+  A new `SingleWriter(` call or bare `Refused` assertion outside
+  `tests/conftest.py` fails the suite (`tests/test_test_hygiene.py`).
 - **A test file is at most 1,000 lines.** Split a longer one by what it
   tests, with the shared set-up in a kit module, as `tests/creation_kit.py`
   and `tests/rules_kit.py` are.
 - **A listed debt only goes down.** `tests/test_test_hygiene.py` lists the
-  hand-built writers and the long test files left. Remove some and the suite
-  fails until you lower or remove the entry its message names.
+  hand-built writers, the bare `Refused` assertions and the long test files
+  left. Remove some and the suite fails until you lower or remove the entry
+  its message names.
 - **The whole suite has a time budget.** CI stops the test step at the limit
   set in `.github/workflows/checks.yml` and fails. Make the suite faster
   before raising it.
