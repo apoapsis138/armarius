@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from conftest import made_up_pack, new_saga, writer_on
 
-from armarius.catalog import Catalog, load_definitive_edition
+from armarius.catalog import Catalog, CreationStage, load_definitive_edition
 from armarius.commands import (
     Actor,
     Applied,
@@ -155,9 +155,18 @@ def _shows(path: Path, viewer: Viewer) -> None:
     )
     assert later.phrases[1].words == "Ability cap at this age: 5"
 
+    (finish,) = made.steps[-1].acts
+    assert (finish.label, finish.intent) == ("Move to In Play", "move_to_play")
+
     table = later.table
     assert table is not None
     assert [column.short for column in table.columns] == ["Child.", "Later"]
+    stage = CATALOG.get(CHILDHOOD)
+    assert isinstance(stage, CreationStage)
+    plain = Catalog({**CATALOG.entries, CHILDHOOD: replace(stage, short="")})
+    table = _step(path, viewer, LATER, plain).table
+    assert table is not None
+    assert [column.short for column in table.columns] == ["Early Childhood", "Later"]
     rows = {row.key: row for row in table.rows(Typed()).rows}
     language = rows["ab_living_language German"]
     assert (language.earlier, language.xp, language.score) == ((75,), 0, 5)

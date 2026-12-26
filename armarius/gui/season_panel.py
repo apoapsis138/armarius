@@ -8,7 +8,7 @@ from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QPainter, QPaintEvent
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
-from ..records import SagaInfo
+from ..records import Season
 from .medallions import Medallion
 from .plain_text import set_plain_tooltip
 from .style import gilding, liveries
@@ -34,10 +34,10 @@ class SeasonPanel(QWidget):
     FRAME_GAP = 3
     CORNER_INSET = 5.5
 
-    def __init__(self, info: SagaInfo, p: Palette) -> None:
+    def __init__(self, season: Season, year: int, p: Palette) -> None:
         super().__init__()
         self.p = p
-        self.season, self.year = info.season, info.year
+        self.season, self.year = season, year
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setAccessibleName(f"{self.season} {self.year}")
         box = QVBoxLayout(self)

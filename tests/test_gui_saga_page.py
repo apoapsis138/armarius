@@ -461,7 +461,6 @@ def test_a_players_page_lists_who_they_know_and_offers_new_character(
     with SagaReader.open(path) as reader:
         page = SagaPage(
             saga_view(reader, ana, load_definitive_edition()),
-            LED,
             window.palette_,
             opened.append,
             lambda act: asked.append(act.label),

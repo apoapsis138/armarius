@@ -4,6 +4,7 @@
       "id": "stage_native_language",
       "kind": "creation_stage",
       "name": "Native Language",
+      "short": "Native",
       "xp": 75,
       "abilities": [
         "ab_living_language"
@@ -23,6 +24,7 @@
       "id": "stage_childhood",
       "kind": "creation_stage",
       "name": "Early Childhood",
+      "short": "Child.",
       "xp": 45,
       "abilities": [
         "ab_area_lore",
@@ -49,6 +51,7 @@
       "id": "stage_later_life",
       "kind": "creation_stage",
       "name": "Later Life",
+      "short": "Later",
       "yearly_xp": 15,
       "after_age": 5,
       "until": "stage_apprenticeship",

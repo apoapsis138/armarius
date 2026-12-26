@@ -16,7 +16,6 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from .. import artwork
 from ..port import Act, PersonView, SagaView
-from ..records import SagaInfo
 from .cards import (
     NewCard,
     PageHeader,
@@ -45,7 +44,6 @@ class SagaPage(QWidget):
     def __init__(
         self,
         view: SagaView,
-        info: SagaInfo,
         p: Palette,
         open_character: Callable[[str], None],
         ask: Callable[[Act], None],
@@ -64,12 +62,12 @@ class SagaPage(QWidget):
             for person in view.people
         }
         self.codex = Codex(p, view.summary)
-        self.codex.set_foot(SeasonPanel(info, p))
+        self.codex.set_foot(SeasonPanel(view.season, view.year, p))
         for title, chapter in CHAPTERS.items():
             if chapter.shown(view):
                 self.codex.add(title, chapter.icon, partial(self._chapter, chapter))
 
-        self.header = PageHeader(view.name, view.subtitle, p, "saga")
+        self.header = PageHeader(view.saga_name, view.subtitle, p, "saga")
         column = QVBoxLayout(self)
         column.setContentsMargins(L, M, M, S)
         column.setSpacing(S)

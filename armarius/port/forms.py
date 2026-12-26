@@ -320,11 +320,17 @@ class ActForm(Protocol):
         ...
 
 
+#: What an act does, for a front-end that shows some of them its own way: moves
+#: its character to In Play, takes a thing off them, or makes any other change.
+ActIntent = Literal["change", "move_to_play", "take_off"]
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Act:
     """One thing a page's viewer may do there, handed to them with the view.
     A view holds only the acts open to its viewer, so a page shows each one it
-    is given and decides nothing.
+    is given and decides nothing: how one looks goes by its `intent`, never by
+    which form it asks.
 
     Pattern: Command, one step before the writer's own: the form it names
     gathers the answers and builds that one.
@@ -335,6 +341,7 @@ class Act:
     #: The label for someone who can't see what it is beside; empty if the
     #: label says it all.
     in_full: str = ""
+    intent: ActIntent = "change"
 
 
 def actor_for(viewer: Viewer) -> Actor:

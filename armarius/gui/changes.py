@@ -21,8 +21,6 @@ from ..port import (
     Act,
     ActForm,
     FormRequest,
-    MoveToPlayForm,
-    PackForm,
     Picked,
     PortraitEdits,
     SheetView,
@@ -78,16 +76,12 @@ class Changes:
         chosen = QFileDialog.getExistingDirectory(self.window, title)
         if not chosen or self.window.saga is None:
             return
-        saga = self.window.saga.reader
-
-        def read() -> PackForm | Told:
-            with saga.snapshot():
-                catalog = self.window.loaded_catalog()
-                return bring_in(Path(chosen), saga, DESKTOP, catalog)
-
-        found = self.window.reading(read)
-        if isinstance(found, PackForm):
-            self.ask_act(Act(label="Add", form=found))
+        saga, played_by = self.window.saga.reader, self.window.loaded_catalog
+        found = self.window.reading(
+            lambda: bring_in(Path(chosen), saga, DESKTOP, played_by)
+        )
+        if isinstance(found, Act):
+            self.ask_act(found)
         else:
             self._tell(found)
 
@@ -191,7 +185,7 @@ class Changes:
     def ask_making(self, made: WorksheetView, act: Act) -> None:
         """Make a change from their Worksheet. Moved to In Play, their sheet
         gets a wax seal with their initial."""
-        if self.ask_act(act) and isinstance(act.form, MoveToPlayForm):
+        if self.ask_act(act) and act.intent == "move_to_play":
             initial = made.name.strip()[:1].upper() or "A"
             motion.press_seal(
                 self.window.body,
