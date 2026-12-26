@@ -3,9 +3,7 @@ pp. 49, 157)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
-from ..catalog import DE_BOOK, Ability, AbilityType, Citation, folded
+from ..catalog import DE_BOOK, Ability, Citation, folded
 from ..records import AbilityXp, Character
 from .context import RuleContext
 from .scores import score_from_xp, xp_for_score
@@ -52,54 +50,6 @@ def next_ability_score_xp(held: AbilityXp) -> int:
     """The experience points its next score costs in all (DE p. 49,
     Advancement Table)."""
     return xp_for_score(ability_score(held) + 1, ABILITY_STEP)
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class AbilityStanding:
-    """One Ability a character holds, with its catalog type and advancement
-    figures ready for a page."""
-
-    ability_id: str
-    detail: str
-    name: str
-    #: None when no loaded pack defines `ability_id`.
-    type: AbilityType | None
-    specialty: str
-    score: int
-    xp: int
-    next_score_xp: int
-    citation: Citation | None = None
-
-
-def ability_standing(context: RuleContext) -> tuple[AbilityStanding, ...]:
-    """Each Ability `context.character` holds, with its type, saved specialty,
-    score, xp held and xp for its next score (DE p. 49). An Ability missing
-    from loaded packs is kept with `type=None`."""
-    rows: list[AbilityStanding] = []
-    for held in context.character.abilities:
-        entry = context.catalog.get(held.id)
-        if isinstance(entry, Ability):
-            name = entry.label(held.detail)
-            ability_type: AbilityType | None = entry.type
-            citation: Citation | None = entry.citation
-        else:
-            name = f"{held.id} ({held.detail})" if held.detail else held.id
-            ability_type = None
-            citation = None
-        rows.append(
-            AbilityStanding(
-                ability_id=held.id,
-                detail=held.detail,
-                name=name,
-                type=ability_type,
-                specialty=held.specialty,
-                score=ability_score(held),
-                xp=held.xp,
-                next_score_xp=next_ability_score_xp(held),
-                citation=citation,
-            )
-        )
-    return tuple(rows)
 
 
 def takes_specialization(context: RuleContext, ability: Ability) -> bool:

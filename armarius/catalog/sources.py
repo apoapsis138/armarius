@@ -11,9 +11,18 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Any, cast
+from typing import Any, Final, cast
 
-from ..records import SagaSource, SourceEntry, TakenEntry
+from ..markup import BULLET
+from ..records import (
+    UNNAMED,
+    Character,
+    CreationSpend,
+    Grant,
+    SagaSource,
+    SourceEntry,
+    TakenEntry,
+)
 from .loader import (
     PACK_FORMAT_VERSION,
     REFERENCE_CHECKS,
@@ -25,6 +34,7 @@ from .loader import (
     virtues_given,
 )
 from .models import (
+    BOOK_CODES,
     NAME_BLANK,
     Blank,
     Catalog,
@@ -42,6 +52,19 @@ from .models import (
 Labelled = tuple[str, CatalogEntry]
 #: An entry by its id, if anything says what it is.
 Known = Callable[[str], CatalogEntry | None]
+#: One character paired with the entries they hold from a source.
+Holding = tuple[Character, tuple[SourceEntry, ...]]
+#: What stands for a character whoever asked may not know of.
+HIDDEN_HOLDER: Final = "A character another storyguide runs"
+#: The most lines of a bulleted list a notice or box has room for.
+MOST_LINES: Final = 12
+
+
+def bulleted(lines: Sequence[str], most: int = MOST_LINES) -> str:
+    """`lines` as a bulleted list, capped at `most` with how many remain."""
+    left = len(lines) - most
+    shown = lines if left <= 0 else (*lines[:most], f"and {left} more")
+    return "\n".join(f"{BULLET} {line}" for line in shown)
 
 
 @dataclass(frozen=True, slots=True)
@@ -397,3 +420,183 @@ def _read(source: SagaSource) -> _Read:
         except CatalogError as error:
             problems.append(str(error))
     return _Read(tuple(entries), "\n".join(problems))
+
+
+def abbreviation_problem(abbreviation: str, sources: tuple[SagaSource, ...]) -> str:
+    """Why a new source can't be cited by `abbreviation`, or nothing if it can."""
+    asked = abbreviation.strip()
+    if not asked:
+        return "Give the source an abbreviation."
+    if ";" in asked:
+        return "An abbreviation can't contain ';'."
+    if asked.casefold() in {code.casefold() for code in BOOK_CODES.values()}:
+        return f"{asked} is already a book's abbreviation."
+    if asked.casefold() in {source.abbreviation.casefold() for source in sources}:
+        return f"The saga already has a source called {asked}."
+    return ""
+
+
+def catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
+    """Each catalog id an edit can put on a character, after what it is there
+    as. The creation ledger is left out, since no edit changes it."""
+
+    def given(what: str, grant: Grant) -> Iterator[tuple[str, str]]:
+        if grant.by:
+            yield f"giver for this {what}", grant.by
+
+    if character.house is not None:
+        yield "House", character.house
+    if character.mythic_kind is not None:
+        yield "Mythic Companion kind", character.mythic_kind
+    for what, held in (
+        ("Virtue or Flaw", character.virtues_and_flaws),
+        ("Spell", character.spells),
+    ):
+        for taken in held:
+            yield what, taken.id
+            if taken.grant:
+                yield from given(what, taken.grant)
+    for ability in character.abilities:
+        yield "Ability", ability.id
+        for grant in ability.grants:
+            yield from given("Ability", grant)
+    for reputation in character.reputations:
+        yield "Reputation type", reputation.type
+
+
+def _ids_on(character: Character, catalog: Catalog) -> Iterator[str]:
+    for _, held in catalog_ids(character):
+        yield held
+    for taken in character.virtues_and_flaws:
+        yield from catalog.chosen_ids(taken)
+    for reputation in character.reputations:
+        yield reputation.replaces_type
+    for line in character.creation_ledger:
+        yield line.budget
+        if isinstance(line, CreationSpend):
+            yield line.target
+
+
+def held_by(
+    character: Character, source: SagaSource, catalog: Catalog
+) -> tuple[SourceEntry, ...]:
+    """The entries of `source` that `character` has, wherever on them it is. What
+    someone wrote about them is no entry of theirs, whatever it says."""
+    ids = frozenset(_ids_on(character, catalog))
+    return tuple(entry for entry in source.entries if entry.id in ids)
+
+
+def holders(
+    characters: Iterable[Character], source: SagaSource, catalog: Catalog
+) -> list[Holding]:
+    """Those of `characters` with an entry of `source`, and which."""
+    having = [(each, held_by(each, source, catalog)) for each in characters]
+    return [each for each in having if each[1]]
+
+
+def copies_held(held: Iterable[Holding]) -> Mapping[str, Collection[Copies]]:
+    """Each entry in `held`, with the copies of it every character there has."""
+    copies: dict[str, list[Copies]] = {}
+    for character, entries in held:
+        for entry in entries:
+            taken = (t for t in character.virtues_and_flaws if t.id == entry.id)
+            copies.setdefault(entry.id, []).append(tuple(taken))
+    return copies
+
+
+def holder(holding: Holding) -> str:
+    return holding[0].name or UNNAMED
+
+
+def has_what(holding: Holding) -> str:
+    """As "Alys: Marsh-Born"."""
+    names = ", ".join(titled(entry)[1] for entry in holding[1])
+    return f"{holder(holding)}: {names}"
+
+
+def told_of(
+    held: Collection[Holding],
+    can_see: Callable[[Character], bool],
+    says: Callable[[Holding], str] = has_what,
+) -> tuple[str, ...]:
+    """What `says` has of each of `held`, naming only characters `can_see`
+    permits and collapsing any others into one anonymous entry."""
+    known = [each for each in held if can_see(each[0])]
+    hidden = [HIDDEN_HOLDER] if len(known) < len(held) else []
+    return (*map(says, known), *hidden)
+
+
+def unfit_holdings(now: Replacement, held: Iterable[Holding]) -> list[Holding]:
+    """Those of `held` that have an entry in `now.unfit`, paired with only
+    those unfit entries."""
+    ids = {entry.id for entry in now.unfit}
+    having = [(who, tuple(e for e in entries if e.id in ids)) for who, entries in held]
+    return [each for each in having if each[1]]
+
+
+def unfit_message(lines: Sequence[str]) -> str:
+    """Why a pack replacement can't land while characters hold unfit entries,
+    or nothing when `lines` is empty."""
+    return (
+        "The pack's copy is another kind of entry now, asks for other choices or "
+        f"may be had fewer times, than one a character has.\n\n{bulleted(lines)}"
+        "\n\nTake the entry off them first."
+        if lines
+        else ""
+    )
+
+
+def problem_of(source: SagaSource, catalog: Catalog) -> str:
+    """Why `source` doesn't pass this version's checks, or nothing if it does."""
+    return next(
+        (out.problem for out in catalog.out_of_play if out.source_id == source.id), ""
+    )
+
+
+def catalog_problem(
+    now: Catalog,
+    before: Catalog,
+    sources: Iterable[SagaSource],
+    changed: Collection[str],
+) -> str:
+    """Why `now` can't take the place of `before`, or nothing if it can: a
+    source of those `changed`, or one that passed the checks `before`, is meant
+    to be in play and doesn't pass. One that already didn't is no reason to
+    refuse another."""
+    already = {out.source_id for out in before.out_of_play if out.problem}
+    meant = {source.id for source in sources if source.in_play}
+    for out in now.out_of_play:
+        if out.problem and out.source_id in changed and out.source_id in meant:
+            return out.problem
+    for out in now.out_of_play:
+        if out.problem and out.source_id in meant - already:
+            return f"{out.title} couldn't stay in play.\n\n{out.problem}"
+    return ""
+
+
+def lacking(source: SagaSource, sources: Iterable[SagaSource], catalog: Catalog) -> str:
+    """Why `source` can't be in play if its entries need those of one of
+    `sources` that is disabled, or nothing if they don't."""
+    for used in used_by(source, sources, catalog):
+        if not used.in_play:
+            return (
+                f"{source.title} can't be put in play while {used.title} is "
+                f"disabled, because it uses entries from it.\n\nPut {used.title} in "
+                "play first."
+            )
+    return ""
+
+
+def problem_beside(
+    source: SagaSource, others: Sequence[SagaSource], catalog: Catalog
+) -> str:
+    """Why the saga, now played by `catalog`, can't have `source` as it is given
+    beside `others`, or nothing if it can. One that is disabled must be fit to
+    be put in play too."""
+    if source.in_play and (why := lacking(source, others, catalog)):
+        return why
+    every = (*others, source)
+    books = catalog.without({each.prefix for each in every})
+    if not source.in_play:
+        return problem_if_played(source, others, books)
+    return catalog_problem(saga_catalog(books, every), catalog, every, {source.id})

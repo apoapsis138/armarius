@@ -767,7 +767,7 @@ async def test_revoked_computer_cannot_persist_passcode_change_on_disk(
         # Even direct disk persistence refuses a revoked device id.
         new_pc = Passcode.of(NEW_PASSCODE)
         with pytest.raises(Exception, match="Passcode change refused"):
-            writer.change_player_passcode(
+            writer.seats.change_passcode(
                 ana.id,
                 computer_id=id_a,
                 host_pin=identity.pin,
@@ -874,7 +874,7 @@ async def test_approval_and_rejection_survive_intervening_join_status_sweep(
         ] == "waiting"
         id_ok = only_request(host).computer_id
 
-        real_approve = writer.approve_device
+        real_approve = writer.seats.approve_device
 
         def approve_then_sweep(*args: Any, **kwargs: Any) -> Any:
             device = real_approve(*args, **kwargs)
@@ -882,7 +882,7 @@ async def test_approval_and_rejection_survive_intervening_join_status_sweep(
             host.registry.join_status(pc_ok.saga_id, pc_ok.credential)
             return device
 
-        monkeypatch.setattr(writer, "approve_device", approve_then_sweep)
+        monkeypatch.setattr(writer.seats, "approve_device", approve_then_sweep)
         host.approve_computer(id_ok)
         monkeypatch.undo()
         assert (await pc_ok.sign_in(ch))["type"] == "welcome"
@@ -894,7 +894,7 @@ async def test_approval_and_rejection_survive_intervening_join_status_sweep(
             "status"
         ] == "waiting"
         id_no = only_request(host).computer_id
-        real_reject = writer.reject_device
+        real_reject = writer.seats.reject_device
 
         def reject_then_sweep(*args: Any, **kwargs: Any) -> Any:
             seat_id = real_reject(*args, **kwargs)
@@ -902,7 +902,7 @@ async def test_approval_and_rejection_survive_intervening_join_status_sweep(
             host.registry.join_status(pc_no.saga_id, pc_no.credential)
             return seat_id
 
-        monkeypatch.setattr(writer, "reject_device", reject_then_sweep)
+        monkeypatch.setattr(writer.seats, "reject_device", reject_then_sweep)
         host.reject_computer(id_no)
         monkeypatch.undo()
         pipe2.close_peer()

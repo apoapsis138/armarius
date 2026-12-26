@@ -10,6 +10,7 @@ TOKEN = re.compile(r"\\([\\\[])|\[(/?)([^\[\]\n]*)\]")
 #: The glyph marking a bulleted line in rendered notes and descriptions.
 BULLET = "•"
 
+
 #: A bulleted or numbered line, for the desktop's hanging indent.
 LIST_LINE = re.compile(rf"^([ \t]*)({BULLET}|\d{{1,3}}\.) ")
 

@@ -261,8 +261,8 @@ class RemoteHost:
         """Load saved Players, devices, Invites and requests from the saga
         file and re-admit every live computer matching this host key."""
         with self._seats_lock:
-            live_seats = self.registry.load(self._writer.load_seats())
-            admissions = self._writer.sync_admissions(live_seats)
+            live_seats = self.registry.load(self._writer.seats.load())
+            admissions = self._writer.seats.sync_admissions(live_seats)
             for seat_id, admission in admissions.items():
                 self.registry.bind_admission(seat_id, admission)
 
@@ -323,7 +323,7 @@ class RemoteHost:
         """Create a Player with a writer-minted id and optional passcode."""
         hashed = Passcode.of(passcode) if passcode is not None else None
         with self._seats_lock:
-            saved = self._writer.create_player(
+            saved = self._writer.seats.create_player(
                 name,
                 role,
                 hashed.salt if hashed is not None else None,
@@ -356,7 +356,7 @@ class RemoteHost:
             raise InviteError(str(exc)) from exc
         with self._seats_lock:
             try:
-                saved = self._writer.add_player(player)
+                saved = self._writer.seats.add_player(player)
             except InvalidRecord as exc:
                 raise InviteError(str(exc)) from exc
             self.registry.add_player(saved.id, saved.role, hashed, name=saved.name)
@@ -366,7 +366,7 @@ class RemoteHost:
     def rename_player(self, seat_id: str, name: str) -> None:
         """Rename a saved Player."""
         with self._seats_lock:
-            self._writer.rename_player(seat_id, name)
+            self._writer.seats.rename_player(seat_id, name)
             self.registry.rename_player(seat_id, name)
         self._audit("rename_player", seat_id, "ok")
 
@@ -374,7 +374,7 @@ class RemoteHost:
         """Remove a Player and retire their id so it is never reused. Refused
         while any record in the saga references them."""
         with self._seats_lock:
-            self._writer.remove_player(seat_id)
+            self._writer.seats.remove_player(seat_id)
             self.registry.remove_player(seat_id)
         self._soon(self._schedule_end_sessions)
         self._audit("remove_player", seat_id, "ok")
@@ -384,7 +384,7 @@ class RemoteHost:
         with self._seats_lock:
             token, saved = self.registry.prepare_invite(seat_id, address)
             try:
-                self._writer.save_invite(saved, now=self._wall_clock())
+                self._writer.seats.save_invite(saved, now=self._wall_clock())
             except (InvalidRecord, MissingRecord) as exc:
                 raise InviteError(str(exc)) from exc
             self.registry.record_invite(saved)
@@ -396,7 +396,7 @@ class RemoteHost:
         hashed = Passcode.of(passcode)
         with self._seats_lock:
             try:
-                self._writer.set_player_passcode(seat_id, hashed.salt, hashed.digest)
+                self._writer.seats.set_passcode(seat_id, hashed.salt, hashed.digest)
             except MissingRecord as exc:
                 raise InviteError(str(exc)) from exc
             self.registry.set_passcode(seat_id, hashed)
@@ -406,7 +406,9 @@ class RemoteHost:
     def reject_passcode_request(self, seat_id: str) -> None:
         """Turn away a pending forgotten-passcode request."""
         with self._seats_lock:
-            self._writer.clear_passcode_request(seat_id, host_pin=self.registry.pin)
+            self._writer.seats.clear_passcode_request(
+                seat_id, host_pin=self.registry.pin
+            )
             self.registry.reject_reset(seat_id)
         self._audit("reject_reset", seat_id, "ok")
 
@@ -452,7 +454,7 @@ class RemoteHost:
         with self._seats_lock:
             asked = self.registry.waiting(computer_id)
             try:
-                device = self._writer.approve_device(
+                device = self._writer.seats.approve_device(
                     computer_id, host_pin=self.registry.pin, now=self._wall_clock()
                 )
             except InvalidRecord as exc:
@@ -465,7 +467,7 @@ class RemoteHost:
         """Turn a waiting computer away. It is told when it next asks."""
         with self._seats_lock:
             try:
-                seat_id = self._writer.reject_device(
+                seat_id = self._writer.seats.reject_device(
                     computer_id, host_pin=self.registry.pin, now=self._wall_clock()
                 )
             except InvalidRecord as exc:
@@ -477,7 +479,7 @@ class RemoteHost:
         """Change a seat's role and push its new view to active connections.
         Refuses demoting a storyguide while records reference them."""
         with self._seats_lock:
-            admission = self._writer.set_player_role(seat_id, role)
+            admission = self._writer.seats.set_role(seat_id, role)
             self.registry.set_role(seat_id, role)
             if admission is not None:
                 self.registry.bind_admission(seat_id, admission)
@@ -493,7 +495,7 @@ class RemoteHost:
         with self._seats_lock:
             seat_id = self.registry.mark_revoking_computer(computer_id)
             try:
-                revoked = self._writer.revoke_device(
+                revoked = self._writer.seats.revoke_device(
                     computer_id, player_id=seat_id, host_pin=self.registry.pin
                 )
             except MissingRecord as exc:
@@ -531,7 +533,7 @@ class RemoteHost:
         with self._seats_lock:
             old_pin = self.registry.pin
             try:
-                self._writer.rotate_host_pin(old_pin)
+                self._writer.seats.rotate_host_pin(old_pin)
             finally:
                 self._tls_context = new_context
                 self.registry.rotate_pin(identity.pin)
@@ -901,7 +903,9 @@ class RemoteHost:
                 invite, credential_hash, computer
             )
             try:
-                self._writer.redeem_invite(code_hash, request, now=self._wall_clock())
+                self._writer.seats.redeem_invite(
+                    code_hash, request, now=self._wall_clock()
+                )
             except InvalidRecord as exc:
                 raise InviteError(str(exc)) from exc
             return self.registry.commit_redeem(code_hash, request)
@@ -911,7 +915,7 @@ class RemoteHost:
             computer_id, saved = self.registry.check_reset_request(
                 saga_id, seat_id, credential
             )
-            self._writer.save_passcode_request(saved)
+            self._writer.seats.save_passcode_request(saved)
             self.registry.commit_reset_request(seat_id)
             return computer_id
 
@@ -920,7 +924,7 @@ class RemoteHost:
             seen_at = self._wall_clock()
             seat_state = self.registry.finish_sign_in(challenge, proof)
             try:
-                self._writer.record_sign_in(
+                self._writer.seats.record_sign_in(
                     challenge.computer_id,
                     challenge.seat_id,
                     host_pin=self.registry.pin,
@@ -945,7 +949,7 @@ class RemoteHost:
                 self.registry.verify_passcode_change(challenge, proof, passcode)
             )
             try:
-                self._writer.change_player_passcode(
+                self._writer.seats.change_passcode(
                     changed_seat,
                     computer_id=changed_computer,
                     host_pin=self.registry.pin,
