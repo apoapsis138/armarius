@@ -14,10 +14,11 @@ from ..records import Character, Covenant, SagaInfo
 from ..rules import NO_AURA, RuleContext, age
 from ..seats import Viewer, readable
 from ..store import SagaReads
+from .creation import UNNAMED, called
 from .forms import Act
 from .new_character import NewCharacterForm
 from .sheet import Fact, Summary
-from .views import UNNAMED, by_name, what_they_are
+from .views import by_name, what_they_are
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -104,7 +105,7 @@ def _person(character: Character, info: SagaInfo, catalog: Catalog) -> PersonVie
     )
     return PersonView(
         id=character.id,
-        name=character.name or UNNAMED,
+        name=called(character),
         subtitle=what_they_are(character, catalog),
         detail="" if years is None else f"Age {years}",
         house=character.house or "" if character.type == "magus" else "",

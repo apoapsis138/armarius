@@ -251,6 +251,7 @@ def _goes_meanwhile(window: MainWindow, path: Path, copy_id: str, box: QDialog):
     assert "Choose the Virtue it is exchanged for." in box.says.text()
 
 
+@pytest.mark.shows("dialog/vf-change")
 @pytest.mark.shows("tab/character/Virtues & Flaws | change_virtues_flaws (More action)")
 def test_what_changes_during_the_saga_is_gained_lost_and_exchanged(
     window: MainWindow, sagas: Path

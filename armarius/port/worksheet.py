@@ -36,6 +36,7 @@ from .creation import (
     MoveToPlayForm,
     OneAbilityForm,
     Subject,
+    called,
     characteristics_meter,
     checks_of,
     subject,
@@ -118,7 +119,7 @@ def character_worksheet(
             )
         ),
         summary=Summary(
-            title=name or "(unnamed)",
+            title=called(found.character),
             facts=(Fact(label="Next step", value=_next_step(steps)),),
         ),
         steps=steps,

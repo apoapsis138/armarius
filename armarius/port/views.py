@@ -73,6 +73,7 @@ from .creation import (
     MoveToCreationForm,
     MoveToPlayForm,
     Subject,
+    called,
     character_read,
     signed,
 )
@@ -95,8 +96,6 @@ from .traits import with_reputation_acts, with_trait_acts
 
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
-#: What a record with no name is called.
-UNNAMED = "(unnamed)"
 
 #: Above this length, a book description shows its short summary first.
 LONG_TEXT = 750
@@ -125,7 +124,8 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
             entry = shown(found, held)
         else:
             name = context.catalog.label(held)
-            # What gave them one of the book's has said what it is.
+            # One of the book's that what they are gave them is shown by its
+            # name alone, though the catalog hasn't got it.
             given = isinstance(held, TakenEntry) and held.grant and held.grant.by
             note = "" if given and held.id.startswith("vf_") else UNKNOWN
             entry = Entry(
@@ -442,7 +442,7 @@ def _character_summary(context: RuleContext) -> Summary:
     character = context.character
     work = character.title_profession if character.type != "magus" else ""
     return Summary(
-        title=character.name or UNNAMED,
+        title=called(character),
         facts=(
             Fact(label="Age", value=_aged(context)),
             *((Fact(label="Profession", value=work),) if work else ()),

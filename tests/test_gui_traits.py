@@ -9,10 +9,12 @@ Books cited:
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from gui_kit import (
+    WAIT,
     answers,
     app_fixture,  # noqa: F401
     button_of,
@@ -31,8 +33,9 @@ from gui_kit import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QCheckBox, QDialog, QLabel, QWidget
+from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QLabel, QWidget
 
+from armarius.commands import Applied, Desk, Put, RecordsRead
 from armarius.gui.score_bars import Band
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
@@ -40,7 +43,7 @@ from armarius.records import Character, PersonalityTrait, Reputation, TakenEntry
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
-#: Words that would draw a picture or be bold if they were taken for markup.
+#: Words that would be bold if they were taken for markup.
 SLY = "<b>Sly</b> [b]one[/b]"
 PIA = Character(
     id="ch-pia",
@@ -52,6 +55,7 @@ PIA = Character(
     personality_traits=(PersonalityTrait(name=SLY, score=-1),),
     virtues_and_flaws=(TakenEntry(id="vf_hermetic_prestige", copy_id="p"),),
 )
+LOCAL, CHURCH = "table_reputation_local", "table_reputation_ecclesiastical"
 TRAITS, REPUTATIONS = "personality_traits", "reputations"
 type Drive = Callable[[QDialog], None]
 
@@ -86,12 +90,14 @@ def _press(window: MainWindow, label: str, section: str, *drives: Drive) -> list
     return titles
 
 
-def _choose(window: MainWindow, name: str) -> None:
-    (band,) = [
+def _choose(window: MainWindow, name: str, of: int = 1) -> None:
+    """Choose the first of the `of` bars with that name."""
+    band, *others = [
         band
         for band in _shown(window).findChildren(Band)
         if band.accessibleName() == name
     ]
+    assert len(others) == of - 1
     QTest.mouseClick(band, Qt.MouseButton.LeftButton)
     assert band.chosen
 
@@ -127,6 +133,69 @@ def _saved(path: Path) -> Character:
         return reader.get(Character, PIA.id).record
 
 
+def _as_their_player(
+    window: MainWindow, path: Path, dice: Faces, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A player changes the Traits, and rolls, but not their Reputations."""
+    assert window.saga is not None
+    writer = window.saga.writer
+    writer.admit("ana", "player")
+    for drawn in ("window", "changes"):
+        monkeypatch.setattr(f"armarius.gui.{drawn}.DESKTOP", Viewer("ana", "player"))
+    window.open_character(PIA.id)
+    assert list(buttons_of(_shown(window), REPUTATIONS)) == ["Roll"]
+    _choose(window, "Brave")
+    _press(window, "Edit", TRAITS, _write(Score="2"))
+    brave = PersonalityTrait(name="Brave", score=2)
+    assert _saved(path).personality_traits == (brave,)
+    dice.next = [4]
+    _press(window, "Roll", TRAITS, _write("Roll"), _reads("Brave +2 = 6 vs 6"))
+
+    # Another of that name, written meanwhile, isn't the one they agreed to lose.
+    timid = replace(brave, score=-2)
+
+    def changed_meanwhile(box: QDialog) -> None:
+        with SagaReader.open(path) as reader:
+            stored = reader.get(Character, PIA.id)
+        put = Put(
+            actor=Desk(),
+            read=RecordsRead({PIA.id: stored.version}),
+            record=replace(stored.record, personality_traits=(timid,)),
+            words="Pia is Brave no more.",
+        )
+        assert isinstance(writer.submit(put).result(WAIT), Applied)
+        press(box, "Delete")
+        assert box.isVisible() and not box.confirm.isEnabled()
+
+    _choose(window, "Brave")
+    _press(window, "Delete", TRAITS, changed_meanwhile)
+    assert _saved(path).personality_traits == (timid,)
+
+
+def _two_of_one_name(window: MainWindow, path: Path) -> None:
+    """Two bad ones of a name are told apart by type, and only one is meant."""
+
+    def another(box: QDialog) -> None:
+        pick(box, "Type", CHURCH)
+        _write(Name="Reckless", bad=True)(box)
+
+    def told_apart(box: QDialog) -> None:
+        field = rows(box)["Replaces"]
+        assert isinstance(field, QComboBox)
+        said = [field.itemText(at) for at in range(field.count())]
+        assert said[1:] == ["Reckless (Local)", "Reckless (Ecclesiastical)"]
+        assert field.currentIndex() == 1
+        press(box, "Cancel")
+
+    _press(window, "Add", REPUTATIONS, another)
+    _choose(window, "Steady")
+    _press(window, "Edit", REPUTATIONS, told_apart)
+    _choose(window, "Reckless (bad)", of=2)
+    _press(window, "Delete", REPUTATIONS, lambda box: press(box, "Delete"))
+    steady, church = _saved(path).reputations
+    assert (steady.replaces, church.type) == ("", CHURCH)
+
+
 @pytest.mark.shows("tab/worksheet/Finishing Touches | Add a Personality Trait")
 @pytest.mark.shows("tab/worksheet/Finishing Touches | Add a Reputation")
 @pytest.mark.shows("tab/worksheet/Finishing Touches | Edit")
@@ -139,7 +208,9 @@ def _saved(path: Path) -> Character:
     "tab/character/Description | "
     "Description > Personality Traits: trait_roll (More action)"
 )
+@pytest.mark.shows("dialog/trait-roll")
 @pytest.mark.shows("dialog/trait-roll | Personality Trait roll")
+@pytest.mark.shows("dialog/reputation-roll")
 @pytest.mark.shows("page/character | reputation_roll (More action)")
 @pytest.mark.shows(
     "page/character | Inspector: Reputation reach and the name it replaces"
@@ -154,7 +225,6 @@ def test_traits_and_reputations_are_written_on_the_worksheet_and_rolled_on_the_s
     window.open_worksheet(PIA.id)
     click_rail(_codex(window), "Finishing Touches")
 
-    # On the Worksheet, both are in one list.
     _press(window, "Add a Personality Trait", "finishing", _write(Name="Brave"))
     _press(window, "Add a Reputation", "finishing", _write(Name="Rash", bad=True))
     click_row(_shown(window), "Brave: 0")
@@ -169,15 +239,14 @@ def test_traits_and_reputations_are_written_on_the_worksheet_and_rolled_on_the_s
     assert _press(window, "Delete", "finishing", as_written) == [f"Delete {SLY}?"]
     pia = _saved(path)
     assert pia.personality_traits == (PersonalityTrait(name="Brave", score=3),)
-    rash = Reputation(content="Rash", type="table_reputation_local", bad=True, xp=5)
+    rash = Reputation(content="Rash", type=LOCAL, bad=True, xp=5)
     assert pia.reputations == (rash,)
 
-    # On the sheet, each has its own part, and its roll.
     window.open_character(PIA.id)
 
     def mended(box: QDialog) -> None:
         pick(box, "Type", "table_reputation_hermetic")
-        pick(box, "Replaces", "Rash")
+        pick(box, "Replaces", f"{LOCAL} Rash")
         _write(Name="Steady", Score="2", Reaches="the Rhine Tribunal")(box)
 
     _press(window, "Add", REPUTATIONS, mended)
@@ -187,6 +256,8 @@ def test_traits_and_reputations_are_written_on_the_worksheet_and_rolled_on_the_s
     _choose(window, "Rash (bad)")
     _press(window, "Edit", REPUTATIONS, _write(Name="Reckless"))
     assert [held.replaces for held in _saved(path).reputations] == ["", "Reckless"]
+
+    _two_of_one_name(window, path)
 
     dice.next = [1, 4]
     line = "Stress die 1, 4 → 4 × 2 = 8, Brave +3 = 11 vs 9: succeeds by 2."
@@ -204,10 +275,4 @@ def test_traits_and_reputations_are_written_on_the_worksheet_and_rolled_on_the_s
 
     _press(window, "Roll", REPUTATIONS, far, _reads("vs 9", "They haven't heard of"))
 
-    # A player changes the Traits, and rolls, but not their Reputations.
-    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
-    window.open_character(PIA.id)
-    _choose(window, "Brave")
-    _press(window, "Delete", TRAITS, lambda box: press(box, "Cancel"))
-    assert _saved(path).personality_traits == pia.personality_traits
-    assert list(buttons_of(_shown(window), REPUTATIONS)) == ["Roll"]
+    _as_their_player(window, path, dice, monkeypatch)

@@ -94,7 +94,7 @@ A new character's Traits run from -3 to +3. A Personality Flaw should have a Tra
 
 **Add** writes a new one. Choose a Trait for **Edit** and **Delete**. The character's player can change them, and so can their storyguide. The book has them change only between sessions (DE p. 28).
 
-**Roll** throws a stress die, adds the Trait and nothing else, and says whether it holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. A line under it says what each means for the Trait chosen (DE p. 28). The roll goes on no record.
+**Roll** throws a stress die, or a simple die if the saga doesn't use stress dice. It adds the Trait and nothing else, and says whether it holds. Type the Ease Factor, which is 0, 3, 6, 9 or 12. The form says what each means for the Trait chosen (DE p. 28). The roll goes on no record.
 
 ### Reputations
 <!-- help: section-reputations -->
@@ -105,9 +105,9 @@ One that grows by experience also shows the experience it has and what its next 
 
 **Add**, **Edit** and **Delete** are the storyguide's. A Reputation has a type, which says how far it is likely to be known, and a score of 1 or more. **Reaches** is for anything more exact, such as "the Rhine Tribunal". Choose a Reputation to read all of it in the Inspector.
 
-**Replaces** appears once the character has a bad Reputation. A spectacular deed can start a new Reputation to take a bad one's place (DE p. 386). The sheet only notes which one it is meant to replace. It doesn't take the bad one off.
+**Replaces** appears once the character has a bad Reputation. A spectacular deed can start a new Reputation to take a bad one's place (DE p. 386). The sheet only notes which one it is meant to replace. It doesn't take the bad one off. If the bad one goes, the note goes too.
 
-**Roll** says whether someone has heard of the character. It adds the Reputation's score to a stress die, against an Ease Factor for where the listener is. The more the roll beats it by, the more they've heard (DE p. 28). A character's player can roll too. The roll goes on no record.
+**Roll** says whether someone has heard of the character. It adds the Reputation's score to a stress die, or a simple die if the saga doesn't use stress dice, against an Ease Factor for where the listener is. The more the roll beats it by, the more they've heard (DE p. 28). A character's player can roll too. The roll goes on no record.
 
 ### Notes
 <!-- help: section-char-notes -->

@@ -43,7 +43,7 @@ from ..port import (
 from ..rules import Check, Mark
 from .acts import list_buttons, table_section
 from .cards import PageHeader, as_written, edit_button
-from .markup_html import MARK_COLOURS
+from .markup_html import MARK_COLOURS, plain_tip
 from .picks import Pick, Picks, Shown
 from .places import at
 from .sections import dim_line, fact_grid, link_line, section
@@ -207,7 +207,7 @@ class WorksheetPage(QWidget):
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         words = act.in_full.replace("Delete", "Remove", 1)
         button.setAccessibleName(words)
-        button.setToolTip(words)
+        button.setToolTip(plain_tip(words))
         button.clicked.connect(partial(self.ask, act))
         return button
 

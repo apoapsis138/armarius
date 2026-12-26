@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QPushButton, QWidget
 from ..artwork import Concept
 from ..port import Act, SectionView
 from .cards import edit_button
+from .markup_html import plain_tip
 from .picks import Picks
 from .places import at
 from .sections import section
@@ -135,7 +136,7 @@ def _waiting(
         chosen = key
         button.setEnabled(key in acts)
         why = f"Not for {named[key]}." if key in named else "Choose a row first."
-        button.setToolTip("" if key in acts else why)
+        button.setToolTip("" if key in acts else plain_tip(why))
         if within is not None:
             button.setVisible(key in named)
 
