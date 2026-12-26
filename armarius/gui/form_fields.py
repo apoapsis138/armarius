@@ -94,24 +94,27 @@ def _long_text_field(question: Question, said: Said) -> Field:
     box.setFixedHeight(_LONG_TEXT)
     box.setTabChangesFocus(True)
 
-    #: What the box was given to show, by how the box says it, as it writes line
-    #: ends its own way.
-    given: dict[str, str] = {}
+    #: What the box was last given to show, and how the box says it, as it
+    #: writes line ends its own way.
+    given = shown = ""
 
     def words() -> str:
-        return box.toPlainText().rstrip()
+        text = box.toPlainText()
+        return given if text == shown else text.rstrip()
 
     def edited() -> None:
-        said(given.get(words(), words()))
+        said(words())
 
     box.textChanged.connect(edited)
 
     def show(now: Question) -> None:
+        nonlocal given, shown
         box.setPlaceholderText(now.example)
-        if given.get(words(), words()).rstrip() != str(now.now).rstrip():
+        if words() != str(now.now):
+            given = str(now.now)
             with QSignalBlocker(box):
-                box.setPlainText(str(now.now))
-            given[words()] = str(now.now)
+                box.setPlainText(given)
+            shown = box.toPlainText()
 
     return Field(box, show)
 

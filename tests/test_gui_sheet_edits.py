@@ -263,18 +263,33 @@ def _as_their_player(
     assert _saved(path, PIA).private_notes == "They fear the dark."
 
     def only_looked_at(box: FormWindow) -> None:
-        field = rows(box)["Notes"]
-        QTest.keyClicks(field, "x")
-        QTest.keyClick(field, Qt.Key.Key_Backspace)
         for change in changes:
+            if change is None:  # a letter is typed, and deleted again
+                QTest.keyClicks(rows(box)["Notes"], "x")
+                QTest.keyClick(rows(box)["Notes"], Qt.Key.Key_Backspace)
+                continue
             _elsewhere(window, path, change)
             press(box, "Save")
         assert not box.confirm.isEnabled() and not rows(box)
 
+    def last_line_deleted(box: FormWindow) -> None:
+        end = Qt.KeyboardModifier.ControlModifier
+        QTest.keyClick(rows(box)["Notes"], Qt.Key.Key_End, end)
+        QTest.keyClick(rows(box)["Notes"], Qt.Key.Key_Backspace)
+        press(box, "Save")
+
+    # The box itself writes these words another way.
+    bats = replace(pia, private_notes="The dark.\r\nBats.\n")
+    _elsewhere(window, path, bats)
+    window.open_character(PIA.id)
+    _press(window, "Edit", NOTES, last_line_deleted)
+    assert _saved(path, PIA).private_notes == "The dark.\nBats."
+
     gone = replace(pia, owner="", known=False)
-    for changes in ((gone,), (replace(pia, private_notes="They hide it."), gone)):
-        # The box itself writes these words another way.
-        _elsewhere(window, path, replace(pia, private_notes="The dark.\r\nBats.\n"))
+    hidden = replace(pia, private_notes="They hide it.")
+    longer = replace(pia, private_notes="The dark.\r\nBats.\n\n")
+    for changes in ((None, gone), (None, hidden, gone), (longer, None, gone)):
+        _elsewhere(window, path, bats)
         window.open_character(PIA.id)
         _press(window, "Edit", NOTES, only_looked_at)
 
