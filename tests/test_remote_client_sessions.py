@@ -584,6 +584,7 @@ def _assert_keepalive_and_backoff_growth(identity: ident.HostIdentity) -> None:
     keepalive_seen = threading.Event()
     reconnected = threading.Event()
     waits: list[float] = []
+    server_tasks: list[asyncio.Task[None]] = []
     attempt_no = 0
 
     async def record_wait(delay: float) -> None:
@@ -617,7 +618,7 @@ def _assert_keepalive_and_backoff_growth(identity: ident.HostIdentity) -> None:
             finally:
                 server_wire.close_peer()
 
-        loop.create_task(_serve(attempt_no))
+        server_tasks.append(loop.create_task(_serve(attempt_no)))
         return client_wire
 
     kvault = DeviceVault(MemoryStore())

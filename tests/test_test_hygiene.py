@@ -347,17 +347,62 @@ def _bind_sleep_target(
     value: ast.AST | None,
     modules: set[str],
     funcs: set[str],
-) -> None:
+) -> bool:
     if isinstance(target, ast.Name):
         if isinstance(value, ast.Name) and value.id in modules:
-            modules.add(target.id)
-        elif _is_sleep_ref(value, modules, funcs):
+            if target.id not in modules:
+                modules.add(target.id)
+                return True
+        elif _is_sleep_ref(value, modules, funcs) and target.id not in funcs:
             funcs.add(target.id)
+            return True
     elif isinstance(target, ast.Tuple | ast.List) and isinstance(
         value, ast.Tuple | ast.List
     ):
+        changed = False
         for sub_target, sub_value in zip(target.elts, value.elts, strict=False):
-            _bind_sleep_target(sub_target, sub_value, modules, funcs)
+            changed |= _bind_sleep_target(sub_target, sub_value, modules, funcs)
+        return changed
+    return False
+
+
+def _scope_nodes(stmts: list[ast.stmt]) -> list[ast.AST]:
+    """Nodes belonging to one scope, stopping at nested function/class/lambda
+    boundaries."""
+    out: list[ast.AST] = []
+    stack: list[ast.AST] = list(stmts)
+    while stack:
+        node = stack.pop()
+        out.append(node)
+        if not isinstance(
+            node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef | ast.Lambda
+        ):
+            stack.extend(ast.iter_child_nodes(node))
+    return out
+
+
+def _collect_scope_bindings(
+    stmts: list[ast.stmt], modules: set[str], funcs: set[str]
+) -> None:
+    nodes = _scope_nodes(stmts)
+    for node in nodes:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name in _SLEEP_MODULES and alias.asname:
+                    modules.add(alias.asname)
+        elif isinstance(node, ast.ImportFrom) and node.module in _SLEEP_FROM_MODULES:
+            for alias in node.names:
+                if alias.name == "sleep":
+                    funcs.add(alias.asname or alias.name)
+    changed = True
+    while changed:
+        changed = False
+        for node in nodes:
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    changed |= _bind_sleep_target(target, node.value, modules, funcs)
+            elif isinstance(node, ast.AnnAssign) and node.value is not None:
+                changed |= _bind_sleep_target(node.target, node.value, modules, funcs)
 
 
 def _bind_param_defaults(
@@ -389,25 +434,10 @@ def _count_sleep_calls(tree: ast.AST) -> int:
 
     def visit(node: ast.AST, modules: set[str], funcs: set[str]) -> None:
         nonlocal count
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name in _SLEEP_MODULES and alias.asname:
-                    modules.add(alias.asname)
-            return
-        if isinstance(node, ast.ImportFrom) and node.module in _SLEEP_FROM_MODULES:
-            for alias in node.names:
-                if alias.name == "sleep":
-                    funcs.add(alias.asname or alias.name)
-            return
-        if isinstance(node, ast.Assign):
-            visit(node.value, modules, funcs)
-            for target in node.targets:
-                _bind_sleep_target(target, node.value, modules, funcs)
-            return
-        if isinstance(node, ast.AnnAssign):
-            if node.value is not None:
-                visit(node.value, modules, funcs)
-                _bind_sleep_target(node.target, node.value, modules, funcs)
+        if isinstance(node, ast.Module):
+            _collect_scope_bindings(node.body, modules, funcs)
+            for stmt in node.body:
+                visit(stmt, modules, funcs)
             return
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             for dec in node.decorator_list:
@@ -419,6 +449,7 @@ def _count_sleep_calls(tree: ast.AST) -> int:
                 visit(default, modules, funcs)
             inner_modules, inner_funcs = set(modules), set(funcs)
             _bind_param_defaults(node.args, modules, funcs, inner_modules, inner_funcs)
+            _collect_scope_bindings(node.body, inner_modules, inner_funcs)
             for stmt in node.body:
                 visit(stmt, inner_modules, inner_funcs)
             return
@@ -426,8 +457,19 @@ def _count_sleep_calls(tree: ast.AST) -> int:
             for child in (*node.decorator_list, *node.bases, *node.keywords):
                 visit(child, modules, funcs)
             inner_modules, inner_funcs = set(modules), set(funcs)
+            _collect_scope_bindings(node.body, inner_modules, inner_funcs)
             for stmt in node.body:
                 visit(stmt, inner_modules, inner_funcs)
+            return
+        if isinstance(node, ast.Lambda):
+            for default in (
+                *node.args.defaults,
+                *(d for d in node.args.kw_defaults if d is not None),
+            ):
+                visit(default, modules, funcs)
+            inner_modules, inner_funcs = set(modules), set(funcs)
+            _bind_param_defaults(node.args, modules, funcs, inner_modules, inner_funcs)
+            visit(node.body, inner_modules, inner_funcs)
             return
         if isinstance(node, ast.Call) and _is_sleep_ref(node.func, modules, funcs):
             count += 1
@@ -664,8 +706,11 @@ def test_guard_catches_sleep_calls(tmp_path: Path):
         "    wait(0.1)\n"
         "    a(0.1)\n"
         "    p(0.1)\n"
+        "    nap(0.1)\n"
         "def g():\n"
-        "    wait(0.1)\n",
+        "    wait(0.1)\n"
+        "nap = time.sleep\n"
+        "(lambda q=time.sleep: q(0.1))()\n",
         encoding="utf-8",
     )
     (tmp_path / "test_other.py").write_text(
@@ -680,7 +725,7 @@ def test_guard_catches_sleep_calls(tmp_path: Path):
         "test_listed.py: 2 sleep calls (1)",
         "test_mod_alias.py: 2 sleep calls (0)",
         "test_new.py: 2 sleep calls (0)",
-        "test_rebound.py: 3 sleep calls (0)",
+        "test_rebound.py: 5 sleep calls (0)",
     ]
 
 
