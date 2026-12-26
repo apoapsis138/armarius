@@ -599,6 +599,8 @@ _CITED_PARTS: Final = (("book",), ("page",), ("verified",))
 
 #: A field an author misspelled, safe to say back to them.
 _SHORT_WORD: Final = re.compile(r"[A-Za-z_]{1,32}")
+#: What pydantic calls a key that a model, or a dataclass, has no field for.
+_UNKNOWN_FIELD: Final = ("extra_forbidden", "unexpected_keyword_argument")
 
 
 def _problem(error: ValidationError) -> str:
@@ -609,8 +611,11 @@ def _problem(error: ValidationError) -> str:
     refusal = first.get("ctx", {}).get("error")
     if isinstance(refusal, BadField):
         loc += refusal.path
-    unknown = first["type"] in ("extra_forbidden", "unexpected_keyword_argument")
-    if unknown and loc and not _SHORT_WORD.fullmatch(str(loc[-1])):
+    if (
+        first["type"] in _UNKNOWN_FIELD
+        and loc
+        and not _SHORT_WORD.fullmatch(str(loc[-1]))
+    ):
         loc = loc[:-1]
     if first["type"] == "union_tag_invalid":
         words = f"kind should be one of {first.get('ctx', {}).get('expected_tags')}"
@@ -661,7 +666,7 @@ def parse_entry(text: str, label: str) -> CatalogEntry:
         return unverified(_ONE_ENTRY.validate_json(text))
     except ValidationError as error:
         first = error.errors()[0]
-        if first["type"] == "extra_forbidden":
+        if first["type"] in _UNKNOWN_FIELD:
             says = " has something this version doesn't know."
         elif first["type"] == "literal_error" and isinstance(first["loc"][-1], str):
             says = f" has a {first['loc'][-1]} this version doesn't know."

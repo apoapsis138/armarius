@@ -150,9 +150,12 @@ def test_a_source_brought_in_as_the_saga_is_read_is_read_whole_or_not_at_all(
         assert now.entries
 
 
-@pytest.mark.parametrize("wrong", [{"type": "no such type"}, {"colour": "green"}])
+@pytest.mark.parametrize(
+    ("wrong", "said"),
+    [({"type": "no such type"}, "a type"), ({"colour": "green"}, "something")],
+)
 def test_an_entry_kept_in_the_saga_passes_the_checks_a_file_does(
-    tmp_path: Path, path: Path, wrong: dict[str, str]
+    tmp_path: Path, path: Path, wrong: dict[str, str], said: str
 ):
     """One that no longer does takes its source out of play, with those that use it,
     and the saga still opens."""
@@ -167,7 +170,8 @@ def test_an_entry_kept_in_the_saga_passes_the_checks_a_file_does(
         assert user.problem == (
             "It uses entries from Practice Pack, which is out of play."
         )
-        assert "Ability: Fen Lore" in out.problem
+        assert out.problem.startswith("Ability: Fen Lore")
+        assert out.problem.endswith(f" {said} this version doesn't know.")
         assert played(writer, path).get("practice:marsh_born") is None
         assert played(writer, path).known("practice:marsh_born") is not None
         off = SwitchSource(actor=Desk(), source_id=out.source_id, in_play=False)
