@@ -17,9 +17,10 @@ from ..records import (
     CharacterType,
     Covenant,
 )
+from ..rules import has_apprenticeship
 from ..seats import Viewer, readable, seen
 from ..store import SagaReads
-from .biography import BiographyForm, may_write
+from .biography import ApprenticeshipAgeForm, BiographyForm, may_write
 from .creation import (
     EditCharacteristicsForm,
     Subject,
@@ -40,7 +41,7 @@ _COMPANIONS: Final[Mapping[CharacterType, str]] = {
     "Mythic Companion": "Mythic Companion",
 }
 #: Every type, in the order offered.
-_TYPES: Final[Mapping[CharacterType, str]] = {
+TYPE_NAMES: Final[Mapping[CharacterType, str]] = {
     "magus": "Magus",
     **_COMPANIONS,
     "grog": "Grog",
@@ -116,7 +117,7 @@ def _types(found: Subject) -> Mapping[CharacterType, str]:
     if not may_write(found, "type"):
         return {}
     if who.play_state == "In Creation":
-        return _TYPES
+        return TYPE_NAMES
     return _COMPANIONS if who.type in _COMPANIONS else {}
 
 
@@ -214,4 +215,7 @@ def concept_step_acts(found: Subject) -> Iterator[Act]:
     who = found.character.id
     yield Act(label="Edit type", form=CharacterInfoForm(character_id=who))
     yield Act(label="Edit Year Born", form=BiographyForm(character_id=who))
+    if has_apprenticeship(found.context):
+        form = ApprenticeshipAgeForm(character_id=who)
+        yield Act(label="Edit Age of Apprenticeship", form=form)
     yield from concept_acts(found)

@@ -62,7 +62,7 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 **You type:**
 
 - **Name**, which every new character needs. Two characters may share one.
-- **Type**: companion or grog. Magi come with a later version.
+- **Type**: companion, Mythic Companion or grog. Magi come with a later version.
 - **Covenant**: one of the saga's, or none, which lists them under Unassigned Characters.
 - **Year of Birth**, such as 1200. Leave it empty if you haven't decided, and no age is shown. It can't be after the year the saga has reached.
 
@@ -273,6 +273,8 @@ The steps of a magus's training come with later versions.
 <!-- help: creation-worksheet-house -->
 
 The Concept step also has **Edit type** and **Edit Year Born**. The steps follow the type. What an earlier type's steps recorded is kept, but no longer counts.
+
+Anyone with an apprenticeship ahead of them also has **Edit Age of Apprenticeship** there. Leave it empty if you haven't decided. The years of creation that end or begin at an apprenticeship aren't counted until it is set.
 
 **Edit House**, on the Concept step, chooses a magus's House and what that House lets them choose. Its free Virtue and any Ability it gives are added when you save. If the character had already paid for that Virtue, it becomes the free one and its points come back. Leaving a House takes off what it gave. The window says all of this before you save.
 
