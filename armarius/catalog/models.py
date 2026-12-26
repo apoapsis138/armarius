@@ -1104,7 +1104,7 @@ class Grants(Authored):
         for named, what in (
             (keys, "choice keys"),
             (self.entries, "entries"),
-            ([ref.ability_key for ref in self.abilities], "abilities"),
+            ([(ref.ability_key, ref.chosen) for ref in self.abilities], "abilities"),
         ):
             if len(set(named)) != len(named):
                 raise ValueError(f"{what} must not repeat")

@@ -228,7 +228,7 @@ def _gifts_of(
     """What that copy of `entry` gives. An Ability that a blank says the kind
     of is the one the copy fills it with, and none while it is empty. Two that
     come to the same one are given once."""
-    abilities: dict[tuple[str, str], GivenAbility] = {}
+    abilities: dict[AbilityKey, GivenAbility] = {}
     for ref in entry.grants.abilities:
         if ref.chosen:
             if (filled := entry.answer(held, ref.chosen)) is None:
