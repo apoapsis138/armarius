@@ -1239,7 +1239,7 @@
 {"screen": "tab/worksheet/Concept", "part": "Tradition line", "kind": "control", "moment": 2},
 {"screen": "tab/worksheet/Concept", "part": "Animal, Aging and With humans lines", "kind": "control", "left": "supplement only, waits for Grogs"},
 {"screen": "tab/worksheet/Concept", "part": "Edit type", "kind": "control", "on_screen": true, "test": "tests/test_gui_sheet_edits.py::test_who_someone_is_is_changed_from_their_sheet_and_worksheet"},
-{"screen": "tab/worksheet/Concept", "part": "Edit Year Born", "kind": "control", "on_screen": true, "test": "tests/test_gui_sheet_edits.py::test_who_someone_is_is_changed_from_their_sheet_and_worksheet"},
+{"screen": "tab/worksheet/Concept", "part": "Edit Year Born (now Edit Age)", "kind": "control", "on_screen": true, "test": "tests/test_gui_sheet_edits.py::test_who_someone_is_is_changed_from_their_sheet_and_worksheet"},
 {"screen": "tab/worksheet/Concept", "part": "Edit House", "kind": "control", "on_screen": true, "test": "tests/test_gui_house.py::test_the_concept_step_chooses_a_house_and_a_status_virtue"},
 {"screen": "tab/worksheet/Concept", "part": "Add the type's Virtues (The Gift, Hermetic Magus)", "kind": "control", "moment": 2},
 {"screen": "tab/worksheet/Concept", "part": "Add the House Virtue", "kind": "control", "moment": 2},

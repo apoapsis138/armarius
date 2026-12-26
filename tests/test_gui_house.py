@@ -45,7 +45,7 @@ from armarius.catalog import Catalog, CreationStage, load_definitive_edition
 from armarius.commands import Applied
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.port.biography import ApprenticeshipAgeForm, BiographyForm
+from armarius.port.biography import AgeForm, ApprenticeshipAgeForm, BiographyForm
 from armarius.port.forms import FormRequest
 from armarius.records import AbilityXp, Character, Grant, TakenEntry
 from armarius.seats import DESKTOP, Viewer
@@ -277,13 +277,20 @@ def test_the_concept_step_sets_the_age_an_apprenticeship_began(
     label, button = "Age of Apprenticeship", "Edit Age of Apprenticeship"
     # No box for one with no apprenticeship ahead, nor for one In Play.
     with SagaReader.open(path) as reader:
-        for who in (otto.id, ada.id):
-            form = ApprenticeshipAgeForm(character_id=who)
+        for form in (
+            ApprenticeshipAgeForm(character_id=otto.id),
+            ApprenticeshipAgeForm(character_id=ada.id),
+            AgeForm(character_id=ada.id),
+        ):
             assert form.request(reader, DESKTOP, load_definitive_edition()) is None
+        # Nor for a player whose character it isn't.
+        theirs = AgeForm(character_id=otto.id)
+        ben = Viewer("ben", "player")
+        assert theirs.request(reader, ben, load_definitive_edition()) is None
         detail = BiographyForm(character_id=PIA.id)
         asked = detail.request(reader, DESKTOP, load_definitive_edition())
-        assert asked is not None and not asked.asks({"year_of_birth": "1210"}).problem
-        assert "in the future" in asked.asks({"year_of_birth": "1211"}).problem
+        assert asked is not None and not asked.asks({"age": "1210"}).problem
+        assert "in the future" in asked.asks({"age": "1211"}).problem
 
     window.open_worksheet(otto.id)
     assert label not in words(_shown(window))

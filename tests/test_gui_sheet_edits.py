@@ -162,10 +162,10 @@ def test_what_is_written_of_someone_is_edited_and_never_overwrites_another_chang
     _answer_what_is_offered_no_more(window, path)
 
     def every_kind(box: FormWindow) -> None:
-        typed(box, "Year Born", "MCC")
+        typed(box, "Age", "MCC")
         press(box, "Save")
         assert "whole number" in box.says.text()
-        typed(box, "Year Born", "1195")
+        typed(box, "Age", "25")
         typed(box, "Weight", "-3")
         press(box, "Save")
         assert "negative" in box.says.text()
@@ -236,7 +236,7 @@ def _as_their_player(
     window.open_character(PIA.id)
 
     def not_the_year(box: FormWindow) -> None:
-        assert "Year Born" not in rows(box)
+        assert "Age" not in rows(box)
         typed(box, "Player", "Ana")
         press(box, "Save")
 
@@ -362,7 +362,7 @@ def _press_header(window: MainWindow, label: str, *drives: Drive) -> list[str]:
 @pytest.mark.shows("page/character | Character info: Edit")
 @pytest.mark.shows("page/character | Characteristics: Edit")
 @pytest.mark.shows("tab/worksheet/Concept | Edit type")
-@pytest.mark.shows("tab/worksheet/Concept | Edit Year Born")
+@pytest.mark.shows("tab/worksheet/Concept | Edit Year Born (now Edit Age)")
 def test_who_someone_is_is_changed_from_their_sheet_and_worksheet(
     window: MainWindow, sagas: Path
 ):
@@ -398,12 +398,13 @@ def test_who_someone_is_is_changed_from_their_sheet_and_worksheet(
         press(box, "Save")
 
     def born(box: FormWindow) -> None:
-        typed(box, "Year Born", "1195")
+        assert [*rows(box)] == ["Age"]
+        typed(box, "Age", "25")
         press(box, "Save")
 
     window.open_worksheet(NOVA.id)
     assert _press(window, "Edit type", "", companion) == ["Edit Character Info"]
-    _press(window, "Edit Year Born", "", born)
+    assert _press(window, "Edit Age", "", born) == ["Edit Age"]
     nova = _saved(path, NOVA)
     assert (nova.type, nova.year_of_birth) == ("companion", 1195)
 

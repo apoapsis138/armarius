@@ -20,7 +20,7 @@ from ..records import (
 from ..rules import has_apprenticeship
 from ..seats import Viewer, readable, seen
 from ..store import SagaReads
-from .biography import ApprenticeshipAgeForm, BiographyForm, may_write
+from .biography import AgeForm, ApprenticeshipAgeForm, may_write
 from .creation import (
     EditCharacteristicsForm,
     Subject,
@@ -214,7 +214,7 @@ def concept_step_acts(found: Subject) -> Iterator[Act]:
     """What the Concept step of their creation changes."""
     who = found.character.id
     yield Act(label="Edit type", form=CharacterInfoForm(character_id=who))
-    yield Act(label="Edit Year Born", form=BiographyForm(character_id=who))
+    yield Act(label="Edit Age", form=AgeForm(character_id=who))
     if has_apprenticeship(found.context):
         form = ApprenticeshipAgeForm(character_id=who)
         yield Act(label="Edit Age of Apprenticeship", form=form)

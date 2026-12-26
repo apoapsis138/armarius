@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from PySide6.QtCore import QRegularExpression, QSignalBlocker, QSize, Qt
-from PySide6.QtGui import QRegularExpressionValidator
+from PySide6.QtGui import QKeyEvent, QRegularExpressionValidator
 from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
@@ -29,6 +29,7 @@ from .style.tokens import S
 _NONE_PICKED = "(choose one)"
 #: How high a box for words of any length is, in pixels.
 _LONG_TEXT = 120
+_SHORT_TEXT_WIDTH = 96
 
 
 class Rows(QScrollArea):
@@ -85,6 +86,35 @@ def _text_field(question: Question, said: Said) -> Field:
         line.setPlaceholderText(now.example)
         if line.text() != now.now:
             line.setText(str(now.now))
+
+    return Field(line, show)
+
+
+class _ShortLine(QLineEdit):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        super().keyPressEvent(event)
+        # An empty line may stand for an answer, which Qt sees nothing to clear in.
+        if not self.text() and event.key() in (Qt.Key.Key_Backspace, Qt.Key.Key_Delete):
+            self.textEdited.emit("")
+
+
+def _short_text_field(question: Question, said: Said) -> Field:
+    line, asked = _ShortLine(), question
+    line.setFixedWidth(_SHORT_TEXT_WIDTH)
+
+    def edited(words: str) -> None:
+        if (answer := asked.reads(words)) != asked.now:
+            said(answer)
+
+    line.textEdited.connect(edited)
+
+    def show(now: Question) -> None:
+        nonlocal asked
+        asked = now
+        line.setPlaceholderText(now.example)
+        # What is typed stays as it was typed while it gives that answer.
+        if now.reads(line.text()) != now.now:
+            line.setText(str(now.now) if now.shown is None else now.shown)
 
     return Field(line, show)
 
@@ -181,6 +211,7 @@ def _pick_field(question: Question, said: Said) -> Field:
 
 FIELDS: dict[AnswerKind, Callable[[Question, Said], Field]] = {
     "text": _text_field,
+    "short_text": _short_text_field,
     "long_text": _long_text_field,
     "number": _number_field,
     "yes_no": _yes_no_field,

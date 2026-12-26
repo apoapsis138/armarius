@@ -110,9 +110,13 @@ class _Row:
     label: QLabel
     field: Field
     note: QLabel
+    #: What the answer to a short text comes to.
+    beside: QLabel | None
+    #: The field with what is beside it, or the field alone.
+    cell: QWidget
 
     def widgets(self) -> tuple[QWidget, ...]:
-        return self.label, self.field.widget, self.note
+        return self.label, self.cell, self.note
 
 
 class FormWindow[Built = Command, Done = Applied](Window):
@@ -275,16 +279,18 @@ class FormWindow[Built = Command, Done = Applied](Window):
             if self._listing:  # nothing more can be asked of a dead list
                 row.field.widget.setDisabled(self._baseline.over)
             row.note.setText(question.note)
+            if row.beside:
+                row.beside.setText(question.beside)
             for widget in row.widgets():
                 self.grid.removeWidget(widget)
             beside = 0 if self._listing else 1  # a long list has no label
             if beside:
                 self.grid.addWidget(row.label, 2 * at, 0)
-            self.grid.addWidget(row.field.widget, 2 * at, beside, 1, 2 - beside)
+            self.grid.addWidget(row.cell, 2 * at, beside, 1, 2 - beside)
             self.grid.addWidget(row.note, 2 * at + 1, 1)
             # A layout shows a new widget only at the next event.
             row.label.setVisible(bool(beside))
-            row.field.widget.show()
+            row.cell.show()
             row.note.setVisible(bool(question.note))
         order = [self._rows[key].field.widget for key in keys]
         order += [self.cancel, self.confirm]
@@ -353,7 +359,16 @@ class FormWindow[Built = Command, Done = Applied](Window):
             label.setContentsMargins(0, S, XS, 0)
         note = text("", self.p["label"], serif(HINT, italic=True), wrap=True)
         note.setTextFormat(Qt.TextFormat.PlainText)
-        row = self._rows[key] = _Row(label, field, note)
+        beside, cell = None, field.widget
+        if question.kind == "short_text":
+            cell = QWidget()
+            beside = text("", self.p["label"], serif(HINT, italic=True))
+            across = QHBoxLayout(cell)
+            across.setContentsMargins(0, 0, 0, 0)
+            across.setSpacing(M)
+            across.addWidget(field.widget)
+            across.addWidget(beside, 1)
+        row = self._rows[key] = _Row(label, field, note, beside, cell)
         return row
 
     def _opening(self, question: Question, said: Said) -> Field:

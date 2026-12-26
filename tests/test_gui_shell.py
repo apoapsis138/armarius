@@ -839,7 +839,7 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
                 button.click()
 
     # The last step of the one still being made moves them to In Play unasked.
-    titles = ["Edit Character Info", "Edit Biographical Detail"]
+    titles = ["Edit Character Info", "Edit Age"]
     titles += ["Add Virtues", "Add Flaws", "Edit Characteristics", "Native Language"]
     titles += ["Add a Personality Trait", "Add a Reputation"]
     assert [title for on, title in asked if on == "Creation Worksheet"] == titles

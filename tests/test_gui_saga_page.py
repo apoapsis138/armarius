@@ -6,9 +6,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
-from conftest import INFO
+from conftest import INFO, saga_snapshot, writer_on
 from gui_kit import (
     RECORDS,
     answers,
@@ -33,12 +34,23 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QLabel,
+    QLineEdit,
     QVBoxLayout,
     QWidget,
 )
 
 from armarius.catalog import load_definitive_edition
-from armarius.commands import Desk
+from armarius.commands import (
+    AdvanceSeason,
+    Applied,
+    Command,
+    Desk,
+    Put,
+    RecordsRead,
+    Result,
+    UndoSeason,
+    WholeSaga,
+)
 from armarius.gui.cards import ClickableCard, NewCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.saga_page import SagaPage
@@ -48,9 +60,10 @@ from armarius.gui.style.tab_order import stops
 from armarius.gui.style.tokens import VALUE
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.port import saga_view, switch_rule
+from armarius.port import FormRequest, saga_view, switch_rule
+from armarius.port.biography import AgeForm
 from armarius.records import Character, Covenant
-from armarius.seats import Viewer
+from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader, SagaStore
 from armarius.store.pictures import file_of
 
@@ -365,6 +378,96 @@ def test_a_box_with_no_line_to_wrap_is_as_high_as_what_it_asks(window: MainWindo
     assert box.height() == box.sizeHint().height()
 
 
+def test_an_age_asked_again_gives_the_same_year_of_birth_in_another_year(
+    window: MainWindow, sagas: Path
+):
+    alone = replace(LEANDRO, covenant_id=None, play_state="In Creation")
+    path = saga(sagas, replace(LED, season="Winter"), (alone,))
+    with writer_on(path) as writer, SagaReader.open(path) as reader:
+
+        def ask() -> FormRequest | None:
+            form = AgeForm(character_id=alone.id)
+            return form.request(reader, DESKTOP, load_definitive_edition())
+
+        def send(command: Command | UndoSeason) -> Result:
+            return writer.submit(command).result(10)
+
+        def meanwhile(**changes: Any) -> None:
+            found = reader.get(Character, alone.id)
+            read = RecordsRead({alone.id: found.version})
+            record = replace(found.record, **changes)
+            put = Put(actor=Desk(), read=read, record=record, words="Changed.")
+            assert isinstance(send(put), Applied)
+
+        def refused() -> None:
+            before = saga_snapshot(path)
+            press(box, "Save")
+            assert box.error.text() and saga_snapshot(path) == before
+
+        def advance() -> None:
+            whole = WholeSaga(change_counter=reader.change_counter)
+            assert isinstance(send(AdvanceSeason(actor=Desk(), read=whole)), Applied)
+
+        before = ask()
+        assert before is not None
+        box = FormWindow(before, ask, send, window.palette_, window, window.ask)
+        field = rows(box)["Age"]
+        assert isinstance(field, QLineEdit)
+        # The same age typed another way is no change, so theirs is taken up.
+        typed(box, "Age", " 050")
+        meanwhile(year_of_birth=1160)
+        refused()
+        assert field.text() == "60" and "born 1160" in words(box)
+
+        typed(box, "Age", "31")
+        meanwhile(name="Leandro of Criamon")
+        advance()
+        refused()
+        assert field.text() == "32" and "born 1189" in words(box)
+        press(box, "Save")
+        assert reader.get(Character, alone.id).record.year_of_birth == 1189
+
+        # Born this year, which is still to come once the season is undone.
+        latest = ask()
+        assert latest is not None
+        box = FormWindow(latest, ask, send, window.palette_, window, window.ask)
+        typed(box, "Age", "0")
+        undo = UndoSeason(actor=Desk(), confirm_at=reader.change_counter)
+        assert isinstance(send(undo), Applied)
+        meanwhile(name="Leandro")
+        refused()
+        assert box.says.text() == "Age is a whole number, or nothing."
+        field = rows(box)["Age"]
+        assert isinstance(field, QLineEdit) and field.text() == "-1"
+        assert not any(said.startswith("born") for said in words(box))
+
+
+def test_a_year_of_birth_still_to_come_is_cleared_from_an_empty_line(
+    window: MainWindow, sagas: Path
+):
+    who = replace(LEANDRO, covenant_id=None, play_state="In Creation")
+    path = saga(sagas, LED, (replace(who, year_of_birth=1300),))
+    with SagaReader.open(path) as reader:
+        form = AgeForm(character_id=who.id)
+        request = form.request(reader, DESKTOP, load_definitive_edition())
+    assert request is not None
+    box = FormWindow(
+        request, lambda: request, lambda made: made, window.palette_, window, window.ask
+    )
+    field = rows(box)["Age"]
+    assert isinstance(field, QLineEdit)
+    assert field.text() == "" and "born 1300" in words(box)
+    QTest.keyClick(field, Qt.Key.Key_Delete)
+    assert "born 1300" not in words(box)
+    # With nothing left to clear, why a save was refused stays in view.
+    box.error.show()
+    QTest.keyClick(field, Qt.Key.Key_Delete)
+    assert not box.error.isHidden()
+    press(box, "Save")
+    assert isinstance(box.outcome, Put)
+    assert box.outcome.record == replace(who, year_of_birth=None)
+
+
 @pytest.mark.shows("tab/saga/The Covenants | New Character under Unassigned Characters")
 @pytest.mark.shows("tab/saga/The Troupe | New Character: Covenant choice")
 def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas: Path):
@@ -373,7 +476,7 @@ def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas
     click_rail(codex(window.page()), "The Covenants")
 
     def drive(box: FormWindow) -> None:
-        assert list(rows(box)) == ["Name", "Type", "Covenant", "Year of Birth"]
+        assert list(rows(box)) == ["Name", "Type", "Covenant", "Age"]
         covenants = rows(box)["Covenant"]
         assert isinstance(covenants, QComboBox)
         offered = [covenants.itemText(at) for at in range(covenants.count())]
@@ -382,7 +485,10 @@ def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas
         typed(box, "Name", "Gunnar")
         pick(box, "Type", "Mythic Companion")
         pick(box, "Covenant", "in:cov-1")
-        typed(box, "Year of Birth", "1195")
+        typed(box, "Age", "2")
+        assert "born 1218" in words(box)
+        typed(box, "Age", "25")
+        assert "born 1195" in words(box) and "born 1218" not in words(box)
         press(box, "Create")
         assert not box.isVisible()
 
@@ -436,10 +542,10 @@ def test_new_character_says_what_is_wrong_and_makes_no_one_when_cancelled(
         press(box, "Create")
         assert box.isVisible() and box.says.text() == "Name: give them one."
         typed(box, "Name", "Gunnar")
-        typed(box, "Year of Birth", "1221")
+        typed(box, "Age", "-1")
         press(box, "Create")
-        late = "Year of Birth: the saga has only reached 1220."
-        assert box.isVisible() and box.says.text() == late
+        wrong = "Age is a whole number, or nothing."
+        assert box.isVisible() and box.says.text() == wrong
         press(box, "Cancel")
 
     answered(window, drive)

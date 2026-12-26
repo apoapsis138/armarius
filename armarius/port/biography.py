@@ -4,6 +4,7 @@ Biographical Detail, and the notes only their player and storyguide read."""
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Final, get_args
@@ -11,13 +12,13 @@ from typing import Final, get_args
 from ..catalog import Catalog
 from ..commands import Put
 from ..records import Character, Handedness
-from ..rules import check_apprenticeship, has_apprenticeship
+from ..rules import age, check_apprenticeship, has_apprenticeship
 from ..seats import FIELDS, Viewer
 from ..seats.fields import reaches
 from ..store import SagaReads
-from .creation import Subject, called, subject
+from .creation import Subject, called, subject, text
 from .entry_choices import Asking
-from .forms import Act, Answer, Asked, FormRequest
+from .forms import Act, Answer, Asked, FormRequest, Question
 from .sheet import SectionView
 
 #: The religions offered, as the sheet writes them. One written otherwise
@@ -25,6 +26,8 @@ from .sheet import SectionView
 RELIGIONS: Final = ("Christian", "Muslim", "Jewish", "Mazdean", "Pagan", "Other")
 #: The pick for no religion, which none can be written as: it ends in a space.
 _NO_RELIGION: Final = "none "
+#: What an answer to an age starts with if it is no age: the words follow it.
+_NO_AGE: Final = "?"
 FORMATTING: Final = (
     "Formatting: **bold**, *italic*, ~~struck through~~; start a line with - for "
     "a bullet or 1. for a numbered list."
@@ -50,6 +53,71 @@ def whole_number(
     except ValueError:
         asking.wrong(f"{label} is a whole number, or nothing.")
         return now
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AgeAsked:
+    """The question of someone's age, and what its answer comes to."""
+
+    question: Question
+    year_of_birth: int | None
+    #: What is wrong with the answer; empty if nothing is.
+    problem: str
+
+
+def ask_age(
+    given: Mapping[str, Answer],
+    year: int,
+    *,
+    born: int | None = None,
+    now: int | None = None,
+    example: str = "Unknown",
+) -> AgeAsked:
+    """Ask which age they reach in the saga's `year`, starting from the age `now`
+    that the year of birth `born` gives. The answer is the year of birth an age
+    gives, so it means the same when it is asked again in another year."""
+
+    def reads(words: str) -> str:
+        said = words.strip()
+        if whole := re.fullmatch(r"0*([0-9]{1,6})", said):
+            return str(year - int(whole[1]))
+        return f"{_NO_AGE}{said}" if said else ""
+
+    starts, shown, wrong = written(born), written(now), False
+    answer = text(given, "age", starts)
+    # A year still to come may stay, but no age gives one.
+    if answer != starts:
+        is_year = re.fullmatch(r"-?[0-9]+", answer)
+        shown = str(year - int(answer)) if is_year else answer.removeprefix(_NO_AGE)
+        wrong = bool(answer) and not (is_year and int(answer) <= year)
+        born = int(answer) if is_year and not wrong else None
+    return AgeAsked(
+        question=Question(
+            key="age",
+            label="Age",
+            kind="short_text",
+            now=starts,
+            example=example,
+            beside="" if born is None else f"born {born}",
+            shown=shown,
+            reads=reads,
+        ),
+        year_of_birth=born,
+        problem="Age is a whole number, or nothing." if wrong else "",
+    )
+
+
+def _born(found: Subject, asking: Asking) -> int | None:
+    """Ask their age, which may not start an apprenticeship in the future."""
+    who, rules = found.character, found.context
+    asked = ask_age(
+        asking.given, rules.saga.year, born=who.year_of_birth, now=age(rules)
+    )
+    asking.questions.append(asked.question)
+    asking.wrong(asked.problem)
+    if asked.year_of_birth != who.year_of_birth:
+        _refuse_future(found, asking, replace(who, year_of_birth=asked.year_of_birth))
+    return asked.year_of_birth
 
 
 def _measure(asking: Asking, key: str, label: str, now: float | None) -> float | None:
@@ -100,11 +168,7 @@ class BiographyForm:
             birth_name = asking.words("birth_name", "Birth Name", who.birth_name)
             born = who.year_of_birth
             if may_write(found, "year_of_birth"):
-                born = whole_number(
-                    asking, "year_of_birth", "Year Born", born, "Unknown"
-                )
-                if born != who.year_of_birth:
-                    _refuse_future(found, asking, replace(who, year_of_birth=born))
+                born = _born(found, asking)
             race = asking.words(
                 "race_nationality", "Race/Nationality", who.race_nationality
             )
@@ -160,6 +224,36 @@ class BiographyForm:
 
         return FormRequest(
             title="Edit Biographical Detail", asks=asks, build=build, confirm="Save"
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AgeForm:
+    """The age of one In Creation, by itself."""
+
+    character_id: str
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        found = subject(saga, viewer, self.character_id, catalog)
+        if found is None or not may_write(found, "year_of_birth"):
+            return None
+
+        def answered(given: Mapping[str, Answer]) -> tuple[Asking, Character]:
+            asking = Asking(found.context, given)
+            made = replace(found.character, year_of_birth=_born(found, asking))
+            return asking, made
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            asking, _ = answered(given)
+            return Asked(questions=tuple(asking.questions), problem=asking.problem)
+
+        return FormRequest(
+            title="Edit Age",
+            asks=asks,
+            build=lambda answers: _keeping(found, answered(answers)[1], "Age"),
+            confirm="Save",
         )
 
 

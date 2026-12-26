@@ -130,7 +130,7 @@ UNANSWERED: dict[str, Answer] = {
     "name": "",
     "type": "companion",
     "covenant": "none",
-    "year_of_birth": "",
+    "age": "",
 }
 
 
@@ -138,7 +138,7 @@ UNANSWERED: dict[str, Answer] = {
     ("answers", "made"),
     [
         (
-            {"name": " Gunnar ", "type": "grog", "year_of_birth": "1220"},
+            {"name": " Gunnar ", "type": "grog", "age": "1220"},
             Character(id="", name="Gunnar", type="grog", year_of_birth=1220),
         ),
         (
@@ -178,10 +178,9 @@ def test_a_new_character_is_made_in_creation(
     [
         ({}, ""),
         ({"name": "  "}, "Name: give them one."),
-        ({"year_of_birth": "1220"}, ""),
-        ({"year_of_birth": "about 1190"}, "Year of Birth: a year such as 1200."),
-        ({"year_of_birth": "１１９０"}, "Year of Birth: a year such as 1200."),
-        ({"year_of_birth": "1221"}, "Year of Birth: the saga has only reached 1220."),
+        ({"age": "0000025"}, ""),
+        ({"age": "about 30"}, "Age is a whole number, or nothing."),
+        ({"age": "-1"}, "Age is a whole number, or nothing."),
     ],
 )
 def test_new_character_says_what_is_wrong_with_what_was_answered(
@@ -189,6 +188,9 @@ def test_new_character_says_what_is_wrong_with_what_was_answered(
 ) -> None:
     with SagaReader.open(new_saga(tmp_path, info=MATRIX)) as reader:
         form = NewCharacterForm().request(reader, DESKTOP, CATALOG)
+    age = form.asked().questions[-1]
+    if "age" in answers:
+        answers = {"age": age.reads(str(answers["age"]))}
     assert form.asked(answers).problem == problem
 
 
@@ -221,7 +223,7 @@ def test_a_player_makes_their_own_character_and_brings_nothing_unbought(
             "type": "Mythic Companion",
             "covenant": "in:cov-keep",
         }
-        command = form.command({**UNANSWERED, **answers, "year_of_birth": "1195"})
+        command = form.command({**UNANSWERED, **answers, "age": "1195"})
         assert isinstance(command, Create) and command.actor == Seat("ana")
         # A ledger sent along is dropped, so it can't say what was paid for.
         line = CreationSpend(budget="stage_childhood", target="ability_brawl", amount=5)

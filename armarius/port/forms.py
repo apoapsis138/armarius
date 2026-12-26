@@ -38,9 +38,12 @@ class Ticked:
 
 
 Answer = str | int | bool | tuple[Ticked, ...]
-AnswerKind = Literal["text", "long_text", "number", "yes_no", "pick", "several"]
+AnswerKind = Literal[
+    "text", "short_text", "long_text", "number", "yes_no", "pick", "several"
+]
 _TYPES: Final[Mapping[AnswerKind, type]] = {
     "text": str,
+    "short_text": str,
     "long_text": str,
     "number": int,
     "yes_no": bool,
@@ -92,6 +95,12 @@ class Question:
     ticked: str = ""
     #: What to know before answering it.
     note: str = ""
+    #: What the answer to a short text comes to, said with it.
+    beside: str = ""
+    #: What the field of a short text says; None if that is the answer itself.
+    shown: str | None = None
+    #: The answer that words typed in the field of a short text give.
+    reads: Callable[[str], str] = str
 
     def __post_init__(self) -> None:
         if not self.fits(self.now) and not self.unmade:

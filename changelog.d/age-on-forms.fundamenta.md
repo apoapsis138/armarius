@@ -1,0 +1,1 @@
+**Age on the character forms.** New Character, Biographical Detail and the Creation Worksheet ask how old a character is and show the year of birth beside it. The Worksheet's **Edit Age** opens a small box with nothing else in it.
