@@ -264,6 +264,9 @@ class HelpPage(QWidget):
         code.setFont(data_font(DATA))
         code.setFontFixedPitch(False)
         document = self.page.document()
+        # A long page is laid out a part at a time. An edit before the rest is
+        # laid out leaves the end of it with no height, so it isn't drawn.
+        document.size()
         ranges: list[tuple[int, int, QTextCharFormat]] = []
         block = document.begin()
         while block.isValid():

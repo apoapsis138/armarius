@@ -205,6 +205,9 @@ def test_every_topic_is_scrolled_to_and_every_chapters_topic_is_there(
         assert first_line(page) == heading or bar.value() == bar.maximum()
         assert heading in page.page.toPlainText()
         assert (bar.value() == 0) == (topic.id == topic.page_id)
+        document = page.page.document()
+        last = document.documentLayout().blockBoundingRect(document.lastBlock())
+        assert last.height() and last.bottom() <= bar.maximum() + bar.pageStep()
 
     # A title too long for the list is whole in its tooltip.
     title = "Personality Traits and Reputations on the Worksheet"
