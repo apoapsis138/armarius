@@ -95,7 +95,7 @@ LONG_TEST_FILES = {
     "test_creation_requirements.py": 1041,
     "test_content_packs.py": 1665,
     "test_remote_host.py": 1492,
-    "test_seat_permissions.py": 1219,
+    "test_seat_permissions.py": 1218,
 }
 
 

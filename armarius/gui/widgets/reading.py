@@ -12,7 +12,6 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from shiboken6 import isValid
 
 from ...catalog import Citation
 from ...markup import escape, markdown_text
@@ -44,9 +43,9 @@ class Reading:
     def open(
         self, owner: QWidget, p: Palette, summary: Summary, citation: Citation | None
     ) -> None:
-        """Show the entry's whole text in place of the one open before."""
-        if self.window is not None and isValid(self.window):
-            self.window.close()
+        """Show the entry's whole text in place of any open before over
+        `owner`, by a page since redrawn included."""
+        close_readings(owner)
         window = self.window = _reading_window(owner, p, summary, citation)
 
         def forget() -> None:

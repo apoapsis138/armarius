@@ -216,7 +216,6 @@ def test_codex_runs_on_port_summary_and_edge_grip_folds_inspector(
         app.processEvents()
         assert not codex.inspector_pane.collapsed
 
-    # Dragged as far as it goes, it narrows and never shuts.
     handle = codex.handle(2)
     start = handle.rect().center()
     QTest.mousePress(handle, Qt.MouseButton.LeftButton, pos=start)
@@ -349,11 +348,8 @@ def _assert_read_in_full_survives_redraw_and_cleans_up(
     )
     QApplication.processEvents()
     assert isValid(reading) and reading.isVisible()
-    reading.close()
-    QApplication.processEvents()
-    assert not isValid(reading)
 
-    # Opening and closing Read in full repeatedly leaves no hidden dialogs behind.
+    # What the redrawn page opens takes its place, and none is left when closed.
     redrawn = window.page().findChild(Codex)
     assert redrawn is not None
     assert redrawn is not codex  # and what was chosen still is
@@ -367,7 +363,8 @@ def _assert_read_in_full_survives_redraw_and_cleans_up(
         QTest.mouseClick(again_button, Qt.MouseButton.LeftButton)
         QApplication.processEvents()
         opened_dialog = redrawn.inspector.reading.window
-        assert opened_dialog is not None
+        assert opened_dialog is not None and not isValid(reading)
+        assert window.findChildren(QDialog) == [opened_dialog]
         opened_dialog.close()
         QApplication.processEvents()
     assert not window.findChildren(QDialog)

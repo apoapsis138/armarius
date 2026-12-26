@@ -816,16 +816,22 @@ def _wheel(widget: QWidget) -> None:
 
 
 def _caret_stays(window: MainWindow) -> None:
-    """Drawn again while a number is typed, the caret stays where it was."""
+    """Drawn again while a number is typed, the caret and what is selected stay
+    as they were."""
     _type_xp(window, "ab_awareness", "15")
-    typing = _table(window).boxes["ab_awareness"]
-    typing.setFocus()
-    typing.lineEdit().setCursorPosition(1)
-    window.redraw_in_place()
-    again = _table(window).boxes["ab_awareness"]
-    assert again is not typing and again.hasFocus()
-    line = again.lineEdit()
-    assert (line.cursorPosition(), line.hasSelectedText()) == (1, False)
+    for start, length, caret, selected in (
+        (1, 0, 1, ""),
+        (0, 1, 1, "1"),
+        (2, -1, 1, "5"),
+    ):
+        typing = _table(window).boxes["ab_awareness"]
+        typing.setFocus()
+        typing.lineEdit().setSelection(start, length)
+        window.redraw_in_place()
+        again = _table(window).boxes["ab_awareness"]
+        assert again is not typing and again.hasFocus()
+        line = again.lineEdit()
+        assert (line.cursorPosition(), line.selectedText()) == (caret, selected)
     press_on(_step(window), "Undo changes")
 
 

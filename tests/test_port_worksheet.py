@@ -440,8 +440,9 @@ def test_what_is_typed_on_every_step_is_told_of_and_saved_before_play(
     assert _asked(path, BEN, form(typed)) is None
     request = _asked(path, ANA, form(typed))
     assert request is not None
-    assert (request.title, request.confirm) == (
+    assert (request.title, request.instead, request.confirm) == (
         "Move Nova to In Play?",
+        "Move Without Saving",
         "Save and Move",
     )
     unsaved, *recap = request.asked().passages

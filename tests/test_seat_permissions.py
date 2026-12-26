@@ -982,7 +982,7 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
             id=third.created_id, owner=TROUPE, **said
         )
 
-    # In Play is every character's default, and no more a player's to start at.
+    # In Play is every character's default, and not a player's to start at.
     for name, value in (
         ("play_state", "In Play"),
         ("stamina", 1),
@@ -1011,14 +1011,13 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
         (ANA, Covenant(id="", name="Not a player's")),
         (SG, Covenant(id="", name="For another", storyguide_id="other")),
     ):
-        assert (
-            outcome(
-                writer.submit(Create(actor=actor, record=record, words="No.")).result(
-                    10
-                )
-            )
-            == "not permitted"
-        )
+        asked = Create(actor=actor, record=record, words="No.")
+        assert outcome(writer.submit(asked).result(10)) == "not permitted"
+
+
+def test_only_a_field_its_player_sets_says_how_it_starts():
+    with pytest.raises(ValueError, match="its player sets"):
+        Field(read="anyone", change="storyguide", starts=("In Creation",))
 
 
 @pytest.mark.parametrize(

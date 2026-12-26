@@ -372,11 +372,10 @@ class SaveBeforePlayForm:
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = subject(saga, viewer, self.character_id, catalog)
-        made = character_worksheet(saga, viewer, self.character_id, catalog)
-        if found is None or made is None:
+        if found is None or not (steps := unsaved(found, self.typed)):
             return None
-        steps = unsaved(found, self.typed)
-        if not steps:
+        made = character_worksheet(saga, viewer, self.character_id, catalog)
+        if made is None:
             return None
         passages = (_unsaved_rows(found, steps), *_recap(made))
         return FormRequest(
@@ -384,6 +383,7 @@ class SaveBeforePlayForm:
             asks=lambda _: Asked(questions=(), passages=passages),
             build=lambda _: save_all(found, steps),
             confirm="Save and Move",
+            instead="Move Without Saving",
         )
 
 

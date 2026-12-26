@@ -18,6 +18,7 @@ from armarius.catalog import (
     Catalog,
     Citation,
     Modifier,
+    OutOfPlay,
     Spell,
     VirtueOrFlaw,
     load_definitive_edition,
@@ -472,8 +473,12 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
     with SagaReader.open(path) as reader:
         form = AddAbilityForm(character_id=alys.id).request(reader, DESKTOP, CATALOG)
         # One whose pack went out of play since it was picked isn't added.
-        gone = AbilityForm(character_id=alys.id, ability_id="ab_gone", new=True)
-        assert gone.request(reader, DESKTOP, CATALOG) is None
+        held = {"ours:ab_gone": replace(CATALOG.entries["ab_swim"], id="ours:ab_gone")}
+        pack = OutOfPlay(source_id="s", prefix="ours", title="Ours", entries=held)
+        gone = AbilityForm(character_id=alys.id, ability_id="ours:ab_gone", new=True)
+        without = replace(CATALOG, out_of_play=(pack,))
+        assert without.known("ours:ab_gone") is not None
+        assert gone.request(reader, DESKTOP, without) is None
     assert form is not None
     (which,) = form.asks({}).questions
     assert which.listing is not None

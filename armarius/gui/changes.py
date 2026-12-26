@@ -237,7 +237,7 @@ class Changes:
             window,
             window.ask,
         )
-        box.offer("Move Without Saving", "unsaved")
+        box.offer(request.instead, "unsaved")
         window.ask(box)
         if isinstance(box.outcome, Applied):
             typed.clear()
