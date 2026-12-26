@@ -5,6 +5,7 @@ Books cited:
 - The experience a character starts with, and the highest Ability it buys:
   Ars Magica Fifth Edition: Definitive Edition, pp. 48 and 49
 - Buying Characteristics: the same, p. 48
+- Savantism: the same, p. 143
 """
 
 from __future__ import annotations
@@ -363,6 +364,12 @@ def test_a_worksheet_shows_how_creation_stands_and_makes_its_changes(
     _saves(path, viewer)
     _forms(path, viewer)
     _counts(tmp_path, viewer)
+
+    # Savantism sets the cap, whatever their age (DE p. 143).
+    savant = replace(NOVA, virtues_and_flaws=(TakenEntry(id="vf_savantism"),))
+    (tmp_path / "savant").mkdir()
+    later = _step(new_saga(tmp_path / "savant", savant), viewer, LATER)
+    assert later.phrases[1].words == "Ability cap: 3"
 
 
 @pytest.mark.parametrize("strict", [False, True], ids=["plain", "strict"])

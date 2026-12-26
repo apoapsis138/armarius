@@ -11,7 +11,7 @@ from typing import Final, get_args
 from ..catalog import Catalog
 from ..commands import Put
 from ..records import Character, Handedness
-from ..rules import has_apprenticeship
+from ..rules import check_apprenticeship, has_apprenticeship
 from ..seats import FIELDS, Viewer
 from ..seats.fields import reaches
 from ..store import SagaReads
@@ -103,6 +103,8 @@ class BiographyForm:
                 born = whole_number(
                     asking, "year_of_birth", "Year Born", born, "Unknown"
                 )
+                if born != who.year_of_birth:
+                    _refuse_future(found, asking, replace(who, year_of_birth=born))
             race = asking.words(
                 "race_nationality", "Race/Nationality", who.race_nationality
             )
@@ -189,7 +191,10 @@ class ApprenticeshipAgeForm:
             if begun is not None and begun < 0:
                 asking.wrong(f"{label} is a whole number, or nothing.")
                 begun = who.apprenticed_at
-            return asking, replace(who, apprenticed_at=begun)
+            made = replace(who, apprenticed_at=begun)
+            if begun != who.apprenticed_at:
+                _refuse_future(found, asking, made)
+            return asking, made
 
         def asks(given: Mapping[str, Answer]) -> Asked:
             asking, _ = answered(given)
@@ -235,6 +240,11 @@ class NotesForm:
             build=lambda answers: _keeping(found, answered(answers)[1], "notes"),
             confirm="Save",
         )
+
+
+def _refuse_future(found: Subject, asking: Asking, made: Character) -> None:
+    if check := check_apprenticeship(replace(found.context, character=made)):
+        asking.wrong(check.words)
 
 
 def _keeping(found: Subject, made: Character, what: str) -> Put:

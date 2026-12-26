@@ -21,6 +21,7 @@ from collections.abc import (
 )
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field, fields, replace
+from fractions import Fraction
 from types import MappingProxyType
 from typing import Annotated, Any, ClassVar, Final, Literal, cast, get_args
 
@@ -35,6 +36,7 @@ from ..records import (
     AbilityKey,
     AbilityXp,
     Art,
+    Characteristic,
     CharacterType,
     Chosen,
     Form,
@@ -251,6 +253,7 @@ TotalKind = Literal[
     "creation_xp",
     "creation_yearly_xp",
     "creation_ability_cap",
+    "specialty_bonus",
     "starting_spell_limit",
     "virtue_points",
     "flaw_points",
@@ -982,6 +985,12 @@ TARGETS: Final[Mapping[TotalKind, TargetSpec]] = MappingProxyType(
             allows_detail=True,
             allows_botch_dice=True,
         ),
+        "creation_ability_cap": TargetSpec(
+            entry_kind=Ability, required=False, allows_detail=True
+        ),
+        "specialty_bonus": TargetSpec(
+            entry_kind=Ability, required=False, allows_detail=True
+        ),
     }
 )
 
@@ -992,6 +1001,8 @@ AIMED_BY: Final[Mapping[TotalKind, frozenset[BlankKind]]] = MappingProxyType(
         "art": frozenset({"art", "form", "technique"}),
         "characteristic": frozenset({"characteristic"}),
         "ability": frozenset({"ability"}),
+        "creation_ability_cap": frozenset({"ability"}),
+        "specialty_bonus": frozenset({"ability"}),
     }
 )
 
@@ -1404,8 +1415,70 @@ class AnyOf(Authored):
 Asked = Leaf | Not | AnyOf
 
 
-def leaves(condition: Asked) -> tuple[Leaf, ...]:
-    """Each thing `condition` asks, whether it is to be so or not."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IsAged(Authored):
+    """True of whoever is from `least` to `most` years old."""
+
+    kind: ClassVar[Literal["age"]] = "age"
+    least: int | None = None
+    most: int | None = None
+    #: A Characteristic that takes its score from `least`, as in "(30 – Int)
+    #: years old".
+    less: Characteristic | None = None
+
+    def __post_init__(self) -> None:
+        if self.least is None and self.most is None:
+            raise ValueError("an age needs a least or a most")
+        check_counts(self, "least", "most", least=1)
+        if self.most is not None and self.most < (self.least or 0):
+            raise BadField("it is less than the least", "most")
+        if self.less and (self.least is None or self.most is not None):
+            raise BadField("it is taken from a least alone", "less")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HasScore(Authored):
+    """True of whoever has at least the score of any of these Abilities. One
+    that leaves out its detail is of any kind of it. Nothing that adds to a
+    score in use counts."""
+
+    kind: ClassVar[Literal["score"]] = "score"
+    any_of: tuple[ScoreOf, ...]
+
+    def __post_init__(self) -> None:
+        if not self.any_of:
+            raise BadField("it needs an Ability", "any_of")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HasCharacteristic(Authored):
+    """True of whoever has at least that score in a Characteristic."""
+
+    kind: ClassVar[Literal["characteristic"]] = "characteristic"
+    characteristic: Characteristic
+    least: int
+
+    def __post_init__(self) -> None:
+        check_int(self.least, "least")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class JudgedAtTable(Authored):
+    """What no record of a character says, such as where they were born, so
+    that a `Requirement` can only remind of it."""
+
+    kind: ClassVar[Literal["at_table"]] = "at_table"
+
+
+#: What a `Requirement` alone asks, as a character is made.
+Measured = IsAged | HasScore | HasCharacteristic | JudgedAtTable
+
+
+def leaves(condition: Asked | Measured) -> tuple[Leaf, ...]:
+    """Each thing `condition` asks of what they are and hold, whether it is to
+    be so or not."""
+    if isinstance(condition, Measured):
+        return ()
     parts = condition.conditions if isinstance(condition, AnyOf) else (condition,)
     return tuple(part.condition if isinstance(part, Not) else part for part in parts)
 
@@ -1415,13 +1488,13 @@ def states_named(asked: Iterable[Leaf]) -> tuple[str, ...]:
     return tuple(leaf.state for leaf in asked if isinstance(leaf, HasState))
 
 
-def entries_named(condition: Asked) -> tuple[str, ...]:
+def entries_named(condition: Asked | Measured) -> tuple[str, ...]:
     """The id of each Virtue and Flaw `condition` names."""
     asked = leaves(condition)
     return tuple(leaf.entry for leaf in asked if isinstance(leaf, Holds) and leaf.entry)
 
 
-def houses_named(condition: Asked) -> tuple[str, ...]:
+def houses_named(condition: Asked | Measured) -> tuple[str, ...]:
     """The id of each House `condition` names."""
     asked = leaves(condition)
     return tuple(leaf.house for leaf in asked if isinstance(leaf, IsOfHouse))
@@ -1447,7 +1520,7 @@ class Requirement(Authored):
     of one type, or which other Social Status one may be held with. What an
     entry can't be held with is read of both, whichever of them says it."""
 
-    condition: Annotated[Asked, BY_KIND]
+    condition: Annotated[Asked | Measured, BY_KIND]
     strength: Strength = "must"
     #: What must have been chosen for the entry to ask it; anything, if None.
     if_chosen: Answer | None = None
@@ -1463,6 +1536,8 @@ class Requirement(Authored):
         check_trimmed(self.name, "name")
         if states_named(leaves(self.condition)):
             raise ValueError("what is required can't be a state they are in")
+        if isinstance(self.condition, JudgedAtTable) and self.strength != "should":
+            raise BadField("what is judged at the table is only advice", "strength")
         if self.if_chosen and (self.allows_beside or self.bars_a_type):
             raise BadField("that holds whatever was chosen", "if_chosen")
         if self.allows_beside:
@@ -1665,6 +1740,106 @@ class CreationXp(Authored):
         return self.xp + self.yearly_xp * self.years
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreationChange(Authored):
+    """What each change an entry makes to a rule of creation says it is of."""
+
+    #: The blank whose answer is what it is of, or the ids of the
+    #: `AbilityGroup`s it is of every Ability of.
+    chosen: str = ""
+    ability_groups: tuple[str, ...] = ()
+    #: The creation stage that what it changes is left as it was for.
+    apart_from: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.chosen and self.ability_groups:
+            raise ValueError("it is of a blank or of some groups, and not both")
+        if len(set(self.ability_groups)) != len(self.ability_groups):
+            raise BadField("each is named once", "ability_groups")
+        for group in self.ability_groups:
+            check_catalog_id(group, "ability_groups")
+        if self.apart_from is not None:
+            check_catalog_id(self.apart_from, "apart_from")
+
+    @property
+    def names_some(self) -> bool:
+        """Whether it is of some alone, and not of every Ability."""
+        return bool(self.chosen or self.ability_groups)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class XpIncrease(CreationChange):
+    """A part as much again that experience counts for once spent as its holder
+    is made: a half for an Affinity (DE p. 69) and a quarter for a Linguist (p.
+    91). It is taken of all that was spent on one Art or Ability, less what came
+    from the stage it is `apart_from`, and rounded up."""
+
+    numerator: int
+    denominator: int
+
+    def __post_init__(self) -> None:
+        CreationChange.__post_init__(self)
+        check_counts(self, "numerator", "denominator", least=1)
+        if not self.names_some:
+            raise ValueError("it needs a blank or some groups to be of")
+
+    @property
+    def part(self) -> Fraction:
+        return Fraction(self.numerator, self.denominator)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AbilityCap(CreationChange):
+    """One change to the highest score an Ability may start with (DE p. 48). An
+    Ability they put any experience of the stage it is `apart_from` in is left
+    as it was."""
+
+    #: The score the book prints. For some Abilities, it takes the place of what
+    #: their age allows; for every one, none may start above it.
+    most: int | None = None
+    #: Which way half of what their age allows is rounded.
+    halved: Literal["up", "down"] | None = None
+    #: Whether their age limits it no more.
+    lifted: bool = False
+
+    def __post_init__(self) -> None:
+        CreationChange.__post_init__(self)
+        if self.most is not None:
+            check_counts(self, "most", least=1)
+        if [self.most is not None, bool(self.halved), self.lifted].count(True) != 1:
+            raise ValueError("it gives a most, halves the limit or lifts it")
+        if self.apart_from and not self.names_some:
+            raise BadField("only what is of some Abilities has one", "apart_from")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CreationRules(Authored):
+    """What an entry changes of the rules its holder is made by."""
+
+    xp_increases: tuple[XpIncrease, ...] = ()
+    ability_caps: tuple[AbilityCap, ...] = ()
+    #: Whether it halves the experience each stage gives, rounded down.
+    halves_xp: bool = False
+
+    def __post_init__(self) -> None:
+        said = [(cap.chosen, cap.ability_groups) for cap in self.ability_caps]
+        if len(set(said)) != len(said):
+            raise BadField("two are of the same Abilities", "ability_caps")
+
+    @property
+    def changes(self) -> tuple[tuple[str, int, CreationChange], ...]:
+        """Each change that names what it is of, with the field it is in and
+        its place there."""
+        return tuple(
+            (name, index, change)
+            for name, changes in (
+                ("xp_increases", self.xp_increases),
+                ("ability_caps", self.ability_caps),
+            )
+            for index, change in enumerate(changes)
+        )
+
+
 def folded_choice(chosen: Chosen) -> tuple[str, str, str]:
     """`chosen` as it compares, whatever its spaces and case."""
     return chosen.blank, folded(chosen.value), folded(chosen.detail)
@@ -1714,6 +1889,7 @@ class VirtueOrFlaw(CatalogEntry):
     replaces_stages: tuple[str, ...] = ()
     must_spend: MustSpend | None = None
     trait_limit: TraitLimit | None = None
+    creation: CreationRules = CreationRules()
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
@@ -1727,6 +1903,7 @@ class VirtueOrFlaw(CatalogEntry):
         check_texts(self, "text", "summary")
         self._check_categories()
         self._check_blanks()
+        self._check_creation()
         told = any(blank.tells_apart for blank in self.asks)
         check_copies(self.most_copies, self.most_alike, blank=told)
         check_status(self.all_categories, self.status_class, self.requires)
@@ -1752,6 +1929,26 @@ class VirtueOrFlaw(CatalogEntry):
             joined = "and_categories" if self.and_categories else "or_categories"
             raise BadField("each type is named once", joined)
 
+    def _check_creation(self) -> None:
+        """ValueError for a rule of creation about a blank the entry hasn't, or
+        that isn't always filled once, or that can't name what the rule is of."""
+        kinds = {
+            blank.name: blank.kind
+            for blank in self.blanks
+            if not (blank.several or blank.if_chosen)
+        }
+        for name, index, change in self.creation.changes:
+            if not change.chosen:
+                continue
+            may_be = AIMED_BY["ability"]
+            if isinstance(change, XpIncrease):
+                may_be |= AIMED_BY["art"]
+            with naming("creation", name, index, "chosen"):
+                if change.chosen not in kinds:
+                    raise ValueError("the entry has no such blank")
+                if kinds[change.chosen] not in may_be:
+                    raise ValueError("that blank can't name what the rule is of")
+
     def _check_blanks(self) -> None:
         """ValueError for a blank that its name, a Reputation or a Personality
         Trait has and it doesn't declare as filled once, whatever else is
@@ -1771,14 +1968,7 @@ class VirtueOrFlaw(CatalogEntry):
         for where, text in written:
             if not once >= set(NAME_BLANK.findall(text)):
                 raise BadField("a {blank} in it isn't one of its blanks", where)
-        for index, modifier in enumerate(self.modifiers):
-            if not modifier.chosen:
-                continue
-            with naming("modifiers", index, "chosen"):
-                if modifier.chosen not in once:
-                    raise ValueError("the entry has no such blank")
-                if kinds[modifier.chosen] not in AIMED_BY[modifier.total]:
-                    raise ValueError("that blank can't name what this total is of")
+        self._check_aims()
         for index, fact in enumerate(self.facts):
             if fact.chosen and kinds.get(fact.chosen) != "ability":
                 raise BadField(
@@ -1828,6 +2018,20 @@ class VirtueOrFlaw(CatalogEntry):
                         index,
                         "if_chosen",
                     )
+
+    def _check_aims(self) -> None:
+        """ValueError for a `Modifier` aimed by a blank that may go unfilled
+        while it counts, or that can't be what its total is of."""
+        aims = {blank.name: blank for blank in self.blanks if not blank.several}
+        for index, modifier in enumerate(self.modifiers):
+            if not modifier.chosen:
+                continue
+            with naming("modifiers", index, "chosen"):
+                blank = aims.get(modifier.chosen)
+                if not blank or blank.if_chosen not in (None, modifier.if_chosen):
+                    raise ValueError("the entry has no such blank")
+                if blank.kind not in AIMED_BY[modifier.total]:
+                    raise ValueError("that blank can't name what this total is of")
 
     @property
     def all_categories(self) -> tuple[VirtueCategory, ...]:
@@ -2120,6 +2324,8 @@ class CreationStage(CatalogEntry):
     #: The character types it is for; empty for any. A Virtue or Flaw that
     #: `opens` the stage lets its holder in as well.
     character_types: tuple[CharacterType, ...] = ()
+    #: Whether only what they hold opens it, whatever type they are.
+    only_if_opened: bool = False
     #: Its name over a narrow column; empty for its whole name.
     short: str = ""
     buys: tuple[Purchase, ...] = ("abilities",)
@@ -2135,6 +2341,9 @@ class CreationStage(CatalogEntry):
     #: The stage this one's years come after. Each of them is then a budget of
     #: its own, and a spend says which year it is from.
     follows: str | None = None
+    #: The stage whose years stop for this one's and go on after them, for
+    #: whoever this one is open to.
+    interrupts: str | None = None
     lab_work: LabWork | None = None
     #: Ids of the only Abilities it may be spent on; empty for any.
     abilities: tuple[str, ...] = ()
@@ -2175,13 +2384,18 @@ class CreationStage(CatalogEntry):
             raise ValueError("a stage that buys spells needs the Ability they count")
         if not self.ability_types:
             raise ValueError("a creation stage needs an Ability type")
-        for other in (self.apart_from, self.until, self.follows):
+        if self.only_if_opened and self.character_types:
+            raise ValueError("a stage only an entry opens is for no type")
+        for other in (self.apart_from, self.until, self.follows, self.interrupts):
             if other is not None:
                 check_catalog_id(other, "stage id")
                 if other == self.id:
                     raise ValueError("a creation stage can't name itself")
-        if self.follows and (self.xp or self.after_age or self.until):
+        others = self.xp or self.after_age or self.until or self.interrupts
+        if self.follows and others:
             raise ValueError("a stage that follows another gives only yearly_xp")
+        if self.interrupts and not self.years:
+            raise ValueError("a stage that interrupts another takes some years")
         if self.lab_work and not (self.follows and self.lab_ability):
             raise ValueError("lab work needs a stage to follow and an Ability")
         for detail in self.refused_details:
@@ -2514,6 +2728,10 @@ class Catalog:
     _ability_groups: tuple[AbilityGroup, ...] = field(
         init=False, repr=False, compare=False
     )
+    #: Every creation stage, in the order they are loaded.
+    creation_stages: tuple[CreationStage, ...] = field(
+        init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         frozen = MappingProxyType(dict(self.entries))
@@ -2555,6 +2773,8 @@ class Catalog:
         object.__setattr__(self, "_ability_types", MappingProxyType(ability_types))
         groups = tuple(e for e in frozen.values() if isinstance(e, AbilityGroup))
         object.__setattr__(self, "_ability_groups", groups)
+        stages = tuple(e for e in frozen.values() if isinstance(e, CreationStage))
+        object.__setattr__(self, "creation_stages", stages)
         object.__setattr__(
             self,
             "_tables_by_measure",

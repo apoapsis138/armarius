@@ -117,13 +117,13 @@ def test_a_personality_flaw_opens_and_closes_what_its_text_says(
         # DE p. 142.
         (("rector_proctor",), "Rector/Proctor", ["Social Status"]),
         (("rector_proctor", "simple_student"), "Rector/Proctor", []),
-        # DE p. 149.
-        (("university_dean",), "University Dean", ["Doctor in"]),
-        (("university_dean", "doctor_in_faculty"), "University Dean", []),
+        # DE p. 149, at 20 years old.
+        (("university_dean",), "University Dean", ["Doctor in", "40 years"]),
+        (("university_dean", "doctor_in_faculty"), "University Dean", ["40 years"]),
         (
             ("university_dean", "doctor_in_faculty", "excommunicate"),
             "University Dean",
-            ["bad Reputation"],
+            ["bad Reputation", "40 years"],
         ),
         # Printed at two sizes, it is one Flaw.
         (("major_proud", "minor_proud"), "Major Proud", ["both"]),

@@ -6,8 +6,6 @@ from __future__ import annotations
 from fractions import Fraction
 from math import ceil, floor, isqrt
 
-from ..records import Art, Character
-
 #: Experience points for each point of an Art's score (DE p. 49).
 ART_STEP = 1
 
@@ -40,8 +38,3 @@ def round_down(value: Fraction) -> int:
 def round_up(value: Fraction) -> int:
     """Rounded up, for a rule that says so (DE p. 6): -2.5 is -2."""
     return ceil(value)
-
-
-def art_score(character: Character, art: Art) -> int:
-    xp = next((held.xp for held in character.arts if held.art == art), 0)
-    return score_from_xp(xp, ART_STEP)

@@ -6,13 +6,13 @@ casting Hermetic magic is the one a magus has.
 
 from __future__ import annotations
 
-from collections import Counter
 from typing import Final
 
 from ..catalog import DE_BOOK, Ability, Citation
 from ..records import AbilityKey, AbilityXp
 from .abilities import ability_key
 from .context import RuleContext
+from .counted_xp import counted_when_spent
 from .creation import Check
 from .ledger import listed, spends_of
 from .modifiers import has_the_gift
@@ -31,7 +31,7 @@ def check_supernatural_abilities(context: RuleContext) -> Check | None:
     most = _most_with_no_virtue(context)
     names = listed({label for _, label in learned})
     if len(learned) <= most:
-        words = f"The Gift lets them have {names} with no Virtue."
+        words = ""
     elif most:
         words = f"The Gift lets them have only one of these with no Virtue: {names}."
     else:
@@ -77,18 +77,20 @@ def _is_opened(context: RuleContext, ability: Ability, held: AbilityXp) -> bool:
     """Whether something they hold opens it to them at every stage whose
     experience went into it. Experience past a limit that something sets is only
     for The Gift to cover. `check_access` marks it for whoever has none."""
-    spent: Counter[str] = Counter()
-    for spend in spends_of(context.character):
-        if spend.buys == "abilities" and spend.ability_key == held.key:
-            spent[spend.budget] += spend.amount
+    spent = [
+        spend
+        for spend in spends_of(context.character)
+        if spend.buys == "abilities" and spend.ability_key == held.key
+    ]
     if not spent:
         return opener(context, ability, held.detail) is not None
-    unopened = sum(
-        amount
-        for stage, amount in spent.items()
-        if opener(context, ability, held.detail, stage) is None
-    )
+    opened = {
+        stage: opener(context, ability, held.detail, stage) is not None
+        for stage in {spend.budget for spend in spent}
+    }
+    unopened = [spend for spend in spent if not opened[spend.budget]]
     limited = openers_so_far(context, ability, held.detail)
     if limited and not _most_with_no_virtue(context):
         return True
-    return not unopened or any(unopened <= each.xp for each in limited)
+    counted = counted_when_spent(context, held.key, unopened)
+    return not unopened or any(counted <= each.xp for each in limited)

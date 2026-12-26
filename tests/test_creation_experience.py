@@ -24,6 +24,7 @@ from creation_kit import (
     P48,
     PRICE,
     RANKED,
+    SERVED,
     SPELLS,
     SUITED,
     UNSPENT,
@@ -209,9 +210,9 @@ class Worksheet:
             if spell in self.spells and LEVELS[spell] > limit
         ]
         found.append(("✔", 0))  # No year since apprenticeship.
-        # 105 experience points make a score of 6, and at 20 none is above 5.
+        # 140 experience points make a score of 7, and at 35 none is above 6.
         most = max(xp for budget, xp in self.xp.items() if budget != APPRENTICE)
-        found.append(("✘" if most >= 105 else "✔", None))
+        found.append(("✘" if most >= 140 else "✔", None))
         if any(self.xp[budget] != self.paid(budget) for budget in XP):
             found.append(("☞", None))
         if set(self.spells) != set(paid_for):
@@ -288,8 +289,8 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
         path = saga_at(Path(folder), strict=strict)
         writer = SingleWriter(path, dice=SeededDice(1220), catalog=drawn())
         writer.admit("ana", "player")
-        edit(writer, path, type="magus", house="house_plain", abilities=LEAST)
-        edit(writer, path, virtues_and_flaws=SUITED)
+        edit(writer, path, type="magus", house="house_plain", year_of_birth=SERVED)
+        edit(writer, path, abilities=LEAST, virtues_and_flaws=SUITED)
         expected = Worksheet()
 
         try:
@@ -364,12 +365,10 @@ def test_more_experience_never_lowers_a_score(
 
     def standing_now() -> tuple[int, int]:
         now, _ = held(path)
+        context = RuleContext(saga=INFO, character=now, place=NO_AURA, catalog=drawn())
         if art:
-            context = RuleContext(
-                saga=INFO, character=now, place=NO_AURA, catalog=drawn()
-            )
             return now.arts[0].xp, art_total(context, "creo", P48).total
-        return now.abilities[0].xp, ability_score(now.abilities[0])
+        return now.abilities[0].xp, ability_score(context, now.abilities[0])
 
     target = "creo" if art else "ab_awareness"
     with tempfile.TemporaryDirectory() as folder:
@@ -771,10 +770,8 @@ def test_each_later_year_gives_experience_that_entries_change(stages: Catalog):
     assert later(1195, "vf_taught", spent=360).mark == "✔"
     unknown = later(None)
     assert (unknown.mark, left(unknown)) == ("☞", 0)
-    assert unknown.words.endswith(
-        "Their year of birth gives it. No experience points to spend."
-    )
-    assert later(1220).words == "No experience points to spend."
+    assert unknown.words.endswith("Their year of birth gives it.")
+    assert (later(1220).mark, later(1220).words) == ("✔", "")
     # With no age there is no such budget for an entry to add to.
     assert later(None, "vf_taught").words == unknown.words
     assert later(None, spent=15).mark == "✘"

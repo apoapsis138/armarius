@@ -821,11 +821,16 @@
       "page": 126,
       "verified": true,
       "text": "You may only take this Story Flaw if your character has, and will keep, underlings of some sort or another. No matter how many people you fire, or how carefully you vet new candidates, your underlings always cause problems for you. The nature of the problems may change, but you are repeatedly drawn into dealing with the trouble they have caused. If other people give the same underlings orders, they have no problem. It's not them, it's you.",
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Whether they have underlings, as they must",
-          "at_table": "The app doesn't record it."
-        },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "They must have underlings."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "What trouble their underlings cause",
           "at_table": "It makes stories, which the storyguide tells."
@@ -952,12 +957,17 @@
       "page": 127,
       "verified": true,
       "text": "The character's beauty draws revulsion and jealousy. This envy does not strike everyone, but vain persons of the character's gender are particularly susceptible to it. Characters with this Flaw may avoid its penalties by refusing to reveal their beauty to the world, which creates its own complications.\n\nA character lacking a positive Presence score may not have this Flaw.",
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Only for someone with a positive Presence",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
+          "condition": {
+            "kind": "characteristic",
+            "characteristic": "presence",
+            "least": 1
+          },
+          "words": "Their Presence must be above 0."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "Who envies their beauty",
           "at_table": "It makes stories, which the storyguide tells."
@@ -1187,12 +1197,18 @@
       "page": 131,
       "verified": true,
       "text": "This Flaw is somewhat similar to Covenant Upbringing, but means that the character is a foreigner and comes from a remote or isolated corner of Mythic Europe. He appears and sounds nothing like the locals, has odd customs, habits, and religion (although he need not be pagan), and is quite confused by local society. However, he is not an Outsider, and has been accepted — for the most part. His Native Language is one foreign to the saga, and he needs to learn another language in order to communicate with the rest of the turb. The maximum scores at character creation for locality-dependent Abilities like Language, Area Lore, or Organization Lore, as well as some social Abilities, are half (round up) that which his age normally allows.",
+      "creation": {
+        "ability_caps": [
+          {
+            "ability_groups": [
+              "abgroup_of_a_place"
+            ],
+            "apart_from": "stage_native_language",
+            "halved": "up"
+          }
+        ]
+      },
       "not_applied": [
-        {
-          "effect": "Half the usual highest score in languages, local lores and some social Abilities",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
         {
           "effect": "How confusing they find local society",
           "at_table": "Whoever plays them decides it."
@@ -3026,14 +3042,16 @@
             }
           },
           "words": "A University Dean can't have a Flaw that gives a bad Reputation."
+        },
+        {
+          "condition": {
+            "kind": "age",
+            "least": 40
+          },
+          "words": "They must be at least 40 years old."
         }
       ],
       "not_applied": [
-        {
-          "effect": "At least 40 years old",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
         {
           "effect": "What the university asks of them",
           "at_table": "It makes stories, which the storyguide tells."

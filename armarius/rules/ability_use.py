@@ -6,11 +6,12 @@ from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation
 from ..records import AbilityKey, AbilityXp, Characteristic
-from .abilities import USE_CITATION, ability_held, ability_score, specialty_in_use
+from .abilities import USE_CITATION, ability_held, specialty_in_use
 from .access import may_ever_learn
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
+from .counted_xp import ability_score
 from .experience import creation_stages
 from .modifiers import collect_modifiers, facts_in_force
 
@@ -74,19 +75,23 @@ def ability_score_total(
     specialty: bool = False,
 ) -> Breakdown:
     """An Ability's score with all that changes it, for another total to add:
-    1 more when the roller says the character's `specialty` applies, each
-    Modifier that reaches the Ability, the botch dice of having no experience
-    in it (DE p. 157), and what makes any 0 with it a botch. `detail` picks one
-    of several with a blank in the name, as each Area Lore is. ValueError for an
-    Ability that can't be used untrained, a specialty the character doesn't
-    have, or a `detail` for an Ability with no blank."""
+    1 more, and whatever adds to that, when the roller says the character's
+    `specialty` applies, each Modifier that reaches the Ability, the botch dice
+    of having no experience in it (DE p. 157), and what makes any 0 with it a
+    botch. `detail` picks one of several with a blank in the name, as each Area
+    Lore is. ValueError for an Ability that can't be used untrained, a specialty
+    the character doesn't have, or a `detail` for an Ability with no blank."""
     key = AbilityKey(ability.id, detail)
     held, label = _resolve_held_ability(context, ability, key=key, specialty=specialty)
-    lines = [entry_line(ability, label, ability_score(held))]
+    lines = [entry_line(ability, label, ability_score(context, held))]
     if specialty:
         lines.append(
             _use_line("specialty", f"Specialty: {held.specialty}", SPECIALTY_BONUS)
         )
+        more, _ = collect_modifiers(
+            context, "specialty_bonus", key.ability_id, detail=key.detail
+        )
+        lines.extend(more)
     # What they could never try without it still has the botch dice (DE p. 87).
     hindered = ability.needs_experience or not _uses_untrained(context)
     untrained = (

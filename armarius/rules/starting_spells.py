@@ -8,11 +8,12 @@ from dataclasses import replace
 
 from ..catalog import DE_BOOK, Ability, Citation, CreationStage, Spell
 from ..records import AbilityXp, NonBlankText
-from .abilities import ability_held, ability_score, specialty_in_use
+from .abilities import ability_held, specialty_in_use
 from .arts import applicable_art
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import characteristic_total
 from .context import RuleContext
+from .counted_xp import ability_score
 from .creation import Check
 from .ledger import (
     BEFORE_LATER,
@@ -127,7 +128,7 @@ def score_in_use(
     which is nothing in one never learnt. `citation` is the page that reads
     it."""
     held = _held(context, ability)
-    score = entry_line(ability, ability.label(), ability_score(held))
+    score = entry_line(ability, ability.label(), ability_score(context, held))
     added, unknown = (
         collect_modifiers(context, "ability", ability.id) if held.xp else ((), ())
     )

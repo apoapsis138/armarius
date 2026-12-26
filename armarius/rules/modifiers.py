@@ -15,6 +15,7 @@ from typing import Literal
 
 from ..catalog import (
     TARGETS,
+    Ability,
     AnyOf,
     Asked,
     Condition,
@@ -228,13 +229,13 @@ def _matches_target(
     does, it changes nothing."""
     if modifier.total != total_kind:
         return False
+    spec = TARGETS.get(total_kind)
     if modifier.chosen:
         if chosen is None:
             return False
-        if total_kind == "ability" and target is not None:
+        if spec is not None and spec.entry_kind is Ability and target is not None:
             return AbilityKey(chosen.value, chosen.detail) == AbilityKey(target, detail)
         return (chosen.value, folded(chosen.detail)) == (target, folded(detail))
-    spec = TARGETS.get(total_kind)
     if spec is not None and not spec.required:
         if modifier.target is None:
             return True

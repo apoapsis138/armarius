@@ -8,8 +8,9 @@ from dataclasses import replace
 
 from ..catalog import Citation, CreationStage, ScoreOf, StageAdvice
 from ..records import AbilityKey, AbilityXp
-from .abilities import ABILITY_STEP, ability_score
+from .abilities import ABILITY_STEP
 from .context import RuleContext
+from .counted_xp import ability_score, counted_when_spent, counted_xp
 from .creation import Check, Mark
 from .ledger import BEFORE_LATER, as_they_were, count, label_of, listed, spends_from
 from .scores import score_from_xp, xp_for_score
@@ -42,9 +43,9 @@ def check_minimums(
     """Whether they have at least the score of each, nothing that adds to a
     score in use counted. `when` ends the words, for a check of an earlier
     time than now."""
-    missing = [need for need in needs if not _meets(context, need)]
+    missing = [need for need in needs if not meets(context, need)]
     mark: Mark = "✔"
-    words = "They have every Ability they must."
+    words = ""
     if missing:
         begun = any(_held(context, need).xp for need in missing)
         mark = "✘" if begun else "○"
@@ -56,7 +57,7 @@ def _check_advice(
     context: RuleContext, stage: CreationStage, advice: StageAdvice, when: str
 ) -> Check:
     words: list[str] = []
-    if missing := [n for n in advice.recommended if not _meets(context, n)]:
+    if missing := [n for n in advice.recommended if not meets(context, n)]:
         cost = sum(xp_for_score(n.score, ABILITY_STEP) for n in advice.recommended)
         words.append(
             f"Recommended, for {count(cost, 'experience point')} in all: "
@@ -68,7 +69,7 @@ def _check_advice(
     return Check(
         step=f"{stage.label()}: advice",
         mark="☞" if words else "✔",
-        words=" ".join(words) or "They have every Ability the book recommends.",
+        words=" ".join(words),
         citation=advice.citation,
     )
 
@@ -79,22 +80,24 @@ def _held(context: RuleContext, need: ScoreOf) -> AbilityXp:
     wanted = AbilityKey(need.id, need.detail)
     alike = (held for held in context.character.abilities if wanted.matches(held.key))
     none = AbilityXp(id=need.id, detail=need.detail, xp=0)
-    return max(alike, key=lambda held: held.xp, default=none)
+    return max(alike, key=lambda held: counted_xp(context, held), default=none)
 
 
-def _meets(context: RuleContext, need: ScoreOf) -> bool:
-    return ability_score(_held(context, need)) >= need.score
+def meets(context: RuleContext, need: ScoreOf) -> bool:
+    """Whether their score in it is enough, with nothing that adds to a score in
+    use counted."""
+    return ability_score(context, _held(context, need)) >= need.score
 
 
 def _bought(context: RuleContext, stage: CreationStage, of: ScoreOf) -> int:
     """The score the stage's own experience comes to in it."""
     key = AbilityKey(of.id, of.detail)
-    spent = sum(
-        spend.amount
+    spent = [
+        spend
         for spend in spends_from(context, stage.id)
         if spend.buys == "abilities" and spend.ability_key == key
-    )
-    return score_from_xp(spent, ABILITY_STEP)
+    ]
+    return score_from_xp(counted_when_spent(context, key, spent), ABILITY_STEP)
 
 
 def _scores(context: RuleContext, needs: list[ScoreOf] | tuple[ScoreOf, ...]) -> str:

@@ -5,12 +5,10 @@ from .abilities import (
     ability_held,
     ability_key,
     ability_row,
-    ability_score,
-    next_ability_score_xp,
 )
 from .ability_use import ability_score_total, ability_total
 from .access import Access, AccessReason, TimeOfLife, ability_access
-from .arts import art_total, next_art_score_xp
+from .arts import art_total
 from .breakdown import Breakdown, Line
 from .casting import bare_casting_score, casting_score, short_arts
 from .changed_in_play import (
@@ -33,6 +31,14 @@ from .confidence import (
     spend_confidence,
 )
 from .context import MOST_CLAIMED, NO_AURA, Place, RuleContext, check_claimed
+from .counted_xp import (
+    ability_score,
+    art_score,
+    counted_art_xp,
+    counted_xp,
+    next_ability_score_xp,
+    next_art_score_xp,
+)
 from .creation import (
     CHARACTERISTIC_COSTS,
     UNMET,
@@ -44,11 +50,12 @@ from .creation import (
     is_unmet,
     worst,
 )
+from .creation_limits import creation_ability_cap, halvings
 from .dice import DieSource, SeededDice, SystemDice
 from .experience import (
     check_aging_rolls,
+    check_apprenticeship,
     check_experience,
-    creation_ability_cap,
     creation_stages,
     experience_left,
     has_apprenticeship,
@@ -132,10 +139,11 @@ from .rolls import (
     mode_thrown,
     roll,
 )
-from .scores import ART_STEP, art_score, round_down, round_up, score_progress
+from .scores import ART_STEP, round_down, round_up, score_progress
 from .stage_years import (
     declare_lab_seasons,
-    how_many,
+    ending,
+    interrupting,
     is_open_to,
     is_theirs,
     year_left,
@@ -228,6 +236,7 @@ __all__ = [
     "characteristic_roll",
     "characteristic_total",
     "check_aging_rolls",
+    "check_apprenticeship",
     "check_characteristics",
     "check_claimed",
     "check_experience",
@@ -245,6 +254,8 @@ __all__ = [
     "confidence_points",
     "confidence_score",
     "count",
+    "counted_art_xp",
+    "counted_xp",
     "covered",
     "creation_ability_cap",
     "creation_stages",
@@ -252,6 +263,7 @@ __all__ = [
     "declared_circumstances",
     "drop_entry",
     "ease_factor",
+    "ending",
     "exchange_refusal",
     "exchange_with_gifts",
     "experience_left",
@@ -261,13 +273,14 @@ __all__ = [
     "gain_notes",
     "gain_refusal",
     "grant_ability",
+    "halvings",
     "has_apprenticeship",
     "has_the_gift",
     "held_copy",
     "held_reputations",
     "held_traits",
-    "how_many",
     "in_points",
+    "interrupting",
     "is_a",
     "is_free_from_kind",
     "is_from_creation",

@@ -6,11 +6,11 @@ from collections.abc import Iterable
 from dataclasses import replace
 
 from ..catalog import DE_BOOK, Citation
-from ..records import TECHNIQUES, Art, Character
+from ..records import TECHNIQUES, Art
 from .breakdown import Breakdown, Line
 from .context import RuleContext
+from .counted_xp import art_score
 from .modifiers import collect_modifiers
-from .scores import ART_STEP, art_score, xp_for_score
 
 REQUISITE_CITATION = Citation(book=DE_BOOK, page=312, verified=True)
 
@@ -22,17 +22,11 @@ def art_total(context: RuleContext, art: Art, citation: Citation) -> Breakdown:
     score = Line(
         source_id=art,
         label=art.capitalize(),
-        amount=art_score(context.character, art),
+        amount=art_score(context, art),
         citation=citation,
     )
     modifiers, unknown = collect_modifiers(context, "art", art)
     return Breakdown(total_kind="art", lines=(score, *modifiers), unknown=unknown)
-
-
-def next_art_score_xp(character: Character, art: Art) -> int:
-    """The experience points its next score costs in all (DE p. 49,
-    Advancement Table)."""
-    return xp_for_score(art_score(character, art) + 1, ART_STEP)
 
 
 def applicable_art(

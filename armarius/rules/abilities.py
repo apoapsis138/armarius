@@ -1,5 +1,4 @@
-"""The Abilities a character has, and what experience has bought in them (DE
-pp. 49, 157)."""
+"""The Abilities a character has and their specialties (DE pp. 49, 157)."""
 
 from __future__ import annotations
 
@@ -7,17 +6,11 @@ from ..catalog import DE_BOOK, Ability, Citation
 from ..records import AbilityKey, AbilityXp, Character
 from .context import RuleContext
 from .modifiers import facts_in_force
-from .scores import score_from_xp, xp_for_score
 
 USE_CITATION = Citation(book=DE_BOOK, page=157, verified=True)
 
 #: Experience points for each point of an Ability's score (DE p. 49).
 ABILITY_STEP = 5
-
-
-def ability_score(held: AbilityXp) -> int:
-    """The score its experience points have bought (DE p. 49)."""
-    return score_from_xp(held.xp, ABILITY_STEP)
 
 
 def ability_key(ability_id: str, detail: str) -> AbilityKey:
@@ -46,12 +39,6 @@ def ability_row(character: Character, ability_id: str, detail: str) -> tuple[str
     if held in character.abilities:
         return held.id, held.detail
     return key.canonical
-
-
-def next_ability_score_xp(held: AbilityXp) -> int:
-    """The experience points its next score costs in all (DE p. 49,
-    Advancement Table)."""
-    return xp_for_score(ability_score(held) + 1, ABILITY_STEP)
 
 
 def ignores_specialties(context: RuleContext) -> bool:

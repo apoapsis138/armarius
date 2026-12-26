@@ -57,9 +57,11 @@ from .models import (
     Fact,
     Grants,
     HasFact,
+    HasScore,
     Holds,
     House,
     InCircumstance,
+    Measured,
     MythicCompanionKind,
     PackInfo,
     Spell,
@@ -124,6 +126,9 @@ class EntryReference:
     needs_detail: bool = False
     #: The answer one of its blanks must be able to have.
     answer: Answer | None = None
+    #: Whether a creation stage must give its points a year at a time from an
+    #: age, so that another can break into its years.
+    counts_from_an_age: bool = False
 
     @property
     def expected(self) -> str:
@@ -184,8 +189,17 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             )
         )
     refs += [
-        EntryReference(where=where, target_id=stage, expected_kind=CreationStage)
-        for where, stage in (("until", entry.until), ("follows", entry.follows))
+        EntryReference(
+            where=where,
+            target_id=stage,
+            expected_kind=CreationStage,
+            counts_from_an_age=where == "interrupts",
+        )
+        for where, stage in (
+            ("until", entry.until),
+            ("follows", entry.follows),
+            ("interrupts", entry.interrupts),
+        )
         if stage
     ]
     refs += [
@@ -302,7 +316,7 @@ def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:
 
 
 def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
-    asked: list[tuple[str, Asked]] = []
+    asked: list[tuple[str, Asked | Measured]] = []
     if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
         asked += ((f"requires.{i}", n.condition) for i, n in enumerate(entry.requires))
     if isinstance(entry, VirtueOrFlaw):
@@ -312,6 +326,15 @@ def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             if fact.when
         )
     for where, condition in asked:
+        if isinstance(condition, HasScore):
+            for need in condition.any_of:
+                yield EntryReference(
+                    where=where,
+                    target_id=need.id,
+                    expected_kind=Ability,
+                    detail=need.detail,
+                    may_await=True,
+                )
         for ids, expected in (
             (entries_named(condition), VirtueOrFlaw),
             (houses_named(condition), House),
@@ -408,6 +431,26 @@ def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         )
 
 
+def _creation_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    """What the rules of creation an entry changes are about."""
+    if not isinstance(entry, VirtueOrFlaw):
+        return
+    for name, index, change in entry.creation.changes:
+        where = f"creation.{name}.{index}"
+        for at, group in enumerate(change.ability_groups):
+            yield EntryReference(
+                where=f"{where}.ability_groups.{at}",
+                target_id=group,
+                expected_kind=AbilityGroup,
+            )
+        if change.apart_from:
+            yield EntryReference(
+                where=f"{where}.apart_from",
+                target_id=change.apart_from,
+                expected_kind=CreationStage,
+            )
+
+
 def _group_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     if not isinstance(entry, AbilityGroup):
         return
@@ -444,6 +487,7 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _house_references,
     _opening_references,
     _creation_xp_references,
+    _creation_references,
     _group_references,
     _culture_references,
 )
@@ -518,6 +562,16 @@ def _check_references(
                     raise CatalogError(
                         f"{where_source}: entry {entry.id!r} {ref.where} asks for an "
                         f"answer that {found.id!r} can't have."
+                    )
+                if (
+                    ref.counts_from_an_age
+                    and isinstance(found, CreationStage)
+                    and (found.follows or not found.yearly_xp)
+                ):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} names "
+                        f"{found.id!r}, which doesn't give points for each year "
+                        "from an age."
                     )
                 if ref.needs_detail and found.has_blank and not ref.detail:
                     raise CatalogError(
@@ -764,12 +818,26 @@ def _check_source(
         raise CatalogError(f"{source}: entry {entry.id!r} names an unlisted book.")
 
 
+#: How many stages the increases of a catalog may be apart from in all. What
+#: experience counts for is worked out for each lot of them, so one more
+#: doubles the work.
+MOST_STAGES_APART = 4
+
+
 def _check_virtues_and_flaws(
     entries: Iterable[tuple[str, CatalogEntry]], catalog: Catalog
 ) -> None:
     """Refuse a Reputation of a type no table has, a Supernatural Ability that
-    experience must be spent on, and a state nothing lets a character be in.
-    What each needs may be in any file, so every one is loaded."""
+    experience must be spent on, a state nothing lets a character be in, and an
+    increase apart from one stage too many. What each needs may be in any file,
+    so every one is loaded."""
+    apart = {
+        increase.apart_from
+        for entry in catalog.entries.values()
+        if isinstance(entry, VirtueOrFlaw)
+        for increase in entry.creation.xp_increases
+        if increase.apart_from
+    }
     offered = {
         fact.target
         for entry in catalog.entries.values()
@@ -779,6 +847,12 @@ def _check_virtues_and_flaws(
     for rel, entry in entries:
         if not isinstance(entry, VirtueOrFlaw):
             continue
+        increases = entry.creation.xp_increases
+        if len(apart) > MOST_STAGES_APART and any(i.apart_from for i in increases):
+            raise CatalogError(
+                f"{rel}: entry {entry.id!r} creation.xp_increases: increases may be "
+                f"apart from {MOST_STAGES_APART} creation stages in all."
+            )
         for given in entry.grants.reputations:
             if catalog.table(given.type, measures="reputation_type") is None:
                 raise CatalogError(

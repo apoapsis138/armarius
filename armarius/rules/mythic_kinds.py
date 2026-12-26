@@ -97,7 +97,7 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
         ):
             parts.append(_STRAY)
         return (_check(*parts),)
-    parts.append(("✔", f"{kind.label()}."))
+    parts.append(("✔", ""))
     gifts = _gifts(kind)
     if holds_a_stray(context, gifts, _by_kind):
         parts.append(_STRAY)

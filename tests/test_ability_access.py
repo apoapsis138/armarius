@@ -24,6 +24,7 @@ from creation_kit import (
     LEAST,
     MAKING,
     RANKED,
+    SERVED,
     SUITED,
     TAUGHT,
     checks_of,
@@ -138,6 +139,16 @@ HOUSE_RULES = (
         for key, on in SHARING.items()
     ),
     _virtue("vf_tutored", creation_xp={"xp": 30, "abilities": [LATIN]}),
+    {"id": "abgroup_sharp", "name": "Sharp", "kind": "ability_group"}
+    | {"abilities": ["ab_piercing"]},
+    _virtue(
+        "vf_half_again",
+        creation={
+            "xp_increases": [
+                {"numerator": 1, "denominator": 2, "ability_groups": ["abgroup_sharp"]}
+            ]
+        },
+    ),
     *(
         {"id": key, "name": key, "kind": "ability", "type": kind}
         | {"needs_experience": True, **more}
@@ -357,6 +368,12 @@ def test_the_gift_lets_them_have_one_kind_of_a_supernatural_ability(ours: Catalo
             {"ab_piercing": 15, "ab_holy": 15},
             {"ab_piercing", "ab_holy", "Supernatural Abilities"},
         ),
+        # What it counts for is what is held to the limit: 10 is 15 here.
+        (
+            ("vf_glimpse", "vf_glimmer", "vf_half_again", "vf_the_gift"),
+            {"ab_piercing": 10, "ab_holy": 15},
+            {"ab_piercing", "ab_holy", "Supernatural Abilities"},
+        ),
     ],
 )
 def test_the_gift_covers_one_supernatural_ability_past_what_opened_it(
@@ -514,6 +531,25 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
                 must_spend={"xp": 5, "abilities": [LATIN, {"id": "ab_second_sight"}]},
             ),
             "must_spend.abilities.1 names 'ab_second_sight', a Supernatural Ability",
+        ),
+        (
+            _virtue(
+                "vf_x",
+                blanks=[{"name": "of", "kind": "ability"}],
+                creation={
+                    "xp_increases": [
+                        {"numerator": 1, "denominator": 2, "chosen": "of"}
+                        | {"apart_from": f"stage_{stage}"}
+                        for stage in (
+                            "childhood",
+                            "later_life",
+                            "apprenticeship",
+                            "after_apprenticeship",
+                        )
+                    ]
+                },
+            ),
+            "increases may be apart from 4 creation stages in all",
         ),
         (_virtue("vf_x", {"name": "closes"}), "closes needs a target"),
         (
@@ -698,7 +734,14 @@ def test_an_ability_they_may_not_learn_is_saved_marked_and_may_hold_them_back(
     holds = (*SUITED, TakenEntry(id="vf_sheltered"), TakenEntry(id="vf_child"))
     with writer_on(path, catalog=ours) as writer:
         writer.admit("ana", "player")
-        edit(writer, path, type="magus", house="house_plain", stamina=1)
+        edit(
+            writer,
+            path,
+            type="magus",
+            house="house_plain",
+            year_of_birth=SERVED,
+            stamina=1,
+        )
         edit(writer, path, abilities=LEAST, virtues_and_flaws=holds)
 
         def spend(budget: str, ability: str, step: str | None, words: str = "") -> None:
@@ -883,7 +926,14 @@ def test_an_ability_with_no_specialty_is_named_unless_it_takes_none(ours: Catalo
 def test_advice_on_what_they_learned_never_holds_them_back(path: Path, ours: Catalog):
     with writer_on(path, catalog=ours) as writer:
         writer.admit("ana", "player")
-        edit(writer, path, type="magus", house="house_plain", stamina=1)
+        edit(
+            writer,
+            path,
+            type="magus",
+            house="house_plain",
+            year_of_birth=SERVED,
+            stamina=1,
+        )
         edit(writer, path, abilities=LEAST, virtues_and_flaws=SUITED)
         asked = partial(SpendCreationXp, budget=APPRENTICE, amount=5, target=ARTES.id)
         assert isinstance(send(writer, path, asked), Applied)

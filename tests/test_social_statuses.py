@@ -196,5 +196,5 @@ def test_two_statuses_go_together_only_for_whom_the_book_lets(
     holding(writer, path, kind, entry, beside)
     step = f"What {status} requires"
     found = [check for check in checks_of(writer, path) if check.step == step]
-    assert {check.citation.page for check in found} == {page}
-    assert any(check.mark == "✘" for check in found) is (mark == "✘")
+    broken = {check.citation.page for check in found if check.mark == "✘"}
+    assert broken == ({page} if mark == "✘" else set())

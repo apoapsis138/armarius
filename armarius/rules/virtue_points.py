@@ -96,7 +96,7 @@ def check_flaws(context: RuleContext) -> Check | None:
         broken.append(f"{in_points(-left)} of Flaws too many.")
     if most is not None and minor > most:
         broken.append(f"{minor} Minor Flaws, and no more than {most} may be taken.")
-    room = f"Room for {in_points(left)} more." if left else "No room for more."
+    room = f"Room for {in_points(left)} more." if left else ""
     return _check(context, "Flaws", broken, room, terms.flaws.citation, budget)
 
 
@@ -113,7 +113,7 @@ def check_virtues(context: RuleContext) -> Check | None:
         broken.append(f"{in_points(-left)} of Virtues their Flaws don't pay for.")
     if beyond > 0:
         broken.append(f"{in_points(beyond)} more than any Flaws could pay for.")
-    room = f"{in_points(left)} left to spend." if left else "Every point is spent."
+    room = f"{in_points(left)} left to spend." if left else ""
     return _check(context, "Virtues", broken, room, terms.flaws.citation, budget)
 
 
@@ -149,7 +149,7 @@ def check_barred(context: RuleContext) -> Check | None:
     return Check(
         step="Virtues and Flaws for their type",
         mark="✘" if barred else "✔",
-        words=not_theirs(barred) if barred else "Nothing their type may not take.",
+        words=not_theirs(barred) if barred else "",
         citation=allowed.citation,
         about=tuple(Concern(each.copy_id, not_theirs((each,))) for each in barred),
     )
@@ -336,7 +336,7 @@ def _check(
         for taken in as_created(context).character.virtues_and_flaws
     )
     mark: Mark = "✘" if broken else "☞" if uncounted else "✔"
-    words = broken or [room]
+    words = broken or ([room] if room else [])
     if uncounted:
         words = [*words, "Something the catalog doesn't have isn't counted."]
     return Check(

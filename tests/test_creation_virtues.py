@@ -17,6 +17,7 @@ from creation_kit import (
     LEAST,
     MAKING,
     ON_POINTS,
+    SERVED,
     checks_of,
     chooser_fixture,  # noqa: F401
     drop,
@@ -802,7 +803,6 @@ def test_a_limit_the_book_sets_on_a_type_is_marked_where_it_is_broken(
         else:
             entries += [TakenEntry(id=f"vf_{word}")] * count
             count = 1
-    house = "house_plain" if kind == "magus" else None
     writer = SingleWriter(path, dice=SeededDice(1220), catalog=sorts)
     writer.admit("ana", "player")
     steps = {step.split()[-1]: step for step in ON_POINTS}
@@ -814,7 +814,8 @@ def test_a_limit_the_book_sets_on_a_type_is_marked_where_it_is_broken(
             writer,
             path,
             type=kind,
-            house=house,
+            house="house_plain" if kind == "magus" else None,
+            year_of_birth=SERVED,
             stamina=1,
             abilities=LEAST,
             virtues_and_flaws=tuple(there),
@@ -863,9 +864,9 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
         path = saga_at(Path(folder), strict=strict)
         writer = SingleWriter(path, dice=SeededDice(1220), catalog=sorts)
         writer.admit("ana", "player")
-        house = "house_plain" if kind == "magus" else None
+        own = {"type": kind, "house": "house_plain" if kind == "magus" else None}
         try:
-            edit(writer, path, type=kind, house=house, stamina=1, abilities=LEAST)
+            edit(writer, path, **own, year_of_birth=SERVED, stamina=1, abilities=LEAST)
             for who, entries in steps:
                 before, now = everything(path), held(path)[0].virtues_and_flaws
                 if who in ("edits", "rules"):

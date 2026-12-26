@@ -14,6 +14,7 @@ from conftest import INFO, made_up_pack, ref, writer_on
 from creation_kit import (
     LATER,
     RANKED,
+    SERVED,
     checks_of,
     chooser_fixture,  # noqa: F401
     drop,
@@ -117,15 +118,6 @@ def the(checks: tuple[Check, ...], step: str) -> Check:
     return next(check for check in checks if check.step == step)
 
 
-def worst_of(checks: tuple[Check, ...], step: str) -> Check:
-    """The worst of the lines on `step`: an entry has one for each thing it
-    requires."""
-    return max(
-        (check for check in checks if check.step == step),
-        key=lambda check: "✔☞○✘".index(check.mark),
-    )
-
-
 def test_a_pick_the_entry_doesnt_offer_is_refused(path: Path, taker: SingleWriter):
     before = everything(path)
     for entry, *picks in (
@@ -171,7 +163,7 @@ def test_an_entry_gives_what_it_says_in_the_same_write(
     assert [(li.source_id, li.amount) for li in virtues.lines if li.amount < 0] == [
         ("vf_giving", -1)
     ]
-    assert the(result.checks, GIVES).mark == "✔"
+    assert step_of(result, GIVES) is None
 
     # Dropped, it takes all of that with it.
     assert isinstance(drop(taker, path, "vf_giving"), Applied)
@@ -244,7 +236,7 @@ def test_an_ability_a_virtue_gives_is_theirs_while_they_hold_it(
         result = send(writer, path, TakeVirtueOrFlaw, entry=ref("vf_keen", "Rhine"))
         assert isinstance(result, Applied)
         assert abilities() == [("ab_area_lore", "rhine", 10, 5)]
-        assert the(result.checks, "What Keen on Rhine gives").mark == "✔"
+        assert step_of(result, "What Keen on Rhine gives") is None
         assert isinstance(drop(writer, path, "vf_keen", "Rhine"), Applied)
         assert abilities() == [("ab_area_lore", "rhine", 5, 0)]
         # With its blank unfilled nothing says which it gives, so it gives none.
@@ -312,7 +304,7 @@ def test_the_gift_alone_lets_only_one_supernatural_ability_be_learned(
             assert isinstance(spent, Applied)
         found = the(spent.checks, ALONE)
         assert (found.mark, found.citation.page) == (mark, 64)
-        assert "Second Sight" in found.words
+        assert ("Second Sight" in found.words) is (mark == "✘")
         # It is said once.
         assert "Second Sight" not in the(spent.checks, "Later Life").words
         # What is offered is what they could then have.
@@ -670,14 +662,15 @@ def test_what_they_must_hold_is_begun_until_they_do(
     entrys_own = step.startswith("What ")
     all_of_it = (*ENOUGH[kind], *more.get(kind, ()))
     holding(asked, path, kind, *(key for key in all_of_it if key != missing))
-    before = worst_of(checks_of(asked, path), step)
+    before = the(checks_of(asked, path), step)
     # What something they hold can't be held without isn't merely left to do.
     assert (before.mark, before.citation.page) == ("✘" if entrys_own else "○", page)
     assert isinstance(finish(asked, path), Refused if strict else Applied)
     edit(asked, path, play_state="In Creation")
     result = take(asked, path, missing)
     assert isinstance(result, Applied)
-    assert worst_of(result.checks, step).mark == "✔"
+    met = {check.mark for check in result.checks if check.step == step}
+    assert met == (set[Mark]() if entrys_own else {"✔"})
     # It counts as any other does, for all that they had to take it.
     flaws, virtues = (the(result.checks, name).budget for name in ("Flaws", "Virtues"))
     assert flaws and virtues
@@ -808,24 +801,27 @@ def test_an_entry_is_marked_while_what_it_needs_is_gone(
     own, each in a field of its own (DE p. 104)."""
     step = "What Leper Magus requires"
     holding(asked, path, "magus", *MAGUS, "vf_leprosy")
+    edit(asked, path, year_of_birth=SERVED)
     take(asked, path, "vf_leper_magus")
 
-    def stands_after(result: Result, mark: Mark) -> None:
+    def lacks_after(result: Result, lacking: bool) -> None:
         assert isinstance(result, Applied)
         checks = checks_of(asked, path)
-        assert worst_of(checks, step).mark == mark
+        assert {c.mark for c in checks if c.step == step} == (
+            {"✘"} if lacking else set()
+        )
         assert {check.citation.page for check in amiss(checks)} <= {90}
-        refused = strict and mark == "✘"
+        refused = strict and lacking
         assert isinstance(finish(asked, path), Refused if refused else Applied)
         edit(asked, path, play_state="In Creation")
 
-    assert worst_of(checks_of(asked, path), step).mark == "✘"  # Of no House yet.
-    for name, mark in (("tytalus", "✔"), ("flambeau", "✘"), ("tytalus", "✔")):
+    assert the(checks_of(asked, path), step).mark == "✘"  # Of no House yet.
+    for name in ("tytalus", "flambeau", "tytalus"):
         chosen = send(asked, path, ChooseHouse, house=f"house_{name}")
-        stands_after(chosen, mark)
+        lacks_after(chosen, name == "flambeau")
     edit(asked, path, virtues_and_flaws=(*held(path)[0].virtues_and_flaws, FAULT))
-    stands_after(drop(asked, path, "vf_leprosy"), "✘")
-    stands_after(take(asked, path, "vf_leprosy"), "✔")
+    lacks_after(drop(asked, path, "vf_leprosy"), True)
+    lacks_after(take(asked, path, "vf_leprosy"), False)
 
     holding(asked, path, "magus", *MAGUS, "vf_fault", "vf_plague")
     for key, value in (
@@ -939,7 +935,7 @@ def test_a_fact_counts_only_while_its_condition_holds(
             so and len(named) == 4
         )
         checks = {check.step: check.mark for check in check_requirements(context)}
-        assert checks["What vf_moody requires"] == ("✔" if so else "✘")
+        assert checks.get("What vf_moody requires") == (None if so else "✘")
 
 
 def test_one_the_catalog_lacks_may_be_what_is_asked_for(
@@ -961,10 +957,10 @@ def test_one_the_catalog_lacks_may_be_what_is_asked_for(
         checks = stands(catalog, type=type, virtues_and_flaws=entries)
         return {name: check.mark for name, check in checks.items()}
 
-    assert found("vf_shy")[step] == "✔"
+    assert step not in found("vf_shy")
     assert found("vf_shy", "vf_quiet")[step] == "✘"
-    assert found("vf_alone")["What vf_alone requires"] == "✔"
-    assert found("vf_large")["What Large requires"] == "✔"
+    assert "What vf_alone requires" not in found("vf_alone")
+    assert "What Large requires" not in found("vf_large")
     assert "Social Statuses together" not in found("vf_rank")
     assert (found()["Social Status"], found()["The Gift"]) == ("☞", "○")
 

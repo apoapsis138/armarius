@@ -130,6 +130,25 @@
       "verified": true
     },
     {
+      "id": "stage_redcap_apprenticeship",
+      "kind": "creation_stage",
+      "name": "Redcap Apprenticeship",
+      "short": "Redcap",
+      "only_if_opened": true,
+      "xp": 300,
+      "years": 15,
+      "interrupts": "stage_later_life",
+      "ability_types": [
+        "general",
+        "academic",
+        "arcane",
+        "martial"
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 105,
+      "verified": true
+    },
+    {
       "id": "stage_starting_spells",
       "kind": "creation_stage",
       "name": "Starting Spells",

@@ -58,6 +58,8 @@ from ..rules import (
     characteristic_total,
     confidence_points,
     confidence_score,
+    counted_art_xp,
+    counted_xp,
     in_points,
     is_given_free,
     next_ability_score_xp,
@@ -244,27 +246,29 @@ def characteristics(context: SeenContext) -> tuple[Entry, ...]:
 def ability_entry(context: SeenContext, ability: Ability, held: AbilityXp) -> Entry:
     """An Ability at the experience `held` has in it."""
     label = ability.label(held.detail)
-    score, next_xp = ability_score(held), next_ability_score_xp(held)
+    rules = context.rules
+    score, xp = ability_score(rules, held), counted_xp(rules, held)
+    next_xp = next_ability_score_xp(rules, held)
     kind_line = f"{plain_label(ability.type)} Ability"
     subtitle = f"{kind_line}  ·  {held.specialty}" if held.specialty else kind_line
-    made = ability_in_use(context.rules, ability, held)
+    made = ability_in_use(rules, ability, held)
     return Entry(
         key=ability.id,
         cells=(
             label,
             held.specialty,
             score_cell(score, made),
-            f"{held.xp} / {next_xp} xp",
+            f"{xp} / {next_xp} xp",
         ),
         group=ability.type,
-        progress=score_progress(held.xp, ABILITY_STEP),
+        progress=score_progress(xp, ABILITY_STEP),
         citation=ability.citation,
         breakdown=made,
         details=with_text(
             Summary(
                 title=label,
                 subtitle=subtitle,
-                facts=_bought(score, held.xp, next_xp, made),
+                facts=_bought(score, xp, next_xp, made),
             ),
             ability,
         ),
@@ -370,11 +374,10 @@ def _virtue_and_flaw_groups(context: SeenContext) -> tuple[Group, ...]:
 def arts(context: SeenContext) -> tuple[Entry, ...]:
     """All fifteen, whether or not the character has studied each."""
     rules = context.rules
-    studied = {held.art: held.xp for held in context.character.arts}
     entries: list[Entry] = []
     for art in ARTS:
-        score, xp = art_score(context.character, art), studied.get(art, 0)
-        next_xp = next_art_score_xp(context.character, art)
+        score, xp = art_score(rules, art), counted_art_xp(rules, art)
+        next_xp = next_art_score_xp(rules, art)
         made = changed(art_total(rules, art, ADVANCEMENT))
         kind = "technique" if art in TECHNIQUES else "form"
         name = art.capitalize()
@@ -522,7 +525,9 @@ def _confidence(context: SeenContext) -> Confidence | None:
 #: What decides which modifiers a character's totals have: their Virtues and
 #: Flaws, and what one may apply only to or come free with.
 _MODIFIED = ("virtues_and_flaws", "states", "type", "house", "mythic_kind")
-_CAST = ("arts", "stamina", "year_of_birth", "encumbrance", *_MODIFIED)
+#: What an Art's or an Ability's score is worked out from.
+_SCORED = ("creation_ledger", *_MODIFIED)
+_CAST = ("arts", "stamina", "year_of_birth", "encumbrance", *_SCORED)
 
 #: A character sheet's sections by key, in the order they are shown.
 SECTIONS: dict[str, Section] = {
@@ -536,7 +541,7 @@ SECTIONS: dict[str, Section] = {
     "abilities": Section(
         title="Abilities",
         columns=("Ability", "Specialty", "Score", "Experience"),
-        reads=("abilities", *_MODIFIED),
+        reads=("abilities", *_SCORED),
         entries=abilities,
         groups=_ability_groups,
     ),
@@ -558,7 +563,7 @@ SECTIONS: dict[str, Section] = {
     "arts": Section(
         title="Magical Arts",
         columns=("Art", "Score", "Experience"),
-        reads=("arts", *_MODIFIED),
+        reads=("arts", *_SCORED),
         entries=arts,
         groups=lambda _: (
             Group(key="technique", title="Technique"),

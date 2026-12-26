@@ -1,6 +1,34 @@
 {
   "entries": [
     {
+      "id": "abgroup_languages",
+      "kind": "ability_group",
+      "name": "Languages",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 91,
+      "verified": true,
+      "abilities": [
+        "ab_dead_language",
+        "ab_living_language"
+      ]
+    },
+    {
+      "id": "abgroup_of_a_place",
+      "kind": "ability_group",
+      "name": "Abilities of a place",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 131,
+      "verified": true,
+      "abilities": [
+        "ab_area_lore",
+        "ab_etiquette",
+        "ab_folk_ken",
+        "ab_intrigue",
+        "ab_living_language",
+        "ab_organization_lore"
+      ]
+    },
+    {
       "id": "abgroup_logic",
       "kind": "ability_group",
       "name": "Abilities of Logic",

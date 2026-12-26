@@ -584,11 +584,16 @@
           }
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Only for a character who was born with testicles",
-          "at_table": "The app doesn't record it."
-        },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a character who was born with testicles."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "What the law and customs around them allow a eunuch",
           "at_table": "It makes stories, which the storyguide tells."
@@ -3555,21 +3560,30 @@
       "verified": true,
       "text": "The character's family was cursed by faeries; his mother tripped over a hare while pregnant with him; or he was born on horseback. He is physically capable, but simple-minded and slow-witted. He has half the standard experience points at character generation, all future Advancement Totals are halved, and he may not begin with an Ability above 3. However, with one favored Ability, he is exceptionally gifted. This Ability can improve normally, is limited to a score of 6 as a starting character, and has +3 to all rolls related to its specialization rather than just +1. The Ability must be something he could reasonably have access to learn; there would need to be an extraordinary background story for a savant who is a master of the longsword!\n\nMost savants will be like the tragic fool whose precocious skill with horses has gone forever unnoticed, but some may have more esoteric talents. If the favored Ability requires a Virtue, such as Academic or Martial Abilities, then he must have that Virtue as normal; a mathematical savant would need a Virtue such as Educated to learn Artes Liberales. Magi may well desire the company of certain specialists: a Jerbiton maga would appreciate an artistic savant, for example. Similarly, a Failed Apprentice may have been left stricken with savantism when his Gift abandoned him, but he retained remarkable clarity on the Code of Hermes, becoming a valued clerk to a Quaesitor.",
       "summary": "Physically capable, but simple-minded and slow-witted. They have half the standard experience points at character generation, all their future Advancement Totals are halved, and they may not begin with an Ability above 3. With one favored Ability they are exceptionally gifted. It improves normally, may start at up to 6, and gets +3 to all rolls related to its specialization rather than +1. It must be something they could reasonably have learned, and if it requires a Virtue, as Academic and Martial Abilities do, they must have that Virtue. Most savants go unnoticed, but magi may desire the company of certain specialists, such as an artistic savant or a Failed Apprentice with remarkable clarity on the Code of Hermes.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "Half the experience points at creation, no Ability above 3, and the favored one no higher than 6",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
+          "total": "specialty_bonus",
+          "chosen": "favored ability",
+          "amount": 2
+        }
+      ],
+      "creation": {
+        "ability_caps": [
+          {
+            "most": 3
+          },
+          {
+            "chosen": "favored ability",
+            "most": 6
+          }
+        ],
+        "halves_xp": true
+      },
+      "not_applied": [
         {
           "effect": "Half of every Advancement Total but for the favored Ability",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
-          "effect": "+3 in place of +1 for the specialty of the favored Ability",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
         }
       ]
     },

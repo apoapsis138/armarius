@@ -460,7 +460,7 @@ def test_ability_score_total() -> None:
         ability_score_total(context, area_lore, detail="Provence")
 
     assert [
-        (ability_score(held), next_ability_score_xp(held))
+        (ability_score(context, held), next_ability_score_xp(context, held))
         for held in character.abilities
     ] == [(0, 5), (1, 15), (2, 30), (5, 105)]
 

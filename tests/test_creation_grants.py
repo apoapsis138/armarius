@@ -252,7 +252,7 @@ def test_two_blanks_filled_alike_give_an_ability_once(tmp_path: Path, path: Path
     }
     catalog = made_up_pack(tmp_path / "pack", roamer, base=load_definitive_edition())
 
-    def given(**filled: str) -> tuple[list[tuple[str, int]], str]:
+    def given(**filled: str) -> list[tuple[str, int]]:
         choices = tuple(Chosen(blank=b, value=v) for b, v in filled.items())
         with writer_on(path, catalog=catalog) as writer:
             writer.admit("ana", "player")
@@ -260,11 +260,11 @@ def test_two_blanks_filled_alike_give_an_ability_once(tmp_path: Path, path: Path
             taken = EntryRef(id="vf_roamer", choices=choices)
             result = send(writer, path, TakeVirtueOrFlaw, entry=taken)
         assert isinstance(result, Applied)
-        (step,) = (c for c in result.checks if c.step.startswith("What Roamer"))
-        return [(a.detail, a.granted_xp) for a in held(path)[0].abilities], step.mark
+        assert not any(c.step.startswith("What Roamer") for c in result.checks)
+        return [(a.detail, a.granted_xp) for a in held(path)[0].abilities]
 
-    assert given(home="Rhine", road="Alps") == ([("Rhine", 5), ("Alps", 5)], "✔")
-    assert given(home="Rhine", road="rhine") == ([("Rhine", 5)], "✔")
+    assert given(home="Rhine", road="Alps") == [("Rhine", 5), ("Alps", 5)]
+    assert given(home="Rhine", road="rhine") == [("Rhine", 5)]
 
 
 def test_a_pack_adds_to_the_social_abilities_a_shadchan_buys(tmp_path: Path):

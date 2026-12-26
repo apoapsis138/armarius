@@ -12,8 +12,20 @@ from dataclasses import replace
 from itertools import combinations
 from typing import Final
 
-from ..catalog import DE_BOOK, Citation, Holds, Modifier, Requirement, VirtueOrFlaw
+from ..catalog import (
+    DE_BOOK,
+    Citation,
+    HasCharacteristic,
+    HasScore,
+    Holds,
+    IsAged,
+    JudgedAtTable,
+    Modifier,
+    Requirement,
+    VirtueOrFlaw,
+)
 from ..records import TakenEntry
+from .characteristics import age, characteristic_total
 from .context import RuleContext
 from .creation import Check, Concern, Mark
 from .modifiers import (
@@ -26,6 +38,7 @@ from .modifiers import (
     social_statuses,
     standing,
 )
+from .stage_abilities import meets
 from .taking import as_created
 
 type _Status = tuple[VirtueOrFlaw, TakenEntry]
@@ -42,18 +55,19 @@ _MUST: Final[dict[Standing, Mark]] = {
 
 def bars(context: RuleContext, need: Requirement) -> bool:
     """Whether `need` says an entry isn't for their type."""
-    return need.bars_a_type and standing(need.condition, context) != "met"
+    return need.bars_a_type and _stands(context, need)[0] != "met"
 
 
 def check_requirements(context: RuleContext) -> tuple[Check, ...]:
     """How each thing their type asks of them stands, and then all that each
-    Virtue and Flaw they hold asks. What is met is said of a "must" alone. One
-    they hold may not be held without what it needs, so that is marked as what
-    it can't be held with is."""
+    Virtue and Flaw they hold asks. A "must" of their type is said met, and
+    nothing an entry asks is. One they hold may not be held without what it
+    needs, so that is marked as what it can't be held with is. What several
+    come to alike is said once, about each of them."""
     created = as_created(context)
-    found: list[Check] = []
+    found: dict[Check, dict[Concern, None]] = {}
     if allowed := context.catalog.allowance_for(context.character.type):
-        found += _asked(created, allowed.requires)
+        found = {check: {} for check in _asked(created, allowed.requires)}
     for entry, taken in held_entries(created)[0]:
         needs = tuple(
             need
@@ -62,12 +76,9 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
             and entry.was_chosen(need.if_chosen, taken)
         )
         label = context.catalog.label(taken)
-        step = f"What {label} requires"
-        found += (
-            replace(check, about=(Concern(taken.copy_id, check.words),))
-            for check in _asked(created, needs, step)
-        )
-    return tuple(found)
+        for check in _asked(created, needs, f"What {label} requires"):
+            found.setdefault(check, {})[Concern(taken.copy_id, check.words)] = None
+    return tuple(replace(check, about=tuple(about)) for check, about in found.items())
 
 
 def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
@@ -76,7 +87,8 @@ def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
     for +3 and stops at +5 (DE p. 83); each that lowers one, the other way about
     (DE p. 141); and each that lets it be no higher than it is (DE p. 148). A
     bonus that comes with one of its choices may add nothing, as Sidhe Blood's
-    does to a Presence of +3 (DE p. 79)."""
+    does to a Presence of +3 (DE p. 79), unless they chose the Characteristic,
+    as for Magical Blood (DE p. 93)."""
     created = as_created(context)
     found: list[Check] = []
     capped: dict[str, list[tuple[VirtueOrFlaw, TakenEntry, Modifier]]] = {}
@@ -119,7 +131,8 @@ def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
     for name, moving in capped.items():
         added = amounts_added([each[2] for each in moving], saved_score(created, name))
         for (entry, taken, modifier), amount in zip(moving, added, strict=True):
-            if not amount and modifier.limit is not None and modifier.if_chosen is None:
+            comes_along = modifier.if_chosen is not None and not modifier.chosen
+            if not amount and modifier.limit is not None and not comes_along:
                 raises = modifier.amount > 0
                 does, bound = ("raises", "more") if raises else ("lowers", "less")
                 mark(
@@ -156,7 +169,7 @@ def check_social_statuses(context: RuleContext) -> Check | None:
     return Check(
         step="Social Statuses together",
         mark="✘" if pairs else "✔",
-        words=apart(pairs) if pairs else "Each may be held with the others.",
+        words=apart(pairs) if pairs else "",
         citation=STATUS_CITATION,
         about=tuple(
             Concern(taken.copy_id, apart(pair for pair in pairs if taken in pair))
@@ -232,13 +245,41 @@ def _asked(
     ]
 
 
+def _stands(context: RuleContext, need: Requirement) -> tuple[Standing, str]:
+    """How what `need` asks stands, and what to say beside its own words while
+    it isn't so. An Ability's score is what its experience comes to, and a
+    Characteristic is what it counts as."""
+    match need.condition:
+        case IsAged(least=least, most=most, less=less):
+            years = age(context)
+            if years is None:
+                return "unknown", " Their age isn't known."
+            said = f" They are {years}."
+            if least is not None and less:
+                least -= characteristic_total(context, less).total
+                said = f" For them that is {least}, and they are {years}."
+            young = least is not None and years < least
+            old = most is not None and years > most
+            return "broken" if young or old else "met", said
+        case HasScore(any_of=scores):
+            return "met" if any(meets(context, n) for n in scores) else "lacking", ""
+        case HasCharacteristic(characteristic=name, least=least):
+            has = characteristic_total(context, name).total
+            said = f" It is {_signed(has)}."
+            return "met" if has >= least else "broken", said
+        case JudgedAtTable():
+            return "lacking", ""
+        case condition:
+            stands = standing(condition, context)
+            unsaid = " Something the catalog doesn't have may be what is asked for."
+            return stands, unsaid if stands == "unknown" else ""
+
+
 def _check(context: RuleContext, need: Requirement, entry_step: str) -> Check | None:
-    stands = standing(need.condition, context)
-    if need.strength == "should" and stands == "met":
+    stands, beside = _stands(context, need)
+    if stands == "met" and (entry_step or need.strength == "should"):
         return None
-    words = "Nothing is amiss." if stands == "met" else need.words
-    if stands == "unknown":
-        words += " Something the catalog doesn't have may be what is asked for."
+    words = "" if stands == "met" else need.words + beside
     if entry_step and stands == "lacking":
         stands = "broken"
     mark = _MUST[stands] if need.strength == "must" else "☞"

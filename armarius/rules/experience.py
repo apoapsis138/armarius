@@ -29,7 +29,7 @@ from ..records import (
     Purchase,
     check_int,
 )
-from .abilities import ability_held, ability_row, ability_score
+from .abilities import ability_held, ability_row
 from .access import (
     ability_access,
     check_access,
@@ -40,7 +40,9 @@ from .access import (
 from .breakdown import Breakdown, Line, entry_line
 from .characteristics import age
 from .context import RuleContext
+from .counted_xp import ability_score
 from .creation import Check, Mark, worst
+from .creation_limits import creation_ability_cap, halvings, is_limited_by_age
 from .ledger import (
     as_art,
     bought_label,
@@ -54,11 +56,11 @@ from .ledger import (
     spends_from,
     spends_of,
 )
-from .modifiers import collect_modifiers, held_entries
+from .modifiers import held_entries
 from .stage_abilities import check_stage_abilities
 from .stage_years import (
     check_years,
-    how_many,
+    given_once,
     is_open_to,
     is_theirs,
     lab_work_lines,
@@ -171,21 +173,60 @@ def set_xp(
 def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
     """Every stage there is, in the catalog's order, then what each Virtue and
     Flaw they hold, or have spent from, gives them to spend."""
-    entries = context.catalog.entries.values()
-    stages = [entry for entry in entries if isinstance(entry, CreationStage)]
     ids = [entry.id for entry, _ in held_entries(context)[0]]
     ids += (spend.budget for spend in spends_of(context.character))
     given = [context.catalog.budget(id) for id in dict.fromkeys(ids)]
-    return *stages, *(each for each in given if isinstance(each, GivenStage))
+    return *context.catalog.creation_stages, *(
+        each for each in given if isinstance(each, GivenStage)
+    )
+
+
+def _apprenticeship(context: RuleContext) -> CreationStage | None:
+    """The stage open to them that turns on the age they were apprenticed at,
+    if one does: it takes a set number of years, or another open stage ends at
+    it or comes after it."""
+    stages = [s for s in creation_stages(context) if is_open_to(context, s)]
+    named = {id for stage in stages for id in (stage.until, stage.follows)}
+    return next((s for s in stages if s.years or s.id in named), None)
 
 
 def has_apprenticeship(context: RuleContext) -> bool:
-    """Whether a stage open to them turns on the age they were apprenticed at:
-    it takes a set number of years, or another open stage ends at it or comes
-    after it."""
-    stages = [s for s in creation_stages(context) if is_open_to(context, s)]
-    named = {id for stage in stages for id in (stage.until, stage.follows)}
-    return any(stage.years or stage.id in named for stage in stages)
+    return _apprenticeship(context) is not None
+
+
+def check_apprenticeship(context: RuleContext) -> Check | None:
+    """That their apprenticeship starts after the saga's year; None if it
+    doesn't, they have none, or a date isn't known."""
+    born, begun = context.character.year_of_birth, context.character.apprenticed_at
+    if born is None or begun is None or born + begun <= context.saga.year:
+        return None
+    stage = _apprenticeship(context)
+    return stage and _apprenticed(
+        stage,
+        "An apprenticeship can't start in the future. They reach "
+        f"{begun} in {born + begun}, and it is {context.saga.year}.",
+    )
+
+
+def check_apprenticeship_years(context: RuleContext) -> Check | None:
+    """That their apprenticeship starts after the saga's year, or that not all
+    its years are served by then; None as `check_apprenticeship`."""
+    if late := check_apprenticeship(context):
+        return late
+    reached, begun = age(context), context.character.apprenticed_at
+    stage = _apprenticeship(context)
+    if reached is None or begun is None or stage is None:
+        return None
+    served = reached - begun
+    if served >= stage.years:
+        return None
+    return _apprenticed(stage, f"Only {served} of {count(stage.years, 'year')} served.")
+
+
+def _apprenticed(stage: CreationStage, words: str) -> Check:
+    return Check(
+        step="Age of Apprenticeship", mark="✘", words=words, citation=stage.citation
+    )
 
 
 def _given(context: RuleContext, stage: GivenStage) -> Iterator[Line]:
@@ -206,7 +247,8 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     """The points left of the stage's, less than 0 if too many are
     spent. The years it gives them for are counted from the character's age,
     and none are while that isn't known. One that is replaced gives none."""
-    modifiers, unknown = collect_modifiers(context, "creation_xp", stage.id)
+    modifiers = given_once(context, stage)
+    _, unknown = held_entries(context)
     lines: list[Line] = []
     replaced = replacement_of(context, stage)
     if isinstance(stage, GivenStage):
@@ -233,32 +275,18 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
                 replace(
                     line,
                     label=f"{line.label}, {line.amount:+d} for each of "
-                    f"{count(how_many(years), 'year')}",
-                    amount=line.amount * how_many(years),
+                    f"{count(years.count, 'year')}",
+                    amount=line.amount * years.count,
                 )
                 for line in yearly
             )
     lines.extend(modifiers)
+    if not stage.follows:
+        lines.extend(halvings(context, stage, lines))
     lines.extend(line for _, line in lab_work_lines(context, stage))
     lines.extend(spend_lines(context, stage, spends_from(context, stage.id)))
     return Breakdown(
         total_kind="creation_xp", lines=tuple(lines), unknown=unknown, notes=notes
-    )
-
-
-def creation_ability_cap(context: RuleContext) -> Breakdown | None:
-    """The highest score an Ability may have while the character is being made
-    (DE p. 48), which nothing limits once they are played. None without their
-    age, or where no table has a limit for it."""
-    table = context.catalog.table_for("creation_ability_cap")
-    reached = age(context)
-    row = None if table is None or reached is None else table.lookup(reached)
-    if table is None or row is None:
-        return None
-    modifiers, unknown = collect_modifiers(context, "creation_ability_cap")
-    by_age = entry_line(table, f"At age {reached}", row.number("cap"))
-    return Breakdown(
-        total_kind="creation_ability_cap", lines=(by_age, *modifiers), unknown=unknown
     )
 
 
@@ -314,7 +342,6 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
     budget = experience_left(context, stage)
     left = budget.total
     points = count(abs(left), stage.unit)
-    spends = tuple(spends_from(context, stage.id))
     parts: list[tuple[Mark, str]] = [("☞", note) for note in budget.notes]
     if instead := replacement_of(context, stage):
         words = f"{instead} gives them other experience in place of this step's."
@@ -327,17 +354,15 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
         parts.append(("☞", remind))
     elif left:
         parts.append(("✔", f"{points} left to spend."))
-    elif spends:
-        parts.append(("✔", "Every point is spent."))
     else:
-        parts.append(("✔", f"No {stage.unit}s to spend."))
+        parts.append(("✔", ""))
     if not is_open_to(context, stage):
         parts.append(("✘", "Nothing they are or hold opens this step to them."))
     parts.extend(_misspent(context, stage))
     return Check(
         step=stage.label(),
         mark=worst(mark for mark, _ in parts),
-        words=" ".join(words for _, words in parts),
+        words=" ".join(words for _, words in parts if words),
         citation=stage.citation,
         budget=budget,
     )
@@ -392,30 +417,42 @@ def _bought(
 
 
 def _check_cap(context: RuleContext) -> Check | None:
+    """Whether each Ability is as high as it may be at most, or lower. While
+    their age isn't known, a limit that turns on it is only advised on."""
     table = context.catalog.table_for("creation_ability_cap")
     if table is None:
         return None
     cap = creation_ability_cap(context)
+    usual = cap.total if cap else None
+    by_age = is_limited_by_age(context)
+    over: dict[int, set[str]] = {}
+    limits = {usual}
+    for held in context.character.abilities:
+        most = creation_ability_cap(context, held.id, held.detail)
+        limits.add(limit := most.total if most else None)
+        score = ability_score(context, held)
+        if limit is not None and score > limit:
+            name = label_of(context, "abilities", held.id, held.detail)
+            over.setdefault(limit, set()).add(f"{name} {score}")
     mark: Mark = "✔"
-    if age(context) is None:
+    if over:
+        mark = "✘"
+        words = " ".join(
+            f"An Ability may be at most {limit}: {listed(over[limit])}."
+            for limit in sorted(over)
+        )
+    elif by_age and age(context) is None:
         mark = "☞"
         words = (
             "Their age isn't known, and it says how high an Ability may be. "
             "Their year of birth gives it."
         )
-    elif cap is None:
+    elif by_age and limits == {None}:
         return None
+    elif len(limits) > 1 or usual is None:
+        words = ""
     else:
-        over = {
-            f"{label_of(context, 'abilities', held.id, held.detail)} "
-            f"{ability_score(held)}"
-            for held in context.character.abilities
-            if ability_score(held) > cap.total
-        }
-        words = f"No Ability is above {cap.total}."
-        if over:
-            mark = "✘"
-            words = f"An Ability may be at most {cap.total}: {listed(over)}."
+        words = f"No Ability is above {usual}."
     return Check(
         step="Highest Ability",
         mark=mark,

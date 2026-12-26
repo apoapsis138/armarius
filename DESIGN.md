@@ -332,7 +332,12 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     be in a state. `requires` is what must be so of whoever takes it, or of
     whoever takes it with one answer to its blank (`if_chosen`). A state a
     modifier waits on counts only while something they hold offers it, and a
-    pack that names one nothing offers is refused.
+    pack that names one nothing offers is refused. A requirement alone may
+    also ask an age (`IsAged`), a score in any of some Abilities (`HasScore`)
+    or a Characteristic (`HasCharacteristic`), and say what no record holds,
+    as a reminder that blocks nothing (`JudgedAtTable`). They are read as the
+    character stands, so none of them turns a modifier or a fact on or off
+    (`armarius/rules/requirements.py`).
   - **Given Reputations:** a Virtue or Flaw entry may give Reputations
     (`GivenReputation`), each naming its type's table and saying whether it
     is good or bad. They are worked out from the held entry each time and
@@ -353,6 +358,22 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     count only while the character is made, and only for experience that
     nothing else lets them spend so. A spend past either is saved and marked
     (`armarius/rules/access.py`, `check_access`, `check_must_spend`).
+  - **Rules of creation an entry changes** are its `creation` field
+    (`CreationRules`), about the Ability or Art its blank names or every
+    Ability of a group. An `XpIncrease` makes experience spent there count for
+    a part as much again. The saved experience and the ledger keep only what
+    was paid. What it counts for is worked out from both each time, and every
+    score is read from that (`armarius/rules/counted_xp.py`). The increases of
+    a catalog may leave out experience from four stages in all, or it is
+    refused. An `AbilityCap`
+    sets, halves or lifts how high an Ability may start, and `halves_xp`
+    halves what each stage gives, after all that is added to it and a year at
+    a time for years gone through one by one
+    (`armarius/rules/creation_limits.py`).
+  - **A stage only an entry opens** (`CreationStage.only_if_opened`) is for no
+    character type. One may stop another's years for its own, which go on
+    after it (`interrupts`), so ages are kept as runs with gaps between them
+    (`Years` in `armarius/rules/stage_years.py`).
   - **Allowances:** what Virtues and Flaws a character's type may start
     with is one entry for each type (`Catalog.allowance_for`), and a pack
     can't replace one or add a second.
