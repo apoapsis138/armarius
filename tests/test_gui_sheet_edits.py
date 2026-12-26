@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 from conftest import assert_refused_unchanged, saga_snapshot
@@ -44,7 +45,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     AdvanceSeason,
     Applied,
@@ -62,7 +62,6 @@ from armarius.gui.portrait_frame import Frame
 from armarius.gui.score_field import ScoreCard
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.port.secret_forms import RevealSecretForm
 from armarius.records import (
     AbilityXp,
     Character,
@@ -71,8 +70,8 @@ from armarius.records import (
     Record,
     Secret,
 )
-from armarius.seats import DESKTOP, Viewer, seat_view
-from armarius.store import SagaReader
+from armarius.seats import Viewer, seat_view
+from armarius.store import SagaReader, UnreadableSaga
 from armarius.store.pictures import folder_of
 
 PIA = Character(
@@ -267,13 +266,16 @@ def _as_their_player(
         field = rows(box)["Notes"]
         QTest.keyClicks(field, "x")
         QTest.keyClick(field, Qt.Key.Key_Backspace)
-        _elsewhere(window, path, replace(pia, owner="", known=False))
-        press(box, "Save")
+        for change in changes:
+            _elsewhere(window, path, change)
+            press(box, "Save")
         assert not box.confirm.isEnabled() and not rows(box)
 
-    _elsewhere(window, path, pia)
-    window.open_character(PIA.id)
-    _press(window, "Edit", NOTES, only_looked_at)
+    gone = replace(pia, owner="", known=False)
+    for changes in ((gone,), (replace(pia, private_notes="They hide it."), gone)):
+        _elsewhere(window, path, pia)
+        window.open_character(PIA.id)
+        _press(window, "Edit", NOTES, only_looked_at)
 
 
 def _header(window: MainWindow) -> CharacterHeader:
@@ -695,6 +697,7 @@ def test_a_storyguide_writes_reveals_and_deletes_secrets_no_player_is_told_of(
     _reveal_and_hide(window, path, TOM, lineage)
     _reveal_and_hide(window, path, replace(TOM, owner="ana"), lineage)
     _reveal_and_hide(window, path, PIA, lineage)
+    _reveal_unread(window, path, monkeypatch)
     _split_and_delete(window, path, lineage)
     with SagaReader.open(path) as reader:
         diary = " ".join(entry.words for entry in reader.diary())
@@ -739,7 +742,6 @@ def _reveal_and_hide(
         assert "Hide Lineage from the players again?" in box.says.text()
         press(box, "Hide")
 
-    _revealed_unread(path, who, lineage)
     for label, drive, title in (
         ("Reveal", reveal, "Reveal the Secret"),
         ("Hide Again", hide, "Hide the Secret Again"),
@@ -755,20 +757,28 @@ def _reveal_and_hide(
         assert _saved(path, who).secrets == (left,)
 
 
-def _revealed_unread(path: Path, who: Character, secret: Secret) -> None:
-    """A saga that can't be read as they agree to it leaves the season it was
-    asked in, and the writer to say what is wrong."""
-    form = RevealSecretForm(character_id=who.id, secret_id=secret.id, reveal=True)
-    with SagaReader.open(path) as reader:
-        now, asked = (
-            reader.info(),
-            form.request(reader, DESKTOP, load_definitive_edition()),
-        )
-    assert asked is not None
-    put = asked.command({})
-    assert isinstance(put, Put) and isinstance(put.record, Character)
-    (told,) = put.record.secrets
-    assert (told.revealed_year, told.revealed_season) == (now.year, now.season)
+def _reveal_unread(
+    window: MainWindow, path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A saga that can't be read as they agree to it is refused in words."""
+    kept = saga_snapshot(path)
+
+    def unreadable() -> NoReturn:
+        raise UnreadableSaga("Durenmar.armarius can't be read.")
+
+    def reveal(box: QDialog) -> None:
+        assert isinstance(box, FormWindow) and window.saga is not None
+        monkeypatch.setattr(window.saga.reader, "info", unreadable)
+        press(box, "Reveal")
+        assert box.error.text() == "The saga could not be accessed."
+        assert box.isVisible() and not box.confirm.isEnabled()
+
+    click_row(_shown(window), "Lineage")
+    answers(window, reveal, lambda _: None)
+    press_on(_shown(window), "Reveal", "secrets")
+    assert window.saga is None and saga_snapshot(path) == kept
+    window.open_saga(path)
+    window.open_character(PIA.id)
 
 
 def _split_and_delete(window: MainWindow, path: Path, lineage: Secret) -> None:

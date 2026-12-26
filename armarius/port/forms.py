@@ -171,6 +171,7 @@ class FormRequest[Built = Command]:
     #: hang on the answers given to earlier ones.
     asks: Callable[[Mapping[str, Answer]], Asked]
     #: What answers `command` has checked become: for most forms, a Command.
+    #: It may read the saga as it is by then, so raise a StoreError.
     build: Callable[[Mapping[str, Answer]], Built]
     #: What agreeing to it is called.
     confirm: str = "OK"

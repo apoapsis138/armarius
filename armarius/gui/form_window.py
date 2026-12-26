@@ -27,7 +27,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..commands import Applied, Command, NeedsConfirmation, Refused
+from ..commands import (
+    Applied,
+    Command,
+    NeedsConfirmation,
+    Refused,
+    store_error_refusal,
+)
 from ..markup import escape
 from ..port import (
     Answer,
@@ -38,6 +44,7 @@ from ..port import (
     refused_words,
     still_answered,
 )
+from ..store import StoreError
 from .choices import PickerButton
 from .form_fields import FIELDS, Field, Rows, Said
 from .listed_field import Asks, ListedField
@@ -407,7 +414,12 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.given |= answers
             self._draw()
             return
-        result = self.send(self.request.command(answers))
+        try:
+            made = self.request.command(answers)
+        except StoreError as error:
+            result = store_error_refusal(error)
+        else:
+            result = self.send(made)
         if not isinstance(result, (NeedsConfirmation, Refused)):
             self.outcome, self.answers = result, answers
             self.accept()
@@ -417,8 +429,11 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self._refused(refused_words(result, self._since, newer, given))
         if newer is None:
             self._over = True
-            theirs = altered(self.request, given)
-            self._since = {key: self._since[key] for key in theirs}
+            self._since = {
+                key: forms
+                for key, forms in self._since.items()
+                if all(key in altered(form, given) for form in forms)
+            }
         else:
             self.request, self.given = newer, still_answered(newer, given)
             self._since = {key: (*self._since[key], newer) for key in self.given}

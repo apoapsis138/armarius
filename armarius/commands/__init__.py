@@ -3,6 +3,7 @@ Command, applied by the one writer that owns its write connection."""
 
 from .abilities import RollAbility
 from .casting import CastSpell
+from .checks import store_error_refusal
 from .command import (
     LEFT_TO_HOST,
     Actor,
@@ -116,4 +117,5 @@ __all__ = [
     "TakeVirtueOrFlaw",
     "UndoSeason",
     "WholeSaga",
+    "store_error_refusal",
 ]
