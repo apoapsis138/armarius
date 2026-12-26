@@ -417,8 +417,10 @@ def open_settings_window(
     parent: QWidget,
     *,
     where: QWidget | None = None,
+    activate: bool = True,
 ) -> SettingsWindow:
-    """Bring `current` forward if still open, or open a new SettingsWindow."""
+    """Bring `current` forward if still open, or open a new SettingsWindow,
+    which takes the keyboard only if `activate`."""
     if (
         where is None
         and current is not None
@@ -431,9 +433,11 @@ def open_settings_window(
     shown = SettingsWindow(p, theme, choose, parent, dark=dark)
     if where is not None:
         shown.setGeometry(where.geometry())
+    shown.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, not activate)
     shown.show()
-    shown.raise_()
-    shown.activateWindow()
+    if activate:
+        shown.raise_()
+        shown.activateWindow()
     return shown
 
 
@@ -446,16 +450,23 @@ def redraw_settings_window(
     parent: QWidget,
 ) -> SettingsWindow | None:
     """Redraw an open SettingsWindow in its new theme and brightness, keeping
-    its place and focus after a light/dark flip. The keyboard stays in the
-    window that has it."""
+    its place and its focus, on the brightness switch after a light/dark flip.
+    One that isn't the window in use doesn't become it."""
     if current is None or not shiboken6.isValid(current) or not current.isVisible():
         return current
-    flipped = current.dark != dark
-    typed_in = QApplication.activeWindow()
+    held, switch = current.focusWidget(), current.brightness
+    on_switch = current.dark != dark or held in (
+        switch.light_button,
+        switch.dark_button,
+    )
+    on_close = held is current.close_button
+    in_use = QApplication.activeWindow() is current
     current.close()
-    shown = open_settings_window(None, p, theme, dark, choose, parent, where=current)
-    if flipped:
+    shown = open_settings_window(
+        None, p, theme, dark, choose, parent, where=current, activate=in_use
+    )
+    if on_switch:
         shown.brightness.focus_chosen()
-    if typed_in is not None and typed_in is not current:
-        typed_in.activateWindow()
+    elif on_close:
+        shown.close_button.setFocus()
     return shown
