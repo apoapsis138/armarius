@@ -6,7 +6,7 @@
 #
 #     uv run --group build pyinstaller armarius.spec --noconfirm
 #
-# makes dist/Armarius/. The files the app reads from its own folder are
+# makes dist/Armarius/, and on a Mac dist/Armarius.app too. The files the app reads from its own folder are
 # listed in APP_FILES; tests/test_build_spec.py fails if the app reads one
 # that isn't.
 
@@ -27,7 +27,9 @@ DATA_FOLDERS = ["book_packages", "packs", "saga_starters", "tutorials"]
 
 import glob
 import os
+import subprocess
 import sys
+import tomllib
 
 # The package is found from the repo, not installed: put the repo first on
 # the path the hooks below search, or they find nothing and say only a
@@ -86,7 +88,7 @@ host_exe = EXE(
     upx=False,
 )
 
-COLLECT(
+folder = COLLECT(
     desktop_exe,
     desktop.binaries,
     desktop.datas,
@@ -96,3 +98,29 @@ COLLECT(
     name="Armarius",
     upx=False,
 )
+
+if sys.platform == "darwin":
+    icon = os.path.join(SPECPATH, "build", "armarius.icns")
+    subprocess.run(
+        [sys.executable, os.path.join(SPECPATH, "tools", "mac_icon.py"), icon],
+        check=True,
+    )
+    with open(os.path.join(SPECPATH, "pyproject.toml"), "rb") as project:
+        version = tomllib.load(project)["project"]["version"]
+    BUNDLE(
+        folder,
+        name="Armarius.app",
+        icon=icon,
+        version=version,
+        bundle_identifier="me.apoapsis.armarius",
+        info_plist={
+            # PyInstaller reads whether the app runs in the background from
+            # the last program collected, the host: a console one, which
+            # would leave the desktop out of the Dock.
+            "CFBundleExecutable": "Armarius",
+            "LSBackgroundOnly": False,
+            "NSHighResolutionCapable": True,
+            # The oldest macOS that Qt 6.12 supports.
+            "LSMinimumSystemVersion": "14.4",
+        },
+    )
