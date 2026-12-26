@@ -664,6 +664,38 @@ def test_seat_writer_collaborator_serializes_persistence_and_admissions(
         writer, path, wait_queued, reason="stale", match="role has changed"
     )
 
+    # Syncing remote admissions or rotating the host pin preserves desk rolls.
+    made = writer.submit(
+        create(Desk(), Character(id="", name="Aldric", confidence_gained=3))
+    ).result(10)
+    assert isinstance(made, Applied) and made.created_id is not None
+    with read(path) as saga:
+        ch_ver = saga.get(Character, made.created_id).version
+    rolled = writer.submit(
+        RollAbility(
+            actor=Desk(),
+            read=RecordsRead({made.created_id: ch_ver}),
+            character_id=made.created_id,
+            ability_id="ab_awareness",
+            characteristic="perception",
+            mode="simple",
+            place=Place(realm="mundane", aura=0),
+        )
+    ).result(10)
+    assert isinstance(rolled, Applied) and rolled.roll_ids
+    writer.seats.sync_admissions([(sg.id, "player")])
+    writer.seats.rotate_host_pin("0" * 64)
+    spent = writer.submit(
+        SpendConfidence(
+            actor=Desk(),
+            read=RecordsRead({made.created_id: ch_ver}),
+            character_id=made.created_id,
+            roll_id=rolled.roll_ids[0],
+            points=1,
+        )
+    ).result(10)
+    assert isinstance(spent, Applied)
+
     writer.close()
     with pytest.raises(RuntimeError, match="closed"):
         writer.seats.load()

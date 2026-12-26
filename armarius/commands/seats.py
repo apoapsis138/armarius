@@ -2,9 +2,10 @@
 
 Pattern: Collaborator / synchronized Facade. Serializes every `SeatRepository`
 read and write under the writer's transaction lock so no seat mutation collides
-with an open Command transaction, and updates in-memory seat admissions and
-held rolls atomically under `(writer_lock, seats_lock)` on revocation, role
-change, Player removal, single-device revoke and host-key rotation.
+with an open Command transaction, and updates in-memory seat admissions
+atomically under `(writer_lock, seats_lock)` on role change and drops held seat
+rolls on revocation, Player removal, single-device revoke, admission sync and
+host-key rotation.
 """
 
 from __future__ import annotations

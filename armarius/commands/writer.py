@@ -158,10 +158,10 @@ class SingleWriter:
         return self._store.seats()
 
     def _drop_seat_rolls(self, seat_id: str | None) -> None:
-        """Drop held rolls for `seat_id`, or all held rolls when None. Caller
-        holds `_lock`."""
+        """Drop held rolls for `seat_id`, or every remote seat when None,
+        always keeping the host desk's own held rolls. Caller holds `_lock`."""
         if seat_id is None:
-            self._latest_rolls.clear()
+            self._drop_rolls(lambda _, asked_by: asked_by != DESKTOP)
         else:
             self._drop_rolls(lambda _, asked_by: asked_by.id == seat_id)
 
