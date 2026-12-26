@@ -363,7 +363,8 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
             TakenEntry(id="vf_bard", copy_id="bard"),
             TakenEntry(id="vf_hermetic_magus", copy_id="magus"),
             TakenEntry(id="vf_berserk", copy_id="berserk"),
-            # As a damaged save may hold two, with no ids to tell them apart.
+            # As a damaged save may hold them, with no ids to tell them apart.
+            TakenEntry(id="vf_second_sight", copy_id=""),
             TakenEntry(id="vf_second_sight", copy_id=""),
             TakenEntry(id="vf_tough", copy_id=""),
             TakenEntry(id="vf_minor_outsider", copy_id="outsider"),
@@ -420,6 +421,7 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
             "vf_second_sight": (
                 Remark(mark="✘", words="Something the Virtue gives them is missing."),
             ),
+            "vf_second_sight#": (),  # a copy too many counts for nothing
             "vf_tough": (),
             "#great": (
                 Remark(

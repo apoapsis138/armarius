@@ -293,7 +293,6 @@ def _ability_groups(context: SeenContext) -> tuple[Group, ...]:
 
 def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
     rules = context.rules
-    remarks = _remarks(rules)
 
     def shown(entry: VirtueOrFlaw, held: TakenEntry) -> Entry:
         label, out = context.catalog.label(held), context.catalog.set_aside(entry.id)
@@ -314,7 +313,6 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
                     title=label,
                     subtitle=f"{size}  ·  {category}",
                     facts=facts,
-                    remarks=remarks[held],
                     note=why_out_of_play(out) if out else "",
                 ),
                 entry,
@@ -322,11 +320,17 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
         )
 
     held = context.character.virtues_and_flaws
-    return _listed(context, held, VirtueOrFlaw, shown, out_too=True)
+    listed = _listed(context, held, VirtueOrFlaw, shown, out_too=True)
+    return tuple(
+        replace(entry, details=replace(entry.details, remarks=remarks))
+        if entry.details
+        else entry
+        for entry, remarks in zip(listed, _remarks(rules), strict=True)
+    )
 
 
-def _remarks(context: RuleContext) -> dict[TakenEntry, tuple[Remark, ...]]:
-    """What is broken or advised of each Virtue and Flaw they hold, as saved."""
+def _remarks(context: RuleContext) -> tuple[tuple[Remark, ...], ...]:
+    """What is broken or advised of each Virtue and Flaw they hold, in order."""
     # One in a damaged save may have no copy id for a check to know it by.
     character = with_copy_ids(context.character)
     found: defaultdict[str, list[Remark]] = defaultdict(list)
@@ -334,10 +338,7 @@ def _remarks(context: RuleContext) -> dict[TakenEntry, tuple[Remark, ...]]:
         if check.mark in ("✘", "☞"):
             for each in check.about:
                 found[each.copy_id].append(Remark(mark=check.mark, words=each.words))
-    known = zip(
-        context.character.virtues_and_flaws, character.virtues_and_flaws, strict=True
-    )
-    return {saved: tuple(found[each.copy_id]) for saved, each in known}
+    return tuple(tuple(found[each.copy_id]) for each in character.virtues_and_flaws)
 
 
 def _how_it_came(context: RuleContext, held: TakenEntry) -> Iterator[Fact]:
