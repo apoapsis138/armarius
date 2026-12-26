@@ -57,9 +57,11 @@ from .models import (
     Fact,
     Grants,
     HasFact,
+    HasScore,
     Holds,
     House,
     InCircumstance,
+    Measured,
     MythicCompanionKind,
     PackInfo,
     Spell,
@@ -314,7 +316,7 @@ def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:
 
 
 def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
-    asked: list[tuple[str, Asked]] = []
+    asked: list[tuple[str, Asked | Measured]] = []
     if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
         asked += ((f"requires.{i}", n.condition) for i, n in enumerate(entry.requires))
     if isinstance(entry, VirtueOrFlaw):
@@ -324,6 +326,15 @@ def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             if fact.when
         )
     for where, condition in asked:
+        if isinstance(condition, HasScore):
+            for need in condition.any_of:
+                yield EntryReference(
+                    where=where,
+                    target_id=need.id,
+                    expected_kind=Ability,
+                    detail=need.detail,
+                    may_await=True,
+                )
         for ids, expected in (
             (entries_named(condition), VirtueOrFlaw),
             (houses_named(condition), House),

@@ -739,6 +739,10 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             models.HoldsKindVirtue: _f(),
             models.Not: _f(nested="condition"),
             models.AnyOf: _f(nested="conditions"),
+            models.IsAged: _f(plain="least most less"),
+            models.HasScore: _f(nested="any_of"),
+            models.HasCharacteristic: _f(plain="characteristic least"),
+            models.JudgedAtTable: _f(),
             models.Requirement: _f(
                 nested="condition if_chosen citation", plain="strength words name"
             ),

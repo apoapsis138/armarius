@@ -43,7 +43,7 @@ def check_minimums(
     """Whether they have at least the score of each, nothing that adds to a
     score in use counted. `when` ends the words, for a check of an earlier
     time than now."""
-    missing = [need for need in needs if not _meets(context, need)]
+    missing = [need for need in needs if not meets(context, need)]
     mark: Mark = "✔"
     words = "They have every Ability they must."
     if missing:
@@ -57,7 +57,7 @@ def _check_advice(
     context: RuleContext, stage: CreationStage, advice: StageAdvice, when: str
 ) -> Check:
     words: list[str] = []
-    if missing := [n for n in advice.recommended if not _meets(context, n)]:
+    if missing := [n for n in advice.recommended if not meets(context, n)]:
         cost = sum(xp_for_score(n.score, ABILITY_STEP) for n in advice.recommended)
         words.append(
             f"Recommended, for {count(cost, 'experience point')} in all: "
@@ -83,7 +83,9 @@ def _held(context: RuleContext, need: ScoreOf) -> AbilityXp:
     return max(alike, key=lambda held: counted_xp(context, held), default=none)
 
 
-def _meets(context: RuleContext, need: ScoreOf) -> bool:
+def meets(context: RuleContext, need: ScoreOf) -> bool:
+    """Whether their score in it is enough, with nothing that adds to a score in
+    use counted."""
     return ability_score(context, _held(context, need)) >= need.score
 
 

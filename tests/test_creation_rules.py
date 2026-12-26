@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, assert_refused_unchanged
+from conftest import INFO, assert_refused_unchanged, write_content_pack
 from creation_kit import (
     AFTER,
     LATER,
@@ -33,18 +33,22 @@ from creation_kit import (
     stands,
     strict_fixture,  # noqa: F401
     writer_fixture,  # noqa: F401
+    xp_of,
 )
 
 from armarius.catalog import (
     Ability,
+    Catalog,
     CreationStage,
     EntryRef,
     VirtueOrFlaw,
     load_definitive_edition,
+    load_pack,
 )
 from armarius.commands import (
     Applied,
     FinishCreation,
+    FinishSteps,
     RefundCreationXp,
     Result,
     SingleWriter,
@@ -53,6 +57,7 @@ from armarius.commands import (
 )
 from armarius.records import (
     AbilityXp,
+    ArtXp,
     Character,
     Chosen,
     CreationSpend,
@@ -64,6 +69,8 @@ from armarius.rules import (
     RuleContext,
     ability_score,
     ability_score_total,
+    check_requirements,
+    counted_art_xp,
     counted_xp,
     creation_ability_cap,
     experience_left,
@@ -395,3 +402,269 @@ def test_a_redcap_may_close_what_their_apprenticeship_taught() -> None:
     for entries, amiss in (((block,), True), ((block, LONE), False)):
         said = stands(CATALOG, **whole, virtues_and_flaws=entries)
         assert (step in said) == amiss
+
+
+TEACHING, ARTES = ("ab_teaching", ""), ("ab_artes_liberales", "")
+MEDICINE, LAW = ("ab_medicine", ""), ("ab_civil_and_canon_law", "")
+POET, REGION = ("ab_profession", "Poet"), ("ab_area_lore", "Ulster")
+HEBREW = ("ab_dead_language", "Hebrew")
+LEARNED = {LATIN: 5, ARTES: 5}
+type Scores = dict[tuple[str, str], int]
+
+
+@pytest.mark.parametrize(
+    ("id", "choice", "ages", "mark", "scores"),
+    [
+        # Each age is for an Intelligence of +2, where the book takes it away.
+        ("cathedral_school_master", "", (28, None), "✘", {**LEARNED, TEACHING: 3}),
+        ("doctor_in_faculty", "medicine", (25, None), "✘", {**LEARNED, MEDICINE: 5}),
+        ("doctor_in_faculty", "canon_law", (25, None), "✘", {**LEARNED, LAW: 5}),
+        ("doctor_in_faculty", "civil_law", (25, None), "✘", {**LEARNED, LAW: 5}),
+        (
+            "doctor_in_faculty",
+            "theology",
+            (25, None),
+            "✘",
+            {**LEARNED, ("ab_theology_christian", ""): 5},
+        ),
+        ("magister_in_artibus", "", (23, None), "✘", LEARNED),
+        ("magister_in_medicina", "", (25, None), "✘", {**LEARNED, MEDICINE: 5}),
+        (
+            "rosh_beth_din",
+            "",
+            (28, None),
+            "✘",
+            {HEBREW: 5, ("ab_rabbinic_law", ""): 5, ("ab_theology_judaism", ""): 5},
+        ),
+        ("university_dean", "", (40, None), "✘", {}),
+        ("master_bard", "", (25, None), "☞✘", {POET: 5, REGION: 5}),
+        ("senior_bard", "", (22, None), "✘☞", {REGION: 5}),
+        ("town_magistrate", "", (None, None), "✘", {LAW: 3}),
+        ("town_magistrate", "", (None, None), "✘", {("ab_common_law", ""): 3}),
+        ("apprentice", "", (None, 13), "☞", {}),
+        ("baccalaureus", "", (16, 19), "☞", {}),
+        ("bard", "", (20, None), "☞", {}),
+        ("guild_apprentice", "", (10, 20), "☞", {}),
+        ("simple_student", "", (14, 16), "☞", {}),
+        ("falconer", "", (None, None), "☞", {("ab_profession", "Falconer"): 1}),
+        ("marshal", "", (None, None), "☞", {("ab_profession", "Marshal"): 1}),
+        (
+            "master_of_kennels",
+            "",
+            (None, None),
+            "☞",
+            {("ab_profession", "Master of Kennels"): 1},
+        ),
+        ("university_grammar_teacher", "", (None, None), "☞", {TEACHING: 1}),
+    ],
+)
+def test_an_entry_asks_an_age_and_scores_of_whoever_holds_it(
+    id: str,
+    choice: str,
+    ages: tuple[int | None, int | None],
+    mark: str,
+    scores: Scores,
+) -> None:
+    """DE pp. 70-114 and 149. The first of two marks is for the age."""
+    choices = (Chosen(blank="faculty", value=choice),) if choice else ()
+    entry = TakenEntry(id=f"vf_{id}", choices=choices)
+    least, most = ages
+
+    def amiss(years: int | None, known: Scores) -> set[tuple[str, str]]:
+        who = Character(
+            id="ch",
+            name="Darius",
+            year_of_birth=None if years is None else INFO.year - years,
+            intelligence=2,
+            abilities=tuple(
+                AbilityXp(id=id, detail=detail, xp=xp_of(score, 5))
+                for (id, detail), score in known.items()
+            ),
+            virtues_and_flaws=(entry,),
+        )
+        return {(check.mark, check.words) for check in check_requirements(_of(who))}
+
+    fits = least or most or 30
+    suited = amiss(fits, scores)
+    for years in (least and least - 1, most and most + 1):
+        if years:
+            ((said, words),) = amiss(years, scores) - suited
+            assert said == mark[0] and f"they are {years}." in words.lower()
+    if least or most:
+        ((said, words),) = amiss(None, scores) - suited
+        assert said == "☞" and words.endswith("Their age isn't known.")
+    for key, score in scores.items():
+        ((said, words),) = amiss(fits, {**scores, key: score - 1}) - suited
+        assert said == mark[-1] and "Something the catalog" not in words
+
+
+def test_a_score_asked_for_is_the_best_of_its_kind_with_nothing_added() -> None:
+    """An Affinity counts toward it (DE p. 69), and Puissant doesn't."""
+    affinity = _affinity("ab_area_lore", "Normandy")
+    chosen = Chosen(blank="ability", value="ab_area_lore", detail="Provence")
+    puissant = TakenEntry(id="vf_puissant_ability", choices=(chosen,))
+    lores = [
+        (LATER, ("ab_area_lore", place), xp)
+        for place, xp in (("Normandy", 50), ("Provence", 55))
+    ]
+    for entry, amiss in ((affinity, False), (puissant, True)):
+        bard = TakenEntry(id="vf_senior_bard")
+        who = _spent(*lores, virtues_and_flaws=(bard, entry))
+        said = [check.words for check in check_requirements(_of(who))]
+        assert any("Realm Lore" in words for words in said) == amiss
+
+
+@pytest.mark.parametrize("id", ["vf_envied_beauty", "vf_supernatural_beauty"])
+def test_what_a_status_must_have_blocks_a_strict_finish_and_advice_never_does(
+    path: Path, writer: SingleWriter, strict: bool, id: str
+) -> None:
+    """DE pp. 111, 113 and 127."""
+
+    def finish() -> Result:
+        steps = FinishSteps(checks=(check_requirements,))
+        return send(writer, path, FinishCreation, steps=steps)
+
+    held = (TakenEntry(id="vf_town_magistrate"), TakenEntry(id=id))
+    law = AbilityXp(id=LAW[0], xp=30)
+    edit(writer, path, type="companion", virtues_and_flaws=held, abilities=(law,))
+    for presence in (0, 1):
+        edit(writer, path, presence=presence, play_state="In Creation")
+        checks = [c for c in checks_of(writer, path) if c.step.endswith(" requires")]
+        assert "They must be a citizen of the town." in {
+            check.words for check in checks if check.mark == "☞"
+        }
+        beauty = {c.words for c in checks if c.mark == "✘"}
+        assert beauty == (
+            set() if presence else {"Their Presence must be above 0. It is 0."}
+        )
+        if strict and not presence:
+            assert_refused_unchanged(writer, path, finish, match="steps aren't done")
+        else:
+            assert isinstance(finish(), Applied)
+
+
+SMITH: dict[str, Any] = {
+    "id": "mypack:vf_smith",
+    "kind": "virtue",
+    "name": "Smith of {craft} and {art}",
+    "size": "minor",
+    "category": "general",
+    "blanks": [{"name": "craft", "kind": "ability"}, {"name": "art", "kind": "art"}],
+    "facts": [{"name": "opens", "target": "mypack:stage_forge"}],
+    "modifiers": [{"total": "creation_ability_cap", "chosen": "craft", "amount": 2}],
+    "creation": {
+        "halves_xp": True,
+        "xp_increases": [
+            {"numerator": 1, "denominator": 2, "chosen": blank}
+            for blank in ("craft", "art")
+        ],
+        "ability_caps": [
+            {"halved": "down", "ability_groups": ["mypack:grp_fights"]},
+            {"lifted": True, "ability_groups": ["mypack:grp_games"]},
+        ],
+    },
+    "requires": [
+        {"condition": {"kind": "age", "least": 21}, "words": "Grown."},
+        {
+            "condition": {
+                "kind": "score",
+                "any_of": [{"id": "mypack:ab_forge", "score": 4}],
+            },
+            "words": "Skilled.",
+        },
+        {
+            "condition": {
+                "kind": "characteristic",
+                "characteristic": "strength",
+                "least": 1,
+            },
+            "words": "Strong.",
+            "strength": "should",
+        },
+        {
+            "condition": {"kind": "at_table"},
+            "words": "Born by a forge.",
+            "strength": "should",
+        },
+    ],
+}
+
+
+def test_a_content_pack_changes_every_rule_of_creation_by_data(tmp_path: Path) -> None:
+    """And nothing of whoever holds none of it."""
+    head = {"book": "House Rules", "page": 9, "verified": False}
+    forge = ("mypack:ab_forge", "")
+    entries: list[dict[str, Any]] = [
+        SMITH,
+        {"id": forge[0], "kind": "ability", "name": "Forge", "type": "general"}
+        | {"needs_experience": False},
+        {
+            "id": "mypack:stage_forge",
+            "kind": "creation_stage",
+            "name": "Years at the Forge",
+            "short": "Forge",
+            "only_if_opened": True,
+            "xp": 61,
+            "years": 4,
+            "interrupts": LATER,
+            "abilities": [forge[0]],
+        },
+        *(
+            {"id": f"mypack:grp_{name}", "kind": "ability_group", "name": name}
+            | {"abilities": [ability]}
+            for name, ability in (("fights", "ab_brawl"), ("games", "ab_athletics"))
+        ),
+    ]
+    files = {"smith.json": [{**head, **entry} for entry in entries]}
+    catalog = load_pack(write_content_pack(tmp_path / "pack", files), base=CATALOG)
+    choices = (
+        Chosen(blank="craft", value=forge[0]),
+        Chosen(blank="art", value="ignem"),
+    )
+    smith = TakenEntry(id="mypack:vf_smith", choices=choices)
+    spent = _spent(
+        ("mypack:stage_forge", forge, 30),
+        (LATER, (SWIM, ""), 30),
+        type="companion",
+        year_of_birth=1200,
+        apprenticed_at=10,
+        arts=(ArtXp(art="ignem", xp=5),),
+    )
+    paid = CreationSpend(budget=AFTER, buys="arts", target="ignem", amount=5)
+    spent = replace(spent, creation_ledger=(*spent.creation_ledger, paid))
+    later = CATALOG.get(LATER)
+    assert isinstance(later, CreationStage)
+
+    def made(loaded: Catalog, *held: TakenEntry) -> list[int | None]:
+        who = replace(_of(replace(spent, virtues_and_flaws=held)), catalog=loaded)
+        caps = [
+            creation_ability_cap(who, id)
+            for id in (SWIM, "ab_brawl", "ab_athletics", forge[0])
+        ]
+        return [
+            *(counted_xp(who, each) for each in spent.abilities),
+            counted_art_xp(who, "ignem"),
+            experience_left(who, later).total,
+            *(cap.total if cap else None for cap in caps),
+        ]
+
+    # At 20: Later Life is 15 years less the 4 at the forge, then halved.
+    assert made(catalog, smith) == [45, 30, 8, 82 - 30, 5, 2, None, 7]
+    plain = [30, 30, 5, 225 - 30, 5, 5, 5, 5]
+    assert made(catalog) == made(CATALOG) == plain
+
+    context = replace(_of(replace(spent, virtues_and_flaws=(smith,))), catalog=catalog)
+    said = {
+        (check.mark, check.words)
+        for check in check_requirements(context)
+        if check.step.startswith("What Smith of")
+    }
+    assert said == {
+        ("✘", "Grown. They are 20."),
+        ("✘", "Skilled."),
+        ("☞", "Strong. It is 0."),
+        ("☞", "Born by a forge."),
+    }
+    stage = catalog.get("mypack:stage_forge")
+    assert isinstance(stage, CreationStage)
+    assert experience_left(context, stage).total == 0

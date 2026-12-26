@@ -584,11 +584,16 @@
           }
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Only for a character who was born with testicles",
-          "at_table": "The app doesn't record it."
-        },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a character who was born with testicles."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "What the law and customs around them allow a eunuch",
           "at_table": "It makes stories, which the storyguide tells."

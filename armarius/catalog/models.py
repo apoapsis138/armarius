@@ -36,6 +36,7 @@ from ..records import (
     AbilityKey,
     AbilityXp,
     Art,
+    Characteristic,
     CharacterType,
     Chosen,
     Form,
@@ -1414,8 +1415,70 @@ class AnyOf(Authored):
 Asked = Leaf | Not | AnyOf
 
 
-def leaves(condition: Asked) -> tuple[Leaf, ...]:
-    """Each thing `condition` asks, whether it is to be so or not."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IsAged(Authored):
+    """True of whoever is from `least` to `most` years old."""
+
+    kind: ClassVar[Literal["age"]] = "age"
+    least: int | None = None
+    most: int | None = None
+    #: A Characteristic that takes its score from `least`, as in "(30 – Int)
+    #: years old".
+    less: Characteristic | None = None
+
+    def __post_init__(self) -> None:
+        if self.least is None and self.most is None:
+            raise ValueError("an age needs a least or a most")
+        check_counts(self, "least", "most", least=1)
+        if self.most is not None and self.most < (self.least or 0):
+            raise BadField("it is less than the least", "most")
+        if self.less and (self.least is None or self.most is not None):
+            raise BadField("it is taken from a least alone", "less")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HasScore(Authored):
+    """True of whoever has at least the score of any of these Abilities. One
+    that leaves out its detail is of any kind of it. Nothing that adds to a
+    score in use counts."""
+
+    kind: ClassVar[Literal["score"]] = "score"
+    any_of: tuple[ScoreOf, ...]
+
+    def __post_init__(self) -> None:
+        if not self.any_of:
+            raise BadField("it needs an Ability", "any_of")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HasCharacteristic(Authored):
+    """True of whoever has at least that score in a Characteristic."""
+
+    kind: ClassVar[Literal["characteristic"]] = "characteristic"
+    characteristic: Characteristic
+    least: int
+
+    def __post_init__(self) -> None:
+        check_int(self.least, "least")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class JudgedAtTable(Authored):
+    """What no record of a character says, such as where they were born, so
+    that a `Requirement` can only remind of it."""
+
+    kind: ClassVar[Literal["at_table"]] = "at_table"
+
+
+#: What a `Requirement` alone asks, as a character is made.
+Measured = IsAged | HasScore | HasCharacteristic | JudgedAtTable
+
+
+def leaves(condition: Asked | Measured) -> tuple[Leaf, ...]:
+    """Each thing `condition` asks of what they are and hold, whether it is to
+    be so or not."""
+    if isinstance(condition, Measured):
+        return ()
     parts = condition.conditions if isinstance(condition, AnyOf) else (condition,)
     return tuple(part.condition if isinstance(part, Not) else part for part in parts)
 
@@ -1425,13 +1488,13 @@ def states_named(asked: Iterable[Leaf]) -> tuple[str, ...]:
     return tuple(leaf.state for leaf in asked if isinstance(leaf, HasState))
 
 
-def entries_named(condition: Asked) -> tuple[str, ...]:
+def entries_named(condition: Asked | Measured) -> tuple[str, ...]:
     """The id of each Virtue and Flaw `condition` names."""
     asked = leaves(condition)
     return tuple(leaf.entry for leaf in asked if isinstance(leaf, Holds) and leaf.entry)
 
 
-def houses_named(condition: Asked) -> tuple[str, ...]:
+def houses_named(condition: Asked | Measured) -> tuple[str, ...]:
     """The id of each House `condition` names."""
     asked = leaves(condition)
     return tuple(leaf.house for leaf in asked if isinstance(leaf, IsOfHouse))
@@ -1457,7 +1520,7 @@ class Requirement(Authored):
     of one type, or which other Social Status one may be held with. What an
     entry can't be held with is read of both, whichever of them says it."""
 
-    condition: Annotated[Asked, BY_KIND]
+    condition: Annotated[Asked | Measured, BY_KIND]
     strength: Strength = "must"
     #: What must have been chosen for the entry to ask it; anything, if None.
     if_chosen: Answer | None = None
@@ -1473,6 +1536,8 @@ class Requirement(Authored):
         check_trimmed(self.name, "name")
         if states_named(leaves(self.condition)):
             raise ValueError("what is required can't be a state they are in")
+        if isinstance(self.condition, JudgedAtTable) and self.strength != "should":
+            raise BadField("what is judged at the table is only advice", "strength")
         if self.if_chosen and (self.allows_beside or self.bars_a_type):
             raise BadField("that holds whatever was chosen", "if_chosen")
         if self.allows_beside:
@@ -1903,14 +1968,7 @@ class VirtueOrFlaw(CatalogEntry):
         for where, text in written:
             if not once >= set(NAME_BLANK.findall(text)):
                 raise BadField("a {blank} in it isn't one of its blanks", where)
-        for index, modifier in enumerate(self.modifiers):
-            if not modifier.chosen:
-                continue
-            with naming("modifiers", index, "chosen"):
-                if modifier.chosen not in once:
-                    raise ValueError("the entry has no such blank")
-                if kinds[modifier.chosen] not in AIMED_BY[modifier.total]:
-                    raise ValueError("that blank can't name what this total is of")
+        self._check_aims()
         for index, fact in enumerate(self.facts):
             if fact.chosen and kinds.get(fact.chosen) != "ability":
                 raise BadField(
@@ -1960,6 +2018,20 @@ class VirtueOrFlaw(CatalogEntry):
                         index,
                         "if_chosen",
                     )
+
+    def _check_aims(self) -> None:
+        """ValueError for a `Modifier` aimed by a blank that may go unfilled
+        while it counts, or that can't be what its total is of."""
+        aims = {blank.name: blank for blank in self.blanks if not blank.several}
+        for index, modifier in enumerate(self.modifiers):
+            if not modifier.chosen:
+                continue
+            with naming("modifiers", index, "chosen"):
+                blank = aims.get(modifier.chosen)
+                if not blank or blank.if_chosen not in (None, modifier.if_chosen):
+                    raise ValueError("the entry has no such blank")
+                if blank.kind not in AIMED_BY[modifier.total]:
+                    raise ValueError("that blank can't name what this total is of")
 
     @property
     def all_categories(self) -> tuple[VirtueCategory, ...]:

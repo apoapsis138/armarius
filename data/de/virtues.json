@@ -557,6 +557,13 @@
             "entry": "vf_landed_noble",
             "least": 1
           }
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
         }
       ],
       "not_applied": [
@@ -564,10 +571,6 @@
           "effect": "High quality weapons, armor and a horse, unless Poor",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
-        },
-        {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
         }
       ]
     },
@@ -649,11 +652,16 @@
           "target": "abtype_academic"
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
-        },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "The order's resources and its demands",
           "at_table": "The storyguide judges what they may do."
@@ -1642,11 +1650,16 @@
           }
         ]
       },
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Only for a Muslim",
-          "at_table": "The app doesn't record a religion."
-        },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a Muslim."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "The supernatural powers of some Sufis",
           "at_table": "They are in another book."
@@ -1698,6 +1711,22 @@
             "entry": "vf_priest",
             "least": 1
           }
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "age",
+            "least": 16,
+            "most": 19
+          },
+          "words": "They are typically between 16 and 19 years old."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "For a female character, only if she studies or studied medicine at Salerno."
         }
       ],
       "creation_xp": {
@@ -1712,18 +1741,7 @@
             "id": "ab_artes_liberales"
           }
         ]
-      },
-      "not_applied": [
-        {
-          "effect": "Typically between 16 and 19 years old",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "For a female character, only if she studies or studied medicine at Salerno",
-          "at_table": "The app doesn't record it."
-        }
-      ]
+      }
     },
     {
       "id": "vf_falconer",
@@ -1736,6 +1754,22 @@
       "verified": true,
       "text": "The character trains hawks and falcons for a noble patron, and is responsible for the training, breeding, and health of the animals. He often has a personal servant to assist, and is an important member of the noble household, treated with great respect. He should possess the Ability Profession: Falconer, which governs the care of the birds, treatment of their diseases, and acquisition and breeding of hawks and falcons. The Ability Animal Handling is used for the training of the hawks. A specialist in non-falcons, such as the hawks, is called an austringer.\n\nA falconer receives 50 extra experience points at character generation to spend on the Abilities: Animal Handling, Area Lore, Etiquette, Hunt, Latin, Profession: Falconer, and Ride. Many falconers are also Educated.",
       "summary": "Trains, breeds and keeps healthy the hawks and falcons of a noble patron, and is an important and respected member of the household, often with a personal servant. They should have the Ability Profession: Falconer, for the care, diseases, acquisition and breeding of the birds, and use Animal Handling to train them. They have 50 extra experience points to spend on Animal Handling, Area Lore, Etiquette, Hunt, Latin, Profession: Falconer and Ride. Many falconers are also Educated. A specialist in hawks and other birds that aren't falcons is called an austringer.",
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_profession",
+                "detail": "Falconer",
+                "score": 1
+              }
+            ]
+          },
+          "words": "They should have Profession: Falconer."
+        }
+      ],
       "creation_xp": {
         "xp": 50,
         "abilities": [
@@ -1763,14 +1797,7 @@
             "id": "ab_ride"
           }
         ]
-      },
-      "not_applied": [
-        {
-          "effect": "They should have Profession: Falconer",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        }
-      ]
+      }
     },
     {
       "id": "vf_magister_in_artibus",
@@ -1823,6 +1850,46 @@
             "entry": "vf_priest",
             "least": 1
           }
+        },
+        {
+          "condition": {
+            "kind": "age",
+            "least": 25,
+            "less": "intelligence"
+          },
+          "words": "They must be at least (25 – Int) years old."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_dead_language",
+                "detail": "Latin",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in Latin."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_artes_liberales",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in Artes Liberales."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
         }
       ],
       "creation_xp": {
@@ -1839,18 +1906,9 @@
       },
       "not_applied": [
         {
-          "effect": "At least (25 – Int) years old, with at least 5 in Latin and Artes Liberales",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
           "effect": "Two seasons a year spent teaching, or one if Wealthy",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
         }
       ]
     },
@@ -1889,10 +1947,13 @@
           "target": "abtype_academic"
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
         }
       ]
     },
@@ -1934,6 +1995,13 @@
             }
           },
           "words": "An Almogavar can't take the Poor Flaw."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a character from the Iberian Peninsula."
         }
       ],
       "not_applied": [
@@ -1941,10 +2009,6 @@
           "effect": "Standard Armaments",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
-        },
-        {
-          "effect": "Only for a character from the Iberian Peninsula",
-          "at_table": "The app doesn't record where they are from."
         },
         {
           "effect": "The Adalil's rank, and the band's support",
@@ -1971,14 +2035,17 @@
             }
           },
           "words": "An Apprentice must have The Gift."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "age",
+            "most": 13
+          },
+          "words": "They should be a child, younger than 14."
         }
       ],
       "not_applied": [
-        {
-          "effect": "Only for a child",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
         {
           "effect": "The master's orders, and the troupe's approval",
           "at_table": "The storyguide judges what they may do."
@@ -2014,17 +2081,21 @@
           },
           "words": "They should take the Educated (Bardic) Virtue.",
           "strength": "should"
-        }
-      ],
-      "not_applied": [
-        {
-          "effect": "No younger than 20",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
         },
         {
-          "effect": "Only in Ireland",
-          "at_table": "The app doesn't record where they are from."
+          "strength": "should",
+          "condition": {
+            "kind": "age",
+            "least": 20
+          },
+          "words": "They should be no younger than 20."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only in Ireland."
         }
       ]
     },
@@ -2044,10 +2115,13 @@
           "target": "abtype_academic"
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
         }
       ]
     },
@@ -2067,11 +2141,16 @@
           "target": "abtype_academic"
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
-        },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "Vows of obedience, poverty and chastity",
           "at_table": "The storyguide judges what they may do."
@@ -2098,15 +2177,20 @@
           "target": "abtype_martial"
         }
       ],
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
+        }
+      ],
       "not_applied": [
         {
           "effect": "High-quality weapons, armor and two horses, unless Poor",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
-        },
-        {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
         },
         {
           "effect": "Vows of obedience, poverty and chastity",
@@ -2130,15 +2214,20 @@
           "target": "abtype_martial"
         }
       ],
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
+        }
+      ],
       "not_applied": [
         {
           "effect": "High-quality weapons, armor and two horses, unless Poor",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
-        },
-        {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
         },
         {
           "effect": "Vows of obedience, poverty and chastity",
@@ -2163,10 +2252,13 @@
           "target": "abtype_academic"
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
         }
       ]
     },
@@ -2180,14 +2272,19 @@
       "page": 73,
       "verified": true,
       "text": "The character manages a trading company that has branches in at least two cities. *City and Guild*, Chapter 7 gives more details of what this involves. A capo who is also a partner in the business does not select the Partner Virtue, instead selecting Poor or Wealthy, as appropriate to his circumstances.",
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "A partner in the business takes Poor or Wealthy, and not the Partner Virtue."
+        }
+      ],
       "not_applied": [
         {
           "effect": "A trading company with branches in at least two cities",
           "at_table": "The storyguide judges what they may do."
-        },
-        {
-          "effect": "As a partner in the business, Poor or Wealthy and not the Partner Virtue",
-          "at_table": "The app doesn't record it."
         }
       ]
     },
@@ -2381,6 +2478,13 @@
             "entry": "vf_muqta",
             "least": 1
           }
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
         }
       ],
       "not_applied": [
@@ -2388,10 +2492,6 @@
           "effect": "High quality weapons, armor and a horse, unless Poor",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
-        },
-        {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
         }
       ]
     },
@@ -2411,11 +2511,16 @@
           "target": "abtype_academic"
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
-        },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "Sexually incapable",
           "at_table": "The app doesn't record it."
@@ -2572,14 +2677,18 @@
             }
           },
           "words": "A Guild Apprentice can't take the Poor Flaw."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "age",
+            "least": 10,
+            "most": 20
+          },
+          "words": "They are between 10 and 20 years old."
         }
       ],
       "not_applied": [
-        {
-          "effect": "Between 10 and 20 years old",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
         {
           "effect": "Most of their time is spent as their master decides",
           "moment": "Play a season",
@@ -2664,6 +2773,15 @@
           }
         ]
       },
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only in North Africa."
+        }
+      ],
       "creation_xp": {
         "xp": 50,
         "abilities": [
@@ -2686,13 +2804,7 @@
             "id": "ab_magic_lore"
           }
         ]
-      },
-      "not_applied": [
-        {
-          "effect": "Only in North Africa",
-          "at_table": "The app doesn't record where they are from."
-        }
-      ]
+      }
     },
     {
       "id": "vf_journeyman",
@@ -2821,6 +2933,58 @@
             "entry": "vf_priest",
             "least": 1
           }
+        },
+        {
+          "condition": {
+            "kind": "age",
+            "least": 27,
+            "less": "intelligence"
+          },
+          "words": "They must be at least (27 – Int) years old."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_dead_language",
+                "detail": "Latin",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in Latin."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_artes_liberales",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in Artes Liberales."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_medicine",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in Medicine."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "For a female character, only a graduate of Salerno."
         }
       ],
       "creation_xp": {
@@ -2837,11 +3001,6 @@
       },
       "not_applied": [
         {
-          "effect": "At least (27 – Int) years old, with 5 in Latin, Artes Liberales and Medicine",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
           "effect": "If Poor, the calamity behind it and a bad Reputation of 2",
           "at_table": "The book doesn't say among whom, so the storyguide adds it."
         },
@@ -2849,10 +3008,6 @@
           "effect": "Two seasons a year spent teaching or working",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
-          "effect": "For a female character, only a graduate of Salerno",
-          "at_table": "The app doesn't record it."
         }
       ]
     },
@@ -2965,12 +3120,13 @@
             ]
           },
           "words": "They must have another Social Status, for their place in the guild."
-        }
-      ],
-      "not_applied": [
+        },
         {
-          "effect": "Only for a female character",
-          "at_table": "The app doesn't record it."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a female character."
         }
       ]
     },
@@ -3158,12 +3314,13 @@
             "least": 1
           },
           "words": "They must have the Educated (Hebrew) Virtue."
-        }
-      ],
-      "not_applied": [
+        },
         {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
         }
       ]
     },
@@ -3233,6 +3390,60 @@
           }
         ]
       },
+      "requires": [
+        {
+          "condition": {
+            "kind": "age",
+            "least": 30,
+            "less": "intelligence"
+          },
+          "words": "They must be at least (30 – Int) years old."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_dead_language",
+                "detail": "Hebrew",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in Hebrew."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_rabbinic_law",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in Rabbinic Law."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_theology_judaism",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in Theology: Judaism."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
+        }
+      ],
       "creation_xp": {
         "xp": 50,
         "abilities": [
@@ -3250,17 +3461,8 @@
       },
       "not_applied": [
         {
-          "effect": "At least (30 – Int) years old, with at least 5 in Hebrew, Rabbinic Law and Theology: Judaism",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
           "effect": "The Reputation holds across their country, and contacts in any Jewish community with a yeshivah",
           "at_table": "The storyguide judges what they may do."
-        },
-        {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
         }
       ]
     },
@@ -3302,6 +3504,55 @@
           }
         ]
       },
+      "requires": [
+        {
+          "condition": {
+            "kind": "age",
+            "least": 22
+          },
+          "words": "They must be at least 22 years old."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_area_lore",
+                "score": 5
+              },
+              {
+                "id": "ab_dominion_lore",
+                "score": 5
+              },
+              {
+                "id": "ab_faerie_lore",
+                "score": 5
+              },
+              {
+                "id": "ab_infernal_lore",
+                "score": 5
+              },
+              {
+                "id": "ab_magic_lore",
+                "score": 5
+              },
+              {
+                "id": "ab_organization_lore",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They should have at least 5 in an Area Lore, a Realm Lore or an Organization Lore."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only in Hibernia."
+        }
+      ],
       "creation_xp": {
         "xp": 90,
         "abilities": [
@@ -3329,18 +3580,7 @@
             "id": "ab_magic_lore"
           }
         ]
-      },
-      "not_applied": [
-        {
-          "effect": "At least 22 years old, with 5 in an Area, Realm or Organization Lore",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "Only in Hibernia",
-          "at_table": "The app doesn't record where they are from."
-        }
-      ]
+      }
     },
     {
       "id": "vf_senior_master",
@@ -3479,6 +3719,22 @@
             "entry": "vf_paid_rights",
             "least": 1
           }
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "age",
+            "least": 14,
+            "most": 16
+          },
+          "words": "They are typically between 14 and 16 years old."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "For a female character, only if she studies medicine at Salerno or has Paid Rights."
         }
       ],
       "creation_xp": {
@@ -3494,18 +3750,7 @@
             "id": "ab_artes_liberales"
           }
         ]
-      },
-      "not_applied": [
-        {
-          "effect": "Typically between 14 and 16 years old",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "For a female character, only if she studies medicine at Salerno or has Paid Rights",
-          "at_table": "The app doesn't record it."
-        }
-      ]
+      }
     },
     {
       "id": "vf_sofer",
@@ -3612,10 +3857,6 @@
         {
           "effect": "The work they do for the order, and freedom from secular authority",
           "at_table": "The storyguide judges what they may do."
-        },
-        {
-          "effect": "A Muslim character should also take Outsider or something similar",
-          "at_table": "The app doesn't record it."
         }
       ],
       "requires": [
@@ -3634,6 +3875,13 @@
             "entry": "vf_minor_outsider",
             "least": 1
           }
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "A Muslim character should also take Outsider or something similar."
         }
       ]
     },
@@ -3653,20 +3901,36 @@
           "target": "abtype_academic"
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "At least 3 in Civil and Canon Law or Common Law",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_civil_and_canon_law",
+                "score": 3
+              },
+              {
+                "id": "ab_common_law",
+                "score": 3
+              }
+            ]
+          },
+          "words": "They must have at least 3 in Civil and Canon Law or Common Law."
         },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "They must be a citizen of the town."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "Two seasons a year as a magistrate",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
-          "effect": "A citizen of the town",
-          "at_table": "The app doesn't record it."
         }
       ]
     },
@@ -3743,12 +4007,22 @@
           "target": "ab_artes_liberales"
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "They should have a score in Teaching",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
+          "strength": "should",
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_teaching",
+                "score": 1
+              }
+            ]
+          },
+          "words": "They should have a score in Teaching."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "Two seasons a year spent teaching",
           "moment": "Play a season",
@@ -3875,6 +4149,15 @@
           "target": "abtype_martial"
         }
       ],
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a character from the Iberian Peninsula."
+        }
+      ],
       "not_applied": [
         {
           "effect": "Standard Armaments",
@@ -3884,10 +4167,6 @@
         {
           "effect": "A dozen men, six if Poor and two dozen if Wealthy",
           "at_table": "The storyguide judges what they may do."
-        },
-        {
-          "effect": "Only for a character from the Iberian Peninsula",
-          "at_table": "The app doesn't record where they are from."
         }
       ]
     },
@@ -3908,22 +4187,33 @@
           "target": "abtype_academic"
         }
       ],
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "They must be a eunuch."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only in the eastern Roman empire."
+        }
+      ],
       "not_applied": [
-        {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
-        },
-        {
-          "effect": "Must be a eunuch",
-          "at_table": "The app doesn't record it."
-        },
         {
           "effect": "A ruler's authority, a residence, servants and subordinates",
           "at_table": "The storyguide judges what they may do."
-        },
-        {
-          "effect": "Only in the eastern Roman empire",
-          "at_table": "The app doesn't record where they are from."
         }
       ]
     },
@@ -3970,6 +4260,58 @@
             "entry": "vf_priest",
             "least": 1
           }
+        },
+        {
+          "condition": {
+            "kind": "age",
+            "least": 30,
+            "less": "intelligence"
+          },
+          "words": "They must be at least (30 – Int) years old."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_dead_language",
+                "detail": "Latin",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in Latin."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_artes_liberales",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in Artes Liberales."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_teaching",
+                "score": 3
+              }
+            ]
+          },
+          "words": "They must have at least 3 in Teaching."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
         }
       ],
       "creation_xp": {
@@ -3982,18 +4324,7 @@
         "ability_types": [
           "academic"
         ]
-      },
-      "not_applied": [
-        {
-          "effect": "At least (30 – Int) years old, with at least 5 in Latin and Artes Liberales and 3 in Teaching",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
-        }
-      ]
+      }
     },
     {
       "id": "vf_clerk",
@@ -4094,6 +4425,110 @@
             "entry": "vf_priest",
             "least": 1
           }
+        },
+        {
+          "condition": {
+            "kind": "age",
+            "least": 27,
+            "less": "intelligence"
+          },
+          "words": "They must be at least (27 – Int) years old."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_dead_language",
+                "detail": "Latin",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in Latin."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_artes_liberales",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in Artes Liberales."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_medicine",
+                "score": 5
+              }
+            ]
+          },
+          "if_chosen": {
+            "blank": "faculty",
+            "value": "medicine"
+          },
+          "words": "They must have at least 5 in Medicine, for their faculty."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_civil_and_canon_law",
+                "score": 5
+              }
+            ]
+          },
+          "if_chosen": {
+            "blank": "faculty",
+            "value": "civil_law"
+          },
+          "words": "They must have at least 5 in Civil and Canon Law, for their faculty."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_civil_and_canon_law",
+                "score": 5
+              }
+            ]
+          },
+          "if_chosen": {
+            "blank": "faculty",
+            "value": "canon_law"
+          },
+          "words": "They must have at least 5 in Civil and Canon Law, for their faculty."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_theology_christian",
+                "score": 5
+              }
+            ]
+          },
+          "if_chosen": {
+            "blank": "faculty",
+            "value": "theology"
+          },
+          "words": "They must have at least 5 in Theology: Christian, for their faculty."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "For a female character, only a Doctor in Medicine from Salerno."
         }
       ],
       "creation_xp": {
@@ -4110,11 +4545,6 @@
       },
       "not_applied": [
         {
-          "effect": "At least (27 – Int) years old, with 5 in Latin, Artes Liberales and the Ability of their faculty",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
           "effect": "If Poor, the calamity behind it and a bad Reputation of 2",
           "at_table": "The book doesn't say among whom, so the storyguide adds it."
         },
@@ -4122,10 +4552,6 @@
           "effect": "Two seasons a year spent teaching or working in a court",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
-          "effect": "For a female character, only a Doctor in Medicine from Salerno",
-          "at_table": "The app doesn't record it."
         }
       ]
     },
@@ -4245,12 +4671,13 @@
             "entry": "vf_mendicant_friar",
             "least": 1
           }
-        }
-      ],
-      "not_applied": [
+        },
         {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
         }
       ]
     },
@@ -4421,13 +4848,16 @@
             ]
           },
           "words": "Only a companion can be both a Mamluk and a Muqtaʿ."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
         }
       ],
       "not_applied": [
-        {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
-        },
         {
           "effect": "Whether they own the arms they trained with",
           "at_table": "The storyguide judges what they may do."
@@ -4449,6 +4879,22 @@
         {
           "name": "opens",
           "target": "abtype_martial"
+        }
+      ],
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_profession",
+                "detail": "Marshal",
+                "score": 1
+              }
+            ]
+          },
+          "words": "They should have Profession: Marshal."
         }
       ],
       "creation_xp": {
@@ -4477,11 +4923,6 @@
         ]
       },
       "not_applied": [
-        {
-          "effect": "They should have Profession: Marshal",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
         {
           "effect": "Profession: Marshal treats horses as Medicine and Chirurgy do people",
           "at_table": "The storyguide chooses the Ability for a roll."
@@ -4515,6 +4956,65 @@
           }
         ]
       },
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "age",
+            "least": 25
+          },
+          "words": "They should be at least 25 years old."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_profession",
+                "detail": "Storyteller",
+                "score": 5
+              },
+              {
+                "id": "ab_profession",
+                "detail": "Poet",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in Profession: Storyteller or Profession: Poet."
+        },
+        {
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_area_lore",
+                "score": 5
+              },
+              {
+                "id": "ab_organization_lore",
+                "score": 5
+              },
+              {
+                "id": "ab_faerie_lore",
+                "score": 5
+              },
+              {
+                "id": "ab_magic_lore",
+                "score": 5
+              }
+            ]
+          },
+          "words": "They must have at least 5 in an Area Lore, an Organization Lore, Faerie Lore or Magic Lore."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only in Ireland."
+        }
+      ],
       "creation_xp": {
         "xp": 240,
         "abilities": [
@@ -4545,18 +5045,9 @@
       },
       "not_applied": [
         {
-          "effect": "At least 25 years old, with 5 in Profession: Storyteller or Poet and in an Area, Organization, Faerie or Magic Lore",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
-        {
           "effect": "Two seasons a year spent teaching or composing",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
-          "effect": "Only in Ireland",
-          "at_table": "The app doesn't record where they are from."
         }
       ]
     },
@@ -4575,6 +5066,22 @@
         {
           "name": "opens",
           "target": "abtype_martial"
+        }
+      ],
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "score",
+            "any_of": [
+              {
+                "id": "ab_profession",
+                "detail": "Master of Kennels",
+                "score": 1
+              }
+            ]
+          },
+          "words": "They should have Profession: Master of Kennels."
         }
       ],
       "creation_xp": {
@@ -4601,14 +5108,7 @@
             "id": "ab_ride"
           }
         ]
-      },
-      "not_applied": [
-        {
-          "effect": "They should have Profession: Master of Kennels",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        }
-      ]
+      }
     },
     {
       "id": "vf_mazdean_priest",
@@ -4630,16 +5130,8 @@
       ],
       "not_applied": [
         {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
-        },
-        {
           "effect": "Most of their time goes on prayer, rites and the sacred fire",
           "at_table": "The storyguide judges what they may do."
-        },
-        {
-          "effect": "Only in a Mazdean community, east of Mythic Europe",
-          "at_table": "The app doesn't record where they are from."
         }
       ],
       "requires": [
@@ -4658,6 +5150,20 @@
             "entry": "vf_minor_outsider",
             "least": 1
           }
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only in a Mazdean community, east of Mythic Europe."
         }
       ]
     },
@@ -4708,13 +5214,16 @@
             }
           },
           "words": "A Mendicant Friar can't take the Poor Flaw."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
         }
       ],
       "not_applied": [
-        {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
-        },
         {
           "effect": "Vows of obedience, poverty and chastity",
           "at_table": "The storyguide judges what they may do."
@@ -4787,17 +5296,23 @@
             "entry": "vf_magister_in_artibus",
             "least": 1
           }
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "A parish priest can't be Poor."
         }
       ],
       "not_applied": [
-        {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
-        },
-        {
-          "effect": "A parish priest can't be Poor",
-          "at_table": "The app doesn't record who has a parish."
-        },
         {
           "effect": "The Vow a western priest would normally take, and canon law",
           "at_table": "The storyguide judges what they may do."
@@ -4881,14 +5396,19 @@
           }
         ]
       },
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "A female character is usually an abbess, and Paid Rights opens no other position."
+        }
+      ],
       "not_applied": [
         {
           "effect": "The Church's resources, the duties of their office and canon law",
           "at_table": "The storyguide judges what they may do."
-        },
-        {
-          "effect": "For a female character, usually as an abbess, and Paid Rights opens no other position",
-          "at_table": "The app doesn't record it."
         }
       ]
     },
@@ -4929,13 +5449,16 @@
             "entry": "vf_brother_knight",
             "least": 1
           }
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a male character."
         }
       ],
       "not_applied": [
-        {
-          "effect": "Only for a male character",
-          "at_table": "The app doesn't record it."
-        },
         {
           "effect": "The Templars' funds and lands, and judging minor lay crimes",
           "at_table": "The storyguide judges what they may do."
@@ -6700,6 +7223,15 @@
       "page": 77,
       "verified": true,
       "text": "The character has attended one of the great bardic schools in Hibernia, either to receive an education (in which case he need not have attempted the punishing examination) or to commence training as a bard (in which case you should also take an appropriate bardic Social Status Virtue). For Senior or Master Bards this Virtue represents additional years of study. You receive 50 extra experience points to spend on Art of Memory, Profession: Storyteller, Profession: Poet, any Area Lore, or any Organization Lore.",
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "They need a bardic Social Status Virtue too, if they are training as a bard."
+        }
+      ],
       "creation_xp": {
         "xp": 50,
         "abilities": [
@@ -6721,13 +7253,7 @@
             "id": "ab_organization_lore"
           }
         ]
-      },
-      "not_applied": [
-        {
-          "effect": "A bardic Social Status Virtue too, if they are training as a bard",
-          "at_table": "The app doesn't record why they went there."
-        }
-      ]
+      }
     },
     {
       "id": "vf_educated_islamic",
@@ -8182,16 +8708,19 @@
             "of_kind": "virtue"
           },
           "words": "They must take a Social Status Virtue for where they are in their studies."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for a son of a nobleman or a prosperous merchant."
         }
       ],
       "not_applied": [
         {
           "effect": "Two or three servants, and tuition from a private tutor",
           "at_table": "The storyguide judges what they may do."
-        },
-        {
-          "effect": "Only for a son of a nobleman or a prosperous merchant",
-          "at_table": "The app doesn't record it."
         }
       ]
     },
@@ -8975,6 +9504,15 @@
       "verified": true,
       "text": "You have found the one person meant for you in all of creation, and the bond between the two of you cannot be sundered. Whenever you are suffering, in danger, or dejected, the thought of your love gives you strength to persevere. Thus, you may add +3 to appropriate Personality Trait rolls, and add additional bonuses as allowed by the storyguide (never in excess of +3) to activities that will return you to your love, or save her life. In dire need, she may even come to rescue you. On the other hand, you are tied to your lover, to whom you must return frequently. If you do not, you may suffer penalties to most actions requiring spirit due to melancholy. If any enchantment keeps you from your true love's side, the power of your devotion can probably break it. Your True Love is another player character, who must also have this Virtue. True Love is never one-sided.\n\nThis Virtue may be renamed 'True Friend' to cover equally close attachments which are not romantic.",
       "summary": "Has found the one person meant for them in all of creation, another player character who must also have this Virtue. The thought of their love gives them strength when they are suffering, in danger or dejected: +3 to appropriate Personality Trait rolls, and a bonus the storyguide allows, never over +3, to whatever will return them to their love or save their love's life. In dire need, their love may even come to the rescue. They must return to their love often, or may suffer penalties from melancholy to most actions requiring spirit. Their devotion can probably break an enchantment that keeps them apart. It may be renamed True Friend for an equally close bond that isn't romantic.",
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "The other character must have this Virtue too."
+        }
+      ],
       "not_applied": [
         {
           "effect": "+3 to appropriate Personality Trait rolls, and up to +3 to reach or save their love",
@@ -8983,10 +9521,6 @@
         {
           "effect": "Penalties while they are kept apart",
           "at_table": "The storyguide judges it."
-        },
-        {
-          "effect": "The other character must have this Virtue too",
-          "at_table": "The app doesn't record who it is."
         },
         {
           "effect": "Their devotion can probably break an enchantment that keeps them apart",

@@ -1500,6 +1500,14 @@
               "name": "Magic Thing"
             }
           ]
+        },
+        {
+          "name": "characteristic",
+          "kind": "characteristic",
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_human"
+          }
         }
       ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -1508,6 +1516,18 @@
       "text": "The character's essential nature has been improved through exposure to the Magic realm, often from a magic being, which gives her true form special supernatural properties. This typically changes the character's appearance enough that others can recognize that there is something unusual about her, and people might say that she has magical blood — or \"faerie blood\" (since many people in Mythic Europe do not understand the differences between the Magic and Faerie realms).\n\nThe character may learn Magic Lore during character creation, and is resistant to aging, receiving a –1 bonus to all of her Aging rolls. In addition, she receives a minor physical advantage appropriate to one of the four different types of magic beings (magic animals, magic humans, magic spirits, and magic things), the one that is associated with the character's background. Some examples are below, or you can make up your own.\n\n*Magic Animal:* The character has a physical feature normally associated with animals, such as wings, scales, gills, teeth, or claws. These give as much as a +3 bonus to appropriate activities, or may allow the character to perform actions that a normal character could not manage (such as fly, or breathe underwater). This feature is very difficult to hide, making the character obviously different from other humans.\n\n*Magic Human:* The character may increase one of his Characteristics by 1, but not above +3. This is often Strength or Stamina (to represent the blood of giant ancestors), or Presence (to represent the blood of god-like beings). This often gives the character an otherworldly appearance. The character also has a positive Reputation at level 3 among others of his bloodline.\n\n*Magic Spirit:* The character gains an appropriate Supernatural Ability (one associated with a Minor Virtue), such as Magic Sensitivity, Premonitions, Second Sight, or Wilderness Sense, with an initial score of 1, though whenever the character uses this Ability, her appearance becomes obviously supernatural. For example, her eyes might turn black, she might rise a foot from the ground, or her hair might be blown about by a wind no one else can feel.\n\n*Magic Thing:* The character has a Lesser or Personal Power associated with an object or thing. Whenever she activates the effect, her appearance also changes in a way appropriate to the form of the power. For example, a power that protects against flames would cause her skin to become dark with soot and smell like smoke, and a power that lets her walk on water might cause her to become semitransparent, like water.",
       "summary": "Exposure to the Magic realm, often from a magic being, has improved their nature, and they look unusual enough for others to notice. They may learn Magic Lore at creation and get –1 to Aging rolls. They also gain a minor advantage by the being in their background, such as these or one of your own. Magic Animal: an animal feature that is hard to hide, such as wings or gills, giving up to +3 to suitable activities or allowing new ones, such as flight. Magic Human: +1 to a Characteristic, to no more than +3, and a good Reputation of 3 among their bloodline. Magic Spirit: a Supernatural Ability of a Minor Virtue at 1, whose use shows plainly. Magic Thing: a Lesser or Personal Power of an object, which changes how they look in use.",
       "realm": "magic",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "chosen": "characteristic",
+          "amount": 1,
+          "most_score": 3,
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_human"
+          }
+        }
+      ],
       "facts": [
         {
           "name": "opens",
@@ -1523,11 +1543,6 @@
         {
           "effect": "Magic Animal: up to +3 to suitable activities, or new ones such as flight",
           "at_table": "The storyguide allows for it as they ask for the roll."
-        },
-        {
-          "effect": "Magic Human: +1 to a Characteristic, to no more than +3",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
         },
         {
           "effect": "Magic Human: a good Reputation of 3 among their bloodline",
@@ -2446,15 +2461,20 @@
       "verified": true,
       "text": "The character possesses that style of mystical beauty that, when threatened, calls royal power, folk magic, and heroism to its defense. A player may use this Virtue, once per story, to ask a storyguide to insert a fortunate coincidence, of the storyguide's choice, into a scene. The troupe may veto the use of the Virtue in any situation where supernatural aid seems profoundly unlikely. Characters with this Virtue are frequently assisted by passing knights of chivalrous inclination, often find magic weapons, and frequently have their jailers, or their jailers' daughters, fall in love with them.\n\nFaeries frequently assist characters with this Virtue. Faeries understand the classic forms of aid that beauty evokes in stories, and so many of the magical steeds and wandering princes the character encounters are actually faeries, watching the story unfold from the inside.\n\nA character lacking a positive Presence score may not have this Virtue.",
       "summary": "A mystical beauty that, when threatened, calls royal power, folk magic and heroism to its defense. Once per story their player may ask the storyguide to put a fortunate coincidence, of the storyguide's choice, into a scene. The troupe may veto this wherever supernatural aid seems profoundly unlikely. Passing knights often help them, they often find magic weapons, and their jailers, or the jailers' daughters, frequently fall in love with them. Faeries understand the forms of aid that beauty evokes in stories, and many of the magical steeds and wandering princes they meet are faeries watching the story from the inside. Only for a character with a positive Presence.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "characteristic",
+            "characteristic": "presence",
+            "least": 1
+          },
+          "words": "Their Presence must be above 0."
+        }
+      ],
       "not_applied": [
         {
           "effect": "A fortunate coincidence once per story",
           "at_table": "The storyguide chooses it, and the troupe may veto it."
-        },
-        {
-          "effect": "Only for a character whose Presence is above 0",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
         }
       ]
     },
@@ -3375,6 +3395,14 @@
               "name": "Magic Thing"
             }
           ]
+        },
+        {
+          "name": "characteristic",
+          "kind": "characteristic",
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_human"
+          }
         }
       ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -3383,6 +3411,18 @@
       "text": "The character's essential nature has been changed through exposure to the Magic realm, often because of a relationship to a magic being, which gives her true form unfortunate supernatural properties. This changes the character's appearance enough that others can immediately recognize that there is something wrong about her, and people might say that she has tainted blood. The character is more resistant to age and receives a –1 bonus to all Aging rolls, and may learn Magic Lore during character creation.\n\nHowever, the character also gains a minor physical deformity appropriate to the Magic being type that is associated with the character's background. Some examples are below, or you can make up your own.\n\n*Magic Animal:* The character has a physical feature normally associated with animals, such as wings, scales, gills, sharp teeth, or claws. These are not usable by the character, and give a –3 penalty to appropriate activities (such as running or climbing) as these deformities get in the way.\n\n*Magic Human:* The character must decrease one of his Characteristics by 1, but not below –3. This might be Strength or Stamina to represent weakened blood, or Presence to indicate a dowdy appearance. The character also has a poor Reputation of level 3 among other magic beings.\n\n*Magic Spirit:* The character has a mental block against many activities that are not supernatural, possibly due to a noticeable difficulty with retaining memories. Subtract 3 from all of the character's Intelligence and Perception rolls that do not involve a Supernatural Ability or Art.\n\n*Magic Thing:* The character has a constant Lesser Power that is mostly detrimental to it in some way, such as a ward that prevents it from picking up wooden objects, or that causes books it touches to burst into flame. The effect normally occurs involuntarily, but the character can spend a Confidence Point to prevent it from triggering.",
       "summary": "Exposure to the Magic realm, often by ties to a magic being, has changed their nature, and others see at once that something is wrong. They get –1 to Aging rolls and may learn Magic Lore at creation. They also gain a minor deformity by the being in their background, such as these or one of your own. Magic Animal: an animal feature they can't use, which gives –3 to suitable activities such as running or climbing. Magic Human: –1 to a Characteristic, to no less than –3, and a bad Reputation of 3 among other magic beings. Magic Spirit: –3 to Intelligence and Perception rolls without a Supernatural Ability or Art. Magic Thing: a constant, mostly harmful Lesser Power, which a Confidence Point stops from triggering.",
       "realm": "magic",
+      "modifiers": [
+        {
+          "total": "characteristic",
+          "chosen": "characteristic",
+          "amount": -1,
+          "least_score": -3,
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_human"
+          }
+        }
+      ],
       "facts": [
         {
           "name": "opens",
@@ -3398,11 +3438,6 @@
         {
           "effect": "Magic Animal: –3 to activities the feature gets in the way of",
           "at_table": "The storyguide allows for it as they ask for the roll."
-        },
-        {
-          "effect": "Magic Human: –1 to a Characteristic, to no less than –3",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
         },
         {
           "effect": "Magic Human: a bad Reputation of 3 among other magic beings",

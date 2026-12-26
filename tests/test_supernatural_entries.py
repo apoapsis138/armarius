@@ -55,6 +55,7 @@ from armarius.rules import (
     Pick,
     RuleContext,
     ability_access,
+    characteristic_total,
     check_raised_scores,
     collect_modifiers,
     points_held,
@@ -281,6 +282,32 @@ def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
         assert isinstance(taking(_taken(vessels, material="leather"))(), Applied)
         refused(pottery, "only once for each choice")
     for blood in ("vf_magical_blood", "vf_monstrous_blood"):
-        human = _taken(blood, being="magic_human")
+        human = _taken(blood, being="magic_human", characteristic="stamina")
         refused(taking(human, realm="infernal"), "always of the Magic realm")
         assert isinstance(taking(human)(), Applied)
+
+
+@pytest.mark.parametrize(
+    ("id", "being", "saved", "added"),
+    [
+        ("vf_magical_blood", "magic_human", 2, 1),
+        # "but not above +3", and "but not below –3".
+        ("vf_magical_blood", "magic_human", 3, 0),
+        ("vf_magical_blood", "magic_spirit", 0, 0),
+        ("vf_monstrous_blood", "magic_human", -2, -1),
+        ("vf_monstrous_blood", "magic_human", -3, 0),
+        ("vf_monstrous_blood", "magic_thing", 0, 0),
+    ],
+)
+def test_blood_of_a_magic_human_moves_the_characteristic_chosen(
+    id: str, being: str, saved: int, added: int
+) -> None:
+    """DE pp. 93 and 138."""
+    entry = _taken(id, being=being, characteristic="stamina")
+    bearer = replace(MAKING, stamina=saved, virtues_and_flaws=(entry,))
+    context = RuleContext(
+        saga=INFO, character=bearer, place=NO_AURA, catalog=load_definitive_edition()
+    )
+    assert characteristic_total(context, "stamina").total == saved + added
+    assert characteristic_total(context, "strength").total == 0
+    assert check_raised_scores(context) == ()

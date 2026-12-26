@@ -332,7 +332,12 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     be in a state. `requires` is what must be so of whoever takes it, or of
     whoever takes it with one answer to its blank (`if_chosen`). A state a
     modifier waits on counts only while something they hold offers it, and a
-    pack that names one nothing offers is refused.
+    pack that names one nothing offers is refused. A requirement alone may
+    also ask an age (`IsAged`), a score in any of some Abilities (`HasScore`)
+    or a Characteristic (`HasCharacteristic`), and say what no record holds,
+    as a reminder that blocks nothing (`JudgedAtTable`). They are read as the
+    character stands, so none of them turns a modifier or a fact on or off
+    (`armarius/rules/requirements.py`).
   - **Given Reputations:** a Virtue or Flaw entry may give Reputations
     (`GivenReputation`), each naming its type's table and saying whether it
     is good or bad. They are worked out from the held entry each time and

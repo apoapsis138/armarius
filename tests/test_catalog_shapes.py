@@ -162,6 +162,29 @@ def _row(**fields: Any) -> dict[str, Any]:
                 {**GIFTED, "when": {"kind": "holds", "entry": "C:/leak"}},
             )
         ),
+        *(
+            (
+                "virtue",
+                {"requires": [{**NEED, "condition": {"kind": kind, **asked}}]},
+                f"requires.0.condition.{kind}{where}",
+                words,
+            )
+            for kind, asked, where, words in (
+                ("age", {}, "", "a least or a most"),
+                ("age", {"least": 0}, ".least", ""),
+                ("age", {"least": 9, "most": 8}, ".most", "less than the least"),
+                ("age", {"most": 8, "less": "intelligence"}, ".less", "a least alone"),
+                ("age", {"least": 8, "less": "C:/leak"}, ".less", ""),
+                ("score", {"any_of": ()}, ".any_of", "needs an Ability"),
+                ("characteristic", {"characteristic": "presence"}, ".least", ""),
+            )
+        ),
+        (
+            "virtue",
+            {"requires": [{**NEED, "condition": {"kind": "at_table"}}]},
+            "requires.0.strength",
+            "only advice",
+        ),
         ("virtue", {"name": "Fond of {thing}"}, "name", "isn't one of its blanks"),
         ("virtue", _blank(kind="C:/leak"), "blanks.0.kind", "should be 'ability'"),
         ("virtue", _blank(name="Thing"), "blanks.0.name", "lower-case words"),

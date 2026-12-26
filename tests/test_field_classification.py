@@ -851,6 +851,23 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "xp": 45,
             "lab_ability": target_id,
         },
+        (models.ScoreOf, "id", "required_score"): {
+            **head,
+            "id": "use:vf_score",
+            "kind": "virtue",
+            "name": "Score",
+            "size": "minor",
+            "category": "general",
+            "requires": [
+                {
+                    "condition": {
+                        "kind": "score",
+                        "any_of": [{"id": target_id, "score": 1}],
+                    },
+                    "words": "Skilled.",
+                }
+            ],
+        },
         (models.ScoreOf, "id", "stage_minimums"): {
             **head,
             "id": "use:stage_min",
