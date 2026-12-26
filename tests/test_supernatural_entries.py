@@ -55,6 +55,7 @@ from armarius.rules import (
     Pick,
     RuleContext,
     ability_access,
+    check_raised_scores,
     collect_modifiers,
     points_held,
     size_total,
@@ -180,6 +181,8 @@ def test_a_fay_heritage_adds_what_that_blood_gives_and_no_other(
 
     assert lines(replace(context, claimed_circumstances=frozenset(claimed))) == added
     assert lines(context) == ({} if claimed else added)
+    # They may be of that blood though it adds nothing.
+    assert check_raised_scores(context) == ()
 
 
 def test_the_blood_of_the_nephilim_makes_them_larger_and_opens_dominion_lore() -> None:

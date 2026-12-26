@@ -68,7 +68,8 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
 def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
     """Each Virtue or Flaw that raises a Characteristic their score in it is too
     low for, or already as high as it may raise it, as Great Characteristic is
-    for +3 and stops at +5 (DE p. 83)."""
+    for +3 and stops at +5 (DE p. 83). A bonus that comes with one of its choices
+    may add nothing, as Sidhe Blood's does to a Presence of +3 (DE p. 79)."""
     created = as_created(context)
     found: list[Check] = []
     capped: dict[str, list[tuple[VirtueOrFlaw, TakenEntry, Modifier]]] = {}
@@ -105,7 +106,7 @@ def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
     for name, raising in capped.items():
         added = amounts_added([each[2] for each in raising], saved_score(created, name))
         for (entry, taken, modifier), amount in zip(raising, added, strict=True):
-            if not amount:
+            if not amount and modifier.if_chosen is None:
                 mark(
                     entry,
                     taken,
