@@ -10,6 +10,7 @@ Books cited:
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 from html import unescape
 from pathlib import Path
@@ -19,9 +20,11 @@ from gui_kit import (
     WAIT,
     answers,
     app_fixture,  # noqa: F401
+    buttons_of,
     click_rail,
     listed_in,
     pick,
+    picks_in_a_list,
     press,
     press_on,
     rows,
@@ -32,23 +35,29 @@ from gui_kit import (
     words,
 )
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QFontMetricsF, QTextDocumentFragment
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
+    QLabel,
     QListWidget,
     QPushButton,
     QWidget,
 )
+from sources_kit import MARSH_BORN, practice
 
 from armarius.commands import Applied, Desk, DropVirtueOrFlaw, RecordsRead
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
+from armarius.gui.listed_field import ListedField
+from armarius.gui.style.opening import opening_lines
 from armarius.gui.widgets import Codex
+from armarius.gui.widgets.reading import Reading
 from armarius.gui.window import MainWindow
 from armarius.records import Character, Chosen, Grant, TakenEntry
-from armarius.seats import Viewer
+from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
 #: In Play, a Sufi by Social Status, which gave them a Story Flaw.
@@ -204,30 +213,118 @@ def test_a_side_of_the_sheet_is_added_to_changed_and_taken_from(
     assert not _chapter(window).findChildren(QPushButton)
 
 
-def _picks_in_a_list(window: MainWindow, box: QDialog, label: str, name: str) -> str:
-    """Pick `name` in the list the field `label` opens: what that is titled."""
-    assert isinstance(box, FormWindow)
-    before = window.ask
-    field = rows(box)[label]
-    assert isinstance(field, QPushButton)
+def test_what_an_entry_gives_is_picked_from_a_list_of_its_own(
+    window: MainWindow, sagas: Path
+):
+    """A Sufi has a Minor Story Flaw of the player's finding (DE p. 111)."""
+    path = _open(window, sagas)
+    asks = "Minor Story Flaw"
 
-    def choose(chooser: QDialog) -> None:
-        assert isinstance(chooser, FormWindow)
-        listed = chooser.findChild(QListWidget)
-        assert listed is not None
-        listed.setCurrentItem(listed_in(chooser)[name])
-        press(chooser, "Choose")
+    def story(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        field = rows(box)[asks]
+        assert isinstance(field, QPushButton)
+        box.ask = lambda chooser: press_on(chooser, "Cancel")
+        field.click()
+        assert field.text() == "Primogeniture Lineage"
+        assert picks_in_a_list(window, box, asks, "Visions") == f"Choose the {asks}"
+        press(box, "OK")
 
-    # A box asks through the window it was opened from.
-    box.ask = lambda each: (
-        each.show(),
-        choose(each),
-        titles.append(each.windowTitle()),
-    )
-    titles: list[str] = []
-    field.click()
-    assert field.text() == name and window.ask is before
-    return titles[0]
+    answers(window, story)
+    _choose(window, "Sufi")["Edit"].click()
+    sufi, given = _saved(path).virtues_and_flaws[2:]
+    assert (sufi.copy_id, given.id) == ("c", "vf_visions")
+    assert given.grant is not None and given.grant.by_copy == "c"
+
+
+def _plain(label: QLabel) -> str:
+    """What a label of rich text reads as."""
+    return " ".join(QTextDocumentFragment.fromHtml(label.text()).toPlainText().split())
+
+
+def _read_in_full(within: QWidget, reading: Reading) -> str:
+    """Press Read in full: all that the window it opens says."""
+    press_on(within, "Read in full")
+    opened = reading.window
+    assert opened is not None and opened.isVisible()
+    said = " ".join(words(opened))
+    opened.close()
+    return said
+
+
+@pytest.mark.shows("dialog/read-in-full")
+@pytest.mark.shows("page/character | read_in_full (More action)")
+@pytest.mark.shows("tab/character/Virtues & Flaws | Virtue or Flaw: Read in full")
+@pytest.mark.shows(
+    "tab/character/Virtues & Flaws | Virtue or Flaw card: problem mark and advice"
+)
+@pytest.mark.shows("tab/character/Virtues & Flaws | Inspector: Virtue and Flaw text")
+@pytest.mark.shows(
+    "tab/character/Virtues & Flaws | Inspector: Read in full for a Virtue or Flaw"
+)
+def test_a_card_opens_its_text_and_says_what_is_wrong(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Magic Items is only for a Redcap (DE p. 92), and a Bard should be
+    Educated in it (DE p. 71)."""
+    held = ("vf_magic_items", "vf_bard", "vf_berserk", MARSH_BORN["id"])
+    alys = replace(IDA, virtues_and_flaws=tuple(TakenEntry(id=each) for each in held))
+    path = saga(sagas, records=(alys,))
+    fen = "You grew up **on the fen**, <far> from any road." + " Peat." * 130
+    practice(path, sagas, {**MARSH_BORN, "text": fen, "summary": "*Fen* folk."})
+    window.open_saga(path)
+    window.open_character(IDA.id)
+
+    # The player of a character reads what their storyguide does.
+    for viewer in (DESKTOP, Viewer("ana", "player")):
+        monkeypatch.setattr("armarius.gui.window.DESKTOP", viewer)
+        window.redraw()
+        cards = {
+            card.accessibleName(): words(card)
+            for card in _chapter(window).findChildren(ClickableCard)
+        }
+        name, tier, opening, mark, category = cards["Magic Items"]
+        assert (name, tier, category) == ("Magic Items", "Minor", "General")
+        assert "You begin with 25 more starting" in opening.replace("\n", " ")
+        assert opening.endswith("…") and opening.count("\n") == 1
+        assert mark == "✘ Magic Items is only for a Redcap."
+        assert "☞ They should take the Educated (Bardic) Virtue." in cards["Bard"]
+        assert cards["Marsh-Born"][2:] == ["Fen folk.", "General"]
+
+        codex = window.page().findChild(Codex)
+        assert codex is not None
+        inspector = codex.inspector
+        _choose(window, "Magic Items")
+        said = _plain(inspector.body)
+        assert "Tier: Minor ✘ Magic Items is only for a Redcap. You begin" in said
+        assert "greater than Level 30. Source: DE p. 92" in said
+        assert "Read in full" not in buttons_of(inspector)
+        _choose(window, "Marsh-Born")
+        assert "Fen folk. A long entry:" in _plain(inspector.body)
+        whole = _read_in_full(inspector, inspector.reading)
+        assert "<far>" in unescape(whole) and "Practice Pack" in whole
+
+    metrics = QFontMetricsF(window.font())
+    (line,) = opening_lines("x" * 200, metrics, 120)
+    assert line.endswith("…") and metrics.horizontalAdvance(line) <= 120
+
+    monkeypatch.setattr("armarius.gui.window.DESKTOP", DESKTOP)
+    window.redraw()
+
+    def reads(box: QDialog) -> None:
+        listed, field = box.findChild(QListWidget), box.findChild(ListedField)
+        assert listed is not None and field is not None
+        listed.setCurrentItem(listed_in(box)["Tough"])
+        assert "bonus on your Soak" in field.facts.text()
+        assert not field.read.isVisible()
+        listed.setCurrentItem(listed_in(box)["Magical Blood"])
+        assert "A long entry:" in field.facts.text()
+        assert len(_read_in_full(box, field.reading)) > 750
+        assert box.isVisible() and listed.currentItem().text().startswith("Magical")
+        press_on(box, "Cancel")
+
+    answers(window, reads)
+    _add(window, "Add Virtues").click()
 
 
 def test_a_group_of_abilities_is_named_and_ticked_beside_its_other_questions(
@@ -270,6 +367,10 @@ def test_a_group_of_abilities_is_named_and_ticked_beside_its_other_questions(
 
         def drive(chooser: FormWindow) -> None:
             chooser.ask = craft_box
+            listed, field = (chooser.findChild(t) for t in (QListWidget, ListedField))
+            assert listed is not None and field is not None
+            listed.setCurrentItem(listed_in(chooser)["Guile"])
+            assert "Telling convincing lies" in field.facts.text()
             listed_in(chooser)["Guile"].setCheckState(Qt.CheckState.Unchecked)
             tick(chooser, "Craft: (type)")
 
@@ -317,7 +418,7 @@ def _goes_meanwhile(window: MainWindow, path: Path, copy_id: str, box: QDialog):
     assert isinstance(box, FormWindow)
     pick(box, "What changes", "exchange")
     pick(box, "Chosen wrongly", copy_id)
-    _picks_in_a_list(window, box, "Exchanged for", "Tough")
+    picks_in_a_list(window, box, "Exchanged for", "Tough")
     assert window.saga is not None
     with SagaReader.open(path) as reader:
         version = reader.get(Character, IDA.id).version
@@ -344,12 +445,12 @@ def test_what_changes_during_the_saga_is_gained_lost_and_exchanged(
 
     def gain(box: QDialog) -> None:
         pick(box, "What changes", "gain_virtue")
-        _picks_in_a_list(window, box, "Virtue gained", "Knight")
+        picks_in_a_list(window, box, "Virtue gained", "Knight")
         assert "choose A change of Social Status" in box.says.text()
         pick(box, "What changes", "gain_flaw")
         press(box, "Save")
         assert box.isVisible() and "Choose the Flaw gained." in box.says.text()
-        assert _picks_in_a_list(window, box, "Flaw gained", "Visions") == (
+        assert picks_in_a_list(window, box, "Flaw gained", "Visions") == (
             "Choose the Flaw"
         )
 
@@ -365,24 +466,24 @@ def test_what_changes_during_the_saga_is_gained_lost_and_exchanged(
     def status(box: QDialog) -> None:
         pick(box, "What changes", "social_status")
         pick(box, "Old Social Status", "c")
-        _picks_in_a_list(window, box, "New Social Status", "Knight")
+        picks_in_a_list(window, box, "New Social Status", "Knight")
         assert "Knight (Minor Virtue) replaces Sufi." in box.says.text()
 
     def exchange(box: QDialog) -> None:
         pick(box, "What changes", "exchange")
         # There is room for the same one again once the wrong one has gone.
         pick(box, "Chosen wrongly", "b")
-        _picks_in_a_list(window, box, "Exchanged for", "Puissant Ability")
+        picks_in_a_list(window, box, "Exchanged for", "Puissant Ability")
         pick(box, "Ability", "ab_awareness")
         assert "Awareness touches the character's" in unescape(box.says.text())
         pick(box, "Chosen wrongly", "a")
-        _picks_in_a_list(window, box, "Exchanged for", "Giant Blood")
+        picks_in_a_list(window, box, "Exchanged for", "Giant Blood")
         assert "only for another Minor one (Grogs p. 61)" in box.says.text()
         new = rows(box)["New to the saga (bigger changes)"]
         assert isinstance(new, QCheckBox)
         new.click()
         assert "change the character's Characteristics" in unescape(box.says.text())
-        _picks_in_a_list(window, box, "Exchanged for", "Large")
+        picks_in_a_list(window, box, "Exchanged for", "Large")
 
     def change(drive: Callable[[QDialog], None]) -> tuple[TakenEntry, ...]:
         def then_save(box: QDialog) -> None:

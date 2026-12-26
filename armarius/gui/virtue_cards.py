@@ -10,23 +10,26 @@ from functools import partial
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
-from ..port import Act, Entry, Group, SectionView
+from ..markup import markdown_text, plain
+from ..port import Act, Entry, Group, SectionView, Summary
 from .acts import list_buttons
 from .cards import ClickableCard, as_written
 from .picks import Picks, mark_among
 from .places import at
 from .sections import section
 from .sheet_parts import side_by_side
-from .style.pieces import serif, text, tier_badge
-from .style.tokens import HEADING, HINT, LABEL, L
+from .style.opening import Opening
+from .style.pieces import data_font, serif, text, tier_badge
+from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, L
 from .themes import Palette
 
 
 def vf_card(
     entry: Entry, colour: str, p: Palette, on_click: Callable[[], None]
 ) -> ClickableCard:
-    """A Virtue or Flaw as a card edged in `colour`: its name, tier and
-    category, or what is said of one with neither."""
+    """A Virtue or Flaw as a card edged in `colour`: its name and tier, how
+    its text opens, what is wrong with it or advised, and its category, or
+    what is said of one with neither."""
     name, tier, category = (*entry.cells, "", "")[:3]
     card = ClickableCard(p, edge=colour, pad=10)
     card.setAccessibleName(name)
@@ -36,6 +39,15 @@ def vf_card(
     if tier:
         top.addWidget(tier_badge(tier, colour, p), 0, Qt.AlignmentFlag.AlignTop)
     card.column.addLayout(top)
+    details = entry.details or Summary(title=name)
+    if details.description:
+        words = plain(markdown_text(details.description))
+        card.column.addWidget(Opening(words, p["dim"], data_font(DATA)))
+    for each in details.remarks:
+        ink = p["text-error" if each.mark == "✘" else "foreground"]
+        words = f"{each.mark} {each.words}"
+        said = text(words, ink, serif(VALUE, symbols=True), wrap=True)
+        card.column.addWidget(as_written(said))
     card.column.addWidget(
         text(category or entry.note, p["dim"], serif(LABEL, caps=True))
     )

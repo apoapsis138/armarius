@@ -9,7 +9,7 @@ has those in place of its type's (DE pp. 56, 58).
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from typing import Final
 
@@ -28,7 +28,7 @@ from ..records import TakenEntry
 from .access import check_closed_classes
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
-from .creation import Check, CreationCheck, Mark, check_trait_limits, in_points
+from .creation import Check, Concern, CreationCheck, Mark, check_trait_limits, in_points
 from .experience import creation_stages
 from .grants import check_gifts
 from .modifiers import collect_modifiers, entries_paid_for, held_entries
@@ -135,18 +135,23 @@ def check_barred(context: RuleContext) -> Check | None:
     created = as_created(context)
     held, _ = held_entries(created)
     barred = [
-        context.catalog.label(taken)
+        taken
         for entry, taken in held
         if entry.size in allowed.barred_sizes
         or _is_barred(entry.categories(taken), allowed.barred_categories)
         or any(bars(created, need) for need in entry.requires)
     ]
-    broken = [f"Not for their type: {', '.join(barred)}."] if barred else []
+
+    def not_theirs(among: Iterable[TakenEntry]) -> str:
+        names = ", ".join(map(context.catalog.label, among))
+        return f"Not for their type: {names}."
+
     return Check(
         step="Virtues and Flaws for their type",
-        mark="✘" if broken else "✔",
-        words=" ".join(broken) or "Nothing their type may not take.",
+        mark="✘" if barred else "✔",
+        words=not_theirs(barred) if barred else "Nothing their type may not take.",
         citation=allowed.citation,
+        about=tuple(Concern(each.copy_id, not_theirs((each,))) for each in barred),
     )
 
 

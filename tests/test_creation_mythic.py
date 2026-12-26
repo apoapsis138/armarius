@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, bare, value_of
+from conftest import INFO, bare, new_saga, value_of
 from creation_kit import (
     MAKING,
     RANKED,
@@ -42,8 +42,10 @@ from armarius.commands import (
     SpendCreationXp,
     TakeVirtueOrFlaw,
 )
+from armarius.port.houses import StatusVirtueForm
 from armarius.records import (
     AbilityXp,
+    Chosen,
     Grant,
     TakenEntry,
 )
@@ -51,12 +53,15 @@ from armarius.rules import (
     NO_AURA,
     Check,
     Mark,
+    Pick,
     RuleContext,
     check_mythic_kind,
     grant_ability,
     remove_grants,
 )
 from armarius.rules.dice import SeededDice
+from armarius.seats import DESKTOP
+from armarius.store import SagaReader
 
 MIGHT = ("free_virtue", "vf_demonic_might", "")
 WISE = ("social_status", "vf_wise_one", "arcane")
@@ -382,6 +387,40 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
     assert held(path)[0] == before
 
 
+def _reopens_as_chosen(path: Path, houses: Catalog, chosen: tuple[Pick, ...]) -> None:
+    now, _ = held(path)
+    # Reopening its form keeps their answer to the required Flaw, even one saved
+    # before its blank had a name.
+    older = tuple(
+        replace(taken, choices=(), detail="Faerie Lore")
+        if taken.id == "vf_major_pagan"
+        else taken
+        for taken in now.virtues_and_flaws
+    )
+    folder = path.parent / "older"
+    folder.mkdir()
+    older_saga = new_saga(folder, replace(now, virtues_and_flaws=older))
+    # The required Flaw is listed first though its book is gone, and no other is.
+    left = {
+        key: each
+        for key, each in houses.entries.items()
+        if key not in ("vf_major_pagan", "vf_fault")
+    }
+    asks = StatusVirtueForm(character_id=now.id)
+    with SagaReader.open(older_saga) as reader:
+        form = asks.request(reader, DESKTOP, houses)
+        without = asks.request(reader, DESKTOP, Catalog(left))
+    assert form is not None and without is not None
+    again = form.build({})
+    assert isinstance(again, ChooseMythicKind)
+    assert [pick.entry for pick in again.picks] == [pick.entry for pick in chosen]
+    for request, gone in ((form, False), (without, True)):
+        (flaw,) = (q for q in request.asks({}).questions if q.label == "Flaw")
+        assert flaw.listing is not None
+        first, *others = (each.key for each in flaw.listing.entries)
+        assert first == "vf_major_pagan" and ("vf_fault" in others) != gone
+
+
 def test_what_a_kind_gives_that_they_took_already_is_marked(
     path: Path, chooser: SingleWriter, houses: Catalog
 ):
@@ -414,10 +453,15 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
     check = checks_of(chooser, path)[0]
     assert (check.mark, "missing" in check.words) == ("✘", True)
     # Three copies of one that counts once aren't the three Minor asked for.
-    send(
-        chooser, path, ChooseMythicKind, kind="kind_spirit_votary", picks=picked(*THREE)
+    faerie = Chosen(blank="lore", value="faerie")
+    pagan = EntryRef(id="vf_major_pagan", choices=(faerie,))
+    chosen = (*picked(*THREE), Pick(choice="flaw", entry=pagan))
+    result = send(
+        chooser, path, ChooseMythicKind, kind="kind_spirit_votary", picks=chosen
     )
+    assert isinstance(result, Applied), result
     now, _ = held(path)
+    _reopens_as_chosen(path, houses, chosen)
     kept = tuple(
         replace(taken, id="vf_glow", copy_id="")
         if taken.id in ("vf_boon", "vf_omen")

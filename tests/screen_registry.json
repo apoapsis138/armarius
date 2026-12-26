@@ -301,7 +301,7 @@
 {"screen": "dialog/pilgrimage-more", "help": "pilgrimage-more", "left": "supplement religion chapter, waits for its book"},
 {"screen": "dialog/aging-due", "help": "aging-due", "moment": 6},
 {"screen": "dialog/plan-season", "help": "plan-season", "moment": 3},
-{"screen": "dialog/read-in-full", "help": "read-in-full", "moment": 1, "card": "STORY-4080"},
+{"screen": "dialog/read-in-full", "help": "read-in-full", "on_screen": true, "test": "tests/test_gui_virtues.py::test_a_card_opens_its_text_and_says_what_is_wrong"},
 {"screen": "dialog/recovery-roll", "help": "recovery-roll", "moment": 3},
 {"screen": "dialog/reputation-roll", "help": "reputation-roll", "on_screen": true, "test": "tests/test_gui_traits.py::test_traits_and_reputations_are_written_on_the_worksheet_and_rolled_on_the_sheet"},
 {"screen": "dialog/resolve-twilight", "help": "resolve-twilight", "moment": 4},

@@ -11,6 +11,7 @@ its own `Section`, and the sheet works without it.
 
 from __future__ import annotations
 
+from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import replace
 from functools import partial
@@ -66,6 +67,7 @@ from ..rules import (
     score_progress,
     short_arts,
     size_total,
+    with_copy_ids,
 )
 from ..seats import FIELDS, SeenCharacter, Viewer, seen
 from ..seats.fields import reaches
@@ -77,6 +79,7 @@ from .creation import (
     Subject,
     called,
     character_read,
+    checks_of,
     signed,
 )
 from .description import DESCRIPTION, OUT_OF_PLAY, SECRETS
@@ -99,20 +102,19 @@ from .sheet import (
     Entry,
     Fact,
     Group,
+    Remark,
     Section,
     SectionView,
     SeenContext,
     SheetView,
     Summary,
     for_magi,
+    with_text,
 )
 from .traits import with_reputation_acts, with_trait_acts
 
 #: What an entry says when the saga holds an id the catalog has nothing for.
 UNKNOWN = "Not in the catalog"
-
-#: Above this length, a book description shows its short summary first.
-LONG_TEXT = 750
 
 ADVANCEMENT = Citation(book=DE_BOOK, page=49, verified=True)
 #: What a Formulaic spell needs of its Casting Score (DE p. 213).
@@ -171,12 +173,6 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
 def why_out_of_play(out: OutOfPlay) -> str:
     why = "doesn't pass this version's checks" if out.problem else "is disabled"
     return f"Out of play: {out.title} {why}, so this has no effect."
-
-
-def _abridged(text: str, short: str) -> tuple[str, bool, str]:
-    if len(text) > LONG_TEXT and short:
-        return short, True, text
-    return text, False, ""
 
 
 def plain_label(key: str) -> str:
@@ -252,7 +248,6 @@ def ability_entry(context: SeenContext, ability: Ability, held: AbilityXp) -> En
     kind_line = f"{plain_label(ability.type)} Ability"
     subtitle = f"{kind_line}  ·  {held.specialty}" if held.specialty else kind_line
     made = ability_in_use(context.rules, ability, held)
-    description, abridged, full_description = _abridged(ability.text, ability.summary)
     return Entry(
         key=ability.id,
         cells=(
@@ -265,13 +260,13 @@ def ability_entry(context: SeenContext, ability: Ability, held: AbilityXp) -> En
         progress=score_progress(held.xp, ABILITY_STEP),
         citation=ability.citation,
         breakdown=made,
-        details=Summary(
-            title=label,
-            subtitle=subtitle,
-            facts=_bought(score, held.xp, next_xp, made),
-            description=description,
-            abridged=abridged,
-            full_description=full_description,
+        details=with_text(
+            Summary(
+                title=label,
+                subtitle=subtitle,
+                facts=_bought(score, held.xp, next_xp, made),
+            ),
+            ability,
         ),
     )
 
@@ -313,16 +308,37 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
             cells=(label, size, OUT_OF_PLAY if out else category),
             group=entry.kind,
             citation=entry.citation,
-            details=Summary(
-                title=label,
-                subtitle=f"{size}  ·  {category}",
-                facts=facts,
-                note=why_out_of_play(out) if out else "",
+            details=with_text(
+                Summary(
+                    title=label,
+                    subtitle=f"{size}  ·  {category}",
+                    facts=facts,
+                    note=why_out_of_play(out) if out else "",
+                ),
+                entry,
             ),
         )
 
     held = context.character.virtues_and_flaws
-    return _listed(context, held, VirtueOrFlaw, shown, out_too=True)
+    listed = _listed(context, held, VirtueOrFlaw, shown, out_too=True)
+    return tuple(
+        replace(entry, details=replace(entry.details, remarks=remarks))
+        if entry.details
+        else entry
+        for entry, remarks in zip(listed, _remarks(rules), strict=True)
+    )
+
+
+def _remarks(context: RuleContext) -> tuple[tuple[Remark, ...], ...]:
+    """What is broken or advised of each Virtue and Flaw they hold, in order."""
+    # One in a damaged save may have no copy id for a check to know it by.
+    character = with_copy_ids(context.character)
+    found: defaultdict[str, list[Remark]] = defaultdict(list)
+    for check in checks_of(replace(context, character=character), "virtues"):
+        if check.mark in ("✘", "☞"):
+            for each in check.about:
+                found[each.copy_id].append(Remark(mark=check.mark, words=each.words))
+    return tuple(tuple(found[each.copy_id]) for each in character.virtues_and_flaws)
 
 
 def _how_it_came(context: RuleContext, held: TakenEntry) -> Iterator[Fact]:
@@ -527,7 +543,15 @@ SECTIONS: dict[str, Section] = {
     "virtues_and_flaws": Section(
         title="Virtues and Flaws",
         columns=("Virtue or Flaw", "Tier", "Category"),
-        reads=_MODIFIED,
+        reads=(
+            *CHARACTERISTICS,
+            "year_of_birth",
+            "abilities",
+            "creation_ledger",
+            "personality_traits",
+            "reputations",
+            *_MODIFIED,
+        ),
         entries=virtues_and_flaws,
         groups=_virtue_and_flaw_groups,
     ),

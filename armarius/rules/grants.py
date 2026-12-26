@@ -32,7 +32,7 @@ from ..records import (
 )
 from .abilities import ABILITY_STEP, ability_held, ability_key
 from .context import RuleContext
-from .creation import Check, Mark, worst
+from .creation import Check, Concern, Mark, worst
 from .modifiers import held_entries
 from .scores import xp_for_score
 from .taking import (
@@ -210,13 +210,14 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
         if stray:
             words = f"They have something the {giver} doesn't give them."
             parts.append(("✘", words))
-        words = " ".join(words for _, words in parts if words)
+        words = " ".join(words for _, words in parts if words) or "All of it is held."
         found.append(
             Check(
                 step=f"What {context.catalog.label(taken)} gives",
                 mark=worst(("✔", *(mark for mark, _ in parts))),
-                words=words or "All of it is held.",
+                words=words,
                 citation=entry.citation,
+                about=(Concern(taken.copy_id, words),),
             )
         )
     return tuple(found)
