@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, made_up_pack, writer_on
+from conftest import INFO, made_up_pack, taken_as, writer_on
 from creation_kit import (
     APPRENTICE,
     CHILDHOOD,
@@ -212,14 +212,27 @@ def test_what_they_hold_opens_an_ability_and_what_closes_it_wins(
         # DE pp. 88, 167.
         ("vf_knight", "", {"ab_single_weapon"}),
         ("vf_rabbi", "", {"ab_judaic_lore"}),
+        # DE pp. 70, 77, 98, 115: a General Virtue opens a type, or several.
+        ("vf_arcane_lore", "", {"ab_magic_lore"}),
+        ("vf_educated", "", {"ab_dead_language", "ab_medicine"}),
+        (
+            "vf_mentored_by_demons",
+            "",
+            {"ab_dead_language", "ab_medicine", "ab_magic_lore", "ab_single_weapon"},
+        ),
+        ("vf_warrior", "", {"ab_single_weapon"}),
+        # DE p. 104: experience for them, and leave to take none.
+        ("vf_privileged_upbringing", "", set[str]()),
+        # DE p. 110: the one Lore, and no other Arcane Ability.
+        ("vf_student_of_realm", "magic", {"ab_magic_lore"}),
+        ("vf_student_of_realm", "faerie", set[str]()),
     ],
 )
 def test_a_status_opens_what_the_book_says_and_what_was_chosen(
     status: str, chosen: str, opened: set[str]
 ):
     catalog = load_definitive_edition()
-    choices = (Chosen(blank="abilities", value=chosen),) if chosen else ()
-    who = {"virtues_and_flaws": (TakenEntry(id=status, choices=choices),)}
+    who = {"virtues_and_flaws": (taken_as(status, chosen),)}
     asked = {
         "ab_dead_language": (LATER, "Latin"),
         "ab_medicine": (LATER, ""),

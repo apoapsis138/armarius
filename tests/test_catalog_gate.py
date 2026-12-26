@@ -1049,7 +1049,7 @@ def test_every_fact_is_read_and_on_several_entries_or_approved(
     ]
     assert fact_problems(uses, read - {"opens"}) == ["opens is read by nothing"]
     # An entry's condition reads a fact as a rule does.
-    assert facts_read(shipped, tmp_path) == {"has_the_gift"}
+    assert facts_read(shipped, tmp_path) == {"has_the_gift", "opens"}
 
 
 def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:

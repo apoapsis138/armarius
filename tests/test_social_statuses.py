@@ -10,6 +10,8 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Outsider: p. 140
 - Senior Clergy: p. 107
 - Templar Administrator and Templar Commander: p. 111
+- Famous, Physician of Salerno, Protection and Templar Prestige: pp. 80, 103,
+  105 and 112
 """
 
 from __future__ import annotations
@@ -46,8 +48,16 @@ from armarius.rules.requirements import check_social_statuses
 
 LOCAL = "table_reputation_local"
 CHURCH = "table_reputation_ecclesiastical"
+SCHOOL = "table_reputation_academic"
+GOOD = {"reputation": "good"}
+BAD = {"reputation": "bad"}
+BISHOP = {"protector": "the Bishop"}
 KNIGHTED = ("vf_brother_knight", "vf_temporal_influence")
 TOGETHER = FinishSteps(checks=(check_social_statuses,))
+
+
+def _famed(kind: str) -> dict[str, str]:
+    return {"kind of reputation": kind, "reputation": "Swordsman"}
 
 
 def holding(writer: SingleWriter, path: Path, kind: CharacterType, *ids: str) -> None:
@@ -57,25 +67,32 @@ def holding(writer: SingleWriter, path: Path, kind: CharacterType, *ids: str) ->
 
 
 @pytest.mark.parametrize(
-    ("status", "answer", "gives", "reputations", "page"),
+    ("status", "answers", "gives", "reputations", "page"),
     [
-        ("vf_templar_commander", "", KNIGHTED, {(LOCAL, 3, False)}, 111),
-        ("vf_senior_clergy", "good", (), {(LOCAL, 4, False), (CHURCH, 4, False)}, 107),
-        ("vf_senior_clergy", "bad", (), {(LOCAL, 4, True), (CHURCH, 4, True)}, 107),
-        ("vf_failed_master", "", (), {(LOCAL, 4, True)}, 128),
+        ("vf_templar_commander", {}, KNIGHTED, {(LOCAL, 3, False)}, 111),
+        ("vf_senior_clergy", GOOD, (), {(LOCAL, 4, False), (CHURCH, 4, False)}, 107),
+        ("vf_senior_clergy", BAD, (), {(LOCAL, 4, True), (CHURCH, 4, True)}, 107),
+        ("vf_failed_master", {}, (), {(LOCAL, 4, True)}, 128),
+        # The General Virtues that give one.
+        ("vf_protection", {**BISHOP, **GOOD}, (), {(LOCAL, 3, False)}, 105),
+        ("vf_protection", {**BISHOP, **BAD}, (), {(LOCAL, 3, True)}, 105),
+        ("vf_famous", _famed("local"), (), {(LOCAL, 4, False)}, 80),
+        ("vf_famous", _famed("ecclesiastical"), (), {(CHURCH, 4, False)}, 80),
+        ("vf_templar_prestige", {}, (), {(CHURCH, 4, False)}, 112),
+        ("vf_physician_of_salerno", {}, (), {(SCHOOL, 2, False)}, 103),
     ],
 )
-def test_a_status_gives_what_the_book_says_until_it_is_dropped(
+def test_an_entry_gives_what_the_book_says_until_it_is_dropped(
     writer: SingleWriter,
     path: Path,
     status: str,
-    answer: str,
+    answers: dict[str, str],
     gives: Collection[str],
     reputations: set[tuple[str, int, bool]],
     page: int,
 ):
     catalog = load_definitive_edition()
-    choices = (Chosen(blank="reputation", value=answer),) if answer else ()
+    choices = tuple(Chosen(blank=each, value=said) for each, said in answers.items())
 
     def given() -> tuple[set[str], set[tuple[str, int, bool]], set[int]]:
         now = held(path)[0]
@@ -101,7 +118,7 @@ def test_a_status_gives_what_the_book_says_until_it_is_dropped(
     if gives:
         together = step_of(taken, "Social Statuses together")
         assert together and together.mark == "✔"
-    assert isinstance(drop(writer, path, status, answer), Applied)
+    assert isinstance(drop(writer, path, status, "".join(answers.values())), Applied)
     assert given() == before
 
 

@@ -220,7 +220,10 @@ the total accepts it), and optionally a declarative `when` condition
 saga, character, place, loaded `Catalog` and the circumstances a roller
 claims (ADR 0002, ADR 0053). A condition is a state the character holds or a
 circumstance, such as a roll that involves sight; multipliers
-and `activity` join the shape as rules need them. `TARGETS`
+and `activity` join the shape as rules need them. An amount the book prints as
+a range names its far end in `amount_to`, botch dice taken away may leave a
+`floor`, and `if_chosen` limits a Modifier to one answer to its entry's blank.
+`TARGETS`
 (`armarius/catalog/models.py`) declares which `TotalKind`s take a required
 `target` from a closed list (such as `"characteristic"`), which take an
 optional catalog entry `target` and `detail` (such as `"ability"`, checked
@@ -269,6 +272,9 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   counts and is shown though the total doesn't add it. A claim that would
   change nothing is refused before a die is thrown. A bonus to every roll
   that adds a Characteristic goes on the Characteristics, each added once.
+  Where the claimed amount is a range, the character's own storyguide picks
+  within it for each roll (`picked_amounts`), and no seat's message carries
+  the pick. Unlike copies of one entry in one circumstance count once.
 - **Rules a saga can switch** are one list, `armarius/rules/options.py`
   (ADR 0053). Each says whether it starts on, and whatever applies the rule
   asks `is_on`, so off leaves no effect. Counting the years after
