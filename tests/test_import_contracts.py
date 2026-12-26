@@ -36,8 +36,9 @@ import tomllib
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from ast_kit import REPO, module_name, resolve_import_from, tracked_files, walk_scopes
+
 PACKAGE = "armarius"
-REPO = Path(__file__).resolve().parent.parent
 ROOT = REPO / PACKAGE
 
 QT_LIBRARIES = frozenset({"PySide6", "shiboken6"})
@@ -104,18 +105,13 @@ SQLITE_WRITER_MODULE = f"{PACKAGE}.store.writer"
 
 
 def _module_name(path: Path, root: Path = ROOT) -> str:
-    parts = path.relative_to(root.parent).with_suffix("").parts
-    return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
+    return module_name(path, root.parent)
 
 
 def _resolve(path: Path, node: ast.ImportFrom, root: Path) -> str:
-    if node.level == 0:
-        return node.module or ""
-    package = _module_name(path, root).split(".")
-    if path.name != "__init__.py":
-        package = package[:-1]
-    base = package[: len(package) - (node.level - 1)]
-    return ".".join(base + ([node.module] if node.module else []))
+    return resolve_import_from(
+        node, _module_name(path, root), is_package=path.name == "__init__.py"
+    )
 
 
 def _imports(path: Path, root: Path = ROOT) -> list[str]:
@@ -225,7 +221,14 @@ def _is_readonly_sqlite_connect(call: ast.Call) -> bool:
     return False
 
 
-_SQLITE_OPENERS = frozenset({"connect", "Connection"})
+_SQLITE_OPENERS = frozenset(
+    {
+        "sqlite3.connect",
+        "sqlite3.Connection",
+        "sqlite3.dbapi2.connect",
+        "sqlite3.dbapi2.Connection",
+    }
+)
 
 
 def sqlite_writer_violations(root: Path = ROOT) -> list[str]:
@@ -236,50 +239,24 @@ def sqlite_writer_violations(root: Path = ROOT) -> list[str]:
         if mod == SQLITE_WRITER_MODULE:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        sqlite_modules: set[str] = set()
-        opener_names: set[str] = set()
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    if alias.name in ("sqlite3", "sqlite3.dbapi2"):
-                        sqlite_modules.add(alias.asname or alias.name)
-            elif isinstance(node, ast.ImportFrom) and node.module in (
-                "sqlite3",
-                "sqlite3.dbapi2",
-            ):
-                for alias in node.names:
-                    if alias.name == "dbapi2":
-                        sqlite_modules.add(alias.asname or "dbapi2")
-                    elif alias.name in _SQLITE_OPENERS:
-                        opener_names.add(alias.asname or alias.name)
-        if not sqlite_modules and not opener_names:
-            continue
+        scoped = list(
+            walk_scopes(tree, module=mod, is_package=path.name == "__init__.py")
+        )
         readonly_call_funcs: set[int] = set()
-        for node in ast.walk(tree):
+        for node, scope in scoped:
             if not isinstance(node, ast.Call):
                 continue
-            is_connect = (
-                isinstance(node.func, ast.Name) and node.func.id in opener_names
-            ) or (
-                isinstance(node.func, ast.Attribute)
-                and node.func.attr in _SQLITE_OPENERS
-                and isinstance(node.func.value, ast.Name)
-                and node.func.value.id in sqlite_modules
-            )
-            if not is_connect:
+            if not (scope.resolve_names(node.func) & _SQLITE_OPENERS):
                 continue
             if _is_readonly_sqlite_connect(node):
                 readonly_call_funcs.add(id(node.func))
             else:
                 bad.append(f"{mod}:{node.lineno} opens writable sqlite3 connection")
-        for node in ast.walk(tree):
+        for node, scope in scoped:
             if id(node) in readonly_call_funcs:
                 continue
-            if (
-                isinstance(node, ast.Attribute)
-                and node.attr in _SQLITE_OPENERS
-                and isinstance(node.value, ast.Name)
-                and node.value.id in sqlite_modules
+            if isinstance(node, ast.Attribute) and (
+                scope.resolve_names(node) & _SQLITE_OPENERS
             ):
                 entry = f"{mod}:{node.lineno} opens writable sqlite3 connection"
                 if entry not in bad:
@@ -507,13 +484,7 @@ def test_pyright_checks_every_live_module_strictly():
 
 
 def test_ruff_checks_every_tracked_python_file(tmp_path: Path):
-    listed = subprocess.run(
-        ["git", "ls-files", "-z", "*.py"],
-        cwd=REPO,
-        capture_output=True,
-        encoding="utf-8",
-        check=True,
-    ).stdout.split("\0")[:-1]
+    listed = tracked_files(REPO, "*.py")
     bad = ruff_violations(listed)
     assert listed and not bad, (
         "Tracked, but ruff leaves it out (see [tool.ruff].include), or a setting "
@@ -619,6 +590,7 @@ def test_guard_catches_second_sqlite_writer_and_allows_readonly(tmp_path: Path):
         f"{PACKAGE}.store.reader:5 opens writable sqlite3 connection",
         f"{PACKAGE}.store.reader:6 opens writable sqlite3 connection",
         f"{PACKAGE}.store.reader:7 opens writable sqlite3 connection",
+        f"{PACKAGE}.store.reader:10 opens writable sqlite3 connection",
         f"{PACKAGE}.store.reader:11 opens writable sqlite3 connection",
         f"{PACKAGE}.store.reader:9 opens writable sqlite3 connection",
     ]

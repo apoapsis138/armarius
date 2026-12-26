@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Literal, cast
 
 import pytest
+from ast_kit import REPO, module_name, resolve_import_from
 from pydantic import ValidationError
 from test_import_contracts import QUARANTINED
 
@@ -35,7 +36,6 @@ from armarius.remote.protocol import CommandRefusedMsg
 from armarius.store.pictures import PictureKindName
 from armarius.store.seats import JoinRequestState
 
-REPO = Path(__file__).resolve().parent.parent
 PACKAGE = REPO / "armarius"
 QUARANTINED_PATHS = frozenset(REPO / path for path in QUARANTINED)
 
@@ -131,16 +131,11 @@ def own_aliases(tree: ast.Module, known: dict[str, set[str]]) -> dict[str, set[s
 
 
 def _module(path: Path) -> str:
-    parts = path.relative_to(REPO).with_suffix("").parts
-    return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
+    return module_name(path, REPO)
 
 
 def _imported(node: ast.ImportFrom, module: str, is_package: bool) -> str:
-    if not node.level:
-        return node.module or ""
-    base = module.split(".") if is_package else module.split(".")[:-1]
-    base = base[: len(base) - (node.level - 1)]
-    return ".".join([*base, *([node.module] if node.module else [])])
+    return resolve_import_from(node, module, is_package=is_package)
 
 
 def _top_imports(tree: ast.Module) -> list[ast.ImportFrom]:

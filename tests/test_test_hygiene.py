@@ -8,12 +8,12 @@ from __future__ import annotations
 import ast
 import io
 import re
-import subprocess
 import tokenize
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import pytest
+from ast_kit import REPO, tracked_python_files, walk_scopes
 from conftest import Falls, assert_refused_unchanged, new_saga, writer_on
 
 from armarius.commands import Desk, Put, RecordsRead, Seat
@@ -21,7 +21,6 @@ from armarius.records import Character
 from armarius.store.snapshot import snapshot_path
 
 PACKAGE = "armarius"
-REPO = Path(__file__).resolve().parent.parent
 TESTS_DIR = REPO / "tests"
 
 #: The SingleWriter( calls each file makes itself instead of using
@@ -208,16 +207,13 @@ def _per_file_counts(
 
 
 def _count_hand_built_writers(tree: ast.AST) -> int:
-    nodes = list(ast.walk(tree))
-    names = _imported_names(nodes, "SingleWriter")
     count = 0
-    for node in nodes:
+    for node, scope in walk_scopes(tree):
         if isinstance(node, ast.Call):
-            func = node.func
-            name = func.attr if isinstance(func, ast.Attribute) else None
-            if isinstance(func, ast.Name):
-                name = func.id
-            count += name in names
+            targets = scope.resolve_names(node.func)
+            count += any(
+                t == "SingleWriter" or t.endswith(".SingleWriter") for t in targets
+            )
     return count
 
 
@@ -333,156 +329,16 @@ def bare_refusal_violations(
     )
 
 
-_SLEEP_MODULES = frozenset({"time", "asyncio"})
-_SLEEP_FROM_MODULES = frozenset({"time", "asyncio", "asyncio.tasks"})
-
-
-def _is_sleep_ref(expr: ast.AST | None, modules: set[str], funcs: set[str]) -> bool:
-    if isinstance(expr, ast.Attribute):
-        return (
-            expr.attr == "sleep"
-            and isinstance(expr.value, ast.Name)
-            and expr.value.id in modules
-        )
-    return isinstance(expr, ast.Name) and expr.id in funcs
-
-
-def _bind_sleep_target(
-    target: ast.AST,
-    value: ast.AST | None,
-    modules: set[str],
-    funcs: set[str],
-) -> bool:
-    if isinstance(target, ast.Name):
-        if isinstance(value, ast.Name) and value.id in modules:
-            if target.id not in modules:
-                modules.add(target.id)
-                return True
-        elif _is_sleep_ref(value, modules, funcs) and target.id not in funcs:
-            funcs.add(target.id)
-            return True
-    elif isinstance(target, ast.Tuple | ast.List) and isinstance(
-        value, ast.Tuple | ast.List
-    ):
-        changed = False
-        for sub_target, sub_value in zip(target.elts, value.elts, strict=False):
-            changed |= _bind_sleep_target(sub_target, sub_value, modules, funcs)
-        return changed
-    return False
-
-
-def _scope_nodes(stmts: list[ast.stmt]) -> list[ast.AST]:
-    """Nodes belonging to one scope, stopping at nested function/class/lambda
-    boundaries."""
-    out: list[ast.AST] = []
-    stack: list[ast.AST] = list(stmts)
-    while stack:
-        node = stack.pop()
-        out.append(node)
-        if not isinstance(
-            node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef | ast.Lambda
-        ):
-            stack.extend(ast.iter_child_nodes(node))
-    return out
-
-
-def _collect_scope_bindings(
-    stmts: list[ast.stmt], modules: set[str], funcs: set[str]
-) -> None:
-    nodes = _scope_nodes(stmts)
-    for node in nodes:
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name in _SLEEP_MODULES and alias.asname:
-                    modules.add(alias.asname)
-        elif isinstance(node, ast.ImportFrom) and node.module in _SLEEP_FROM_MODULES:
-            for alias in node.names:
-                if alias.name == "sleep":
-                    funcs.add(alias.asname or alias.name)
-    changed = True
-    while changed:
-        changed = False
-        for node in nodes:
-            if isinstance(node, ast.Assign):
-                for target in node.targets:
-                    changed |= _bind_sleep_target(target, node.value, modules, funcs)
-            elif isinstance(node, ast.AnnAssign) and node.value is not None:
-                changed |= _bind_sleep_target(node.target, node.value, modules, funcs)
-
-
-def _bind_param_defaults(
-    args: ast.arguments,
-    outer_modules: set[str],
-    outer_funcs: set[str],
-    inner_modules: set[str],
-    inner_funcs: set[str],
-) -> None:
-    pos_args = [*args.posonlyargs, *args.args]
-    for param, default in zip(
-        pos_args[len(pos_args) - len(args.defaults) :], args.defaults, strict=False
-    ):
-        if isinstance(default, ast.Name) and default.id in outer_modules:
-            inner_modules.add(param.arg)
-        elif _is_sleep_ref(default, outer_modules, outer_funcs):
-            inner_funcs.add(param.arg)
-    for param, default in zip(args.kwonlyargs, args.kw_defaults, strict=False):
-        if default is None:
-            continue
-        if isinstance(default, ast.Name) and default.id in outer_modules:
-            inner_modules.add(param.arg)
-        elif _is_sleep_ref(default, outer_modules, outer_funcs):
-            inner_funcs.add(param.arg)
+_SLEEP_TARGETS = frozenset({"time.sleep", "asyncio.sleep", "asyncio.tasks.sleep"})
 
 
 def _count_sleep_calls(tree: ast.AST) -> int:
-    count = 0
-
-    def visit(node: ast.AST, modules: set[str], funcs: set[str]) -> None:
-        nonlocal count
-        if isinstance(node, ast.Module):
-            _collect_scope_bindings(node.body, modules, funcs)
-            for stmt in node.body:
-                visit(stmt, modules, funcs)
-            return
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            for dec in node.decorator_list:
-                visit(dec, modules, funcs)
-            for default in (
-                *node.args.defaults,
-                *(d for d in node.args.kw_defaults if d is not None),
-            ):
-                visit(default, modules, funcs)
-            inner_modules, inner_funcs = set(modules), set(funcs)
-            _bind_param_defaults(node.args, modules, funcs, inner_modules, inner_funcs)
-            _collect_scope_bindings(node.body, inner_modules, inner_funcs)
-            for stmt in node.body:
-                visit(stmt, inner_modules, inner_funcs)
-            return
-        if isinstance(node, ast.ClassDef):
-            for child in (*node.decorator_list, *node.bases, *node.keywords):
-                visit(child, modules, funcs)
-            inner_modules, inner_funcs = set(modules), set(funcs)
-            _collect_scope_bindings(node.body, inner_modules, inner_funcs)
-            for stmt in node.body:
-                visit(stmt, inner_modules, inner_funcs)
-            return
-        if isinstance(node, ast.Lambda):
-            for default in (
-                *node.args.defaults,
-                *(d for d in node.args.kw_defaults if d is not None),
-            ):
-                visit(default, modules, funcs)
-            inner_modules, inner_funcs = set(modules), set(funcs)
-            _bind_param_defaults(node.args, modules, funcs, inner_modules, inner_funcs)
-            visit(node.body, inner_modules, inner_funcs)
-            return
-        if isinstance(node, ast.Call) and _is_sleep_ref(node.func, modules, funcs):
-            count += 1
-        for child in ast.iter_child_nodes(node):
-            visit(child, modules, funcs)
-
-    visit(tree, set(_SLEEP_MODULES), set())
-    return count
+    return sum(
+        1
+        for node, scope in walk_scopes(tree)
+        if isinstance(node, ast.Call)
+        and bool(scope.resolve_names(node.func) & _SLEEP_TARGETS)
+    )
 
 
 def sleep_call_violations(
@@ -841,14 +697,8 @@ def blanket_noqa_f401_violations(paths: Iterable[Path], root: Path = REPO) -> li
 
 
 def test_no_blanket_noqa_f401_on_multi_imports():
-    listed = subprocess.run(
-        ["git", "ls-files", "-z", "*.py"],
-        cwd=REPO,
-        capture_output=True,
-        encoding="utf-8",
-        check=True,
-    ).stdout.split("\0")[:-1]
-    bad = blanket_noqa_f401_violations(REPO / name for name in listed)
+    listed = tracked_python_files(REPO)
+    bad = blanket_noqa_f401_violations(listed)
     assert listed and not bad, (
         "Do not put a blanket `# noqa: F401` (or bare `# noqa`) on a multi-name "
         "import; export via `__all__` or keep one fixture import per line:\n"
