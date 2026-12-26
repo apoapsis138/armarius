@@ -88,6 +88,10 @@ def ability_score_total(
         lines.append(
             _use_line("specialty", f"Specialty: {held.specialty}", SPECIALTY_BONUS)
         )
+        more, _ = collect_modifiers(
+            context, "specialty_bonus", key.ability_id, detail=key.detail
+        )
+        lines.extend(more)
     # What they could never try without it still has the botch dice (DE p. 87).
     hindered = ability.needs_experience or not _uses_untrained(context)
     untrained = (

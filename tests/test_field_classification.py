@@ -45,8 +45,11 @@ from armarius.records import (
 
 PREFIX = "probe"
 
-#: Runtime-only subclasses synthesized by `Catalog.budget`; never authored or stored.
-COMPUTED_MODELS: frozenset[type[Kept | Authored]] = frozenset({models.GivenStage})
+#: Never authored or stored as themselves: what `Catalog.budget` works out, and
+#: a base whose subclasses are each classified.
+NEVER_AUTHORED: frozenset[type[Kept | Authored]] = frozenset(
+    {models.GivenStage, models.CreationChange}
+)
 
 #: Entry own-id fields validated with `check_catalog_id` that identify the entry
 #: itself rather than referencing another catalog entry.
@@ -169,7 +172,7 @@ def test_every_record_and_entry_field_is_classified() -> None:
                 isinstance(value, type)
                 and issubclass(value, base)
                 and is_dataclass(value)
-                and value not in COMPUTED_MODELS
+                and value not in NEVER_AUTHORED
             ):
                 discovered.add(value)
 
@@ -800,6 +803,32 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                     {
                         "numerator": 1,
                         "denominator": 2,
+                        "ability_groups": ["abgroup_languages"],
+                        "apart_from": stage_id,
+                    }
+                ]
+            },
+        },
+        (models.AbilityCap, "ability_groups", "ability_groups"): {
+            **head,
+            "id": "use:vf_cap_grp",
+            "kind": "virtue",
+            "name": "Cap Grp",
+            "size": "minor",
+            "category": "general",
+            "creation": {"ability_caps": [{"most": 3, "ability_groups": [group_id]}]},
+        },
+        (models.AbilityCap, "apart_from", "cap_apart_from"): {
+            **head,
+            "id": "use:vf_cap_apart",
+            "kind": "virtue",
+            "name": "Cap Apart",
+            "size": "minor",
+            "category": "general",
+            "creation": {
+                "ability_caps": [
+                    {
+                        "most": 3,
                         "ability_groups": ["abgroup_languages"],
                         "apart_from": stage_id,
                     }

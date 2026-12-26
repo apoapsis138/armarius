@@ -756,7 +756,12 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             models.XpIncrease: _f(
                 "ability_groups apart_from", plain="numerator denominator chosen"
             ),
-            models.CreationRules: _f(nested="xp_increases"),
+            models.AbilityCap: _f(
+                "ability_groups apart_from", plain="most halved lifted chosen"
+            ),
+            models.CreationRules: _f(
+                nested="xp_increases ability_caps", plain="halves_xp"
+            ),
             models.VirtueOrFlaw: _f(
                 "replaces_stages",
                 "citation blanks not_applied modifiers grants facts requires "

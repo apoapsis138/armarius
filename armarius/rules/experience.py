@@ -42,6 +42,7 @@ from .characteristics import age
 from .context import RuleContext
 from .counted_xp import ability_score
 from .creation import Check, Mark, worst
+from .creation_limits import creation_ability_cap, halvings, is_limited_by_age
 from .ledger import (
     as_art,
     bought_label,
@@ -55,10 +56,11 @@ from .ledger import (
     spends_from,
     spends_of,
 )
-from .modifiers import collect_modifiers, held_entries
+from .modifiers import held_entries
 from .stage_abilities import check_stage_abilities
 from .stage_years import (
     check_years,
+    given_once,
     is_open_to,
     is_theirs,
     lab_work_lines,
@@ -206,7 +208,8 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
     """The points left of the stage's, less than 0 if too many are
     spent. The years it gives them for are counted from the character's age,
     and none are while that isn't known. One that is replaced gives none."""
-    modifiers, unknown = collect_modifiers(context, "creation_xp", stage.id)
+    modifiers = given_once(context, stage)
+    _, unknown = held_entries(context)
     lines: list[Line] = []
     replaced = replacement_of(context, stage)
     if isinstance(stage, GivenStage):
@@ -239,31 +242,12 @@ def experience_left(context: RuleContext, stage: CreationStage) -> Breakdown:
                 for line in yearly
             )
     lines.extend(modifiers)
+    if not stage.follows:
+        lines.extend(halvings(context, stage, lines))
     lines.extend(line for _, line in lab_work_lines(context, stage))
     lines.extend(spend_lines(context, stage, spends_from(context, stage.id)))
     return Breakdown(
         total_kind="creation_xp", lines=tuple(lines), unknown=unknown, notes=notes
-    )
-
-
-def creation_ability_cap(
-    context: RuleContext, ability: str | None = None, detail: str = ""
-) -> Breakdown | None:
-    """The highest score that kind of the Ability may have while the character
-    is being made (DE p. 48), which nothing limits once they are played, or any
-    they have nothing for if it is None. None without their age, or where no
-    table has a limit for it."""
-    table = context.catalog.table_for("creation_ability_cap")
-    reached = age(context)
-    row = None if table is None or reached is None else table.lookup(reached)
-    if table is None or row is None:
-        return None
-    modifiers, unknown = collect_modifiers(
-        context, "creation_ability_cap", ability, detail=detail
-    )
-    by_age = entry_line(table, f"At age {reached}", row.number("cap"))
-    return Breakdown(
-        total_kind="creation_ability_cap", lines=(by_age, *modifiers), unknown=unknown
     )
 
 
@@ -397,32 +381,38 @@ def _bought(
 
 
 def _check_cap(context: RuleContext) -> Check | None:
+    """Whether each Ability is as high as it may be at most, or lower. Only
+    advised on while their age isn't known."""
     table = context.catalog.table_for("creation_ability_cap")
     if table is None:
         return None
     cap = creation_ability_cap(context)
+    usual = cap.total if cap else None
+    by_age = is_limited_by_age(context)
     mark: Mark = "✔"
-    if age(context) is None:
+    if by_age and age(context) is None:
         mark = "☞"
         words = (
             "Their age isn't known, and it says how high an Ability may be. "
             "Their year of birth gives it."
         )
-    elif cap is None:
-        return None
     else:
         over: dict[int, set[str]] = {}
-        raised = False
+        limits = {usual}
         for held in context.character.abilities:
             most = creation_ability_cap(context, held.id, held.detail)
-            limit = most.total if most else cap.total
-            raised |= limit != cap.total
-            if (score := ability_score(context, held)) > limit:
+            limits.add(limit := most.total if most else None)
+            score = ability_score(context, held)
+            if limit is not None and score > limit:
                 name = label_of(context, "abilities", held.id, held.detail)
                 over.setdefault(limit, set()).add(f"{name} {score}")
-        words = f"No Ability is above {cap.total}."
-        if raised:
+        if by_age and limits == {None}:
+            return None
+        words = f"No Ability is above {usual}."
+        if len(limits) > 1:
             words = "No Ability is above its limit."
+        elif usual is None:
+            words = "Nothing limits how high an Ability may be."
         if over:
             mark = "✘"
             words = " ".join(

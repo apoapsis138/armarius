@@ -5,6 +5,9 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Linguist and Lone Redcap: p. 91
 - Redcap: p. 105
 - Later Life, 15 points for each year past 5: p. 49
+- Foreign Upbringing: p. 131
+- Mentored by Demons: p. 98
+- Savantism: p. 143
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from typing import Any
 import pytest
 from conftest import INFO, assert_refused_unchanged
 from creation_kit import (
+    AFTER,
     LATER,
     MAKING,
     NATIVE,
@@ -30,7 +34,7 @@ from creation_kit import (
     writer_fixture,  # noqa: F401
 )
 
-from armarius.catalog import CreationStage, EntryRef, load_definitive_edition
+from armarius.catalog import Ability, CreationStage, EntryRef, load_definitive_edition
 from armarius.commands import (
     Applied,
     FinishCreation,
@@ -45,9 +49,11 @@ from armarius.rules import (
     NO_AURA,
     RuleContext,
     ability_score,
+    ability_score_total,
     counted_xp,
     creation_ability_cap,
     experience_left,
+    yearly_xp,
     years_given,
 )
 
@@ -165,6 +171,99 @@ def test_an_affinity_raises_the_limit_for_the_one_ability() -> None:
     for ability, most in ((LATIN, 7), (("ab_dead_language", "Hebrew"), 5)):
         cap = creation_ability_cap(_of(who), *ability)
         assert cap and cap.total == most
+
+
+FOREIGN, MENTORED = (
+    TakenEntry(id=id) for id in ("vf_foreign_upbringing", "vf_mentored_by_demons")
+)
+SAVANT = TakenEntry(
+    id="vf_savantism", choices=(Chosen(blank="favored ability", value=SWIM),)
+)
+
+
+@pytest.mark.parametrize(
+    ("entries", "at_20", "at_43"),
+    [
+        # Swim, an Area Lore, Occitan as their Native Language, and Latin.
+        ((), (5, 5, 5, 5), (8, 8, 8, 8)),
+        ((SAVANT,), (6, 3, 3, 3), (6, 3, 3, 3)),
+        ((FOREIGN,), (5, 3, 5, 5), (8, 4, 8, 8)),
+        ((MENTORED,), (None,) * 4, (None,) * 4),
+        ((MENTORED, FOREIGN), (None,) * 4, (None,) * 4),
+        # The favored one is printed, and nothing they hold raises it.
+        ((SAVANT, _affinity(SWIM)), (6, 3, 3, 3), (6, 3, 3, 3)),
+        ((SAVANT, MENTORED), (6, 3, 3, 3), (6, 3, 3, 3)),
+        ((SAVANT, FOREIGN), (6, 3, 3, 3), (6, 3, 3, 3)),
+    ],
+)
+def test_entries_change_how_high_an_ability_starts(
+    entries: tuple[TakenEntry, ...],
+    at_20: tuple[int | None, ...],
+    at_43: tuple[int | None, ...],
+) -> None:
+    rows = ((SWIM, ""), ("ab_area_lore", "Provence"), OCCITAN, LATIN)
+    born = MAKING.year_of_birth
+    assert born is not None
+    for reached, most in ((20, at_20), (43, at_43)):
+        who = _spent(
+            (NATIVE, OCCITAN, 75),
+            virtues_and_flaws=entries,
+            year_of_birth=born + 20 - reached,
+        )
+        caps = [creation_ability_cap(_of(who), *row) for row in rows]
+        assert tuple(cap.total if cap else None for cap in caps) == most
+
+
+def test_a_savant_is_made_with_half_the_experience(
+    path: Path, writer: SingleWriter, strict: bool
+) -> None:
+    """Every stage's points are halved and rounded down, though not what a
+    Virtue gives, and the favored Ability's specialty adds 3."""
+    edit(writer, path, type="companion")
+    chosen = Chosen(blank="favored ability", value=SWIM)
+    entry = EntryRef(id="vf_savantism", choices=(chosen,))
+    given = {LATER: 225, NATIVE: 75}
+    for half, taken in ((1, None), (2, entry)):
+        if taken:
+            assert isinstance(
+                send(writer, path, TakeVirtueOrFlaw, entry=taken), Applied
+            )
+        who, _ = held(path)
+        for id, xp in given.items():
+            stage = CATALOG.get(id)
+            assert isinstance(stage, CreationStage)
+            assert experience_left(_of(who), stage).total == xp // half
+
+    edit(writer, path, abilities=(AbilityXp(id=SWIM, xp=5, specialty="rivers"),))
+    who, _ = held(path)
+    swim = CATALOG.get(SWIM)
+    assert isinstance(swim, Ability)
+    assert ability_score_total(_of(who), swim, specialty=True).total == 4
+    assert ability_score_total(_of(who), swim).total == 1
+
+    edit(writer, path, abilities=(AbilityXp(id="ab_brawl", xp=50),))
+    said = {check.step: check for check in checks_of(writer, path)}
+    assert said["Highest Ability"].words == "An Ability may be at most 3: Brawl 4."
+
+
+def test_a_magus_who_is_a_savant_has_half_of_each_year() -> None:
+    """The years after apprenticeship are halved one by one, so that what a
+    year in the lab costs is left whole."""
+    after = CATALOG.get(AFTER)
+    assert isinstance(after, CreationStage)
+    who = Character(
+        id="ch",
+        name="Darius",
+        type="magus",
+        play_state="In Creation",
+        year_of_birth=1180,
+        apprenticed_at=10,
+        virtues_and_flaws=(SAVANT,),
+    )
+    years, _ = years_given(_of(who), after)
+    assert years.count
+    assert yearly_xp(_of(who), after).total == 15
+    assert experience_left(_of(who), after).total == 15 * years.count
 
 
 REDCAP, LONE = (TakenEntry(id=id) for id in ("vf_redcap", "vf_lone_redcap"))

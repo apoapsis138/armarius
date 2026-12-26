@@ -9,7 +9,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from itertools import combinations
 
-from ..catalog import VirtueOrFlaw, XpIncrease
+from ..catalog import CreationChange, VirtueOrFlaw, XpIncrease
 from ..records import AbilityKey, AbilityXp, Art, CreationSpend, TakenEntry
 from .abilities import ABILITY_STEP, ability_key, ability_row
 from .context import RuleContext
@@ -78,20 +78,22 @@ def _increases(context: RuleContext, target: AbilityKey | Art) -> list[XpIncreas
         each
         for entry, taken in held_entries(context)[0]
         for each in entry.creation.xp_increases
-        if _is_about(context, entry, taken, each, target)
+        if is_about(context, entry, taken, each, target)
     ]
     return sorted(found, key=lambda each: each.part, reverse=True)
 
 
-def _is_about(
+def is_about(
     context: RuleContext,
     entry: VirtueOrFlaw,
     taken: TakenEntry,
-    increase: XpIncrease,
+    change: CreationChange,
     target: AbilityKey | Art,
 ) -> bool:
-    if increase.chosen:
-        chosen = context.catalog.aimed_at(entry, taken, increase.chosen)
+    """Whether `change`, one of the entry's, names that Ability or Art, as it
+    was `taken`."""
+    if change.chosen:
+        chosen = context.catalog.aimed_at(entry, taken, change.chosen)
         if chosen is None:
             return False
         if isinstance(target, str):
@@ -99,7 +101,7 @@ def _is_about(
         return ability_key(chosen.value, chosen.detail) == target
     if isinstance(target, str):
         return False
-    return target.ability_id in context.catalog.grouped(*increase.ability_groups)
+    return target.ability_id in context.catalog.grouped(*change.ability_groups)
 
 
 def _counted(

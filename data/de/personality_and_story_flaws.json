@@ -1187,12 +1187,18 @@
       "page": 131,
       "verified": true,
       "text": "This Flaw is somewhat similar to Covenant Upbringing, but means that the character is a foreigner and comes from a remote or isolated corner of Mythic Europe. He appears and sounds nothing like the locals, has odd customs, habits, and religion (although he need not be pagan), and is quite confused by local society. However, he is not an Outsider, and has been accepted — for the most part. His Native Language is one foreign to the saga, and he needs to learn another language in order to communicate with the rest of the turb. The maximum scores at character creation for locality-dependent Abilities like Language, Area Lore, or Organization Lore, as well as some social Abilities, are half (round up) that which his age normally allows.",
+      "creation": {
+        "ability_caps": [
+          {
+            "ability_groups": [
+              "abgroup_of_a_place"
+            ],
+            "apart_from": "stage_native_language",
+            "halved": "up"
+          }
+        ]
+      },
       "not_applied": [
-        {
-          "effect": "Half the usual highest score in languages, local lores and some social Abilities",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
         {
           "effect": "How confusing they find local society",
           "at_table": "Whoever plays them decides it."

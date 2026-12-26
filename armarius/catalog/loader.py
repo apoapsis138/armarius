@@ -416,18 +416,18 @@ def _creation_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     """What the rules of creation an entry changes are about."""
     if not isinstance(entry, VirtueOrFlaw):
         return
-    for index, increase in enumerate(entry.creation.xp_increases):
-        where = f"creation.xp_increases.{index}"
-        for at, group in enumerate(increase.ability_groups):
+    for name, index, change in entry.creation.changes:
+        where = f"creation.{name}.{index}"
+        for at, group in enumerate(change.ability_groups):
             yield EntryReference(
                 where=f"{where}.ability_groups.{at}",
                 target_id=group,
                 expected_kind=AbilityGroup,
             )
-        if increase.apart_from:
+        if change.apart_from:
             yield EntryReference(
                 where=f"{where}.apart_from",
-                target_id=increase.apart_from,
+                target_id=change.apart_from,
                 expected_kind=CreationStage,
             )
 

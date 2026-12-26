@@ -7825,12 +7825,14 @@
           "supernatural"
         ]
       },
+      "creation": {
+        "ability_caps": [
+          {
+            "lifted": true
+          }
+        ]
+      },
       "not_applied": [
-        {
-          "effect": "No limit by age on Abilities at creation",
-          "moment": "Make a companion or grog",
-          "rules": "Virtue and Flaw entries"
-        },
         {
           "effect": "Whether they know what their teachers are",
           "at_table": "Whoever plays them decides it."

@@ -50,11 +50,11 @@ from .creation import (
     is_unmet,
     worst,
 )
+from .creation_limits import creation_ability_cap, halvings
 from .dice import DieSource, SeededDice, SystemDice
 from .experience import (
     check_aging_rolls,
     check_experience,
-    creation_ability_cap,
     creation_stages,
     experience_left,
     has_apprenticeship,
@@ -271,6 +271,7 @@ __all__ = [
     "gain_notes",
     "gain_refusal",
     "grant_ability",
+    "halvings",
     "has_apprenticeship",
     "has_the_gift",
     "held_copy",

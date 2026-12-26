@@ -12,6 +12,7 @@ from .breakdown import Breakdown, Line
 from .characteristics import age
 from .context import RuleContext
 from .creation import Check, Mark
+from .creation_limits import halvings
 from .ledger import count, lab_seasons, spend_lines, spends_from
 from .modifiers import collect_modifiers, held_entries, is_opened
 from .options import is_on
@@ -143,7 +144,9 @@ def years_given(
 
 
 def yearly_xp(context: RuleContext, stage: CreationStage) -> Breakdown:
-    """The points the stage gives for each year it counts (DE pp. 49-50)."""
+    """The points the stage gives for each year it counts (DE pp. 49-50), as
+    whatever halves its points leaves them if its years go one by one. Any other
+    stage's are halved in all."""
     modifiers, unknown = collect_modifiers(context, "creation_yearly_xp", stage.id)
     each_year = Line(
         source_id=stage.id,
@@ -151,11 +154,10 @@ def yearly_xp(context: RuleContext, stage: CreationStage) -> Breakdown:
         amount=stage.yearly_xp,
         citation=stage.citation,
     )
-    return Breakdown(
-        total_kind="creation_yearly_xp",
-        lines=((each_year,) if stage.yearly_xp else ()) + modifiers,
-        unknown=unknown,
-    )
+    lines = ((each_year,) if stage.yearly_xp else ()) + modifiers
+    if stage.follows:
+        lines += halvings(context, stage, lines)
+    return Breakdown(total_kind="creation_yearly_xp", lines=lines, unknown=unknown)
 
 
 def year_left(
@@ -186,9 +188,9 @@ def year_left(
 
 def given_once(context: RuleContext, stage: CreationStage) -> tuple[Line, ...]:
     """What the entries they hold add to the stage's points, however many
-    years it gives them for."""
+    years it gives them for, halved as `yearly_xp` is."""
     lines, _ = collect_modifiers(context, "creation_xp", stage.id)
-    return lines
+    return (*lines, *halvings(context, stage, lines)) if stage.follows else lines
 
 
 def _from_before(

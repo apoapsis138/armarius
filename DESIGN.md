@@ -358,7 +358,11 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     Ability of a group. An `XpIncrease` makes experience spent there count for
     a part as much again. The saved experience and the ledger keep only what
     was paid. What it counts for is worked out from both each time, and every
-    score is read from that (`armarius/rules/counted_xp.py`).
+    score is read from that (`armarius/rules/counted_xp.py`). An `AbilityCap`
+    sets, halves or lifts how high an Ability may start, and `halves_xp`
+    halves what each stage gives, after all that is added to it and a year at
+    a time for years gone through one by one
+    (`armarius/rules/creation_limits.py`).
   - **A stage only an entry opens** (`CreationStage.only_if_opened`) is for no
     character type. One may stop another's years for its own, which go on
     after it (`interrupts`), so ages are kept as runs with gaps between them

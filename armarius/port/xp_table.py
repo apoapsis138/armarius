@@ -27,6 +27,7 @@ from ..rules import (
     creation_ability_cap,
     creation_stages,
     ending,
+    halvings,
     interrupting,
     is_theirs,
     label_of,
@@ -146,11 +147,13 @@ def _years(context: RuleContext, stage: CreationStage, own: Meter) -> list[Phras
             ends = interrupting(context, stage)
         until = ends.label().lower() if ends else "now"
         ages = " and ".join(f"{run.start - 1} to {run.stop - 1}" for run in years.runs)
+        each = yearly_xp(context, stage)
+        halved = ", halved" if halvings(context, stage, each.lines) else ""
         said.append(
             Phrase(
                 words=f"{stage.label()}: age {ages} "
                 f"({until}), {count(years.count, 'year')} at "
-                f"{yearly_xp(context, stage).total} xp = {own.total} xp, ",
+                f"{each.total} xp{halved} = {own.total} xp, ",
                 stressed=f"{own.spent} spent, {own.left_words}",
             )
         )

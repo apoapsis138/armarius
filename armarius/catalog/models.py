@@ -252,6 +252,7 @@ TotalKind = Literal[
     "creation_xp",
     "creation_yearly_xp",
     "creation_ability_cap",
+    "specialty_bonus",
     "starting_spell_limit",
     "virtue_points",
     "flaw_points",
@@ -986,6 +987,9 @@ TARGETS: Final[Mapping[TotalKind, TargetSpec]] = MappingProxyType(
         "creation_ability_cap": TargetSpec(
             entry_kind=Ability, required=False, allows_detail=True
         ),
+        "specialty_bonus": TargetSpec(
+            entry_kind=Ability, required=False, allows_detail=True
+        ),
     }
 )
 
@@ -997,6 +1001,7 @@ AIMED_BY: Final[Mapping[TotalKind, frozenset[BlankKind]]] = MappingProxyType(
         "characteristic": frozenset({"characteristic"}),
         "ability": frozenset({"ability"}),
         "creation_ability_cap": frozenset({"ability"}),
+        "specialty_bonus": frozenset({"ability"}),
     }
 )
 
@@ -1671,29 +1676,45 @@ class CreationXp(Authored):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class XpIncrease(Authored):
-    """A part as much again that experience counts for in what an entry is
-    about, once spent on it as its holder is made: a half for an Affinity (DE
-    p. 69) and a quarter for a Linguist (p. 91). It is taken of all that was
-    spent on one Art or Ability, and rounded up."""
+class CreationChange(Authored):
+    """What each change an entry makes to a rule of creation says it is of."""
 
-    numerator: int
-    denominator: int
-    #: The blank whose answer is the Art or Ability it is about, or the ids of
-    #: the `AbilityGroup`s it is about every Ability of.
+    #: The blank whose answer is what it is of, or the ids of the
+    #: `AbilityGroup`s it is of every Ability of.
     chosen: str = ""
     ability_groups: tuple[str, ...] = ()
-    #: The creation stage whose experience it adds nothing to.
+    #: The creation stage that what it changes is left as it was for.
     apart_from: str | None = None
 
     def __post_init__(self) -> None:
-        check_counts(self, "numerator", "denominator", least=1)
-        if bool(self.chosen) == bool(self.ability_groups):
-            raise ValueError("it is about a blank or some groups, and not both")
+        if self.chosen and self.ability_groups:
+            raise ValueError("it is of a blank or of some groups, and not both")
         if len(set(self.ability_groups)) != len(self.ability_groups):
             raise BadField("each is named once", "ability_groups")
         if self.apart_from is not None:
             check_catalog_id(self.apart_from, "apart_from")
+
+    @property
+    def names_some(self) -> bool:
+        """Whether it is of some alone, and not of every Ability."""
+        return bool(self.chosen or self.ability_groups)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class XpIncrease(CreationChange):
+    """A part as much again that experience counts for once spent as its holder
+    is made: a half for an Affinity (DE p. 69) and a quarter for a Linguist (p.
+    91). It is taken of all that was spent on one Art or Ability, less what came
+    from the stage it is `apart_from`, and rounded up."""
+
+    numerator: int
+    denominator: int
+
+    def __post_init__(self) -> None:
+        CreationChange.__post_init__(self)
+        check_counts(self, "numerator", "denominator", least=1)
+        if not self.names_some:
+            raise ValueError("it needs a blank or some groups to be of")
 
     @property
     def part(self) -> Fraction:
@@ -1701,10 +1722,55 @@ class XpIncrease(Authored):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class AbilityCap(CreationChange):
+    """One change to the highest score an Ability may start with (DE p. 48). An
+    Ability they put any experience of the stage it is `apart_from` in is left
+    as it was."""
+
+    #: The score the book prints. For some Abilities, it takes the place of what
+    #: their age allows; for every one, none may start above it.
+    most: int | None = None
+    #: Which way half of what their age allows is rounded.
+    halved: Literal["up", "down"] | None = None
+    #: Whether their age limits it no more.
+    lifted: bool = False
+
+    def __post_init__(self) -> None:
+        CreationChange.__post_init__(self)
+        if self.most is not None:
+            check_counts(self, "most", least=1)
+        if [self.most is not None, bool(self.halved), self.lifted].count(True) != 1:
+            raise ValueError("it gives a most, halves the limit or lifts it")
+        if self.apart_from and not self.names_some:
+            raise BadField("only what is of some Abilities has one", "apart_from")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class CreationRules(Authored):
     """What an entry changes of the rules its holder is made by."""
 
     xp_increases: tuple[XpIncrease, ...] = ()
+    ability_caps: tuple[AbilityCap, ...] = ()
+    #: Whether it halves the experience each stage gives, rounded down.
+    halves_xp: bool = False
+
+    def __post_init__(self) -> None:
+        said = [(cap.chosen, cap.ability_groups) for cap in self.ability_caps]
+        if len(set(said)) != len(said):
+            raise BadField("two are of the same Abilities", "ability_caps")
+
+    @property
+    def changes(self) -> tuple[tuple[str, int, CreationChange], ...]:
+        """Each change that names what it is of, with the field it is in and
+        its place there."""
+        return tuple(
+            (name, index, change)
+            for name, changes in (
+                ("xp_increases", self.xp_increases),
+                ("ability_caps", self.ability_caps),
+            )
+            for index, change in enumerate(changes)
+        )
 
 
 def folded_choice(chosen: Chosen) -> tuple[str, str, str]:
@@ -1804,14 +1870,17 @@ class VirtueOrFlaw(CatalogEntry):
             for blank in self.blanks
             if not (blank.several or blank.if_chosen)
         }
-        for index, increase in enumerate(self.creation.xp_increases):
-            if not increase.chosen:
+        for name, index, change in self.creation.changes:
+            if not change.chosen:
                 continue
-            with naming("creation", "xp_increases", index, "chosen"):
-                if increase.chosen not in kinds:
+            may_be = AIMED_BY["ability"]
+            if isinstance(change, XpIncrease):
+                may_be |= AIMED_BY["art"]
+            with naming("creation", name, index, "chosen"):
+                if change.chosen not in kinds:
                     raise ValueError("the entry has no such blank")
-                if kinds[increase.chosen] not in AIMED_BY["ability"] | AIMED_BY["art"]:
-                    raise ValueError("that blank can't name an Art or an Ability")
+                if kinds[change.chosen] not in may_be:
+                    raise ValueError("that blank can't name what the rule is of")
 
     def _check_blanks(self) -> None:
         """ValueError for a blank that its name, a Reputation or a Personality
