@@ -355,6 +355,7 @@ def test_a_bad_entry_of_each_kind_is_refused_at_the_field_its_author_wrote(
             {"id": "ab_second_sight", "chosen": "thing"},
             "1.chosen names a detail for 'ab_second_sight', which has no blank.",
         ),
+        ({"id": "vf_tough", "chosen": "thing"}, "1 names unknown Ability 'vf_tough'."),
         # Its own one blank for words isn't taken to be the Ability's.
         ({"id": "ab_area_lore"}, "1 gives 'ab_area_lore' and doesn't say which."),
     ],
@@ -370,7 +371,7 @@ def test_a_blank_fills_an_ability_that_has_one_and_names_it(
             {**seer, **_blank(), "grants": grants},
             base=load_definitive_edition(),
         )
-    assert str(raised.value) == (f"pack.json: entry 'vf_seer' grants.abilities.{words}")
+    assert str(raised.value) == f"pack.json: entry 'vf_seer' grants.abilities.{words}"
 
 
 @pytest.mark.parametrize(

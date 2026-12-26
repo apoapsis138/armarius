@@ -110,6 +110,8 @@ class EntryReference:
     expected_kind: type[CatalogEntry] | tuple[type[CatalogEntry], ...]
     #: Optional detail that requires the referenced entry to have a `{blank}`.
     detail: str = ""
+    #: The field under `where` that gave the detail; empty to name only `where`.
+    detail_field: str = ""
     #: Whether an id no file has an entry for yet is allowed.
     may_await: bool = False
     #: Which of the two a Virtue or Flaw must be, if only one will do.
@@ -261,13 +263,13 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     virtue_kind="flaw" if name == "flaws" else None,
                 )
         for index, ref in enumerate(grants.abilities):
-            at = f"{where}.abilities.{index}"
             yield EntryReference(
-                where=f"{at}.chosen" if ref.chosen else at,
+                where=f"{where}.abilities.{index}",
                 target_id=ref.id,
                 expected_kind=Ability,
                 # A blank of the entry's says which kind, as a detail would.
                 detail=ref.detail or ref.chosen,
+                detail_field="chosen" if ref.chosen else "",
                 may_await=may_await,
                 needs_detail=True,
             )
@@ -481,8 +483,9 @@ def _check_references(
                         f"{ref.category.replace('_', ' ').title()}."
                     )
                 if ref.detail and not found.has_blank:
+                    at = ".".join(filter(None, (ref.where, ref.detail_field)))
                     raise CatalogError(
-                        f"{where_source}: entry {entry.id!r} {ref.where} names a "
+                        f"{where_source}: entry {entry.id!r} {at} names a "
                         f"detail for {found.id!r}, which has no blank."
                     )
                 if (
