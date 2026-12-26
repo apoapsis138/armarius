@@ -48,8 +48,9 @@ def ignores_specialties(context: RuleContext) -> bool:
 
 
 def specialty_in_use(context: RuleContext, held: AbilityXp) -> str:
-    """The specialty of theirs that may add to the Ability, if any may."""
-    return "" if ignores_specialties(context) else held.specialty
+    """The specialty of theirs that may add to the Ability, if any may: none in
+    one they have no experience in (DE p. 157)."""
+    return held.specialty if held.xp and not ignores_specialties(context) else ""
 
 
 def takes_specialization(context: RuleContext, ability: Ability) -> bool:

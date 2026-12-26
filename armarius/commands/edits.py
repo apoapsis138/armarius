@@ -100,6 +100,27 @@ def _refuse_wrong_choices(
             raise Refusal(str(error)) from error
 
 
+def _refuse_wrong_abilities(
+    new: Character, saved: Character | None, catalog: Catalog
+) -> None:
+    """Refuse an edit that adds an Ability they have already, in another case
+    or not, or that names a kind of one the catalog says has none. As many as
+    are saved may stay."""
+    was = Counter(held.key.canonical for held in (saved.abilities if saved else ()))
+    has = Counter(held.key.canonical for held in new.abilities)
+    for (ability_id, detail), count in has.items():
+        if count > max(1, was[ability_id, detail]):
+            raise Refusal("An Ability can be held only once.")
+        ability = catalog.get(ability_id)
+        if (
+            detail
+            and (ability_id, detail) not in was
+            and isinstance(ability, Ability)
+            and not ability.has_blank
+        ):
+            raise Refusal("That is a single Ability, with no kinds.")
+
+
 def _said(taken: TakenEntry) -> tuple[str, str, tuple[Chosen, ...]]:
     return taken.id, taken.detail, taken.choices
 
@@ -254,6 +275,7 @@ class Create(Command):
         if isinstance(kept, Character):
             _refuse_unknown_ids(kept, None, change.catalog)
             _refuse_wrong_choices(kept, None, change.catalog)
+            _refuse_wrong_abilities(kept, None, change.catalog)
             kept = _settle_realms(_settle_copies(kept, None), None, change.catalog)
             _refuse_unoffered_states(kept, None, change)
             _refuse_a_sigil_outside_the_order(kept, None, change)
@@ -273,7 +295,7 @@ class Put(Command):
     in each field the actor couldn't see or may not change. It must have been
     read, so it never overwrites a change blindly. It can move a character
     back In Creation, and only `FinishCreation` moves one on. Like `Create`, it
-    adds no catalog id that names nothing loaded."""
+    adds no catalog id that names nothing loaded, and no Ability twice."""
 
     read: RecordsRead
     record: Record
@@ -292,6 +314,7 @@ class Put(Command):
                 raise Refusal("A character goes In Play by finishing their creation.")
             _refuse_unknown_ids(kept, saved, change.catalog)
             _refuse_wrong_choices(kept, saved, change.catalog)
+            _refuse_wrong_abilities(kept, saved, change.catalog)
             kept = _settle_realms(_settle_copies(kept, saved), saved, change.catalog)
             _refuse_unoffered_states(kept, saved, change)
             _refuse_a_sigil_outside_the_order(kept, saved, change)

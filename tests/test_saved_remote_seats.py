@@ -112,7 +112,11 @@ async def test_host_restart_re_admits_live_computers_and_isolates_mismatched_key
                 "type": "create",
                 "request_id": "after-restart",
                 "kind": "character",
-                "fields": {"name": "Tytalus", "owner": ana.id},
+                "fields": {
+                    "name": "Tytalus",
+                    "owner": ana.id,
+                    "play_state": "In Creation",
+                },
                 "words": "Joined after restart.",
                 "as_role": "player",
             },
@@ -441,7 +445,9 @@ async def test_player_deletion_and_storyguide_demotion_refusals_and_never_reused
         ).result(5)
         pooled = Create(
             actor=Seat(ana.id),
-            record=Character(id="", name="Hugo", owner=TROUPE),
+            record=Character(
+                id="", name="Hugo", owner=TROUPE, play_state="In Creation"
+            ),
             words="Pooled.",
         )
         grog = writer.submit(pooled).result(5)

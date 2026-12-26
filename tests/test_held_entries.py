@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import INFO, bare, writer_on
+from conftest import INFO, assert_refused_unchanged, bare, writer_on
 from rules_kit import MUNDANE, cited_line, create_record, put_record, seed, virtue_pack
 
 from armarius.catalog import (
@@ -271,6 +271,51 @@ def test_an_edit_adds_no_second_copy_of_an_id_the_catalog_lost(path: Path) -> No
         assert writer.submit(both).result(timeout=10) == Refused(
             "invalid", "The catalog has no such Ability."
         )
+
+
+def test_an_edit_adds_no_ability_twice_and_no_kind_of_one_that_has_none(
+    path: Path,
+) -> None:
+    """As many as are saved may stay, so a character with either can still be
+    edited."""
+    latin = AbilityXp(id="ab_dead_language", detail="Latin", xp=5)
+    twin = replace(latin, detail="LATIN")
+    night = AbilityXp(id="ab_awareness", detail="At night", xp=5)
+    held = Character(id="ch", name="Darius", abilities=(latin,))
+    odd = Character(id="odd", name="Corvus", abilities=(latin, twin, night))
+    seed(path, held, odd)
+    twice, no_kinds = "held only once", "with no kinds"
+    with writer_on(path) as writer:
+        for abilities, refused in (
+            ((latin, twin), twice),
+            ((latin, night), no_kinds),
+        ):
+            for asked in (
+                Create(
+                    actor=Desk(),
+                    record=replace(held, id="", abilities=abilities),
+                    words="Added.",
+                ),
+                Put(
+                    actor=Desk(),
+                    read=RecordsRead({"ch": 1}),
+                    record=replace(held, abilities=abilities),
+                    words="Added.",
+                ),
+            ):
+                assert_refused_unchanged(
+                    writer, path, asked, reason="invalid", match=refused
+                )
+        third = replace(odd, abilities=(*odd.abilities, replace(latin, detail="latin")))
+        asked = Put(
+            actor=Desk(), read=RecordsRead({"odd": 1}), record=third, words="Added."
+        )
+        assert_refused_unchanged(writer, path, asked, reason="invalid", match=twice)
+
+        learnt = (latin, replace(twin, xp=15), replace(night, xp=15))
+        put_record(writer, replace(odd, abilities=learnt), 1, "Learnt.")
+        put_record(writer, replace(odd, abilities=(latin,)), 2, "Tidied.")
+        put_record(writer, replace(held, abilities=(twin,)), 1, "Respelt.")
 
 
 def test_invalid_entries_and_bad_place_are_refused_cleanly(

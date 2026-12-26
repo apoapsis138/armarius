@@ -37,6 +37,7 @@ from creation_kit import (
     marks,
     path_fixture,  # noqa: F401
     saga_at,
+    seed,
     send,
     stages_fixture,  # noqa: F401
     stands,
@@ -560,7 +561,7 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
         ]
 
     # What a storyguide has taken away since isn't taken twice, and a
-    # specialty stays with no experience left.
+    # specialty goes with the last of the experience.
     lowered = replace(given, xp=20, specialty="Alertness")
     trained = AbilityXp(id="ab_swim", xp=5, specialty="Rivers")
     send(
@@ -582,7 +583,7 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
     edit(writer, path, abilities=(lowered, trained))
     for _ in range(2):
         assert isinstance(send(writer, path, RefundCreationXp, line=0), Applied)
-    assert held(path)[0].abilities == (replace(lowered, xp=5), replace(trained, xp=0))
+    assert held(path)[0].abilities == (replace(lowered, xp=5),)
 
     edit(writer, path, stamina=1, virtues_and_flaws=RANKED)
     assert isinstance(send(writer, path, FinishCreation), Applied)
@@ -668,14 +669,30 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
     assert nothing == Refused("invalid", "No Ability was named.")
     assert everything(path) == before
 
-    # One the storyguide added by hand in another case has a row of its own,
-    # and none of what paid for the first.
-    by_hand = AbilityXp(id=tongue, detail="greek", xp=10)
-    edit(writer, path, abilities=(*now.abilities, by_hand))
-    ask(NATIVE, row(tongue, 0, "greek"))
-    assert held(path)[0].abilities == (*now.abilities, by_hand)
-    ask(NATIVE, row(tongue, 0, "Greek"), row(tongue, 5, "greek"))
-    assert held(path)[0].abilities == (*now.abilities[1:], replace(by_hand, xp=15))
+
+def test_an_ability_saved_in_two_cases_has_a_row_for_each(
+    path: Path, request: pytest.FixtureRequest
+):
+    """None of what paid for the first is taken for the second."""
+    tongue = "ab_living_language"
+    first = AbilityXp(id=tongue, detail="Greek", xp=75)
+    second = AbilityXp(id=tongue, detail="greek", xp=10)
+    paid = CreationSpend(budget=NATIVE, target=tongue, detail="Greek", amount=75)
+    now, _ = held(path)
+    seed(path, replace(now, abilities=(first, second), creation_ledger=(paid,)))
+    writer: SingleWriter = request.getfixturevalue("writer")
+
+    def ask(*amounts: tuple[int, str]) -> object:
+        spends = tuple(
+            AbilitySpend(target=tongue, amount=amount, detail=detail, specialty="")
+            for amount, detail in amounts
+        )
+        asked = send(writer, path, SetCreationXp, budget=NATIVE, spends=spends)
+        assert isinstance(asked, Applied)
+        return held(path)[0].abilities
+
+    assert ask((0, "greek")) == (first, second)
+    assert ask((0, "Greek"), (5, "greek")) == (replace(second, xp=15),)
 
 
 @pytest.mark.parametrize(

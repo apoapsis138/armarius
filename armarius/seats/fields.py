@@ -64,7 +64,8 @@ class Field:
     #: of a closed field is.
     fixed: Callable[[Any, Any], object] | None = None
     #: What it may be in a new record though it is closed: `closed` alone gives
-    #: way, and every other rule here still holds.
+    #: way, and every other rule here still holds. Where there are any, a new
+    #: record must have one of them, and its default isn't one by itself.
     starts: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:

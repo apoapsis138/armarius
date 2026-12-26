@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -173,6 +174,23 @@ def test_ability_lookups_grants_ledger_and_modifiers_match_across_case_and_space
     refunded = refund_xp(character, 0)
     assert ability_held(refunded, "ab_dead_language", "Latin").xp == 5
 
+    # A line in another case is still the Ability's, and with the last of its
+    # experience its specialty goes.
+    for left, specialty in ((5, "Prayers"), (0, "")):
+        respelt = replace(
+            character,
+            abilities=(
+                AbilityXp(
+                    id="ab_dead_language",
+                    detail="LATIN",
+                    xp=10 + left,
+                    specialty="Prayers",
+                ),
+            ),
+        )
+        back = ability_held(refund_xp(respelt, 0), "ab_dead_language", "latin")
+        assert (back.xp, back.specialty) == (left, specialty)
+
     saga_path = new_saga(tmp_path, character)
     with SagaReader.open(saga_path) as saga:
         payload = json.loads(export_saga(saga))
@@ -221,7 +239,8 @@ def test_legacy_case_twins_stay_separate_across_refund_as_they_were_and_advice()
     assert by_exact["ab_dead_language", "Latin"] == 10
     assert by_exact["ab_dead_language", "latin"] == 30
 
-    # Refunding in either order never subtracts a deleted twin's line from the survivor.
+    # A line whose own twin was deleted is the survivor's, in either order, as it
+    # is where what a budget paid is counted.
     deleted_twin = Character(
         id="ch-2",
         name="Titus",
@@ -244,8 +263,8 @@ def test_legacy_case_twins_stay_separate_across_refund_as_they_were_and_advice()
     )
     order_a = refund_xp(refund_xp(deleted_twin, 0), 0)
     order_b = refund_xp(refund_xp(deleted_twin, 1), 0)
-    assert ability_held(order_a, "ab_dead_language", "latin").xp == 15
-    assert ability_held(order_b, "ab_dead_language", "latin").xp == 15
+    assert ability_held(order_a, "ab_dead_language", "latin").xp == 5
+    assert ability_held(order_b, "ab_dead_language", "latin").xp == 5
 
     # Deleted Ability with a "Latin" ledger line preserves "Latin" display casing.
     unheld = Character(

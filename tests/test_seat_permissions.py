@@ -289,11 +289,12 @@ NEW = Character(id="new", name="Trianoma")
             for actor, expected in ((ANA, "invalid"), (SG, "applied"))
             for abilities in (
                 (GIVEN_XP, replace(AWARE, xp=16)),
-                (GIVEN_XP, replace(AWARE, detail="At night")),
                 (GIVEN_XP,),
                 (GIVEN_XP, AWARE, AbilityXp(id="ab_swim", xp=0)),
             )
         ),
+        # Awareness has no kinds, whoever says so.
+        (SG, replace(MAKING, abilities=(replace(AWARE, detail="Eyes"),)), 1, "invalid"),
         (
             ANA,
             replace(MAKING, abilities=(GIVEN_XP, replace(AWARE, specialty="Traps"))),
@@ -948,16 +949,16 @@ def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
 def test_a_new_character_takes_no_storyguides_fields_from_its_player(
     path: Path, writer: SingleWriter
 ):
+    said: Any = {"name": "Trianoma", "play_state": "In Creation", "concept": "Bold"}
     sent = Character(
         id="",
-        name="Trianoma",
         owner="ana",
         storyguide_id="sg",
         known=True,
         secrets=(SECRET,),
-        concept="Bold",
         confidence_raises=5,
         creation_ledger=(SPENT,),
+        **said,
     )
 
     first = writer.submit(Create(actor=ANA, record=sent, words="Created.")).result(10)
@@ -970,7 +971,7 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
     )
     with SagaReader.open(path) as saga:
         assert saga.get(Character, first.created_id).record == Character(
-            id=first.created_id, name="Trianoma", owner="ana", concept="Bold"
+            id=first.created_id, owner="ana", **said
         )
 
     pooled = replace(sent, owner=TROUPE)
@@ -979,13 +980,12 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
     assert isinstance(third, Applied) and third.created_id
     with SagaReader.open(path) as saga:
         assert saga.get(Character, third.created_id).record == Character(
-            id=third.created_id, name="Trianoma", owner=TROUPE, concept="Bold"
+            id=third.created_id, owner=TROUPE, **said
         )
 
+    # In Play is every character's default, and no more a player's to start at.
     for name, value in (
-        ("type", "magus"),
-        ("year_of_birth", 1190),
-        ("apprenticed_at", 10),
+        ("play_state", "In Play"),
         ("stamina", 1),
         ("house", "house_a"),
         ("mythic_kind", "kind_a"),

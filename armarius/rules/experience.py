@@ -109,7 +109,8 @@ def spend_xp(
 def refund_xp(character: Character, line: int) -> Character:
     """The character without that line of their ledger, counted from 0, or
     what it bought. What a storyguide has since taken away by hand isn't taken
-    twice, and what was given for free stays. ValueError for no such line."""
+    twice, and what was given for free stays. An Ability's specialty goes with
+    the last of its experience. ValueError for no such line."""
     ledger = character.creation_ledger
     if type(line) is not int or not 0 <= line < len(ledger):
         raise ValueError("The creation ledger has no such line.")
@@ -122,11 +123,12 @@ def refund_xp(character: Character, line: int) -> Character:
     if spend.buys == "spells":
         known = tuple(s for s in character.spells if s.grant or s.id != spend.target)
         return replace(character, spells=known)
-    held = _held(character, spend)
-    if held is None:
+    held = ability_held(character, spend.target, spend.detail)
+    if held not in character.abilities:
         return character
     left = max(held.xp - spend.amount, held.granted_xp)
-    return _with(character, replace(held, xp=left))
+    specialty = held.specialty if left else ""
+    return _with(character, replace(held, xp=left, specialty=specialty))
 
 
 def set_xp(
@@ -516,11 +518,6 @@ def _check_by_hand(context: RuleContext) -> Check | None:
 def _has_lab_work(context: RuleContext, stage_id: str) -> bool:
     stage = context.catalog.get(stage_id)
     return isinstance(stage, CreationStage) and stage.lab_work is not None
-
-
-def _held(character: Character, spend: CreationSpend) -> AbilityXp | None:
-    key = (spend.target, spend.detail)
-    return next((a for a in character.abilities if (a.id, a.detail) == key), None)
 
 
 def _with(character: Character, ability: AbilityXp) -> Character:
