@@ -10,10 +10,9 @@ from typing import Final
 
 from ..catalog import Catalog
 from ..commands import Command, Create
-from ..records import Character, CharacterType, Covenant
+from ..records import UNNAMED, Character, CharacterType, Covenant
 from ..seats import Viewer, readable
 from ..store import SagaReads
-from .creation import UNNAMED
 from .forms import Answer, Asked, Choice, FormRequest, Question, actor_for
 from .views import by_name
 

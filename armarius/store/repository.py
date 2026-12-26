@@ -22,8 +22,8 @@ from pathlib import Path
 from sqlite3 import Connection
 from typing import Any, Self, cast
 
-from ..records import Record, SagaInfo, Season
-from . import boundary, pictures, seats, writer
+from ..records import Record, SagaInfo, SagaSource, Season
+from . import boundary, pictures, seats, sources, writer
 from .errors import (
     InvalidRecord,
     LinkError,
@@ -290,6 +290,11 @@ class SagaReads:
         )
         return bool(rows)
 
+    def saga_sources(self) -> tuple[SagaSource, ...]:
+        """The saga's own sources, in the order they were added."""
+        with self.snapshot():
+            return sources.load(self._rows)
+
     def saved_players(self) -> tuple[seats.SavedPlayer, ...]:
         """Every Player saved in the saga file, ordered by id."""
         return seats.load_players(self._connection, self.path)
@@ -363,6 +368,8 @@ class Transaction:
         #: Whether this write changed the saga's own info.
         self.saga_changed = False
         self._non_record_changed = False
+        #: The ids of the sources this write put or removed.
+        self.sources: set[str] = set()
 
     def end(self) -> None:
         self._ended = True
@@ -685,6 +692,24 @@ class Transaction:
                 ) from None
         self._non_record_changed = True
 
+    def keep_source(self, source: SagaSource) -> str:
+        """Keep a source of the saga's own, with exactly the entries it has, new
+        (it has no id yet) or changed; its id. A refused one changes nothing."""
+        with self._all_or_nothing():
+            self._change()
+            source_id = sources.keep(self._connection, source)
+        self.sources.add(source_id)
+        self.saga_changed = True
+        return source_id
+
+    def remove_source(self, source_id: str) -> None:
+        """Remove a source and its entries. MissingRecord if there is none."""
+        with self._all_or_nothing():
+            self._change()
+            sources.remove(self._connection, source_id)
+        self.sources.add(source_id)
+        self.saga_changed = True
+
     def delete(self, record_type: type[Record], record_id: str) -> None:
         """Remove a record. LinkError if another record still links to it."""
         kind = kind_of(record_type)
@@ -713,6 +738,7 @@ class Transaction:
         records: Sequence[Record],
         overflow: Sequence[Overflow],
         kept_pictures: Sequence[tuple[pictures.PictureKindName, str]],
+        saga_sources: Sequence[SagaSource],
     ) -> set[str]:
         """Replace only the game-state tables from a Memento snapshot in this
         transaction, stamping every restored record's `version` with the new
@@ -731,6 +757,9 @@ class Transaction:
             self._connection.execute("DELETE FROM overflow")
             self._connection.execute("DELETE FROM record")
             self._connection.execute("DELETE FROM picture")
+            self._connection.execute("DELETE FROM saga_source")
+            for source in saga_sources:
+                sources.keep(self._connection, source)
             for kind, name in kept_pictures:
                 self._connection.execute(
                     "INSERT INTO picture (kind, name) VALUES (?, ?)", (kind, name)

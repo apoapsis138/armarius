@@ -12,8 +12,8 @@ from __future__ import annotations
 import json
 import os
 import stat
-from collections.abc import Callable, Collection, Iterable, Mapping
-from dataclasses import dataclass, fields
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
+from dataclasses import dataclass, fields, is_dataclass, replace
 from functools import partial
 from pathlib import Path
 from typing import Annotated, Final, Literal, cast
@@ -36,6 +36,7 @@ from ..records import (
 )
 from .models import (
     DE_BOOK,
+    STAGE_TOTALS,
     TARGETS,
     Ability,
     AbilityGroup,
@@ -45,9 +46,12 @@ from .models import (
     Catalog,
     CatalogEntry,
     CharacteristicEntry,
+    Citation,
     CitedTable,
     CreationStage,
     Culture,
+    EntryRef,
+    Grants,
     House,
     InCircumstance,
     MythicCompanionKind,
@@ -73,7 +77,7 @@ PACK_MANIFEST: Final[str] = "pack.json"
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PackLimits:
-    """Resource bounds enforced when loading an untrusted homebrew pack."""
+    """Resource bounds enforced when reading an untrusted Content pack."""
 
     max_file_bytes: int = 10 * 1024 * 1024
     max_total_bytes: int = 50 * 1024 * 1024
@@ -126,6 +130,15 @@ def _modifier_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         return ()
     refs: list[EntryReference] = []
     for index, mod in enumerate(entry.modifiers):
+        if mod.total in STAGE_TOTALS and mod.target is not None:
+            refs.append(
+                EntryReference(
+                    where=f"modifiers.{index}.target",
+                    target_id=mod.target,
+                    expected_kind=(CreationStage, VirtueOrFlaw),
+                    may_await=True,
+                )
+            )
         spec = TARGETS.get(mod.total)
         if spec is not None and spec.entry_kind is not None and mod.target is not None:
             refs.append(
@@ -163,21 +176,67 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         for where, stage in (("until", entry.until), ("follows", entry.follows))
         if stage
     ]
+    refs += [
+        EntryReference(
+            where="abilities", target_id=each, expected_kind=Ability, may_await=True
+        )
+        for each in entry.abilities
+    ]
+    if entry.apart_from:
+        refs.append(
+            EntryReference(
+                where="apart_from",
+                target_id=entry.apart_from,
+                expected_kind=CreationStage,
+                may_await=True,
+            )
+        )
     return refs
 
 
-def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
-    """What is given outright. An option is judged when it is picked."""
+def given_by(entry: CatalogEntry) -> dict[str, Grants]:
+    """What `entry` gives whoever has it, by where it says so."""
     match entry:
         case House() | VirtueOrFlaw():
-            given = {"grants": entry.grants}
+            return {"grants": entry.grants}
         case MythicCompanionKind():
-            given = {"free": entry.free, "required": entry.required}
+            return {"free": entry.free, "required": entry.required}
         case _:
-            return
+            return {}
+
+
+def virtues_given(entry: CatalogEntry) -> Iterator[tuple[str, EntryRef]]:
+    """Each Virtue or Flaw `entry` gives or offers, after where it says so."""
+    for where, grants in given_by(entry).items():
+        for name, refs in (
+            ("entries", grants.entries),
+            ("flaws", [flaw.entry for flaw in grants.flaws]),
+            ("picks", [ref for pick in grants.picks for ref in pick.options]),
+        ):
+            for ref in refs:
+                yield f"{where}.{name}", ref
+
+
+def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    """What is given, and what is offered to pick from."""
     # What someone writes as they take a Virtue or Flaw then fills this.
     fills_blanks = isinstance(entry, VirtueOrFlaw) and bool(entry.own_words)
-    for where, grants in given.items():
+    for where, grants in given_by(entry).items():
+        for given in grants.reputations:
+            yield EntryReference(
+                where=f"{where}.reputations",
+                target_id=given.type,
+                expected_kind=CitedTable,
+                may_await=True,
+            )
+        # An option is judged as it is picked.
+        for ref in (ref for pick in grants.picks for ref in pick.options):
+            yield EntryReference(
+                where=f"{where}.picks",
+                target_id=ref.id,
+                expected_kind=CatalogEntry,
+                may_await=True,
+            )
         flaws = [flaw.entry for flaw in grants.flaws]
         for name, refs, expected in (
             ("entries", grants.entries, VirtueOrFlaw),
@@ -391,7 +450,7 @@ class CatalogError(ValueError):
 
 
 class NewerPack(CatalogError):
-    """Raised when a homebrew pack's `format_version` is newer than this
+    """Raised when a Content pack's `format_version` is newer than this
     Armarius knows how to read."""
 
 
@@ -523,6 +582,9 @@ class _CatalogFile(BaseModel):
 
 
 _PACK_INFO = TypeAdapter(PackInfo)
+_ONE_ENTRY: TypeAdapter[CatalogEntry] = TypeAdapter(
+    _AnyEntry, config=ConfigDict(strict=True)
+)
 
 
 _CITED_PARTS: Final = (("book",), ("page",), ("verified",))
@@ -549,6 +611,50 @@ def _problem(error: ValidationError) -> str:
         if part != "citation" or loc[index + 1 :] not in _CITED_PARTS
     )
     return f"{where or 'file'}: {words}"
+
+
+def parse_entries(text: str, label: str) -> tuple[CatalogEntry, ...]:
+    """The entries of one file's text, each checked against its kind's shape.
+    CatalogError, opening with `label`, if one doesn't fit."""
+    try:
+        return _CatalogFile.model_validate_json(text).entries
+    except ValidationError as error:
+        raise CatalogError(f"{label}: {_problem(error)}") from None
+
+
+def unverified[T](written: T) -> T:
+    """`written` with no page of it marked as checked against a book, which only
+    an entry that comes with Armarius is, whatever its author says."""
+    if isinstance(written, Citation):
+        return replace(written, verified=False) if written.verified else written
+    if isinstance(written, tuple):
+        parts = cast("tuple[object, ...]", written)
+        return cast(T, tuple(map(unverified, parts)))
+    if not is_dataclass(written) or isinstance(written, type):
+        return written
+    now = {each.name: getattr(written, each.name) for each in fields(written)}
+    changed = {
+        name: after
+        for name, before in now.items()
+        if (after := unverified(before)) != before
+    }
+    return replace(written, **changed) if changed else written
+
+
+def parse_entry(text: str, label: str) -> CatalogEntry:
+    """One entry a saga kept, which an earlier version could read. CatalogError,
+    in words for whoever plays by it, if this one can't."""
+    try:
+        return unverified(_ONE_ENTRY.validate_json(text))
+    except ValidationError as error:
+        first = error.errors()[0]
+        if first["type"] == "extra_forbidden":
+            says = " has something this version doesn't know."
+        elif first["type"] == "literal_error" and isinstance(first["loc"][-1], str):
+            says = f" has a {first['loc'][-1]} this version doesn't know."
+        else:
+            says = f": {_problem(error)}"
+        raise CatalogError(f"{label}{says}") from None
 
 
 def _check_source(
@@ -926,9 +1032,9 @@ def _only_one(entry: CatalogEntry) -> str | None:
 
 
 @dataclass(slots=True)
-class _CatalogBuild:
-    """Mutable working state for one `load_catalog` or `load_pack` call,
-    discarded whole if any file or check fails."""
+class CatalogBuild:
+    """Mutable working state for the making of one `Catalog`, discarded whole if
+    any file or check fails."""
 
     loaded: dict[str, CatalogEntry]
     packs: dict[str, PackInfo]
@@ -937,7 +1043,7 @@ class _CatalogBuild:
     new_entries: list[tuple[str, CatalogEntry]]
 
     @classmethod
-    def from_base(cls, base: Catalog | None) -> _CatalogBuild:
+    def from_base(cls, base: Catalog | None) -> CatalogBuild:
         loaded: dict[str, CatalogEntry] = {} if base is None else dict(base.entries)
         packs: dict[str, PackInfo] = {} if base is None else dict(base.packs)
         return cls(
@@ -952,45 +1058,44 @@ class _CatalogBuild:
         directory: Path,
         files: Iterable[Path],
         *,
-        expected_prefix: str | None,
         require_verified: bool,
         allowed_books: Collection[str] | None,
-        reader: _PackReader | None = None,
     ) -> None:
+        """Add a shipped book's entries from its files."""
         for path in files:
-            rel = path.relative_to(directory).as_posix()
-            label = f"{directory.name}/{rel}" if reader is not None else rel
-            text = (
-                reader.read_text(path, label)
-                if reader is not None
-                else _read_plain_text(path, label)
-            )
-            try:
-                parsed = _CatalogFile.model_validate_json(text)
-            except ValidationError as error:
-                raise CatalogError(f"{label}: {_problem(error)}") from None
-            for entry in parsed.entries:
-                _check_entry_prefix(entry.id, label, expected_prefix)
-                if entry.id in self.loaded:
-                    raise CatalogError(
-                        f"{label}: duplicate catalog entry id {entry.id!r}."
-                    )
+            label = path.relative_to(directory).as_posix()
+            for entry in parse_entries(_read_plain_text(path, label), label):
+                _check_entry_prefix(entry.id, label, None)
                 _check_source(
                     entry,
                     label,
                     require_verified=require_verified,
                     allowed_books=allowed_books,
                 )
-                if (second := _only_one(entry)) and second in self.taken:
-                    raise CatalogError(f"{label}: {second}.")
-                self.taken.add(second)
-                self.loaded[entry.id] = entry
-                self.new_entries.append((label, entry))
+                self.add(label, entry)
+
+    def add_pack(
+        self, info: PackInfo, entries: Iterable[tuple[str, CatalogEntry]]
+    ) -> None:
+        """Add a pack's entries, each with what a refusal is to call it."""
+        self.packs[info.name] = info
+        for label, entry in entries:
+            _check_entry_prefix(entry.id, label, info.name)
+            self.add(label, entry)
+
+    def add(self, label: str, entry: CatalogEntry) -> None:
+        if entry.id in self.loaded:
+            raise CatalogError(f"{label}: duplicate catalog entry id {entry.id!r}.")
+        if (second := _only_one(entry)) and second in self.taken:
+            raise CatalogError(f"{label}: {second}.")
+        self.taken.add(second)
+        self.loaded[entry.id] = entry
+        self.new_entries.append((label, entry))
 
     def finish(
         self,
         base: Catalog | None,
-        extra_reference_checks: Iterable[ReferenceExtractor],
+        extra_reference_checks: Iterable[ReferenceExtractor] = (),
     ) -> Catalog:
         checks = (*REFERENCE_CHECKS, *extra_reference_checks)
         # Base entries are checked as well: a pack may supply what one of them
@@ -1015,23 +1120,7 @@ def _check_gifts(catalog: Catalog, new_sources: Mapping[str, str]) -> None:
     end. It reads every entry, as a pack may add one the base only names, and
     says which file has the giver, or what is given if the base has the giver."""
     for giver in catalog.entries.values():
-        match giver:
-            case House() | VirtueOrFlaw():
-                every = {"grants": giver.grants}
-            case MythicCompanionKind():
-                every = {"free": giver.free, "required": giver.required}
-            case _:
-                continue
-        for where, ref in (
-            (f"{key}.{named}", ref)
-            for key, grants in every.items()
-            for named, refs in (
-                ("entries", grants.entries),
-                ("flaws", [flaw.entry for flaw in grants.flaws]),
-                ("picks", [ref for pick in grants.picks for ref in pick.options]),
-            )
-            for ref in refs
-        ):
+        for where, ref in virtues_given(giver):
             given = catalog.get(ref.id)
             if not isinstance(given, VirtueOrFlaw):
                 continue
@@ -1056,11 +1145,11 @@ def load_catalog(
 ) -> Catalog:
     """Load and validate every `.json` catalog file under `directories`
     (including subfolders), refusing duplicate or prefixed entry ids across all
-    loaded files and folders. Shipped books stay unprefixed; homebrew packs
+    loaded files and folders. Shipped books stay unprefixed; Content packs
     load through `load_pack`."""
     if not directories:
         raise CatalogError("At least one catalog folder is required.")
-    build = _CatalogBuild.from_base(base)
+    build = CatalogBuild.from_base(base)
     for directory in directories:
         if not directory.is_dir():
             raise CatalogError(f"Catalog folder {directory.name!r} does not exist.")
@@ -1072,11 +1161,53 @@ def load_catalog(
         build.add_files(
             directory,
             files,
-            expected_prefix=None,
             require_verified=require_verified,
             allowed_books=allowed_books,
         )
     return build.finish(base, extra_reference_checks)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PackFile:
+    """One entry file of a Content pack, read and not yet checked."""
+
+    #: Where it is, from the pack's own folder down.
+    label: str
+    text: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ReadPack:
+    """What a Content pack's folder holds, read once and never again."""
+
+    #: The folder's own name, for a refusal to say.
+    folder: str
+    info: PackInfo
+    files: tuple[PackFile, ...]
+
+    def entries(self) -> list[tuple[str, CatalogEntry]]:
+        """Each entry with its file's label. CatalogError if one isn't one."""
+        return [
+            (file.label, unverified(entry))
+            for file in self.files
+            for entry in parse_entries(file.text, file.label)
+        ]
+
+
+def read_pack(directory: Path, *, limits: PackLimits = DEFAULT_PACK_LIMITS) -> ReadPack:
+    """Read the Content pack in `directory`, an untrusted folder, checking what
+    it is made of and how large it is but not its entries."""
+    if not directory.is_dir():
+        raise CatalogError(f"Pack folder {directory.name!r} does not exist.")
+    root = directory.resolve()
+    reader = _PackReader(limits)
+    manifest_path, manifest_label = _find_root_manifest(directory, root, limits)
+    info = _parse_pack_manifest(manifest_path, manifest_label, reader)
+    files: list[PackFile] = []
+    for path in _scan_pack_entries(directory, root, limits):
+        label = f"{directory.name}/{path.relative_to(directory).as_posix()}"
+        files.append(PackFile(label=label, text=reader.read_text(path, label)))
+    return ReadPack(folder=directory.name, info=info, files=tuple(files))
 
 
 def load_pack(
@@ -1085,40 +1216,27 @@ def load_pack(
     extra_reference_checks: Iterable[ReferenceExtractor] = (),
     limits: PackLimits = DEFAULT_PACK_LIMITS,
 ) -> Catalog:
-    """Load and validate one or more homebrew pack folders on top of `base`
+    """Load and validate one or more Content pack folders on top of `base`
     (ADR 0049). Each pack folder holds one `pack.json` manifest naming the pack
     and its `format_version`, plus entry `.json` files whose entry ids all carry
     `<pack>:` as prefix."""
     if not directories:
         raise CatalogError("At least one pack folder is required.")
-    build = _CatalogBuild.from_base(base)
+    build = CatalogBuild.from_base(base)
     seen_prefixes: set[str] = set(build.packs) | {
         prefix
         for entry_id in build.loaded
         if (prefix := parse_catalog_id(entry_id, "entry id").prefix) is not None
     }
     for directory in directories:
-        if not directory.is_dir():
-            raise CatalogError(f"Pack folder {directory.name!r} does not exist.")
-        root = directory.resolve()
-        reader = _PackReader(limits)
-        manifest_path, manifest_label = _find_root_manifest(directory, root, limits)
-        manifest = _parse_pack_manifest(manifest_path, manifest_label, reader)
-        if manifest.name in seen_prefixes:
+        pack = read_pack(directory, limits=limits)
+        name = pack.info.name
+        if name in seen_prefixes:
             raise CatalogError(
-                f"{manifest_label}: pack {manifest.name!r} is already loaded."
+                f"{pack.folder}/{PACK_MANIFEST}: pack {name!r} is already loaded."
             )
-        seen_prefixes.add(manifest.name)
-        build.packs[manifest.name] = manifest
-        entry_files = _scan_pack_entries(directory, root, limits)
-        build.add_files(
-            directory,
-            entry_files,
-            expected_prefix=manifest.name,
-            require_verified=False,
-            allowed_books=None,
-            reader=reader,
-        )
+        seen_prefixes.add(name)
+        build.add_pack(pack.info, pack.entries())
     return build.finish(base, extra_reference_checks)
 
 

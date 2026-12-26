@@ -29,7 +29,7 @@ SG = Seat("sg")
 
 def test_only_members_of_the_order_have_a_voting_sigil_or_hold_one(tmp_path: Path):
     """Magi and Redcaps are its members (DE pp. 15, 16, 22 and 224). What an
-    entry opens says who is a Redcap, so a homebrew one can too."""
+    entry opens says who is a Redcap, so a House rule can too."""
     virtue = {"kind": "virtue", "size": "minor", "category": "general"}
     ours = made_up_pack(
         tmp_path / "ours",

@@ -34,12 +34,12 @@ import itertools
 import logging
 import queue
 import threading
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..catalog import Catalog, load_definitive_edition
+from ..catalog import Catalog, load_definitive_edition, saga_catalog
 from ..records import NOT_PLAYER_IDS, Record
 from ..rules import Check
 from ..rules.dice import DieSource
@@ -81,6 +81,7 @@ from .permissions import PERMISSIONS, Rule
 from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
 from .season import UndoSeason
+from .sources import catalog_problem
 
 Request = Command | UndoSeason
 
@@ -135,10 +136,13 @@ class SingleWriter:
     ) -> None:
         """The single writer of the saga at `path`, throwing its dice from
         `dice` and reading the rules' entries from `catalog`, the Definitive
-        Edition's alone if none is given. Raises as `SagaStore.open` does if
-        the saga can't be opened."""
+        Edition's alone if none is given, and the saga's own sources. Raises as
+        `SagaStore.open` does if the saga can't be opened."""
         self._dice = dice
-        self._catalog = load_definitive_edition() if catalog is None else catalog
+        self._books = load_definitive_edition() if catalog is None else catalog
+        #: Each with the change counter the saga is played by it from, the
+        #: latest last. Replaced whole, under `_lock`.
+        self._catalogs: tuple[tuple[int, Catalog], ...] = ()
         self._permissions = permissions
         self._jobs: queue.SimpleQueue[_Job | None] = queue.SimpleQueue()
         self._lock = threading.Lock()
@@ -161,6 +165,27 @@ class SingleWriter:
         )
         self._thread.start()
         ready.result()
+
+    def catalog_for(self, saga: SagaReads) -> Catalog:
+        """The entries `saga` is played by as it reads: the books' and those of
+        its own sources in play. In one snapshot with what else is read of the
+        saga, the two always agree, whatever is committed meanwhile."""
+        with saga.snapshot():
+            counter = saga.change_counter
+            for since, catalog in reversed(self._catalogs):
+                if since <= counter:
+                    return catalog
+            # It reads the saga as it was before any that is still kept.
+            return saga_catalog(self._books, saga.saga_sources())
+
+    def _play_by(self, catalog: Catalog, since: int) -> None:
+        """Have the saga played by `catalog` from that change on. Called before
+        the change is committed, so nobody reads the one without the other. If it
+        never is, the next change to get its number takes its place."""
+        # Most who read the saga just before need no more than these.
+        were = tuple(each for each in self._catalogs if each[0] < since)[-2:]
+        same = were[-1][1] is catalog
+        self._catalogs = were if same else (*were, (since, catalog))
 
     def admit(self, seat: str, role: Role) -> int:
         """Let `seat` ask for changes as `role` from now on; returns its
@@ -426,7 +451,7 @@ class SingleWriter:
             asked,
             saga,
             expected_role,
-            lambda: botch_dice_for(asked, saga, self._catalog),
+            lambda: botch_dice_for(asked, saga, self.catalog_for(saga)),
         )
 
     def creation_checklist(
@@ -443,7 +468,7 @@ class SingleWriter:
             asked,
             saga,
             expected_role,
-            lambda: asked.checklist(saga, self._catalog),
+            lambda: asked.checklist(saga, self.catalog_for(saga)),
         )
 
     def _ask[A](
@@ -480,6 +505,13 @@ class SingleWriter:
             # including seat-table writes invoked from outside `_thread`.
             store = SagaStore.open(path, check_same_thread=False)
         except BaseException as error:  # noqa: BLE001 - the constructor waits on `ready` and raises it there
+            ready.set_exception(error)
+            return
+        try:
+            catalog = saga_catalog(self._books, store.saga_sources())
+            self._catalogs = ((store.change_counter, catalog),)
+        except BaseException as error:  # noqa: BLE001 - the constructor waits on `ready` and raises it there
+            store.close()
             ready.set_exception(error)
             return
         self._store = store
@@ -543,6 +575,7 @@ class SingleWriter:
                 if refused is not None:
                     raise _Refuse(refused)
                 before_counter = store.change_counter
+                catalog = self.catalog_for(store)
                 captured = (
                     season_snapshot.capture_state(store)
                     if command.takes_snapshot
@@ -553,7 +586,7 @@ class SingleWriter:
                     tx,
                     self._dice,
                     viewer,
-                    self._catalog,
+                    catalog,
                     rolls,
                     checks,
                     {
@@ -566,6 +599,8 @@ class SingleWriter:
                     words = command.apply(change)
                     if tx.change_counter is None:
                         return _applied(None, rolls, checks)
+                    if tx.sources:
+                        catalog = self._catalog_with(tx.sources, store, catalog)
                     about = tx.records | _found(command)
                     tx.write_diary(
                         actor_name(command.actor),
@@ -580,27 +615,15 @@ class SingleWriter:
                 except StoreError as error:
                     raise _Refuse(store_error_refusal(error)) from error
                 if captured is not None:
-                    after = store.info()
-                    try:
-                        staged_snapshot = season_snapshot.stage_snapshot(
-                            store.path,
-                            captured,
-                            saga_id=store.saga_id,
-                            captured_at_change_counter=before_counter,
-                            advance_change_counter=tx.change_counter,
-                            advanced_to_year=after.year,
-                            advanced_to_season=after.season,
-                        )
-                    except OSError as error:
-                        log.exception("Failed to save the season-undo snapshot.")
-                        raise _Refuse(
-                            Refused("invalid", "Could not save the season snapshot.")
-                        ) from error
+                    staged_snapshot = _stage_snapshot(
+                        store, captured, before_counter, tx.change_counter
+                    )
                 event = ChangeEvent(
                     tx.change_counter, frozenset(tx.records), tx.saga_changed
                 )
                 created_id = tx.created_id
                 removed = frozenset(tx.removed)
+                self._play_by(catalog, tx.change_counter)
         except _Refuse as error:
             if staged_snapshot is not None:
                 _unlink_best_effort(staged_snapshot)
@@ -618,6 +641,17 @@ class SingleWriter:
         # An id could be put back for another character.
         self._drop_rolls(lambda character_id, _: character_id in removed)
         return _applied(event, rolls, checks, created_id)
+
+    def _catalog_with(
+        self, changed: Collection[str], store: SagaStore, before: Catalog
+    ) -> Catalog:
+        """The catalog the open change leaves, having `changed` those sources.
+        Refusal if one doesn't fit the saga any more."""
+        sources = store.saga_sources()
+        now = saga_catalog(self._books, sources)
+        if why := catalog_problem(now, before, sources, changed):
+            raise Refusal(why)
+        return now
 
     def _drop_rolls(self, dropped: Callable[[str, Viewer], bool]) -> None:
         self._latest_rolls = {
@@ -719,8 +753,13 @@ class SingleWriter:
         try:
             with store.write() as tx:
                 affected = tx.restore_game_state(
-                    loaded.info, loaded.records, loaded.overflow, loaded.pictures
+                    loaded.info,
+                    loaded.records,
+                    loaded.overflow,
+                    loaded.pictures,
+                    loaded.sources,
                 )
+                catalog = saga_catalog(self._books, store.saga_sources())
                 assert tx.change_counter is not None
                 tx.write_diary(
                     actor_name(command.actor),
@@ -731,12 +770,37 @@ class SingleWriter:
                     as_player=viewer.role == "player",
                 )
                 event = ChangeEvent(tx.change_counter, frozenset(affected), saga=True)
+                self._play_by(catalog, tx.change_counter)
         except StoreError as error:
             return store_error_refusal(error)
         _remove_snapshot_best_effort(store.path)
         # The points spent on them may have come back with the older saga.
         self._latest_rolls.clear()
         return Applied(event)
+
+
+def _stage_snapshot(
+    store: SagaStore,
+    captured: season_snapshot.CapturedState,
+    captured_at: int,
+    advanced_at: int,
+) -> Path:
+    after = store.info()
+    try:
+        return season_snapshot.stage_snapshot(
+            store.path,
+            captured,
+            saga_id=store.saga_id,
+            captured_at_change_counter=captured_at,
+            advance_change_counter=advanced_at,
+            advanced_to_year=after.year,
+            advanced_to_season=after.season,
+        )
+    except OSError as error:
+        log.exception("Failed to save the season-undo snapshot.")
+        raise _Refuse(
+            Refused("invalid", "Could not save the season snapshot.")
+        ) from error
 
 
 def _applied(

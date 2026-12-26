@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import write_homebrew_pack
+from conftest import write_content_pack
 
 from armarius.catalog import (
     CatalogError,
@@ -403,7 +403,7 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
         },
     ]
     shipped = load_definitive_edition()
-    folder = write_homebrew_pack(tmp_path / "mypack", {"all.json": entries})
+    folder = write_content_pack(tmp_path / "mypack", {"all.json": entries})
     pack = load_pack(folder, base=shipped)
 
     def on(page: int) -> Citation:

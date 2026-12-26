@@ -18,6 +18,7 @@ from .grants import (
     has_required,
     holds_a_stray,
     how_gifts_stand,
+    why_unchecked,
 )
 from .modifiers import held_entries, is_opened
 from .stage_abilities import check_minimums
@@ -88,7 +89,7 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
     if not may_be(without, character.mythic_kind):
         parts.append(("✘", "Only a Mythic Companion can be of a kind."))
     if not isinstance(kind, MythicCompanionKind):
-        parts.append(("☞", "Their kind isn't in the catalog, so it can't be checked."))
+        parts.append(why_unchecked(context.catalog, character.mythic_kind, "kind"))
         if holds_a_stray(
             context,
             (),

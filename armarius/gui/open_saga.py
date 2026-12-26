@@ -15,6 +15,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, Signal
 
+from ..catalog import Catalog
 from ..commands import ChangeEvent
 from ..commands.writer import SingleWriter
 from ..rules.dice import SystemDice
@@ -30,12 +31,19 @@ class OpenSaga(QObject):
     #: The same, emitted on the writer's thread; queued to Qt's.
     _committed = Signal(ChangeEvent)
 
-    def __init__(self, path: Path, parent: QObject | None = None) -> None:
-        """Open the saga at `path`, which stays open until `close`. Raises
+    def __init__(
+        self,
+        path: Path,
+        parent: QObject | None = None,
+        *,
+        catalog: Catalog | None = None,
+    ) -> None:
+        """Open the saga at `path`, which stays open until `close`, with the
+        books' entries `catalog` has, as `SingleWriter` does. Raises
         as `SagaStore.open` does if it can't be opened."""
         super().__init__(parent)
         path = path.resolve()  # the writer and the reader open the same file
-        self.writer = SingleWriter(path, dice=SystemDice())
+        self.writer = SingleWriter(path, dice=SystemDice(), catalog=catalog)
         try:
             # After the writer, which brings an older saga up to date.
             self.reader = SagaReader.open(path)
@@ -47,6 +55,9 @@ class OpenSaga(QObject):
         self._committed.connect(self._pass_on, Qt.ConnectionType.QueuedConnection)
         self._emit_committed = self._committed.emit
         self.writer.on_change(self._emit_committed)
+
+    def portrait(self, name: str) -> bytes | None:
+        return self.reader.picture(name, "portraits")
 
     def on_close(self, callback: Callable[[], None]) -> None:
         """Register a cleanup callback (such as `RemoteHost.stop`) to run when

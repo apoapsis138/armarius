@@ -43,7 +43,7 @@ from armarius.store import SagaReader, SagaStore
 
 def _circumstance_pack(tmp_path: Path) -> Catalog:
     """Keen Vision's shape (DE p. 88: +3 to all rolls involving sight) as a
-    homebrew entry. It changes the Characteristic, which each roll that adds one
+    House rule. It changes the Characteristic, which each roll that adds one
     adds once."""
     sight = {"kind": "circumstance", "circumstance": "sight"}
 

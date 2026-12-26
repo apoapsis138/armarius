@@ -121,17 +121,27 @@ def held_entries(
 ) -> tuple[list[tuple[VirtueOrFlaw, TakenEntry]], tuple[str, ...]]:
     """Each Virtue and Flaw that counts, with what the character keeps of it,
     its answers read as `Catalog.as_chosen` has them, and the ids the catalog
-    has no Virtue or Flaw for.
+    has no Virtue or Flaw for. One of a source that is out of play is neither.
 
     A copy past what the entry may be taken, in all or with one choice, doesn't
     count even if the character record has it (DE p. 63).
     """
+    held, unknown = entries_paid_for(context)
+    playing = context.catalog.entries
+    return [each for each in held if each[0].id in playing], unknown
+
+
+def entries_paid_for(
+    context: RuleContext,
+) -> tuple[list[tuple[VirtueOrFlaw, TakenEntry]], tuple[str, ...]]:
+    """As `held_entries`, with those of a source that is out of play as well:
+    they do nothing, and still cost or give their points."""
     held: list[tuple[VirtueOrFlaw, TakenEntry]] = []
     unknown: dict[str, None] = {}
     counted: dict[str, list[TakenEntry]] = {}
     for saved in context.character.virtues_and_flaws:
         taken = context.catalog.as_chosen(saved)
-        entry = context.catalog.get(taken.id)
+        entry = context.catalog.known(taken.id)
         if not isinstance(entry, VirtueOrFlaw):
             unknown[taken.id] = None
         elif entry.has_room(taken, counted.setdefault(entry.id, [])):

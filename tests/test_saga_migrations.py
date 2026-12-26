@@ -45,7 +45,7 @@ def _set_user_version(path: Path, version: int) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 7
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 8
 
 
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
@@ -76,6 +76,8 @@ def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path
         "UPDATE character SET body = ? WHERE id = 'ch-1'", (json.dumps(fields),)
     )
     for table in (
+        "source_entry",
+        "saga_source",
         "passcode_request",
         "join_request",
         "invite",
@@ -363,7 +365,7 @@ def test_a_v6_saga_gains_empty_saved_seat_tables_without_altering_game_state(
     assert _user_version(path) == 6
 
     with SagaStore.open(path) as saga:
-        assert _user_version(path) == len(MIGRATIONS) == 7
+        assert _user_version(path) == len(MIGRATIONS)
         assert saga.change_counter == 1
         assert saga.get(Covenant, "cov-1").record == Covenant(
             id="cov-1", name="Durenmar"
@@ -374,3 +376,4 @@ def test_a_v6_saga_gains_empty_saved_seat_tables_without_altering_game_state(
         assert saved.invites == ()
         assert saved.join_requests == ()
         assert saved.passcode_requests == ()
+        assert saga.saga_sources() == ()

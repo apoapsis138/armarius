@@ -1,4 +1,4 @@
-"""Homebrew packs: prefixed catalog ids, `pack.json`, format version and
+"""Content packs: prefixed catalog ids, `pack.json`, format version and
 boundary checks (ADR 0049)."""
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Self
 
 import pytest
-from conftest import new_saga, write_homebrew_pack, writer_on
+from conftest import new_saga, write_content_pack, writer_on
 
 from armarius.catalog import (
     DEFAULT_PACK_LIMITS,
@@ -99,7 +99,7 @@ def _pack_entry(**overrides: Any) -> dict[str, Any]:
     return entry
 
 
-def _write_homebrew_pack(
+def _write_pack(
     folder: Path,
     *,
     name: str = "mypack",
@@ -107,7 +107,7 @@ def _write_homebrew_pack(
     files: dict[str, list[dict[str, Any]]] | None = None,
 ) -> Path:
     entries_by_file = {"entries.json": [_pack_entry()]} if files is None else files
-    return write_homebrew_pack(
+    return write_content_pack(
         folder, entries_by_file, name=name, format_version=format_version
     )
 
@@ -197,7 +197,7 @@ def test_prefixed_catalog_ids_round_trip_through_store_rules_and_sheet(
 ) -> None:
     """A pack's prefixed entries can be taken, saved into a saga, reopened from
     disk, exported and re-imported, rolled in Breakdowns and drawn on a sheet."""
-    pack_dir = _write_homebrew_pack(
+    pack_dir = _write_pack(
         tmp_path / "mypack",
         files={
             "entries.json": [
@@ -557,7 +557,7 @@ def test_pack_manifest_reads_name_and_version_and_refuses_newer_or_malformed(
     raise `NewerPack` with an update message before v1 manifest or layout rules
     run; bad names, versions, JSON and wrong-case filenames fail whole without
     leaking local paths."""
-    good = _write_homebrew_pack(tmp_path / "good")
+    good = _write_pack(tmp_path / "good")
     loaded = load_pack(good, base=load_definitive_edition())
     assert loaded.packs == {"mypack": PackInfo(name="mypack", format_version=1)}
 
@@ -666,7 +666,7 @@ def test_pack_refuses_unprefixed_and_other_pack_entry_ids_naming_the_entry(
         ("shipped_collision", "vf_tough"),
         ("other_pack", "other:strength"),
     ):
-        folder = _write_homebrew_pack(
+        folder = _write_pack(
             tmp_path / label,
             name="mypack",
             files={"sub/entries.json": [_pack_entry(), _pack_entry(id=bad_id)]},
@@ -680,7 +680,7 @@ def test_pack_refuses_unprefixed_and_other_pack_entry_ids_naming_the_entry(
         assert str(tmp_path) not in msg
         assert dict(shipped.entries) == before
 
-    nested = _write_homebrew_pack(tmp_path / "nested_manifest")
+    nested = _write_pack(tmp_path / "nested_manifest")
     (nested / "sub").mkdir()
     (nested / "sub" / "Pack.json").write_text(
         json.dumps({"name": "sub", "format_version": 1}), encoding="utf-8"
@@ -705,7 +705,7 @@ def test_pack_refuses_unprefixed_and_other_pack_entry_ids_naming_the_entry(
 def test_pack_entries_run_through_the_full_catalog_schema_and_checks(
     tmp_path: Path,
 ) -> None:
-    """Homebrew packs run through the exact same schema, reference, state,
+    """Content packs run through the exact same schema, reference, state,
     reputation, single-measure table, allowance and Characteristic checks as
     the Definitive Edition, failing whole without altering `base`."""
     shipped = load_definitive_edition()
@@ -814,7 +814,7 @@ def test_pack_entries_run_through_the_full_catalog_schema_and_checks(
         ),
     ]
     for label, entries, expected in bad_cases:
-        folder = _write_homebrew_pack(tmp_path / label, files={"entries.json": entries})
+        folder = _write_pack(tmp_path / label, files={"entries.json": entries})
         with pytest.raises(CatalogError) as raised:
             load_pack(folder, base=shipped)
         assert expected in str(raised.value), f"{label}: {raised.value}"
@@ -826,12 +826,12 @@ def test_duplicate_pack_names_and_case_variants_are_refused(tmp_path: Path) -> N
     """Two packs with the same name (in one call, layered, or colliding with a
     prefixed entry already in `base`) and different-case pack names are refused."""
     shipped = load_definitive_edition()
-    pack_a = _write_homebrew_pack(
+    pack_a = _write_pack(
         tmp_path / "pack_a",
         name="mypack",
         files={"a.json": [_pack_entry(id="mypack:vf_a")]},
     )
-    pack_b = _write_homebrew_pack(
+    pack_b = _write_pack(
         tmp_path / "pack_b",
         name="mypack",
         files={"b.json": [_pack_entry(id="mypack:vf_b")]},
@@ -859,7 +859,7 @@ def test_duplicate_pack_names_and_case_variants_are_refused(tmp_path: Path) -> N
     with pytest.raises(CatalogError, match="pack 'mypack' is already loaded"):
         load_pack(pack_b, base=pre_seeded)
 
-    upper = _write_homebrew_pack(
+    upper = _write_pack(
         tmp_path / "pack_upper",
         name="MyPack",
         files={"u.json": [_pack_entry(id="mypack:vf_u")]},
@@ -876,7 +876,7 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
     layered, and a pack named after a shipped Ability does not collide on form
     question keys."""
     shipped = load_definitive_edition()
-    alpha = _write_homebrew_pack(
+    alpha = _write_pack(
         tmp_path / "alpha",
         name="alpha",
         files={
@@ -922,7 +922,7 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
             ]
         },
     )
-    beta = _write_homebrew_pack(
+    beta = _write_pack(
         tmp_path / "beta",
         name="beta",
         files={
@@ -971,7 +971,7 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
         load_pack(alpha, base=shipped)
 
     # Multi-pack errors identify which pack folder failed.
-    bad_second = _write_homebrew_pack(
+    bad_second = _write_pack(
         tmp_path / "bad_second",
         name="bad_second",
         files={"entries.json": [_pack_entry(id="bad_second:vf_bad", page=0)]},
@@ -981,7 +981,7 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
 
     # Layered wrong-kind awaited reference is caught in every load order and
     # attributes the failure to the pack providing the wrong-kind entry.
-    house_only = _write_homebrew_pack(
+    house_only = _write_pack(
         tmp_path / "house_only",
         name="gamma",
         files={
@@ -998,7 +998,7 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
             ]
         },
     )
-    wrong_kind = _write_homebrew_pack(
+    wrong_kind = _write_pack(
         tmp_path / "wrong_kind",
         name="delta",
         files={
@@ -1033,7 +1033,7 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
 
     # A pack named after a shipped Ability keeps distinct specialty keys even
     # when both Abilities are held with details that collide under ':'.
-    craft_pack = _write_homebrew_pack(
+    craft_pack = _write_pack(
         tmp_path / "ab_craft",
         name="ab_craft",
         files={
@@ -1077,7 +1077,7 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
 def _seed_saga_with_gone_pack(tmp_path: Path) -> tuple[Path, str, str]:
     """Create a saga populated with prefixed entries from `gonepack`, returning
     `(saga_path, magus_id, mythic_companion_id)`."""
-    pack_dir = _write_homebrew_pack(
+    pack_dir = _write_pack(
         tmp_path / "gonepack",
         name="gonepack",
         files={
@@ -1383,7 +1383,7 @@ def test_pack_loader_refuses_symlinks_junctions_and_paths_outside_pack_folder(
         assert "entries.json" in msg and "link" in msg.lower()
         assert str(tmp_path) not in msg and "secret_outside" not in msg
 
-    pack = _write_homebrew_pack(
+    pack = _write_pack(
         tmp_path / "guarded_pack",
         files={
             "entries.json": [_pack_entry()],
@@ -1455,7 +1455,7 @@ def test_pack_loader_enforces_size_file_count_and_depth_limits(
     assert DEFAULT_PACK_LIMITS.max_files == 500
     assert DEFAULT_PACK_LIMITS.max_depth == 10
 
-    pack = _write_homebrew_pack(
+    pack = _write_pack(
         tmp_path / "sized",
         files={
             "a.json": [_pack_entry(id="mypack:vf_a")],
@@ -1497,7 +1497,7 @@ def test_pack_loader_enforces_size_file_count_and_depth_limits(
 
     # Empty subdirectories count toward the entry limit (directory bomb) and
     # `_find_root_manifest` never scans the full root before `max_files` runs.
-    dir_bomb = _write_homebrew_pack(tmp_path / "dir_bomb")
+    dir_bomb = _write_pack(tmp_path / "dir_bomb")
     for idx in range(20):
         (dir_bomb / f"empty_{idx}").mkdir()
     visited = 0
@@ -1531,7 +1531,7 @@ def test_pack_loader_enforces_size_file_count_and_depth_limits(
     assert visited == 5
     monkeypatch.undo()
 
-    deep = _write_homebrew_pack(
+    deep = _write_pack(
         tmp_path / "deep",
         files={"a/b/c/entries.json": [_pack_entry()]},
     )
@@ -1545,7 +1545,7 @@ def test_pack_virtue_picks_requirements_and_gift_checks_work_with_prefixed_ids(
 ) -> None:
     """A pack Virtue's `grants.picks`, `holds` requirements and `_check_gifts`
     all work on prefixed catalog ids end to end, including wire `picks`."""
-    pack_dir = _write_homebrew_pack(
+    pack_dir = _write_pack(
         tmp_path / "pack",
         files={
             "entries.json": [
@@ -1658,7 +1658,7 @@ def test_pack_virtue_picks_requirements_and_gift_checks_work_with_prefixed_ids(
         )
         assert patron_check.mark == "✔"
 
-    chained = _write_homebrew_pack(
+    chained = _write_pack(
         tmp_path / "chained",
         files={
             "entries.json": [

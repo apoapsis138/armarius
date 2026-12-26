@@ -27,13 +27,14 @@ from PySide6.QtWidgets import (
 )
 
 from .. import paths
-from ..catalog import Catalog, load_definitive_edition
+from ..catalog import Catalog
 from ..paths import APP_NAME
 from ..port import (
     SheetView,
     WorksheetView,
     character_sheet,
     character_worksheet,
+    saga_content_view,
     saga_view,
 )
 from ..saga_list import SAGA_SUFFIX
@@ -42,6 +43,7 @@ from ..store import StoreError
 from . import joined, pictures, settings_window, widgets
 from .changes import Changes
 from .character_sheet import CharacterSheet
+from .content_page import SAGA_CONTENT, SagaContentPage
 from .dress import dress_application
 from .icon import app_icon
 from .medallions import SeasonHeadpiece
@@ -80,11 +82,10 @@ class MainWindow(QMainWindow):
         self._character: str | None = None
         #: Their Creation Worksheet is on show in place of the sheet.
         self._making = False
-        #: The feature's page on show, by its `SHELL_PAGES` key; None on any
-        #: other page.
+        #: The page on show by its key (`open_page`); None on any other.
         self._slot: str | None = None
-        #: The rules' entries a sheet is read against: the Definitive
-        #: Edition's, as the saga's writer has, once a sheet first needs them.
+        #: The books' entries each saga is opened with; None for the Definitive
+        #: Edition's. A saga's own sources are added by its writer.
         self.catalog: Catalog | None = None
         #: The Settings window, once opened.
         self._settings: SettingsWindow | None = None
@@ -182,8 +183,8 @@ class MainWindow(QMainWindow):
         self.redraw_in_place(keep_place=False)
 
     def open_page(self, key: str) -> None:
-        """Show the page a feature added to `SHELL_PAGES` under `key`, over
-        the open saga; the saga's own page if there is none."""
+        """Show, over the open saga, `SAGA_CONTENT` or the page a feature added
+        to `SHELL_PAGES` under `key`; the saga's own page if there is none."""
         self._remember_chapter()
         self._character, self._slot, self._making = None, key, False
         self.redraw_in_place(keep_place=False)
@@ -243,7 +244,7 @@ class MainWindow(QMainWindow):
         self._close_saga()
         self.in_joined = False
         try:
-            self.saga = OpenSaga(path, self)
+            self.saga = OpenSaga(path, self, catalog=self.catalog)
             self.saga.changed.connect(self._saga_changed)
             self.redraw()
         except (StoreError, OSError) as error:
@@ -359,16 +360,17 @@ class MainWindow(QMainWindow):
                     self._trail = ["Sagas", info.name, added.title]
                     self.headpiece.saga = info
                     return added.build(self.saga, DESKTOP, self.palette_)
+                p, changes = self.palette_, self.changes
+                portrait, self.headpiece.saga = self.saga.portrait, info
+                if self._slot == SAGA_CONTENT:
+                    self._trail = ["Sagas", info.name, "Saga Content"]
+                    content = saga_content_view(reader, DESKTOP, self.loaded_catalog())
+                    acts = changes.ask_act, changes.bring_in
+                    return SagaContentPage(content, info, p, *acts, before)
                 self._slot = None
                 made = self._worksheet()
                 sheet = self._sheet() if made is None else None
                 self._trail = ["Sagas", info.name]
-                self.headpiece.saga = info
-                p, changes = self.palette_, self.changes
-
-                def portrait(name: str) -> bytes | None:
-                    return reader.picture(name, "portraits")
-
                 if made is None and sheet is None:
                     return SagaPage(
                         saga_view(reader, DESKTOP, self.loaded_catalog()),
@@ -377,6 +379,7 @@ class MainWindow(QMainWindow):
                         self.open_character,
                         changes.ask_new,
                         portrait,
+                        partial(self.open_page, SAGA_CONTENT),
                     )
             if made is not None:
                 self._trail += [made.name, "Creation Worksheet"]
@@ -423,9 +426,9 @@ class MainWindow(QMainWindow):
         return sheet
 
     def loaded_catalog(self) -> Catalog:
-        if self.catalog is None:
-            self.catalog = load_definitive_edition()
-        return self.catalog
+        """The entries the open saga is played by, as its reader reads it."""
+        assert self.saga is not None
+        return self.saga.writer.catalog_for(self.saga.reader)
 
     def _show(self, page: QWidget, *, turned: bool = False) -> None:
         """Put `page` in place of the one on show. The keyboard stays on what it

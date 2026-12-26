@@ -10,13 +10,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..catalog import Catalog
-from ..records import Character, Covenant, SagaInfo
+from ..records import UNNAMED, Character, Covenant, SagaInfo
 from ..rules import NO_AURA, RuleContext, age
 from ..seats import Viewer, readable
 from ..store import SagaReads
-from .creation import UNNAMED, called
+from .creation import called
 from .forms import Act
 from .new_character import NewCharacterForm
+from .saga_content import in_play
 from .sheet import Fact, Summary
 from .views import by_name, what_they_are
 
@@ -55,6 +56,10 @@ class SagaView:
     covenants: tuple[NamedView, ...]
     #: Making another character.
     new_character: Act
+    #: How many of the saga's own sources are in play.
+    saga_sources: str
+    #: Whether the viewer runs it.
+    runs: bool
 
 
 def byline(info: SagaInfo) -> str:
@@ -66,7 +71,7 @@ def byline(info: SagaInfo) -> str:
 def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
     """The saga's own page as `viewer` may have it."""
     with saga.snapshot():
-        info = saga.info()
+        info, own = saga.info(), saga.saga_sources()
         covenants = readable(saga, Covenant, viewer)
         characters = readable(saga, Character, viewer)
     known = {record.id for record in (*covenants, *characters)}
@@ -96,6 +101,8 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
             NamedView(id=each.id, name=each.name or UNNAMED) for each in named
         ),
         new_character=Act(label="New Character", form=NewCharacterForm()),
+        saga_sources=in_play(own, catalog),
+        runs=viewer.role == "storyguide",
     )
 
 

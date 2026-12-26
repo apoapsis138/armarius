@@ -36,6 +36,7 @@ from .experience import (
 from .personality import RollPersonality, RollReputation
 from .rolling import LatestRoll, RollCommand
 from .season import AdvanceSeason, UndoSeason
+from .sources import AddSource, RemoveSource, ReplaceSource, SwitchSource
 from .switches import SwitchRule
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw, TakeVirtueOrFlaw
 
@@ -119,6 +120,10 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     AdvanceSeason: _a_storyguide,
     UndoSeason: _a_storyguide,
     SwitchRule: _a_storyguide,
+    AddSource: _a_storyguide,
+    SwitchSource: _a_storyguide,
+    ReplaceSource: _a_storyguide,
+    RemoveSource: _a_storyguide,
     BuyCharacteristics: _may_act_for,
     ChooseHouse: _may_act_for,
     ChooseMythicKind: _may_act_for,

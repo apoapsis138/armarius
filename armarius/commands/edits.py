@@ -43,7 +43,7 @@ _NAMED: Final[dict[str, type[CatalogEntry]]] = {
 }
 
 
-def _catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
+def catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
     """Each catalog id an edit can put on a character, after what it is there
     as. The creation ledger is left out, since no edit changes it."""
 
@@ -77,9 +77,9 @@ def _refuse_unknown_ids(
     """Refuse an edit that adds a catalog id naming nothing loaded. As many as
     are saved in the same place may stay, so a character can still be edited
     once a pack is gone. The refusal doesn't repeat the id."""
-    added = Counter(_catalog_ids(new))
+    added = Counter(catalog_ids(new))
     if saved:
-        added -= Counter(_catalog_ids(saved))
+        added -= Counter(catalog_ids(saved))
     for what, entry_id in added:
         entry = (
             catalog.table(entry_id, measures="reputation_type")

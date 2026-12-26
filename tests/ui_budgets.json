@@ -28,8 +28,9 @@
     "style/pieces.py": 4,
     "title.py": 2,
     "updates.py": 1,
-    "widgets/buttons.py": 2,
+    "widgets/buttons.py": 1,
     "widgets/inspector.py": 2,
+    "widgets/switches.py": 1,
     "worksheet.py": 1
   },
   "set_style_sheet": {

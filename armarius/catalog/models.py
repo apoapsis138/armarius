@@ -39,6 +39,7 @@ from ..records import (
     check_pack_name,
     check_plain_id,
     in_order,
+    parse_catalog_id,
 )
 
 
@@ -885,6 +886,14 @@ class EntryRef(Authored):
 Held = TakenEntry | EntryRef
 
 
+def ids_chosen(held: Held, entry: CatalogEntry | None) -> tuple[str, ...]:
+    """As `Catalog.chosen_ids`, where `entry` is what `held` is one of."""
+    if not isinstance(entry, VirtueOrFlaw):
+        return tuple(chosen.value for chosen in held.choices)
+    asking = {blank.name for blank in entry.asks if blank.asks_for_an_entry}
+    return tuple(c.value for c in held.choices if c.blank in asking)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PickOne(Authored):
     """A free entry chosen from a few the book names."""
@@ -1310,6 +1319,11 @@ class Blank(Authored):
                 raise ValueError("each option has an id of its own")
         if self.types and self.kind != "ability":
             raise BadField("only an Ability has a type", "types")
+
+    @property
+    def asks_for_an_entry(self) -> bool:
+        """Whether what fills it is the id of a catalog entry."""
+        return self.kind == "ability"
 
     @property
     def ids(self) -> tuple[str, ...]:
@@ -2104,7 +2118,7 @@ class CitedTable(CatalogEntry):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PackInfo(Authored):
-    """The manifest of one loaded homebrew pack (`pack.json`, ADR 0049)."""
+    """The manifest of one loaded Content pack (`pack.json`, ADR 0049)."""
 
     name: str
     format_version: int
@@ -2132,12 +2146,32 @@ def _bracketed(name: str, parts: Collection[str]) -> str:
     return f"{name} ({', '.join(parts)})" if parts else name
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OutOfPlay:
+    """A saga's own source as it stands while its entries take no part in play."""
+
+    source_id: str
+    prefix: str
+    title: str
+    #: Its entries by id, but for any this version can't read.
+    entries: Mapping[str, CatalogEntry]
+    #: Why it doesn't pass this version's checks; empty if it was only disabled.
+    problem: str = ""
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "entries", MappingProxyType(dict(self.entries)))
+
+
 @dataclass(frozen=True, slots=True)
 class Catalog:
     """Read-only lookup over loaded catalog entries, keyed by catalog id."""
 
+    #: What is in play: all that may be taken, and all that has any effect.
     entries: Mapping[str, CatalogEntry]
     packs: Mapping[str, PackInfo] = field(default_factory=lambda: MappingProxyType({}))
+    #: The saga's own sources that aren't. Only names and text are read from
+    #: them, by `known`.
+    out_of_play: tuple[OutOfPlay, ...] = ()
     _hash: int = field(init=False, repr=False, compare=False)
     _tables_by_measure: Mapping[TableMeasure, tuple[CitedTable, ...]] = field(
         init=False, repr=False, compare=False
@@ -2207,7 +2241,40 @@ class Catalog:
         return self._hash
 
     def get(self, entry_id: str) -> CatalogEntry | None:
+        """The entry in play with that id."""
         return self.entries.get(entry_id)
+
+    def known(self, entry_id: str) -> CatalogEntry | None:
+        """The entry with that id, in play or not: to say what a held one is
+        called and what it reads, never for what it does."""
+        if (entry := self.entries.get(entry_id)) is not None:
+            return entry
+        out = self.set_aside(entry_id)
+        return None if out is None else out.entries.get(entry_id)
+
+    def chosen_ids(self, held: Held) -> tuple[str, ...]:
+        """The id of each entry that fills a blank of `held`. Words are no
+        entry's id, whatever they say. While nothing says what `held` asks for,
+        each answer may be one."""
+        return ids_chosen(held, self.known(held.id))
+
+    def set_aside(self, entry_id: str) -> OutOfPlay | None:
+        """The source out of play that the id is from, if it is from one."""
+        prefix = entry_id.partition(":")[0]
+        return next(
+            (out for out in self.out_of_play if out.prefix == prefix != entry_id), None
+        )
+
+    def without(self, prefixes: Collection[str]) -> Catalog:
+        """The catalog as it is with none of the packs called `prefixes`."""
+        return Catalog(
+            {
+                entry_id: entry
+                for entry_id, entry in self.entries.items()
+                if parse_catalog_id(entry_id).prefix not in prefixes
+            },
+            {name: info for name, info in self.packs.items() if name not in prefixes},
+        )
 
     def budget(self, entry_id: str) -> CreationStage | None:
         """The creation budget with that id: a stage, or what the Virtue or Flaw
@@ -2241,7 +2308,7 @@ class Catalog:
         """What a held thing is called, each of its blanks filled by what was
         chosen and by the blank's own word while nothing is. What fills a blank
         its name leaves out follows in brackets, but for its type."""
-        entry = self.get(held.id)
+        entry = self.known(held.id)
         if entry is None:
             choices = () if isinstance(held, AbilityXp) else held.choices
             said = [held.detail, *(c.value for c in choices)]
@@ -2270,7 +2337,7 @@ class Catalog:
         for blank in entry.asks:
             if blank.name == chosen.blank and blank.kind != "ability":
                 return blank.shown(chosen.value)
-        ability = self.get(chosen.value)
+        ability = self.known(chosen.value)
         if not isinstance(ability, Ability):
             return chosen.value
         return ability.label(chosen.detail)
@@ -2285,7 +2352,7 @@ class Catalog:
         """`held` with its answers as choices. One saved before an entry said
         what its blank asks for has its one answer as its detail: words, which
         may be longer than a choice, or the name of what now has an id."""
-        entry = self.get(held.id)
+        entry = self.known(held.id)
         if (
             held.choices
             or not held.detail

@@ -17,7 +17,14 @@ from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 from .. import artwork
 from ..port import Act, PersonView, SagaView
 from ..records import SagaInfo
-from .cards import NewCard, PageHeader, as_written, record_card, symbol_label
+from .cards import (
+    NewCard,
+    PageHeader,
+    as_written,
+    card_facts,
+    record_card,
+    symbol_label,
+)
 from .pictures import PortraitSource, person_picture
 from .places import at
 from .season_panel import SeasonPanel
@@ -42,10 +49,12 @@ class SagaPage(QWidget):
         open_character: Callable[[str], None],
         ask: Callable[[Act], None],
         portrait: PortraitSource,
+        open_content: Callable[[], None],
     ) -> None:
         super().__init__()
         self.view, self.p = view, p
         self.open_character, self.ask = open_character, ask
+        self.open_content = open_content
         #: Read now, as a chapter may be built once the saga can't be read.
         self.figures = {
             person.id: person_picture(
@@ -56,7 +65,8 @@ class SagaPage(QWidget):
         self.codex = Codex(p, view.summary)
         self.codex.set_foot(SeasonPanel(info, p))
         for title, chapter in CHAPTERS.items():
-            self.codex.add(title, chapter.icon, partial(self._chapter, chapter))
+            if chapter.shown(view):
+                self.codex.add(title, chapter.icon, partial(self._chapter, chapter))
 
         self.header = PageHeader(view.name, view.subtitle, p, "saga")
         column = QVBoxLayout(self)
@@ -123,6 +133,8 @@ class SagaPage(QWidget):
 class Chapter:
     icon: artwork.Concept
     parts: Callable[[SagaPage], list[QWidget]]
+    #: Whether whoever has that view has the chapter.
+    shown: Callable[[SagaView], bool] = lambda _view: True
 
 
 def _troupe(page: SagaPage) -> list[QWidget]:
@@ -144,7 +156,19 @@ def _covenants(page: SagaPage) -> list[QWidget]:
     ]
 
 
+def _content(page: SagaPage) -> list[QWidget]:
+    """The way to what the saga's pickers offer."""
+    p, title = page.p, "Content in Play"
+    symbol = symbol_label(artwork.icon("abilities"), p)
+    name, about = "Saga Content", "The saga's own sources"
+    card = record_card(name, about, p, symbol, page.open_content)
+    card_facts(card, [("Saga Sources", page.view.saga_sources)], p)
+    return [chapter_title(title, p), card_grid([at(card, title, name)], 2)]
+
+
 CHAPTERS: dict[str, Chapter] = {
     "The Troupe": Chapter("troupe", _troupe),
     "The Covenants": Chapter("covenant", _covenants),
+    "Saga Settings": Chapter("edit", _content, lambda view: view.runs),
+    "Compendium": Chapter("abilities", _content, lambda view: not view.runs),
 }

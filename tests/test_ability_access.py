@@ -79,7 +79,7 @@ ASKS_AN_ANSWER = {
     "words": "That fact.",
 }
 
-HOMEBREW = (
+HOUSE_RULES = (
     _virtue("vf_arcane", _opens("abtype_arcane")),
     _virtue("vf_academic", _opens("abtype_academic")),
     _virtue("vf_lore", _opens("ab_magic_lore")),
@@ -108,7 +108,7 @@ HOMEBREW = (
 
 @pytest.fixture(name="ours")
 def ours_fixture(tmp_path: Path) -> Catalog:
-    return made_up_pack(tmp_path / "ours", *HOMEBREW, base=drawn())
+    return made_up_pack(tmp_path / "ours", *HOUSE_RULES, base=drawn())
 
 
 def answer(

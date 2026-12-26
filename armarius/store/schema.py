@@ -26,6 +26,11 @@ and neither is a link: an entry outlives the records it names.
 - `records`, with `saga_changed`: what Season Undo would discard. Only what
   the change wrote, never forgotten. An entry kept from an export holds `[]`
   and 0, since the change it describes was made elsewhere.
+
+`saga_source` keeps the saga's own sources and `source_entry` their House
+rules, each as the JSON a pack's file has. They are no records: nothing links
+to them, and a character's catalog ids outlive them. `delivered` is the entry
+as its Content pack had it, whatever is done to `entry` later.
 """
 
 from __future__ import annotations
@@ -283,6 +288,29 @@ _V7 = (
 )
 
 
+_V8 = (
+    """
+    CREATE TABLE saga_source (
+        id TEXT PRIMARY KEY CHECK (id <> ''),
+        prefix TEXT NOT NULL UNIQUE CHECK (prefix <> ''),
+        title TEXT NOT NULL CHECK (title <> ''),
+        abbreviation TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (abbreviation <> ''),
+        in_play INTEGER NOT NULL CHECK (in_play IN (0, 1))
+    ) STRICT
+    """,
+    """
+    CREATE TABLE source_entry (
+        id INTEGER PRIMARY KEY,
+        source_id TEXT NOT NULL REFERENCES saga_source (id) ON DELETE CASCADE,
+        entry_id TEXT NOT NULL UNIQUE CHECK (entry_id <> ''),
+        entry TEXT NOT NULL CHECK (json_valid(entry)),
+        delivered TEXT NOT NULL CHECK (json_valid(delivered))
+    ) STRICT
+    """,
+    "CREATE INDEX source_entry_source ON source_entry (source_id)",
+)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -291,4 +319,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V5),
     _migrate_v6,
     _statements(_V7),
+    _statements(_V8),
 )

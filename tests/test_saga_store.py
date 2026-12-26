@@ -176,6 +176,7 @@ def test_a_refused_write_leaves_no_trace(
                     (Character(id="ch-1", name="Bonisagus", covenant_id="nowhere"),),
                     (),
                     (),
+                    (),
                 )
 
     after = (

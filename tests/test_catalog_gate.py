@@ -540,13 +540,13 @@ def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
         load_catalog(dir_a, dir_b)
 
 
-def test_catalog_loads_homebrew_pack_with_unverified_lines_and_custom_state(
+def test_catalog_loads_a_pack_with_unverified_lines_and_custom_state(
     tmp_path: Path,
 ) -> None:
     """Packs and supplements load through the same schema with their own book,
     honest `verified: false`, and custom plain-id states, while `Breakdown`
     keeps unverified lines distinct from verified book lines."""
-    pack_dir = tmp_path / "homebrew"
+    pack_dir = tmp_path / "ours"
     pack_dir.mkdir()
     _write_entries(
         pack_dir / "pack.json",

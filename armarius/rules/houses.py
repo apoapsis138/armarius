@@ -17,6 +17,7 @@ from .grants import (
     give,
     holds_a_stray,
     how_gifts_stand,
+    why_unchecked,
 )
 from .modifiers import fact_targets, is_opened
 from .taking import remove_grants
@@ -100,7 +101,7 @@ def check_house(context: RuleContext) -> Check | None:
     if not may_join(without, character.house):
         parts.append(("✘", "Nothing they hold lets them join a House."))
     if known is None:
-        parts.append(("☞", "Their House isn't in the catalog, so it can't be checked."))
+        parts.append(why_unchecked(context.catalog, character.house, "House"))
         if holds_a_stray(
             context, (), lambda grant: grant.by_house and grant.by != character.house
         ):

@@ -25,13 +25,26 @@ class Fact:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Passage:
+    """Lines of plain words under a title of their own, which may open a
+    sentence that `lead` ends."""
+
+    title: str = ""
+    lead: str = ""
+    lines: tuple[str, ...] = ()
+    #: Whether it says that something is wrong.
+    problem: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Summary:
     """A record or entry in brief: its title, line under it, named facts,
-    description (if any) and note."""
+    passages, description (if any) and note."""
 
     title: str
     subtitle: str = ""
     facts: tuple[Fact, ...] = ()
+    passages: tuple[Passage, ...] = ()
     description: str = ""
     #: True when `description` is the short summary of a longer book entry.
     abridged: bool = False

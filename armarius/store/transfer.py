@@ -1,8 +1,8 @@
 """A whole saga as one JSON document, and back.
 
 The document holds the saga's info, every record by kind, what is kept
-unplaced, the Diary in its order, and every Picture's bytes, so it stands
-alone. It carries no
+unplaced, the Diary in its order, every Picture's bytes and the saga's own
+sources, so it stands alone. It carries no
 record versions or change counter: an imported saga starts its own, and its
 format version, not the saga's tables, says how to read it. An import is
 checked whole at the store's door before anything is written, then made whole
@@ -24,8 +24,8 @@ from pydantic import (
     field_validator,
 )
 
-from ..records import Record, SagaInfo, Season
-from . import boundary, pictures
+from ..records import Record, SagaInfo, SagaSource, Season
+from . import boundary, pictures, sources
 from .errors import InvalidRecord, NewerSaga
 from .kinds import BY_NAME, KINDS, SAGA
 from .repository import SagaReads, SagaStore
@@ -93,6 +93,8 @@ class SagaDocument(_Strict):
     #: Absent from an export made before sagas kept Players. Carries ids,
     #: names and roles only: never passcode hashes, credentials or requests.
     players: list[PlayerEntry] = []
+    #: Absent from an export made before a saga could have any.
+    sources: list[dict[str, JsonValue]] = []
 
 
 def export_saga(saga: SagaReads) -> str:
@@ -148,6 +150,7 @@ def _document_of(saga: SagaReads) -> SagaDocument:
         players=[
             PlayerEntry(id=p.id, name=p.name, role=p.role) for p in saga.saved_players()
         ],
+        sources=sources.dump(saga.saga_sources()),
     )
 
 
@@ -200,6 +203,7 @@ def _checked(
     list[Record],
     list[tuple[PictureEntry, bytes | None]],
     list[SavedPlayer],
+    tuple[SagaSource, ...],
 ]:
     info = boundary.validate(SAGA, dict(document.info), found_in="import")
     # An export from before copies had ids gets them as an older save does.
@@ -230,11 +234,12 @@ def _checked(
         records,
         [(entry, _picture_bytes(entry)) for entry in document.pictures],
         players,
+        sources.parse(document.sources, found_in="import"),
     )
 
 
 def _build(path: Path, document: SagaDocument) -> None:
-    info, records, kept, players = _checked(document)
+    info, records, kept, players, own = _checked(document)
     with SagaStore.create(path, info) as saga:
         with saga.write() as tx:
             for entry, data in kept:
@@ -243,6 +248,8 @@ def _build(path: Path, document: SagaDocument) -> None:
                 else:
                     tx.keep_picture(entry.kind, data)
             tx.put_all(records, found_in="import")
+            for source in own:
+                tx.keep_source(source)
             for entry in document.overflow:
                 tx.keep_overflow(entry.record_id, entry.book, entry.path, entry.value)
             for line in document.diary:

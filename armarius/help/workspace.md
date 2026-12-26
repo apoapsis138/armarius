@@ -45,6 +45,7 @@ The saga's page, opened from its card on the Sagas page. It names its storyguide
 
 - **The Troupe** lists the saga's characters (see [The Troupe](help:saga-troupe)).
 - **The Covenants** lists its covenants, then its Unassigned Characters: those who belong to no covenant. A covenant's card only names it for now, since its page comes with a later version.
+- **Saga Settings**, for the storyguide, holds the way to [Saga Content](help:saga-content). A player finds it on the **Compendium** in its place.
 
 While nothing is chosen, the Inspector counts the saga's covenants and characters. The rest of the saga's chapters, such as The Region and Stories, come with later versions.
 
@@ -66,6 +67,48 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 - **Year of Birth**, such as 1200. Leave it empty if you haven't decided, and no age is shown. It can't be after the year the saga has reached.
 
 **Create** makes the character and opens their sheet. They start In Creation, to be built there step by step. One a player makes is theirs to play. **Cancel**, or `Esc`, makes no one.
+
+### Saga Settings
+<!-- help: saga-settings -->
+
+What the storyguide sets for the whole saga. **Content in Play** holds Saga Content's card, which says how many of the saga's own sources are in play. Click it to open [Saga Content](help:saga-content). The saga's other settings come with later versions.
+
+### Compendium
+<!-- help: saga-compendium -->
+
+What a player may look up about the saga. **Content in Play** holds Saga Content's card, which opens [Saga Content](help:saga-content) to read.
+
+# Saga Content
+<!-- help: saga-content -->
+
+What this saga's pickers offer beside the Definitive Edition. Open it from its card on the saga page's [Saga Settings](help:saga-settings). A player finds the card on the [Compendium](help:saga-compendium), and may look but not change anything.
+
+It has one chapter for now, [Books](help:tab-content-books). The books in play, catalogs and spells come with later versions.
+
+## Books
+<!-- help: tab-content-books -->
+
+The saga's own sources, each a card. Its switch says whether it is in play, and the card counts what it holds. Click the card to read in the Inspector which House rules it holds and which characters have them.
+
+### Saga Sources
+<!-- help: section-saga-sources -->
+
+A Saga source is a set of House rules that goes in or out of play at once, such as a troupe's own Virtues or a fan supplement. For now one comes from a Content pack, a folder someone has written. Making one here comes with a later version.
+
+**Add** asks for the pack's folder, then lists what it adds. **You type:**
+
+- **Abbreviation**, which its entries cite. It is short, like a book's, and not one a sourcebook or another source already uses.
+- **Title**, or nothing to have it go by its abbreviation.
+
+**The app works out** whether the pack can be read and played by. If not, it says why and the saga is left as it was. The saga keeps its own copy, so changing the pack's folder later changes nothing here.
+
+**Add the same pack again** to bring in a newer copy. The app first lists what is new, changed and gone. An entry the pack no longer has stays while a character has it. The app refuses a copy that would no longer fit what a character has.
+
+**The switch** puts a source in play or disables it. Use the **Left** and **Right** arrow keys when it has the keyboard. A disabled source's entries aren't offered. A character who has one keeps it, marked **Out of play**: it has no effect, though a Virtue or Flaw still counts its points. A source can't be disabled while another in play uses its entries.
+
+**Remove** takes out the source you have clicked, with everything in it. It can't be removed while a character has an entry from it or another source uses one.
+
+**✘ Doesn't pass this version's checks** marks a source this version of Armarius can't read. It is out of play until you add a mended copy of its pack, and so is any source that uses it. The Inspector says what is wrong.
 
 # The Character sheet: Description
 <!-- help: tab-description -->

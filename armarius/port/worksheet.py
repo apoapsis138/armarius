@@ -41,22 +41,14 @@ from .creation import (
     checks_of,
     subject,
 )
-from .description import personality_traits, reputations
+from .description import house_marked, personality_traits, reputations
 from .forms import Act
 from .houses import concept_acts, still_to_come
-from .sheet import Entry, Fact, SectionView, Summary
+from .sheet import Entry, Fact, Passage, SectionView, Summary
 from .taking import SIDES, AddVirtuesForm, entry_acts
 from .traits import finishing_list
 from .views import PAIRED, virtues_and_flaws
 from .xp_table import Phrase, XpTable, budget_of, xp_steps, xp_table
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Passage:
-    """Lines of plain words under a title of their own."""
-
-    title: str
-    lines: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -227,8 +219,10 @@ def _concept(context: RuleContext) -> Iterator[Fact]:
     kind = character.type
     yield Fact(label="Type", value=f"{kind[:1].upper()}{kind[1:]}")
     if kind == "magus" or character.house is not None:
-        house = context.catalog.get(character.house or "")
-        named = house.label() if isinstance(house, House) else "(none)"
+        house = context.catalog.known(character.house or "")
+        named = "(none)"
+        if isinstance(house, House):
+            named = house_marked(house, context.catalog)
         yield Fact(label="House", value=named)
     years, born = age(context), character.year_of_birth
     known = years is not None
@@ -248,7 +242,7 @@ def _points(context: RuleContext) -> Iterator[Fact]:
     minor, most = minor_flaws(context)
     limit = "" if most is None else f", {minor} of {most} Minor Flaws"
     yield Fact(label="Flaw points", value=f"{taken} of {flaws.total + taken}{limit}")
-    house = context.catalog.get(context.character.house or "")
+    house = context.catalog.known(context.character.house or "")
     given = [
         context.catalog.label(held)
         for held in context.character.virtues_and_flaws

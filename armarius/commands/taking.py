@@ -61,9 +61,6 @@ class _EntryCommand(Command):
         )
         try:
             named = self.named(context.character)
-            entry = change.catalog.get(named.id)
-            if not isinstance(entry, VirtueOrFlaw):
-                raise Refusal("The catalog has no such Virtue or Flaw.")
             character = self.changed(context)
         except ValueError as error:
             raise Refusal(str(error)) from error
@@ -107,6 +104,7 @@ class DropVirtueOrFlaw(_EntryCommand):
         return held
 
     def changed(self, context: RuleContext) -> Character:
+        _known_copy(context, context.character, self.copy_id, dropped=True)
         return drop_entry(context.character, self.copy_id)
 
 
@@ -145,7 +143,7 @@ class ChangeVirtuesAndFlaws(Command):
         """The character after it. ValueError if any of it can't be done."""
         character = context.character
         for copy_id in self.drops:
-            _known_copy(context, character, copy_id)
+            _known_copy(context, character, copy_id, dropped=True)
             character = drop_entry(character, copy_id)
         for take in self.takes:
             now = replace(context, character=character)
@@ -192,10 +190,15 @@ class ChangeVirtuesAndFlaws(Command):
         return " ".join(said)
 
 
-def _known_copy(context: RuleContext, character: Character, copy_id: str) -> None:
-    """ValueError unless they hold a copy with that id that the catalog knows."""
+def _known_copy(
+    context: RuleContext, character: Character, copy_id: str, *, dropped: bool = False
+) -> None:
+    """ValueError unless they hold a copy with that id that the catalog has, or
+    one to be `dropped` whose source is out of play."""
     held = held_copy(character, copy_id)
     if held is None:
         raise ValueError("They don't have that Virtue or Flaw.")
+    if dropped and context.catalog.set_aside(held.id):
+        return
     if not isinstance(context.catalog.get(held.id), VirtueOrFlaw):
         raise ValueError("The catalog has no such Virtue or Flaw.")

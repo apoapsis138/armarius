@@ -1,8 +1,7 @@
 """The desktop Saga Content page in the Codex layout: what the saga's
-pickers offer. Chapters for the books in play and the saga's own sources,
-the shared catalogs and the single entries it hides, its House Rules,
-every spell (sorted and filtered) and its players,
-with the inspector beside them, and each section's Add, Edit and Delete.
+pickers offer. Chapters for the books in play and the saga's own sources, the
+shared catalogs and the single entries it hides, its House Rules, every spell
+and its players, with the inspector and each section's Add, Edit and Delete.
 
 What it says comes from the shared core (sheets/saga_content.py and the
 modules behind it), and what its buttons do from forms/saga_content.py."""
@@ -77,10 +76,11 @@ from .style.pieces import STATUS, badge, pill, scrolling_page, serif, text, tier
 from .style.pieces import heading as heading_font
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
-from .widgets.buttons import READ_ONLY_SWITCH, StateSwitch, ToggleSwitch
+from .widgets.buttons import ToggleSwitch
 from .widgets.codex import Codex
 from .widgets.inspector import Symbol
 from .widgets.rows import ROW_HEIGHT
+from .widgets.switches import READ_ONLY_SWITCH, StateSwitch
 from .widgets.tables import cells_table, table_style, table_view
 
 BOOKS_CHAPTER = "Books"
