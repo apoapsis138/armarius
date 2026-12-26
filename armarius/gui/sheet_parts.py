@@ -45,7 +45,6 @@ class TextBlock(RichLabel):
         super().__init__(to_html(words, palette, pre=pre or mono))
         if mono:
             self.setFont(_fixed_font())
-        self.setTextFormat(Qt.TextFormat.RichText)
         self.setWordWrap(True)
         self.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)

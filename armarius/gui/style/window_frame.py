@@ -106,8 +106,6 @@ class Window(QDialog):
             title_font(PAGE_TITLE, self.p),
             wrap=self.as_written,
         )
-        if self.as_written:
-            heading.setTextFormat(Qt.TextFormat.PlainText)
         self.column.addWidget(heading)
         self.column.addWidget(FleuronRule(self.p))
         return heading

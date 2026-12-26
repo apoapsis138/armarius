@@ -1,4 +1,5 @@
 """The season medallions, drawn: six sets of roundels, each a painter keyed by its set (a Strategy), all drawn in code.
+
 The glass, enamel, wax and illumination keep their own pigments on either
 theme, as the illuminated initial does; only the rings and ink of the
 quieter sets, and the present season's glow, follow the theme.
@@ -860,8 +861,7 @@ class Medallion(QWidget):
         super().__init__()
         self.year, self.p = year, p
         self.season: Season | Literal[""] = season
-        self.drawn_as = drawn_as
-        self.now, self.caption = now, caption
+        self.drawn_as, self.now, self.caption = drawn_as, now, caption
         self.set_radius(radius)
         set_plain_tooltip(self, f"{season} {year}" + (" (now)" if now else ""))
 

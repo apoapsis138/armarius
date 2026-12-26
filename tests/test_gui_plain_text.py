@@ -171,7 +171,7 @@ def test_guard_catches_raw_qlabel_aliases_subclasses_and_tooltips(tmp_path: Path
     ]
 
 
-#: Frozen excerpts of unescaped tooltip and raw QLabel mistakes from past commits.
+#: A tooltip and a label that would read a name as HTML.
 _PAST_ACTS_EXCERPT = """\
 def _waiting(button, key, acts, named):
     why = f"Not for {named[key]}." if key in named else "Choose a row first."
@@ -181,8 +181,13 @@ def _waiting(button, key, acts, named):
 _PAST_PIECES_EXCERPT = """\
 from PySide6.QtWidgets import QLabel
 
-def text(words: str) -> QLabel:
-    return QLabel(words)
+def text(words: str, colour: str, font=None, *, wrap: bool = False) -> QLabel:
+    label = QLabel(words)
+    label.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
+    if font is not None:
+        label.setFont(font)
+    label.setWordWrap(wrap)
+    return label
 """
 
 

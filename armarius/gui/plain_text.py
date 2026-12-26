@@ -20,7 +20,7 @@ class _HasToolTip(Protocol):
 
 
 class PlainLabel(QLabel):
-    """A QLabel subclass that always renders its text as plain text."""
+    """Base for a label class whose words are shown as written."""
 
     def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
         super().__init__(text, parent)
@@ -28,7 +28,7 @@ class PlainLabel(QLabel):
 
 
 class RichLabel(QLabel):
-    """A QLabel subclass explicitly opting into Qt rich text for trusted markup."""
+    """Base for a label class that renders trusted markup."""
 
     def __init__(self, html_text: str = "", parent: QWidget | None = None) -> None:
         super().__init__(html_text, parent)
@@ -36,17 +36,13 @@ class RichLabel(QLabel):
 
 
 def plain_label(text: str = "", parent: QWidget | None = None) -> QLabel:
-    """A QLabel that always renders its text as plain text."""
-    label = QLabel(text, parent)
-    label.setTextFormat(Qt.TextFormat.PlainText)
-    return label
+    """A label whose text is always rendered as plain text."""
+    return PlainLabel(text, parent)
 
 
 def rich_label(html_text: str = "", parent: QWidget | None = None) -> QLabel:
-    """A QLabel explicitly opting into Qt rich text for trusted markup."""
-    label = QLabel(html_text, parent)
-    label.setTextFormat(Qt.TextFormat.RichText)
-    return label
+    """A label explicitly opting into Qt rich text for trusted markup."""
+    return RichLabel(html_text, parent)
 
 
 def set_plain_tooltip(widget: _HasToolTip, text: str) -> None:
