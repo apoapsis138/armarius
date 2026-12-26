@@ -9,7 +9,6 @@ from typing import Literal, Protocol
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QPainter, QPaintEvent, QPixmap, QResizeEvent
 from PySide6.QtWidgets import (
-    QDialog,
     QFrame,
     QHBoxLayout,
     QPushButton,
@@ -17,7 +16,6 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from shiboken6 import isValid
 
 from ...catalog import Citation
 from ...markup import BULLET, escape, markdown_text
@@ -25,7 +23,7 @@ from ...port import Passage, Summary
 from ...rules import Breakdown
 from .. import motion, pictures
 from ..cards import as_written
-from ..markup_html import to_html
+from ..markup_html import marked, to_html
 from ..places import at
 from ..plain_text import plain_label, rich_label
 from ..style import gilding, liveries
@@ -35,18 +33,13 @@ from ..style.pieces import serif, text
 from ..style.tokens import HEADING, HINT, VALUE, XL, S
 from ..themes import Palette
 from .layouts import button_row, discard, rule
+from .reading import LEAF_MARGIN, LONG_ENTRY_HINT, READ_IN_FULL, Reading
 
 #: What the inspector shows beside a title: an SVG symbol, or a picture.
 Symbol = Path | QPixmap | None
 
 #: Under every idle summary: what the Inspector is for.
 IDLE_HINT = "Choose anything on the page to see it here."
-
-#: Label for the button that opens an abridged entry's full book text.
-READ_IN_FULL = "Read in full"
-
-#: Under an abridged description: how to see the rest.
-LONG_ENTRY_HINT = f"A long entry: {READ_IN_FULL} shows all of it."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -107,7 +100,8 @@ def summary_markup(
         ]
     facts[: manner.together] = [" ".join(facts[: manner.together])] if facts else []
     if problem:
-        facts.append(f"[$text-error]✘[/] {escape(problem)}")
+        facts.append(marked(f"✘ {problem}"))
+    facts += [marked(f"{each.mark} {each.words}") for each in summary.remarks]
     terms: list[str] = []
     if breakdown is not None:
         for term in breakdown.lines:
@@ -174,56 +168,8 @@ class InkingIn(QWidget):
         painter.end()
 
 
-#: Where the inspector's text starts, from its left and right edges.
-INSPECTOR_MARGIN = 26
-
-
 #: The setting that remembers the inspector folded away.
 INSPECTOR_FOLDED = "inspector_pane_collapsed"
-
-
-def _reading_dialog(
-    parent: QWidget,
-    p: Palette,
-    summary: Summary,
-    citation: Citation | None,
-) -> QDialog:
-    """Read-only window showing an abridged entry's complete book text."""
-    dialog = QDialog(parent)
-    dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
-    dialog.setWindowTitle(summary.title)
-    dialog.resize(620, 520)
-    outer = QVBoxLayout(dialog)
-    outer.setContentsMargins(INSPECTOR_MARGIN, XL, INSPECTOR_MARGIN, XL)
-    title = as_written(
-        text(summary.title, p["heading"], heading_font(HEADING, p), wrap=True)
-    )
-    outer.addWidget(title)
-    if summary.subtitle:
-        outer.addWidget(
-            as_written(
-                text(summary.subtitle, p["label"], serif(HINT, italic=True), wrap=True)
-            )
-        )
-    outer.addWidget(rule(p))
-    parts = [markdown_text(summary.full_description)]
-    if citation is not None:
-        parts.append("")
-        parts.append(f"[$label]Source:[/] [i]{escape(citation.printed)}[/i]")
-    body = rich_label(to_html("\n".join(parts), p))
-    body.setFont(serif(VALUE))
-    body.setWordWrap(True)
-    body.setAlignment(Qt.AlignmentFlag.AlignTop)
-    body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-    scroll = QScrollArea()
-    scroll.setWidgetResizable(True)
-    scroll.setWidget(body)
-    outer.addWidget(scroll, 1)
-    close = QPushButton("Close")
-    close.setObjectName("edit")
-    close.clicked.connect(dialog.accept)
-    outer.addWidget(button_row(close, align_right=True))
-    return dialog
 
 
 class Inspector(QFrame):
@@ -245,10 +191,10 @@ class Inspector(QFrame):
         lift(self, p, blur=24, drop=0)
         self.setMinimumWidth(280)
         column = QVBoxLayout(self)
-        column.setContentsMargins(INSPECTOR_MARGIN, XL, INSPECTOR_MARGIN, XL)
+        column.setContentsMargins(LEAF_MARGIN, XL, LEAF_MARGIN, XL)
         top = self.top = QHBoxLayout()
         self.action: QWidget | None = None
-        self._reading: QDialog | None = None
+        self.reading = Reading()
         self.symbol = plain_label()
         top.addWidget(self.symbol)
         self.title = as_written(
@@ -368,7 +314,7 @@ class Inspector(QFrame):
             read_button = at(QPushButton(READ_IN_FULL), "Inspector", READ_IN_FULL)
             read_button.setObjectName("edit")
             read_button.clicked.connect(
-                lambda _checked=False, s=summary, c=citation: self._open_reading(s, c)
+                lambda: self.reading.open(self.window(), self.p, summary, citation)
             )
             read_row = button_row(read_button)
             if shown_extra is None:
@@ -395,20 +341,6 @@ class Inspector(QFrame):
             action=action,
             extra=shown_extra,
         )
-
-    def _open_reading(self, summary: Summary, citation: Citation | None) -> None:
-        if self._reading is not None and isValid(self._reading):
-            self._reading.close()
-        owner = self.window()
-        dialog = _reading_dialog(owner, self.p, summary, citation)
-        self._reading = dialog
-
-        def forget() -> None:
-            if self._reading is dialog:
-                self._reading = None
-
-        dialog.destroyed.connect(forget)
-        dialog.show()
 
     def say_under(self, markup: str) -> None:
         """Say more under the words of the item shown, in place of what was

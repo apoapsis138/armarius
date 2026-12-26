@@ -37,7 +37,7 @@ from .abilities import (
     lacks_specialization,
 )
 from .context import RuleContext
-from .creation import Check, Mark
+from .creation import Check, Concern, Mark
 from .ledger import count, label_of, listed, spends_from
 from .modifiers import facts_in_force, has_the_gift, held_entries
 from .openings import SaidBy, closer, is_of, kinds_named, opener, openers_so_far
@@ -188,11 +188,13 @@ def check_closed_classes(
             )
     for entry, taken in held_entries(context)[0]:
         if shut.get(taken) is False:
+            words = "It must close Abilities that they could learn without it."
             yield Check(
                 step=context.catalog.label(taken),
                 mark="✘",
-                words="It must close Abilities that they could learn without it.",
+                words=words,
                 citation=entry.citation,
+                about=(Concern(taken.copy_id, words),),
             )
 
 

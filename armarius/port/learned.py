@@ -24,7 +24,7 @@ from ..store import SagaReads
 from .creation import Subject, deleting, saving, subject, text
 from .entry_choices import Asking
 from .forms import Act, ActForm, Answer, Asked, FormRequest, Question
-from .sheet import Entry, Fact, SectionView, Summary
+from .sheet import Entry, Fact, SectionView, Summary, with_text
 
 LEARNED = "Abilities"
 
@@ -149,10 +149,9 @@ def _listed(ability: Ability) -> Entry:
             Fact(label="Book", value=BOOK_CODES.get(book, book)),
         ),
         citation=ability.citation,
-        details=Summary(
-            title=name,
-            facts=(Fact(label="Category", value=category), *needs),
-            description=ability.summary or ability.text,
+        details=with_text(
+            Summary(title=name, facts=(Fact(label="Category", value=category), *needs)),
+            ability,
         ),
     )
 

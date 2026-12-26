@@ -234,3 +234,29 @@ def listed_in(box: QDialog) -> dict[str, QListWidgetItem]:
     assert listed is not None
     items = [listed.item(row) for row in range(listed.count())]
     return {item.text().split("  [")[0]: item for item in items}
+
+
+def picks_in_a_list(window: MainWindow, box: QDialog, label: str, name: str) -> str:
+    """Pick `name` in the list the field `label` opens: what that is titled."""
+    assert isinstance(box, FormWindow)
+    before = window.ask
+    field = rows(box)[label]
+    assert isinstance(field, QPushButton)
+
+    def choose(chooser: QDialog) -> None:
+        assert isinstance(chooser, FormWindow)
+        listed = chooser.findChild(QListWidget)
+        assert listed is not None
+        listed.setCurrentItem(listed_in(chooser)[name])
+        press(chooser, "Choose")
+
+    # A box asks through the window it was opened from.
+    box.ask = lambda each: (
+        each.show(),
+        choose(each),
+        titles.append(each.windowTitle()),
+    )
+    titles: list[str] = []
+    field.click()
+    assert field.text() == name and window.ask is before
+    return titles[0]

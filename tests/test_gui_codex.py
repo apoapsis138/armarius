@@ -318,7 +318,7 @@ def _assert_read_in_full_survives_redraw_and_cleans_up(
         if b.text() == "Read in full"
     )
     QTest.mouseClick(read_button, Qt.MouseButton.LeftButton)
-    reading = codex.inspector._reading
+    reading = codex.inspector.reading.window
     assert reading is not None and reading.isVisible()
     full_labels = " ".join(label.text() for label in reading.findChildren(QLabel))
     assert len(full_labels) > 750 and "Artes Liberales" in full_labels
@@ -356,13 +356,14 @@ def _assert_read_in_full_survives_redraw_and_cleans_up(
     for _ in range(3):
         QTest.mouseClick(again_button, Qt.MouseButton.LeftButton)
         QApplication.processEvents()
-        opened_dialog = redrawn.inspector._reading
+        opened_dialog = redrawn.inspector.reading.window
         assert opened_dialog is not None
         opened_dialog.close()
         QApplication.processEvents()
     assert not window.findChildren(QDialog)
 
 
+@pytest.mark.shows("tab/character/Abilities | Ability: Read in full")
 @pytest.mark.shows(
     "tab/character/Abilities | Inspector: Read in full for a long Ability"
 )

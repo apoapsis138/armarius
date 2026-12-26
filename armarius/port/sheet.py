@@ -6,14 +6,17 @@ says how it is drawn.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
-from typing import Protocol
+from dataclasses import dataclass, replace
+from typing import Final, Protocol
 
-from ..catalog import Catalog, Citation
+from ..catalog import Ability, Catalog, Citation, VirtueOrFlaw
 from ..records import Art, Character, Characteristic, PlayState, SagaInfo, Season
-from ..rules import NO_AURA, Breakdown, Place, RuleContext
+from ..rules import NO_AURA, Breakdown, Mark, Place, RuleContext
 from ..seats import FIELDS, SeenCharacter, Standing
 from .forms import Act, FormRequest
+
+#: Above this length, the book's words are read apart from their summary.
+LONG_TEXT: Final = 750
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -47,13 +50,23 @@ class Passage:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Remark:
+    """What the rules say of an entry: that it breaks one (✘), or what should
+    be so (☞)."""
+
+    mark: Mark
+    words: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Summary:
     """A record or entry in brief: its title, line under it, named facts,
-    passages, description (if any) and note."""
+    remarks, passages, description (if any) and note."""
 
     title: str
     subtitle: str = ""
     facts: tuple[Fact, ...] = ()
+    remarks: tuple[Remark, ...] = ()
     passages: tuple[Passage, ...] = ()
     description: str = ""
     #: True when `description` is the short summary of a longer book entry.
@@ -61,6 +74,19 @@ class Summary:
     #: The unabridged book entry text when `abridged` is True.
     full_description: str = ""
     note: str = ""
+
+
+def with_text(details: Summary, entry: Ability | VirtueOrFlaw) -> Summary:
+    """`details` with what the book says of `entry`: all of it, or its summary
+    with the whole beside it if that is long."""
+    if len(entry.text) <= LONG_TEXT or not entry.summary:
+        return replace(details, description=entry.text)
+    return replace(
+        details,
+        description=entry.summary,
+        abridged=True,
+        full_description=entry.text,
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

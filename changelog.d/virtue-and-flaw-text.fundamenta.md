@@ -1,0 +1,1 @@
+**A Virtue or Flaw says what it does and what is wrong with it.** Its card shows how its text begins, with ✘ for a rule it breaks and ☞ for advice. Read in full opens a long entry, from the lists you choose from too. A Virtue or Flaw that comes with another is chosen from a searchable list.

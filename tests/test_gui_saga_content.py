@@ -5,13 +5,13 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import new_saga
 from gui_kit import (
     answers,
     app_fixture,
@@ -29,10 +29,8 @@ from gui_kit import (
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QWidget
-from sources_kit import FEN_LORE, MARSH_BORN, damage, pack
+from sources_kit import FEN_LORE, MARSH_BORN, damage, pack, practice, with_sources
 
-from armarius.catalog import read_pack, source_entries
-from armarius.commands import AddSource, Applied, Desk
 from armarius.gui.cards import ClickableCard
 from armarius.gui.content_page import SAGA_CONTENT, SagaContentPage
 from armarius.gui.form_window import FormWindow
@@ -63,27 +61,6 @@ WARDEN = {
 
 def made(folder: Path, *people: Character) -> Path:
     return new_saga(folder, *people, info=INFO)
-
-
-def with_sources(path: Path, folder: Path, *packs: tuple[str, str, Path]) -> None:
-    """Have `packs` in the saga at `path`, each with its abbreviation and title."""
-    with writer_on(path) as writer:
-        for abbreviation, title, where in packs:
-            read = read_pack(where)
-            command = AddSource(
-                actor=Desk(),
-                prefix=read.info.name,
-                abbreviation=abbreviation,
-                title=title,
-                entries=source_entries(read),
-            )
-            assert isinstance(writer.submit(command).result(5), Applied)
-
-
-def practice(path: Path, folder: Path, *entries: Mapping[str, Any]) -> None:
-    """Have the Practice Pack in the saga."""
-    chosen = entries or (MARSH_BORN, FEN_LORE)
-    with_sources(path, folder, ("PP", "Practice Pack", pack(folder, *chosen)))
 
 
 def sources(path: Path) -> dict[str, SagaSource]:

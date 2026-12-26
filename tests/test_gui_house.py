@@ -21,6 +21,7 @@ from gui_kit import (
     buttons_of,
     listed_in,
     pick,
+    picks_in_a_list,
     press,
     press_on,
     rows,
@@ -31,7 +32,14 @@ from gui_kit import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLineEdit, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QDialog,
+    QLineEdit,
+    QPushButton,
+    QWidget,
+)
 
 from armarius.catalog import Catalog, CreationStage, load_definitive_edition
 from armarius.commands import Applied
@@ -91,7 +99,7 @@ def _press(
 def _leaves_merinita_for_jerbiton(window: MainWindow) -> None:
     def jerbiton(box: QDialog) -> None:
         pick(box, "House", "house_jerbiton")
-        pick(box, "Minor Virtue", "vf_puissant_ability")
+        picks_in_a_list(window, box, "Minor Virtue", "Puissant Ability")
         pick(box, "Ability", "ab_awareness")
         assert "gave it, and so does the Ability" in box.says.text()
         press(box, "Save")
@@ -168,7 +176,7 @@ def test_the_concept_step_chooses_a_house_and_a_status_virtue(
         assert box.windowTitle() == "Devil Child"
         pick(box, "Free Virtue", "Demonic Might")
         flaw = rows(box)["Flaw"]
-        assert isinstance(flaw, QComboBox) and flaw.currentText() == "Tragic Life"
+        assert isinstance(flaw, QPushButton) and flaw.text() == "Tragic Life"
         press(box, "Choose")
 
     def devil_child(box: QDialog) -> None:

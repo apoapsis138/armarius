@@ -8,13 +8,14 @@ with. No type, Virtue or Flaw is named here.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import replace
 from itertools import combinations
 from typing import Final
 
 from ..catalog import DE_BOOK, Citation, Holds, Modifier, Requirement, VirtueOrFlaw
 from ..records import TakenEntry
 from .context import RuleContext
-from .creation import Check, Mark
+from .creation import Check, Concern, Mark
 from .modifiers import (
     Standing,
     amounts_added,
@@ -61,7 +62,11 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
             and entry.was_chosen(need.if_chosen, taken)
         )
         label = context.catalog.label(taken)
-        found += _asked(created, needs, f"What {label} requires")
+        step = f"What {label} requires"
+        found += (
+            replace(check, about=(Concern(taken.copy_id, check.words),))
+            for check in _asked(created, needs, step)
+        )
     return tuple(found)
 
 
@@ -78,12 +83,14 @@ def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
 
     def mark(entry: VirtueOrFlaw, taken: TakenEntry, words: str) -> None:
         label = context.catalog.label(taken)
+        words = f"{label} {words}"
         found.append(
             Check(
                 step=f"What {label} requires",
                 mark="✘",
-                words=f"{label} {words}",
+                words=words,
                 citation=entry.citation,
+                about=(Concern(taken.copy_id, words),),
             )
         )
 
@@ -136,18 +143,25 @@ def check_social_statuses(context: RuleContext) -> Check | None:
     held, _ = social_statuses(as_created(context))
     if len(held) < 2:
         return None
-    apart = [
-        f"{context.catalog.label(one[1])} and {context.catalog.label(other[1])}"
+    pairs = [
+        (one[1], other[1])
         for one, other in combinations(held, 2)
         if one[0].id != other[0].id and not _go_together(one, other, held)
     ]
+
+    def apart(among: Iterable[tuple[TakenEntry, TakenEntry]]) -> str:
+        named = [" and ".join(map(context.catalog.label, pair)) for pair in among]
+        return f"Neither says it may be held with the other: {', '.join(named)}."
+
     return Check(
         step="Social Statuses together",
-        mark="✘" if apart else "✔",
-        words=f"Neither says it may be held with the other: {', '.join(apart)}."
-        if apart
-        else "Each may be held with the others.",
+        mark="✘" if pairs else "✔",
+        words=apart(pairs) if pairs else "Each may be held with the others.",
         citation=STATUS_CITATION,
+        about=tuple(
+            Concern(taken.copy_id, apart(pair for pair in pairs if taken in pair))
+            for taken in dict.fromkeys(taken for pair in pairs for taken in pair)
+        ),
     )
 
 
@@ -163,16 +177,22 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
     ]
     if not giving:
         return ()
-    return tuple(
-        Check(
-            step="Good Reputations",
-            mark="✘",
-            words=f"{context.catalog.label(taken)} lets no one have a good Reputation, "
-            f"as they have from {', '.join(giving)}.",
-            citation=entry.citation,
+    found: list[Check] = []
+    for entry, taken, _ in facts_in_force(created, "bars_positive_reputation"):
+        words = (
+            f"{context.catalog.label(taken)} lets no one have a good Reputation, "
+            f"as they have from {', '.join(giving)}."
         )
-        for entry, taken, _ in facts_in_force(created, "bars_positive_reputation")
-    )
+        found.append(
+            Check(
+                step="Good Reputations",
+                mark="✘",
+                words=words,
+                citation=entry.citation,
+                about=(Concern(taken.copy_id, words),),
+            )
+        )
+    return tuple(found)
 
 
 def _go_together(one: _Status, other: _Status, held: Iterable[_Status]) -> bool:

@@ -33,6 +33,7 @@ from .plain_text import rich_label, set_plain_tooltip
 from .style.pieces import serif, text
 from .style.tokens import VALUE, XS, M
 from .themes import Palette
+from .widgets.reading import LONG_ENTRY_HINT, READ_IN_FULL, Reading
 
 #: The keys the search box hands to the list.
 _LIST_KEYS = (Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp, Qt.Key.Key_PageDown)
@@ -65,7 +66,9 @@ def _facts_of(entry: Entry) -> str:
     ]
     if details.description:
         parts.append(markdown_text(details.description))
-    if entry.citation:
+    if details.description and details.abridged:
+        parts.append(f"[dim]{LONG_ENTRY_HINT}[/]")
+    if entry.citation and not any(it.label == "Source" for it in details.facts):
         parts.append(f"[dim]Source: {escape(entry.citation.book)}[/]")
     return "\n\n".join(parts)
 
@@ -126,12 +129,18 @@ class ListedField(QWidget):
         scroll.setWidget(self.facts)
         self.again = edit_button("Tick another copy", self.p, self._tick_again, "add")
         self.again.hide()
+        self.reading = Reading()
+        self.read = edit_button(
+            READ_IN_FULL, self.p, self._read_in_full, "read_in_full"
+        )
+        self.read.hide()
         pane = QWidget()
         column = QVBoxLayout(pane)
         # A gutter between the list's scroll bar and the words.
         column.setContentsMargins(M, 0, 0, 0)
         column.addWidget(scroll, 1)
         buttons = QHBoxLayout()
+        buttons.addWidget(self.read)
         buttons.addWidget(self.again)
         buttons.addStretch(1)
         column.addLayout(buttons)
@@ -207,9 +216,16 @@ class ListedField(QWidget):
     def _highlight(self, _row: int = 0) -> None:
         entry = self._highlighted()
         self.facts.setText(to_html(_facts_of(entry), self.p) if entry else "")
+        details = entry.details if entry else None
+        self.read.setVisible(details is not None and details.abridged)
         self._show_again()
         if self._picks:
             self._say_picked()
+
+    def _read_in_full(self) -> None:
+        entry = self._highlighted()
+        if entry is not None and entry.details is not None:
+            self.reading.open(self.window(), self.p, entry.details, entry.citation)
 
     def _say_picked(self) -> None:
         """Have the highlighted one be the answer, once the window shows the
