@@ -180,12 +180,16 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
         "arts": Shown(manner=bought, symbol=art),
         "casting_scores": Shown(manner=Manner(bold=True, total_last=True), symbol=art),
         "spells": Shown(manner=Manner(bold=True), symbol=art),
+        "secrets": Shown(shows=False),
     }
 
 
+def _on(page: CharacterSheet) -> On:
+    return On(p=page.p, picks=page.picks, ask=page.ask)
+
+
 def _description(page: CharacterSheet) -> list[QWidget]:
-    on = On(p=page.p, picks=page.picks, ask=page.ask)
-    return description_parts(page.sheet, page.sections, on)
+    return description_parts(page.sheet, page.sections, _on(page))
 
 
 def _abilities(page: CharacterSheet) -> list[QWidget]:
@@ -208,7 +212,7 @@ def _hermetic_magic(page: CharacterSheet) -> list[QWidget]:
 
 
 def _secrets(page: CharacterSheet) -> list[QWidget]:
-    return secrets_parts(page.sections["secrets"], page.p)
+    return secrets_parts(page.sections["secrets"], _on(page))
 
 
 def _known(page: CharacterSheet) -> list[QWidget]:

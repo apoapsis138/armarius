@@ -172,6 +172,15 @@ def subject(
     )
 
 
+def run_by(
+    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
+) -> Subject | None:
+    """The character, for what only their storyguide changes; None if `viewer`
+    isn't that."""
+    found = subject(saga, viewer, character_id, catalog, play_state=None)
+    return found if found and found.standing == "storyguide" else None
+
+
 def by_name[R: (Character, Covenant)](
     records: Iterable[R], viewer: Viewer, known: Container[str]
 ) -> list[R]:

@@ -25,7 +25,7 @@ from ..rules import (
 )
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import Subject, called, number, signed, subject
+from .creation import Subject, called, number, run_by, signed, subject
 from .description import keyed_reputations, told_apart, type_name
 from .entry_choices import Asking
 from .forms import Act, ActForm, Answer, Asked, FormRequest, Told
@@ -242,14 +242,6 @@ def _fell(
 # --- Reputations ---
 
 
-def _runs(
-    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
-) -> Subject | None:
-    """Only their storyguide changes a character's Reputations."""
-    found = subject(saga, viewer, character_id, catalog, play_state=None)
-    return found if found and found.standing == "storyguide" else None
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ReputationForm:
     """A Reputation of theirs that no Virtue or Flaw gives, changed or new."""
@@ -262,7 +254,7 @@ class ReputationForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = _runs(saga, viewer, self.character_id, catalog)
+        found = run_by(saga, viewer, self.character_id, catalog)
         before = self.reputation
         if found is None or (before and before not in found.character.reputations):
             return None
@@ -375,7 +367,7 @@ class DeleteReputationForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = _runs(saga, viewer, self.character_id, catalog)
+        found = run_by(saga, viewer, self.character_id, catalog)
         gone = self.reputation
         if found is None or gone not in found.character.reputations:
             return None

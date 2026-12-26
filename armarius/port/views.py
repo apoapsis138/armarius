@@ -85,6 +85,7 @@ from .houses import sigil_holder, with_sigil
 from .identity import header_acts, score_edits
 from .in_play import with_virtue_acts
 from .portrait import portrait_edits
+from .secret_forms import with_secret_acts
 from .sheet import (
     Confidence,
     Entry,
@@ -572,6 +573,7 @@ _ACTS: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
     "reputations": with_reputation_acts,
     "notes": with_notes_act,
     "biographical_detail": with_biography_act,
+    "secrets": with_secret_acts,
 }
 
 

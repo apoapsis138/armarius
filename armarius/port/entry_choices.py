@@ -329,13 +329,20 @@ class Asking:
         return number(self.given, key, now)
 
     def words(
-        self, key: str, label: str, now: str, unsaid: str = "", example: str = ""
+        self,
+        key: str,
+        label: str,
+        now: str,
+        unsaid: str = "",
+        example: str = "",
+        note: str = "",
     ) -> str:
         """Ask for words; `unsaid` is what is wrong while there are none, if
         anything is."""
-        self.questions.append(
-            Question(key=key, label=label, kind="text", now=now, example=example)
+        question = Question(
+            key=key, label=label, kind="text", now=now, example=example, note=note
         )
+        self.questions.append(question)
         said = text(self.given, key, now).strip()
         if not said:
             self.wrong(unsaid)

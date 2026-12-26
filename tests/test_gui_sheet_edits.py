@@ -14,7 +14,9 @@ from gui_kit import (
     WAIT,
     answers,
     app_fixture,  # noqa: F401
+    button_of,
     buttons_of,
+    click_row,
     pick,
     press,
     press_on,
@@ -34,6 +36,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
     QPlainTextEdit,
+    QPushButton,
     QWidget,
 )
 
@@ -51,7 +54,7 @@ from armarius.gui.portrait_frame import Frame
 from armarius.gui.score_field import ScoreCard
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.records import Character, Covenant, Record
+from armarius.records import Character, Covenant, Record, Secret
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
@@ -550,3 +553,104 @@ def test_a_change_to_a_read_only_saga_is_refused_in_words(
         assert _saved(path, PIA) == PIA
     finally:
         path.chmod(0o666)
+
+
+def _secrets(window: MainWindow) -> dict[str, list[QPushButton]]:
+    """Turn to the Secrets chapter: its buttons."""
+    codex = window.page().findChild(Codex)
+    assert codex is not None and codex.open_chapter("Secrets")
+    return buttons_of(_shown(window), "secrets")
+
+
+def _said(window: MainWindow) -> str:
+    return " ".join(words(_shown(window)))
+
+
+@pytest.mark.shows("tab/character/Secrets | Secrets: Add, Edit and Remove")
+@pytest.mark.shows("page/character | split_secret (More action)")
+def test_a_storyguide_writes_splits_and_deletes_secrets_no_player_is_told_of(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    path = saga(sagas, records=(PIA, TOM))
+    window.open_saga(path)
+    window.open_character(PIA.id)
+    assert list(_secrets(window)) == ["Add"]
+    assert "No secrets yet: add what only you should know" in _said(window)
+
+    def written(box: FormWindow) -> None:
+        typed(box, "Title", "Lineage")
+        press(box, "Add")
+        assert box.isVisible() and "Secret" in box.says.text()
+        _write_at_length(box, "Secret", "Born of the sea.")
+        press(box, "Add")
+
+    assert _press(window, "Add", "secrets", written) == ["Add a Secret"]
+    (lineage,) = _saved(path, PIA).secrets
+    assert (lineage.title, lineage.text) == ("Lineage", "Born of the sea.")
+    assert lineage.revealed_year is None and "Not revealed" in _said(window)
+
+    # One of a single paragraph has nothing to split.
+    assert list(_secrets(window)) == ["Add", "Edit", "Delete"]
+    assert not button_of(_shown(window), "Edit", "secrets").isEnabled()
+    click_row(_shown(window), "Lineage")
+
+    def gone_meanwhile(box: FormWindow) -> None:
+        _elsewhere(window, path, replace(PIA, secrets=()))
+        _write_at_length(box, "Secret", "Lost.")
+        press(box, "Save")
+        assert "nothing left here to change" in box.error.text()
+
+    titles = _press(window, "Edit", "secrets", gone_meanwhile)
+    assert titles == ["Edit Secret of Pia"] and not _saved(path, PIA).secrets
+
+    _split_and_delete(window, path, lineage)
+    with SagaReader.open(path) as reader:
+        diary = " ".join(entry.words for entry in reader.diary())
+    assert "A Secret of Pia's was deleted." in diary
+    assert not any(each in diary for each in ("Lineage", "Debt", "sea", "wolves"))
+
+    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
+    window.open_character(PIA.id)
+    codex = window.page().findChild(Codex)
+    assert codex is not None and codex.open_chapter("Known")
+    assert not buttons_of(_shown(window))
+
+
+def _split_and_delete(window: MainWindow, path: Path, lineage: Secret) -> None:
+    """Each paragraph of a Secret split stays as revealed as the whole was."""
+    told = replace(
+        lineage,
+        text="Born of the sea.\n \nRaised by wolves.",
+        revealed_year=1220,
+        revealed_season="Spring",
+    )
+    kept = Secret(id="s-2", title="Debt", text="Owes the miller.")
+    _elsewhere(window, path, replace(PIA, secrets=(told, kept)))
+    window.open_character(PIA.id)
+    _secrets(window)
+    click_row(_shown(window), "Debt")
+    assert "Debt" in button_of(_shown(window), "Split", "secrets").toolTip()
+    assert "Owes" not in _says(window)
+    click_row(_shown(window), "Lineage")
+
+    def split(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert "Raised by wolves." in box.says.text()
+        press(box, "Split")
+
+    boxes = answers(window, split, lambda _: None)
+    press_on(_shown(window), "Split", "secrets")
+    assert boxes == ["Split by Paragraph", "Split by Paragraph"]
+    first, second, third = _saved(path, PIA).secrets
+    assert (first, third) == (replace(told, text="Born of the sea."), kept)
+    assert second == replace(told, id=second.id, title="", text="Raised by wolves.")
+    assert second.id not in {first.id, third.id}
+
+    click_row(_shown(window), "Debt")
+
+    def delete(box: FormWindow) -> None:
+        assert "Delete Debt?" in box.says.text()
+        press(box, "Delete")
+
+    assert _press(window, "Delete", "secrets", delete) == ["Are you sure?"]
+    assert _saved(path, PIA).secrets == (first, second)

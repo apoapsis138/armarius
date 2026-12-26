@@ -215,7 +215,7 @@ def _state(secret: Secret) -> str:
     )
 
 
-def _called(secret: Secret) -> str:
+def secret_name(secret: Secret) -> str:
     """Its title, or for an untitled one its first words."""
     first = shorten(secret.text, MOST_WORDS, placeholder="…")
     return secret.title.strip() or first or "(untitled)"
@@ -225,9 +225,9 @@ def _listed(held: Iterable[Secret]) -> tuple[Entry, ...]:
     return tuple(
         Entry(
             key=secret.id,
-            cells=(_called(secret), _state(secret)),
+            cells=(secret_name(secret), _state(secret)),
             details=Summary(
-                title=_called(secret),
+                title=secret_name(secret),
                 subtitle=_state(secret),
                 description=secret.text,
             ),
@@ -327,7 +327,7 @@ SECRETS: dict[str, Section] = {
         columns=("Secret", "Revealed"),
         reads=("secrets",),
         entries=secrets,
-        empty="No Secrets yet.",
+        empty="No secrets yet: add what only you should know, one secret at a time.",
         given=_runs_them,
     ),
     "known_secrets": Section(
