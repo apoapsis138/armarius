@@ -68,7 +68,7 @@ from armarius.rules import (
     is_from_creation,
 )
 
-TWO = [{"id": "vf_luck"}, {"id": "vf_omen"}]
+TWO = [{"id": "vf_boon"}, {"id": "vf_omen"}]
 #: One that gives a Virtue, a Minor Flaw and an Ability, and offers two choices.
 GIVING = {
     "id": "vf_giving",
@@ -86,7 +86,7 @@ GIVING = {
         ],
     },
 }
-LUCK, QUIET = ("pick", "vf_luck", ""), ("slot", "vf_quiet", "")
+BOON, QUIET = ("pick", "vf_boon", ""), ("slot", "vf_quiet", "")
 GIVES = "What Giving gives"
 ALONE = "Supernatural Abilities"
 
@@ -129,16 +129,16 @@ def worst_of(checks: tuple[Check, ...], step: str) -> Check:
 def test_a_pick_the_entry_doesnt_offer_is_refused(path: Path, taker: SingleWriter):
     before = everything(path)
     for entry, *picks in (
-        ("vf_giving", ("elsewhere", "vf_luck", "")),
-        ("vf_giving", LUCK, ("pick", "vf_omen", "")),
+        ("vf_giving", ("elsewhere", "vf_boon", "")),
+        ("vf_giving", BOON, ("pick", "vf_omen", "")),
         ("vf_giving", ("pick", "vf_elsewhere", "")),
         ("vf_giving", ("slot", "ab_awareness", "")),
-        ("vf_giving", LUCK, ("slot", "vf_luck", "")),
+        ("vf_giving", BOON, ("slot", "vf_boon", "")),
         # What it gives outright leaves no room for another.
-        ("vf_giving", LUCK, ("slot", "vf_scholar", "")),
+        ("vf_giving", BOON, ("slot", "vf_scholar", "")),
         # Nothing could answer the choices of what is picked.
-        ("vf_giving", LUCK, ("slot", "vf_giving", "")),
-        ("vf_tough", LUCK),
+        ("vf_giving", BOON, ("slot", "vf_giving", "")),
+        ("vf_tough", BOON),
     ):
         refused = take(taker, path, entry, *picks)
         assert isinstance(refused, Refused) and refused.reason == "invalid"
@@ -154,7 +154,7 @@ def test_an_entry_gives_what_it_says_in_the_same_write(
     slips = tuple(TakenEntry(id=f"vf_slip_{n}") for n in range(5))
     edit(taker, path, type="companion", virtues_and_flaws=slips)
     plain = the(checks_of(taker, path), "Flaws").budget
-    result = take(taker, path, "vf_giving", LUCK, QUIET)
+    result = take(taker, path, "vf_giving", BOON, QUIET)
     assert isinstance(result, Applied)
     now, _ = held(path)
     giver, *given = now.virtues_and_flaws[5:]
@@ -162,7 +162,7 @@ def test_an_entry_gives_what_it_says_in_the_same_write(
     assert [(t.id, t.grant and (t.grant.by_copy, t.grant.choice)) for t in given] == [
         ("vf_scholar", (giver.copy_id, "")),
         ("vf_slip", (giver.copy_id, "")),
-        ("vf_luck", (giver.copy_id, "pick")),
+        ("vf_boon", (giver.copy_id, "pick")),
         ("vf_quiet", (giver.copy_id, "slot")),
     ]
     assert [(a.id, a.granted_xp) for a in now.abilities] == [("ab_awareness", 5)]
@@ -214,7 +214,7 @@ def test_an_entry_gives_what_it_says_in_the_same_write(
     edit(taker, path, virtues_and_flaws=ranked)
     assert isinstance(finish(taker, path), Applied)
     edit(taker, path, play_state="In Creation")
-    result = take(taker, path, "vf_giving", LUCK, ("slot", "vf_sight", ""))
+    result = take(taker, path, "vf_giving", BOON, ("slot", "vf_sight", ""))
     assert isinstance(result, Applied) and the(result.checks, GIVES).mark == "✘"
     assert isinstance(finish(taker, path), Refused if strict else Applied)
 
@@ -343,7 +343,7 @@ def finished_checks(result: Result) -> tuple[Check, ...]:
 
 
 def _offering(entry: str) -> dict[str, object]:
-    options = [{"id": entry}, {"id": "vf_luck"}]
+    options = [{"id": entry}, {"id": "vf_boon"}]
     return {"key": "pick", "name": "Pick", "options": options}
 
 
@@ -506,7 +506,7 @@ def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
         # Flaws could still pay for 21 points of Virtues and no more, whatever
         # they hold: with what the kind requires, and with none of it.
         boons = tuple(TakenEntry(id=f"vf_boon_{n}") for n in range(7))
-        minor = tuple(TakenEntry(id=key) for key in ("vf_hex", "vf_luck", "vf_omen"))
+        minor = tuple(TakenEntry(id=key) for key in ("vf_hex", "vf_boon", "vf_omen"))
         for most in ((*later, *boons[:5], *minor[:2]), boons):
             edit(writer, path, virtues_and_flaws=most)
             assert "than any Flaws" not in the(checks_of(writer, path), "Virtues").words
@@ -1030,7 +1030,7 @@ def test_a_held_entry_says_whether_they_began_play_with_it(
     send(taker, path, ChooseMythicKind, kind="kind_ours")
     ours = picked(("gift", "vf_hex", ""))
     send(taker, path, ChooseHouse, house="house_ours", picks=ours)
-    take(taker, path, "vf_giving", LUCK, QUIET)
+    take(taker, path, "vf_giving", BOON, QUIET)
     unchecked = FinishSteps[RuleContext](checks=())
     send(taker, path, FinishCreation, steps=unchecked)
     entry = EntryRef(id="vf_sight")
@@ -1042,4 +1042,4 @@ def test_a_held_entry_says_whether_they_began_play_with_it(
     # From the kind, the House, their own choice and what that gave.
     marks = [taken.grant for taken in now if is_from_creation(taken)]
     assert any(mark and mark.by_kind for mark in marks)
-    assert begun_with >= {"vf_scholar", "vf_hex", "vf_giving", "vf_luck", "vf_quiet"}
+    assert begun_with >= {"vf_scholar", "vf_hex", "vf_giving", "vf_boon", "vf_quiet"}

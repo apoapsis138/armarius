@@ -7,11 +7,10 @@ from .abilities import (
     ability_key,
     ability_row,
     ability_score,
-    ability_score_total,
     ability_standing,
-    ability_total,
     next_ability_score_xp,
 )
+from .ability_use import ability_score_total, ability_total
 from .access import Access, AccessReason, TimeOfLife, ability_access
 from .arts import art_total, next_art_score_xp
 from .breakdown import Breakdown, Line
@@ -83,6 +82,7 @@ from .ledger import (
     spends_of,
 )
 from .modifiers import (
+    check_picked,
     collect_modifiers,
     declared_circumstances,
     fact_targets,
@@ -228,6 +228,7 @@ __all__ = [
     "check_experience",
     "check_house",
     "check_mythic_kind",
+    "check_picked",
     "check_raised_scores",
     "check_requirements",
     "check_supernatural_abilities",

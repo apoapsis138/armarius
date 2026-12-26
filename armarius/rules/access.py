@@ -32,7 +32,7 @@ from .context import RuleContext
 from .creation import Check
 from .ledger import label_of, listed, spends_from
 from .modifiers import has_the_gift
-from .openings import closer, kinds_named, opener
+from .openings import SaidBy, closer, kinds_named, opener
 from .stage_years import is_open_to
 from .supernatural import SUPERNATURAL_CITATION, may_learn
 
@@ -88,18 +88,29 @@ def ability_access(
     detail: str | None = None,
     *,
     leaving_out: str = "",
+    creation_over: bool = False,
 ) -> Access:
     """Whether they may put experience into the Ability then. No `detail` asks
     whether they may in some kind of it. What closes an Ability counts before
     all that opens it, and `leaving_out` is the copy id of one closing entry
-    not to count."""
+    not to count. `creation_over` asks what the stage would teach them by now,
+    with nothing closed for creation alone."""
     if detail is None:
         each = [
-            ability_access(context, ability, at, kind, leaving_out=leaving_out)
+            ability_access(
+                context,
+                ability,
+                at,
+                kind,
+                leaving_out=leaving_out,
+                creation_over=creation_over,
+            )
             for kind in _kinds(context, ability, at)
         ]
         return next((access for access in each if access.allowed), each[0])
-    access = _access(context, ability, at, detail, leaving_out)
+    in_play = creation_over or at == "in_play"
+    shut = closer(context, ability, detail, in_play=in_play, leaving_out=leaving_out)
+    access = _access(context, ability, at, detail, shut)
     rule = context.catalog.ability_type(ability.type)
     if not access.allowed or ability.is_language or rule is None:
         return access
@@ -113,12 +124,10 @@ def _access(
     ability: Ability,
     at: TimeOfLife,
     detail: str,
-    leaving_out: str,
+    shut: SaidBy | None,
 ) -> Access:
     """The first of the rules that has an answer."""
     name = ability.label(detail)
-    in_play = at == "in_play"
-    shut = closer(context, ability, detail, in_play=in_play, leaving_out=leaving_out)
     if shut:
         return Access(
             reason="closed",
