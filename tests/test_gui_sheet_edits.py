@@ -192,8 +192,8 @@ def test_what_is_written_of_someone_is_edited_and_never_overwrites_another_chang
 
 
 def _answer_what_is_offered_no_more(window: MainWindow, path: Path) -> None:
-    """A field only passed over takes what was saved meanwhile, and an answer
-    that can't be given any more is said to be lost."""
+    """A field passed over or put back to its start takes what was saved
+    meanwhile without claiming a conflict or a lost answer."""
     was = _saved(path, PIA)
 
     def lost_meanwhile(box: FormWindow) -> None:
@@ -205,8 +205,7 @@ def _answer_what_is_offered_no_more(window: MainWindow, path: Path) -> None:
         _elsewhere(window, path, replace(was, religion="Jewish", hair="grey"))
         press(box, "Save")
         said = box.error.text()
-        assert "answer for Religion can't be kept. The rest" in said
-        assert "would replace" not in said
+        assert "can't be kept" not in said and "would replace" not in said
         # Hair is typed over the grey that box took up, not the first red.
         typed(box, "Hair", "white")
         _elsewhere(window, path, replace(was, religion="Jewish"))
