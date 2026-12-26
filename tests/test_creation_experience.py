@@ -761,10 +761,10 @@ def test_each_later_year_gives_experience_that_entries_change(stages: Catalog):
         return check.budget.total
 
     assert [left(later(1220 - age)) for age in (0, 5, 6, 25)] == [0, 0, 15, 300]
-    changed = later(1195, "vf_rich", "vf_taught")
+    changed = later(1195, "vf_wealthy", "vf_taught")
     assert changed.budget is not None
     assert [(line.source_id, line.amount) for line in changed.budget.lines] == [
-        *((LATER, 300), ("vf_rich", 100), ("vf_taught", 60))
+        *((LATER, 300), ("vf_wealthy", 100), ("vf_taught", 60))
     ]
     assert (later(1195, spent=300).mark, later(1196, spent=300).mark) == ("✔", "✘")
     assert later(1195, "vf_taught", spent=360).mark == "✔"

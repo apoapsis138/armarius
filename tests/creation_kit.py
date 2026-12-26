@@ -293,7 +293,6 @@ def stages_fixture(tmp_path: Path) -> Catalog:
     """The shipped catalog, with a House rule budget and entries that change
     what creation gives."""
     changes: dict[str, list[dict[str, object]]] = {
-        "vf_rich": [{"total": "creation_yearly_xp", "target": LATER, "amount": 5}],
         "vf_taught": [{"total": "creation_xp", "target": LATER, "amount": 60}],
         "vf_gifted": [{"total": "creation_ability_cap", "amount": 2}],
         "vf_able": [{"total": "ability", "amount": 1}],
@@ -383,7 +382,7 @@ def houses_fixture(tmp_path: Path) -> Catalog:
                 ("vf_weak", "flaw", "major", "hermetic"),
                 ("vf_scholar", "virtue", "minor", "general"),
                 ("vf_hex", "virtue", "minor", "supernatural"),
-                ("vf_luck", "virtue", "minor", "supernatural"),
+                ("vf_boon", "virtue", "minor", "supernatural"),
                 ("vf_omen", "virtue", "minor", "supernatural"),
                 ("vf_slip", "flaw", "minor", "general"),
                 ("vf_fault", "flaw", "major", "general"),

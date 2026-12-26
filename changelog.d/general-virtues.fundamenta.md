@@ -1,0 +1,1 @@
+**The General Virtues, with what each does.** Each counts the Size, Characteristics, Confidence, Reputations, experience and Abilities it gives, and is marked `✘` beside what it can't be held with. A bonus for one circumstance, such as Keen Vision's for sight, counts only on a roll made in it.

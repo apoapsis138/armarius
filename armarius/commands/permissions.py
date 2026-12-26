@@ -89,8 +89,18 @@ def _may_act_for(
     return viewer.standing(stored.record) != "anyone"
 
 
+def _may_roll(viewer: Viewer, asked: RollCommand, saga: SagaReads) -> bool:
+    """Whoever runs or plays the character, and only their storyguide where the
+    amount is the storyguide's to pick (DE p. 92, Luck)."""
+    if asked.picked_amounts:
+        return _runs_the_character(viewer, asked, saga)
+    return _may_act_for(viewer, asked, saga)
+
+
 def _runs_the_character(
-    viewer: Viewer, asked: AwardConfidence | RaiseConfidenceScore, saga: SagaReads
+    viewer: Viewer,
+    asked: AwardConfidence | RaiseConfidenceScore | RollCommand,
+    saga: SagaReads,
 ) -> bool:
     """The character's own storyguide alone, whoever plays them."""
     stored = seen(viewer, saga, asked.character_id)
@@ -136,10 +146,10 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     TakeVirtueOrFlaw: _may_take,
     DropVirtueOrFlaw: _may_take,
     ChangeVirtuesAndFlaws: _may_take,
-    CastSpell: _may_act_for,
-    RollAbility: _may_act_for,
-    RollPersonality: _may_act_for,
-    RollReputation: _may_act_for,
+    CastSpell: _may_roll,
+    RollAbility: _may_roll,
+    RollPersonality: _may_roll,
+    RollReputation: _may_roll,
     LatestRoll: _may_act_for,
     SpendConfidence: _may_act_for,
     AwardConfidence: _runs_the_character,
