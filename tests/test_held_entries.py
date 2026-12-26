@@ -283,7 +283,14 @@ def test_an_edit_adds_no_ability_twice_and_no_kind_of_one_that_has_none(
     night = AbilityXp(id="ab_awareness", detail="At night", xp=5)
     held = Character(id="ch", name="Darius", abilities=(latin,))
     odd = Character(id="odd", name="Corvus", abilities=(latin, twin, night))
-    seed(path, held, odd)
+    gave = replace(_given("vf_tough"), by_copy="t")
+    given = Character(
+        id="given",
+        name="Bram",
+        virtues_and_flaws=(TakenEntry(id="vf_tough", copy_id="t"),),
+        abilities=(replace(latin, granted_xp=5, grants=(gave,)),),
+    )
+    seed(path, held, odd, given)
     twice, no_kinds = "held only once", "with no kinds"
     with writer_on(path) as writer:
         for abilities, refused in (
@@ -316,6 +323,10 @@ def test_an_edit_adds_no_ability_twice_and_no_kind_of_one_that_has_none(
         put_record(writer, replace(odd, abilities=learnt), 1, "Learnt.")
         put_record(writer, replace(odd, abilities=(latin,)), 2, "Tidied.")
         put_record(writer, replace(held, abilities=(twin,)), 1, "Respelt.")
+        # The one a dropped Virtue gave goes with it, so the other isn't twice.
+        learnt = (*given.abilities, twin)
+        without = replace(given, virtues_and_flaws=(), abilities=learnt)
+        put_record(writer, without, 1, "Learnt it instead.")
 
 
 def test_invalid_entries_and_bad_place_are_refused_cleanly(

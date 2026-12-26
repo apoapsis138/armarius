@@ -60,8 +60,8 @@ async def test_a_players_new_character_must_say_it_is_in_creation_over_wire(
     before = saga_snapshot(saga_path)
     for state, expected in (
         ({}, "refused"),
-        ({"play_state": "In Play"}, "refused"),
-        ({"play_state": "In Creation"}, "applied"),
+        ({"play_state": "In Play", "type": "grog"}, "refused"),
+        ({"play_state": "In Creation", "type": "grog"}, "applied"),
     ):
         assert saga_snapshot(saga_path) == before
         await send_json(
@@ -77,7 +77,9 @@ async def test_a_players_new_character_must_say_it_is_in_creation_over_wire(
         )
         answer = await recv_result(ana_ch, "made")
         assert answer["status"] == expected
-        assert expected == "applied" or answer["reason"] == "invalid"
+        assert expected == "applied" or (
+            answer["reason"] == "invalid" and "'play_state'" in answer["words"]
+        )
     ana_pipe.close_peer()
 
 
