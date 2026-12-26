@@ -62,7 +62,9 @@ from armarius.commands import (
 )
 from armarius.gui.form_window import FormWindow
 from armarius.gui.notice import Notice
+from armarius.gui.settings_window import SettingsWindow
 from armarius.gui.step_abilities import AbilitiesTable
+from armarius.gui.themes import Palette
 from armarius.gui.window import MainWindow
 from armarius.gui.worksheet import WorksheetPage
 from armarius.records import (
@@ -657,6 +659,46 @@ def test_they_move_to_in_play_unless_the_saga_holds_them_and_back_when_agreed(
     press_on(window.page(), "In Play")
     assert asked[1] == asked[2] and _saved(path).play_state == "In Creation"
     assert window.crumb_names()[-1] == "Creation Worksheet"
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_a_record_in_creation_is_drawn_on_drafting_vellum(
+    window: MainWindow, sagas: Path, dark: bool
+):
+    window.choose_theme("Flambeau", dark)
+    usual, vellum = (window.theme.palette_for(dark, drafting) for drafting in (0, 1))
+
+    def drawn_on() -> Palette:
+        assert window.body.p == window.headpiece.p == window.palette_
+        return window.body.p
+
+    def agree(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        press(box, "Yes")
+
+    answers(window, agree)
+    window.open_saga(saga(sagas, records=(NOVA,)))
+    assert drawn_on() == usual
+    window.open_character("ch-nova")
+    assert drawn_on() == vellum
+    window.back()
+    assert drawn_on() == usual
+
+    # An open Settings window follows the page and leaves the keyboard on it.
+    window.open_settings()
+    window.activateWindow()
+    assert QTest.qWaitForWindowActive(window)
+    window.open_worksheet("ch-nova")
+    assert drawn_on() == vellum
+    [settings] = [s for s in window.findChildren(SettingsWindow) if s.isVisible()]
+    assert settings.p == vellum and window.isActiveWindow()
+    settings.close()
+
+    click_rail(_worksheet(window).codex, "Finishing Touches")
+    press_on(_step(window), "Move to In Play")
+    assert window.crumb_names()[-1] == "Nova" and drawn_on() == usual
+    press_on(window.page(), "In Play")
+    assert window.crumb_names()[-1] == "Creation Worksheet" and drawn_on() == vellum
 
 
 def _wheel(widget: QWidget) -> None:

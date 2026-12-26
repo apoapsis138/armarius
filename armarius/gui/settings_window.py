@@ -41,6 +41,7 @@ from PySide6.QtGui import (
     QStandardItemModel,
 )
 from PySide6.QtWidgets import (
+    QApplication,
     QButtonGroup,
     QHBoxLayout,
     QPushButton,
@@ -445,12 +446,16 @@ def redraw_settings_window(
     parent: QWidget,
 ) -> SettingsWindow | None:
     """Redraw an open SettingsWindow in its new theme and brightness, keeping
-    its place and focus after a light/dark flip."""
+    its place and focus after a light/dark flip. The keyboard stays in the
+    window that has it."""
     if current is None or not shiboken6.isValid(current) or not current.isVisible():
         return current
     flipped = current.dark != dark
+    typed_in = QApplication.activeWindow()
     current.close()
     shown = open_settings_window(None, p, theme, dark, choose, parent, where=current)
     if flipped:
         shown.brightness.focus_chosen()
+    if typed_in is not None and typed_in is not current:
+        typed_in.activateWindow()
     return shown

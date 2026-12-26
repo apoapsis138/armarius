@@ -56,11 +56,17 @@ from .settings_window import SettingsWindow
 from .slots import SHELL_PAGES
 from .steps import Steps
 from .style import snapping, tab_order
-from .style.frame import MAXIMISE, DragStrip, Grips, WindowButtons, native_frame_event
+from .style.frame import (
+    DragStrip,
+    Grips,
+    WindowButtons,
+    native_frame_event,
+    window_state_changed,
+)
 from .style.paper import Paper
-from .style.pieces import text
 from .style.tokens import XS, M, S
 from .themes import Palette, liveries, remember_theme, saved_choice
+from .trail import draw_trail
 from .worksheet import WorksheetPage
 
 
@@ -84,6 +90,8 @@ class MainWindow(QMainWindow):
         self._character: str | None = None
         #: Their Creation Worksheet is on show in place of the sheet.
         self._making = False
+        #: The page on show is a record In Creation, or its Worksheet.
+        self._drafting = False
         #: The page on show by its key (`open_page`); None on any other.
         self._slot: str | None = None
         #: The books' entries each saga is opened with; None for the Definitive
@@ -222,13 +230,8 @@ class MainWindow(QMainWindow):
         return super().nativeEvent(eventType, message)  # pyright: ignore[reportReturnType]
 
     def changeEvent(self, event: QEvent) -> None:
-        """Maximise turns to restore (and back) as the window does."""
         if event.type() == QEvent.Type.WindowStateChange:
-            snapping.make_snappable(self)
-            self.controls.update()
-            self.controls.buttons[MAXIMISE].update()
-            tip = "Restore" if self.isMaximized() else "Maximise"
-            set_plain_tooltip(self.controls.buttons[MAXIMISE], tip)
+            window_state_changed(self, self.controls)
         super().changeEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
@@ -338,7 +341,7 @@ class MainWindow(QMainWindow):
         ):
             QApplication.sendPostedEvents(new_area, QEvent.Type.LayoutRequest)
             new_area.verticalScrollBar().setValue(scrolled)
-        self._draw_trail()
+        draw_trail(self.crumbs, self.crumb_names(), self.palette_, self._up_to)
         self.headpiece.update()
 
     def _shown(self) -> tuple[str | None, str | None, bool]:
@@ -349,12 +352,17 @@ class MainWindow(QMainWindow):
         """The page to show, drawn from what is saved now; `before` is the one it
         is drawn again in place of."""
         if self.in_joined and self.joined is not None:
+            self._draft(False)
             name, page = joined.build_page(self)
             self._trail = ["Sagas", name]
             return page
         if self.saga is not None:
             reader = self.saga.reader
             with reader.snapshot():
+                made = self._worksheet()
+                sheet = self._sheet() if made is None else None
+                mode = sheet.play_state if sheet else None
+                self._draft(made is not None or mode == "In Creation")
                 added = None if self._slot is None else SHELL_PAGES.get(self._slot)
                 if added is not None:
                     view, page = added.build(self.saga, DESKTOP, self.palette_)
@@ -368,8 +376,6 @@ class MainWindow(QMainWindow):
                     acts = changes.ask_act, changes.bring_in
                     return SagaContentPage(content, p, *acts, before)
                 self._slot = None
-                made = self._worksheet()
-                sheet = self._sheet() if made is None else None
                 if made is None and sheet is None:
                     front = saga_view(reader, DESKTOP, self.loaded_catalog())
                     self._head(front)
@@ -391,6 +397,7 @@ class MainWindow(QMainWindow):
             return CharacterSheet(
                 sheet, p, *asks, self.open_worksheet, portrait, before
             )
+        self._draft(False)
         self._trail = ["Sagas"]
         self.headpiece.date = None
         return joined.shelf_page(self, paths.sagas_dir())
@@ -445,24 +452,11 @@ class MainWindow(QMainWindow):
         """The trail's pages, the one on show last."""
         return self._trail
 
-    def _draw_trail(self) -> None:
-        widgets.clear_layout(self.crumbs)
-        names = self.crumb_names()
-        for at, name in enumerate(names):
-            if at:
-                self.crumbs.addWidget(text("›", self.palette_["label"]))
-            crumb = QPushButton(name)
-            crumb.setObjectName("crumb")
-            crumb.setFlat(True)
-            crumb.setEnabled(at < len(names) - 1)
-            crumb.clicked.connect(lambda _checked=False, at=at: self._up_to(at))
-            self.crumbs.addWidget(crumb)
-
     # The theme
 
     @property
     def palette_(self) -> Palette:
-        return self.theme.palette_for(self.dark)
+        return self.theme.palette_for(self.dark, self._drafting)
 
     def choose_theme(self, name: str, dark: bool) -> None:
         """Draw the desktop in the theme called `name`, light or `dark`, and
@@ -479,6 +473,12 @@ class MainWindow(QMainWindow):
             remember_theme(theme, dark)
         except OSError as error:
             self.tell("This Theme Wasn't Saved", reason(error, paths.settings_file()))
+
+    def _draft(self, drafting: bool) -> None:
+        """Put the window on drafting vellum, or take it off."""
+        if drafting != self._drafting:
+            self._drafting = drafting
+            self._apply_theme()
 
     def _apply_theme(self) -> None:
         p = self.palette_
