@@ -7,8 +7,8 @@ rule, and `ability_access` puts them together.
 
 from __future__ import annotations
 
-from collections import defaultdict
-from collections.abc import Iterable, Iterator
+from collections import Counter
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Final, Literal
 
@@ -212,29 +212,46 @@ def _limited(
 class _Pool:
     """What was learned only because one entry they hold opens it."""
 
-    xp: int = 0
-    labels: set[str] = field(default_factory=set[str])
+    #: Its share of the experience in each Ability, by the Ability's place among
+    #: those that draw on any.
+    shares: Counter[int] = field(default_factory=Counter[int])
+    #: What neither it nor the others that open the same have room for.
+    beyond: Counter[int] = field(default_factory=Counter[int])
 
 
-def _drawn(limited: Iterable[_Limited]) -> dict[TakenEntry, _Pool]:
+def _drawn(drawing: Sequence[_Limited]) -> dict[TakenEntry, _Pool]:
     """How much is drawn from each entry that opens Abilities for so much
-    experience in all, which is more than it has once they have spent too much.
-    What fewest of them open is drawn first, so that an Ability two of them open
-    takes only what the others leave."""
-    drawn: defaultdict[TakenEntry, _Pool] = defaultdict(_Pool)
-    drawing = (each for each in limited if not each.is_covered)
-    for each in sorted(drawing, key=lambda one: len(one.pools)):
+    experience in all. It is more than the entry has only where no way of
+    sharing what they spent among such entries has room for it (a maximum flow,
+    found by augmenting paths)."""
+    pools = {by.held: _Pool() for each in drawing for by in each.pools}
+
+    def place(number: int, xp: int, tried: set[TakenEntry]) -> int:
+        """Find room for up to that much of one Ability, moving others out of
+        the way, and say how much of it found some."""
+        left = xp
+        for by in drawing[number].pools:
+            if not left or by.held in tried:
+                continue
+            tried.add(by.held)
+            shares = pools[by.held].shares
+            part = min(left, by.xp - shares.total())
+            for other in [each for each in shares if each != number]:
+                if part < left:
+                    moved = place(other, min(left - part, shares[other]), tried)
+                    shares[other] -= moved
+                    part += moved
+            shares[number] += part
+            left -= part
+        return xp - left
+
+    for number, each in enumerate(drawing):
         left = each.xp
+        while left and (placed := place(number, left, set())):
+            left -= placed
         for by in each.pools:
-            pool = drawn[by.held]
-            if (part := min(left, by.xp - pool.xp)) > 0:
-                pool.xp += part
-                pool.labels.add(each.label)
-                left -= part
-        for by in each.pools if left else ():
-            drawn[by.held].xp += left
-            drawn[by.held].labels.add(each.label)
-    return drawn
+            pools[by.held].beyond[number] = left
+    return pools
 
 
 def check_must_spend(
@@ -245,7 +262,8 @@ def check_must_spend(
     towards it."""
     normal = [each for each in stages if not isinstance(each, GivenStage)]
     spends = [spend for _, spend, _ in _learned(context, normal)]
-    drawn = _drawn(_limited(context, normal))
+    drawing = [each for each in _limited(context, normal) if not each.is_covered]
+    pools = _drawn(drawing)
     for entry, taken in held_entries(context)[0]:
         if (must := entry.must_spend) is None:
             continue
@@ -267,11 +285,13 @@ def check_must_spend(
                 f"They must spend at least {points} on these: {listed(names)}. "
                 f"{paid} so far."
             )
-        elif (pool := drawn.get(taken)) and pool.xp > must.xp:
+        elif (pool := pools.get(taken)) and pool.beyond.total():
             mark = "✘"
+            drew = pool.shares + pool.beyond
+            labels = {drawing[number].label for number in drew}
             words = (
-                f"It opens {listed(pool.labels)} to them for no more than {points} in "
-                f"all, not {pool.xp}."
+                f"It opens {listed(labels)} to them for no more than {points} in "
+                f"all, not {drew.total()}."
             )
         yield Check(
             step=context.catalog.label(taken),

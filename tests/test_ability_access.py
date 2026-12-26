@@ -84,6 +84,13 @@ LATIN = {"id": "ab_dead_language", "detail": "Latin"}
 SCHOOLING = {"xp": 25, "abilities": [LATIN, {"id": "ab_music"}]}
 HEALING = {"xp": 10, "abilities": [LATIN, {"id": "ab_medicine"}]}
 
+#: Three that must be spent on, the first sharing its Abilities with the others.
+SHARING = {
+    "vf_first": ("ab_artes_liberales", "ab_medicine", "ab_philosophiae"),
+    "vf_second": ("ab_artes_liberales",),
+    "vf_third": ("ab_medicine", "ab_philosophiae"),
+}
+
 HOUSE_RULES = (
     _virtue("vf_arcane", _opens("abtype_arcane")),
     _virtue("vf_academic", _opens("abtype_academic")),
@@ -104,6 +111,10 @@ HOUSE_RULES = (
     _virtue("vf_primer", _opens("ab_dead_language", detail="Latin", most_score=1)),
     _virtue("vf_schooled", must_spend=SCHOOLING),
     _virtue("vf_healer", must_spend=HEALING),
+    *(
+        _virtue(key, must_spend={"xp": 10, "abilities": [{"id": a} for a in on]})
+        for key, on in SHARING.items()
+    ),
     _virtue("vf_tutored", creation_xp={"xp": 30, "abilities": [LATIN]}),
     *(
         {"id": key, "name": key, "kind": "ability", "type": kind}
@@ -588,6 +599,8 @@ MEDICINE = (LATER, "ab_medicine", "")
             ("vf_healer", "✘"),
             "not 11",
         ),
+        # Three find room for all, though the first could take any of them.
+        (tuple(SHARING), [((LATER, a, ""), 10) for a in SHARING["vf_first"]], None, ""),
         # What another Virtue gives isn't from the experience everyone has.
         (
             ("vf_schooled", "vf_tutored"),
