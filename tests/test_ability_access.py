@@ -529,6 +529,14 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
             "facts.0.chosen: Value error, the entry has no such blank for an Ability",
         ),
         (
+            _virtue(
+                "vf_x",
+                {"name": "zero_always_botches", "chosen": "group"},
+                blanks=[GROUP],
+            ),
+            "facts.0.chosen: Value error, zero_always_botches is of one Ability",
+        ),
+        (
             _virtue("vf_x", _closes("ab_swim", chosen="group"), blanks=[GROUP]),
             "use 'chosen' or 'target', not both",
         ),

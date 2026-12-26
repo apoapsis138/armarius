@@ -1736,6 +1736,7 @@ class VirtueOrFlaw(CatalogEntry):
         can't be what that is of."""
         kinds = {blank.name: blank.kind for blank in self.blanks}
         once = {b.name for b in self.blanks if not (b.several or b.if_chosen)}
+        several = {b.name for b in self.blanks if b.several}
         with naming("blanks"):
             if len(kinds) != len(self.blanks) or TYPE_BLANK in kinds:
                 raise ValueError(f"each needs a name of its own, not {TYPE_BLANK!r}")
@@ -1762,6 +1763,10 @@ class VirtueOrFlaw(CatalogEntry):
                     "facts",
                     index,
                     "chosen",
+                )
+            if fact.name == "zero_always_botches" and fact.chosen in several:
+                raise BadField(
+                    f"{fact.name} is of one Ability", "facts", index, "chosen"
                 )
         ranges = {m.amounts for m in self.modifiers if m.amount_to is not None}
         if len(ranges) > 1:
