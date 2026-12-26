@@ -139,6 +139,12 @@ def test_scope_isolation_shadowing_classes_and_annotations() -> None:
         "def annotated(x: Annotated[object, V(lambda v: sleep(v))]):\n"
         "    local_sleep(1)\n"
         "    return [sleep(1) for sleep in ()]\n"
+        "def comp_walrus_and_star(xs):\n"
+        "    [(w := sleep) for _ in xs]\n"
+        "    w(1)\n"
+        "    a, *rest, b = sleep, 1, sleep\n"
+        "    a(1)\n"
+        "    b(1)\n"
     )
     found = _calls(source)
     assert found == [
@@ -157,6 +163,9 @@ def test_scope_isolation_shadowing_classes_and_annotations() -> None:
         (33, {"time.sleep"}),
         (34, {".time.sleep"}),
         (35, set()),
+        (38, {"time.sleep"}),
+        (40, {"time.sleep"}),
+        (41, {"time.sleep"}),
     ]
 
 
@@ -165,11 +174,14 @@ def test_pep695_type_aliases_and_matches_symbol() -> None:
         "from typing import Union as U\n"
         "type Num = int | float\n"
         "type Boxed = U[Num, str]\n"
-        "def f(commands):\n"
+        "def f(commands, L=g().SingleWriter):\n"
         "    type Num = str\n"
         "    isinstance(x, Num)\n"
         "    commands.SingleWriter(p)\n"
         "    import_module('x').SingleWriter(p)\n"
+        "    local_w = commands.SingleWriter\n"
+        "    local_w(p)\n"
+        "    L(p)\n"
         "isinstance(x, Boxed)\n"
     )
     tree = ast.parse(source)
@@ -182,10 +194,10 @@ def test_pep695_type_aliases_and_matches_symbol() -> None:
             elif len(node.args) == 2:
                 exprs = scope.resolve_exprs(node.args[1])
                 seen.append((node.lineno, [ast.dump(e) for e, _ in exprs]))
-    assert matched_writers == [7, 8]
+    assert matched_writers == [7, 8, 10, 11]
     assert len(seen) == 2
     assert seen[0][0] == 6 and "id='str'" in seen[0][1][0]
-    assert seen[1][0] == 9 and "id='U'" in seen[1][1][0]
+    assert seen[1][0] == 12 and "id='U'" in seen[1][1][0]
 
 
 def test_resolver_handles_aliased_openers_writers_sleeps_and_unions() -> None:

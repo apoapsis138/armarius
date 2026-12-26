@@ -94,7 +94,10 @@ class Scope:
 
     def matches_symbol(self, expr: ast.expr, symbol: str) -> bool:
         """True if `expr` accesses `.symbol` or resolves to `symbol` / `*.symbol`."""
-        if isinstance(expr, ast.Attribute) and expr.attr == symbol:
+        if any(
+            isinstance(e, ast.Attribute) and e.attr == symbol
+            for e, _ in self.resolve_exprs(expr)
+        ):
             return True
         suffix = f".{symbol}"
         return any(
@@ -133,6 +136,8 @@ class Scope:
     def _resolve_exprs(
         self, expr: ast.expr, seen: _Seen
     ) -> list[tuple[ast.expr, Scope]]:
+        if isinstance(expr, ast.NamedExpr):
+            return self._resolve_exprs(expr.value, seen)
         if not isinstance(expr, ast.Name):
             return [(expr, self)]
         owner = self._owner(expr.id)
@@ -169,18 +174,57 @@ def _bind_target(scope: Scope, target: ast.AST, value: ast.expr) -> None:
     if isinstance(target, ast.Name):
         scope.bind_expr(target.id, value, scope)
     elif isinstance(target, ast.Tuple | ast.List):
-        if isinstance(value, ast.Tuple | ast.List) and not any(
-            isinstance(elt, ast.Starred) for elt in target.elts
-        ):
+        if not isinstance(value, ast.Tuple | ast.List):
+            _shadow_target(scope, target)
+            return
+        star = next(
+            (i for i, e in enumerate(target.elts) if isinstance(e, ast.Starred)), None
+        )
+        vstar = next(
+            (i for i, e in enumerate(value.elts) if isinstance(e, ast.Starred)), None
+        )
+        if star is None and vstar is None:
             for idx, sub_target in enumerate(target.elts):
                 if idx < len(value.elts):
                     _bind_target(scope, sub_target, value.elts[idx])
                 else:
                     _shadow_target(scope, sub_target)
-        else:
+            return
+        if vstar is not None:
+            limit = vstar if star is None else min(star, vstar)
+            for idx, sub_target in enumerate(target.elts):
+                if idx < limit:
+                    _bind_target(scope, sub_target, value.elts[idx])
+                else:
+                    _shadow_target(scope, sub_target)
+            return
+        assert star is not None
+        trailing = len(target.elts) - star - 1
+        if len(value.elts) < star + trailing:
             _shadow_target(scope, target)
+            return
+        for idx in range(star):
+            _bind_target(scope, target.elts[idx], value.elts[idx])
+        _shadow_target(scope, target.elts[star])
+        for offset in range(trailing):
+            _bind_target(
+                scope,
+                target.elts[star + 1 + offset],
+                value.elts[len(value.elts) - trailing + offset],
+            )
     elif isinstance(target, ast.Starred):
         _shadow_target(scope, target.value)
+
+
+def _collect_comp_walrus(root: ast.AST, scope: Scope) -> None:
+    stack = list(ast.iter_child_nodes(root))
+    while stack:
+        node = stack.pop()
+        if isinstance(node, ast.Lambda):
+            continue
+        if isinstance(node, ast.NamedExpr):
+            _bind_target(scope, node.target, node.value)
+        stack.extend(ast.iter_child_nodes(node))
 
 
 def _bind_params(args: ast.arguments, outer: Scope, inner: Scope) -> None:
@@ -215,10 +259,12 @@ def _collect_bindings(
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
             scope.bind_shadow(node.name)
             continue
+        if isinstance(node, ast.Lambda):
+            continue
         if isinstance(
-            node,
-            ast.Lambda | ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp,
+            node, ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp
         ):
+            _collect_comp_walrus(node, scope)
             continue
         if isinstance(node, ast.Import):
             for alias in node.names:
