@@ -785,6 +785,33 @@ def test_the_sheet_shows_what_gives_a_trait_and_what_of_it_is_theirs(
     assert [choice.value for choice in trait.choices] == names
 
 
+def test_a_personality_roll_is_told_what_the_table_says_of_the_trait(tmp_path: Path):
+    """By a column of its own if the table has words there for it, and by the
+    general one if not."""
+    shipped = load_definitive_edition()
+    table = shipped.table_for("personality_ease_factor")
+    assert table is not None
+    more = {"angry": "It smarts.", "tall": 2}
+    ours = replace(
+        table,
+        columns={**table.columns, "angry": "text", "tall": "number"},
+        rows=tuple(replace(r, values={**r.values, **more}) for r in table.rows),
+    )
+    names = ("Angry", "Brave", "Tall", "General")
+    traits = tuple(PersonalityTrait(name=name, score=1) for name in names)
+    path = new_saga(tmp_path, replace(DARIUS, personality_traits=traits))
+    with SagaReader.open(path) as saga:
+        form = TraitRollForm(character_id="ch").request(
+            saga, DESKTOP, Catalog({**shipped.entries, table.id: ours})
+        )
+    assert form is not None
+    row = ours.lookup(6)
+    assert row is not None
+    notes = [form.asks({"trait": n, "ease_factor": 6}).questions[1].note for n in names]
+    general = row.text("general")
+    assert notes == ["It smarts.", row.text("brave"), general, general]
+
+
 @pytest.mark.parametrize(
     ("kept", "trait", "answers", "left"),
     [

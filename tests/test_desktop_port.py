@@ -524,11 +524,9 @@ def test_a_hidden_secret_leaves_no_trace_on_a_players_sheet(tmp_path: Path) -> N
     played = replace(PLAYED, storyguide_id=sue.id)
     sheets: dict[str, dict[Viewer, SheetView]] = {}
     for held, secrets in {"both": (OATH, REVEALED), "told": (REVEALED,)}.items():
+        (tmp_path / held).mkdir()
         path = new_saga(
-            tmp_path,
-            LAIR,
-            replace(played, secrets=secrets),
-            info=replace(INFO, name=held),
+            tmp_path / held, LAIR, replace(played, secrets=secrets), info=INFO
         )
         with SagaReader.open(path) as reader:
             read = {

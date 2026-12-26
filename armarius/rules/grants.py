@@ -14,6 +14,7 @@ from ..catalog import (
     Catalog,
     Choice,
     EntryRef,
+    GivenAbility,
     Grants,
     Held,
     OpenSlot,
@@ -197,7 +198,10 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
             continue
         remedy = f"Dropping both and taking the {giver} again"
         parts = [*how_gifts_stand(context, giver, gifts, remedy=remedy)]
-        if not _own_words(entry, taken) and _unsaid_abilities(context.catalog, entry):
+        if any(
+            ref.chosen and entry.answer(taken, ref.chosen) is None
+            for ref in given.abilities
+        ):
             words = (
                 f"The {giver} gives an Ability only once its blank is filled in, "
                 "which dropping it and taking it again does."
@@ -221,16 +225,16 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
 def _gifts_of(
     catalog: Catalog, entry: VirtueOrFlaw, held: TakenEntry
 ) -> tuple[Gift, ...]:
-    """What that copy of `entry` gives. An Ability it gives without saying
-    which one is the one the copy's own words name, and none while there are
-    none."""
-    words = _own_words(entry, held)
-    unsaid = _unsaid_abilities(catalog, entry)
-    abilities = tuple(
-        replace(ref, detail=words) if ref in unsaid else ref
-        for ref in entry.grants.abilities
-        if words or ref not in unsaid
-    )
+    """What that copy of `entry` gives. An Ability that a blank says the kind
+    of is the one the copy fills it with, and none while it is empty. Two that
+    come to the same one are given once."""
+    abilities: dict[AbilityKey, GivenAbility] = {}
+    for ref in entry.grants.abilities:
+        if ref.chosen:
+            if (filled := entry.answer(held, ref.chosen)) is None:
+                continue
+            ref = replace(ref, detail=filled.value, chosen="")
+        abilities.setdefault(_compared(ref), ref)
     mark = Grant(
         by=entry.id,
         by_copy=held.copy_id,
@@ -239,21 +243,8 @@ def _gifts_of(
         book=entry.citation.book,
         page=entry.citation.page,
     )
-    return (Gift(grants=replace(entry.grants, abilities=abilities), mark=mark),)
-
-
-def _own_words(entry: VirtueOrFlaw, held: TakenEntry) -> str:
-    chosen = entry.answer(held, entry.own_words)
-    return chosen.value if chosen else ""
-
-
-def _unsaid_abilities(catalog: Catalog, entry: VirtueOrFlaw) -> tuple[EntryRef, ...]:
-    """The Abilities `entry` gives without saying which of their kinds."""
-    return tuple(
-        ref
-        for ref in entry.grants.abilities
-        if not ref.detail and (known := catalog.get(ref.id)) and known.has_blank
-    )
+    grants = replace(entry.grants, abilities=tuple(abilities.values()))
+    return (Gift(grants=grants, mark=mark),)
 
 
 def give(

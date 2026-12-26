@@ -18,7 +18,6 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ..artwork import Concept, art_symbol
 from ..port import Act, Entry, PortraitEdits, SectionView, SheetView
-from ..records import SagaInfo
 from .acts import table_section
 from .character_magic import SpellsListing, magic_parts
 from .characteristic_cards import (
@@ -60,7 +59,6 @@ class CharacterSheet(QWidget):
     def __init__(
         self,
         sheet: SheetView,
-        info: SagaInfo,
         p: Palette,
         move: Callable[[SheetView], None],
         ask: Callable[[Act], object],
@@ -81,7 +79,7 @@ class CharacterSheet(QWidget):
         if sheet.portraits is not None:
             frame.offer(partial(choose, sheet.portraits))
         self.codex = Codex(p, sheet.summary, _cant_draw(frame, sheet, read))
-        self.codex.set_foot(SeasonPanel(info, p))
+        self.codex.set_foot(SeasonPanel(sheet.season, sheet.year, p))
         entries = {
             Pick(section.key, entry.key): entry
             for section in sheet.sections

@@ -17,6 +17,7 @@ from armarius.catalog import (
     Citation,
     CreationStage,
     EntryRef,
+    GivenAbility,
     Grants,
     Modifier,
     VirtueOrFlaw,
@@ -293,8 +294,8 @@ def test_catalog_book_titles_specialties_grants_and_abbreviations_normalize() ->
     with pytest.raises(ValueError, match="must not repeat"):
         Grants(
             abilities=(
-                EntryRef(id="ab_dead_language", detail="Latin"),
-                EntryRef(id="ab_dead_language", detail="latin"),
+                GivenAbility(id="ab_dead_language", detail="Latin"),
+                GivenAbility(id="ab_dead_language", detail="latin"),
             )
         )
 

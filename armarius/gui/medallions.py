@@ -32,7 +32,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 
-from ..records import SagaInfo, Season
+from ..records import Season
 from .pictures import SERIF
 from .plain_text import set_plain_tooltip
 from .style.illumination import gold
@@ -925,11 +925,11 @@ class SeasonHeadpiece(Headpiece):
 
     def __init__(self, p: Palette) -> None:
         super().__init__(p)
-        self.saga: SagaInfo | None = None
+        #: The open saga's season and year; None while no saga is open.
+        self.date: tuple[Season, int] | None = None
 
     def draw(self, painter: QPainter, width: float, cy: float) -> None:
-        saga = self.saga
-        if saga is None:
+        if self.date is None:
             super().draw(painter, width, cy)
             return
         paint(
@@ -937,8 +937,7 @@ class SeasonHeadpiece(Headpiece):
             STAINED_GLASS,
             QPointF(width / 2, cy),
             self.RADIUS,
-            saga.season,
-            saga.year,
+            *self.date,
             self.p,
         )
         self.band(painter, width, cy, self.INNER)

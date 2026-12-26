@@ -565,6 +565,17 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
             "blanks.0.if_chosen: Value error, that isn't an answer to a list before it",
         ),
         (
+            _virtue(
+                "vf_x",
+                blanks=[
+                    SECOND_ONLY,
+                    {"name": "place", "kind": "words", "if_chosen": SECOND},
+                ],
+                grants={"abilities": [{"id": "ab_area_lore", "chosen": "place"}]},
+            ),
+            "grants.abilities.0.chosen: Value error, the entry has no such blank",
+        ),
+        (
             _virtue("vf_x", replaces_stages=[CHILDHOOD]),
             "it has no experience in their place",
         ),

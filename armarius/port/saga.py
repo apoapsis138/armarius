@@ -18,7 +18,7 @@ from .creation import called, characters_by_name, covenants_by_name
 from .forms import Act
 from .new_character import NewCharacterForm
 from .saga_content import in_play
-from .sheet import Fact, SeenContext, Summary
+from .sheet import Fact, PageView, SeenContext, Summary
 from .views import what_they_are
 
 
@@ -43,8 +43,7 @@ class PersonView(NamedView):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class SagaView:
-    name: str
+class SagaView(PageView):
     #: Who runs it, if that is said, and the season it has reached.
     subtitle: str
     description: str
@@ -80,7 +79,9 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
     named = covenants_by_name(covenants, viewer, known)
     subtitle = byline(info)
     return SagaView(
-        name=info.name,
+        saga_name=info.name,
+        season=info.season,
+        year=info.year,
         subtitle=subtitle,
         description=info.description,
         summary=Summary(

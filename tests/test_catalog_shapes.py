@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import write_content_pack
+from conftest import made_up_pack, write_content_pack
 
 from armarius.catalog import (
     CatalogError,
@@ -24,6 +24,7 @@ from armarius.catalog.models import (
     CreationStage,
     EntryRef,
     Fact,
+    GivenAbility,
     GivenReputation,
     Grants,
     HasFact,
@@ -103,6 +104,14 @@ def _holds(**fields: Any) -> dict[str, Any]:
 
 
 CHOSEN = {"blank": "thing", "value": "x"}
+
+
+def _gives(**fields: Any) -> dict[str, Any]:
+    """Two blanks, and an Ability that says which kind it is by one of them."""
+    foe = {"name": "foe", "kind": "art"}
+    ability = {"id": "ab_a", **fields}
+    blanks = [*_blank()["blanks"], foe]
+    return {"blanks": blanks, "grants": {"abilities": [ability]}}
 
 
 def _row(**fields: Any) -> dict[str, Any]:
@@ -280,6 +289,23 @@ def _row(**fields: Any) -> dict[str, Any]:
             "required",
             "only a Virtue or Flaw may give Reputations",
         ),
+        ("creation_stage", {"short": " L."}, "short", "spaces"),
+        *(
+            ("virtue", _gives(**given), f"grants.abilities.0.{where}", words)
+            for given, where, words in (
+                ({"chosen": "place"}, "chosen", "the entry has no such blank"),
+                ({"chosen": "foe"}, "chosen", "the player's own words"),
+                ({"chosen": "thing", "detail": "x"}, "chosen", "not both"),
+                ({"choices": [CHOSEN]}, "choices", "a detail and no choices"),
+            )
+        ),
+        *(
+            (kind, {where: _gives(chosen="thing")["grants"]}, where, "no blanks")
+            for kind, where in (
+                ("house", "grants"),
+                ("mythic_companion_kind", "required"),
+            )
+        ),
         ("spell", {"level": 0}, "level", ""),
         ("spell", {"form": "fire"}, "form", "Input should be 'animal'"),
         ("table", _row(at="0"), "rows.0.at", "integer"),
@@ -320,6 +346,32 @@ def test_a_bad_entry_of_each_kind_is_refused_at_the_field_its_author_wrote(
     assert message.startswith(f"pack.json: {place}: ")
     assert words in message
     assert "leak" not in message
+
+
+@pytest.mark.parametrize(
+    ("given", "words"),
+    [
+        (
+            {"id": "ab_second_sight", "chosen": "thing"},
+            "1.chosen names a detail for 'ab_second_sight', which has no blank.",
+        ),
+        ({"id": "vf_tough", "chosen": "thing"}, "1 names unknown Ability 'vf_tough'."),
+        # Its own one blank for words isn't taken to be the Ability's.
+        ({"id": "ab_area_lore"}, "1 gives 'ab_area_lore' and doesn't say which."),
+    ],
+)
+def test_a_blank_fills_an_ability_that_has_one_and_names_it(
+    tmp_path: Path, given: dict[str, Any], words: str
+) -> None:
+    grants = {"abilities": [{"id": "ab_awareness"}, given]}
+    seer = {"id": "vf_seer", "kind": "virtue", "name": "Seer", **LEAST["virtue"]}
+    with pytest.raises(CatalogError) as raised:
+        made_up_pack(
+            tmp_path,
+            {**seer, **_blank(), "grants": grants},
+            base=load_definitive_edition(),
+        )
+    assert str(raised.value) == f"pack.json: entry 'vf_seer' grants.abilities.{words}"
 
 
 @pytest.mark.parametrize(
@@ -411,7 +463,10 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
             ],
             "grants": {
                 "picks": [pick],
-                "abilities": [{"id": "ab_awareness"}],
+                "abilities": [
+                    {"id": "ab_awareness"},
+                    {"id": "ab_area_lore", "chosen": "thing"},
+                ],
                 "reputations": [
                     {
                         "type": "table_reputation_local",
@@ -449,6 +504,7 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
             "id": "mypack:stage_lab",
             "kind": "creation_stage",
             "name": "Lab",
+            "short": "L.",
             "buys": ["arts", "abilities"],
             "yearly_xp": 30,
             "follows": "stage_apprenticeship",
@@ -538,7 +594,10 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
                         options=(EntryRef(id="vf_tough"), EntryRef(id="vf_large")),
                     ),
                 ),
-                abilities=(EntryRef(id="ab_awareness"),),
+                abilities=(
+                    GivenAbility(id="ab_awareness"),
+                    GivenAbility(id="ab_area_lore", chosen="thing"),
+                ),
                 reputations=(
                     GivenReputation(
                         type="table_reputation_local",
@@ -576,6 +635,7 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
         CreationStage(
             id="mypack:stage_lab",
             name="Lab",
+            short="L.",
             citation=on(4),
             buys=("arts", "abilities"),
             yearly_xp=30,

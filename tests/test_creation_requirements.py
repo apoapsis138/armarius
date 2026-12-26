@@ -226,7 +226,7 @@ def test_an_ability_a_virtue_gives_is_theirs_while_they_hold_it(
     have the Supernatural Ability it gives."""
     keen = _entry("vf_keen", "virtue", "minor") | {"name": "Keen on {thing}"}
     keen["blanks"] = [{"name": "thing", "kind": "words"}]
-    keen["grants"] = {"abilities": [{"id": "ab_area_lore"}]}
+    keen["grants"] = {"abilities": [{"id": "ab_area_lore", "chosen": "thing"}]}
     seer = _entry("vf_seer", "virtue", "minor")
     seer["grants"] = {"abilities": [{"id": "ab_second_sight"}]}
     catalog = made_up_pack(tmp_path / "keen", keen, seer, base=pack)
