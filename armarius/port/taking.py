@@ -193,12 +193,13 @@ def _taken(
 
 def _standing(context: RuleContext, first: str) -> str:
     """How their Virtues and Flaws stand, under the `first` line: their points,
-    and what the creation rules say while those apply."""
-    created = as_created(context)
-    points = ", ".join(
-        f"{points_held(created, kind)} in {side}" for kind, side in SIDES.items()
-    )
+    and what the creation rules say while those apply. Once they are In Play,
+    what was gained since counts here as it does on the sheet."""
     making = context.character.play_state == "In Creation"
+    counted = as_created(context) if making else context
+    points = ", ".join(
+        f"{points_held(counted, kind)} in {side}" for kind, side in SIDES.items()
+    )
     checks = (
         f"{check.mark} {check.step}: {check.words}"
         for check in (checks_of(context, "virtues") if making else ())
@@ -268,7 +269,7 @@ class EditVirtueForm:
         entry, held = own[0], catalog.as_chosen(own[1])
         character = found.character
         gave = tuple(
-            each
+            catalog.as_chosen(each)
             for each in character.virtues_and_flaws
             if each.grant and each.grant.by_copy == self.copy_id
         )

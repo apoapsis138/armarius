@@ -157,7 +157,9 @@ class WorksheetPage(QWidget):
                     each.title,
                     p,
                     self._listed(each),
-                    buttons=list_buttons(each, p, self.picks, self.ask, _takes_off),
+                    buttons=list_buttons(
+                        each, p, self.picks, self.ask, _takes_off, each.entry_acts
+                    ),
                 )
                 for each in step.sections
             ),

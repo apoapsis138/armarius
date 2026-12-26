@@ -9,11 +9,13 @@ Books cited:
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from html import unescape
 from pathlib import Path
 
 import pytest
 from gui_kit import (
+    WAIT,
     answers,
     app_fixture,  # noqa: F401
     click_rail,
@@ -38,6 +40,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from armarius.commands import Applied, Desk, DropVirtueOrFlaw, RecordsRead
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.widgets import Codex
@@ -225,6 +228,29 @@ def _picks_in_a_list(window: MainWindow, box: QDialog, label: str, name: str) ->
     return titles[0]
 
 
+def _goes_meanwhile(window: MainWindow, path: Path, copy_id: str, box: QDialog):
+    """The one they exchange is dropped before they save."""
+    assert isinstance(box, FormWindow)
+    pick(box, "What changes", "exchange")
+    pick(box, "Chosen wrongly", copy_id)
+    _picks_in_a_list(window, box, "Exchanged for", "Tough")
+    assert window.saga is not None
+    with SagaReader.open(path) as reader:
+        version = reader.get(Character, IDA.id).version
+    dropped = DropVirtueOrFlaw(
+        actor=Desk(),
+        read=RecordsRead({IDA.id: version}),
+        character_id=IDA.id,
+        copy_id=copy_id,
+    )
+    assert isinstance(window.saga.writer.submit(dropped).result(WAIT), Applied)
+    press(box, "Save")
+    assert box.isVisible() and "Exchanged for" not in rows(box)
+    # What was asked of the one that went isn't answered for another.
+    pick(box, "Chosen wrongly", "b")
+    assert "Choose the Virtue it is exchanged for." in box.says.text()
+
+
 @pytest.mark.shows("tab/character/Virtues & Flaws | change_virtues_flaws (More action)")
 def test_what_changes_during_the_saga_is_gained_lost_and_exchanged(
     window: MainWindow, sagas: Path
@@ -232,10 +258,15 @@ def test_what_changes_during_the_saga_is_gained_lost_and_exchanged(
     path = _open(window, sagas)
 
     def gain(box: QDialog) -> None:
+        pick(box, "What changes", "gain_virtue")
+        _picks_in_a_list(window, box, "Virtue gained", "Knight")
+        assert "choose A change of Social Status" in box.says.text()
+        pick(box, "What changes", "gain_flaw")
         press(box, "Save")
         assert box.isVisible() and "Choose the Flaw gained." in box.says.text()
-        titled = _picks_in_a_list(window, box, "Flaw gained", "Visions")
-        assert titled == "Choose the Flaw"
+        assert _picks_in_a_list(window, box, "Flaw gained", "Visions") == (
+            "Choose the Flaw"
+        )
 
     def lose(box: QDialog) -> None:
         pick(box, "What changes", "lose_flaw")
@@ -254,6 +285,11 @@ def test_what_changes_during_the_saga_is_gained_lost_and_exchanged(
 
     def exchange(box: QDialog) -> None:
         pick(box, "What changes", "exchange")
+        # There is room for the same one again once the wrong one has gone.
+        pick(box, "Chosen wrongly", "b")
+        _picks_in_a_list(window, box, "Exchanged for", "Puissant Ability")
+        pick(box, "Ability", "ab_awareness")
+        assert "Awareness touches the character's" in unescape(box.says.text())
         pick(box, "Chosen wrongly", "a")
         _picks_in_a_list(window, box, "Exchanged for", "Giant Blood")
         assert "only for another Minor one (Grogs p. 61)" in box.says.text()
@@ -272,11 +308,10 @@ def test_what_changes_during_the_saga_is_gained_lost_and_exchanged(
         press_on(_chapter(window), "Gain or Lose in Play")
         return _saved(path).virtues_and_flaws
 
-    before = IDA.virtues_and_flaws
     gained = change(gain)
-    assert gained[:-1] == before and gained[-1].id == "vf_visions"
+    assert gained[:-1] == IDA.virtues_and_flaws and gained[-1].id == "vf_visions"
     assert gained[-1].grant is not None and gained[-1].grant.gained
-    assert change(lose) == before
+    assert change(lose) == IDA.virtues_and_flaws
     # What Sufi gave goes with it.
     assert [held.id for held in change(status)] == [
         "vf_tough",
@@ -286,3 +321,6 @@ def test_what_changes_during_the_saga_is_gained_lost_and_exchanged(
     # Chosen wrongly, it was never theirs: the new one counts as it did.
     large = change(exchange)[0]
     assert (large.id, large.grant) == ("vf_large", None) and large.copy_id != "a"
+
+    answers(window, partial(_goes_meanwhile, window, path, large.copy_id))
+    press_on(_chapter(window), "Gain or Lose in Play")

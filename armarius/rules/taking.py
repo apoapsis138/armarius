@@ -178,6 +178,18 @@ def held_copy(character: Character, copy_id: str) -> TakenEntry | None:
     return next(copies, None) if copy_id else None
 
 
+def own_copy(character: Character, copy_id: str) -> TakenEntry:
+    """The copy they hold with that id, which they took themselves. ValueError
+    if they don't hold it, or if something gave it to them, which only the
+    giver may change."""
+    held = held_copy(character, copy_id)
+    if held is None:
+        raise ValueError("They don't have that Virtue or Flaw.")
+    if held.grant and held.grant.by:
+        raise ValueError("They were given that, so it can't be changed here.")
+    return held
+
+
 def drop_entry(character: Character, copy_id: str) -> Character:
     """The character without that copy and all it gave them. ValueError if
     they don't hold it."""
@@ -193,14 +205,9 @@ def choose_again(
     realm: SupernaturalRealm | None = None,
 ) -> Character:
     """The character with that copy filled in as `entry`, still the same copy
-    in the same place, gained when it was. ValueError where `take_entry` has
-    one, if they don't hold it, if something gave it to them, which only the
-    giver may change, or if `entry` is another Virtue or Flaw."""
-    before = held_copy(context.character, copy_id)
-    if before is None:
-        raise ValueError("They don't have that Virtue or Flaw.")
-    if before.grant and before.grant.by:
-        raise ValueError("They were given that, so it can't be changed here.")
+    in the same place, gained when it was. ValueError where `take_entry` or
+    `own_copy` has one, or if `entry` is another Virtue or Flaw."""
+    before = own_copy(context.character, copy_id)
     if before.id != entry.id:
         raise ValueError("That is another Virtue or Flaw.")
     held = context.character.virtues_and_flaws

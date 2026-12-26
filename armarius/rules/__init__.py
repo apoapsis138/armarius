@@ -23,6 +23,7 @@ from .changed_in_play import (
     is_a,
     moves_characteristics,
     status_refusal,
+    touches_abilities,
 )
 from .characteristics import age, characteristic_roll, characteristic_total, size_total
 from .checklist import CHARACTER_CHECKS, CHECKS_BY_PART, CreationPart
@@ -302,6 +303,7 @@ __all__ = [
     "take_entry",
     "take_starting_spell",
     "take_with_gifts",
+    "touches_abilities",
     "virtue_points",
     "with_copy_ids",
     "with_realms",

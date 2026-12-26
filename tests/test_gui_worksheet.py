@@ -19,7 +19,6 @@ from gui_kit import (
     WAIT,
     answers,
     app_fixture,  # noqa: F401
-    button_of,
     click_rail,
     click_row,
     listed_in,
@@ -407,6 +406,12 @@ def test_virtues_are_ticked_together_and_added_at_once(window: MainWindow, sagas
         assert len(reader.diary()) == 1
 
 
+def _edits(window: MainWindow) -> list[QPushButton]:
+    """Edit…, over the Virtues and then over the Flaws."""
+    every = _step(window).findChildren(QPushButton)
+    return [each for each in every if each.text().strip() == "Edit…"]
+
+
 @pytest.mark.shows("tab/worksheet/Virtues and Flaws | Add Flaws…")
 @pytest.mark.shows("tab/worksheet/Virtues and Flaws | Edit…")
 @pytest.mark.shows("tab/worksheet/Virtues and Flaws | Remove (×)")
@@ -457,14 +462,18 @@ def test_a_virtue_is_chosen_differently_and_one_taken_off(
         press(box, "Delete")
 
     asked = answers(window, another, supernatural, delete, flaw)
-    edit = button_of(_step(window), "Edit…")
+    edit, flaws = _edits(window)
+    # A side with nothing on it to choose differently has the button all the same.
+    assert not flaws.isEnabled()
     assert not edit.isEnabled() and edit.toolTip() == "Choose a row first."
     click_row(_step(window), "Tough")
     assert not edit.isEnabled() and edit.toolTip() == "Not for Tough."
     click_row(_step(window), "Puissant Awareness")
-    press_on(_step(window), "Edit…")
+    _edits(window)[0].click()
+    QApplication.processEvents()
     click_row(_step(window), "Sufi")
-    press_on(_step(window), "Edit…")
+    _edits(window)[0].click()
+    QApplication.processEvents()
     removes = {
         each.accessibleName(): each
         for each in _step(window).findChildren(QPushButton)

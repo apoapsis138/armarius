@@ -269,6 +269,7 @@ def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
             title=side,
             columns=columns,
             entries=tuple(_priced(entry) for entry in entries if entry.group == kind),
+            entry_acts=("Edit…",),
             acts=(
                 Act(
                     label=f"Add {side}…",

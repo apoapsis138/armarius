@@ -32,10 +32,9 @@ from .taking import (
     choose_again,
     drop_entry,
     free_copy,
-    held_copy,
     in_place_of,
-    is_from_creation,
     limit_reached,
+    own_copy,
     paid_copies,
     realm_held,
     remove_grants,
@@ -134,12 +133,9 @@ def retake_with_gifts(
     was, and the rest of what it gave goes. ValueError where `choose_again`,
     `check_picks` or `give` has one."""
     character = choose_again(context, copy_id, entry, realm)
-    copy, state = held_copy(character, copy_id), character.play_state
-    assert copy is not None
-    if is_from_creation(copy):
-        character = replace(character, play_state="In Creation")
-    given = _with_its_gifts(replace(context, character=character), copy, picks)
-    return replace(given, play_state=state)
+    copy = own_copy(character, copy_id)
+    given = _with_its_gifts(_not_gained_now(context, character), copy, picks)
+    return replace(given, play_state=character.play_state)
 
 
 def exchange_with_gifts(
@@ -151,18 +147,19 @@ def exchange_with_gifts(
 ) -> Character:
     """The character with `entry`, and what it gives, as if it had been chosen
     in place of that copy, which goes with all it gave (Grogs p. 61). ValueError
-    where `take_with_gifts` has one, if they don't hold the copy, or if
-    something gave it to them."""
-    before = context.character
-    old = held_copy(before, copy_id)
-    if old is not None and old.grant and old.grant.by:
-        raise ValueError("They were given that, so it can't be changed here.")
-    without = drop_entry(before, copy_id)
-    if old is not None and is_from_creation(old):
-        without = replace(without, play_state="In Creation")
-    now = replace(context, character=without)
-    after = take_with_gifts(now, entry, picks, realm=realm)
+    where `take_with_gifts` or `own_copy` has one."""
+    # A copy in a damaged save may have no id to keep its place by.
+    before = with_copy_ids(context.character)
+    old = own_copy(before, copy_id)
+    now = _not_gained_now(context, drop_entry(before, copy_id))
+    after = take_with_gifts(now, entry, picks, old.grant, realm)
     return in_place_of(before, copy_id, replace(after, play_state=before.play_state))
+
+
+def _not_gained_now(context: RuleContext, character: Character) -> RuleContext:
+    """`context` for filling the place of a copy they have already, whose own
+    mark says when it was gained: nothing is marked as gained today."""
+    return replace(context, character=replace(character, play_state="In Creation"))
 
 
 def _with_its_gifts(

@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 from ..catalog import Held, VirtueCategory, VirtueOrFlaw
-from ..records import CHARACTERISTICS, Character
+from ..records import CHARACTERISTICS, Character, TakenEntry
 from .characteristics import characteristic_total
 from .context import RuleContext
 from .modifiers import held_entries, social_statuses
@@ -31,7 +31,9 @@ def gain_refusal(context: RuleContext, entry: VirtueOrFlaw, held: Held) -> str:
         return (
             "A character may not have more than one Major Personality Flaw (DE p. 63)."
         )
-    if is_a("social_status", entry, held) and social_statuses(context)[0]:
+    if is_a("social_status", entry, held) and any(
+        not _is_given(taken) for _, taken in social_statuses(context)[0]
+    ):
         return (
             f"{context.catalog.label(held)} is a Social Status: choose A change of "
             "Social Status, which replaces the old one (Grogs p. 61)."
@@ -47,6 +49,18 @@ def gain_notes(context: RuleContext, entry: VirtueOrFlaw, held: Held) -> Iterato
             "A Flaw only if it affects the game, seeds stories or changes how they "
             "are played (Grogs p. 62)."
         )
+    elif grog and entry.size == "major":
+        yield (
+            "A grog gaining a Major Virtue: the troupe should be cautious, unless "
+            "they're becoming a companion (Grogs p. 63)."
+        )
+    if is_a("social_status", entry, held):
+        for _, taken in social_statuses(context)[0]:
+            if _is_given(taken):
+                yield (
+                    f"{context.catalog.label(taken)} stays as well: it was given to "
+                    "them, so it goes only when its giver does."
+                )
     if is_a("story", entry, held):
         if grog:
             yield (
@@ -95,6 +109,14 @@ def exchange_refusal(
     return ""
 
 
+def touches_abilities(entry: VirtueOrFlaw, held: Held) -> bool:
+    """Whether `entry` changes their Abilities or Arts, which no exchange
+    should do (Grogs p. 61)."""
+    return is_a("supernatural", entry, held) or any(
+        modifier.total in ("ability", "art") for modifier in entry.modifiers
+    )
+
+
 def moves_characteristics(context: RuleContext, after: Character) -> bool:
     """Whether a Characteristic they have comes to another total in `after`,
     which no exchange should do (Grogs p. 61)."""
@@ -104,6 +126,10 @@ def moves_characteristics(context: RuleContext, after: Character) -> bool:
         != characteristic_total(then, name).total
         for name in CHARACTERISTICS
     )
+
+
+def _is_given(held: TakenEntry) -> bool:
+    return bool(held.grant and held.grant.by)
 
 
 def _is_personality_flaw(entry: VirtueOrFlaw, held: Held) -> bool:

@@ -295,6 +295,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
             row = self._rows.get(question.key) or self._row(question)
             row.label.setText(words)
             row.field.show(question)
+            if given != self.given:
+                return  # It answered as it was shown, and that has been drawn.
             if self._listing:  # nothing more can be asked of a dead list
                 row.field.widget.setDisabled(self._over)
             row.note.setText(question.note)
@@ -309,8 +311,6 @@ class FormWindow[Built = Command, Done = Applied](Window):
             row.label.setVisible(bool(beside))
             row.field.widget.show()
             row.note.setVisible(bool(question.note))
-        if given != self.given:
-            return  # A list said what it highlights, and that is drawn.
         order = [self._rows[key].field.widget for key in keys]
         order += [self.cancel, self.confirm]
         for first, then in itertools.pairwise(order):
@@ -427,7 +427,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         if self._listing and not self._ask_the_rest():
             return
         asked = self.request.asked(self.given)
-        if asked.problem:  # the line over the buttons already says it
+        if asked.problem:
             return
         answers = {question.key: question.now for question in asked.questions}
         if self.request.asked(answers).problem:
@@ -446,8 +446,9 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self._over = True
         else:
             self.request = newer
-            # An answer that no longer does isn't kept to come back later.
-            self.given |= {
+            # What is asked no more is forgotten, and an answer that no longer
+            # does is taken as it now stands.
+            self.given = {
                 question.key: question.now
                 for question in newer.asked(self.given).questions
                 if question.key in self.given

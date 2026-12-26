@@ -102,6 +102,8 @@ class SectionView:
     empty: str = ""
     #: What the viewer may do there with none of its entries in particular.
     acts: tuple[Act, ...] = ()
+    #: As `Group.entry_acts`, for a list of no groups.
+    entry_acts: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         keys = [entry.key for entry in self.entries]

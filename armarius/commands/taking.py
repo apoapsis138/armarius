@@ -124,6 +124,10 @@ class Take:
     #: exchanged for: a new copy in its place, as if chosen when that was.
     exchange: bool = False
 
+    def __post_init__(self) -> None:
+        if self.exchange and not self.instead_of:
+            raise ValueError("Say which copy it is exchanged for.")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ChangeVirtuesAndFlaws(Command):

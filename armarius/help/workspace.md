@@ -116,7 +116,7 @@ Everyone who can open the sheet reads these.
 
 What marks a character out, Virtues beside Flaws, each side with its points. Choose a card to read about it in the Inspector, which says why one is **Free** and whether it was gained in play.
 
-**Add**, beside each side's name, lists what the character can still take. Tick as many as you want and add them together. Choose a card for **Edit** and **Delete**: **Edit** changes the choice it asked for, such as which Ability is Puissant, and is greyed out where it asked for none. Neither works on what a House or another Virtue or Flaw gave for free, which goes when its giver does.
+**Add** lists what the character can still take. Tick as many as you want and add them together. Choose a card for **Edit** and **Delete**: **Edit** changes the choice it asked for, such as which Ability is Puissant, and is greyed out where it asked for none. Neither works on what a House or another Virtue or Flaw gave for free, which goes when its giver does.
 
 A player changes their own character's Virtues and Flaws only while the character is In Creation. Once they are In Play, their storyguide does.
 
@@ -186,9 +186,9 @@ Someone who isn't a magus can join only the House a Virtue opens to them: a Redc
 ### Virtues and Flaws on the Worksheet
 <!-- help: creation-worksheet-virtues -->
 
-**Add Virtues…** and **Add Flaws…** list what the character can still take. Search the list or narrow it, then tick as many as you want: they are added together. One that needs a choice, such as which Ability is Puissant, asks for it as you tick it. One that may be taken more than once has **Tick another copy**. Under the list are the points they would come to, and any rule that would be broken. A broken rule is saved all the same, and marked.
+**Add Virtues…** and **Add Flaws…** list what the character can still take. Search the list or narrow it, then tick as many as you want: they are added together. One that needs a choice, such as which Ability is Puissant, asks for it as you tick it. One that may be taken more than once has **Tick another copy**. The window says the points they would come to, and any rule that would be broken. A broken rule is saved all the same, and marked.
 
-**Edit…** changes the choice of the row you have chosen, and the **×** at the end of a row takes that one off. What a House or another Virtue or Flaw gave for free has neither, as it goes when its giver does.
+**Edit…** changes the choice of the row you have chosen, and a row's **×** takes that one off. What a House or another Virtue or Flaw gave for free has neither, as it goes when its giver does.
 
 ### Characteristics and the Native Language
 <!-- help: creation-worksheet-forms -->

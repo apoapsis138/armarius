@@ -20,6 +20,7 @@ from ..rules import (
     is_a,
     moves_characteristics,
     status_refusal,
+    touches_abilities,
 )
 from ..seats import Viewer
 from ..store import SagaReads
@@ -106,7 +107,9 @@ class _InPlay:
 
     def gain(self, kind: VirtueKind) -> None:
         side = kind.capitalize()
-        entry = self._one_of(f"{side} gained", side, lambda each: each.kind == kind)
+        entry = self._one_of(
+            self._context, f"{side} gained", side, lambda each: each.kind == kind
+        )
         if entry is None:
             self.problem = f"Choose the {side} gained."
         elif take := self._taking(self._context, entry):
@@ -135,7 +138,9 @@ class _InPlay:
             "(choose their Social Status)",
             lambda entry, held: is_a("social_status", entry, held),
         )
+        then = self._without(own[1]) if own else self._context
         new = self._one_of(
+            then,
             "New Social Status",
             "Social Status",
             lambda each: "social_status" in each.all_categories,
@@ -144,7 +149,7 @@ class _InPlay:
             self.problem = "Choose their old Social Status."
         elif new is None:
             self.problem = "Choose the new Social Status."
-        elif take := self._taking(self._without(own[1]), new):
+        elif take := self._taking(then, new):
             old = self._catalog.label(own[1])
             self.problem = status_refusal(self._context, own[1], take.entry)
             if not is_a("social_status", new, take.entry):
@@ -182,12 +187,15 @@ class _InPlay:
             return
         entry, held = own
         side = entry.kind.capitalize()
-        new = self._one_of("Exchanged for", side, lambda each: each.kind == entry.kind)
+        then = self._without(held)
+        new = self._one_of(
+            then, "Exchanged for", side, lambda each: each.kind == entry.kind
+        )
         if new is None:
             self.problem = f"Choose the {side} it is exchanged for."
             self._is_new_to_the_saga()
             return
-        take = self._taking(self._without(held), new)
+        take = self._taking(then, new)
         new_to_saga = self._is_new_to_the_saga()
         if take is None:
             return
@@ -197,10 +205,10 @@ class _InPlay:
         self.lines += [
             f"{self._catalog.label(held)} becomes {self._catalog.label(take.entry)}.",
             *(
-                f"{each.name} touches the character's Abilities: such changes "
-                "should not be made (Grogs p. 61)."
+                f"{self._catalog.label(as_held)} touches the character's "
+                "Abilities: such changes should not be made (Grogs p. 61)."
                 for each, as_held in (own, (new, take.entry))
-                if is_a("supernatural", each, as_held)
+                if touches_abilities(each, as_held)
             ),
             "Never discard one that has been a major feature of a story (Grogs p. 61).",
         ]
@@ -246,10 +254,14 @@ class _InPlay:
         return owned.get(self.asking.pick(label, label, named, unmade=unmade))
 
     def _one_of(
-        self, label: str, what: str, may: Callable[[VirtueOrFlaw], bool]
+        self,
+        context: RuleContext,
+        label: str,
+        what: str,
+        may: Callable[[VirtueOrFlaw], bool],
     ) -> VirtueOrFlaw | None:
-        """Ask for one they could take that `may` lets through."""
-        offered = {each.id: each for each in with_room(self._context) if may(each)}
+        """Ask for one there is room for in `context` that `may` lets through."""
+        offered = {each.id: each for each in with_room(context) if may(each)}
         # Asked of each apart, so a Virtue picked is never taken for a Flaw.
         key = f"{label}+{what}"
         return offered.get(self.asking.one_of(key, label, offered.values(), what))

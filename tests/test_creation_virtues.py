@@ -6,6 +6,7 @@ import re
 import tempfile
 from contextlib import closing
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any, cast
 
@@ -46,6 +47,7 @@ from armarius.catalog import (
 from armarius.commands import (
     Actor,
     Applied,
+    ChangeVirtuesAndFlaws,
     ChooseHouse,
     ChooseMythicKind,
     Create,
@@ -57,6 +59,7 @@ from armarius.commands import (
     Refused,
     Result,
     SingleWriter,
+    Take,
     TakeVirtueOrFlaw,
 )
 from armarius.records import (
@@ -73,7 +76,10 @@ from armarius.rules import (
     RuleContext,
     check_mythic_kind,
     check_requirements,
+    exchange_with_gifts,
     flaw_points,
+    gain_notes,
+    gain_refusal,
     soak_total,
     take_entry,
     virtue_points,
@@ -94,6 +100,11 @@ def test_a_take_or_drop_the_rules_dont_know_is_refused(
         send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_tough")), Applied
     )
     before = everything(path)
+    change = partial(send, chooser, path, ChangeVirtuesAndFlaws)
+    tough = held(path)[0].virtues_and_flaws[-1].copy_id
+    large = Take(entry=EntryRef(id="vf_large"))
+    with pytest.raises(ValueError, match="which copy"):
+        replace(large, exchange=True)
     for refused in (
         send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_elsewhere")),
         send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="ab_awareness")),
@@ -108,6 +119,14 @@ def test_a_take_or_drop_the_rules_dont_know_is_refused(
         drop(chooser, path, "vf_elsewhere"),
         drop(chooser, path, "vf_berserk"),
         drop(chooser, path, "vf_tough", "hide"),
+        # Several at once are refused whole, for whichever of them can't be.
+        change(),
+        change(drops=(tough,), takes=(Take(entry=EntryRef(id="vf_elsewhere")),)),
+        change(drops=(tough,), takes=(large, large)),
+        change(drops=(tough, tough)),
+        change(takes=(large, replace(large, instead_of="gone"))),
+        change(takes=(replace(large, instead_of=tough),)),
+        change(takes=(replace(large, instead_of="absent", exchange=True),)),
     ):
         assert isinstance(refused, Refused) and refused.reason == "invalid"
         assert "_" not in refused.words
@@ -384,6 +403,38 @@ def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWrit
         saga=INFO, character=now, place=NO_AURA, catalog=load_definitive_edition()
     )
     assert soak_total(context).total == 1 + 3
+    # One chosen wrongly is exchanged as it was gained, in its own place, by
+    # whichever step (Grogs p. 61), even where a damaged save has a bare copy.
+    bare_after = replace(now, virtues_and_flaws=(berserk, tough, bare((tough,))[0]))
+    for state in ("In Play", "In Creation"):
+        then = replace(context, character=replace(bare_after, play_state=state))
+        large = EntryRef(id="vf_large")
+        for copy, grant in ((berserk, None), (tough, tough.grant)):
+            after = exchange_with_gifts(then, copy.copy_id, large)
+            entries = [each.id for each in after.virtues_and_flaws]
+            at = entries.index("vf_large")
+            assert entries[2:] == ["vf_tough"] and at == (copy is tough)
+            assert after.virtues_and_flaws[at].grant == grant
+            assert after.play_state == state
+    # What the books say of it: DE p. 63 and Grogs pp. 61-63.
+    house = Grant(by="house_tremere", reason="House", book=DE_BOOK, page=46)
+    knight = TakenEntry(id="vf_knight")
+    for kind, own, gained, refusal, notes in (
+        ("companion", "vf_major_ambitious", "vf_major_ambitious", "(DE p. 63)", "62"),
+        ("companion", knight, "vf_landed_noble", "replaces the old one", ""),
+        ("companion", replace(knight, grant=house), "vf_landed_noble", "", "Knight"),
+        ("grog", "vf_tough", "vf_landed_noble", "", "cautious, unless"),
+        ("grog", "vf_visions", "vf_visions", "", "a Story Flaw unless it's"),
+        ("companion", "vf_visions", "vf_visions", "", "a Story Flaw already"),
+        ("grog", "vf_minor_ambitious", "vf_minor_ambitious", "", "no more than 1 (DE"),
+    ):
+        own = own if isinstance(own, TakenEntry) else TakenEntry(id=own)
+        theirs = replace(now, type=kind, virtues_and_flaws=(own,))
+        then, entry = replace(context, character=theirs), context.catalog.get(gained)
+        assert isinstance(entry, VirtueOrFlaw)
+        said = gain_refusal(then, entry, EntryRef(id=gained))
+        assert refusal in said and bool(refusal) == bool(said)
+        assert notes in " ".join(gain_notes(then, entry, EntryRef(id=gained)))
     # What gives it may say how instead.
     by = Grant(gained="gained in Twilight", reason="Twilight", book=DE_BOOK, page=230)
     given = take_entry(context, EntryRef(id="vf_redcap"), by)
@@ -396,7 +447,6 @@ def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWrit
     with pytest.raises(ValueError, match="no such Virtue or Flaw"):
         take_entry(context, awaited, replace(by, by="vf_nobody"))
     # Of copies alike, the one named goes, whatever gave it and wherever it is.
-    house = Grant(by="house_tremere", reason="House", book=DE_BOOK, page=46)
     alike = replace(tough, copy_id="")
     three = tuple(replace(alike, grant=each) for each in (None, house, tough.grant))
     edit(writer, path, virtues_and_flaws=three)

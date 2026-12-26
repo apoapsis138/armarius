@@ -82,7 +82,7 @@ def listed_entry(entry: VirtueOrFlaw) -> Entry:
         facets=(
             Fact(label="Tier", value=size),
             *(
-                Fact(label="category", value=each.replace("_", " ").title())
+                Fact(label="Category", value=each.replace("_", " ").title())
                 for each in entry.all_categories
             ),
             Fact(label="Book", value=source),
@@ -145,7 +145,7 @@ class Asking:
         named = {id: each.label(f"({each.blank})") for id, each in abilities.items()}
         named = named or {id: blank.shown(id) for id in blank.ids}
         if len(entry.asks) == 1:
-            # The answers there is no room for beside what they hold.
+            # Only the answers there is still room for.
             named = {
                 id: name
                 for id, name in named.items()
