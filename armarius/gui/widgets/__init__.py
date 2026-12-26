@@ -11,6 +11,8 @@ from .frame import (
     focus_rail,
     prepare_codex,
     scroll_area_of,
+    scroll_to,
+    scrolled,
     set_page_compact,
 )
 from .inspector import (
@@ -63,6 +65,8 @@ __all__ = [
     "row_chooser",
     "rule",
     "scroll_area_of",
+    "scroll_to",
+    "scrolled",
     "set_page_compact",
     "summary_markup",
     "typing_in_a_field",

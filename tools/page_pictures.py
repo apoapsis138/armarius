@@ -11,6 +11,7 @@ Page specs:
   turned to a named chapter.
 - `character` or `character:<id>` or `character:<id>:<chapter>`: a character's
   sheet (defaults to `mag1`, Leandro), optionally turned to a named chapter.
+- `help`: Help, opened on the default character's sheet.
 
 With `--before`, matching 5.4.0 pictures are also saved from git tag `v5.4.0`
 using a temporary extracted copy, leaving the checkout untouched.
@@ -79,12 +80,14 @@ class PageSpec:
 
 
 def parse_page(spec: str) -> PageSpec:
-    """Parse one page spec (`shelf`, `saga[:chapter]`, or
-    `character[:id[:chapter]]`)."""
+    """Parse one page spec (`shelf`, `saga[:chapter]`,
+    `character[:id[:chapter]]`, or `help`)."""
     parts = spec.split(":", 2)
     kind = parts[0].strip()
     if kind == "shelf" and len(parts) == 1:
         return PageSpec(kind=kind)
+    if kind == "help" and len(parts) == 1:
+        return PageSpec(kind=kind, record_id=DEFAULT_CHARACTER)
     if kind == "saga" and len(parts) <= 2:
         return PageSpec(kind=kind, chapter="".join(parts[1:]).strip())
     if kind == "character":
@@ -96,7 +99,8 @@ def parse_page(spec: str) -> PageSpec:
         chapter = parts[2].strip() if len(parts) > 2 else ""
         return PageSpec(kind="character", record_id=record_id, chapter=chapter)
     raise ValueError(
-        f"unknown page {spec!r}; use shelf, saga[:chapter], or character[:id[:chapter]]"
+        f"unknown page {spec!r}; use shelf, saga[:chapter],"
+        " character[:id[:chapter]], or help"
     )
 
 
@@ -119,7 +123,7 @@ def _open_page(
         window.back()
         return
     window.open_saga(saga_path)
-    if page.kind == "character":
+    if page.kind in ("character", "help"):
         window.open_character(page.record_id)
         if window.crumb_names()[-1] == fixture_saga.INFO.name:
             raise ValueError(f"no fixture character has id {page.record_id!r}")
@@ -128,6 +132,8 @@ def _open_page(
         if page.chapter and not codex.open_chapter(page.chapter):
             raise ValueError(f"{page.slug!r} has no chapter {page.chapter!r}")
         codex.inspector_pane.set_collapsed(folded)
+    if page.kind == "help":
+        window.help.open()
 
 
 def _flush() -> None:
@@ -300,6 +306,8 @@ with tempfile.TemporaryDirectory(prefix="armarius-before-") as tmp:
                             raise ValueError(
                                 f"5.4.0 character {rec_id!r} has no chapter rail for {chapter!r}"
                             )
+                    if kind == "help":
+                        window.open_help()
                     for _ in range(8):
                         QApplication.processEvents()
                     suffix = "-folded" if folded else ""
@@ -372,7 +380,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "pages",
         nargs="*",
         default=list(DEFAULT_PAGES),
-        help="shelf, saga[:chapter], or character[:id[:chapter]]",
+        help="shelf, saga[:chapter], character[:id[:chapter]], or help",
     )
     parser.add_argument("--out", type=Path, required=True, help="output folder")
     parser.add_argument("--theme", default="Scriptorum", help="theme name")

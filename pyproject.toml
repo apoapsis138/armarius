@@ -100,7 +100,7 @@ exclude = [
     "armarius/gui/forms/fields.py", "armarius/gui/forms/fields_dialog.py",
     "armarius/gui/forms/menu_drop.py", "armarius/gui/forms/steps.py",
     "armarius/gui/forms/window.py",
-    "armarius/gui/hall.py", "armarius/gui/help.py", "armarius/gui/heraldry.py",
+    "armarius/gui/hall.py", "armarius/gui/heraldry.py",
     "armarius/gui/hosting.py",
     "armarius/gui/laboratory.py", "armarius/gui/ledger_rows.py",
     "armarius/gui/manage.py",

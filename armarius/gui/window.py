@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QMainWindow,
-    QPushButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
@@ -46,11 +45,11 @@ from .changes import Changes
 from .character_sheet import CharacterSheet
 from .content_page import SAGA_CONTENT, SagaContentPage
 from .dress import dress_application
+from .help_over import HelpOver
 from .icon import app_icon
 from .medallions import SeasonHeadpiece
 from .notice import Notice, reason
 from .open_saga import OpenSaga
-from .plain_text import set_plain_tooltip
 from .saga_page import SagaPage
 from .settings_window import SettingsWindow
 from .slots import SHELL_PAGES
@@ -128,8 +127,8 @@ class MainWindow(QMainWindow):
 
     def _top_bar(self) -> QHBoxLayout:
         """The window's title bar: the trail on the left, the app's name in
-        the middle (drag it to move the window), and the settings gear and
-        the window's own buttons on the right."""
+        the middle (drag it to move the window), and Help, the settings gear
+        and the window's own buttons on the right."""
         self.crumbs = QHBoxLayout()
         self.crumbs.setSpacing(XS)
         bar = QHBoxLayout()
@@ -137,11 +136,10 @@ class MainWindow(QMainWindow):
         bar.addLayout(self.crumbs)
         self.drag = DragStrip(self, self.palette_, APP_NAME)
         bar.addWidget(self.drag, 1)
-        self.settings = QPushButton()
-        self.settings.setFlat(True)
-        set_plain_tooltip(self.settings, "Settings")
-        self.settings.setAccessibleName("Settings")
-        self.settings.clicked.connect(self.open_settings)
+        self.help = HelpOver(self)
+        bar.addWidget(self.help.button)
+        bar.addWidget(self.help.rule)
+        self.settings = settings_window.settings_button(self.open_settings)
         bar.addWidget(self.settings)
         bar.addSpacing(10)
         self.controls = WindowButtons(self, self.palette_)
@@ -160,16 +158,18 @@ class MainWindow(QMainWindow):
             self.close()
 
     def back(self) -> None:
-        """Esc: cancel the step on top, else go up to the page above."""
+        """Esc: cancel the step on top, else close Help, else go up a page."""
         if steps := self.steps.open():
             steps[-1].reject()
-        elif len(self._trail) > 1:
+        elif not self.help.close() and len(self._trail) > 1:
             self._up_to(len(self._trail) - 2)
 
     def _up_to(self, level: int) -> None:
         """Show the page `level` crumbs along the trail: the Saga list is 0,
         which closes the saga, the saga's own page 1, and a character's sheet
-        2, under their Worksheet."""
+        2, under their Worksheet. The last is the page Help is over."""
+        if level == len(self._trail) - 1 and self.help.close():
+            return
         self._remember_chapter()
         self._slot, self._making = None, False
         if level < 2:
@@ -212,7 +212,7 @@ class MainWindow(QMainWindow):
         compact = self.height() < widgets.COMPACT_BELOW
         if compact != self.compact:
             self.compact = compact
-            widgets.set_page_compact(self._page, compact)
+            widgets.set_page_compact(self.page(), compact)
 
     # The window's frame
 
@@ -311,8 +311,8 @@ class MainWindow(QMainWindow):
     # Drawing
 
     def page(self) -> QWidget:
-        """The page on show."""
-        return self._page
+        """The page on show: Help, while it is open over another."""
+        return self.help.page or self._page
 
     def _remember_chapter(self) -> None:
         if chapter := widgets.chapter_of(self._page):
@@ -320,10 +320,12 @@ class MainWindow(QMainWindow):
 
     def redraw(self, *, keep_place: bool = False) -> None:
         """Draw the trail and the page on show, from the saga as it is now:
-        at the top, or at the same chapter and scroll place with `keep_place`."""
+        at the top, or, once Help closes, at the same place with `keep_place`."""
+        if keep_place and self.help.redrawn():
+            return
+        self.help.drop()
         chapter = widgets.chapter_of(self._page) if keep_place else None
-        area = widgets.scroll_area_of(self._page) if keep_place else None
-        scrolled = area.verticalScrollBar().value() if area is not None else 0
+        scrolled = widgets.scrolled(self._page) if keep_place else 0
         shown = self._shown()
         built = self._build(self._page if keep_place else None)
         wanted = (
@@ -333,15 +335,9 @@ class MainWindow(QMainWindow):
         )
         widgets.prepare_codex(built, wanted, compact=self.compact)
         self._show(built, turned=not keep_place)
-        if (
-            scrolled
-            and self._shown() == shown
-            and widgets.chapter_of(self._page) == chapter
-            and (new_area := widgets.scroll_area_of(self._page)) is not None
-        ):
-            QApplication.sendPostedEvents(new_area, QEvent.Type.LayoutRequest)
-            new_area.verticalScrollBar().setValue(scrolled)
-        draw_trail(self.crumbs, self.crumb_names(), self.palette_, self._up_to)
+        if (shown, chapter) == (self._shown(), widgets.chapter_of(self._page)):
+            widgets.scroll_to(self._page, scrolled)
+        self.draw_trail()
         self.headpiece.update()
 
     def _shown(self) -> tuple[str | None, str | None, bool]:
@@ -450,7 +446,10 @@ class MainWindow(QMainWindow):
 
     def crumb_names(self) -> list[str]:
         """The trail's pages, the one on show last."""
-        return self._trail
+        return [*self._trail, "Help"] if self.help.page else self._trail
+
+    def draw_trail(self) -> None:
+        draw_trail(self.crumbs, self.crumb_names(), self.palette_, self._up_to)
 
     # The theme
 
@@ -487,6 +486,7 @@ class MainWindow(QMainWindow):
         self.headpiece.update()
         self.drag.set_palette(p)
         self.controls.set_palette(p)
+        self.help.set_palette(p)
         self.settings.setIcon(pictures.gear_icon(p["label"]))
         app = QApplication.instance()
         if isinstance(app, QApplication):

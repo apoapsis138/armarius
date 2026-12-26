@@ -408,6 +408,16 @@ class SettingsWindow(Window):
             self.choose(name, dark)
 
 
+def settings_button(run: Callable[[], None]) -> QPushButton:
+    """The title bar's gear, which opens Settings with `run`."""
+    button = QPushButton()
+    button.setFlat(True)
+    set_plain_tooltip(button, "Settings")
+    button.setAccessibleName("Settings")
+    button.clicked.connect(run)
+    return button
+
+
 def open_settings_window(
     current: SettingsWindow | None,
     p: Palette,

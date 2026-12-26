@@ -25,7 +25,7 @@ KINDS = {"page": 18, "tab": 219, "dialog": 169}
 #: Waiting places for each moment. A port lowers its moment's number; no new
 #: place may start waiting, so the sum never rises.
 WAITING = {
-    "1": 1,
+    "1": 0,
     "2": 16,
     "3": 34,
     "4": 17,
@@ -53,7 +53,7 @@ VERBS = 1521
 
 #: Waiting parts for each moment, lowered as WAITING is.
 WAITING_PARTS = {
-    "1": 6,
+    "1": 0,
     "2": 85,
     "3": 90,
     "4": 56,
@@ -267,7 +267,7 @@ def test_the_checks_catch_what_they_look_for():
     ):
         broken: Screen = {"screen": name, "help": "", **wrong}
         assert violations([broken, *rest], QUARANTINED), wrong
-    for module, page in (("help", "help"), ("stores", "armarium")):
+    for module, page in (("covenant", "covenant"), ("stores", "armarium")):
         ported = QUARANTINED - {f"armarius/gui/{module}.py"}
         assert f"page/{page} is ported (gui/{module}.py) but still waiting" in (
             violations(screens, ported)
