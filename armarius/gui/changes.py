@@ -77,14 +77,10 @@ class Changes:
         chosen = QFileDialog.getExistingDirectory(self.window, title)
         if not chosen or self.window.saga is None:
             return
-        saga = self.window.saga.reader
-
-        def read() -> Act | Told:
-            with saga.snapshot():
-                catalog = self.window.loaded_catalog()
-                return bring_in(Path(chosen), saga, DESKTOP, catalog)
-
-        found = self.window.reading(read)
+        saga, played_by = self.window.saga.reader, self.window.loaded_catalog
+        found = self.window.reading(
+            lambda: bring_in(Path(chosen), saga, DESKTOP, played_by)
+        )
         if isinstance(found, Act):
             self.ask_act(found)
         else:

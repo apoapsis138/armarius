@@ -52,6 +52,7 @@ from armarius.port import (
     RemoveSourceForm,
     SheetView,
     SwitchSourceForm,
+    Told,
     character_sheet,
     character_worksheet,
     saga_content_view,
@@ -66,7 +67,7 @@ from armarius.rules import (
     points_held,
     soak_total,
 )
-from armarius.seats import DESKTOP, Role
+from armarius.seats import DESKTOP, Role, Viewer
 from armarius.store import (
     InvalidRecord,
     SagaReader,
@@ -696,7 +697,7 @@ ASKED: Mapping[str, Callable[[SagaReader, str, Path, Catalog], object]] = {
         catalog,
     ),
     "bring in": lambda saga, _, folder, catalog: port.bring_in(
-        folder, saga, DESKTOP, catalog
+        folder, saga, DESKTOP, lambda: catalog
     ),
 }
 
@@ -743,7 +744,12 @@ def test_a_source_is_asked_about_as_one_commit_left_it(
         assert not waiting
         after = ask(saga, source, less, catalog)
 
+        # Nor is there anything to add for one who may not change the sources.
+        ana = Viewer("ana", "player")
+        told = port.bring_in(less, saga, ana, lambda: catalog)
+
     assert during == before != after
+    assert isinstance(told, Told) and "Only a storyguide" in told.words
 
 
 def test_every_page_says_which_saga_and_season_it_was_read_in(tmp_path: Path):

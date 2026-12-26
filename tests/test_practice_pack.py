@@ -146,7 +146,7 @@ def test_a_practice_entry_with_a_mistake_is_refused_saying_where(
     entries = folder / "virtues.json"
     entries.write_text(entries.read_text("utf-8").replace(*mistake), "utf-8")
     with SagaReader.open(path) as saga:
-        told = bring_in(folder, saga, DESKTOP, load_definitive_edition())
+        told = bring_in(folder, saga, DESKTOP, load_definitive_edition)
     assert isinstance(told, Told)
     assert told.title == "Pack not added"
     assert said in told.words

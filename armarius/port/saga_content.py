@@ -410,11 +410,15 @@ def _what_changes(now: Replacement, held: list[Holding], viewer: Viewer) -> list
 
 
 def bring_in(
-    folder: Path, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    folder: Path, saga: SagaReads, viewer: Viewer, played_by: Callable[[], Catalog]
 ) -> Act | Told:
     """Adding the Content pack in `folder`, read once, or why it can't be
-    brought into the saga."""
+    brought into the saga. `played_by` gives the saga's catalog, and is asked
+    only in the snapshot the pack is checked in: a folder may be slow to read,
+    and no snapshot is held open for it."""
     where = folder.name or str(folder)
+    if viewer.role != "storyguide":
+        return _not_added(where, "Only a storyguide may bring one in.")
     try:
         pack = read_pack(folder)
         entries = source_entries(pack)
@@ -423,7 +427,7 @@ def bring_in(
     if not entries:
         return _not_added(where, "It holds no House rules.")
     with saga.snapshot():
-        why = _nothing_to_add(pack.info.name, entries, saga, viewer, catalog)
+        why = _nothing_to_add(pack.info.name, entries, saga, viewer, played_by())
     if why:
         return _not_added(where, why)
     return Act(label="Add", form=PackForm(name=pack.info.name, entries=entries))
