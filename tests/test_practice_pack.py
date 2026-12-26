@@ -3,11 +3,13 @@ into a saga as a Saga source with no code of their own."""
 
 from __future__ import annotations
 
+import shutil
 from collections.abc import Sequence
 from dataclasses import fields, is_dataclass
 from pathlib import Path
 from typing import cast
 
+import pytest
 from conftest import new_saga, writer_on
 
 from armarius.catalog import (
@@ -114,12 +116,34 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
     assert needs not in opened
 
 
-def test_a_practice_entry_with_a_mistake_is_refused_by_file_and_field(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    ("mistake", "said"),
+    [
+        (
+            ("", ""),  # The folder as it is.
+            "virtues.json: entries.0.virtue.modifiers.0.total",
+        ),
+        (
+            ('"modifiers"', '"modifer"'),
+            "virtues.json: entries.0.virtue.modifer: Unexpected keyword argument",
+        ),
+        (
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"grants": {"abilities": [{"id": "practice_refused:lor"}]}',
+            ),
+            "grants.abilities names unknown Ability 'practice_refused:lor'.",
+        ),
+    ],
+)
+def test_a_practice_entry_with_a_mistake_is_refused_saying_where(
+    tmp_path: Path, mistake: tuple[str, str], said: str
 ):
     path = new_saga(tmp_path, BO)
+    folder = shutil.copytree(PACKS / "practice_pack_refused", tmp_path / "refused")
+    entries = folder / "virtues.json"
+    entries.write_text(entries.read_text("utf-8").replace(*mistake), "utf-8")
     with SagaReader.open(path) as saga:
-        folder = PACKS / "practice_pack_refused"
         told = bring_in(folder, saga, DESKTOP, load_definitive_edition())
     assert isinstance(told, Told)
-    assert "virtues.json: entries.0.virtue.modifiers.0.total" in told.words
+    assert said in told.words

@@ -1016,12 +1016,9 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
             ]
         },
     )
-    first_gamma = load_pack(house_only, base=shipped)
-    with pytest.raises(
-        CatalogError,
-        match="wrong_kind/d.json:.*unknown VirtueOrFlaw 'delta:wrong_kind'",
-    ):
-        load_pack(wrong_kind, base=first_gamma)
+    # A pack can't grant what isn't there, unlike a book.
+    with pytest.raises(CatalogError, match="house_only/g.json:.*'delta:wrong_kind'"):
+        load_pack(house_only, base=shipped)
     first_delta = load_pack(wrong_kind, base=shipped)
     with pytest.raises(
         CatalogError,
