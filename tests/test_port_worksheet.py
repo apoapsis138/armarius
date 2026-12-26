@@ -161,7 +161,6 @@ def _shows(path: Path, viewer: Viewer) -> None:
     table = later.table
     assert table is not None
     assert [column.short for column in table.columns] == ["Child.", "Later"]
-    # A stage that says no shorter name goes by its own.
     stage = CATALOG.get(CHILDHOOD)
     assert isinstance(stage, CreationStage)
     plain = Catalog({**CATALOG.entries, CHILDHOOD: replace(stage, short="")})

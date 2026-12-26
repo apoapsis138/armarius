@@ -1,4 +1,5 @@
-"""The shell's slot for a feature's own page (`gui/slots.py`), offscreen."""
+"""The shell's slot for a feature's own page (`gui/slots.py`), and the season its
+pages are headed with, offscreen."""
 
 from __future__ import annotations
 
@@ -20,14 +21,22 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QScrollArea
 
-from armarius.commands import Applied, Desk, Put, RecordsRead
+from armarius.commands import (
+    AdvanceSeason,
+    Applied,
+    Desk,
+    Put,
+    RecordsRead,
+    WholeSaga,
+)
 from armarius.gui.open_saga import OpenSaga
 from armarius.gui.slots import SHELL_PAGES, ShellPage
 from armarius.gui.themes import Palette
 from armarius.gui.window import MainWindow
 from armarius.port import PageView
-from armarius.records import Character
+from armarius.records import Character, SagaInfo
 from armarius.seats import Viewer, seen
+from armarius.store import SagaReader
 
 
 def test_a_features_page_opens_in_the_shell_and_is_drawn_again_on_a_change(
@@ -50,7 +59,8 @@ def test_a_features_page_opens_in_the_shell_and_is_drawn_again_on_a_change(
     assert window.crumb_names() == ["Sagas", "Durenmar"]
     window.open_page("chronicle")
     assert window.crumb_names() == ["Sagas", "Durenmar", "Chronicle"]
-    assert window.headpiece.date == ("Winter", 1221)  # its own view's
+    # The saga is in another season, so only the page's view can have said this.
+    assert window.headpiece.date == ("Winter", 1221)
     assert words(window.page()) == ["host reads Flamma"]
 
     # A change draws the feature's page again, as it does any other.
@@ -69,3 +79,30 @@ def test_a_features_page_opens_in_the_shell_and_is_drawn_again_on_a_change(
     # A page no feature has added shows the saga's own.
     window.open_page("virtual_tabletop")
     assert window.crumb_names() == ["Sagas", "Durenmar"]
+
+
+def test_a_page_and_its_season_are_of_one_moment(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """A season that passes while the page is drawn is in none of it."""
+    window.open_saga(saga(sagas))
+    assert window.saga is not None
+    ours, writer = window.saga.reader, window.saga.writer
+    first_read = SagaReader.info
+    passes = [AdvanceSeason(actor=Desk(), read=WholeSaga(ours.change_counter))]
+
+    def read_then_passed(reader: SagaReader) -> SagaInfo:
+        info = first_read(reader)
+        if reader is ours and passes:
+            assert isinstance(writer.submit(passes.pop()).result(WAIT), Applied)
+        return info
+
+    def shown() -> tuple[object, bool]:
+        return window.headpiece.date, "Summer 1220" in words(window.page())
+
+    monkeypatch.setattr(SagaReader, "info", read_then_passed)
+    window.redraw()
+    assert not passes
+    assert shown() == (("Spring", 1220), False)
+    window.redraw()
+    assert shown() == (("Summer", 1220), True)

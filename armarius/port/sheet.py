@@ -18,8 +18,8 @@ from .forms import Act, FormRequest
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PageView:
-    """What every page says of its saga, as it was when the page was read: a
-    front-end that asked for it again might draw a later season over it."""
+    """What every page says of its saga, read in one snapshot with the rest of
+    the page, so that a front-end asks the saga nothing more to head it."""
 
     saga_name: str
     season: Season

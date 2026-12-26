@@ -786,8 +786,8 @@ def test_the_sheet_shows_what_gives_a_trait_and_what_of_it_is_theirs(
 
 
 def test_a_personality_roll_is_told_what_the_table_says_of_the_trait(tmp_path: Path):
-    """By a column of its own if the table has words there for it, as a pack's
-    may for any Trait, and by the general one if not."""
+    """By a column of its own if the table has words there for it, and by the
+    general one if not."""
     shipped = load_definitive_edition()
     table = shipped.table_for("personality_ease_factor")
     assert table is not None

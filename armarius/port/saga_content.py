@@ -244,21 +244,21 @@ class SwitchSourceForm:
             source = _found(saga, viewer, self.source_id)
             if source is None:
                 return None
-            held = holders(_everyone(saga), source, catalog)
-            used = users_of(source, saga.saga_sources(), catalog)
-        title, says = f"Put {source.title} in play", ""
-        if not self.in_play:
-            title = f"Disable {source.title}"
-            # One another source uses is refused, so there is nothing to agree to.
-            if held and not used:
-                title += "?"
-                says = (
-                    f"{source.title} goes from In play to Disabled.\n\n"
-                    "Characters with content from it\n"
-                    "They keep it, marked out of play, and it has no effect until "
-                    "the source is back in play.\n"
-                    f"{bulleted(_told(held, viewer))}"
-                )
+            title, says = f"Put {source.title} in play", ""
+            if not self.in_play:
+                title = f"Disable {source.title}"
+                held = holders(_everyone(saga), source, catalog)
+                # One another source uses is refused, so there is nothing to
+                # agree to.
+                if held and not users_of(source, saga.saga_sources(), catalog):
+                    title += "?"
+                    says = (
+                        f"{source.title} goes from In play to Disabled.\n\n"
+                        "Characters with content from it\n"
+                        "They keep it, marked out of play, and it has no effect "
+                        "until the source is back in play.\n"
+                        f"{bulleted(_told(held, viewer))}"
+                    )
         command = SwitchSource(
             actor=actor_for(viewer), source_id=source.id, in_play=self.in_play
         )
@@ -278,10 +278,10 @@ class RemoveSourceForm:
             source = _found(saga, viewer, self.source_id)
             if source is None:
                 return None
-            held = holders(_everyone(saga), source, catalog)
             used = users_of(source, saga.saga_sources(), catalog)
+            in_use = used or holders(_everyone(saga), source, catalog)
         title, says = f"Remove {source.title}", ""
-        if not (used or held):
+        if not in_use:
             title += "?"
             many = len(source.entries)
             what = "one House rule leaves" if many == 1 else f"{many} House rules leave"

@@ -682,8 +682,8 @@ def test_source_holder_queries_and_refusal_line_cap(tmp_path: Path, path: Path):
         assert len(rep_bullets) == 13 and rep_bullets[-1] == "• and 1 more"
 
 
-#: What a storyguide is asked or told of the practice source, as `(title, words)`
-#: by what they mean to do; the last two bring in a copy without Marsh-Born.
+#: What a storyguide is answered about the practice source, by what they mean to
+#: do. The last two bring in a copy without Marsh-Born.
 ASKED: Mapping[str, Callable[[SagaReader, str, Path, Catalog], object]] = {
     "disable": lambda saga, source, _, catalog: _words(
         SwitchSourceForm(source_id=source, in_play=False), saga, catalog
@@ -697,9 +697,15 @@ ASKED: Mapping[str, Callable[[SagaReader, str, Path, Catalog], object]] = {
         catalog,
     ),
     "bring in": lambda saga, _, folder, catalog: port.bring_in(
-        folder, saga, DESKTOP, lambda: catalog
+        folder, saga, DESKTOP, lambda: _played_by(saga, catalog)
     ),
 }
+
+
+def _played_by(saga: SagaReader, catalog: Catalog) -> Catalog:
+    """`catalog`, once the saga's sources are read, as the writer's own is."""
+    saga.saga_sources()
+    return catalog
 
 
 def _words(form: port.ActForm, saga: SagaReader, catalog: Catalog) -> tuple[str, str]:
@@ -744,7 +750,6 @@ def test_a_source_is_asked_about_as_one_commit_left_it(
         assert not waiting
         after = ask(saga, source, less, catalog)
 
-        # Nor is there anything to add for one who may not change the sources.
         ana = Viewer("ana", "player")
         told = port.bring_in(less, saga, ana, lambda: catalog)
 

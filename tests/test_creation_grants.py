@@ -208,8 +208,8 @@ def test_a_pack_gives_experience_by_the_year_and_for_supernatural_abilities(
 
 
 def test_two_blanks_filled_alike_give_an_ability_once(tmp_path: Path, path: Path):
-    """Each blank says which kind of it one gift is. The Ability is given while
-    any blank that names one is filled."""
+    """Each blank says which kind of it one gift is, and two that say the same
+    kind, whatever their case, are one gift."""
     lore = "ab_area_lore"
     roamer: dict[str, Any] = {"id": "vf_roamer", "name": "Roamer", **HOLDS}
     roamer["blanks"] = [{"name": name, "kind": "words"} for name in ("home", "road")]
