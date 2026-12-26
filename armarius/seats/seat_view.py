@@ -79,7 +79,7 @@ class _Projection:
         return self._value(value, standing)
 
     def _value(self, value: object, standing: Standing) -> object:
-        if value is None or isinstance(value, str | int | float):
+        if value is None or isinstance(value, bool | str | int | float):
             return value
         if isinstance(value, Kept):
             shape = self.table.get(type(value))

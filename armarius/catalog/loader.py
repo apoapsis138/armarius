@@ -32,6 +32,7 @@ from .. import DATA_DIR
 from ..records import (
     check_int,
     check_plain_id,
+    is_whole_number,
     parse_catalog_id,
 )
 from .models import (
@@ -820,7 +821,7 @@ def _probe_manifest_version(text: str) -> int | None:
     if _has_lone_surrogate(mapping):
         return None
     version = mapping.get("format_version")
-    if isinstance(version, bool) or not isinstance(version, int):
+    if not is_whole_number(version):
         return None
     return version
 
