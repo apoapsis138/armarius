@@ -58,6 +58,7 @@ from armarius.commands import (
     Desk,
     FinishCreation,
     FinishSteps,
+    Put,
     RefundCreationXp,
     Result,
     RollAbility,
@@ -415,7 +416,8 @@ def test_only_a_redcap_spends_the_years_of_their_apprenticeship(
     path: Path, writer: SingleWriter, strict: bool
 ) -> None:
     """Whoever holds neither Virtue is refused, a magus too, and so are an Art,
-    a spell and an unknown Ability from whoever holds one."""
+    a spell and an unknown Ability from whoever holds one. Nobody's
+    apprenticeship starts in the future."""
 
     def spend(target: str = "ab_magic_theory") -> Result:
         spent = {"budget": REDCAPS, "target": target, "amount": 100}
@@ -449,12 +451,35 @@ def test_only_a_redcap_spends_the_years_of_their_apprenticeship(
         assert wrong not in refused.words
     assert isinstance(spend(), Applied)
 
+    def dated(**changed: int) -> Result:
+        now, read = held(path)
+        asked = Put(
+            actor=Desk(), read=read, record=replace(now, **changed), words="Set."
+        )
+        return writer.submit(asked).result(10)
+
+    future = "An apprenticeship can't start in the future"
+    for late in ({"apprenticed_at": 41}, {"year_of_birth": born + 1}):
+        assert_refused_unchanged(writer, path, partial(dated, **late), match=future)
+
     assert isinstance(drop(writer, path, "vf_redcap"), Applied)
     gone = next(c for c in checks_of(writer, path) if c.stage == REDCAPS)
     assert gone.mark == "✘"
     if strict:
         finish = partial(send, writer, path, FinishCreation)
         assert_refused_unchanged(writer, path, finish, match="steps aren't done")
+
+    # It says nothing of someone with no apprenticeship, who may gain one.
+    edit(writer, path, apprenticed_at=41)
+    age = "Age of Apprenticeship"
+    assert age not in {check.step for check in checks_of(writer, path)}
+    assert isinstance(send(writer, path, TakeVirtueOrFlaw, entry=entry), Applied)
+    found = next(check for check in checks_of(writer, path) if check.step == age)
+    assert found.mark == "✘" and future in found.words
+    edit(writer, path, hair="Grey")
+    edit(writer, path, apprenticed_at=40)
+    assert age not in {check.step for check in checks_of(writer, path)}
+    assert stands(CATALOG, type="magus", apprenticed_at=21)[age].mark == "✘"
 
 
 def test_a_redcap_may_close_what_their_apprenticeship_taught() -> None:

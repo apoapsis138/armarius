@@ -181,13 +181,33 @@ def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
     )
 
 
-def has_apprenticeship(context: RuleContext) -> bool:
-    """Whether a stage open to them turns on the age they were apprenticed at:
-    it takes a set number of years, or another open stage ends at it or comes
-    after it."""
+def _apprenticeship(context: RuleContext) -> CreationStage | None:
+    """The stage open to them that turns on the age they were apprenticed at,
+    if one does: it takes a set number of years, or another open stage ends at
+    it or comes after it."""
     stages = [s for s in creation_stages(context) if is_open_to(context, s)]
     named = {id for stage in stages for id in (stage.until, stage.follows)}
-    return any(stage.years or stage.id in named for stage in stages)
+    return next((s for s in stages if s.years or s.id in named), None)
+
+
+def has_apprenticeship(context: RuleContext) -> bool:
+    return _apprenticeship(context) is not None
+
+
+def check_apprenticeship(context: RuleContext) -> Check | None:
+    """That their apprenticeship starts after the saga's year; None if it
+    doesn't, they have none, or a date isn't known."""
+    born, begun = context.character.year_of_birth, context.character.apprenticed_at
+    if born is None or begun is None or born + begun <= context.saga.year:
+        return None
+    stage = _apprenticeship(context)
+    return stage and Check(
+        step="Age of Apprenticeship",
+        mark="✘",
+        words="An apprenticeship can't start in the future. They reach "
+        f"{begun} in {born + begun}, and it is {context.saga.year}.",
+        citation=stage.citation,
+    )
 
 
 def _given(context: RuleContext, stage: GivenStage) -> Iterator[Line]:

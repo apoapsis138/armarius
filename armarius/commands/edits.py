@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, field, replace
+from operator import attrgetter
 from typing import Final
 
 from ..catalog import (
@@ -29,6 +30,7 @@ from ..records import (
 from ..rules import (
     NO_AURA,
     RuleContext,
+    check_apprenticeship,
     fact_targets,
     is_of_the_order,
     remove_grants,
@@ -171,6 +173,18 @@ def _refuse_a_sigil_outside_the_order(
         )
 
 
+def _refuse_a_future_apprenticeship(
+    new: Character, saved: Character | None, change: Change
+) -> None:
+    """Refuse an edit whose dates start an apprenticeship after the saga's
+    year. Dates saved already may stay, marked while In Creation."""
+    dates = attrgetter("year_of_birth", "apprenticed_at")
+    if saved and dates(new) == dates(saved):
+        return
+    if check := check_apprenticeship(_for_rules(new, change)):
+        raise Refusal(check.words)
+
+
 def _settle_copies(new: Character, saved: Character | None) -> Character:
     """An edited character, what a copy it drops had given going too, and each
     copy it adds with an id of its own. Refuses an id the edit made up or moved
@@ -243,6 +257,7 @@ class Create(Command):
             kept = _settle_realms(_settle_copies(kept, None), None, change.catalog)
             _refuse_unoffered_states(kept, None, change)
             _refuse_a_sigil_outside_the_order(kept, None, change)
+            _refuse_a_future_apprenticeship(kept, None, change)
         change.write.create(kept)
         return self.words
 
@@ -280,6 +295,7 @@ class Put(Command):
             kept = _settle_realms(_settle_copies(kept, saved), saved, change.catalog)
             _refuse_unoffered_states(kept, saved, change)
             _refuse_a_sigil_outside_the_order(kept, saved, change)
+            _refuse_a_future_apprenticeship(kept, saved, change)
         change.write.put(kept)
         return self.words
 

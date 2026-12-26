@@ -12,7 +12,7 @@ from .creation import (
     check_personality_traits,
     check_reputations,
 )
-from .experience import check_aging_rolls, check_experience
+from .experience import check_aging_rolls, check_apprenticeship, check_experience
 from .houses import check_house
 from .mythic_kinds import check_mythic_kind
 from .virtue_points import VIRTUE_AND_FLAW_CHECKS
@@ -24,7 +24,7 @@ CreationPart = Literal[
 
 #: The checks of each part, in the book's order.
 CHECKS_BY_PART: Final[Mapping[CreationPart, tuple[CreationCheck, ...]]] = {
-    "concept": (check_house, check_mythic_kind),
+    "concept": (check_house, check_mythic_kind, check_apprenticeship),
     "virtues": VIRTUE_AND_FLAW_CHECKS,
     "characteristics": (check_characteristics,),
     "experience": (check_experience,),

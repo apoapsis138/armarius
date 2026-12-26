@@ -54,6 +54,7 @@ from .creation_limits import creation_ability_cap, halvings
 from .dice import DieSource, SeededDice, SystemDice
 from .experience import (
     check_aging_rolls,
+    check_apprenticeship,
     check_experience,
     creation_stages,
     experience_left,
@@ -235,6 +236,7 @@ __all__ = [
     "characteristic_roll",
     "characteristic_total",
     "check_aging_rolls",
+    "check_apprenticeship",
     "check_characteristics",
     "check_claimed",
     "check_experience",

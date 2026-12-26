@@ -45,7 +45,7 @@ from armarius.catalog import Catalog, CreationStage, load_definitive_edition
 from armarius.commands import Applied
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
-from armarius.port.biography import ApprenticeshipAgeForm
+from armarius.port.biography import ApprenticeshipAgeForm, BiographyForm
 from armarius.port.forms import FormRequest
 from armarius.records import AbilityXp, Character, Grant, TakenEntry
 from armarius.seats import DESKTOP, Viewer
@@ -271,7 +271,8 @@ def test_the_concept_step_sets_the_age_an_apprenticeship_began(
 ):
     otto = replace(OTTO, play_state="In Creation")
     ada = replace(PIA, id="ch-ada", name="Ada", play_state="In Play")
-    path = saga(sagas, records=(replace(PIA, apprenticed_at=10), otto, ada))
+    pia = replace(PIA, apprenticed_at=10, year_of_birth=1200)
+    path = saga(sagas, records=(pia, otto, ada))
     window.open_saga(path)
     label, button = "Age of Apprenticeship", "Edit Age of Apprenticeship"
     # No box for one with no apprenticeship ahead, nor for one In Play.
@@ -279,6 +280,10 @@ def test_the_concept_step_sets_the_age_an_apprenticeship_began(
         for who in (otto.id, ada.id):
             form = ApprenticeshipAgeForm(character_id=who)
             assert form.request(reader, DESKTOP, load_definitive_edition()) is None
+        detail = BiographyForm(character_id=PIA.id)
+        asked = detail.request(reader, DESKTOP, load_definitive_edition())
+        assert asked is not None and not asked.asks({"year_of_birth": "1210"}).problem
+        assert "in the future" in asked.asks({"year_of_birth": "1211"}).problem
 
     window.open_worksheet(otto.id)
     assert label not in words(_shown(window))
@@ -305,6 +310,7 @@ def test_the_concept_step_sets_the_age_an_apprenticeship_began(
     with SagaReader.open(path) as reader:
         before = reader.change_counter
     _press(window, button, types("-1", saves=False))
+    _press(window, button, types("21", saves=False))
     with SagaReader.open(path) as reader:
         assert reader.change_counter == before
     _press(window, button, types("12"))
