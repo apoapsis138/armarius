@@ -38,7 +38,7 @@ from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..catalog import Catalog, load_definitive_edition, saga_catalog
+from ..catalog import Catalog, catalog_problem, load_definitive_edition, saga_catalog
 from ..records import Record
 from ..rules import Check
 from ..rules.dice import DieSource
@@ -74,7 +74,6 @@ from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
 from .season import UndoSeason
 from .seats import Admission, SeatWriter
-from .sources import catalog_problem
 
 Request = Command | UndoSeason
 

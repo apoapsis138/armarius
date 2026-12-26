@@ -15,8 +15,14 @@ from sources_kit import CITED, FEN_LORE, MARSH_BORN, damage, pack
 from armarius.catalog import (
     Catalog,
     VirtueOrFlaw,
+    copies_held,
+    held_by,
+    holders,
+    load_definitive_edition,
     load_pack,
+    problem_of,
     read_pack,
+    saga_catalog,
     source_entries,
 )
 from armarius.commands import (
@@ -38,6 +44,7 @@ from armarius.commands import (
     UndoSeason,
     WholeSaga,
 )
+from armarius.commands import sources as source_commands
 from armarius.port import SheetView, character_sheet, character_worksheet
 from armarius.records import AbilityXp, Character, Chosen, SagaSource, TakenEntry
 from armarius.rules import (
@@ -578,3 +585,59 @@ def test_only_a_storyguide_changes_the_sagas_sources(
         with SagaReader.open(path) as saga:
             unchanged = before == (saga.saga_sources(), saga.change_counter)
             assert unchanged == (role == "player")
+
+
+def test_source_holder_queries_live_in_catalog_and_not_commands(tmp_path: Path):
+    """Read-only source holder queries (`holders`, `copies_held`, `problem_of`,
+    `held_by`) live in `armarius.catalog`, leaving `armarius.commands.sources`
+    focused on Commands and writer application."""
+    for moved in (
+        "holders",
+        "copies_held",
+        "problem_of",
+        "held_by",
+        "MOST_LINES",
+        "bulleted",
+    ):
+        assert not hasattr(source_commands, moved)
+
+    read = read_pack(pack(tmp_path, MARSH_BORN, FEN_LORE))
+    entries = source_entries(read)
+    source = SagaSource(
+        id="src-1",
+        prefix=read.info.name,
+        title="Practice Pack",
+        abbreviation="PP",
+        in_play=True,
+        entries=entries,
+    )
+    books = load_definitive_edition()
+    catalog = saga_catalog(books, [source])
+    marsh = TakenEntry(id="practice:marsh_born", copy_id="m1")
+    alys = Character(
+        id="alys",
+        name="Alys",
+        virtues_and_flaws=(marsh,),
+        abilities=(AbilityXp(id="practice:fen_lore", xp=5),),
+    )
+    gunnar = Character(id="gunnar", name="Gunnar")
+
+    assert [e.id for e in held_by(alys, source, catalog)] == [
+        "practice:marsh_born",
+        "practice:fen_lore",
+    ]
+    found = holders([alys, gunnar], source, catalog)
+    assert [(who.id, [e.id for e in held]) for who, held in found] == [
+        ("alys", ["practice:marsh_born", "practice:fen_lore"])
+    ]
+    assert copies_held(found) == {
+        "practice:marsh_born": [(marsh,)],
+        "practice:fen_lore": [()],
+    }
+    assert problem_of(source, catalog) == ""
+
+    broken = replace(
+        source, entries=(replace(entries[0], entry='{"id": "practice:marsh_born"}'),)
+    )
+    broken_catalog = saga_catalog(books, [broken])
+    assert problem_of(broken, broken_catalog) != ""

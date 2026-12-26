@@ -7,7 +7,7 @@ Pattern: Read Model, as the saga's own page is (`saga.py`).
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final
@@ -15,11 +15,22 @@ from typing import Final
 from ..catalog import (
     Catalog,
     CatalogError,
+    Holding,
     Replacement,
+    abbreviation_problem,
+    copies_held,
+    has_what,
+    holder,
+    holders,
+    problem_beside,
+    problem_of,
     read_pack,
     replacement,
     source_entries,
     titled,
+    told_of,
+    unfit_holdings,
+    unfit_message,
     users_of,
 )
 from ..commands import (
@@ -28,24 +39,11 @@ from ..commands import (
     RemoveSource,
     ReplaceSource,
     SwitchSource,
-    abbreviation_problem,
 )
-from ..commands.sources import (
-    MOST_LINES,
-    Holding,
-    bulleted,
-    copies_held,
-    has_what,
-    holder,
-    holders,
-    no_longer_fits,
-    problem_beside,
-    problem_of,
-    told_of,
-)
+from ..markup import BULLET
 from ..records import Character, SagaSource, SourceEntry
 from ..rules import count
-from ..seats import Viewer, readable
+from ..seats import Viewer, can_read, readable
 from ..store import SagaReads
 from .forms import Act, Answer, Asked, FormRequest, Question, Told, actor_for
 from .sheet import Entry, Fact, Passage, SectionView, Summary
@@ -56,6 +54,23 @@ OWN: Final = "The saga's own source"
 UNFIT: Final = "✘ Doesn't pass this version's checks"
 NOT_ADDED: Final = "Pack not added"
 KEPT: Final = "No longer in the pack, kept because a character has it"
+#: The most lines of a list a notice or a box has room for.
+MOST_LINES: Final = 12
+
+
+def bulleted(lines: Sequence[str], most: int = MOST_LINES) -> str:
+    """`lines` as a list, the first `most` of a long one and how many more."""
+    left = len(lines) - most
+    shown = lines if left <= 0 else (*lines[:most], f"and {left} more")
+    return "\n".join(f"{BULLET} {line}" for line in shown)
+
+
+def _told(
+    held: Collection[Holding],
+    viewer: Viewer,
+    says: Callable[[Holding], str] = has_what,
+) -> tuple[str, ...]:
+    return told_of(held, lambda who: can_read(viewer, who), says)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -245,7 +260,7 @@ class SwitchSourceForm:
                     "Characters with content from it\n"
                     "They keep it, marked out of play, and it has no effect until "
                     "the source is back in play.\n"
-                    f"{bulleted(told_of(held, viewer))}"
+                    f"{bulleted(_told(held, viewer))}"
                 )
         command = SwitchSource(
             actor=actor_for(viewer), source_id=source.id, in_play=self.in_play
@@ -376,7 +391,7 @@ class PackForm:
 def _what_changes(now: Replacement, held: list[Holding], viewer: Viewer) -> list[str]:
     def line(entry: SourceEntry) -> str:
         having = [(who, (entry,)) for who, entries in held if entry in entries]
-        names = told_of(having, viewer, holder)
+        names = _told(having, viewer, holder)
         return f"{_line(entry)} (held by {', '.join(names)})" if names else _line(entry)
 
     was = {entry.id: entry for _, entries in held for entry in entries}
@@ -443,7 +458,7 @@ def _nothing_to_add(
             continue
         held = holders(_everyone(saga), source, catalog)
         now = replacement(source, entries, copies_held(held), catalog)
-        if why := no_longer_fits(now, held, viewer):
+        if why := unfit_message(_told(unfit_holdings(now, held), viewer), bulleted):
             return why
         coming = replace(source, entries=now.entries)
         if not (now.added or now.changed or now.removed):

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -16,6 +15,7 @@ from ..catalog import (
     MythicCompanionKind,
     Spell,
     VirtueOrFlaw,
+    catalog_ids,
 )
 from ..records import NOT_PLAYER_IDS, Character, Chosen, Grant, Record, TakenEntry
 from ..rules import (
@@ -41,34 +41,6 @@ _NAMED: Final[dict[str, type[CatalogEntry]]] = {
     "Spell": Spell,
     "Reputation type": CitedTable,
 }
-
-
-def catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
-    """Each catalog id an edit can put on a character, after what it is there
-    as. The creation ledger is left out, since no edit changes it."""
-
-    def given(what: str, grant: Grant) -> Iterator[tuple[str, str]]:
-        if grant.by:
-            yield f"giver for this {what}", grant.by
-
-    if character.house is not None:
-        yield "House", character.house
-    if character.mythic_kind is not None:
-        yield "Mythic Companion kind", character.mythic_kind
-    for what, held in (
-        ("Virtue or Flaw", character.virtues_and_flaws),
-        ("Spell", character.spells),
-    ):
-        for taken in held:
-            yield what, taken.id
-            if taken.grant:
-                yield from given(what, taken.grant)
-    for ability in character.abilities:
-        yield "Ability", ability.id
-        for grant in ability.grants:
-            yield from given("Ability", grant)
-    for reputation in character.reputations:
-        yield "Reputation type", reputation.type
 
 
 def _refuse_unknown_ids(

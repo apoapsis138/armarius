@@ -112,8 +112,10 @@ Every change, from the desktop or a seat, is a Command: a frozen dataclass
 naming the change, who asks for it, and the version of each record it read.
 One single-writer executor applies each in one transaction, refusing it if
 a record it read has changed since, writes its Diary entry, then signals
-what changed (ADR 0048). Revoking a seat waits for the open transaction, so
-a revoked seat's queued Command never applies.
+what changed (ADR 0048). Saved-seat persistence and seat admissions live on
+its `SeatWriter` collaborator (`SingleWriter.seats`, `armarius/commands/seats.py`),
+which shares the writer's transaction lock so revoking a seat waits for the
+open transaction and a revoked seat's queued Command never applies.
 
 - **Gather, then submit.** A desktop button asks all its questions in its
   dialogs first, then submits one Command, so no dialog is open while a

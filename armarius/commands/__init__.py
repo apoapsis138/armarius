@@ -47,14 +47,7 @@ from .questions import BotchDice
 from .rolling import LatestRoll
 from .season import AdvanceSeason, UndoSeason
 from .seats import DeviceRevocation, SeatWriter
-from .sources import (
-    AddSource,
-    RemoveSource,
-    ReplaceSource,
-    SwitchSource,
-    abbreviation_problem,
-    held_by,
-)
+from .sources import AddSource, RemoveSource, ReplaceSource, SwitchSource
 from .switches import SwitchRule
 from .taking import (
     ChangeVirtuesAndFlaws,
@@ -122,6 +115,4 @@ __all__ = [
     "TakeVirtueOrFlaw",
     "UndoSeason",
     "WholeSaga",
-    "abbreviation_problem",
-    "held_by",
 ]
