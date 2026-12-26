@@ -1895,8 +1895,12 @@ class VirtueOrFlaw(CatalogEntry):
         )
 
     def was_chosen(self, asked: Answer | None, held: Held) -> bool:
-        """Whether `held` has that answer, or none is asked for."""
-        return asked is None or asked.was_given(held)
+        """Whether `held` has that answer to a blank it is asked now, or none is
+        looked for."""
+        if asked is None:
+            return True
+        led = next((b.if_chosen for b in self.asks if b.name == asked.blank), None)
+        return asked.was_given(held) and self.was_chosen(led, held)
 
     def modifiers_of(self, held: Held) -> tuple[Modifier, ...]:
         """Its Modifiers that are for what was chosen, as it is held so."""

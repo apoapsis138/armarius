@@ -60,6 +60,10 @@ from armarius.rules import (
     characteristic_total,
     check_raised_scores,
 )
+    check_requirements,
+    confidence_score,
+    held_reputations,
+    soak_total,
 from armarius.rules.rolls import base_botch_dice
 from armarius.rules.virtue_points import check_closed_abilities
 
@@ -355,6 +359,23 @@ def test_copies_of_a_group_are_alike_whatever_an_edit_left_in_them():
         (flaw("unlucky"), "luck", "stamina", -2, 0),
         # DE p. 91.
         (flaw("light_touch"), "subtle_manipulation", "dexterity", 1, -1),
+@pytest.mark.parametrize("change", ["sensitive", "cold"])
+def test_an_answer_to_a_blank_no_longer_asked_counts_for_nothing(change: str):
+    """DE pp. 120 and 152: Sensitive Sight can't be held with Blind or Weak
+    Sight. An edit may change which sort of Warped Senses it is and leave the
+    sense that was chosen."""
+    warped = flaw("warped_senses", ("change", change), ("sensitive sense", "sight"))
+    weak = flaw("warped_senses", ("change", "weak"), ("weak sense", "sight"))
+    said = " ".join(
+        check.words
+        for check in check_requirements(whoever(warped, weak, flaw("blind")))
+    )
+    counts = change == "sensitive"
+    assert ("Sensitive Sight can't be held with Blind" in said) == counts
+    assert ("Weak Sight can't be held with Sensitive Sight" in said) == counts
+    assert "Weak Sight can't be held with Blind" in said
+
+
     ],
 )
 def test_a_flaw_counts_once_with_an_ability_and_without(
