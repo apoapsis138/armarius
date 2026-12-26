@@ -111,6 +111,7 @@ from .models import (
 )
 from .sources import (
     Replacement,
+    problem_if_played,
     replacement,
     saga_catalog,
     source_entries,
@@ -222,6 +223,7 @@ __all__ = [
     "load_definitive_edition",
     "load_pack",
     "parse_catalog_id",
+    "problem_if_played",
     "read_pack",
     "replacement",
     "saga_catalog",

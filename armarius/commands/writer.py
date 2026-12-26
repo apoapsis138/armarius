@@ -81,7 +81,7 @@ from .permissions import PERMISSIONS, Rule
 from .questions import BotchDice, ask, botch_dice_for
 from .rolling import RollCommand
 from .season import UndoSeason
-from .sources import unfit
+from .sources import catalog_problem
 
 Request = Command | UndoSeason
 
@@ -168,19 +168,21 @@ class SingleWriter:
 
     def catalog_for(self, saga: SagaReads) -> Catalog:
         """The entries `saga` is played by as it reads: the books' and those of
-        its own sources in play. Read in the snapshot the saga is, the two always
-        agree, whatever is committed meanwhile."""
-        counter = saga.change_counter
-        catalogs = self._catalogs
-        return next(
-            (c for since, c in reversed(catalogs) if since <= counter), catalogs[0][1]
-        )
+        its own sources in play. In one snapshot with what else is read of the
+        saga, the two always agree, whatever is committed meanwhile."""
+        with saga.snapshot():
+            counter = saga.change_counter
+            for since, catalog in reversed(self._catalogs):
+                if since <= counter:
+                    return catalog
+            # It reads the saga as it was before any that is still kept.
+            return saga_catalog(self._books, saga.saga_sources())
 
     def _play_by(self, catalog: Catalog, since: int) -> None:
         """Have the saga played by `catalog` from that change on. Called before
         the change is committed, so nobody reads the one without the other. If it
         never is, the next change to get its number takes its place."""
-        # Whoever read the saga just before may still ask for the one it had.
+        # Most who read the saga just before need no more than these.
         were = tuple(each for each in self._catalogs if each[0] < since)[-2:]
         same = were[-1][1] is catalog
         self._catalogs = were if same else (*were, (since, catalog))
@@ -508,7 +510,7 @@ class SingleWriter:
         try:
             catalog = saga_catalog(self._books, store.saga_sources())
             self._catalogs = ((store.change_counter, catalog),)
-        except BaseException as error:  # noqa: BLE001 - as above
+        except BaseException as error:  # noqa: BLE001 - the constructor waits on `ready` and raises it there
             store.close()
             ready.set_exception(error)
             return
@@ -647,7 +649,7 @@ class SingleWriter:
         Refusal if one doesn't fit the saga any more."""
         sources = store.saga_sources()
         now = saga_catalog(self._books, sources)
-        if why := unfit(now, before, sources, changed):
+        if why := catalog_problem(now, before, sources, changed):
             raise Refusal(why)
         return now
 

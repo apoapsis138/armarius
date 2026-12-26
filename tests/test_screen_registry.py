@@ -62,7 +62,7 @@ WAITING_PARTS = {
     "7": 173,
     "8": 193,
     "9": 29,
-    "hosting": 30,
+    "hosting": 29,
 }
 
 REPO = Path(__file__).resolve().parent.parent

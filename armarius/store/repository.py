@@ -292,7 +292,8 @@ class SagaReads:
 
     def saga_sources(self) -> tuple[SagaSource, ...]:
         """The saga's own sources, in the order they were added."""
-        return sources.load(self._rows)
+        with self.snapshot():
+            return sources.load(self._rows)
 
     def saved_players(self) -> tuple[seats.SavedPlayer, ...]:
         """Every Player saved in the saga file, ordered by id."""

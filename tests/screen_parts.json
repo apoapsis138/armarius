@@ -1023,7 +1023,7 @@
 {"screen": "tab/saga/Compendium", "part": "The Bestiary > The Bestiary's facts > The Bestiary's facts", "kind": "section", "id": "section-bestiary-info", "moment": 6},
 {"screen": "tab/saga/Compendium", "part": "Armarium card", "kind": "control", "moment": 5},
 {"screen": "tab/saga/Compendium", "part": "Custodia Mirabilium card", "kind": "control", "moment": 5},
-{"screen": "tab/saga/Compendium", "part": "Saga Content card (players)", "kind": "control", "moment": "hosting", "card": "STORY-4074"},
+{"screen": "tab/saga/Compendium", "part": "Saga Content card (players)", "kind": "control", "on_screen": true, "test": "tests/test_gui_saga_page.py::test_a_players_page_lists_who_they_know_and_offers_new_character"},
 {"screen": "tab/saga/Compendium", "part": "Bestiary: Group by Realm or None", "kind": "control", "moment": 6},
 {"screen": "tab/saga/Compendium", "part": "Bestiary filter bar", "kind": "control", "moment": 6},
 {"screen": "tab/saga/Compendium", "part": "New Creature", "kind": "control", "moment": 6},

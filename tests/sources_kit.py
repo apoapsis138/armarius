@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import sqlite3
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -33,3 +35,16 @@ FEN_LORE = {
 
 def pack(folder: Path, *entries: Mapping[str, Any], name: str = "practice") -> Path:
     return write_content_pack(folder / name, {"entries.json": entries}, name=name)
+
+
+def damage(path: Path, entry_id: str, entry: Mapping[str, Any]) -> None:
+    """Leave the entry as an app that checks otherwise would find it."""
+    raw = sqlite3.connect(path)
+    try:
+        with raw:
+            raw.execute(
+                "UPDATE source_entry SET entry = ? WHERE entry_id = ?",
+                (json.dumps(entry), entry_id),
+            )
+    finally:
+        raw.close()

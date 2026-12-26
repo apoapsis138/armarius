@@ -3,8 +3,10 @@ of play, and removed."""
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +29,7 @@ from gui_kit import (
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QWidget
-from sources_kit import FEN_LORE, MARSH_BORN, pack
+from sources_kit import FEN_LORE, MARSH_BORN, damage, pack
 
 from armarius.catalog import read_pack, source_entries
 from armarius.commands import AddSource, Applied, Desk
@@ -39,6 +41,7 @@ from armarius.gui.saga_page import SagaPage
 from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
 from armarius.port import saga_content_view, saga_view
+from armarius.port.saga_content import UNFIT
 from armarius.records import Character, SagaInfo, SagaSource, TakenEntry
 from armarius.seats import Viewer
 from armarius.store import SagaReader
@@ -241,22 +244,39 @@ def test_switching_a_source_off_warns_of_who_has_something_from_it(
 def test_a_pack_brought_in_again_lists_what_changes(
     window: MainWindow, sagas: Path, from_folder: Callable[[Path], None]
 ):
-    path = made(sagas, ALYS)
+    path = made(sagas, replace(ALYS, name="Alys: the elder"))
     practice(path, sagas, MARSH_BORN, OFTEN)
     content(window, path)
     newer = pack(sagas / "newer", {**MARSH_BORN, "text": "Changed."}, FEN_LORE)
-    agree = asked(
-        "Replace",
+    changes = (
         "New\n•\nAbility: Fen Lore",
-        "Changed\n•\nVirtue: Marsh-Born (held by Alys)",
+        "Changed\n•\nVirtue: Marsh-Born (held by Alys: the elder)",
         "No longer in the pack, removed\n•\nFlaw: Restless",
     )
-    titles = answers(window, agree, told("The saga already has this copy of it."))
+    stays = "No longer in the pack, kept because a character has it"
+    no_change = f"It would change nothing. {stays}:\n• Virtue: Marsh-Born"
+    titles = answers(
+        window,
+        asked("Cancel", *changes),
+        asked("Replace", *changes),
+        told("The saga already has this copy of it."),
+        asked("Replace", f"{stays}\n•\nVirtue: Marsh-Born", "New\n•\nFlaw: Restless"),
+        told(no_change),
+        told("another kind of entry now", "• Alys: the elder: Marsh-Born"),
+    )
+    before = sources(path)
+    from_folder(newer)
+    assert sources(path) == before
     from_folder(newer)
     entries = {each.id for each in sources(path)["Practice Pack"].entries}
     assert entries == {"practice:marsh_born", "practice:fen_lore"}
     from_folder(newer)
-    assert titles == ["Replace Practice Pack?", "Pack not added"]
+    fewer = pack(sagas / "fewer", FEN_LORE, OFTEN)
+    from_folder(fewer)
+    from_folder(fewer)
+    from_folder(pack(sagas / "wrong", {**MARSH_BORN, "kind": "flaw"}))
+    ask, no = "Replace Practice Pack?", "Pack not added"
+    assert titles == [ask, ask, no, ask, no, no]
 
 
 @pytest.mark.shows("tab/content/Books | Books > Saga Sources")
@@ -284,6 +304,7 @@ def test_a_source_is_removed_once_no_one_has_anything_from_it(
         ({"id": "ab_fen_lore"}, "ab_fen_lore"),
         ({"type": "no such type"}, "entries.0.ability.type"),
         (None, "holds no House rules"),
+        ({}, "update Armarius"),
     ],
 )
 def test_a_pack_that_cannot_be_played_by_is_not_added(
@@ -296,11 +317,27 @@ def test_a_pack_that_cannot_be_played_by_is_not_added(
     path = made(sagas)
     content(window, path)
     wrong = pack(sagas, *([] if entry is None else [{**FEN_LORE, **entry}]))
+    if entry == {}:
+        newer = {"name": "practice", "format_version": 2}
+        (wrong / "pack.json").write_text(json.dumps(newer), encoding="utf-8")
     titles = answers(
         window, told("practice wasn't added, and nothing has changed.", why)
     )
     from_folder(wrong)
     assert titles == ["Pack not added"] and not sources(path)
+
+
+def test_a_source_that_does_not_pass_says_so_and_how_to_mend_it(
+    window: MainWindow, sagas: Path
+):
+    path = made(sagas, ALYS)
+    practice(path, sagas)
+    damage(path, "practice:fen_lore", {**FEN_LORE, "type": "no such"})
+    content(window, path)
+    assert UNFIT in words(card(page(window), "Practice Pack"))
+    said = choose(window, "Practice Pack")
+    assert "so it is out of play" in said and "Ability: Fen Lore" in said
+    assert "Add a mended copy" in said and "Alys: Marsh-Born" in said
 
 
 def test_a_player_sees_the_sources_and_changes_none(window: MainWindow, sagas: Path):

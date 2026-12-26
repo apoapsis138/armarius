@@ -108,7 +108,7 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 
 **Remove** takes out the source you have clicked, with everything in it. It can't be removed while a character has an entry from it or another source uses one.
 
-**✘ Doesn't pass this version's checks** marks a source this version of Armarius can't read. It is out of play until you add a mended copy of its pack. The Inspector says what is wrong.
+**✘ Doesn't pass this version's checks** marks a source this version of Armarius can't read. It is out of play until you add a mended copy of its pack, and so is any source that uses it. The Inspector says what is wrong.
 
 # The Character sheet: Description
 <!-- help: tab-description -->

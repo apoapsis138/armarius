@@ -432,6 +432,7 @@ def test_new_character_says_what_is_wrong_and_makes_no_one_when_cancelled(
     assert window.crumb_names() == ["Sagas", "Durenmar"]
 
 
+@pytest.mark.shows("tab/saga/Compendium | Saga Content card (players)")
 def test_a_players_page_lists_who_they_know_and_offers_new_character(
     window: MainWindow, sagas: Path
 ):
@@ -464,6 +465,9 @@ def test_a_players_page_lists_who_they_know_and_offers_new_character(
     assert found.open_chapter("Compendium")
     shown = found.pages.currentWidget()
     assert shown is not None and "Content in Play" in words(shown)
+    [content] = shown.findChildren(ClickableCard)
+    QTest.mouseClick(content, Qt.MouseButton.LeftButton)
+    assert opened.pop() == "Saga Content"
     # Theirs on each chapter; the covenant's card does nothing.
     assert "Known" in words(page) and opened == ["ch-leandro"] * 2
     assert asked == ["New Character"] * 2

@@ -18,7 +18,6 @@ from ..catalog import (
     Replacement,
     read_pack,
     replacement,
-    saga_catalog,
     source_entries,
     titled,
     users_of,
@@ -26,7 +25,6 @@ from ..catalog import (
 from ..commands import (
     AddSource,
     Command,
-    Refused,
     RemoveSource,
     ReplaceSource,
     SwitchSource,
@@ -36,12 +34,14 @@ from ..commands.sources import (
     MOST_LINES,
     Holding,
     bulleted,
+    copies_held,
     has_what,
+    holder,
     holders,
-    lacking,
+    no_longer_fits,
+    problem_beside,
     problem_of,
-    unfit,
-    who_has_what,
+    told_of,
 )
 from ..records import Character, SagaSource, SourceEntry
 from ..rules import count
@@ -55,6 +55,7 @@ SOURCES = "saga_sources"
 OWN: Final = "The saga's own source"
 UNFIT: Final = "✘ Doesn't pass this version's checks"
 NOT_ADDED: Final = "Pack not added"
+KEPT: Final = "No longer in the pack, kept because a character has it"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -141,7 +142,8 @@ def _source(
     parts = [Passage(lead="In play." if playing else "Disabled.")]
     if problem:
         why = tuple(problem.split("\n"))
-        parts.append(Passage(title=UNFIT, lead=", so it is out of play:", lines=why))
+        lead = ", so it is out of play:"
+        parts.append(Passage(title=UNFIT, lead=lead, lines=why, problem=True))
         if runs:
             mend = "Add a mended copy of the pack to put it back in play."
             parts.append(Passage(lead=mend))
@@ -231,14 +233,14 @@ class SwitchSourceForm:
             title = f"Disable {source.title}"
             held = holders(_everyone(saga), source)
             # One another source uses is refused, so there is nothing to agree to.
-            if held and not users_of(source, saga.saga_sources()):
+            if held and not users_of(source, saga.saga_sources(), catalog):
                 title += "?"
                 says = (
                     f"{source.title} goes from In play to Disabled.\n\n"
                     "Characters with content from it\n"
                     "They keep it, marked out of play, and it has no effect until "
                     "the source is back in play.\n"
-                    f"{bulleted(who_has_what(held, viewer))}"
+                    f"{bulleted(told_of(held, viewer))}"
                 )
         command = SwitchSource(
             actor=actor_for(viewer), source_id=source.id, in_play=self.in_play
@@ -259,7 +261,7 @@ class RemoveSourceForm:
         if source is None:
             return None
         title, says = f"Remove {source.title}", ""
-        used = users_of(source, saga.saga_sources())
+        used = users_of(source, saga.saga_sources(), catalog)
         if not (used or holders(_everyone(saga), source)):
             title += "?"
             many = len(source.entries)
@@ -350,49 +352,33 @@ class PackForm:
         self, source: SagaSource, saga: SagaReads, viewer: Viewer
     ) -> FormRequest:
         held = holders(_everyone(saga), source)
-        now = replacement(source, self.entries, _ids(held))
+        now = replacement(source, self.entries, copies_held(held))
         command = ReplaceSource(
             actor=actor_for(viewer),
             source_id=source.id,
             instead_of=source.entries,
             entries=self.entries,
+            keeping=tuple(entry.id for entry in now.kept),
         )
         intro = (
             f"This saga already has {source.title}. Its House rules are replaced by "
             "the ones in this copy."
         )
         says = "\n\n".join([intro, *_what_changes(now, held, viewer)])
-
-        def refused(why: Refused) -> Told | None:
-            return _not_added(self.name, why.words) if now.unfit else None
-
-        return replace(
-            # What no longer fits a character is refused, so it isn't asked.
-            _agreeing(
-                f"Replace {source.title}?",
-                "" if now.unfit else says,
-                command,
-                "Replace",
-            ),
-            refused=refused,
-        )
-
-
-def _ids(held: list[Holding]) -> frozenset[str]:
-    return frozenset(entry.id for _, entries in held for entry in entries)
+        return _agreeing(f"Replace {source.title}?", says, command, "Replace")
 
 
 def _what_changes(now: Replacement, held: list[Holding], viewer: Viewer) -> list[str]:
     def line(entry: SourceEntry) -> str:
         having = [(who, (entry,)) for who, entries in held if entry in entries]
-        names = [each.split(": ")[0] for each in who_has_what(having, viewer)]
+        names = told_of(having, viewer, holder)
         return f"{_line(entry)} (held by {', '.join(names)})" if names else _line(entry)
 
     was = {entry.id: entry for _, entries in held for entry in entries}
     lists = {
         "New": now.added,
         "Changed": tuple(was.get(entry.id, entry) for entry in now.changed),
-        "No longer in the pack, kept because a character has it": now.kept,
+        KEPT: now.kept,
         "No longer in the pack, removed": now.removed,
     }
     shown = {title: entries for title, entries in lists.items() if entries}
@@ -416,7 +402,7 @@ def bring_in(
         return _not_added(where, str(error))
     if not entries:
         return _not_added(where, "It holds no House rules.")
-    if why := _nothing_to_add(pack.info.name, entries, saga, catalog):
+    if why := _nothing_to_add(pack.info.name, entries, saga, viewer, catalog):
         return _not_added(where, why)
     return PackForm(name=pack.info.name, entries=entries)
 
@@ -427,12 +413,16 @@ def _not_added(name: str, why: str) -> Told:
 
 
 def _nothing_to_add(
-    name: str, entries: tuple[SourceEntry, ...], saga: SagaReads, catalog: Catalog
+    name: str,
+    entries: tuple[SourceEntry, ...],
+    saga: SagaReads,
+    viewer: Viewer,
+    catalog: Catalog,
 ) -> str:
     """Why the pack isn't to be asked about: the saga can't be played by its
-    entries beside what it has, or has the same already."""
+    entries beside what it has, they don't fit what a character has, or they
+    would change nothing."""
     already = ""
-    sources = saga.saga_sources()
     coming = SagaSource(
         id="coming",
         prefix=name,
@@ -442,18 +432,20 @@ def _nothing_to_add(
         entries=entries,
     )
     others: list[SagaSource] = []
-    for source in sources:
+    for source in saga.saga_sources():
         if source.prefix != name:
             others.append(source)
             continue
-        held = _ids(holders(_everyone(saga), source))
-        now = replacement(source, entries, held)
+        held = holders(_everyone(saga), source)
+        now = replacement(source, entries, copies_held(held))
+        if why := no_longer_fits(now, held, viewer):
+            return why
         coming = replace(source, entries=now.entries)
         if not (now.added or now.changed or now.removed):
             already = "The saga already has this copy of it."
-    if coming.in_play and (why := lacking(coming, others)):
-        return why
-    after = [*others, coming]
-    books = catalog.without({source.prefix for source in sources})
-    after_all = saga_catalog(books, after)
-    return unfit(after_all, catalog, after, {coming.id}) or already
+            if now.kept:
+                already = (
+                    f"It would change nothing. {KEPT}:\n"
+                    f"{bulleted([*map(_line, now.kept)])}"
+                )
+    return problem_beside(coming, others, catalog) or already

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 from conftest import writer_on
-from sources_kit import FEN_LORE, MARSH_BORN, pack
+from sources_kit import FEN_LORE, MARSH_BORN, damage, pack
 
 from armarius.catalog import Catalog, VirtueOrFlaw, read_pack, source_entries
 from armarius.commands import (
@@ -32,10 +33,17 @@ from armarius.commands import (
     WholeSaga,
 )
 from armarius.port import SheetView, character_sheet
-from armarius.records import AbilityXp, Character, Chosen, TakenEntry
+from armarius.records import AbilityXp, Character, Chosen, SagaSource, TakenEntry
 from armarius.rules import Place, RuleContext, points_held, soak_total
 from armarius.seats import DESKTOP, Role
-from armarius.store import SagaReader, SagaStore, export_saga, import_saga
+from armarius.store import (
+    InvalidRecord,
+    SagaReader,
+    SagaStore,
+    export_saga,
+    import_saga,
+    sources,
+)
 
 
 def bring_in(
@@ -74,7 +82,7 @@ def played(writer: SingleWriter, path: Path) -> Catalog:
 def test_a_source_changes_the_open_sagas_catalog_as_it_is_switched(
     tmp_path: Path, path: Path
 ):
-    folder = pack(tmp_path, MARSH_BORN, FEN_LORE)
+    folder = pack(tmp_path, {**MARSH_BORN, "verified": True}, FEN_LORE)
     with writer_on(path) as writer:
         books = played(writer, path)
         seen: list[bool] = []
@@ -87,32 +95,63 @@ def test_a_source_changes_the_open_sagas_catalog_as_it_is_switched(
             child.unlink()
         with SagaReader.open(path) as saga, saga.snapshot():
             assert "practice:fen_lore" in writer.catalog_for(saga)
-            answer(writer, SwitchSource(actor=Desk(), source_id=source, in_play=False))
-            # A page half drawn goes on by the entries its characters had.
-            assert "practice:fen_lore" in writer.catalog_for(saga)
+            for on in (False, True, False, True, False):
+                switch = SwitchSource(actor=Desk(), source_id=source, in_play=on)
+                answer(writer, switch)
+                # A page half drawn goes on by the entries its characters had.
+                assert "practice:fen_lore" in writer.catalog_for(saga)
         assert "practice:fen_lore" not in played(writer, path)
         assert played(writer, path).entries == books.entries
         kept = played(writer, path).known("practice:marsh_born")
         assert kept is not None and kept.name == "Marsh-Born"
+        assert not kept.citation.verified  # whatever its author says of it
 
         answer(writer, SwitchSource(actor=Desk(), source_id=source, in_play=True))
     # Whoever hears of a change finds the catalog already changed.
-    assert seen == [True, False, True]
+    assert seen == [True, False, True, False, True, False, True]
     with writer_on(path) as reopened:
         assert "practice:fen_lore" in played(reopened, path)
+
+
+def test_a_source_brought_in_as_the_saga_is_read_is_read_whole_or_not_at_all(
+    tmp_path: Path, path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    folder, load, brought = pack(tmp_path, FEN_LORE), sources.load, list[int]()
+
+    def load_beside_a_change(rows: sources.Rows) -> tuple[SagaSource, ...]:
+        def each(query: str) -> list[Any]:
+            got = rows(query)
+            if not brought:
+                brought.append(1)
+                bring_in(writer, folder)
+            return got
+
+        return load(each)
+
+    with writer_on(path) as writer, SagaReader.open(path) as saga:
+        monkeypatch.setattr(sources, "load", load_beside_a_change)
+        assert saga.saga_sources() == ()
+        [now] = saga.saga_sources()
+        assert now.entries
 
 
 @pytest.mark.parametrize("wrong", [{"type": "no such type"}, {"colour": "green"}])
 def test_an_entry_kept_in_the_saga_passes_the_checks_a_file_does(
     tmp_path: Path, path: Path, wrong: dict[str, str]
 ):
-    """One that no longer does takes its source out of play, and the saga still opens."""
+    """One that no longer does takes its source out of play, with those that use it,
+    and the saga still opens."""
+    vale = {**CHOOSER, "id": "vale:chooser"}
     with writer_on(path) as writer:
-        bring_in(writer, pack(tmp_path, MARSH_BORN, FEN_LORE))
+        bring_in(writer, pack(tmp_path, MARSH_BORN, REED, FEN_LORE))
+        bring_in(writer, pack(tmp_path, vale, name="vale"), "HV", "The Vale")
     damage(path, "practice:fen_lore", {**FEN_LORE, **wrong})
 
     with writer_on(path) as writer:
-        [out] = played(writer, path).out_of_play
+        out, user = played(writer, path).out_of_play
+        assert user.problem == (
+            "It uses entries from Practice Pack, which is out of play."
+        )
         assert "Ability: Fen Lore" in out.problem
         assert played(writer, path).get("practice:marsh_born") is None
         assert played(writer, path).known("practice:marsh_born") is not None
@@ -152,8 +191,35 @@ def test_an_export_carries_the_sagas_sources(tmp_path: Path, path: Path):
         text = export_saga(saga)
         with import_saga(text, tmp_path / "copy" / path.name) as copy:
             assert copy.saga_sources() == saga.saga_sources() != ()
+    twice = json.loads(text)
+    twice["sources"] *= 2
+    (tmp_path / "other").mkdir()
+    with pytest.raises(InvalidRecord, match="two sources"):
+        import_saga(json.dumps(twice), tmp_path / "other" / path.name)
 
 
+REED = {**MARSH_BORN, "id": "practice:reed", "name": "Reed", "modifiers": []}
+CHOOSER = {
+    **REED,
+    "id": "practice:chooser",
+    "name": "Chooser",
+    "grants": {
+        "picks": [
+            {
+                "key": "one",
+                "name": "One",
+                "options": [{"id": "practice:marsh_born"}, {"id": "practice:reed"}],
+            }
+        ]
+    },
+}
+TWICE = {
+    **REED,
+    "id": "practice:twice",
+    "name": "Twice",
+    "most_copies": 2,
+    "most_alike": 2,
+}
 BOUND = {
     **MARSH_BORN,
     "id": "practice:bound",
@@ -166,7 +232,8 @@ BOUND = {
 def holding(path: Path, *held: TakenEntry) -> None:
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(Character(id="alys", name="Alys", virtues_and_flaws=held))
-        tx.put(Character(id="gunnar", name="Gunnar", private_notes=held[0].id))
+        wrote = AbilityXp(id="awareness", xp=5, specialty=held[0].id)
+        tx.put(Character(id="gunnar", name="Gunnar", abilities=(wrote,)))
 
 
 def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path: Path):
@@ -176,11 +243,18 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
         copy_id="b",
         choices=(Chosen(blank="place", value="tower"),),
     )
-    holding(path, marsh, bound)
+    others = [
+        TakenEntry(id=f"practice:{name}", copy_id=copy)
+        for name, copy in (("chooser", "c"), ("twice", "t"), ("twice", "u"))
+    ]
+    holding(path, marsh, bound, *others)
+    every = (MARSH_BORN, BOUND, REED, CHOOSER, TWICE)
     with writer_on(path) as writer:
-        source = bring_in(writer, pack(tmp_path, MARSH_BORN, BOUND, FEN_LORE))
+        source = bring_in(writer, pack(tmp_path, *every, FEN_LORE))
 
-        def again(name: str, *entries: Mapping[str, Any]) -> Result:
+        def again(
+            name: str, *entries: Mapping[str, Any], keeping: tuple[str, ...] = ()
+        ) -> Result:
             read = read_pack(pack(tmp_path / name, *entries))
             return answer(
                 writer,
@@ -189,6 +263,7 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
                     source_id=source,
                     instead_of=seen,
                     entries=source_entries(read),
+                    keeping=tuple(f"practice:{each}" for each in keeping),
                 ),
             )
 
@@ -200,36 +275,98 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
             "kind": {**BOUND, "kind": "flaw"},
             "choices": {**BOUND, "blanks": [{"name": "place", "kind": "ability"}]},
             "realm": {**BOUND, "category": "supernatural", "realm": "magic"},
+            "type": {**BOUND, "category": "supernatural"},
+            "option": {
+                **CHOOSER,
+                "grants": {
+                    "picks": [
+                        {
+                            "key": "one",
+                            "name": "One",
+                            "options": [
+                                {"id": "practice:reed"},
+                                {"id": "strong_willed"},
+                            ],
+                        }
+                    ]
+                },
+            },
+            "copies": {**TWICE, "most_copies": 1, "most_alike": 1},
         }.items():
-            refused = again(name, MARSH_BORN, wrong)
-            assert isinstance(refused, Refused)
-            assert "Alys: Bound to a place" in refused.words
+            rest = [each for each in every if each["id"] != wrong["id"]]
+            refused = again(name, *rest, wrong)
+            assert isinstance(refused, Refused), name
+            title = str(wrong["name"]).replace("{place}", "place")
+            assert f"• Alys: {title}\n\nTake" in refused.words
             assert played(writer, path) is before
 
         longer = {**BOUND, "text": "Sworn to stay."}
-        assert isinstance(again("newer", longer), Applied)
+        # What was agreed to is what is done, or nothing is.
+        early = again("early", longer, TWICE, keeping=("marsh_born", "chooser"))
+        assert isinstance(early, Refused) and "has changed since" in early.words
+        done = again("newer", longer, TWICE, keeping=("marsh_born", "reed", "chooser"))
+        assert isinstance(done, Applied), done
+        assert "practice:reed" in played(writer, path)  # which the Chooser offers
         assert "practice:marsh_born" in played(writer, path)
         assert "practice:fen_lore" not in played(writer, path)
         now = played(writer, path).get("practice:bound")
         assert isinstance(now, VirtueOrFlaw) and now.text == "Sworn to stay."
 
-        late = again("late", MARSH_BORN, BOUND)
+        late = again("late", *every)
         assert isinstance(late, Refused) and "has changed since" in late.words
 
 
-def test_a_source_in_use_is_neither_removed_nor_switched_off(
+def test_a_disabled_source_is_replaced_only_by_what_could_be_put_in_play(
     tmp_path: Path, path: Path
 ):
-    holding(path, TakenEntry(id="practice:marsh_born", copy_id="m"))
+    with writer_on(path) as writer:
+        source = bring_in(writer, pack(tmp_path, MARSH_BORN))
+        answer(writer, SwitchSource(actor=Desk(), source_id=source, in_play=False))
+        with SagaReader.open(path) as saga:
+            had = saga.saga_sources()
+
+        def replaced_by(name: str, *entries: Mapping[str, Any]) -> Result:
+            read = read_pack(pack(tmp_path / name, *entries))
+            return answer(
+                writer,
+                ReplaceSource(
+                    actor=Desk(),
+                    source_id=source,
+                    instead_of=had[0].entries,
+                    entries=source_entries(read),
+                    keeping=(),
+                ),
+            )
+
+        aimed = {"total": "ability", "target": "practice:marsh_born", "amount": 1}
+        wrong = replaced_by("wrong", MARSH_BORN, {**REED, "modifiers": [aimed]})
+        assert isinstance(wrong, Refused)
+        with SagaReader.open(path) as saga:
+            assert saga.saga_sources() == had
+        assert isinstance(replaced_by("right", MARSH_BORN, REED), Applied)
+        assert "practice:reed" not in played(writer, path)
+
+
+@pytest.mark.parametrize(
+    "grants",
+    [{"abilities": [{"id": "practice:fen_lore"}]}, CHOOSER["grants"]],
+)
+def test_a_source_in_use_is_neither_removed_nor_switched_off(
+    tmp_path: Path, path: Path, grants: dict[str, Any]
+):
+    marsh = TakenEntry(id="practice:marsh_born", copy_id="m")
+    holding(path, marsh)
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        hob = Character(id="hob", name="Hob", virtues_and_flaws=(marsh,))
+        tx.put(replace(hob, storyguide_id="ana"))
     vale = {
-        **MARSH_BORN,
+        **REED,
         "id": "vale:warden",
         "name": "Warden",
-        "modifiers": [],
-        "grants": {"abilities": [{"id": "practice:fen_lore"}]},
+        "grants": grants,
     }
     with writer_on(path) as writer:
-        practice = bring_in(writer, pack(tmp_path, MARSH_BORN, FEN_LORE))
+        practice = bring_in(writer, pack(tmp_path, MARSH_BORN, REED, FEN_LORE))
         hidden = bring_in(
             writer, pack(tmp_path, vale, name="vale"), "HV", "The Hidden Vale"
         )
@@ -240,7 +377,12 @@ def test_a_source_in_use_is_neither_removed_nor_switched_off(
             return done.words
 
         remove = RemoveSource(actor=Desk(), source_id=practice)
-        assert "• Alys: Marsh-Born\n\nTake" in refusal(remove)  # and not Gunnar
+        # Gunnar's specialty is only called what the entry's id is.
+        hidden_one = "A character another storyguide runs"
+        assert f"• Alys: Marsh-Born\n• {hidden_one}\n\nTake" in refusal(remove)
+        writer.admit("ana", "storyguide")
+        by_ana = refusal(RemoveSource(actor=Seat("ana"), source_id=practice))
+        assert "• Alys: Marsh-Born\n• Hob: Marsh-Born\n\nTake" in by_ana
         off = SwitchSource(actor=Desk(), source_id=practice, in_play=False)
         assert "while The Hidden Vale is in play" in refusal(off)
 
@@ -309,12 +451,15 @@ def test_only_a_storyguide_changes_the_sagas_sources(
     with writer_on(path) as writer:
         source = bring_in(writer, pack(tmp_path, MARSH_BORN))
         with SagaReader.open(path) as saga:
-            had = saga.saga_sources()[0].entries
+            before = saga.saga_sources(), saga.change_counter
+        had = before[0][0].entries
         writer.admit("ana", role)
         ana = Seat("ana")
         for asked in (
             SwitchSource(actor=ana, source_id=source, in_play=False),
-            ReplaceSource(actor=ana, source_id=source, instead_of=had, entries=()),
+            ReplaceSource(
+                actor=ana, source_id=source, instead_of=had, entries=(), keeping=()
+            ),
             RemoveSource(actor=ana, source_id=source),
             AddSource(
                 actor=ana, prefix="own", abbreviation="O", title="Own", entries=()
@@ -322,18 +467,6 @@ def test_only_a_storyguide_changes_the_sagas_sources(
         ):
             done = answer(writer, asked)
             assert isinstance(done, Applied) == (role == "storyguide")
-
-
-def damage(path: Path, entry_id: str, entry: Mapping[str, Any]) -> None:
-    """Leave the entry as an app that checks otherwise would find it."""
-    import sqlite3
-
-    raw = sqlite3.connect(path)
-    try:
-        with raw:
-            raw.execute(
-                "UPDATE source_entry SET entry = ? WHERE entry_id = ?",
-                (json.dumps(entry), entry_id),
-            )
-    finally:
-        raw.close()
+        with SagaReader.open(path) as saga:
+            unchanged = before == (saga.saga_sources(), saga.change_counter)
+            assert unchanged == (role == "player")

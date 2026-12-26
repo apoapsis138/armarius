@@ -142,11 +142,11 @@ def summary_markup(
 
 
 def _opening(passage: Passage) -> str:
-    """Its title in bold, or in red if it is a broken rule's, and what ends the
+    """Its title in bold, or in red if it says what is wrong, and what ends the
     sentence it opens."""
     if not passage.title:
         return escape(passage.lead)
-    ink = "$text-error" if passage.title.startswith("✘") else "b"
+    ink = "$text-error" if passage.problem else "b"
     return f"[{ink}]{escape(passage.title)}[/]{escape(passage.lead)}"
 
 

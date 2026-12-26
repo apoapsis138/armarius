@@ -32,6 +32,8 @@ class Passage:
     title: str = ""
     lead: str = ""
     lines: tuple[str, ...] = ()
+    #: Whether it says that something is wrong.
+    problem: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

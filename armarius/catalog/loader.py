@@ -12,8 +12,8 @@ from __future__ import annotations
 import json
 import os
 import stat
-from collections.abc import Callable, Collection, Iterable, Mapping
-from dataclasses import dataclass, fields
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
+from dataclasses import dataclass, fields, is_dataclass, replace
 from functools import partial
 from pathlib import Path
 from typing import Annotated, Final, Literal, cast
@@ -36,6 +36,7 @@ from ..records import (
 )
 from .models import (
     DE_BOOK,
+    STAGE_TOTALS,
     TARGETS,
     Ability,
     AbilityGroup,
@@ -45,9 +46,12 @@ from .models import (
     Catalog,
     CatalogEntry,
     CharacteristicEntry,
+    Citation,
     CitedTable,
     CreationStage,
     Culture,
+    EntryRef,
+    Grants,
     House,
     InCircumstance,
     MythicCompanionKind,
@@ -126,6 +130,15 @@ def _modifier_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         return ()
     refs: list[EntryReference] = []
     for index, mod in enumerate(entry.modifiers):
+        if mod.total in STAGE_TOTALS and mod.target is not None:
+            refs.append(
+                EntryReference(
+                    where=f"modifiers.{index}.target",
+                    target_id=mod.target,
+                    expected_kind=(CreationStage, VirtueOrFlaw),
+                    may_await=True,
+                )
+            )
         spec = TARGETS.get(mod.total)
         if spec is not None and spec.entry_kind is not None and mod.target is not None:
             refs.append(
@@ -163,21 +176,67 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         for where, stage in (("until", entry.until), ("follows", entry.follows))
         if stage
     ]
+    refs += [
+        EntryReference(
+            where="abilities", target_id=each, expected_kind=Ability, may_await=True
+        )
+        for each in entry.abilities
+    ]
+    if entry.apart_from:
+        refs.append(
+            EntryReference(
+                where="apart_from",
+                target_id=entry.apart_from,
+                expected_kind=CreationStage,
+                may_await=True,
+            )
+        )
     return refs
 
 
-def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
-    """What is given outright. An option is judged when it is picked."""
+def given_by(entry: CatalogEntry) -> dict[str, Grants]:
+    """What `entry` gives whoever has it, by where it says so."""
     match entry:
         case House() | VirtueOrFlaw():
-            given = {"grants": entry.grants}
+            return {"grants": entry.grants}
         case MythicCompanionKind():
-            given = {"free": entry.free, "required": entry.required}
+            return {"free": entry.free, "required": entry.required}
         case _:
-            return
+            return {}
+
+
+def virtues_given(entry: CatalogEntry) -> Iterator[tuple[str, EntryRef]]:
+    """Each Virtue or Flaw `entry` gives or offers, after where it says so."""
+    for where, grants in given_by(entry).items():
+        for name, refs in (
+            ("entries", grants.entries),
+            ("flaws", [flaw.entry for flaw in grants.flaws]),
+            ("picks", [ref for pick in grants.picks for ref in pick.options]),
+        ):
+            for ref in refs:
+                yield f"{where}.{name}", ref
+
+
+def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    """What is given, and what is offered to pick from."""
     # What someone writes as they take a Virtue or Flaw then fills this.
     fills_blanks = isinstance(entry, VirtueOrFlaw) and bool(entry.own_words)
-    for where, grants in given.items():
+    for where, grants in given_by(entry).items():
+        for given in grants.reputations:
+            yield EntryReference(
+                where=f"{where}.reputations",
+                target_id=given.type,
+                expected_kind=CitedTable,
+                may_await=True,
+            )
+        # An option is judged as it is picked.
+        for ref in (ref for pick in grants.picks for ref in pick.options):
+            yield EntryReference(
+                where=f"{where}.picks",
+                target_id=ref.id,
+                expected_kind=CatalogEntry,
+                may_await=True,
+            )
         flaws = [flaw.entry for flaw in grants.flaws]
         for name, refs, expected in (
             ("entries", grants.entries, VirtueOrFlaw),
@@ -563,11 +622,30 @@ def parse_entries(text: str, label: str) -> tuple[CatalogEntry, ...]:
         raise CatalogError(f"{label}: {_problem(error)}") from None
 
 
+def unverified[T](written: T) -> T:
+    """`written` with no page of it marked as checked against a book, which only
+    an entry that comes with Armarius is, whatever its author says."""
+    if isinstance(written, Citation):
+        return replace(written, verified=False) if written.verified else written
+    if isinstance(written, tuple):
+        parts = cast("tuple[object, ...]", written)
+        return cast(T, tuple(map(unverified, parts)))
+    if not is_dataclass(written) or isinstance(written, type):
+        return written
+    now = {each.name: getattr(written, each.name) for each in fields(written)}
+    changed = {
+        name: after
+        for name, before in now.items()
+        if (after := unverified(before)) != before
+    }
+    return replace(written, **changed) if changed else written
+
+
 def parse_entry(text: str, label: str) -> CatalogEntry:
     """One entry a saga kept, which an earlier version could read. CatalogError,
     in words for whoever plays by it, if this one can't."""
     try:
-        return _ONE_ENTRY.validate_json(text)
+        return unverified(_ONE_ENTRY.validate_json(text))
     except ValidationError as error:
         first = error.errors()[0]
         if first["type"] == "extra_forbidden":
@@ -1042,23 +1120,7 @@ def _check_gifts(catalog: Catalog, new_sources: Mapping[str, str]) -> None:
     end. It reads every entry, as a pack may add one the base only names, and
     says which file has the giver, or what is given if the base has the giver."""
     for giver in catalog.entries.values():
-        match giver:
-            case House() | VirtueOrFlaw():
-                every = {"grants": giver.grants}
-            case MythicCompanionKind():
-                every = {"free": giver.free, "required": giver.required}
-            case _:
-                continue
-        for where, ref in (
-            (f"{key}.{named}", ref)
-            for key, grants in every.items()
-            for named, refs in (
-                ("entries", grants.entries),
-                ("flaws", [flaw.entry for flaw in grants.flaws]),
-                ("picks", [ref for pick in grants.picks for ref in pick.options]),
-            )
-            for ref in refs
-        ):
+        for where, ref in virtues_given(giver):
             given = catalog.get(ref.id)
             if not isinstance(given, VirtueOrFlaw):
                 continue
