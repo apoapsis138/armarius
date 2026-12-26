@@ -319,6 +319,8 @@ def _reputation(
     )
     bad = asking.yes("bad", "Bad Reputation?", now=before.bad if before else False)
     replaces, replaces_type = _replaced(asking, before)
+    if (replaces, replaces_type) == (content, type):
+        asking.wrong("Give it another name or type than the one it replaces.")
     others = [held for held in context.character.reputations if held != before]
     if any((held.content, held.type) == (content, type) for held in others):
         asking.wrong(f"They have the {types[type]} Reputation {content} already.")
@@ -340,11 +342,10 @@ def _reputation(
 def _replaced(asking: Asking, before: Reputation | None) -> tuple[str, str]:
     """Ask which bad Reputation it is meant to replace, if there is one: its
     content and type, both empty for none."""
-    own = (before.content, before.type) if before else None
     others = {
         f"{held.type} {held.content}": held
-        for held, _ in keyed_reputations(asking.context).values()
-        if held.bad and (held.content, held.type) != own
+        for held, saved in keyed_reputations(asking.context).values()
+        if held.bad and (before is None or saved != before)
     }
     if not others:
         return "", ""

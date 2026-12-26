@@ -263,9 +263,9 @@ def test_a_reputation_is_kept_as_experience_and_reopens_at_its_score(path: Path)
         )
     # A good one was never what it replaces, and none replaces itself.
     assert with_reputation(read(short, meant), short, folly).reputations[-1] == meant
-    itself = replace(meant, content="Deed", bad=True)
     assert replaced_by(read(short, meant), meant) is None
-    assert replaced_by(read(itself), itself) is None
+    with pytest.raises(ValueError, match="another name or type"):
+        replace(meant, content="Deed")
 
 
 GUILD = "table_house_guild"

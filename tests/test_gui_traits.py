@@ -185,6 +185,9 @@ def _two_of_one_name(window: MainWindow, path: Path) -> None:
         said = [field.itemText(at) for at in range(field.count())]
         assert said[1:] == ["Reckless (Local)", "Reckless (Ecclesiastical)"]
         assert field.currentIndex() == 1
+        typed(box, "Name", "Reckless")
+        pick(box, "Type", LOCAL)
+        assert "another name or type" in box.says.text()
         press(box, "Cancel")
 
     _press(window, "Add", REPUTATIONS, another)

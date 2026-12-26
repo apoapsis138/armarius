@@ -518,6 +518,8 @@ class Reputation(Kept):
             check_catalog_id(self.replaces_type, "Reputation type")
         if bool(self.replaces) != bool(self.replaces_type):
             raise ValueError("A Reputation replaces one of a type.")
+        if (self.replaces, self.replaces_type) == (self.content, self.type):
+            raise ValueError("A Reputation replaces one of another name or type.")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

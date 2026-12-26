@@ -108,8 +108,6 @@ def replaced_by(context: RuleContext, held: Reputation) -> HeldReputation | None
     """The bad Reputation that `held`, which is kept on them, is meant to
     replace (DE p. 386); None if they have no such one now."""
     named = (held.replaces, held.replaces_type)
-    if named == (held.content, held.type):
-        return None
     return next(
         (
             each
