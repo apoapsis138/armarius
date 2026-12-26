@@ -321,7 +321,7 @@ class MainWindow(QMainWindow):
     def redraw(self, *, keep_place: bool = False) -> None:
         """Draw the trail and the page on show, from the saga as it is now:
         at the top, or, once Help closes, at the same place with `keep_place`."""
-        if keep_place and self.help.redrawn():
+        if keep_place and self.help.redraw():
             return
         self.help.drop()
         chapter = widgets.chapter_of(self._page) if keep_place else None

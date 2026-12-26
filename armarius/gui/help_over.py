@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QPushButton, QWidget
 
@@ -63,13 +64,14 @@ def _chapters(page: QWidget) -> dict[str, str]:
 
 def _places(page: QWidget) -> dict[str, str]:
     """The chapter of `page` each help topic is about: its own, and for one with
-    a page of help to itself, every topic on that page."""
+    a page of help to itself, every topic on that page but another chapter's."""
     chapters = _chapters(page)
+    others = CHAPTER_TOPICS.get(type(page), {}).values()
     places = {
         topic.id: title
         for title, own in chapters.items()
         for topic in help_book().topics.values()
-        if topic.page_id == own
+        if topic.page_id == own and topic.id not in others
     }
     return places | {own: title for title, own in chapters.items()}
 
@@ -92,7 +94,6 @@ class HelpOver:
 
     def __init__(self, window: MainWindow) -> None:
         self.window = window
-        #: Help, while it is open.
         self.page: HelpPage | None = None
         #: The page behind it is out of date, as something changed since.
         self._stale = False
@@ -100,6 +101,8 @@ class HelpOver:
         self._place = widgets.Place()
         self.button = QPushButton("  Help")
         self.button.setFlat(True)
+        # A click leaves the keyboard where it was, to be given back there.
+        self.button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         set_plain_tooltip(self.button, "Help on this page (? or F1)")
         self.button.clicked.connect(self.open)
         self.rule = BarRule(window.palette_)
@@ -154,9 +157,9 @@ class HelpOver:
             body.activate()
         self.window.draw_trail()
 
-    def redrawn(self) -> bool:
-        """Whether Help is open, and so the page behind it is drawn again only
-        when it closes. Help is drawn again at once in a new theme."""
+    def redraw(self) -> bool:
+        """Leave the page behind Help to be drawn again when it closes, and draw
+        Help again at once in a new theme. False if Help isn't open."""
         old = self.page
         if old is None:
             return False
