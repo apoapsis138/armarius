@@ -21,6 +21,7 @@ from gui_kit import (
     click_rail,
     listed_in,
     pick,
+    picks_in_a_list,
     press,
     press_on,
     rows,
@@ -202,30 +203,28 @@ def test_a_side_of_the_sheet_is_added_to_changed_and_taken_from(
     assert not _chapter(window).findChildren(QPushButton)
 
 
-def _picks_in_a_list(window: MainWindow, box: QDialog, label: str, name: str) -> str:
-    """Pick `name` in the list the field `label` opens: what that is titled."""
-    assert isinstance(box, FormWindow)
-    before = window.ask
-    field = rows(box)[label]
-    assert isinstance(field, QPushButton)
+def test_what_an_entry_gives_is_picked_from_a_list_of_its_own(
+    window: MainWindow, sagas: Path
+):
+    """A Sufi has a Minor Story Flaw of the player's finding (DE p. 111)."""
+    path = _open(window, sagas)
+    asks = "Minor Story Flaw"
 
-    def choose(chooser: QDialog) -> None:
-        assert isinstance(chooser, FormWindow)
-        listed = chooser.findChild(QListWidget)
-        assert listed is not None
-        listed.setCurrentItem(listed_in(chooser)[name])
-        press(chooser, "Choose")
+    def story(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        field = rows(box)[asks]
+        assert isinstance(field, QPushButton)
+        box.ask = lambda chooser: press_on(chooser, "Cancel")
+        field.click()
+        assert field.text() == "Primogeniture Lineage"
+        assert picks_in_a_list(window, box, asks, "Visions") == f"Choose the {asks}"
+        press(box, "OK")
 
-    # A box asks through the window it was opened from.
-    box.ask = lambda each: (
-        each.show(),
-        choose(each),
-        titles.append(each.windowTitle()),
-    )
-    titles: list[str] = []
-    field.click()
-    assert field.text() == name and window.ask is before
-    return titles[0]
+    answers(window, story)
+    _choose(window, "Sufi")["Edit"].click()
+    sufi, given = _saved(path).virtues_and_flaws[2:]
+    assert (sufi.copy_id, given.id) == ("c", "vf_visions")
+    assert given.grant is not None and given.grant.by_copy == "c"
 
 
 def _goes_meanwhile(window: MainWindow, path: Path, copy_id: str, box: QDialog):
@@ -233,7 +232,7 @@ def _goes_meanwhile(window: MainWindow, path: Path, copy_id: str, box: QDialog):
     assert isinstance(box, FormWindow)
     pick(box, "What changes", "exchange")
     pick(box, "Chosen wrongly", copy_id)
-    _picks_in_a_list(window, box, "Exchanged for", "Tough")
+    picks_in_a_list(window, box, "Exchanged for", "Tough")
     assert window.saga is not None
     with SagaReader.open(path) as reader:
         version = reader.get(Character, IDA.id).version
@@ -260,12 +259,12 @@ def test_what_changes_during_the_saga_is_gained_lost_and_exchanged(
 
     def gain(box: QDialog) -> None:
         pick(box, "What changes", "gain_virtue")
-        _picks_in_a_list(window, box, "Virtue gained", "Knight")
+        picks_in_a_list(window, box, "Virtue gained", "Knight")
         assert "choose A change of Social Status" in box.says.text()
         pick(box, "What changes", "gain_flaw")
         press(box, "Save")
         assert box.isVisible() and "Choose the Flaw gained." in box.says.text()
-        assert _picks_in_a_list(window, box, "Flaw gained", "Visions") == (
+        assert picks_in_a_list(window, box, "Flaw gained", "Visions") == (
             "Choose the Flaw"
         )
 
@@ -281,24 +280,24 @@ def test_what_changes_during_the_saga_is_gained_lost_and_exchanged(
     def status(box: QDialog) -> None:
         pick(box, "What changes", "social_status")
         pick(box, "Old Social Status", "c")
-        _picks_in_a_list(window, box, "New Social Status", "Knight")
+        picks_in_a_list(window, box, "New Social Status", "Knight")
         assert "Knight (Minor Virtue) replaces Sufi." in box.says.text()
 
     def exchange(box: QDialog) -> None:
         pick(box, "What changes", "exchange")
         # There is room for the same one again once the wrong one has gone.
         pick(box, "Chosen wrongly", "b")
-        _picks_in_a_list(window, box, "Exchanged for", "Puissant Ability")
+        picks_in_a_list(window, box, "Exchanged for", "Puissant Ability")
         pick(box, "Ability", "ab_awareness")
         assert "Awareness touches the character's" in unescape(box.says.text())
         pick(box, "Chosen wrongly", "a")
-        _picks_in_a_list(window, box, "Exchanged for", "Giant Blood")
+        picks_in_a_list(window, box, "Exchanged for", "Giant Blood")
         assert "only for another Minor one (Grogs p. 61)" in box.says.text()
         new = rows(box)["New to the saga (bigger changes)"]
         assert isinstance(new, QCheckBox)
         new.click()
         assert "change the character's Characteristics" in unescape(box.says.text())
-        _picks_in_a_list(window, box, "Exchanged for", "Large")
+        picks_in_a_list(window, box, "Exchanged for", "Large")
 
     def change(drive: Callable[[QDialog], None]) -> tuple[TakenEntry, ...]:
         def then_save(box: QDialog) -> None:

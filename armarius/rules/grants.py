@@ -213,6 +213,7 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
                 mark=worst(("✔", *(mark for mark, _ in parts))),
                 words=words or "All of it is held.",
                 citation=entry.citation,
+                copies=(taken.copy_id,),
             )
         )
     return tuple(found)

@@ -133,18 +133,21 @@ def check_barred(context: RuleContext) -> Check | None:
     created = as_created(context)
     held, _ = held_entries(created)
     barred = [
-        context.catalog.label(taken)
+        taken
         for entry, taken in held
         if entry.size in allowed.barred_sizes
         or _is_barred(entry.categories(taken), allowed.barred_categories)
         or any(bars(created, need) for need in entry.requires)
     ]
-    broken = [f"Not for their type: {', '.join(barred)}."] if barred else []
+    names = ", ".join(map(context.catalog.label, barred))
     return Check(
         step="Virtues and Flaws for their type",
-        mark="✘" if broken else "✔",
-        words=" ".join(broken) or "Nothing their type may not take.",
+        mark="✘" if barred else "✔",
+        words=f"Not for their type: {names}."
+        if barred
+        else "Nothing their type may not take.",
         citation=allowed.citation,
+        copies=tuple(taken.copy_id for taken in barred),
     )
 
 

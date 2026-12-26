@@ -8,6 +8,7 @@ with. No type, Virtue or Flaw is named here.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import replace
 from itertools import combinations
 from typing import Final
 
@@ -61,7 +62,11 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
             and entry.was_chosen(need.if_chosen, taken)
         )
         label = context.catalog.label(taken)
-        found += _asked(created, needs, f"What {label} requires")
+        step = f"What {label} requires"
+        found += (
+            replace(check, copies=(taken.copy_id,))
+            for check in _asked(created, needs, step)
+        )
     return tuple(found)
 
 
@@ -82,6 +87,7 @@ def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:
                 mark="✘",
                 words=f"{label} {words}",
                 citation=entry.citation,
+                copies=(taken.copy_id,),
             )
         )
 
@@ -124,11 +130,12 @@ def check_social_statuses(context: RuleContext) -> Check | None:
     held, _ = social_statuses(as_created(context))
     if len(held) < 2:
         return None
-    apart = [
-        f"{context.catalog.label(one[1])} and {context.catalog.label(other[1])}"
+    pairs = [
+        (one[1], other[1])
         for one, other in combinations(held, 2)
         if one[0].id != other[0].id and not _go_together(one, other, held)
     ]
+    apart = [" and ".join(map(context.catalog.label, pair)) for pair in pairs]
     return Check(
         step="Social Statuses together",
         mark="✘" if apart else "✔",
@@ -136,6 +143,7 @@ def check_social_statuses(context: RuleContext) -> Check | None:
         if apart
         else "Each may be held with the others.",
         citation=STATUS_CITATION,
+        copies=tuple(dict.fromkeys(taken.copy_id for pair in pairs for taken in pair)),
     )
 
 
@@ -158,6 +166,7 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
             words=f"{context.catalog.label(taken)} lets no one have a good Reputation, "
             f"as they have from {', '.join(giving)}.",
             citation=entry.citation,
+            copies=(taken.copy_id,),
         )
         for entry, taken, _ in facts_in_force(created, "bars_positive_reputation")
     )

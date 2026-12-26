@@ -32,6 +32,7 @@ from armarius.port import (
     FormRequest,
     Group,
     Question,
+    Remark,
     Section,
     SectionView,
     SeenContext,
@@ -41,6 +42,7 @@ from armarius.port import (
     switch_rule,
 )
 from armarius.port.description import known_secrets
+from armarius.port.entry_choices import listing
 from armarius.records import (
     AbilityXp,
     ArtXp,
@@ -297,6 +299,8 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
             Fact(label="Tier", value="Free"),
             Fact(label="Why it is free", value="House Flambeau (DE p. 46)"),
         ),
+        description="You can take physical punishment better than most people. "
+        "You get a +3 bonus on your Soak score.",
     )
     assert (spells.key, spells.title) == ("spells", "Known Spells")
     assert spells.columns == ("Spell", "Arts", "Level", "Casting Score")
@@ -334,6 +338,78 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
     )
     # A requisite follows its own kind of Art in the short form.
     assert weave.cells == ("Weave", "In(Cr)Vi(Im)", "10", "1")
+
+
+def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
+    tmp_path: Path,
+) -> None:
+    """Magic Items is only for a Redcap (DE p. 92), a Bard should be Educated in
+    it (DE p. 71), no one but a magus is a Hermetic Magus (DE p. 85), and no two
+    Social Statuses go together unless one says so (DE p. 63). What is gained in
+    play answers to no rule of creation."""
+    gained = Grant(reason="A story", book=DE_BOOK, page=272, gained="In Play")
+    alys = Character(
+        id="ch-alys",
+        name="Alys",
+        type="companion",
+        play_state="In Play",
+        owner="ana",
+        known=True,
+        virtues_and_flaws=(
+            TakenEntry(id="vf_magic_items", copy_id="items"),
+            TakenEntry(id="vf_magic_items", copy_id="more", grant=gained),
+            TakenEntry(id="vf_bard", copy_id="bard"),
+            TakenEntry(id="vf_hermetic_magus", copy_id="magus"),
+            TakenEntry(id="vf_berserk", copy_id="berserk"),
+        ),
+    )
+    path = new_saga(tmp_path, alys)
+    with SagaReader.open(path) as reader:
+        sheets = [
+            character_sheet(reader, viewer, alys.id, CATALOG)
+            for viewer in (DESKTOP, Viewer("ana", "player"))
+        ]
+    # A player reads of their own just what the storyguide does.
+    for sheet in sheets:
+        assert sheet is not None
+        shown = {e.key: e.details for e in _section(sheet, "virtues_and_flaws").entries}
+        said = {key: details.remarks for key, details in shown.items() if details}
+        apart = Remark(
+            mark="✘",
+            words="Neither says it may be held with the other: Bard and Hermetic Magus.",
+        )
+        assert said == {
+            "#items": (Remark(mark="✘", words="Magic Items is only for a Redcap."),),
+            "#more": (),
+            "#bard": (
+                Remark(
+                    mark="☞", words="They should take the Educated (Bardic) Virtue."
+                ),
+                apart,
+            ),
+            "#magus": (
+                Remark(mark="✘", words="Not for their type: Hermetic Magus."),
+                apart,
+            ),
+            "#berserk": (),
+        }
+        # One over 750 characters hands over its summary, and all of it to read.
+        items, berserk = shown["#items"], shown["#berserk"]
+        assert items is not None and berserk is not None
+        assert items.description.startswith("You begin with 25 more starting levels")
+        assert not items.abridged and not items.full_description
+        assert berserk.abridged and len(berserk.description) <= 750
+        assert len(berserk.full_description) > 750
+    # So does a list to pick from, before any is taken.
+    berserk, tough = (CATALOG.entries[id] for id in ("vf_berserk", "vf_tough"))
+    assert isinstance(berserk, VirtueOrFlaw) and isinstance(tough, VirtueOrFlaw)
+    listed = {
+        entry.key: entry for entry in listing((berserk, tough), "Virtues").entries
+    }
+    long, short = (listed[each.id].details for each in (berserk, tough))
+    assert long is not None and short is not None
+    assert (long.description, long.full_description) == (berserk.summary, berserk.text)
+    assert (short.description, short.abridged) == (tough.text, False)
 
 
 def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
