@@ -15,8 +15,8 @@ from .themes import Palette
 def draw_trail(
     crumbs: QHBoxLayout, names: list[str], p: Palette, up_to: Callable[[int], None]
 ) -> None:
-    """Put `names` on `crumbs`; a click on a page above the one on show goes
-    `up_to` it."""
+    """The page on show, the last of `names`, can't be clicked; `up_to` gets
+    the level of any other that is."""
     widgets.clear_layout(crumbs)
     for at, name in enumerate(names):
         if at:
