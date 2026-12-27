@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import fixture_saga
 import pytest
-from conftest import INFO
+from conftest import INFO, writer_on
 from gui_kit import (
     FLAMMA,
     RECORDS,
@@ -66,7 +66,6 @@ from armarius.commands import (
     Seat,
     SetCreationXp,
 )
-from armarius.commands.writer import SingleWriter
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.settings_window import SettingsWindow
@@ -268,7 +267,8 @@ def test_a_saga_opens_from_its_card_and_escape_closes_it(
     QTest.keyClick(window, Qt.Key.Key_Escape)
     assert window.crumb_names() == ["Sagas"]
     # Its writer has let the file go, so another may open it.
-    SingleWriter(sagas / "Durenmar.armarius", dice=SeededDice(1)).close()
+    with writer_on(sagas / "Durenmar.armarius", dice=SeededDice(1)):
+        pass
 
 
 @pytest.mark.shows("page/shelf | Saga cards: Covenants and Characters counts")

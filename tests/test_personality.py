@@ -47,7 +47,6 @@ from armarius.commands import (
     Result,
     RollPersonality,
     RollReputation,
-    SingleWriter,
     SpendConfidence,
     SwitchRule,
 )
@@ -133,12 +132,10 @@ def ask(
 ) -> Result:
     """The answer with the dice falling so, every one of them thrown."""
     dice = Falls(*faces)
-    writer = SingleWriter(path, dice=dice, catalog=catalog)
-    try:
-        return writer.submit(asked).result(10)
-    finally:
-        writer.close()
-        assert dice.left == []
+    with writer_on(path, dice=dice, catalog=catalog) as writer:
+        result = writer.submit(asked).result(10)
+    assert dice.left == []
+    return result
 
 
 #: Each type's distances (DE p. 29).

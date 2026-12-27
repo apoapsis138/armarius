@@ -26,20 +26,6 @@ TESTS_DIR = REPO / "tests"
 #: The SingleWriter( calls each file makes itself instead of using
 #: `writer_on`. A count only goes down, and no file is added.
 HAND_BUILT_WRITERS = {
-    "test_creation_abilities.py": 2,
-    "test_creation_experience.py": 4,
-    "test_creation_finishing.py": 3,
-    "test_creation_houses.py": 1,
-    "test_creation_mythic.py": 1,
-    "test_creation_virtues.py": 6,
-    "test_desktop_port.py": 1,
-    "test_gui_shell.py": 1,
-    "test_personality.py": 1,
-    "test_remote_host.py": 3,
-    "test_season_advance.py": 1,
-    "test_season_properties.py": 3,
-    "test_season_undo.py": 4,
-    "test_seat_permissions.py": 1,
     "test_single_writer.py": 2,
 }
 
@@ -72,7 +58,7 @@ BARE_REFUSALS = {
     "test_season_advance.py": 2,
     "test_season_properties.py": 2,
     "test_season_undo.py": 17,
-    "test_seat_permissions.py": 15,
+    "test_seat_permissions.py": 9,
     "test_single_writer.py": 15,
     "test_social_statuses.py": 1,
 }
@@ -90,13 +76,7 @@ TEST_SLEEPS = {
 MAX_TEST_FILE_LINES = 1000
 #: The length of each file allowed past it, exactly. A length only goes down,
 #: and no file is added.
-LONG_TEST_FILES = {
-    "test_catalog_gate.py": 1558,
-    "test_creation_requirements.py": 1041,
-    "test_content_packs.py": 1665,
-    "test_remote_host.py": 1492,
-    "test_seat_permissions.py": 1217,
-}
+LONG_TEST_FILES: dict[str, int] = {}
 
 
 def _is_private_part(name: str) -> bool:
