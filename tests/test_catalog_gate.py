@@ -827,6 +827,7 @@ ONE_OF_A_KIND: dict[FactName, str] = {
     "uses_untrained": "Jack-of-All-Trades alone lifts the untrained rule (DE p. 87)",
     "zero_always_botches": "Careless with alone makes any zero a botch (DE p. 122)",
     "ignores_specialties": "Unspecialized alone takes them away (DE p. 149)",
+    "ignores_the_gift": "Unaffected by The Gift alone says it of its holder (DE p. 114)",
 }
 #: Facts no shipped entry carries, each with the entries that will.
 AWAITING_AN_ENTRY: dict[FactName, str] = {}

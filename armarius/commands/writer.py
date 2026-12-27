@@ -250,7 +250,7 @@ class SingleWriter:
             asked,
             saga,
             expected_role,
-            lambda: botch_dice_for(asked, saga, self.catalog_for(saga)),
+            lambda viewer: botch_dice_for(asked, saga, self.catalog_for(saga), viewer),
         )
 
     def creation_checklist(
@@ -267,7 +267,7 @@ class SingleWriter:
             asked,
             saga,
             expected_role,
-            lambda: asked.checklist(saga, self.catalog_for(saga)),
+            lambda _: asked.checklist(saga, self.catalog_for(saga)),
         )
 
     def _ask[A](
@@ -275,7 +275,7 @@ class SingleWriter:
         asked: Command,
         saga: SagaReads,
         expected_role: Role | None,
-        answer: Callable[[], A],
+        answer: Callable[[Viewer], A],
     ) -> A | Refused:
         now = self._admission(asked)
         viewer = _viewer(asked, now, now, None, expected_role)
@@ -609,7 +609,7 @@ def _applied(
 ) -> Applied:
     return Applied(
         event,
-        tuple(made.roll for made in rolls),
+        tuple(made.shown for made in rolls),
         tuple(made.id for made in rolls),
         created_id=created_id,
         checks=tuple(checks),

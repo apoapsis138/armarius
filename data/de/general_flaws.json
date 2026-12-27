@@ -1160,75 +1160,10 @@
       "text": "Perhaps due to his beast blood or feral upbringing, the character has the strong natural smell of a wild animal. Humans tend to avoid being too close to him, and may be on edge in his vicinity without knowing why. He may well spook domesticated animals if he surprises them. He suffers a –1 penalty to social interactions (which stacks with the penalties imposed by The Gift, if he has it), and develops a negative Reputation of Unclean at level 2. However, if he has Initiated the Sensory Magic Mystery (described in Houses of Hermes: Mystery Cults, page 27), any spells he casts with a Scent Target have twice their normal area of effect.",
       "modifiers": [
         {
-          "total": "characteristic",
-          "target": "intelligence",
+          "total": "every_roll",
           "amount": -1,
           "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "perception",
-          "amount": -1,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "strength",
-          "amount": -1,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "stamina",
-          "amount": -1,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "presence",
-          "amount": -1,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "communication",
-          "amount": -1,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "dexterity",
-          "amount": -1,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "quickness",
-          "amount": -1,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction"
+            "kind": "other_person"
           }
         }
       ],
@@ -2271,11 +2206,10 @@
           "words": "A character who has The Gift can't take it. The Blatant Gift is for them."
         }
       ],
-      "not_applied": [
+      "facts": [
         {
-          "effect": "People and animals react to them as if they had The Gift",
-          "moment": "Make a magus",
-          "rules": "Arts, the Gift, and vis"
+          "name": "felt_as",
+          "manner": "magical_air"
         }
       ]
     },

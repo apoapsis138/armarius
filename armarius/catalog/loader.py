@@ -19,7 +19,7 @@ from ..records import parse_catalog_id
 from .abilities import Ability, AbilityTypeEntry
 from .conditions import MayEnter, leaves, states_named
 from .contents import Catalog, PackInfo
-from .effects import InCircumstance
+from .effects import InCircumstance, OtherPersonIs
 from .entries import ArtEntry
 from .packs import DEFAULT_PACK_LIMITS, PACK_MANIFEST, PackLimits, os_error, read_pack
 from .reading import CatalogError, parse_entries
@@ -118,7 +118,7 @@ def _check_virtues_and_flaws(
         for what, items in (("modifiers", entry.modifiers), ("facts", entry.facts)):
             for index, item in enumerate(items):
                 when = item.when
-                if when is None or isinstance(when, InCircumstance):
+                if when is None or isinstance(when, InCircumstance | OtherPersonIs):
                     continue
                 if not offered.issuperset(states_named(leaves(when))):
                     raise CatalogError(

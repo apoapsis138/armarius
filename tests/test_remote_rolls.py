@@ -30,6 +30,7 @@ from seat_kit import (
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Applied,
+    Create,
     Desk,
     RollEvent,
     SingleWriter,
@@ -572,3 +573,59 @@ async def test_claimed_circumstances_over_wire(
             ana_pipe.close_peer()
         finally:
             host.stop()
+
+
+async def test_whom_a_roll_is_with_over_wire(
+    host: RemoteHost, writer: SingleWriter, identity: ident.HostIdentity
+) -> None:
+    """A kind of being or a character, in the roll and in its base botch dice.
+    One the seat can't read is refused as one that isn't there, and anything
+    else is malformed."""
+    unseen = Character(id="", name="Unseen", known=False)
+    created = writer.submit(Create(actor=Desk(), record=unseen, words="Added.")).result(
+        5
+    )
+    assert isinstance(created, Applied) and created.created_id
+    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+
+    async def ask(**changed: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+        roll = {**LOOK, **changed}
+        whole = {**roll, "request_id": "r1", "as_role": "player"}
+        question = {
+            "type": "base_botch_dice",
+            "request_id": "q1",
+            "roll": roll,
+            "as_role": "player",
+        }
+        answers: list[dict[str, Any]] = []
+        for message in (whole, question):
+            await send_json(ana_ch, message)
+            answers.append(await recv_json(ana_ch))
+        return answers[0], answers[1]
+
+    def gift(answer: dict[str, Any]) -> list[tuple[str, int, int]]:
+        (made,) = answer["rolls"]
+        lines = [
+            (each["label"], each["amount"], each["page"]) for each in made["lines"]
+        ]
+        return [line for line in lines if line[0].startswith("Gift")]
+
+    made, base = await ask(with_whom="mundane_humans")
+    assert (gift(made), base["type"]) == ([("Gift", -3, 204)], "botch_dice")
+    for nobody in ({}, {"with_whom": None}):
+        assert gift((await ask(**nobody))[0]) == []
+
+    refused = [
+        await ask(with_whom={"character_id": each})
+        for each in (created.created_id, "nobody", "cov-hidden")
+    ]
+    words = {(each["reason"], each["words"]) for pair in refused for each in pair}
+    assert words == {("invalid", "There is no such character to make the roll with.")}
+    own = await ask(with_whom={"character_id": "ch-ana"})
+    assert {each["words"] for each in own} == {
+        "A character can't make a roll with themselves."
+    }
+    for bad in ("ghosts", {"character_id": "../x"}, {"character_id": "x", "as": "y"}):
+        for answer in await ask(with_whom=bad):
+            assert (answer["type"], answer["code"]) == ("error", "malformed")
+    ana_pipe.close_peer()

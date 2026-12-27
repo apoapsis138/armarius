@@ -675,75 +675,11 @@
       "text": "You have a natural understanding of faerie ways, perhaps due to spending time among them. You get a +2 to all rolls involving social interaction with faeries. You also gain the effects of the Common Sense Virtue, but only when the situation pertains to faeries. You may purchase Faerie Lore at character generation, even if normally unable to take Arcane Abilities.",
       "modifiers": [
         {
-          "total": "characteristic",
-          "target": "intelligence",
+          "total": "every_roll",
           "amount": 2,
           "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction_with_faeries"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "perception",
-          "amount": 2,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction_with_faeries"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "strength",
-          "amount": 2,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction_with_faeries"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "stamina",
-          "amount": 2,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction_with_faeries"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "presence",
-          "amount": 2,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction_with_faeries"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "communication",
-          "amount": 2,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction_with_faeries"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "dexterity",
-          "amount": 2,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction_with_faeries"
-          }
-        },
-        {
-          "total": "characteristic",
-          "target": "quickness",
-          "amount": 2,
-          "when": {
-            "kind": "circumstance",
-            "circumstance": "social_interaction_with_faeries"
+            "kind": "other_person",
+            "is_a": "faeries"
           }
         }
       ],
@@ -2717,11 +2653,16 @@
           "words": "No one may have both Blatant Magical Air and the Blatant Gift."
         }
       ],
+      "facts": [
+        {
+          "name": "felt_as",
+          "manner": "blatant_magical_air"
+        }
+      ],
       "not_applied": [
         {
-          "effect": "–6 to social actions, and the hatred and fear of mundane people",
-          "moment": "Make a magus",
-          "rules": "Arts, the Gift, and vis"
+          "effect": "The hatred and fear of mundane people",
+          "at_table": "The storyguide judges it."
         }
       ]
     },

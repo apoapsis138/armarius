@@ -532,11 +532,10 @@
           "words": "No one may have both Gentle Gift and Blatant Gift."
         }
       ],
-      "not_applied": [
+      "facts": [
         {
-          "effect": "No social penalties of The Gift with people and animals",
-          "moment": "Make a magus",
-          "rules": "Arts, the Gift, and vis"
+          "name": "felt_as",
+          "manner": "gentle_gift"
         }
       ]
     },
@@ -1263,11 +1262,16 @@
           "words": "Blatant Gift is only for a character who has The Gift."
         }
       ],
+      "facts": [
+        {
+          "name": "felt_as",
+          "manner": "blatant_gift"
+        }
+      ],
       "not_applied": [
         {
-          "effect": "–6 to interaction rolls with normal people and animals, and people immediately sense something strange",
-          "moment": "Make a magus",
-          "rules": "Arts, the Gift, and vis"
+          "effect": "People immediately sense something strange, and animals are extremely disturbed",
+          "at_table": "The storyguide judges it."
         }
       ]
     },

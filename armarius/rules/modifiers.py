@@ -38,6 +38,7 @@ from ..catalog import (
     MythicCompanionKind,
     Not,
     Opens,
+    OtherPersonIs,
     Ratio,
     TotalKind,
     Unstacked,
@@ -73,6 +74,11 @@ def standing(condition: Condition | Asked, context: RuleContext) -> Standing:
         case InCircumstance(circumstance=circumstance):
             claimed = circumstance in context.claimed_circumstances
             return "met" if claimed else "lacking"
+        case OtherPersonIs(is_a=kind, parma_protects=blocked):
+            other = context.other
+            deals = other is not None and (kind is None or other.is_a(kind))
+            safe = other is not None and blocked and other.has_parma
+            return "met" if deals and not safe else "lacking"
         case IsOfType(type=wanted):
             return "met" if context.character.type == wanted else "broken"
         case IsOfHouse(house=house):
@@ -286,9 +292,10 @@ def held_down(
     context: RuleContext, characteristic: str, lines: Iterable[Line]
 ) -> tuple[Line, ...]:
     """What brings the `lines` of that Characteristic down to the most that an
-    entry they hold lets it be, if they come to more. What a roller claims for
-    one roll isn't held down."""
-    reached = sum(line.amount for line in lines if not line.circumstance)
+    entry they hold lets it be, if they come to more. What counts for one roll,
+    as a roller claims or for whom it is with, isn't held down."""
+    lasting = (x for x in lines if not (x.circumstance or x.for_other_person))
+    reached = sum(line.amount for line in lasting)
     ceilings = [
         (most, at, entry, taken)
         for at, (entry, taken) in enumerate(held_entries(context)[0])
@@ -410,6 +417,7 @@ def collect_modifiers(
                 circumstance=modifier.circumstance,
                 floor=modifier.floor if isinstance(modifier, Modifier) else 0,
                 picked_from=picked_from,
+                for_other_person=isinstance(modifier.when, OtherPersonIs),
             )
             lines.append((modifier, line))
     return _stacked(lines), unknown

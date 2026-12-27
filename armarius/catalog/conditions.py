@@ -34,7 +34,9 @@ from .shapes import (
 )
 from .vocabulary import (
     Barrable,
+    BeingKind,
     GiftKind,
+    GiftManner,
     StatusClass,
     Strength,
     TotalKind,
@@ -57,6 +59,8 @@ FactName = Literal[
     "uses_untrained",
     "zero_always_botches",
     "ignores_specialties",
+    "felt_as",
+    "ignores_the_gift",
 ]
 #: What says when a fact is so, and what says only how far it goes.
 _WHENEVER: Final = frozenset({"when", "if_chosen", "apart_from"})
@@ -142,6 +146,29 @@ class IgnoresSpecialties(AnyFact):
     """No specialty of theirs counts."""
 
     name: ClassVar[Literal["ignores_specialties"]] = "ignores_specialties"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FeltAs(AnyFact):
+    """Others feel The Gift in them in that `manner`, or feel it though they
+    have none."""
+
+    name: ClassVar[Literal["felt_as"]] = "felt_as"
+    manner: GiftManner
+    #: The one kind of being an inoffensive one doesn't bother.
+    to: BeingKind | None = None
+
+    def __post_init__(self) -> None:
+        if (self.to is None) == (self.manner == "inoffensive"):
+            raise BadField("only what is inoffensive is so to one kind", "to")
+        AnyFact.__post_init__(self)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IgnoresTheGift(AnyFact):
+    """The Gift in others doesn't affect them."""
+
+    name: ClassVar[Literal["ignores_the_gift"]] = "ignores_the_gift"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -255,6 +282,8 @@ Fact = (
     | UsesUntrained
     | ZeroAlwaysBotches
     | IgnoresSpecialties
+    | FeltAs
+    | IgnoresTheGift
 )
 
 

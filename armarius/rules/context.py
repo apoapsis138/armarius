@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from ..catalog import Catalog, VirtueFlawAllowance
+from ..catalog import BeingKind, Catalog, Citation, VirtueFlawAllowance
 from ..records import (
     REALMS,
     Character,
@@ -66,6 +66,36 @@ def check_claimed[C: (tuple[str, ...], list[str])](claimed: C) -> C:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class GiftExcuse:
+    """Why The Gift of another does nothing, and where it is printed."""
+
+    words: str
+    citation: Citation
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OtherPerson:
+    """Whom a character deals with: what of them a rule may turn on, and no
+    more. `the_gift.other_person` reads it from a record."""
+
+    #: Every kind of being they count as.
+    kinds: frozenset[BeingKind]
+    has_the_gift: bool = False
+    covenant_id: str | None = None
+    #: What makes The Gift of others nothing to them, whoever has it.
+    protections: tuple[GiftExcuse, ...] = ()
+    #: Whether they have a Parma Magica they can use.
+    has_parma: bool = False
+    #: The same person as whoever asked may read them, if that is less. What
+    #: only the whole record says is then left out of a total.
+    as_read: OtherPerson | None = None
+
+    def is_a(self, kind: BeingKind) -> bool:
+        """Whether they count as that kind, and whoever asked may know it."""
+        return kind in self.kinds and (self.as_read is None or self.as_read.is_a(kind))
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RuleContext:
     """Everything the rule engine reads to compute a total."""
 
@@ -81,6 +111,8 @@ class RuleContext:
     picked_amounts: Mapping[str, int] = field(
         default_factory=dict[str, int], hash=False
     )
+    #: Whom the character deals with, if the total is based on social interaction.
+    other: OtherPerson | None = None
 
     @property
     def allowance(self) -> VirtueFlawAllowance | None:
