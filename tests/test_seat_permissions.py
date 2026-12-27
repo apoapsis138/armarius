@@ -97,6 +97,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.rules import OPTIONS, Place
+from armarius.rules.dice import SeededDice
 from armarius.seats import TROUPE, Role
 from armarius.store import SagaReader
 
@@ -365,8 +366,17 @@ def test_who_may_advance_the_season_or_switch_a_rule(
     ],
 )
 def test_who_may_roll_for_which_character(
-    path: Path, writer: SingleWriter, actor: Actor, character_id: str, expected: str
+    path: Path,
+    writer: SingleWriter,
+    monkeypatch: pytest.MonkeyPatch,
+    actor: Actor,
+    character_id: str,
+    expected: str,
 ):
+    thrown: list[int] = []
+    monkeypatch.setattr(
+        SeededDice, "face", lambda _, sides: thrown.append(sides) or sides
+    )
     heard: list[RollEvent] = []
     writer.on_roll(heard.append)
     read = RecordsRead({character_id: SEEDED})
@@ -413,9 +423,10 @@ def test_who_may_roll_for_which_character(
     with SagaReader.open(path) as saga:
         for asked in (casting, looking, dared, heard_of):
             heard.clear()
+            thrown.clear()
             result = writer.submit(asked).result(10)
             assert outcome(result) == expected
-            assert len(heard) == (expected == "applied")
+            assert len(heard) == bool(thrown) == (expected == "applied")
             answer = writer.base_botch_dice(asked, saga)
             if expected == "applied":
                 assert isinstance(answer, BotchDice)

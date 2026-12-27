@@ -788,7 +788,7 @@ def test_escape_hatch_holds_only_approved_rules_that_name_their_page() -> None:
 AWAITING_A_RULE: dict[FactName, str] = {}
 #: Facts on one shipped entry so far. Adding to either list is a design decision.
 ONE_SO_FAR: dict[FactName, str] = {
-    "barred_from": "Stockade Parma Magica (DE p. 145) can't suppress its Parma, and will say so",
+    "barred_from": "Stockade Parma Magica (DE p. 145) stops its holder suppressing their Parma",
     "may_enter": "Fury (DE p. 131) offers a state as Berserk does",
 }
 #: Facts one entry of the book alone says, though a pack's could.

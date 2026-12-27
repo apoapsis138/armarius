@@ -317,8 +317,8 @@ def test_who_may_cast_a_hermetic_spell(
     assert heard == []
 
 
-def test_a_suppressed_gift_still_bothers_people() -> None:
-    """DE p. 146: they go on suffering The Gift's penalties, so they have it."""
+def test_a_suppressed_gift_is_still_the_gift() -> None:
+    """DE p. 146: what asks whether they have The Gift is told they do."""
     context = RuleContext(
         saga=INFO,
         character=replace(FLAMMA, virtues_and_flaws=(GIFT, SUPPRESSED)),
@@ -329,22 +329,40 @@ def test_a_suppressed_gift_still_bothers_people() -> None:
 
 
 def test_each_tradition_has_a_rule_of_its_own(
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Another tradition is a name and a rule, and leaves Hermetic magic's
-    alone."""
+    alone. A Content pack's own entries train and bar as the book's do."""
     assert set(TRADITIONS) == set(get_args(Tradition))
     hedge = cast(Tradition, "hedge_magic")
     monkeypatch.setitem(cast(Any, TRADITIONS), hedge, lambda context: None)
-    context = RuleContext(
-        saga=INFO,
-        character=replace(FLAMMA, virtues_and_flaws=(GIFT,)),
-        place=MUNDANE,
-        catalog=load_definitive_edition(),
-    )
-    assert hindrance(context, hedge) is None
-    stops = hindrance(context, "hermetic_magic")
-    assert stops and stops.citation.page == 203
+    taught = {"id": "vf_taught", "kind": "virtue", "name": "Taught", "size": "minor"}
+    taught |= {"category": "general"}
+    taught |= {"facts": [{"name": "trained_in", "target": "hermetic_magic"}]}
+    stopped = taught | {"id": "vf_stopped", "kind": "flaw", "name": "Stopped"}
+    stopped |= {"facts": [{"name": "barred_from", "target": "hermetic_magic"}]}
+    fixed = stopped | {"id": "vf_fixed", "name": "Fixed"}
+    fixed |= {"facts": [{"name": "barred_from", "target": "parma_magica"}]}
+    book = load_definitive_edition()
+    catalog = made_up_pack(tmp_path, taught, stopped, fixed, base=book)
+
+    def pages(*held: str) -> list[int | None]:
+        """Where what stops them is printed, for each tradition in turn."""
+        entries = (GIFT, *(TakenEntry(id=each) for each in held))
+        context = RuleContext(
+            saga=INFO,
+            character=replace(FLAMMA, virtues_and_flaws=entries),
+            place=MUNDANE,
+            catalog=catalog,
+        )
+        found = (hindrance(context, each) for each in ("hermetic_magic", hedge))
+        return [stops and stops.citation.page for stops in found]
+
+    assert pages() == [203, None]
+    assert pages("vf_taught") == [None, None]
+    # What stops something else leaves their casting alone.
+    assert pages("vf_taught", "vf_fixed") == [None, None]
+    assert pages("vf_taught", "vf_stopped") == [9, None]
 
 
 def test_an_ability_roll_is_judged_and_writes_nothing(
