@@ -1,8 +1,10 @@
-"""Help text names controls and sections, never where they sit on screen.
+"""Text on screen names controls and sections, never where they sit.
 
 Layouts move as screens are ported or resized, so help pages under
-`armarius/help/` name a control, chapter or section rather than saying
-where it sits on screen (DESIGN.md section 8).
+`armarius/help/`, and the labels, hints and messages written in the port and
+the ported desktop, name a control, chapter or section rather than saying
+where it sits on screen (DESIGN.md section 8). Docstrings and the names in
+`__all__` aren't shown, so they are left out.
 
 `ALLOWED_TEXT` names any deliberate non-spatial phrase that matches the
 pattern, each with its reason.
@@ -10,9 +12,12 @@ pattern, each with its reason.
 
 from __future__ import annotations
 
+import ast
 import re
 from collections.abc import Iterator, Mapping
 from pathlib import Path
+
+from test_import_contracts import QUARANTINED
 
 ROOT = Path(__file__).resolve().parent.parent / "armarius"
 
@@ -63,6 +68,14 @@ ALLOWED_TEXT: dict[tuple[str, str], str] = {
         "help/workspace.md",
         "beside the Definitive Edition",
     ): "means in addition to the core book, not a position on screen",
+    (
+        "port/in_play.py",
+        "is added beside ",
+    ): "one Social Status held in addition to another",
+    (
+        "port/in_play.py",
+        "is kept beside the new one",
+    ): "one Social Status held in addition to another",
 }
 
 
@@ -77,18 +90,43 @@ def _excused_spans(text: str, phrases: list[str]) -> list[tuple[int, int]]:
     return spans
 
 
-def _help_matches(
-    root: Path = ROOT,
-) -> Iterator[tuple[str, int, str, re.Match[str]]]:
-    """Each screen-placement match in help files: file, line, line text, match."""
+def _texts(root: Path) -> Iterator[tuple[str, int, str]]:
+    """Each text written for the screen: its file, line and words."""
     help_dir = root / "help"
     paths = sorted(help_dir.rglob("*.md"))
     assert paths, f"no help files found under {help_dir}"
     for path in paths:
         where = path.relative_to(root).as_posix()
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            for match in PLACEMENT.finditer(line):
-                yield where, number, line, match
+            yield where, number, line
+    for path in sorted([*(root / "port").rglob("*.py"), *(root / "gui").rglob("*.py")]):
+        where = path.relative_to(root).as_posix()
+        if f"armarius/{where}" in QUARANTINED:
+            continue
+        nodes = list(ast.walk(ast.parse(path.read_text(encoding="utf-8"))))
+        not_shown: set[ast.AST] = set()
+        for node in nodes:
+            match node:
+                case ast.Expr():
+                    not_shown.add(node.value)
+                case ast.Assign(targets=[ast.Name(id="__all__")]):
+                    not_shown.update(ast.walk(node.value))
+                case _:
+                    pass
+        for node in nodes:
+            if node in not_shown or not isinstance(node, ast.Constant):
+                continue
+            if isinstance(node.value, str):
+                yield where, node.lineno, node.value
+
+
+def _matches(
+    root: Path = ROOT,
+) -> Iterator[tuple[str, int, str, re.Match[str]]]:
+    """Each screen-placement match: its file, line, text and match."""
+    for where, line, text in _texts(root):
+        for match in PLACEMENT.finditer(text):
+            yield where, line, text, match
 
 
 def placement_violations(
@@ -98,7 +136,7 @@ def placement_violations(
     `allowed` that no match needs."""
     unused = set(allowed)
     bad: list[str] = []
-    for where, line, text, match in _help_matches(root):
+    for where, line, text, match in _matches(root):
         m_start, m_end = match.span()
         covering = [
             entry
@@ -119,7 +157,7 @@ def placement_violations(
     ]
 
 
-def test_help_names_controls_not_screen_placement():
+def test_screen_text_names_controls_not_screen_placement():
     bad = placement_violations(ALLOWED_TEXT)
     assert not bad, (
         "Name the control or section instead of where it sits on the screen "
@@ -155,6 +193,17 @@ def test_scanner_catches_screen_placement_and_allows_game_text(tmp_path: Path):
         "The totals appear above **Advancement**.\n",
         encoding="utf-8",
     )
+    (tmp_path / "port").mkdir()
+    (tmp_path / "port" / "page.py").write_text(
+        '"""The table beside the card."""\n'
+        'HINT = "Type a score " "beside each Ability."\n'
+        'def said(name): return f"{name} is in the list below."\n',
+        encoding="utf-8",
+    )
+    unported = Path(min(name for name in QUARANTINED if "/gui/" in name))
+    (tmp_path / "gui").mkdir()
+    (tmp_path / "gui" / unported.name).write_text('OLD = "beside it"\n', "utf-8")
+    (tmp_path / "gui" / "new.py").write_text('TIP = "At the top."\n', "utf-8")
     assert placement_violations({}, tmp_path) == [
         "help/sample.md:7 'under the chapters'",
         "help/sample.md:8 'beside'",
@@ -172,6 +221,9 @@ def test_scanner_catches_screen_placement_and_allows_game_text(tmp_path: Path):
         "help/sample.md:20 'options below'",
         "help/sample.md:21 'beneath the header'",
         "help/sample.md:22 'above **Advancement**'",
+        "gui/new.py:1 'At the top'",
+        "port/page.py:2 'beside'",
+        "port/page.py:3 'list below'",
     ]
 
 

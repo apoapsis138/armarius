@@ -325,7 +325,7 @@ Someone who isn't a magus can join only the House a Virtue opens to them: a Redc
 
 Early Childhood and Later Life show the character's Abilities as one table. A row has the experience earlier steps gave, a box for this step's, the total, the score and the Specialty.
 
-**You type** this step's experience and any Specialty. Totals, scores and the points left change as you go, and a score that would change shows as "2 → 3". A box is greyed out where the step's experience can't buy that Ability.
+**You type** this step's experience and any Specialty. To change what an earlier step gave, open that step. Totals, scores and the points left change as you go, and a score that would change shows as "2 → 3". A box is greyed out where the step's experience can't buy that Ability.
 
 - **Add an Ability…** adds a row for one not shown yet. It is kept once you save with some experience in it.
 - **Save** keeps every row at once. If something else changed the character first, nothing is saved, the app says why and what you typed stays. Where the change was to the same experience or Specialty, that box shows what was saved instead.
