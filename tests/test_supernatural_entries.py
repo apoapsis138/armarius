@@ -5,6 +5,7 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Demonic Blood, Demonic Might and Demonic Powers: pp. 75-76
 - Faerie Blood, Folk Magic and Magical Blood: pp. 79, 81-82 and 93
 - Maker of Textured Vessels and Maker of Water Vessels: pp. 94-95
+- Sense Holiness and Unholiness: pp. 107 and 170
 - Strong Angelic Heritage and Strong Faerie Blood: pp. 109 and 110
 - Bound to (Role), Cursed Guile and False Power: pp. 121, 124 and 128-129
 - Flawed Powers, Manifest Sin and Monstrous Blood: pp. 130, 136 and 138
@@ -266,7 +267,8 @@ def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
     path: Path, writer: SingleWriter
 ) -> None:
     """DE pp. 94-95: the leather version is "a separate version of this Virtue".
-    DE pp. 93 and 138: "exposure to the Magic realm"."""
+    DE pp. 93 and 138: "exposure to the Magic realm". DE p. 170: the Ability is
+    "granted by the Divine realm"."""
 
     def taking(entry: TakenEntry, **asked: str) -> Callable[[], Result]:
         ref = EntryRef(id=entry.id, choices=entry.choices)
@@ -285,6 +287,10 @@ def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
         human = _taken(blood, being="magic_human", characteristic="stamina")
         refused(taking(human, realm="infernal"), "always of the Magic realm")
         assert isinstance(taking(human)(), Applied)
+    holiness = _taken("vf_sense_holiness_and_unholiness")
+    refused(taking(holiness, realm="magic"), "always of the Divine realm")
+    assert isinstance(taking(holiness)(), Applied)
+    assert held(path)[0].virtues_and_flaws[-1].realm == "divine"
 
 
 @pytest.mark.parametrize(
