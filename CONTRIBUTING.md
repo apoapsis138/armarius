@@ -430,12 +430,15 @@ until it has one.
 ### The experimental Mac Build
 
 Releases carry no Mac Build. The Mac Build workflow
-(`.github/workflows/mac.yml`) makes one for Apple silicon, unsigned, and
-checks that it opens and can host (`tools/mac_smoke.py`). A pull request
+(`.github/workflows/mac.yml`) makes one for Apple silicon, with no Apple
+developer certificate, and checks that it opens and can host
+(`tools/mac_smoke.py`). A pull request
 that touches its files only builds and checks it. To publish one, the
 maintainer runs the workflow by hand from `main` (Actions, Mac Build, Run
 workflow). That adds a pre-release with a `macos-` tag, which starts none
 of a release's workflows and which the app's update check never offers.
+For another, run the workflow again: re-running a finished run fails,
+because its tag is taken.
 Its notes are `.github/mac-build-notes.md`.
 
 ### Release rhythm

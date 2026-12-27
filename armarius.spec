@@ -6,9 +6,9 @@
 #
 #     uv run --group build pyinstaller armarius.spec --noconfirm
 #
-# makes dist/Armarius/, and on a Mac dist/Armarius.app too. The files the app reads from its own folder are
-# listed in APP_FILES; tests/test_build_spec.py fails if the app reads one
-# that isn't.
+# makes dist/Armarius/, and on a Mac dist/Armarius.app too. The files the
+# app reads from its own folder are listed in APP_FILES;
+# tests/test_build_spec.py fails if the app reads one that isn't.
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
@@ -114,10 +114,10 @@ if sys.platform == "darwin":
         version=version,
         bundle_identifier="me.apoapsis.armarius",
         info_plist={
-            # PyInstaller reads whether the app runs in the background from
-            # the last program collected, the host: a console one, which
-            # would leave the desktop out of the Dock.
             "CFBundleExecutable": "Armarius",
+            # PyInstaller sets this for a console program, and goes by the
+            # last one collected, the host: the desktop would be left out
+            # of the Dock.
             "LSBackgroundOnly": False,
             "NSHighResolutionCapable": True,
             # The oldest macOS that Qt 6.12 supports.

@@ -1,8 +1,5 @@
-# The experimental Mac Build, for Apple silicon (CONTRIBUTING.md, "The
-# experimental Mac Build"). A pull request that touches its files builds
-# and checks it; run by hand from main (Actions tab -> Mac Build -> Run
-# workflow), it is also published as a pre-release. The pre-release's tag
-# doesn't match v*.*.*, so it starts none of a release's workflows.
+# See CONTRIBUTING.md, "The experimental Mac Build". The pre-release's tag
+# must not match v*.*.*, which starts a release's workflows.
 name: Mac Build
 
 on:

@@ -1,33 +1,41 @@
-"""Check a finished Mac Build: its desktop opens a window, and its host
-program listens for players on a throwaway saga.
+"""Check a finished Mac Build: macOS opens it as an app with a window, and
+its host program listens for players on a throwaway saga.
 
     uv run python tools/mac_smoke.py dist/Armarius.app
 
-Runs on a Mac only. The real saves and settings are never touched. Ends
-with an error, and what the program said, if either part fails.
+Runs on a Mac only. The real saves and settings are never touched, and the
+throwaway saga's host key is taken out of the keychain again. Ends with an
+error, and what the program said, if any part fails.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import plistlib
+import re
+import secrets
 import socket
 import subprocess
 import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import probe_kit  # before any ars_magica_manager import
-from boot_smoke import boot_saga
 
 from ars_magica_manager import launch, paths
+from ars_magica_manager.models import Covenant, Saga
+from ars_magica_manager.remote.identity import KEYCHAIN_SERVICE
+from ars_magica_manager.remote.plan import identity_name
 
 #: How long each program has to start, in seconds. A Mac checks a new
 #: app's files the first time it runs.
 PATIENCE = 90.0
-PORT = 18790
+#: The desktop's program, as armarius.spec names it.
+DESKTOP = "Armarius"
 
 #: Lists the windows on screen as [process id, width] pairs: Apple's own
 #: list, which needs no permission to read.
@@ -38,60 +46,147 @@ JSON.stringify(ObjC.deepUnwrap(ObjC.castRefToObject(found))
   .map(w => [w.kCGWindowOwnerPID, w.kCGWindowBounds.Width]));
 """
 
+#: The first bytes of a Mac program or library: 64-bit, or universal.
+_MACH_O = (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
 
-def has_window(process: subprocess.Popen[bytes]) -> bool:
-    """Whether `process` shows a window of a real size."""
-    said = subprocess.run(
+
+def numbers(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
+
+
+def plist_faults(plist: dict[str, Any]) -> list[str]:
+    """What in the app's Info.plist would open the wrong program, or keep
+    the desktop out of the Dock."""
+    faults = []
+    if plist.get("CFBundleExecutable") != DESKTOP:
+        faults.append(f"it opens {plist.get('CFBundleExecutable')}, not the desktop")
+    if plist.get("LSBackgroundOnly") or plist.get("LSUIElement"):
+        faults.append("it runs in the background, out of the Dock")
+    return faults
+
+
+def too_new(app: Path, oldest: str) -> list[str]:
+    """The programs and libraries that need a newer macOS than `oldest`,
+    which the app says it runs on."""
+    found = []
+    for path in sorted(app.rglob("*")):
+        if path.is_symlink() or not path.is_file():
+            continue
+        with path.open("rb") as file:
+            if file.read(4) not in _MACH_O:
+                continue
+        said = subprocess.run(
+            ["vtool", "-show-build", str(path)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        needs = re.findall(r"^\s*minos (\S+)", said.stdout, re.MULTILINE)
+        if any(numbers(need) > numbers(oldest) for need in needs):
+            found.append(f"{path.relative_to(app)} needs macOS {', '.join(needs)}")
+    return found
+
+
+def window_missing(program: Path) -> str:
+    """Why `program` has no window of a real size yet, or "" if it has."""
+    running = subprocess.run(
+        ["pgrep", "-f", str(program)], capture_output=True, text=True, check=False
+    )
+    listed = subprocess.run(
         ["osascript", "-l", "JavaScript", "-e", _WINDOWS],
         capture_output=True,
         text=True,
-        check=True,
+        check=False,
     )
-    return any(
-        pid == process.pid and width > 400 for pid, width in json.loads(said.stdout)
-    )
+    if listed.returncode:
+        return f"the windows couldn't be listed: {listed.stderr.strip()}"
+    windows = json.loads(listed.stdout)
+    ids = {int(pid) for pid in running.stdout.split()}
+    if any(pid in ids and width > 400 for pid, width in windows):
+        return ""
+    return f"no window; its processes: {sorted(ids)}, windows on screen: {windows}"
 
 
-def listens(_process: subprocess.Popen[bytes]) -> bool:
+def not_listening(port: int) -> str:
     try:
-        with socket.create_connection(("127.0.0.1", PORT), timeout=1):
-            return True
-    except OSError:
-        return False
+        with socket.create_connection(("127.0.0.1", port), timeout=1):
+            return ""
+    except OSError as exc:
+        return f"nothing listens on port {port}: {exc}"
 
 
-def check(
-    name: str, command: list[str], ready: Callable[[subprocess.Popen[bytes]], bool]
-) -> None:
-    """Start `command`, wait until it is `ready`, and end it."""
+def check(name: str, command: list[str], missing: Callable[[], str], log: Path) -> None:
+    """Run `command` until `missing` has nothing left to say. If it ends
+    first, or PATIENCE runs out, exit with the reason and with `log`, where
+    its output goes."""
     env = {**os.environ, paths.ENV_VAR: str(paths.data_dir())}
-    # probe_kit draws offscreen; the Build must open a real window.
-    env.pop("QT_QPA_PLATFORM", None)
-    log = paths.data_dir() / f"{name}.log"
-    with log.open("wb") as out:
+    why = ""
+    with log.open("ab") as out:
         process = subprocess.Popen(command, env=env, stdout=out, stderr=out)
         try:
             deadline = time.monotonic() + PATIENCE
             while process.poll() is None and time.monotonic() < deadline:
-                if ready(process):
+                why = missing()
+                if not why:
                     print(f"ok    {name}")
                     return
                 time.sleep(1)
+            code = process.poll()
         finally:
             process.kill()
             process.wait()
+    ended = f"not ready in {PATIENCE:g} s" if code is None else f"exit code {code}"
     said = log.read_text(encoding="utf-8", errors="replace")
-    sys.exit(f"FAIL  {name} (exit code {process.returncode})\n{said}")
+    sys.exit(f"FAIL  {name} ({ended})\n{why}\n{said}")
+
+
+def opens(app: Path) -> None:
+    """Open the app as a double-click does, through macOS, which reads its
+    Info.plist; the program run by its path would skip that."""
+    program = app / "Contents" / "MacOS" / DESKTOP
+    log = paths.data_dir() / "desktop.log"
+    command = ["open", "-n", "-W", "--env", f"{paths.ENV_VAR}={paths.data_dir()}"]
+    command += ["--stdout", str(log), "--stderr", str(log), str(app)]
+    try:
+        check("the app opens a window", command, lambda: window_missing(program), log)
+    finally:
+        # `open` only waits for the app: ending it leaves the app running.
+        subprocess.run(["pkill", "-9", "-f", str(program)], check=False)
+
+
+def hosts(app: Path, saga_id: str) -> None:
+    """The host listens, its key kept in the keychain as a player's is."""
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    command = [str(app / "Contents" / "MacOS" / launch.HOST_PROGRAM), launch.SEATS]
+    command += ["--saga", saga_id, "--port", str(port)]
+    log = paths.data_dir() / "host.log"
+    try:
+        check("the host listens", command, lambda: not_listening(port), log)
+    finally:
+        key = ["-s", KEYCHAIN_SERVICE, "-a", identity_name(saga_id)]
+        subprocess.run(
+            ["security", "delete-generic-password", *key],
+            capture_output=True,
+            check=False,
+        )
 
 
 def main(app: Path) -> None:
-    programs = app / "Contents" / "MacOS"
-    with probe_kit.temp_saga(saga=boot_saga()) as saga_id:
-        check("the desktop opens a window", [str(programs / "Armarius")], has_window)
-        host = [str(programs / launch.HOST_PROGRAM), launch.SEATS]
-        check(
-            "the host listens", [*host, "--saga", saga_id, "--port", str(PORT)], listens
-        )
+    with (app / "Contents" / "Info.plist").open("rb") as file:
+        plist = plistlib.load(file)
+    faults = plist_faults(plist) + too_new(app, plist["LSMinimumSystemVersion"])
+    if faults:
+        sys.exit("FAIL  the app's files\n" + "\n".join(faults))
+    print("ok    the app's files")
+    # An id of its own, so the key can't be a real saga's.
+    saga_id = f"mac-smoke-{secrets.token_hex(8)}"
+    covenant = Covenant(id="cov", saga_id=saga_id, name="Keep")
+    saga = Saga(id=saga_id, name="Mac", covenants=[covenant])
+    with probe_kit.temp_saga(saga=saga):
+        opens(app)
+        hosts(app, saga_id)
 
 
 if __name__ == "__main__":

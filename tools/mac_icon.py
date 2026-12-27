@@ -19,6 +19,7 @@ from PySide6.QtCore import QBuffer, QIODevice
 from PySide6.QtGui import QGuiApplication
 
 from ars_magica_manager.gui.icon import icon_pixmap
+from ars_magica_manager.gui.style.fonts import register_fonts
 
 #: Apple's type for a PNG of each size, in pixels.
 TYPES = {
@@ -45,6 +46,9 @@ def _block(kind: bytes, content: bytes) -> bytes:
 
 def main(out: Path) -> None:
     app = QGuiApplication([])
+    # The A is in a bundled font; without it Qt draws a plain one.
+    if failed := register_fonts():
+        raise RuntimeError(f"couldn't load {', '.join(failed)}")
     blocks = b"".join(_block(kind, _png(size)) for size, kind in TYPES.items())
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(_block(b"icns", blocks))

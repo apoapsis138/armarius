@@ -17,7 +17,7 @@ After that it opens like any other app.
 
 ## Good to know
 
-- Your sagas are kept in your Library folder, in `Application Support/Armarius`, not in the app. The **Sagas** page shows the folder.
+- Your sagas are kept outside the app: in your Library folder, in `Application Support/Armarius`, unless you choose another. The **Sagas** page shows the folder in use.
 - There are no sounds on a Mac.
 - When the app says a new version is out, that version has no Mac download. Look for a newer Mac pre-release instead.
 - If macOS asks whether Armarius may use your keychain when you host, that is where the host's key is kept.
