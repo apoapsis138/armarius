@@ -76,6 +76,7 @@ from .entries import (
     MythicCompanionKind,
     PendingWarping,
     Spell,
+    art_kind,
 )
 from .field_roles import FIELD_ROLES, FieldRole
 from .grants import (
@@ -305,6 +306,7 @@ __all__ = [
     "XpIncrease",
     "ZeroAlwaysBotches",
     "abbreviation_problem",
+    "art_kind",
     "bulleted",
     "catalog_ids",
     "catalog_problem",

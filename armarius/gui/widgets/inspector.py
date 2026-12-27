@@ -35,7 +35,7 @@ from ..themes import Palette
 from .layouts import discard, rule
 from .reading import LEAF_MARGIN, Reading
 
-#: Button label at the foot of the Inspector for an abridged entry.
+#: Opens an abridged entry's complete book text in its own reading window.
 MORE = "More"
 
 #: What the inspector shows beside a title: an SVG symbol, or a picture.

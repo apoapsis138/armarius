@@ -891,24 +891,38 @@ def test_art_inspector_shows_description_and_opens_more_dialog(
     window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Clicking an Art on the Character sheet shows its symbol, Latin meaning,
-    pronunciation, Score/XP, description, citation, and a centred More button
-    at the foot of the Inspector (outside the scroll area) for long Arts."""
+    pronunciation, Score/XP, Used at bonus, description, citation, and a
+    centred More button at the Inspector's foot for long Arts."""
+    from armarius.records import Chosen
     from armarius.seats import DESKTOP, Viewer
 
-    flamma = replace(FLAMMA, owner="ana")
+    flamma = replace(
+        FLAMMA,
+        owner="ana",
+        virtues_and_flaws=(
+            *FLAMMA.virtues_and_flaws,
+            TakenEntry(
+                id="vf_puissant_art",
+                choices=(Chosen(blank="art", value="creo"),),
+            ),
+        ),
+    )
     window.resize(1280, 860)
     window.open_saga(saga(sagas, records=(*RECORDS, flamma)))
     window.open_character(flamma.id)
+    window.show()
 
     for viewer in (DESKTOP, Viewer("ana", "player")):
         monkeypatch.setattr("armarius.gui.window.DESKTOP", viewer)
         window.redraw()
         codex = _codex(window)
         codex.open_chapter("Hermetic Magic")
+        QApplication.processEvents()
         page = codex.pages.currentWidget()
         inspector = codex.inspector
 
         click_row(page, "Creo")
+        QApplication.processEvents()
         assert inspector.symbol.isVisibleTo(inspector)
         assert inspector.title.text() == "Creo"
         assert (
@@ -916,15 +930,28 @@ def test_art_inspector_shows_description_and_opens_more_dialog(
             == "Technique  ·  Cr  ·  \u201cI Create\u201d  ·  said CRAY-oh"
         )
         body = inspector.body.text()
-        assert "Creo makes things" in body and "DE p. 207" in body
+        assert (
+            "Score:" in body
+            and "5+3" in body
+            and "15 (score 6 at 21 xp)" in body
+            and "Used at:" in body
+            and "8 (+3 from Puissant Creo)" in body
+            and "Creo makes things" in body
+            and "DE p. 207" in body
+        )
         assert "A long entry:" not in body
         more = next(
             b for b in inspector.findChildren(QPushButton) if b.text() == "More"
         )
-        # More sits at the foot of the Inspector outside the scroll area.
         scroll = inspector.findChild(QScrollArea)
         assert scroll is not None and not scroll.isAncestorOf(more)
         assert more.isVisibleTo(inspector)
+        scroll_box = QRect(
+            scroll.mapTo(inspector, scroll.rect().topLeft()), scroll.size()
+        )
+        more_box = QRect(more.mapTo(inspector, more.rect().topLeft()), more.size())
+        assert more_box.top() >= scroll_box.bottom()
+        assert abs(more_box.center().x() - inspector.rect().center().x()) <= 2
 
         QTest.mouseClick(more, Qt.MouseButton.LeftButton)
         reading = inspector.reading.window
@@ -945,7 +972,9 @@ def test_art_inspector_shows_description_and_opens_more_dialog(
         )
         ignem_body = inspector.body.text()
         assert (
-            "fire, heat, and light" in ignem_body
+            "Score:" in ignem_body
+            and "55 (score 11 at 66 xp)" in ignem_body
+            and "fire, heat, and light" in ignem_body
             and "Form bonus: Soak against fire and cold." in ignem_body
             and "DE p. 209" in ignem_body
         )

@@ -817,7 +817,6 @@ def test_art_entry_loads_by_art_and_refuses_duplicates_and_unknown_art(
     )
     assert loaded.art("ignem") is None
 
-    # A second entry for the same Art in one pack is refused whole.
     dup_pack = write_content_pack(
         tmp_path / "dup2",
         {
@@ -835,7 +834,6 @@ def test_art_entry_loads_by_art_and_refuses_duplicates_and_unknown_art(
         "the Art 'creo' already has an entry."
     )
 
-    # A pack adding a second entry for a shipped Art is refused, base untouched.
     shipped = load_definitive_edition()
     before = dict(shipped.entries)
     assert shipped.art("creo") is not None
@@ -847,7 +845,6 @@ def test_art_entry_loads_by_art_and_refuses_duplicates_and_unknown_art(
     )
     assert dict(shipped.entries) == before
 
-    # An unknown Art outside the fifteen is refused naming file, entry, field.
     unknown = write_content_pack(
         tmp_path / "badart",
         {"arts.json": [{**creo, "id": "badart:aether", "art": "aether"}]},
@@ -920,6 +917,18 @@ def test_definitive_edition_has_all_fifteen_arts_matching_the_book() -> None:
         "terram": ("form", "Te", "earth", "TARE-rahm", 209),
         "vim": ("form", "Vi", "power", "WEEM", 209),
     }
+    form_bonuses: dict[Art, str] = {
+        "animal": "Soak against animal attacks (claws, bites, etc.), rolls to resist animal poisons.",
+        "aquam": "Rolls to resist drowning and thirst, soak against water jets and the like.",
+        "auram": "Rolls to resist suffocation, including drowning, soak against weather phenomena such as lightning.",
+        "corpus": "Soak against human unarmed attacks, rolls to resist disease. It does not apply to aging rolls.",
+        "herbam": "Soak against wooden weapons, rolls to resist herbal poisons, rolls to resist starvation.",
+        "ignem": "Soak against fire and cold.",
+        "imaginem": "Rolls to resist confusion, deafening, or nausea caused by sights, sounds, smells, or tastes.",
+        "mentem": "Rolls to resist mundane persuasion, deception, or temptation.",
+        "terram": "Soak against metal or stone weapons, rolls to resist mineral poisons.",
+        "vim": "Rolls to resist Twilight (see page 228), but not rolls to comprehend it; soak total against damage inflicted by your own spell-casting, but not damage inflicted by your own spells.",
+    }
     shipped = load_definitive_edition()
     assert tuple(expected) == ARTS
     long_arts: set[Art] = set()
@@ -947,12 +956,18 @@ def test_definitive_edition_has_all_fifteen_arts_matching_the_book() -> None:
             page,
             True,
         )
-        assert ("Form bonus:" in entry.text) == (kind == "form"), art
+        if kind == "form":
+            bonus_line = f"\n\nForm bonus: {form_bonuses[art]}"
+            assert entry.text.endswith(bonus_line), art
+        else:
+            assert "Form bonus:" not in entry.text, art
         if len(entry.text) > LONG_TEXT:
             long_arts.add(art)
             assert entry.summary and len(entry.summary) <= LONG_TEXT, art
             if kind == "form":
-                assert "Form bonus:" in entry.summary, art
+                assert entry.summary.endswith(f"\n\nForm bonus: {form_bonuses[art]}"), (
+                    art
+                )
         else:
             assert entry.summary == "", art
     assert long_arts == {"creo", "muto", "perdo", "rego", "imaginem"}

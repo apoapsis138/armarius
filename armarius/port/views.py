@@ -30,6 +30,7 @@ from ..catalog import (
     Spell,
     VirtueKind,
     VirtueOrFlaw,
+    art_kind,
 )
 from ..commands import RecordsRead
 from ..records import (
@@ -380,7 +381,7 @@ def arts(context: SeenContext) -> tuple[Entry, ...]:
         next_xp = next_art_score_xp(rules, art)
         made = changed(art_total(rules, art, ADVANCEMENT))
         found = context.catalog.art(art)
-        kind = "technique" if art in TECHNIQUES else "form"
+        kind = art_kind(art)
         name = art.capitalize()
         facts = _bought(score, xp, next_xp, made)
         if found is not None:

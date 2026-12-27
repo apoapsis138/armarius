@@ -562,8 +562,7 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     cast = next(entry for entry in scores if entry.key == "creo ignem")
     assert (cast.cells, cast.art) == (("Creo", "Ignem", "16"), "ignem")
     assert cast.breakdown is not None and cast.breakdown.total == 16
-    assert cast.details is not None
-    assert (cast.details.title, cast.details.subtitle) == (
+    assert cast.details is not None and (cast.details.title, cast.details.subtitle) == (
         "Creo Ignem",
         "CrIg Casting Score",
     )
@@ -592,14 +591,18 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
         odos = character_sheet(reader, DESKTOP, "ch-odd", CATALOG)
         keens = character_sheet(reader, DESKTOP, KEEN.id, KEENS_CATALOG)
     assert theirs is not None and odos is not None and keens is not None
-    for key, name, cell, score in (
-        ("abilities", "Awareness", "3 (5)", "3+2"),
-        ("arts", "Creo", "5 (8)", "5+3"),
+    for key, name, cell, score, used_at in (
+        ("abilities", "Awareness", "3 (5)", "3+2", "5 (+2 from Keen)"),
+        ("arts", "Creo", "5 (8)", "5+3", "8 (+3 from Keen)"),
     ):
         used = _section(keens, key).entries[0]
         assert used.cells[0] == name and cell in used.cells
         assert used.details is not None and used.breakdown is not None
-        assert used.details.facts[0] == Fact(label="Score", value=score)
+        assert (used.details.facts[0], used.details.facts[2]) == (
+            Fact(label="Score", value=score),
+            Fact(label="Used at", value=used_at),
+        )
+        assert used.details.description
     (awareness,) = _section(odos, "abilities").entries
     assert awareness.cells[0] == "Awareness" and awareness.breakdown is None
     assert theirs.subtitle == "Companion  ·  no covenant  ·  Spring 1220"

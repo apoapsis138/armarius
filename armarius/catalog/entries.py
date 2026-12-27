@@ -145,6 +145,11 @@ class CharacteristicEntry(CatalogEntry):
             check_non_blank(self.description, "description")
 
 
+def art_kind(art: Art) -> ArtKind:
+    """Whether `art` is a Technique or a Form (DE p. 206)."""
+    return "technique" if art in TECHNIQUES else "form"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ArtEntry(CatalogEntry):
     """One of the fifteen Hermetic Arts (DE pp. 206-209). Resolved by `art`,
@@ -164,7 +169,7 @@ class ArtEntry(CatalogEntry):
         if self.name != expected_name:
             with naming("name"):
                 raise ValueError(f"name must be {expected_name!r} for {self.art}")
-        expected_type: ArtKind = "technique" if self.art in TECHNIQUES else "form"
+        expected_type = art_kind(self.art)
         if self.type != expected_type:
             with naming("type"):
                 raise ValueError(f"{self.art} is a {expected_type}, not a {self.type}")
