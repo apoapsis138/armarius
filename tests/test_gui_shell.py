@@ -838,14 +838,12 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
             for button in current.findChildren(QPushButton, "edit"):
                 button.click()
 
-    # The last step of the one still being made moves them to In Play unasked.
+    # The one still being made has points unspent, so they are asked about too.
     titles = ["Edit Character Info", "Edit Age"]
     titles += ["Add Virtues", "Add Flaws", "Edit Characteristics", "Native Language"]
-    titles += ["Add a Personality Trait", "Add a Reputation"]
+    titles += ["Add a Personality Trait", "Add a Reputation", "Move Jocosa to In Play?"]
     assert [title for on, title in asked if on == "Creation Worksheet"] == titles
     assert ("Leandro", "Gain or Lose in Play: Leandro") in asked
-    QApplication.processEvents()
-    assert window.crumb_names() == ["Sagas", "Matrix", "Jocosa"]
 
 
 def buy_characteristic(character_id: str) -> FormRequest:

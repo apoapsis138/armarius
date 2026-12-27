@@ -107,7 +107,7 @@ def test_taking_away_an_entry_that_paid_for_a_score_leaves_it_over(
         send(writer, path, BuyCharacteristics, scores={"stamina": 3})
         assert bought(
             send(writer, path, BuyCharacteristics, scores={"presence": 2})
-        ) == ("✔", 1)
+        ) == ("☞", 1)
         hold()
         before = everything(path)
         result = send(writer, path, FinishCreation)
@@ -156,9 +156,9 @@ def test_finishing_a_character_changed_or_deleted_since_does_nothing(
     [
         # Darius of Flambeau, DE p. 48: every point spent and none over.
         ((), 0, "✔"),
-        (("vf_more",), 3, "✔"),
+        (("vf_more",), 3, "☞"),
         (("vf_fewer",), -3, "✘"),
-        (("vf_more", "vf_more", "vf_fewer"), 3, "✔"),
+        (("vf_more", "vf_more", "vf_fewer"), 3, "☞"),
     ],
 )
 def test_an_entry_that_changes_the_points_shows_as_a_line(
@@ -244,7 +244,7 @@ def test_a_trait_beyond_three_is_advice_without_a_major_personality_flaw(
     finally:
         writer.close()
     assert isinstance(result, Applied)
-    assert marks(result) == ["✔", mark, "✔"]
+    assert marks(result) == ["☞", mark, "✔"]
     if mark == "☞":
         assert result.checks[1].words.endswith("goes with it: Wrathful +4, Calm -6.")
 
@@ -262,7 +262,7 @@ def test_a_reputation_given_by_hand_in_creation_is_advice(
 
     result = send(writer, path, FinishCreation)
 
-    assert marks(result) == ["✔", *UNSPENT, "✔", "☞"]
+    assert marks(result) == ["☞", *UNSPENT, "✔", "☞"]
     assert isinstance(result, Applied)
     assert (result.checks[-1].step, result.checks[-1].citation.page) == (
         "Reputations",
@@ -272,13 +272,17 @@ def test_a_reputation_given_by_hand_in_creation_is_advice(
     assert (finished.play_state, finished.reputations) == ("In Play", (known,))
 
 
-def _marked(mark: Mark) -> Callable[[RuleContext], Check]:
-    return lambda _: Check(step="House", mark=mark, words="Said.", citation=P48)
+def _marked(mark: Mark, unspent: int = 0) -> Callable[[RuleContext], Check]:
+    return lambda _: Check(
+        step="House", mark=mark, words="Said.", citation=P48, unspent=unspent
+    )
 
 
-@pytest.mark.parametrize("mark", ["✔", "✘", "○", "☞"])
+@pytest.mark.parametrize(
+    ("mark", "unspent"), [("✔", 0), ("✘", 0), ("○", 0), ("☞", 0), ("○", 5), ("✘", 5)]
+)
 def test_only_an_unmet_must_holds_back_a_strict_saga(
-    path: Path, writer: SingleWriter, strict: bool, mark: Mark
+    path: Path, writer: SingleWriter, strict: bool, mark: Mark, unspent: int
 ):
     """A check and an effect are added with no change to the Command."""
     ran: list[str] = []
@@ -287,14 +291,14 @@ def test_only_an_unmet_must_holds_back_a_strict_saga(
         ran.append(context.character.id)
 
     steps = FinishSteps(
-        checks=(_marked("✔"), _marked(mark)),
+        checks=(_marked("✔"), _marked(mark, unspent)),
         effects=(FinishEffect(step="The gift", run=effect),),
     )
     before = everything(path)
     result = send(writer, path, FinishCreation, steps=steps)
 
     assert marks(result) == ["✔", mark]
-    held_back = strict and mark in "✘○"
+    held_back = strict and (mark, unspent) in (("✘", 0), ("✘", 5), ("○", 0))
     assert isinstance(result, Refused if held_back else Applied)
     assert ran == ([] if held_back else ["ch"])
     assert (everything(path) == before) == held_back

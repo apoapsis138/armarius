@@ -153,11 +153,11 @@ OURS = ("gift", "vf_quiet", "")
 @pytest.mark.parametrize(
     ("house", "picks", "mark"),
     [
-        (None, (), "○"),
-        ("house_flambeau", (), "○"),
+        (None, (), "✘"),
+        ("house_flambeau", (), "✘"),
         ("house_flambeau", (("virtue", "vf_puissant_art", "creo"),), "✘"),
         ("house_ours", (OURS,), "✔"),
-        ("house_ours", (), "○"),
+        ("house_ours", (), "✘"),
         ("house_ours", (("gift", "vf_major_magical_focus", "fire"),), "✘"),
         ("house_ours", (("gift", "vf_tough", ""),), "✘"),
         (
@@ -286,7 +286,7 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
         assert "quiet" not in checks[0].words
         left_it = send(without, path, ChooseHouse, house=None)
     assert held(path)[0] == before
-    assert marks(left_it) == ["○"]
+    assert marks(left_it) == ["✘"]
 
 
 def virtues_left(writer: SingleWriter, path: Path) -> int:
@@ -514,7 +514,7 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     refused("vf_redcap")
     refused("house_mercere", ("virtue", "vf_puissant_art", "creo"))
 
-    assert checklist(chooser, path) == ["☞", "○", *UNSPENT, "✔", "✔", "✔"]
+    assert checklist(chooser, path) == ["☞", "○", "○", *UNSPENT, "✔", "✔"]
     assert marks(send(chooser, path, ChooseHouse, house="house_mercere")) == ["✔"]
     now, _ = held(path)
     assert now.house == "house_mercere"
@@ -576,9 +576,9 @@ def test_what_a_house_gave_a_magus_is_marked_once_it_isnt_theirs(
     turned = replace(now, type="companion")
     asked = Put(actor=ANA, read=read, record=turned, words="Set.")
     assert isinstance(chooser.submit(asked).result(10), Applied)
-    assert checklist(chooser, path) == ["✘", "✔", *UNSPENT, "✔", "✔", "✔"]
+    assert checklist(chooser, path) == ["✘", "☞", "○", *UNSPENT, "✔", "✔"]
     edit(chooser, path, house=None)
-    assert checklist(chooser, path) == ["✘", "✔", *UNSPENT, "✔", "✔", "✔"]
+    assert checklist(chooser, path) == ["✘", "☞", "○", *UNSPENT, "✔", "✔"]
     if strict:
         assert isinstance(send(chooser, path, FinishCreation), Refused)
 
@@ -610,8 +610,10 @@ def test_what_a_house_gave_is_known_once_its_pack_is_gone(houses: Catalog):
     (awareness,) = joined.abilities
     (grant,) = awareness.grants
     odd = replace(awareness, grants=(grant, replace(grant, choice="gift")))
-    assert check(of(joined)) == "○"
+    assert check(of(joined)) == "✘"
     assert check(of(replace(joined, abilities=(odd,)))) == "✘"
+    new = replace(magus, year_of_birth=None, apprenticed_at=None)
+    assert (check(of(new)), check(of(magus))) == ("○", "✘")
     # Nor is it the House's, and so taken back with it, unless it says so.
     unsaid = replace(awareness, grants=(replace(grant, by_house=False),))
     assert check(of(replace(joined, abilities=(unsaid,)))) == "✘"

@@ -9,7 +9,7 @@ from ..catalog import DE_BOOK, Choice, Citation, House
 from ..records import Character, Grant
 from .breakdown import Line
 from .context import RuleContext
-from .creation import Check, Mark, worst
+from .creation import Check, Mark, concept_begun, left_empty, worst
 from .grants import (
     Gift,
     Pick,
@@ -89,7 +89,8 @@ def check_house(context: RuleContext) -> Check | None:
         if holds_a_stray(context, (), _by_house):
             return _check(_STRAY)
         if character.type == "magus":
-            return _check(("○", "None chosen yet."))
+            mark = left_empty(begun=concept_begun(character))
+            return _check((mark, "None chosen yet."))
         if _is_let_into_a_house(context):
             return _check(("☞", "They may join a House, and are in none."))
         return None

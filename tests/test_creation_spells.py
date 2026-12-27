@@ -207,7 +207,7 @@ def test_a_starting_spell_over_its_limit_or_its_budget_is_saved_and_marked(
     apprenticed(caster, path, "vf_perdo")
     within = send(caster, path, TakeStartingSpell, spell="spell_limit", budget=SPELLS)
     budget = step_of(within, "Starting Spells")
-    assert budget and (budget.mark, budget.citation.page) == ("✔", 49)
+    assert budget and (budget.mark, budget.citation.page) == ("☞", 49)
     assert budget.words == "94 spell levels left to spend."
     assert step_of(within, "spell_limit") is None
     now, _ = held(path)
@@ -246,7 +246,7 @@ def test_a_starting_spell_over_its_limit_or_its_budget_is_saved_and_marked(
     assert budget and budget.words == "13 spell levels too many spent."
     edit(caster, path, virtues_and_flaws=(TakenEntry(id="vf_levels"),))
     (budget,) = (c for c in checks_of(caster, path) if c.step == "Starting Spells")
-    assert (budget.mark, budget.words) == ("✔", "17 spell levels left to spend.")
+    assert (budget.mark, budget.words) == ("☞", "17 spell levels left to spend.")
 
 
 def test_lab_seasons_and_yearly_points_are_refused_to_whoever_has_none(
@@ -452,7 +452,7 @@ def test_what_a_year_leaves_goes_into_the_next(spells: Catalog):
     last, whole = found[f"{after}: age 33"], found[after]
     assert last.budget and whole.budget
     assert last.budget.total == whole.budget.total == 8 * 30 - 101
-    assert (last.mark, last.words) == ("✔", "139 points left to spend.")
+    assert (last.mark, last.words) == ("☞", "139 points left to spend.")
     # What the last year leaves is kept, and they are reminded of it.
     assert (whole.mark, whole.words) == (
         "☞",

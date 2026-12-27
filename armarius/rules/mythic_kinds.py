@@ -9,7 +9,7 @@ from typing import Final
 from ..catalog import DE_BOOK, Catalog, Choice, Citation, MythicCompanionKind
 from ..records import Character, Grant, TakenEntry
 from .context import RuleContext
-from .creation import Check, Mark, worst
+from .creation import Check, Mark, concept_begun, left_empty, worst
 from .grants import (
     Gift,
     Pick,
@@ -21,7 +21,7 @@ from .grants import (
     why_unchecked,
 )
 from .modifiers import held_entries, is_opened
-from .stage_abilities import check_minimums
+from .stage_abilities import check_minimums, knows_any
 from .taking import as_created, remove_grants
 
 STEP: Final = "Mythic Companion kind"
@@ -80,7 +80,8 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
         if holds_a_stray(context, (), _by_kind):
             return (_check(_STRAY),)
         if character.type == "Mythic Companion":
-            return (_check(("○", "None chosen yet.")),)
+            mark = left_empty(begun=concept_begun(character))
+            return (_check((mark, "None chosen yet.")),)
         return None
     kind = context.catalog.get(character.mythic_kind)
     parts: list[tuple[Mark, str]] = []
@@ -106,7 +107,10 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
     if not kind.minimums:
         return (chosen,)
     step = f"{STEP}: least Abilities"
-    return chosen, check_minimums(context, step, kind.minimums, kind.citation)
+    begun = knows_any(context, kind.minimums)
+    return chosen, check_minimums(
+        context, step, kind.minimums, kind.citation, begun=begun
+    )
 
 
 def kind_in_force(context: RuleContext) -> MythicCompanionKind | None:

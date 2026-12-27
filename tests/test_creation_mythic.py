@@ -268,8 +268,8 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
 @pytest.mark.parametrize(
     ("kind", "picks", "mark", "words"),
     [
-        (None, (), "○", "None chosen yet"),
-        ("kind_devil_child", (), "○", "none chosen yet"),
+        (None, (), "✘", "None chosen yet"),
+        ("kind_devil_child", (), "✘", "none chosen yet"),
         ("kind_devil_child", (("free_virtue", "vf_glow", ""),), "✘", "the options"),
         ("kind_devil_child", (MIGHT, ("flaw", "vf_fault", "")), "☞", "is suitable"),
         ("kind_devil_child", (MIGHT, ("flaw", "vf_slip", "")), "✘", "a Major Flaw"),
@@ -283,8 +283,8 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
         ),
         ("kind_ours", (("flaw", "vf_slip", ""),), "✔", ""),
         ("kind_ours", (("flaw", "vf_weak", ""),), "✘", "isn't one of the options"),
-        ("kind_spirit_votary", (), "○", "none chosen yet"),
-        ("kind_spirit_votary", THREE[:2], "○", "2 of 3 Minor ones chosen"),
+        ("kind_spirit_votary", (), "✘", "none chosen yet"),
+        ("kind_spirit_votary", THREE[:2], "✘", "2 of 3 Minor ones chosen"),
         ("kind_spirit_votary", (SIGHT, THREE[0]), "✘", "more than one"),
         (
             "kind_spirit_votary",
@@ -516,7 +516,7 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
         saga=INFO, character=held(path)[0], place=NO_AURA, catalog=left
     )
     found = check_mythic_kind(context)
-    assert found and found[0].mark == "○"
+    assert found and found[0].mark == "✘"
 
 
 def test_a_kinds_least_abilities_read_what_they_have_learnt(

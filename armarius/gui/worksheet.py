@@ -143,13 +143,29 @@ class WorksheetPage(QWidget):
         if (review := step.review) is not None:
             parts.append(book_text(f"{escape(review.title)}:", p))
             parts.append(_lines(review, p))
+        buttons = [self._act(step, act) for act in step.acts]
         if step.table is not None:
             parts.append(
                 AbilitiesTable(
-                    step, step.table, p, self.drafts, self.picks, points.show_budget
+                    step,
+                    step.table,
+                    p,
+                    self.drafts,
+                    self.picks,
+                    points.show_budget,
+                    self._remove,
                 )
             )
-        buttons = [self._act(step, act) for act in step.acts]
+            rows = xp_entries(step.key, step.table, self.drafts.of(step.key))
+            paid = SectionView(
+                key=step.key,
+                title=step.title,
+                columns=("Ability",),
+                entries=tuple(rows.values()),
+            )
+            buttons += list_buttons(
+                paid, p, self.picks, self.ask, _takes_off, labels=("Edit…",)
+            )
         if (listed := step.listed) is not None:
             buttons = self._listed_with(listed, parts) + buttons
         return scrolling_page(

@@ -97,12 +97,34 @@ def _mnemonic_labels(labels: list[str]) -> list[str]:
     return marked
 
 
-def _part(passage: Passage) -> str:
-    """A passage in markup under its title, all in the colour of advice if the
-    title starts with its mark."""
-    opening = f"[b]{escape(passage.title)}[/]{escape(passage.lead)}"
+def _part(passage: Passage, p: Palette) -> str:
+    """A passage as HTML under its title. If the title starts with the mark of
+    advice, all of it is in that colour, each line in line with the title's
+    words."""
+    title = passage.title.removeprefix("☞ ")
+    opening = f"[b]{escape(title)}[/]{escape(passage.lead)}"
     words = "\n".join((opening, *map(marked, passage.lines)))
-    return f"[$text-warning]{words}[/]" if passage.title.startswith("☞") else words
+    if title == passage.title:
+        return _block(words, p)
+    cells = (f"[$text-warning]{each}[/]" for each in ("[b]☞[/]\xa0", words))
+    row = "".join(f"<td>{to_html(each, p)}</td>" for each in cells)
+    return f'<table cellspacing="0" cellpadding="0"><tr>{row}</tr></table>'
+
+
+def _block(words: str, p: Palette) -> str:
+    """Markup as a paragraph of HTML, with no margin so that it sits as a line
+    does."""
+    return f'<p style="margin:0">{to_html(words, p)}</p>'
+
+
+def _said(words: str, passages: tuple[Passage, ...], p: Palette) -> str:
+    """What a form says as HTML: its own markup, then each passage, a blank line
+    between them."""
+    if not passages:
+        return to_html(words, p)
+    blocks = [_block(words, p)] if words else []
+    blocks += [_part(each, p) for each in passages]
+    return _block("\xa0", p).join(blocks)
 
 
 @dataclass(frozen=True, slots=True)
@@ -300,9 +322,9 @@ class FormWindow[Built = Command, Done = Applied](Window):
         words = marked(problem or asked.says)
         if asked.advice:
             words += f"\n[$text-warning]{escape(asked.advice)}[/]"
-        words = "\n\n".join(filter(None, (words, *map(_part, asked.passages))))
-        self.says.setText(to_html(words, self.p))
-        self._foot.setVisible(bool(words))
+        said = _said(words, asked.passages, self.p)
+        self.says.setText(said)
+        self._foot.setVisible(bool(said))
         self.confirm.setText(asked.confirm or self.request.confirm)
         unmade = any(question.unmade for question in shown)
         waits = self._listing and (bool(problem) or unmade)

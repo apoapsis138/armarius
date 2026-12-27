@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from PySide6.QtWidgets import QFileDialog
 
 from ..catalog import Catalog
-from ..commands import Applied, Command, NeedsConfirmation, Refused
+from ..commands import Applied, Command, NeedsConfirmation, Refused, RenameAbility
 from ..port import (
     OUT_OF_DATE,
     Act,
@@ -31,6 +31,7 @@ from ..port import (
     WorksheetView,
     bring_in,
     read_picture,
+    renamed_rows,
 )
 from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
@@ -184,11 +185,16 @@ class Changes:
 
     def _submit(self, command: Command) -> Applied | NeedsConfirmation | Refused:
         """Have a Command applied to the open saga. One refused as out of date
-        is said in plain words, as the writer's own name records by their ids."""
+        is said in plain words, as the writer's own name records by their ids.
+        What was typed in an Ability's rows goes with its new name."""
         assert self.window.saga is not None  # a page of it asked
         result = self.window.saga.writer.submit(command).result()
         if isinstance(result, Refused) and result.reason == "stale":
             return replace(result, words=OUT_OF_DATE)
+        if isinstance(command, RenameAbility) and isinstance(result, Applied):
+            typed = self.typed.get(command.character_id, {})
+            moved = partial(renamed_rows, command, typed)
+            typed |= self.window.reading(self._reads(moved)) or {}
         return result
 
     def switch_mode(self, sheet: SheetView) -> None:
