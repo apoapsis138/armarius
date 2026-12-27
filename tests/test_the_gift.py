@@ -1,6 +1,7 @@
 """Whom a roll is with, and what The Gift and the entries like it add to it.
 
-Book cited: The Gift, Ars Magica Fifth Edition: Definitive Edition, pp. 203-205;
+Book cited: The Gift, Ars Magica Fifth Edition: Definitive Edition, pp. 203-205
+and 488-489;
 Parma Magica, p. 169;
 Virtues and Flaws, pp. 69, 80, 82, 86, 114, 120, 129, 136, 139, 146 and 148
 """
@@ -112,12 +113,18 @@ def _line(holder: RuleContext, other: OtherPerson) -> tuple[str, int, int] | Non
 def test_the_gift_adds_one_line_with_each_kind_of_being_it_bothers(
     held: tuple[TakenEntry, ...], line: tuple[str, int, int] | None
 ) -> None:
-    """DE pp. 204-205: it bothers all but demons."""
+    """DE pp. 204-205 and 488-489: it bothers all but demons and divine beings,
+    and nor does Magical Air."""
+    unbothered = {
+        "demons": ("demons aren't bothered", 0, 205),
+        "divine_beings": ("divine beings aren't bothered", 0, 488),
+    }
     holder = _context(*held)
     for kind in KINDS:
         found = _line(holder, OtherPerson(kinds=frozenset({kind})))
-        if kind == "demons" and line and line[1]:
-            assert found == (f"{line[0]}, demons aren't bothered", 0, 205)
+        if kind in unbothered and line and line[1]:
+            words, amount, page = unbothered[kind]
+            assert found == (f"{line[0]}, {words}", amount, page)
         else:
             assert found == line
     assert gift_line(holder) is None
@@ -226,6 +233,14 @@ def _added(made: Roll) -> list[tuple[str, int]]:
             (GIFT, _to("unbearable", "demons")),
             "demons",
             [("Gift, demons aren't bothered", 0), ("Unbearable to Demons", -3)],
+        ),
+        (
+            (GIFT, _to("offensive", "divine_beings")),
+            "divine_beings",
+            [
+                ("Gift, divine beings aren't bothered", 0),
+                ("Offensive to Divine Beings", -3),
+            ],
         ),
         (
             (

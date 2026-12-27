@@ -1,4 +1,5 @@
-"""How others feel a character's Gift, or what is like it (DE pp. 203-205).
+"""How others feel a character's Gift, or what is like it (DE pp. 203-205
+and 488-489).
 
 Pattern: one plain function, `gift_line`, answers for a holder and the other
 person, so that whatever is based on social interaction agrees.
@@ -26,11 +27,19 @@ from .context import GiftExcuse, OtherPerson, RuleContext
 from .modifiers import facts_in_force, has_the_gift, held_entries
 
 GIFT_CITATION = Citation(book=DE_BOOK, page=204, verified=True)
-#: The book says it of demons and of the Parma Magica on this page.
-UNBOTHERED_CITATION = Citation(book=DE_BOOK, page=205, verified=True)
 
 USED_TO_THEM = GiftExcuse(words="used to them", citation=GIFT_CITATION)
-A_DEMON = GiftExcuse(words="demons aren't bothered", citation=UNBOTHERED_CITATION)
+#: The kinds of being that neither it nor Magical Air bothers.
+UNBOTHERED: dict[BeingKind, GiftExcuse] = {
+    "demons": GiftExcuse(
+        words="demons aren't bothered",
+        citation=Citation(book=DE_BOOK, page=205, verified=True),
+    ),
+    "divine_beings": GiftExcuse(
+        words="divine beings aren't bothered",
+        citation=Citation(book=DE_BOOK, page=488, verified=True),
+    ),
+}
 
 #: The kind of being that whoever is tied to a realm counts as (DE p. 139).
 KIND_OF_REALM: dict[SupernaturalRealm, BeingKind] = {
@@ -144,8 +153,9 @@ def _excuses(context: RuleContext, other: OtherPerson) -> Iterator[GiftExcuse]:
     for entry, _, fact in facts_in_force(context, FeltAs):
         if fact.to in other.kinds:
             yield GiftExcuse(words="inoffensive to them", citation=entry.citation)
-    if "demons" in other.kinds:
-        yield A_DEMON
+    for kind, excuse in UNBOTHERED.items():
+        if kind in other.kinds:
+            yield excuse
     ours = context.character.covenant_id
     if ours is not None and ours == other.covenant_id and not other.has_the_gift:
         yield USED_TO_THEM

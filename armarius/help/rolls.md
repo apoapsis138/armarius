@@ -39,6 +39,7 @@ A character with none of these has no line.
 The line is +0 and says why with:
 
 - **Demons**, who don't seem to be bothered by The Gift (p. 205).
+- **Divine beings.** The book says that creatures with Divine Might are never bothered by The Gift, because they judge people on their actions and hearts, and that Magical Air doesn't affect them either (pp. 488–489). Armarius counts every divine being this way, and so a character tied to the Divine realm.
 - **Members of the same covenant who don't have The Gift.** The book says that the mundane members of a covenant can be assumed to be used to the resident magi (p. 204). It gives no time for that to take, so Armarius counts a newcomer as used to them at once. Two members who both have The Gift aren't used to each other, and characters with no covenant share none.
 - **Anyone with a Parma Magica of their own** that they have experience in and aren't barred from (p. 169).
 - **Anyone Unaffected by The Gift** (p. 114).
