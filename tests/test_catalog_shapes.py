@@ -82,7 +82,14 @@ LEAST: dict[str, dict[str, Any]] = {
         "type_virtue": "vf_a",
         "free": {"entries": [{"id": "vf_a"}]},
     },
-    "spell": {"technique": "creo", "form": "ignem", "level": 5},
+    "spell": {
+        "technique": "creo",
+        "form": "ignem",
+        "level": 5,
+        "range": "Voice",
+        "duration": "Momentary",
+        "target": "Individual",
+    },
     "table": {
         "measures": "ease_factor",
         "columns": {"label": "text"},
@@ -429,6 +436,22 @@ def _row(**fields: Any) -> dict[str, Any]:
         ("virtue", {"same_as": "C:/leak"}, "same_as", "a catalog id"),
         ("spell", {"level": 0}, "level", ""),
         ("spell", {"form": "fire"}, "form", "Input should be 'animal'"),
+        *(
+            ("spell", {fact: value}, fact, words)
+            for fact in ("range", "duration", "target")
+            for value, words in (
+                (None, "Field required"),
+                (" ", "must not be empty"),
+                ("leak ", "spaces"),
+            )
+        ),
+        ("spell", {"ritual": "leak"}, "ritual", "valid boolean"),
+        ("spell", {"requisites": ["leak"]}, "requisites.0", "or 'vim'"),
+        ("spell", {"requisites": ["rego", "rego"]}, "requisites", "named once"),
+        ("spell", {"requisites": ["creo"]}, "requisites", "own Technique or Form"),
+        ("spell", {"requisites": ["ignem"]}, "requisites", "own Technique or Form"),
+        ("spell", {"text": "leak" * 188}, "summary", "over 750 characters needs one"),
+        ("spell", {"summary": "leak" * 188}, "summary", "at most 750"),
         ("table", _row(at="0"), "rows.0.at", "integer"),
         ("table", _row(min=1, max=True), "rows.0.max", "integer"),
         ("table", _row(at=1, max=2), "rows.0", "use 'at' alone"),
@@ -456,8 +479,7 @@ def test_a_bad_entry_of_each_kind_is_refused_at_the_field_its_author_wrote(
     assert len(load_catalog(tmp_path)) == 1
 
     entry = {**entry, **patch}
-    if "page" in patch and patch["page"] is None:
-        del entry["page"]
+    entry = {key: value for key, value in entry.items() if value is not None}
     file.write_text(json.dumps({"entries": [entry]}), encoding="utf-8")
     with pytest.raises(CatalogError) as raised:
         load_catalog(tmp_path)

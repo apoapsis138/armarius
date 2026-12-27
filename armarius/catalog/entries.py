@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, fields
+from typing import Final
 
 from ..records import CHARACTERISTICS, Art, Form, Technique, check_catalog_id
 from .abilities import ScoreOf
@@ -11,6 +12,7 @@ from .shapes import (
     Authored,
     CatalogEntry,
     Citation,
+    check_bool,
     check_counts,
     check_non_blank,
     check_texts,
@@ -137,16 +139,47 @@ class CharacteristicEntry(CatalogEntry):
             check_non_blank(self.description, "description")
 
 
+#: The most characters a screen shows of a spell's words at first, which a
+#: longer text needs a summary within.
+SHOWN_AT_FIRST: Final = 750
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Spell(CatalogEntry):
-    """An authored spell. The catalog has only Formulaic ones so far: nothing
-    here says whether a spell is a Ritual."""
+    """An authored spell, with the facts printed at its head (DE pp.
+    313-314)."""
 
     technique: Technique
     form: Form
     requisites: tuple[Art, ...] = ()
     level: int
+    #: Each by its full name, `Concentration` for Conc. A book may print one of
+    #: its own, so any words are taken.
+    range: str
+    duration: str
+    target: str
+    ritual: bool = False
+    #: The book's whole description and design line, word for word, as Markdown.
+    text: str = ""
+    #: A short version of a long `text`, in the app's words, to show first.
+    summary: str = ""
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
         check_counts(self, "level", least=1)
+        with naming("requisites"):
+            if len(set(self.requisites)) != len(self.requisites):
+                raise ValueError("each is named once")
+            if not {self.technique, self.form}.isdisjoint(self.requisites):
+                raise ValueError("none is the spell's own Technique or Form")
+        for name in ("range", "duration", "target"):
+            with naming(name):
+                check_non_blank(getattr(self, name), name)
+        check_texts(self, "range", "duration", "target", "text", "summary")
+        with naming("ritual"):
+            check_bool(self.ritual, "ritual")
+        with naming("summary"):
+            if len(self.summary) > SHOWN_AT_FIRST:
+                raise ValueError(f"at most {SHOWN_AT_FIRST} characters")
+            if len(self.text) > SHOWN_AT_FIRST and not self.summary:
+                raise ValueError(f"a text over {SHOWN_AT_FIRST} characters needs one")

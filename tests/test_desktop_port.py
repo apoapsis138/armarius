@@ -152,6 +152,9 @@ WEAVE = Spell(
     form="vim",
     requisites=("imaginem", "creo"),
     level=10,
+    range="Voice",
+    duration="Momentary",
+    target="Individual",
 )
 #: Another storyguide's, and not yet known to the troupe.
 HIDDEN = Character(id="ch-hidden", name="Umbra", storyguide_id="seat-beta")

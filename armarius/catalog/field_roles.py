@@ -275,7 +275,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             CharacteristicEntry: _f(nested="citation", plain=f"{_HEAD} description"),
             Spell: _f(
-                nested="citation", plain=f"{_HEAD} technique form requisites level"
+                nested="citation",
+                plain=f"{_HEAD} technique form requisites level range duration "
+                "target ritual text summary",
             ),
             TableRow: _f(plain="low high values"),
             CitedTable: _f(nested="citation rows", plain=f"{_HEAD} measures columns"),

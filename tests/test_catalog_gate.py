@@ -44,6 +44,7 @@ from armarius.catalog import (
     HandlerName,
     HasFact,
     MythicCompanionKind,
+    Spell,
     TotalKind,
     VirtueFlawAllowance,
     VirtueOrFlaw,
@@ -83,6 +84,18 @@ CLAIMABLE: set[TotalKind] = {
 #: Totals with a circumstance in the shipped catalog whose roll Command isn't
 #: built. It may only shrink: a kind leaves it when its roll can claim one.
 AWAITING_A_ROLL: set[TotalKind] = set()
+
+#: The Ranges, Durations and Targets the book prints (DE pp. 302-306), the
+#: magical senses among the Targets, and the Special Duration of DE p. 329.
+PRINTED_RANGES = {"Personal", "Touch", "Eye", "Voice", "Sight", "Arcane Connection"}
+PRINTED_DURATIONS = {
+    *("Momentary", "Concentration", "Diameter", "Sun", "Ring", "Moon", "Year"),
+    "Special",
+}
+PRINTED_TARGETS = {
+    *("Individual", "Circle", "Part", "Group", "Room", "Structure", "Boundary"),
+    *("Taste", "Touch", "Smell", "Hearing", "Vision"),
+}
 
 
 def circumstances_no_roll_can_claim(catalog: Catalog) -> list[str]:
@@ -143,10 +156,16 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         assert entry.citation.page >= 1
         if isinstance(entry, CitedTable):
             assert entry.id.startswith("table_")
-        if isinstance(entry, MythicCompanionKind | VirtueOrFlaw):
+        if isinstance(entry, MythicCompanionKind | Spell | VirtueOrFlaw):
             # The book's words and nothing of the copy they were taken from.
             assert entry.text and not re.search(r"<|\]\(", entry.text), entry.id
             assert bool(entry.summary) == (len(entry.text) > 750), entry.id
+        if isinstance(entry, Spell):
+            assert entry.range in PRINTED_RANGES, entry.id
+            assert entry.duration in PRINTED_DURATIONS, entry.id
+            assert entry.target in PRINTED_TARGETS, entry.id
+            # Its design line closes it (DE p. 314).
+            assert re.search(r"\n\n\(Base .+\)$", entry.text), entry.id
 
 
 def _house(**grants: Any) -> dict[str, Any]:

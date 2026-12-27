@@ -114,6 +114,9 @@ TROUPE = Catalog(
             technique="creo",
             form="ignem",
             level=10,
+            range="Voice",
+            duration="Momentary",
+            target="Individual",
         ),
         "vf_ash_born": VirtueOrFlaw(
             id="vf_ash_born",

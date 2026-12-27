@@ -576,6 +576,9 @@ MADE = tuple(
         technique=technique,
         form=form,
         level=level,
+        range="Voice",
+        duration="Momentary",
+        target="Individual",
     )
     for technique, form, level in (
         ("rego", "corpus", 5),

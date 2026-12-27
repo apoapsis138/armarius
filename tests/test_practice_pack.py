@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import shutil
 from collections.abc import Sequence
-from dataclasses import fields, is_dataclass
+from dataclasses import fields, is_dataclass, replace
 from pathlib import Path
 from typing import cast
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import MAY_CAST, Falls, new_saga, writer_on
 from creation_kit import send
 
 from armarius.catalog import (
@@ -22,13 +22,15 @@ from armarius.catalog import (
 from armarius.commands import (
     AddSource,
     Applied,
+    CastSpell,
     Desk,
     SingleWriter,
     SpendCreationXp,
+    TakeStartingSpell,
     TakeVirtueOrFlaw,
 )
 from armarius.port import Told, bring_in, character_sheet, character_worksheet
-from armarius.records import Character, Chosen
+from armarius.records import ArtXp, Character, Chosen
 from armarius.rules import NO_AURA, RuleContext, soak_total
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
@@ -149,6 +151,41 @@ def test_practice_entries_change_one_number_in_the_order_of_the_rules(tmp_path: 
     ]
 
 
+def test_a_magus_takes_and_casts_the_practice_spell(tmp_path: Path):
+    """The lower of Muto 3 and its requisite, Rego 1 (DE p. 312), and Herbam 2."""
+    arts = (
+        ArtXp(art="muto", xp=6),
+        ArtXp(art="rego", xp=1),
+        ArtXp(art="herbam", xp=3),
+    )
+    magus = replace(BO, type="magus", arts=arts, virtues_and_flaws=MAY_CAST)
+    path = new_saga(tmp_path, magus)
+    spell = "practice:hasty_turnip"
+    with writer_on(path, dice=Falls(5)) as writer:
+        _add_the_pack(writer)
+        budget = "stage_starting_spells"
+        taken = send(
+            writer, path, TakeStartingSpell, actor=Desk(), spell=spell, budget=budget
+        )
+        assert isinstance(taken, Applied), taken
+        cast_at = send(
+            writer,
+            path,
+            CastSpell,
+            actor=Desk(),
+            spell_id=spell,
+            place=NO_AURA,
+            mode="simple",
+            within_focus=False,
+        )
+    assert isinstance(cast_at, Applied), cast_at
+    lines = cast_at.rolls[0].breakdown.lines
+    assert [(line.label, line.amount) for line in lines if line.amount] == [
+        ("Rego (requisite)", 1),
+        ("Herbam", 2),
+    ]
+
+
 _GIVES_NOTHING = (
     "Virtue: Sturdy Boots (Practice): entry 'practice_refused:sturdy_boots' "
     "grants.abilities.0 names unknown Ability 'other_pack:lore'."
@@ -156,19 +193,28 @@ _GIVES_NOTHING = (
 
 
 @pytest.mark.parametrize(
-    ("mistake", "said"),
+    ("file", "mistake", "said"),
     [
         pytest.param(
+            "practice_pack_refused/virtues.json",
             ("", ""),
             "practice_pack_refused/virtues.json: entries.0.virtue.modifiers.0.total",
             id="value",
         ),
         pytest.param(
+            "practice_pack_refused/virtues.json",
             ('"modifiers"', '"modifer"'),
             "virtues.json: entries.0.virtue.modifer: Unexpected keyword argument",
             id="field",
         ),
         pytest.param(
+            "practice_pack/spells.json",
+            ('"Voice"', '" "'),
+            "spells.json: entries.0.spell.range: Value error, range must not be empty.",
+            id="spell",
+        ),
+        pytest.param(
+            "practice_pack_refused/virtues.json",
             (
                 '"modifiers": [{"total": "toughness", "amount": 1}]',
                 '"grants": {"abilities": [{"id": "other_pack:lore"}]}',
@@ -179,12 +225,12 @@ _GIVES_NOTHING = (
     ],
 )
 def test_a_practice_entry_with_a_mistake_is_refused_saying_where(
-    tmp_path: Path, mistake: tuple[str, str], said: str
+    tmp_path: Path, file: str, mistake: tuple[str, str], said: str
 ):
     path = new_saga(tmp_path, BO)
-    folder = tmp_path / "practice_pack_refused"
-    shutil.copytree(PACKS / "practice_pack_refused", folder)
-    entries = folder / "virtues.json"
+    entries = tmp_path / file
+    folder = entries.parent
+    shutil.copytree(PACKS / folder.name, folder)
     entries.write_text(entries.read_text("utf-8").replace(*mistake), "utf-8")
     with SagaReader.open(path) as saga:
         told = bring_in(folder, saga, DESKTOP, load_definitive_edition)
