@@ -334,41 +334,6 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
         ),
         ("a slot for none of the Minor", _house(slots=[{**SLOT, "or_minors": -1}])),
         ("a Minor slot for Minor ones", _house(slots=[{**SLOT, "or_minors": 3}])),
-        (
-            "a one-entry slot for Minor ones",
-            _house(slots=[{**SLOT, "size": "major", "entry": "vf_a", "or_minors": 2}]),
-        ),
-        (
-            "no_languages on a non-Ability blank",
-            {"blanks": [{"name": "art", "kind": "art", "no_languages": True}]},
-        ),
-        (
-            "choice_groups with one group",
-            {
-                "blanks": [{"name": "a", "kind": "art"}],
-                "choice_groups": [["a"]],
-            },
-        ),
-        (
-            "choice_groups with repeated blank",
-            {
-                "blanks": [
-                    {"name": "a", "kind": "art"},
-                    {"name": "b", "kind": "art"},
-                ],
-                "choice_groups": [["a"], ["a"]],
-            },
-        ),
-        (
-            "choice_groups with mismatched kinds",
-            {
-                "blanks": [
-                    {"name": "a", "kind": "technique"},
-                    {"name": "b", "kind": "form"},
-                ],
-                "choice_groups": [["a"], ["b"]],
-            },
-        ),
         ("a kind whose own Virtue isn't free", kind_entry(type_virtue="vf_b")),
         ("a kind giving one twice", kind_entry(required={"entries": [{"id": "vf_a"}]})),
         ("a kind's points less than none", kind_entry(points={"flaws_owed": -1})),

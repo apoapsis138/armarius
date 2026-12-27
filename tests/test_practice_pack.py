@@ -260,6 +260,49 @@ _GIVES_NOTHING = (
             "which doesn't fit that slot.",
             id="slot_wrong_size",
         ),
+        pytest.param(
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"grants": {"slots": [{"key": "s", "name": "S", "kind": "virtue", '
+                '"size": "major", "entry": "vf_minor_magical_focus", "or_minors": 2}]}',
+            ),
+            "a slot for one entry can't take Minor ones instead",
+            id="slot_entry_or_minors",
+        ),
+        pytest.param(
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"blanks": [{"name": "art", "kind": "art", "no_languages": true}]',
+            ),
+            "only an Ability can be a Language",
+            id="no_languages_non_ability",
+        ),
+        pytest.param(
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"blanks": [{"name": "a", "kind": "art"}], "choice_groups": [["a"]]',
+            ),
+            "needs two or more non-empty groups",
+            id="choice_groups_one",
+        ),
+        pytest.param(
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"blanks": [{"name": "a", "kind": "art"}, '
+                '{"name": "b", "kind": "art"}], "choice_groups": [["a"], ["a"]]',
+            ),
+            "each blank belongs to one telling group",
+            id="choice_groups_repeated",
+        ),
+        pytest.param(
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"blanks": [{"name": "a", "kind": "technique"}, '
+                '{"name": "b", "kind": "form"}], "choice_groups": [["a"], ["b"]]',
+            ),
+            "each group must ask for the same kinds",
+            id="choice_groups_mismatched_kinds",
+        ),
     ],
 )
 def test_a_practice_entry_with_a_mistake_is_refused_saying_where(
