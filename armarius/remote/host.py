@@ -109,6 +109,7 @@ from .registry import (
     JoinStatus,
     LockedOut,
     OtherSaga,
+    PasscodeChanged,
     SeatRegistry,
     SeatState,
 )
@@ -1294,13 +1295,16 @@ def _frames(message: ServerMessage, chunk_id: str) -> list[bytes]:
 
 
 def _refusal(refused: InviteError, otherwise: ErrorCode) -> WireProtocolError:
-    """What a computer is told of `refused`. Only how long it is locked out and
-    that another saga is open have a code of their own."""
+    """What a computer is told of `refused`. Only how long it is locked out,
+    that its passcode changed and that another saga is open have a code of
+    their own."""
     match refused:
         case LockedOut():
             return WireProtocolError(
                 "locked", str(refused), wait_seconds=refused.wait_seconds
             )
+        case PasscodeChanged():
+            return WireProtocolError("signed_out", str(refused))
         case OtherSaga():
             return WireProtocolError("other_saga", str(refused))
         case _:

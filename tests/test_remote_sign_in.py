@@ -44,7 +44,7 @@ from armarius.remote import (
 from armarius.remote.identity import HostIdentity
 from armarius.remote.limits import Limits
 from armarius.remote.protocol import PROTOCOL_VERSION
-from armarius.remote.registry import Challenge, SeatState
+from armarius.remote.registry import Challenge, PasscodeChanged, SeatState
 from armarius.remote.secure import ChannelError
 from armarius.seats import Role
 
@@ -456,6 +456,16 @@ async def test_a_changed_passcode_signs_the_players_other_computers_out(
     for secret in (PASSCODE, NEW_PASSCODE, new.salt, new.digest):
         assert secret not in entries
 
+    # One changed between the challenge and the proof signs out too.
+    between, between_pipe = await connect(host, identity.pin)
+    challenge = await other.hello(between)
+    host.set_passcode("ana", PASSCODE)
+    proof = other.proof(challenge, NEW_PASSCODE)
+    await send_json(between, {"type": "prove", "proof": proof})
+    refused = await recv_json(between)
+    assert (refused["type"], refused["code"]) == ("error", "signed_out")
+    between_pipe.close_peer()
+
     # The storyguide's own choice signs every one of them out.
     host.set_passcode("ana", PASSCODE)
     for channel in (laptop, again):
@@ -566,9 +576,8 @@ def test_a_new_passcode_clears_every_lock_and_the_request_for_one() -> None:
     def begun_before(early: Challenge) -> None:
         """Refused, and no guess at the passcode it never met."""
         assert registry.pending_resets() == ()
-        with pytest.raises(InviteError, match="refused") as caught:
+        with pytest.raises(PasscodeChanged):
             registry.finish_sign_in(early, "0" * 64)
-        assert not isinstance(caught.value, LockedOut)
         held.prove("desktop")
 
     early = lock_and_ask()
@@ -585,7 +594,7 @@ def test_a_new_passcode_clears_every_lock_and_the_request_for_one() -> None:
     # A sign-in that ended meanwhile is told nothing of the new passcode.
     with pytest.raises(InviteError, match="refused"):
         registry.start_passcode_change(laptop, first)
-    with pytest.raises(InviteError, match="refused"):
+    with pytest.raises(PasscodeChanged):
         registry.change_passcode(nonce, proof, held.passcode)
 
     early = lock_and_ask()

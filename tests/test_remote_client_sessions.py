@@ -387,8 +387,7 @@ def test_client_passcode_change_and_forgotten_passcode_flows(
             )
             host_after = _restart_host(running, path, writer, identity)
             third_pass = "merinita-guards-the-glade"
-            # Signed in again first: a change between the two messages of a
-            # sign-in is refused, not a sign-out.
+            # Signed in again first, so this is a change under a live sign-in.
             assert reconnected_c.wait(timeout=5.0)
             host_after.set_passcode("ana", third_pass)
             assert signed_out_c.wait(timeout=5.0) and not client_c.has_derived_key
