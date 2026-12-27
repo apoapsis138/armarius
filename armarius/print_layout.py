@@ -24,27 +24,26 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from .records import FORMS, TECHNIQUES, Form
-from .rules import FATIGUE_LEVELS, in_points, wound_ranges
+from .records import FORMS, TECHNIQUES
+from .rules import FATIGUE_LEVELS, in_points, short_arts, wound_ranges
+from .style.palettes import LIGHT_AND_DARK, SCRIPTORUM
 
 if TYPE_CHECKING:
+    from .catalog import Spell as Learned
     from .port.sheet import Entry as Listed
     from .port.sheet import SectionView, SheetView
 
 # ---------------------------------------------------------------- options
 
 LETTER, A4 = "Letter", "A4"
-PAPER_SIZES = (LETTER, A4)
 #: Each paper size in points (1/72 inch), portrait.
 PAPER_POINTS = {LETTER: (612.0, 792.0), A4: (595.0, 842.0)}
 
 #: Who a copy is for: the table (what the players may read) or the
 #: storyguide (everything).
 PLAYER_COPY, STORYGUIDE_COPY = "player", "storyguide"
-COPIES = (PLAYER_COPY, STORYGUIDE_COPY)
 #: A character's sheet: a short one to play from, or the whole record.
 PLAY_SHEET, FULL_RECORD = "play", "full"
-SHEETS = (PLAY_SHEET, FULL_RECORD)
 #: The theme a sheet is printed in: each in its House's colours (a magus,
 #: their laboratory and familiar in their House's theme; anything else in
 #: Scriptorum), or a theme by name (style.palettes).
@@ -149,9 +148,8 @@ class Facts:
 @dataclass(frozen=True)
 class Paragraph:
     text: str
-    style: str = ""
-    #: "small" for a note, "" for body text.
-    size: str = ""
+    #: Set small and in italic, as a note.
+    note: bool = False
 
 
 @dataclass(frozen=True)
@@ -178,14 +176,12 @@ class Table:
 
 @dataclass(frozen=True)
 class Entry:
-    """A Virtue or Flaw: its name, its tier and category, a summary. A
-    `run_in` one sets all three on one run of text, the name first, to
-    save the page."""
+    """A Virtue or Flaw: its name, its tier and category, a summary, set as
+    one run of text to save the page."""
 
     name: str
     note: str
     summary: str
-    run_in: bool = False
 
 
 @dataclass(frozen=True)
@@ -213,15 +209,6 @@ class FatigueRow:
     name: str
     penalty: str
     recovery: str
-    ticked: bool
-
-
-@dataclass(frozen=True)
-class FatigueLevels:
-    """Fatigue as the printed sheet sets it: a box, the penalty, how long
-    it takes to recover and the level, for each; those spent ticked."""
-
-    rows: tuple[FatigueRow, ...]
 
 
 @dataclass(frozen=True)
@@ -229,48 +216,25 @@ class WoundRow:
     name: str
     #: The damage that gives it, for the character's Size.
     range: str
-    #: How many boxes the band has, and how many are ticked.
-    boxes: int
-    ticked: int
     penalty: str
-    notes: str = ""
-
-
-@dataclass(frozen=True)
-class Wounds:
-    rows: tuple[WoundRow, ...]
 
 
 @dataclass(frozen=True)
 class Condition:
-    """Fatigue Levels beside Wounds, kept together."""
+    """Fatigue Levels beside Wounds, kept together, their boxes empty to tick
+    in pencil."""
 
-    fatigue: FatigueLevels
-    wounds: Wounds
+    fatigue: tuple[FatigueRow, ...]
+    wounds: tuple[WoundRow, ...]
 
 
 @dataclass(frozen=True)
 class CombatSummary:
-    """Armour worn and modifiers (to pencil in where blank), and Soak, Load
-    and Encumbrance."""
+    """Soak and Encumbrance, with room for the armour worn, its modifiers and
+    the Load."""
 
-    armour: str
     soak: str
-    load: str
     encumbrance: str
-
-
-@dataclass(frozen=True)
-class WeaponRow:
-    """A weapon the character has, with its totals before the die; a blank
-    row has no name."""
-
-    name: str = ""
-    initiative: str = ""
-    attack: str = ""
-    defence: str = ""
-    damage: str = ""
-    load: str = ""
 
 
 #: The Weapons table's totals and the sums that make them.
@@ -284,18 +248,16 @@ WEAPON_SUMS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
 
 @dataclass(frozen=True)
 class Weapons:
-    """The weapons the character has, then blank rows to pencil more in,
-    with the sums as the printed sheet gives them."""
+    """Blank rows to pencil weapons in, with the sums as the printed sheet
+    gives them."""
 
-    rows: tuple[WeaponRow, ...]
+    lines: int
 
 
 @dataclass(frozen=True)
 class Equipment:
-    """Ruled lines in two columns, the character's gear written on the
-    first."""
+    """Ruled lines in two columns, to pencil gear in."""
 
-    items: tuple[str, ...]
     lines: int
 
 
@@ -371,6 +333,17 @@ class Document:
     title: str
     subtitle: str
     blocks: list[Block] = field(default_factory=list[Block])
+    #: The House whose colours it may be printed in, by catalog id.
+    house: str = ""
+
+
+def theme_for(doc: Document, options: PrintOptions) -> str:
+    """The theme `doc` prints in: the one chosen, or its House's; Scriptorum
+    for a House with none, or no House."""
+    named = {f"house_{name.lower().replace(' ', '_')}": name for name in LIGHT_AND_DARK}
+    chosen = options.theme
+    theme = named.get(doc.house, "") if chosen == HOUSE_COLOURS else chosen
+    return theme if theme in LIGHT_AND_DARK else SCRIPTORUM.name
 
 
 # ---------------------------------------------------------------- pagination
@@ -659,29 +632,21 @@ def paginate(pieces: Sequence[Piece], page_height: float) -> list[list[Placement
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class KnownSpell:
-    """A spell a magus knows, with all the page says of it. One the catalog
-    lacks has only a name."""
+    """A spell a magus knows. One the catalog lacks has only a name, and a
+    note of why."""
 
     name: str
     note: str = ""
-    form: Form | None = None
-    level: int = 0
-    #: Its Arts in short, such as "CrIg".
-    arts: str = ""
-    ritual: bool = False
-    range: str = ""
-    duration: str = ""
-    target: str = ""
-    #: Before the die; None for one the catalog lacks.
-    casting_total: int | None = None
-    #: The book's words, as Markdown.
-    text: str = ""
+    spell: Learned | None = None
+    #: Before the die.
+    casting_total: int = 0
 
     @property
     def arts_and_level(self) -> str:
-        if self.form is None:
+        if (it := self.spell) is None:
             return self.note
-        return f"{self.arts} {self.level}" + (" · Ritual" if self.ritual else "")
+        arts = short_arts(it.technique, it.form, it.requisites)
+        return f"{arts} {it.level}" + (" · Ritual" if it.ritual else "")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -696,68 +661,47 @@ class PrintedCharacter:
     encumbrance: int
 
 
-def signed(n: int) -> str:
-    return f"+{n}" if n > 0 else str(n).replace("-", "−")
-
-
-#: The wounds that are counted, each with a row of boxes to tick.
-COUNTED_WOUNDS = ("Light", "Medium", "Heavy", "Incapacitating")
+def signed(n: int | None) -> str:
+    """A modifier; "" where the book gives none."""
+    return f"+{n}" if n and n > 0 else str("" if n is None else n).replace("-", "−")
 
 
 def _time(minutes: int) -> str:
-    """A time to recover, as the printed sheet gives it."""
     if not minutes:
         return ""
     return f"{minutes} min." if minutes < 60 else f"{minutes // 60} hr."
 
 
-def _penalty(amount: int | None) -> str:
-    return "" if amount is None else signed(amount)
-
-
-def _span(low: int, high: int | None) -> str:
+def _damage(low: int, high: int | None) -> str:
     if high is None:
         return f"{low}+"
     return str(low) if low == high else f"{low}–{high}"
 
 
 def condition(size: int) -> Condition:
-    """Every box unticked, for the player to mark in pencil."""
+    """Fatigue and Wounds for someone of that Size."""
     return Condition(
-        FatigueLevels(
-            tuple(
-                FatigueRow(
-                    each.name, _penalty(each.penalty), _time(each.recovery), False
-                )
-                for each in FATIGUE_LEVELS
-            )
+        tuple(
+            FatigueRow(each.name, signed(each.penalty), _time(each.recovery))
+            for each in FATIGUE_LEVELS
         ),
-        Wounds(
-            tuple(
-                WoundRow(
-                    each.name,
-                    _span(each.low, each.high),
-                    5 if each.name in COUNTED_WOUNDS else 1,
-                    0,
-                    _penalty(each.penalty),
-                )
-                for each in wound_ranges(size)
-            )
+        tuple(
+            WoundRow(each.name, _damage(each.low, each.high), signed(each.penalty))
+            for each in wound_ranges(size)
         ),
     )
 
 
 def _combat(character: PrintedCharacter, *, play: bool = False) -> list[Block]:
-    """Combat & Condition, as the printed ArM5 sheet sets it out, with what
-    the saga doesn't keep left blank to pencil in: fewer lines of it on a
-    play sheet."""
-    rows, lines = (1, 1) if play else (5, 5)
+    """Combat & Condition, as the printed ArM5 sheet sets it out: fewer lines
+    to pencil in on a play sheet."""
+    lines = 1 if play else 5
     return [
         Heading("Combat & Condition"),
         condition(character.size),
-        CombatSummary("", signed(character.soak), "", str(character.encumbrance)),
-        Weapons((WeaponRow(),) * rows),
-        Equipment((), lines),
+        CombatSummary(signed(character.soak), str(character.encumbrance)),
+        Weapons(lines),
+        Equipment(lines),
     ]
 
 
@@ -821,7 +765,7 @@ def _taken(entries: Sequence[Listed]) -> list[Entry]:
         wrong = [r.words for r in details.remarks if r.mark == "✘"] if details else []
         words = (details.description if details else "", *wrong)
         note = " · ".join(filter(None, rest))
-        found.append(Entry(name, note, " ".join(filter(None, words)), run_in=True))
+        found.append(Entry(name, note, " ".join(filter(None, words))))
     return [
         replace(entry, name=entry.name if n == 1 else f"{entry.name} × {n}")
         for entry, n in Counter(found).items()
@@ -839,15 +783,20 @@ def _virtues_and_flaws(section: SectionView) -> list[Block]:
 
 def _virtue_and_flaw_names(section: SectionView) -> list[Block]:
     """The Virtues beside the Flaws, by name only."""
-    sides: dict[str, tuple[Block, ...]] = {}
-    for title, entries in _groups(section):
-        label = title.split(" ·")[0]
-        names = Paragraph(", ".join(entry.name for entry in _taken(entries)))
-        sides[label] = (Heading(label, 2), names) if label else (names,)
-    loose = sides.pop("", ())
-    if not sides:
-        return [*loose]
-    return [*loose, Columns(sides.get("Virtues", ()), sides.get("Flaws", ()))]
+    names = {
+        title.split(" ·")[0]: Paragraph(", ".join(e.name for e in _taken(entries)))
+        for title, entries in _groups(section)
+    }
+    loose = [names.pop("")] if "" in names else []
+    left, right = (
+        (Heading(kind, 2), names[kind]) if kind in names else ()
+        for kind in ("Virtues", "Flaws")
+    )
+    return [*loose, Columns(left, right)] if names else [*loose]
+
+
+def _characteristics(section: SectionView) -> list[Block]:
+    return [ScoreBoxes(tuple((e.cells[0], e.cells[1]) for e in section.entries))]
 
 
 def _scores(section: SectionView) -> list[Block]:
@@ -909,8 +858,9 @@ def _by_form(spells: Sequence[KnownSpell]) -> list[KnownSpell]:
     """The Grimoire's order: by Form, highest level first, then by name."""
 
     def order(spell: KnownSpell) -> tuple[int, int, str]:
-        form = len(FORMS) if spell.form is None else FORMS.index(spell.form)
-        return form, -spell.level, spell.name
+        if (it := spell.spell) is None:
+            return len(FORMS), 0, spell.name
+        return FORMS.index(it.form), -it.level, spell.name
 
     return sorted(spells, key=order)
 
@@ -925,16 +875,15 @@ def _spell_lines(spells: Sequence[KnownSpell]) -> list[Block]:
         Column("R / D / T", 0.32),
         Column("Casting", 0.12, "c"),
     )
-    rows = tuple(
-        (
-            Cell(spell.name, "bold"),
-            Cell(spell.arts_and_level),
-            Cell(" / ".join(filter(None, (spell.range, spell.duration, spell.target)))),
-            Cell("" if spell.casting_total is None else str(spell.casting_total)),
-        )
-        for spell in _by_form(spells)
-    )
-    return [Heading("Spells", 2), Table(columns, rows)]
+    rows: list[tuple[Cell, ...]] = []
+    for known in _by_form(spells):
+        reach = total = ""
+        if (it := known.spell) is not None:
+            reach = f"{it.range} / {it.duration} / {it.target}"
+            total = str(known.casting_total)
+        words = known.arts_and_level, reach, total
+        rows.append((Cell(known.name, "bold"), *map(Cell, words)))
+    return [Heading("Spells", 2), Table(columns, tuple(rows))]
 
 
 def _grimoire(owner: str, spells: Sequence[KnownSpell]) -> list[Block]:
@@ -944,24 +893,17 @@ def _grimoire(owner: str, spells: Sequence[KnownSpell]) -> list[Block]:
         return []
     blocks: list[Block] = [NewPage(), GrimoireTitle(owner)]
     last = ""
-    for spell in _by_form(spells):
-        form = spell.form.capitalize() if spell.form else "Unknown"
+    for known in _by_form(spells):
+        it = known.spell
+        form = it.form.capitalize() if it else "Unknown"
         if form != last:
-            symbol = Symbol("art", form) if spell.form else None
-            blocks.append(Heading(form, 2, symbol))
+            blocks.append(Heading(form, 2, Symbol("art", form) if it else None))
             last = form
-        known = spell.form is not None
-        blocks.append(
-            Spell(
-                spell.name,
-                spell.arts_and_level,
-                f"R: {spell.range}, D: {spell.duration}, T: {spell.target}"
-                if known
-                else "",
-                f"Casting Total {spell.casting_total} + die" if known else "",
-                spell.text,
-            )
-        )
+        said = ("", "", "")
+        if it is not None:
+            reach = f"R: {it.range}, D: {it.duration}, T: {it.target}"
+            said = reach, f"Casting Total {known.casting_total} + die", it.text
+        blocks.append(Spell(known.name, known.arts_and_level, *said))
     return blocks
 
 
@@ -980,9 +922,7 @@ def _secrets(section: SectionView) -> list[Block]:
         blocks += [
             Heading(title, 2),
             *_paragraphs(entry.details.description if entry.details else ""),
-            Paragraph(
-                f"{state} to the players" if hidden else state, "italic", "small"
-            ),
+            Paragraph(f"{state} to the players" if hidden else state, note=True),
         ]
     return blocks
 
@@ -1010,6 +950,7 @@ def _hermetic_background(section: SectionView) -> list[Block]:
 
 #: How each section of the sheet is set on the full record, by its key.
 _FULL: dict[str, Callable[[SectionView], list[Block]]] = {
+    "characteristics": _characteristics,
     "personality_traits": _scores,
     "reputations": _scores,
     "abilities": _abilities,
@@ -1024,16 +965,6 @@ _FULL: dict[str, Callable[[SectionView], list[Block]]] = {
 }
 #: As `_FULL`, on a play sheet.
 _PLAY = {**_FULL, "virtues_and_flaws": _virtue_and_flaw_names}
-
-
-def _headed(sheet: SheetView) -> list[Block]:
-    """Who they are, and their Characteristics in a row of boxes."""
-    blocks: list[Block] = [Title(sheet.name, sheet.subtitle)]
-    for section in sheet.sections:
-        if section.key == "characteristics":
-            boxes = tuple((entry.cells[0], entry.cells[1]) for entry in section.entries)
-            blocks.append(ScoreBoxes(boxes))
-    return blocks
 
 
 def _at_a_glance(sheet: SheetView) -> Facts:
@@ -1058,7 +989,7 @@ def character_document(
 
     vis: list[Block] = [Heading("Raw Vis", 2), Blanks(1)]
     magic = parts("arts", "casting_scores")
-    blocks = _headed(sheet)
+    blocks = [Title(sheet.name, sheet.subtitle), *parts("characteristics")]
     if play:
         blocks += parts(
             "virtues_and_flaws", "personality_traits", "reputations", "abilities"
@@ -1067,7 +998,7 @@ def character_document(
         if magic:
             blocks += [NewPage(soft=True), *magic, *vis]
             blocks += _spell_lines(character.spells)
-        return Document(sheet.name, sheet.subtitle, blocks)
+        return Document(sheet.name, sheet.subtitle, blocks, sheet.house)
     blocks.append(_at_a_glance(sheet))
     blocks += parts("personality_traits", "reputations", "abilities")
     blocks += _combat(character)
@@ -1079,4 +1010,4 @@ def character_document(
     if story := parts("biographical_detail", "notes", "secrets", "known_secrets"):
         blocks += [NewPage(), *story]
     blocks += _grimoire(sheet.name, character.spells)
-    return Document(sheet.name, sheet.subtitle, blocks)
+    return Document(sheet.name, sheet.subtitle, blocks, sheet.house)

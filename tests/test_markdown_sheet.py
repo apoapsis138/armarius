@@ -51,7 +51,7 @@ def test_what_someone_typed_is_never_read_as_markdown(tmp_path: Path):
     assert "\\[this\\](x) \\<b\\>\n\na\\_b\\_c \\\\ \\`d\\`" in text
 
 
-@pytest.mark.parametrize("copy", pl.COPIES)
+@pytest.mark.parametrize("copy", [pl.PLAYER_COPY, pl.STORYGUIDE_COPY])
 def test_a_file_holds_what_its_copy_holds(tmp_path: Path, copy: str):
     doc = printed(tmp_path, replace(STORYGUIDE, copy=copy))
     assert doc is not None

@@ -74,7 +74,7 @@ def _facts(b: pl.Facts) -> str:
 
 
 def _paragraph(b: pl.Paragraph) -> str:
-    return _styled(_words(b.text), b.style)
+    return _styled(_words(b.text), "italic" if b.note else "")
 
 
 def _table_block(b: pl.Table) -> str:
@@ -104,11 +104,11 @@ def _flow(b: pl.Flow) -> str:
 def _condition(b: pl.Condition) -> str:
     fatigue = _table(
         ["Fatigue", "Penalty", "Recovery"],
-        [[r.name, r.penalty, r.recovery] for r in b.fatigue.rows],
+        [[r.name, r.penalty, r.recovery] for r in b.fatigue],
     )
     wounds = _table(
         ["Wounds", "Range", "Penalty", "Taken"],
-        [[r.name, r.range, r.penalty, ""] for r in b.wounds.rows],
+        [[r.name, r.range, r.penalty, ""] for r in b.wounds],
     )
     return f"{fatigue}\n\n{wounds}"
 
@@ -116,7 +116,7 @@ def _condition(b: pl.Condition) -> str:
 def _combat(b: pl.CombatSummary) -> str:
     return _table(
         ["Armor Worn", "Soak", "Load", "Encumbrance"],
-        [[b.armour, b.soak, b.load, b.encumbrance]],
+        [["", b.soak, "", b.encumbrance]],
     )
 
 

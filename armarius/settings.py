@@ -152,7 +152,7 @@ def _update_joined_raw(
     raw_list = saved.get(JOINED_SAGAS_KEY)
     current = list(cast("list[object]", raw_list)) if isinstance(raw_list, list) else []
     updated = transform(current)
-    _write_atomic(path, json.dumps(saved | {JOINED_SAGAS_KEY: updated}, indent=2))
+    _write(path, saved | {JOINED_SAGAS_KEY: updated})
 
 
 def remember_joined_saga(saga: JoinedSaga) -> None:
@@ -251,17 +251,21 @@ def update_settings(**changes: object) -> None:
     one started. OSError if the file can't be read or written."""
     path = paths.settings_file()
     saved = _read_or_recover(path)
-    _write_atomic(path, json.dumps(saved | changes, indent=2))
+    _write(path, saved | changes)
 
 
-def _write_atomic(path: Path, text: str) -> None:
-    """Write `text` so that a crash or a full disk leaves the old file or the
+def _write(path: Path, saved: dict[str, object]) -> None:
+    write_whole(path, json.dumps(saved, indent=2).encode())
+
+
+def write_whole(path: Path, data: bytes) -> None:
+    """Write `data` so that a crash or a full disk leaves the old file or the
     new one, never part of one: a temporary file beside it takes its place."""
     path.parent.mkdir(parents=True, exist_ok=True)
     handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
     try:
-        with os.fdopen(handle, "w", encoding="utf-8") as file:
-            file.write(text)
+        with os.fdopen(handle, "wb") as file:
+            file.write(data)
             file.flush()
             os.fsync(file.fileno())
         for tries_left in reversed(range(_REPLACE_TRIES)):

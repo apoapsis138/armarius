@@ -33,12 +33,9 @@ def _pdf(pages: int) -> bytes:
     return bytes(out)
 
 
-def test_bookmarks_point_at_their_pages(tmp_path):
-    path = tmp_path / "book.pdf"
-    path.write_bytes(_pdf(4))
-    add_outline(path, [("Corvinus", 0), ("Dammër Wulf", 3)])
-    data = path.read_bytes()
-    assert outline_titles(path) == ["Corvinus", "Dammër Wulf"]
+def test_bookmarks_point_at_their_pages():
+    data = add_outline(_pdf(4), [("Corvinus", 0), ("Dammër Wulf", 3)])
+    assert outline_titles(data) == ["Corvinus", "Dammër Wulf"]
     # Corvinus goes to the first page (object 3), Wulf to the fourth (6).
     dests = re.findall(rb"/Dest \[(\d+) 0 R", data)
     assert dests == [b"3", b"6"]
@@ -58,15 +55,10 @@ def test_bookmarks_point_at_their_pages(tmp_path):
     assert checked == [1, 7, 8, 9]
 
 
-def test_a_page_past_the_end_is_refused(tmp_path):
-    path = tmp_path / "book.pdf"
-    path.write_bytes(_pdf(1))
+def test_a_page_past_the_end_is_refused():
     with pytest.raises(ValueError, match="No page 3"):
-        add_outline(path, [("Nobody", 2)])
+        add_outline(_pdf(1), [("Nobody", 2)])
 
 
-def test_no_bookmarks_leaves_the_file_alone(tmp_path):
-    path = tmp_path / "book.pdf"
-    path.write_bytes(_pdf(1))
-    add_outline(path, [])
-    assert path.read_bytes() == _pdf(1)
+def test_no_bookmarks_leaves_the_file_alone():
+    assert add_outline(_pdf(1), []) == _pdf(1)

@@ -3,12 +3,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Final
+from typing import Final, NamedTuple
 
 
-@dataclass(frozen=True, slots=True)
-class FatigueLevel:
+class FatigueLevel(NamedTuple):
     name: str
     #: None where the book gives none.
     penalty: int | None
@@ -26,25 +24,16 @@ FATIGUE_LEVELS: Final = (
     FatigueLevel("Unconscious", None, 120),
 )
 
-#: Each wound short of death, with its penalty (DE p. 404).
-_WOUNDS: Final = (
-    ("Light", -1),
-    ("Medium", -3),
-    ("Heavy", -5),
-    ("Incapacitating", None),
-)
 
-
-@dataclass(frozen=True, slots=True)
-class WoundRange:
+class WoundRange(NamedTuple):
     """The damage past Soak that gives one kind of wound."""
 
     name: str
-    low: int
-    #: None for the range with no upper end.
-    high: int | None
     #: None where the book gives none.
     penalty: int | None
+    low: int
+    #: None for death, which has no upper end.
+    high: int | None
 
 
 def wound_ranges(size: int) -> tuple[WoundRange, ...]:
@@ -52,9 +41,9 @@ def wound_ranges(size: int) -> tuple[WoundRange, ...]:
     1 for a Size of -4 or less (DE p. 404)."""
     width = max(1, 5 + size)
     return (
-        *(
-            WoundRange(name, turn * width + 1, (turn + 1) * width, penalty)
-            for turn, (name, penalty) in enumerate(_WOUNDS)
-        ),
-        WoundRange("Dead", len(_WOUNDS) * width + 1, None, None),
+        WoundRange("Light", -1, 1, width),
+        WoundRange("Medium", -3, width + 1, 2 * width),
+        WoundRange("Heavy", -5, 2 * width + 1, 3 * width),
+        WoundRange("Incapacitating", None, 3 * width + 1, 4 * width),
+        WoundRange("Dead", None, 4 * width + 1, None),
     )

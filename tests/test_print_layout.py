@@ -181,7 +181,7 @@ def test_wound_ranges_follow_size(
     size: int, light: str, incapacitating: str, dead: str
 ):
     """DE p. 404's Damage Table."""
-    rows = pl.condition(size).wounds.rows
+    rows = pl.condition(size).wounds
     assert [rows[0].range, rows[3].range, rows[4].range] == [
         light,
         incapacitating,
@@ -192,10 +192,7 @@ def test_wound_ranges_follow_size(
 def test_what_the_saga_does_not_keep_is_left_to_pencil_in(tmp_path: Path):
     doc = printed(tmp_path)
     (condition,) = _of(doc, pl.Condition)
-    assert not any(row.ticked for row in condition.wounds.rows)
-    assert not any(row.ticked for row in condition.fatigue.rows)
-    assert [row.boxes for row in condition.wounds.rows] == [5, 5, 5, 5, 1]
-    assert [(row.penalty, row.recovery) for row in condition.fatigue.rows] == [
+    assert [(row.penalty, row.recovery) for row in condition.fatigue] == [
         ("", ""),
         ("0", "2 min."),
         ("−1", "10 min."),
@@ -204,10 +201,10 @@ def test_what_the_saga_does_not_keep_is_left_to_pencil_in(tmp_path: Path):
         ("", "2 hr."),
     ]
     # Large makes them Size 1, and Tough adds 3 to Soak.
-    assert condition.wounds.rows[0].range == "1–6"
-    assert _of(doc, pl.CombatSummary) == [pl.CombatSummary("", "+6", "", "1")]
-    assert _of(doc, pl.Weapons) == [pl.Weapons((pl.WeaponRow(),) * 5)]
-    assert _of(doc, pl.Equipment) == [pl.Equipment((), 5)]
+    assert condition.wounds[0].range == "1–6"
+    assert _of(doc, pl.CombatSummary) == [pl.CombatSummary("+6", "1")]
+    assert _of(doc, pl.Weapons) == [pl.Weapons(5)]
+    assert _of(doc, pl.Equipment) == [pl.Equipment(5)]
 
 
 def test_a_play_sheet_is_what_is_rolled(tmp_path: Path):
