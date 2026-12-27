@@ -36,8 +36,12 @@ _STRAY: Final[tuple[Mark, str]] = (
 def may_be(context: RuleContext, kind_id: str) -> bool:
     """Whether they are a Mythic Companion, or hold a Virtue or Flaw that
     opens this kind to them."""
-    is_one = context.character.type == "Mythic Companion"
-    return is_one or is_opened(context, kind_id)
+    return _type_is_of_a_kind(context) or is_opened(context, kind_id)
+
+
+def _type_is_of_a_kind(context: RuleContext) -> bool:
+    allowed = context.allowance
+    return allowed is not None and allowed.is_of_a_kind
 
 
 def open_kinds(context: RuleContext) -> tuple[MythicCompanionKind, ...]:
@@ -79,7 +83,7 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
     if character.mythic_kind is None:
         if holds_a_stray(context, (), _by_kind):
             return (_check(_STRAY),)
-        if character.type == "Mythic Companion":
+        if _type_is_of_a_kind(context):
             mark = left_empty(begun=concept_begun(character))
             return (_check((mark, "None chosen yet.")),)
         return None

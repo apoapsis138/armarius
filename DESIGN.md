@@ -55,8 +55,9 @@ are a plain dict by key (`port.SECTIONS`, Strategy), which is where a later
 feature adds its own.
 `tests/test_import_contracts.py` holds the boundaries: no Qt in the core,
 no `aiohttp` outside `remote/`, no `sqlite3` outside the store, the frozen
-5.x reader imported by the converter alone, and one module opening a write
-connection. It also holds the type check to strict for everything in
+5.x reader imported by the converter alone, one module opening a write
+connection, and seat-authentication readers, raw store reader openers and
+credential types imported only by `store/`, `commands/` and `remote/`. It also holds the type check to strict for everything in
 `armarius/` and `tools/` that isn't quarantined: a new module is checked
 strictly from the start.
 
@@ -164,7 +165,7 @@ open transaction and a revoked seat's queued Command never applies.
   (`armarius/commands/creation.py`) runs such a list over anything being
   made. Only the saga's strict switch lets a `✘` or a `○` refuse it, and never
   for points left to spend. A step on the Worksheet wears the worst of its
-  checks' marks.
+  checks' marks, and no better than `○` until anyone has got to it.
 - **Every spend of what a character is made with is a saved fact, and every
   budget is worked out from them.** `SpendCreationXp` puts experience in an Art
   or an Ability, `TakeStartingSpell` adds a spell, each with a line in the
@@ -215,7 +216,12 @@ so entries from unloaded supplements or packs are kept rather than refused by
 a foreign key), checked against the record's schema on every write and read.
 Schema changes are `PRAGMA user_version` migrations; a file from a newer
 Armarius is refused unopened. The store is a Repository: nothing else sees a
-table.
+table. `SagaReads` exposes domain reads and non-credential player roster
+entries (`SagaPlayer`) alone; seat authentication material (passcode hashes,
+Device credential hashes, Invites and requests) is segregated on
+`SeatAuthReads` (`SeatAuthReader` and `SeatRepository` in
+`armarius/store/seats.py`), imported only by `store/`, `commands/` and
+`remote/` (`tests/test_import_contracts.py`, `tests/test_disclosure_guard.py`).
 
 A 5.x `.json` saga converts on first open, through a frozen copy of the 5.x
 reader, into a temporary file that is checked before the original moves to
@@ -237,10 +243,10 @@ and `activity` join the shape as rules need them. An amount the book prints as
 a range names its far end in `amount_to`, botch dice taken away may leave a
 `floor`, and `if_chosen` limits a Modifier to one answer to its entry's blank.
 `TARGETS`
-(`armarius/catalog/models.py`) declares which `TotalKind`s take a required
+(`armarius/catalog/effects.py`) declares which `TotalKind`s take a required
 `target` from a closed list (such as `"characteristic"`), which take an
 optional catalog entry `target` and `detail` (such as `"ability"`, checked
-by `REFERENCE_CHECKS` in `armarius/catalog/loader.py`), and which accept
+by `REFERENCE_CHECKS` in `armarius/catalog/references.py`), and which accept
 `botch_dice` modifiers; a pack naming anything else is refused. Every rule reads a Characteristic through
 `characteristic_total` (`armarius/rules/characteristics.py`), so a child's
 age or an entry that changes it reaches every total that uses it. Flat
@@ -381,7 +387,9 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     (`Years` in `armarius/rules/stage_years.py`).
   - **Allowances:** what Virtues and Flaws a character's type may start
     with is one entry for each type (`Catalog.allowance_for`), and a pack
-    can't replace one or add a second.
+    can't replace one or add a second. What else is so of everyone of the
+    type is a field of it, as having no Confidence is of a grog, so a rule
+    reads `RuleContext.allowance` and compares no character type.
   `tests/test_catalog_gate.py`
   holds that every shipped entry carries a listed book and `verified: true`
   and passes with no supplement loaded; supplements return a book at a time,

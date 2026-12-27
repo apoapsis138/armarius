@@ -14,6 +14,9 @@ including imports inside functions and under TYPE_CHECKING):
   (and legacy_v5 itself).
 - Only one module (armarius.store.writer) may open a writable
   SQLite connection.
+- Seat-authentication readers, raw store reader openers and credential types
+  are imported only by store/, commands/ and remote/; rules/, port/ and seats/
+  also import neither remote/ nor SingleWriter.
 - The ported desktop (gui/ outside QUARANTINED) imports no module that isn't
   in the package or isn't ported yet, so it starts without the 5.x core. It
   is started once in a process of its own, where a loop among them shows.
@@ -25,6 +28,7 @@ including imports inside functions and under TYPE_CHECKING):
 from __future__ import annotations
 
 import ast
+import importlib
 import io
 import os
 import re
@@ -102,6 +106,52 @@ RUFF_LETS_OFF = (
 
 #: The single module allowed to open a writable SQLite connection.
 SQLITE_WRITER_MODULE = f"{PACKAGE}.store.writer"
+
+#: Subpackages allowed to import seat-credential types or seat-auth readers.
+SEAT_AUTH_ALLOWED_SUBPACKAGES = frozenset({"store", "commands", "remote"})
+
+#: Domain/read-model subpackages that also must not import remote/ or SingleWriter.
+SEAT_AUTH_STRICT_SUBPACKAGES = frozenset({"rules", "port", "seats"})
+
+#: Modules holding seat authentication material, readers, writers or raw store openers.
+SEAT_AUTH_MODULES = frozenset(
+    {
+        f"{PACKAGE}.store.seats",
+        f"{PACKAGE}.store.reader",
+        f"{PACKAGE}.store.writer",
+        f"{PACKAGE}.commands.seats",
+    }
+)
+
+#: Names under `armarius.store.*`, `armarius.commands.*`, or `armarius.remote.*`
+#: that expose seat credentials, seat-auth readers/writers, or raw SQLite connections.
+SEAT_AUTH_NAMES = frozenset(
+    {
+        "seats",
+        "SagaStore",
+        "SeatAuthReader",
+        "SeatAuthReads",
+        "SeatRepository",
+        "SavedPlayer",
+        "SavedDevice",
+        "SavedInvite",
+        "SavedJoinRequest",
+        "SavedPasscodeRequest",
+        "SavedSeatsState",
+        "RevokedDevice",
+        "player_reference_problem",
+        "SeatWriter",
+        "connect_reader",
+        "open_reader",
+    }
+)
+
+_SEAT_AUTH_SCOPES = (
+    f"{PACKAGE}.store.",
+    f"{PACKAGE}.commands.",
+    f"{PACKAGE}.remote.",
+)
+_STORE_CONNECTION_MODULES = frozenset({"reader", "writer"})
 
 
 def _module_name(path: Path, root: Path = ROOT) -> str:
@@ -187,6 +237,73 @@ def legacy_v5_violations(root: Path = ROOT) -> list[str]:
         for imp in sorted(set(_imports(path, root))):
             if _subpackage(imp) == "legacy_v5":
                 bad.append(f"{mod} imports {imp}")
+    return bad
+
+
+def _is_seat_auth_target(target: str, *, strict_subpkg: bool) -> bool:
+    if any(target == mod or target.startswith(f"{mod}.") for mod in SEAT_AUTH_MODULES):
+        return True
+    if target.startswith(_SEAT_AUTH_SCOPES):
+        tail = target.rsplit(".", 1)[1]
+        if tail == "*" or tail in SEAT_AUTH_NAMES:
+            return True
+        if target.startswith(f"{PACKAGE}.store.") and tail in _STORE_CONNECTION_MODULES:
+            return True
+    if strict_subpkg:
+        if target == f"{PACKAGE}.remote" or target.startswith(f"{PACKAGE}.remote."):
+            return True
+        if (
+            target.startswith(f"{PACKAGE}.commands.")
+            and target.rsplit(".", 1)[1] == "SingleWriter"
+        ):
+            return True
+    return False
+
+
+def _store_seats_reexports(root: Path = ROOT) -> set[str]:
+    """Every symbol `armarius/store/__init__.py` re-exports from `.seats`."""
+    init = root / "store" / "__init__.py"
+    tree = ast.parse(init.read_text(encoding="utf-8"))
+    found: set[str] = set()
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.ImportFrom)
+            and node.level == 1
+            and node.module == "seats"
+        ):
+            for alias in node.names:
+                found.add(alias.asname or alias.name)
+    return found
+
+
+def seat_auth_violations(root: Path = ROOT) -> list[str]:
+    """Modules outside store/, commands/ and remote/ that import or reference
+    seat-auth readers, writers, raw store openers or credential types, plus
+    rules/, port/ and seats/ modules touching remote/ or SingleWriter."""
+    bad: list[str] = []
+    for path in sorted(root.rglob("*.py")):
+        mod = _module_name(path, root)
+        subpkg = _subpackage(mod)
+        if subpkg in SEAT_AUTH_ALLOWED_SUBPACKAGES:
+            continue
+        strict = subpkg in SEAT_AUTH_STRICT_SUBPACKAGES
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for imp in sorted(set(_imports(path, root))):
+            if _is_seat_auth_target(imp, strict_subpkg=strict):
+                bad.append(f"{mod} imports {imp}")
+        seen_refs: set[str] = set()
+        for node, scope in walk_scopes(
+            tree, module=mod, is_package=path.name == "__init__.py"
+        ):
+            if not isinstance(node, ast.Attribute):
+                continue
+            for target in sorted(scope.resolve_names(node)):
+                if (
+                    _is_seat_auth_target(target, strict_subpkg=strict)
+                    and target not in seen_refs
+                ):
+                    seen_refs.add(target)
+                    bad.append(f"{mod} references {target}")
     return bad
 
 
@@ -438,6 +555,31 @@ def test_legacy_v5_imported_only_by_converter():
     assert not bad, "legacy_v5 is only allowed in converter/:\n" + "\n".join(bad)
 
 
+def test_seat_auth_is_only_imported_by_store_commands_and_remote():
+    bad = seat_auth_violations()
+    assert not bad, (
+        "Only store/, commands/ and remote/ may import or reference seat-auth "
+        "readers, raw store openers or credential types:\n" + "\n".join(bad)
+    )
+    uncovered = sorted(_store_seats_reexports() - SEAT_AUTH_NAMES)
+    assert not uncovered, (
+        "armarius/store/__init__.py re-exports seat-auth symbols missing from "
+        "SEAT_AUTH_NAMES:\n" + "\n".join(uncovered)
+    )
+    owners = (
+        importlib.import_module(f"{PACKAGE}.store"),
+        importlib.import_module(f"{PACKAGE}.store.seats"),
+        importlib.import_module(f"{PACKAGE}.store.reader"),
+        importlib.import_module(f"{PACKAGE}.commands"),
+    )
+    stale = [
+        name
+        for name in sorted(SEAT_AUTH_NAMES)
+        if not any(hasattr(mod, name) for mod in owners)
+    ]
+    assert not stale, "Stale SEAT_AUTH_NAMES entries:\n" + "\n".join(stale)
+
+
 def test_only_single_writer_opens_writable_sqlite_connection():
     bad = sqlite_writer_violations()
     assert not bad, (
@@ -563,6 +705,92 @@ def test_guard_catches_legacy_v5_outside_converter(tmp_path: Path):
         f"{PACKAGE}.rules.leak imports {PACKAGE}.legacy_v5",
         f"{PACKAGE}.rules.leak imports {PACKAGE}.legacy_v5.models",
     ]
+
+
+def test_guard_catches_seat_auth_imports_in_disallowed_packages(tmp_path: Path):
+    pkg = tmp_path / PACKAGE
+    for sub in ("rules", "port", "seats", "gui", "commands", "remote"):
+        (pkg / sub).mkdir(parents=True)
+    (pkg / "rules" / "bad_direct.py").write_text(
+        "from ..store.seats import SeatAuthReader\n",
+        encoding="utf-8",
+    )
+    (pkg / "port" / "bad_reexport.py").write_text(
+        "from ..store import SavedPlayer, SagaStore\n"
+        "from ..store.repository import seats, writer, SagaStore as StoreCls\n"
+        "from ..store.transfer import SavedPlayer as TransferPlayer\n"
+        "from ..store.reader import connect_reader\n"
+        "from ..store.writer import open_existing\n"
+        "from ..commands import SeatWriter\n"
+        "from ..commands.writer import SeatWriter as WSeat, SagaStore as WStore, SingleWriter\n",
+        encoding="utf-8",
+    )
+    (pkg / "port" / "bad_star.py").write_text(
+        "from ..store.repository import *\n",
+        encoding="utf-8",
+    )
+    (pkg / "seats" / "bad_alias.py").write_text(
+        "from .. import store as st\n"
+        "def leak(p): return st.SeatAuthReader.open(p), st.seats\n",
+        encoding="utf-8",
+    )
+    (pkg / "gui" / "bad_gui.py").write_text(
+        "from ..store import SeatAuthReader\n"
+        "from ..remote.host import SavedPlayer\n"
+        "from ..remote.registry import SavedDevice\n",
+        encoding="utf-8",
+    )
+    (pkg / "gui" / "ok_gui.py").write_text(
+        "from ..commands.writer import SingleWriter\nfrom ..store import SagaReader\n",
+        encoding="utf-8",
+    )
+    (pkg / "port" / "ok_reads.py").write_text(
+        "from ..store import SagaReads, SagaPlayer\nfrom ..commands import Put\n",
+        encoding="utf-8",
+    )
+    (pkg / "commands" / "ok_writer.py").write_text(
+        "from ..store import SeatAuthReader, SavedPlayer, SagaStore\n",
+        encoding="utf-8",
+    )
+    (pkg / "remote" / "ok_host.py").write_text(
+        "from ..store.seats import SeatAuthReader, SavedPlayer\n",
+        encoding="utf-8",
+    )
+    bad = seat_auth_violations(pkg)
+    for expected in (
+        f"{PACKAGE}.rules.bad_direct imports {PACKAGE}.store.seats",
+        f"{PACKAGE}.rules.bad_direct imports {PACKAGE}.store.seats.SeatAuthReader",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.SavedPlayer",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.SagaStore",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.repository.seats",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.repository.writer",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.repository.SagaStore",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.transfer.SavedPlayer",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.reader.connect_reader",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.writer.open_existing",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.commands.SeatWriter",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.commands.writer.SeatWriter",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.commands.writer.SagaStore",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.commands.writer.SingleWriter",
+        f"{PACKAGE}.port.bad_star imports {PACKAGE}.store.repository.*",
+        f"{PACKAGE}.seats.bad_alias references {PACKAGE}.store.SeatAuthReader",
+        f"{PACKAGE}.seats.bad_alias references {PACKAGE}.store.seats",
+        f"{PACKAGE}.gui.bad_gui imports {PACKAGE}.store.SeatAuthReader",
+        f"{PACKAGE}.gui.bad_gui imports {PACKAGE}.remote.host.SavedPlayer",
+        f"{PACKAGE}.gui.bad_gui imports {PACKAGE}.remote.registry.SavedDevice",
+    ):
+        assert expected in bad
+    assert not any(
+        entry.startswith(
+            (
+                f"{PACKAGE}.gui.ok_gui ",
+                f"{PACKAGE}.port.ok_reads ",
+                f"{PACKAGE}.commands.ok_writer ",
+                f"{PACKAGE}.remote.ok_host ",
+            )
+        )
+        for entry in bad
+    )
 
 
 def test_guard_catches_second_sqlite_writer_and_allows_readonly(tmp_path: Path):

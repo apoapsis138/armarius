@@ -16,11 +16,18 @@ from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 
-from ..records import Kept
+from ..records import ROLES, Kept, Role, choices_text
 from .errors import InvalidRecord
 from .kinds import Kind
 
 Columns = dict[str, Any]
+
+
+def check_role(value: str) -> Role:
+    """`value` as a valid Player `Role`, or InvalidRecord."""
+    if value in ROLES:
+        return value
+    raise InvalidRecord(f"Player role must be {choices_text(Role)}.")
 
 
 @cache

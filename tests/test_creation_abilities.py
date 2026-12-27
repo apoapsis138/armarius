@@ -39,7 +39,7 @@ from armarius.catalog import (
     AbilityType,
     Catalog,
     Citation,
-    Fact,
+    Opens,
     VirtueOrFlaw,
 )
 from armarius.commands import (
@@ -95,7 +95,7 @@ def test_each_step_buys_only_the_types_of_ability_the_book_allows(
         kind="virtue",
         size="free",
         category="general",
-        facts=(Fact(name="opens", target="ab_ours"),),
+        facts=(Opens(target="ab_ours"),),
     )
     catalog = Catalog({**drawn().entries, "ab_ours": ability, "vf_opener": opener})
     with writer_on(path, catalog=catalog) as writer:

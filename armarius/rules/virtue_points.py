@@ -140,7 +140,7 @@ def _is_barred(
 
 def check_barred(context: RuleContext) -> Check | None:
     """Every size, category and entry barred to their type, whoever gave it."""
-    allowed = _allowance(context)
+    allowed = context.allowance
     if allowed is None:
         return None
     created = as_created(context)
@@ -169,7 +169,7 @@ def check_barred(context: RuleContext) -> Check | None:
 def check_tainted(context: RuleContext) -> tuple[Check, ...]:
     """Advice for each of their Virtues and their Flaws that more points of
     are Tainted than should be, which holds no one back (DE p. 66)."""
-    allowed = _allowance(context)
+    allowed = context.allowance
     if allowed is None:
         return ()
     limits: tuple[tuple[VirtueKind, int | None], ...] = (
@@ -191,10 +191,6 @@ def check_tainted(context: RuleContext) -> tuple[Check, ...]:
     return tuple(found)
 
 
-def _allowance(context: RuleContext) -> VirtueFlawAllowance | None:
-    return context.catalog.allowance_for(context.character.type)
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class _Terms:
     """The points someone may have, before what they hold is counted."""
@@ -211,7 +207,7 @@ class _Terms:
 def _terms(context: RuleContext) -> _Terms | None:
     """What their type allows, or their kind if its own text says. None if
     nothing says anything of their type."""
-    allowed = _allowance(context)
+    allowed = context.allowance
     if allowed is None:
         return None
     kind = kind_in_force(context)

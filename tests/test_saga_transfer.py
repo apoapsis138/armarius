@@ -381,7 +381,7 @@ def test_export_and_import_carry_player_names_and_roles_without_secrets(
     )
 
     with import_saga(text, _target(tmp_path)) as copy:
-        imported = copy.saved_seats()
+        imported = copy.seats().saved_seats()
         assert imported.players == tuple(
             sorted(
                 (
@@ -400,7 +400,8 @@ def test_export_and_import_carry_player_names_and_roles_without_secrets(
     # Older exports without `players` still import cleanly.
     no_players = _broken(text, lambda d: d.pop("players"))
     with import_saga(no_players, _target(tmp_path).with_name("Old.armarius")) as old:
-        assert old.saved_players() == ()
+        assert old.players() == ()
+        assert old.seats().saved_players() == ()
 
     # Exports smuggling secrets or duplicate Player ids are refused whole.
     for mutator in (

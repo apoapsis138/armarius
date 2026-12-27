@@ -66,7 +66,7 @@ class EditHouseForm:
             now = character.house or NONE
             picked = asking.pick("house", "House", named, now, unmade="(choose one)")
             house = houses.get(picked)
-            choices = choices_of_house(character, house) if house else ()
+            choices = choices_of_house(context, house) if house else ()
             picks = asking.gifts(choices, before(picked), picked)
             return asking, ChooseHouse(
                 actor=found.actor,

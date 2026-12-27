@@ -1,0 +1,152 @@
+"""Houses, kinds of Mythic Companion, cultures, Characteristics and spells."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, fields
+
+from ..records import CHARACTERISTICS, Art, Form, Technique, check_catalog_id
+from .abilities import ScoreOf
+from .grants import Grants, check_chosen
+from .shapes import (
+    Authored,
+    CatalogEntry,
+    Citation,
+    check_counts,
+    check_non_blank,
+    check_texts,
+    naming,
+)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PendingWarping(Authored):
+    """Warping Points a character starts with under a condition nothing here
+    judges."""
+
+    points: int
+    condition: str
+    citation: Citation
+
+    def __post_init__(self) -> None:
+        check_counts(self, "points", least=1)
+        with naming("condition"):
+            check_non_blank(self.condition, "condition")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class House(CatalogEntry):
+    """A Hermetic House (DE pp. 45-46). Its `name` leaves out "House"."""
+
+    grants: Grants = field(default_factory=Grants)
+    warping: PendingWarping | None = None
+
+    def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        check_chosen(self, "grants")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class KindPoints(Authored):
+    """The points a Mythic Companion kind's own text gives, as it prints
+    them, in place of what its holder's type allows."""
+
+    #: Points of Virtues that no Flaw pays for.
+    free_virtue_points: int = 0
+    #: Points of Flaws that pay for the Virtues the kind requires. With none,
+    #: the Flaws it requires pay for just those.
+    flaws_owed: int = 0
+    #: Points of Flaws they may take as well, and the points of Virtues each
+    #: of those is worth.
+    further_flaws: int = 0
+    virtue_points_per_flaw_point: int = 2
+
+    def __post_init__(self) -> None:
+        check_counts(self, "free_virtue_points", "flaws_owed", "further_flaws")
+        check_counts(self, "virtue_points_per_flaw_point", least=1)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MythicCompanionKind(CatalogEntry):
+    """A kind of Mythic Companion (DE pp. 55-58)."""
+
+    #: The Free Virtue that says they are of this kind, one of `free.entries`.
+    type_virtue: str
+    #: What it gives at no cost.
+    free: Grants
+    #: What whoever is of the kind must have, counted at its size.
+    required: Grants = field(default_factory=Grants)
+    #: The least they have of each Ability by the end of creation.
+    minimums: tuple[ScoreOf, ...] = ()
+    #: None if its text gives no points of its own.
+    points: KindPoints | None = None
+    #: The book's whole description, word for word, as Markdown.
+    text: str = ""
+    #: A short version of a long `text`, in the app's words, to show first.
+    summary: str = ""
+
+    def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        check_chosen(self, "free", "required")
+        check_texts(self, "text", "summary")
+        if self.type_virtue not in {entry.id for entry in self.free.entries}:
+            raise ValueError("type_virtue must be one of the free entries")
+        # The two share one set of entries, Abilities and choice keys.
+        Grants(
+            **{
+                part.name: (
+                    *getattr(self.free, part.name),
+                    *getattr(self.required, part.name),
+                )
+                for part in fields(Grants)
+            }
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Culture(CatalogEntry):
+    """A society and the Social Statuses it offers (DE pp. 64-65). Nothing
+    holds a character to theirs, and they keep no record of it."""
+
+    #: The id of each, in the order the book lists them.
+    statuses: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        with naming("statuses"):
+            if not self.statuses:
+                raise ValueError("a culture offers at least one")
+            if len(set(self.statuses)) != len(self.statuses):
+                raise ValueError("each is named once")
+            for status in self.statuses:
+                check_catalog_id(status, "status")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CharacteristicEntry(CatalogEntry):
+    """One of the eight Characteristics. Its id is the name a character's
+    record keeps it under."""
+
+    description: str
+
+    def __post_init__(self) -> None:
+        with naming("id"):
+            if self.id not in CHARACTERISTICS:
+                raise ValueError("should be one of the eight Characteristics")
+        CatalogEntry.__post_init__(self)
+        with naming("description"):
+            check_non_blank(self.description, "description")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Spell(CatalogEntry):
+    """An authored spell. The catalog has only Formulaic ones so far: nothing
+    here says whether a spell is a Ritual."""
+
+    technique: Technique
+    form: Form
+    requisites: tuple[Art, ...] = ()
+    level: int
+
+    def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        check_counts(self, "level", least=1)

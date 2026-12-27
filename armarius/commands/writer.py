@@ -680,7 +680,7 @@ def _snapshot_names_removed_or_demoted_player(
     """Whether restoring `records` would assign any record to a removed Player
     or a storyguide who has since been demoted to a player."""
     retired = store.retired_players()
-    roles = {player.id: player.role for player in store.saved_players()}
+    roles = {player.id: player.role for player in store.players()}
     return any(
         player_reference_problem(record, retired, roles) is not None
         for record in records
