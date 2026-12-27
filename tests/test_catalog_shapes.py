@@ -153,7 +153,7 @@ def _row(**fields: Any) -> dict[str, Any]:
             ("virtue", {"modifiers": [{**written, **fields}]}, where, words)
             for written, fields, where, words in (
                 (HALVED, {"total": "ability"}, "modifiers.0.ratio.total", "no ratio"),
-                (HALVED, {"numerator": 0}, "modifiers.0.ratio.numerator", "least 1"),
+                (HALVED, {"numerator": 0}, "modifiers.0.ratio.numerator", "positive"),
                 (
                     HALVED,
                     {"denominator": 11},
