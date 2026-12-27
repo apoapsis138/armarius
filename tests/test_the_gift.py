@@ -407,11 +407,18 @@ def test_a_hidden_nature_is_in_no_line_or_total_its_asker_is_answered_with(
             {"covenant_id": "cov-1"},
             None,
         ),
-        # Nor may a second reason stand in for the first, which would tell it.
+        # What protects whoever has it comes before what a hidden part of them
+        # could make untrue.
         (
             {"has_the_gift": True, "covenant_id": "cov-1", "protections": (PROTECTED,)},
             {"covenant_id": "cov-1", "protections": (PROTECTED,)},
-            ("Gift, used to them", 0, 204),
+            ("Gift, protected by Parma Magica", 0, 169),
+        ),
+        # Another reason in its place would tell that something bars them from it.
+        (
+            {"covenant_id": "cov-1"},
+            {"covenant_id": "cov-1", "protections": (PROTECTED,)},
+            ("Gift, protected by Parma Magica", 0, 169),
         ),
         # The first reason they can read is the one they are told.
         (
@@ -429,15 +436,17 @@ def test_the_gifts_line_gives_away_nothing_read_from_the_whole_record(
     assert _line(_context(GIFT, covenant_id="cov-1"), other) == line
 
 
+@pytest.mark.parametrize("is_a", ["faeries", "mundane_humans"])
 def test_a_claim_is_refused_only_for_what_its_asker_can_read(
-    tmp_path: Path, path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, path: Path, monkeypatch: pytest.MonkeyPatch, is_a: BeingKind
 ) -> None:
-    """With Ben's hidden faerie blood counted, the dance adds nothing past 3.
-    Refusing the claim for that would tell Ana of it."""
+    """The dance adds nothing past 3. Whether the first 3 is there turns on
+    Ben's faerie blood, so an answer to the claim that went by it would tell Ana
+    of it, whether it refused what looks right to them or the other way."""
     hidden = Field("storyguide")
     monkeypatch.setitem(FIELDS[Character].fields, "virtues_and_flaws", hidden)
     capped = {"total": "characteristic", "target": "presence", "most_score": 3}
-    faerie = {"kind": "other_person", "is_a": "faeries"}
+    kind = {"kind": "other_person", "is_a": is_a}
     dance = {"kind": "circumstance", "circumstance": "dance"}
     odd = {
         "id": "vf_odd",
@@ -446,7 +455,7 @@ def test_a_claim_is_refused_only_for_what_its_asker_can_read(
         "size": "minor",
         "category": "general",
         "modifiers": [
-            {**capped, "amount": 3, "when": faerie},
+            {**capped, "amount": 3, "when": kind},
             {**capped, "amount": 1, "when": dance},
         ],
     }
@@ -465,6 +474,12 @@ def test_a_claim_is_refused_only_for_what_its_asker_can_read(
         _saga(path, _flamma(*_held("odd")), ben, dice=Falls(5), catalog=pack) as writer,
         SagaReader.open(path) as saga,
     ):
+        if is_a == "mundane_humans":
+            for each in (asked, lambda: writer.base_botch_dice(asked, saga)):
+                assert_refused_unchanged(
+                    writer, path, each, reason="invalid", match="changes nothing"
+                )
+            return
         made, _ = roll_made(writer, asked)
         assert isinstance(writer.base_botch_dice(asked, saga), BotchDice)
     assert ("Odd", 1) in [(line.label, line.amount) for line in made.lines]

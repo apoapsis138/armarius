@@ -51,7 +51,7 @@ _LABELS: dict[GiftManner, str] = {
     "gentle_gift": "Gift (Gentle)",
     "the_gift": "Gift",
 }
-_NEEDS_THE_GIFT: tuple[GiftManner, ...] = ("blatant_gift", "gentle_gift")
+_NEEDS_THE_GIFT: tuple[GiftManner, ...] = ("blatant_gift", "gentle_gift", "the_gift")
 
 
 class _Felt(NamedTuple):
@@ -138,7 +138,9 @@ def _felt(context: RuleContext) -> _Felt | None:
 
 
 def _excuses(context: RuleContext, other: OtherPerson) -> Iterator[GiftExcuse]:
-    """Each reason that it doesn't bother `other`."""
+    """Each reason that it doesn't bother `other`, first those that nothing
+    else about them could make untrue."""
+    yield from other.protections
     for entry, _, fact in facts_in_force(context, FeltAs):
         if fact.to in other.kinds:
             yield GiftExcuse(words="inoffensive to them", citation=entry.citation)
@@ -147,7 +149,6 @@ def _excuses(context: RuleContext, other: OtherPerson) -> Iterator[GiftExcuse]:
     ours = context.character.covenant_id
     if ours is not None and ours == other.covenant_id and not other.has_the_gift:
         yield USED_TO_THEM
-    yield from other.protections
 
 
 def _usable_parma(context: RuleContext) -> Ability | None:

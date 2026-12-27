@@ -183,13 +183,15 @@ class RollCommand(Command):
         )
         other = self._other(context, saga, viewer)
         whole = other and replace(other, as_read=None)
-        # What the asker is told, a refusal too, is worked out from this one.
+        # A refusal is an answer too, so a claim is judged by what the asker may
+        # read and by nothing else.
+        as_read = replace(context, other=other and (other.as_read or other))
         askers = replace(context, other=other)
         context = replace(context, other=whole)
         try:
             # First, so a roll the rules don't allow is refused in their words.
             breakdown, target = self._all_terms(context)
-            if claimed and not claimed <= self.claimable(askers):
+            if claimed and not claimed <= self.claimable(as_read):
                 raise Refusal(
                     "A circumstance claimed on this roll changes nothing on it."
                 )
