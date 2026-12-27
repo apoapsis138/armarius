@@ -19,6 +19,7 @@ from conftest import made_up_pack
 
 from armarius.catalog import (
     STAGE_TOTALS,
+    AmountModifier,
     Asked,
     Catalog,
     CatalogError,
@@ -26,7 +27,6 @@ from armarius.catalog import (
     Culture,
     Grants,
     House,
-    Modifier,
     MythicCompanionKind,
     Opens,
     VirtueFlawAllowance,
@@ -197,7 +197,7 @@ def ids_named(catalog: Catalog) -> set[str]:
             named.update(
                 modifier.target
                 for modifier in entry.modifiers
-                if isinstance(modifier, Modifier)
+                if isinstance(modifier, AmountModifier)
                 and modifier.target
                 and modifier.total in (*STAGE_TOTALS, "ability")
             )

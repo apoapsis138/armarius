@@ -77,20 +77,19 @@ from armarius.rules import (
 from armarius.store import SagaReader
 
 
-def _taken(id: str, **chosen: str) -> TakenEntry:
-    answers = (
+def _choices(**chosen: str) -> tuple[Chosen, ...]:
+    return tuple(
         Chosen(blank=blank.replace("_", " "), value=value)
         for blank, value in chosen.items()
     )
-    return TakenEntry(id=id, choices=tuple(answers))
+
+
+def _taken(id: str, **chosen: str) -> TakenEntry:
+    return TakenEntry(id=id, choices=_choices(**chosen))
 
 
 def _entry(id: str, **chosen: str) -> EntryRef:
-    answers = (
-        Chosen(blank=blank.replace("_", " "), value=value)
-        for blank, value in chosen.items()
-    )
-    return EntryRef(id=id, choices=tuple(answers))
+    return EntryRef(id=id, choices=_choices(**chosen))
 
 
 @pytest.mark.parametrize(
@@ -137,7 +136,7 @@ def _entry(id: str, **chosen: str) -> EntryRef:
             23,
             ("Special Circumstances", 3, 109),
         ),
-        # Halving rounds down on the whole total: (16 + 4) / 2 = 10; (16 + 3) / 2 = 9.
+        # Halving applies to the whole total: (16 + 4) / 2 = 10.
         (
             (_taken("vf_short_ranged_magic"),),
             ("not_touching_the_target",),
@@ -361,14 +360,20 @@ def test_hermetic_blanks_and_copy_limits_save_and_survive_reload(
     perf_arcane = _entry("vf_performance_magic", ability="ab_magic_theory")
     assert isinstance(taking(perf_music)(), Applied)
     assert_refused_unchanged(writer, path, taking(perf_music), match="only once for")
-    assert_refused_unchanged(writer, path, taking(perf_arcane))
+    assert_refused_unchanged(
+        writer, path, taking(perf_arcane), match="General or Martial"
+    )
+
+    # Corrupted Arts records affected Arts in its words blank, once only (p. 123).
+    corrupted = _entry("vf_corrupted_arts", arts="Ignem, Perdo")
+    assert isinstance(taking(corrupted)(), Applied)
+    assert_refused_unchanged(writer, path, taking(corrupted), match="only once")
 
     # Mastered Spells: repeatable with no blank (p. 96).
     mastered = _entry("vf_mastered_spells")
     assert isinstance(taking(mastered)(), Applied)
     assert isinstance(taking(mastered)(), Applied)
 
-    # Choices survive reload from SQLite.
     with SagaReader.open(path) as saga:
         reloaded = saga.get(Character, "ch").record
     incomp = [e for e in reloaded.virtues_and_flaws if e.id == "vf_incompatible_arts"]
@@ -380,6 +385,12 @@ def test_hermetic_blanks_and_copy_limits_save_and_survive_reload(
     }
     deficient = [e for e in reloaded.virtues_and_flaws if e.id == "vf_deficient_form"]
     assert [(c.blank, c.value) for c in deficient[0].choices] == [("form", "ignem")]
+    corrupted_saved = [
+        e for e in reloaded.virtues_and_flaws if e.id == "vf_corrupted_arts"
+    ]
+    assert [(c.blank, c.value) for c in corrupted_saved[0].choices] == [
+        ("arts", "Ignem, Perdo")
+    ]
 
 
 @pytest.mark.parametrize(
@@ -408,7 +419,12 @@ def test_hermetic_blanks_and_copy_limits_save_and_survive_reload(
         ),
         (
             90,
-            ("house_flambeau", (_entry("vf_leper_magus"),)),
+            ("house_tytalus", (_entry("vf_leper_magus"),)),
+            ("house_tytalus", (_entry("vf_leprosy"), _entry("vf_leper_magus"))),
+        ),
+        (
+            90,
+            ("house_flambeau", (_entry("vf_leprosy"), _entry("vf_leper_magus"))),
             ("house_tytalus", (_entry("vf_leprosy"), _entry("vf_leper_magus"))),
         ),
         # Exclusion pairs.
@@ -543,7 +559,7 @@ def test_hermetic_house_prerequisites_and_exclusions_mark_without_refusing(
         ),
     ],
 )
-def test_hermetic_gifts_and_house_virtue_abilities_grant_and_drop_cleanly(
+def test_hermetic_gifts_grant_and_drop_cleanly(
     path: Path,
     writer: SingleWriter,
     giver: EntryRef,
@@ -552,8 +568,7 @@ def test_hermetic_gifts_and_house_virtue_abilities_grant_and_drop_cleanly(
     picks: tuple[Pick, ...],
     points: tuple[int, int],
 ) -> None:
-    """Fixed gifts and open-slot gifts cost 0 points and drop with their giver;
-    House Virtues grant their Ability at score 1 once for a House member."""
+    """Fixed gifts and open-slot gifts cost 0 points and drop with their giver."""
     edit(writer, path, type="magus", virtues_and_flaws=(), abilities=())
     taken = send(writer, path, TakeVirtueOrFlaw, entry=giver, picks=picks)
     assert isinstance(taken, Applied)
@@ -568,8 +583,12 @@ def test_hermetic_gifts_and_house_virtue_abilities_grant_and_drop_cleanly(
     assert isinstance(drop(writer, path, giver.id), Applied)
     assert held(path)[0].virtues_and_flaws == ()
 
-    # House Virtues (Faerie Magic p. 79, Heartbeast p. 85, The Enigma p. 78)
-    # grant score 1 (5 xp) once whether taken via House or standalone.
+
+def test_house_virtues_grant_their_ability_once_and_drop_cleanly(
+    path: Path, writer: SingleWriter
+) -> None:
+    """Faerie Magic (p. 79), Heartbeast (p. 85) and The Enigma (p. 78) grant
+    score 1 (5 xp) once whether taken via House or standalone."""
     for house, virtue_id, ability_id in (
         ("house_merinita", "vf_faerie_magic", "ab_faerie_magic"),
         ("house_bjornaer", "vf_heartbeast", "ab_heartbeast"),
@@ -620,7 +639,6 @@ def test_affinity_with_art_increases_creation_art_xp_rounded_up_once(
         ),
         Applied,
     )
-    # Unrelated Art is unchanged.
     assert isinstance(
         send(
             writer,

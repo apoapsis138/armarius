@@ -14,7 +14,7 @@
         {
           "effect": "+6 to Lab Totals when working from another's lab text, including reinventing spells",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -113,7 +113,7 @@
         {
           "effect": "Roll 3 fewer botch dice when working in the laboratory (minimum 1)",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -275,7 +275,7 @@
         {
           "effect": "At creation, assign half the xp put into each elemental Form (Aquam, Auram, Ignem, Terram) as bonus xp to each of the other three",
           "moment": "Make a magus",
-          "rules": "Character creation"
+          "rules": "Character basics and creation"
         },
         {
           "effect": "When studying one elemental Form, gain half the Source Quality (rounded up) in each of the other three",
@@ -455,7 +455,7 @@
         {
           "effect": "Every learned spell starts at Spell Mastery 1 with a chosen special ability",
           "moment": "Make a magus",
-          "rules": "Character creation"
+          "rules": "Character basics and creation"
         },
         {
           "effect": "Double all Advancement Totals for Spell Mastery Abilities",
@@ -652,12 +652,12 @@
         {
           "effect": "Substitute Long-Term Fatigue levels for vis of the chosen Form (1 per pawn) when casting spells",
           "moment": "Roll at the table",
-          "rules": "Arts, the Gift, and Vis"
+          "rules": "Arts, the Gift, and vis"
         },
         {
           "effect": "Substitute Long-Term Fatigue levels for vis of the chosen Form in Laboratory activities (outside seasonal vis limit; Fatigue penalty applies to Lab Total)",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         },
         {
           "effect": "Beings with Magic Might tied to that Form sense the magus nearby",
@@ -679,7 +679,7 @@
         {
           "effect": "+3 to Lab Totals without a Lab Text or teacher, or +6 when experimenting",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -740,7 +740,7 @@
         {
           "effect": "Get Lab Text benefits for your own creations and previously used Lab Texts without keeping the physical text",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -760,7 +760,7 @@
         {
           "effect": "50 experience points to spend on mastering known spells",
           "moment": "Make a magus",
-          "rules": "Character creation"
+          "rules": "Character basics and creation"
         }
       ]
     },
@@ -778,7 +778,7 @@
         {
           "effect": "Keep a Gauntlet lesser enchanted item designed with creation Lab Totals (ignoring vis costs)",
           "moment": "Make a magus",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -808,7 +808,7 @@
         {
           "effect": "Know Wizard's Vigil at your highest Ritual spell level (upgraded automatically on learning a higher Ritual)",
           "moment": "Make a magus",
-          "rules": "Character creation"
+          "rules": "Character basics and creation"
         },
         {
           "effect": "Add Mastery scores in the cast spell and Wizard's Vigil to Wizard's Vigil's effective level; Ritual spells cost half the usual vis",
@@ -935,6 +935,20 @@
           "effect": "Replace spell words or gestures with the chosen Ability and cast Performance Duration spells (Characteristic + Ability vs Ease Factor 3; no Concentration rolls)",
           "moment": "Roll at the table",
           "rules": "Casting"
+        },
+        {
+          "effect": "In combat, Brawl or Martial Performance Magic requires a stress die with 3 extra botch dice, treating non-botches as 0",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Recognizing Performance Magic adjusts the Ease Factor to determine Form (-3 Hermetic words, +0 Hermetic gestures, +3 both mundane)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Language Abilities may not be chosen for Performance Magic",
+          "at_table": "Living Languages are General Abilities and are excluded by the troupe."
         }
       ]
     },
@@ -958,7 +972,7 @@
         {
           "effect": "Exclusive annual supply of raw vis (yield about one tenth of the starting covenant's annual vis)",
           "moment": "Found and run a covenant",
-          "rules": "Covenant vis sources"
+          "rules": "Covenant creation"
         }
       ]
     },
@@ -1489,9 +1503,15 @@
     {
       "id": "vf_corrupted_arts",
       "kind": "flaw",
-      "name": "Corrupted Arts",
+      "name": "Corrupted Arts ({arts})",
       "size": "minor",
       "category": "hermetic",
+      "blanks": [
+        {
+          "name": "arts",
+          "kind": "words"
+        }
+      ],
       "tainted": true,
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 123,
@@ -1516,10 +1536,10 @@
       "page": 123,
       "verified": true,
       "text": "The character has learned at least 30 levels of formulaic spells from a source that has been corrupted in some way. Use of a corrupted spell for a selfish or sinful action receives a +3 bonus to the character's Casting Total and Penetration Total. Succeeding in a roll because of this bonus (that is, when without it the spell would have failed or cost Fatigue) means he immediately acquires 5 experience points towards mastery of that spell. However, uses of the spell that are neutral or selfless receive a –3 penalty, and if you fail the roll or he fatigues himself because of this penalty, he immediately loses 5 experience points. If this would result in negative experience, he forgets the spell completely.\n\nAny use of a corrupted spell is tainted and appears unholy. You may only take this Flaw once, though it can affect as many of the character's spells as you wish.",
-      "summary": "Corrupted spells: +3 Casting and Penetration for sinful uses (+5 mastery xp if decisive); -3 for selfless uses (lose 5 xp; may forget spell).",
+      "summary": "Corrupted spells: +3 Casting and Penetration for selfish or sinful uses (+5 mastery xp if decisive); -3 for neutral or selfless uses (lose 5 xp if it causes failure or fatigue; may forget spell).",
       "not_applied": [
         {
-          "effect": "At least 30 levels of corrupted Formulaic spells: +3 Casting and Penetration for sinful uses (+5 mastery xp if decisive), -3 for neutral/selfless uses (-5 xp on failure or fatigue, forgetting the spell below 0), appearing unholy",
+          "effect": "At least 30 levels of corrupted Formulaic spells: +3 Casting and Penetration for selfish or sinful uses (+5 mastery xp if decisive), -3 for neutral or selfless uses (-5 xp if it causes failure or fatigue, forgetting the spell below 0), appearing unholy",
           "moment": "Roll at the table",
           "rules": "Casting"
         }
@@ -1539,7 +1559,7 @@
         {
           "effect": "-3 to Lab Totals without a Lab Text or teacher; roll twice as many dice on the experimentation table",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -1697,7 +1717,7 @@
         {
           "effect": "Anyone creating a Longevity Ritual for you halves their Lab Total",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -1733,7 +1753,7 @@
         {
           "effect": "No similar-spell bonus when learning or inventing spells, and no enchantment bonus from Arts already invested in an item",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -1811,7 +1831,7 @@
         {
           "effect": "Roll two dice on experimentation tables; the storyguide chooses the more amusing result",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -2048,7 +2068,7 @@
         {
           "effect": "No Form bonus to Magic Resistance for the chosen Form (retaining Magic Resistance 0 without Parma Magica)",
           "moment": "Roll at the table",
-          "rules": "Magic Resistance"
+          "rules": "Penetration and resistance"
         }
       ]
     },
@@ -2320,7 +2340,7 @@
         {
           "effect": "Cannot suppress Parma Magica once erected; friendly spells must penetrate it",
           "moment": "Roll at the table",
-          "rules": "Magic Resistance"
+          "rules": "Penetration and resistance"
         }
       ]
     },
@@ -2356,7 +2376,7 @@
         {
           "effect": "Suffer twice the normal penalties (casting modifiers and botch dice) to magic in a Divine aura",
           "moment": "Roll at the table",
-          "rules": "Realms and Auras"
+          "rules": "Realms"
         }
       ]
     },
@@ -2374,12 +2394,12 @@
         {
           "effect": "Upon entering a Faerie aura, make a Stamina roll >= aura rating or become disoriented",
           "moment": "Roll at the table",
-          "rules": "Realms and Auras"
+          "rules": "Realms"
         },
         {
           "effect": "Own Magic Resistance (including Parma Magica) is halved against Faerie effects",
           "moment": "Roll at the table",
-          "rules": "Magic Resistance"
+          "rules": "Penetration and resistance"
         }
       ]
     },
@@ -2436,7 +2456,7 @@
         {
           "effect": "Any laboratory you work in suffers a -3 Safety penalty",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -2454,7 +2474,7 @@
         {
           "effect": "Roll to resist Twilight on a single magical botch instead of a double botch",
           "moment": "Roll at the table",
-          "rules": "Twilight"
+          "rules": "Aging, Warping, and Twilight"
         }
       ]
     },
@@ -2495,7 +2515,7 @@
         {
           "effect": "Cannot extract vis from an aura using Creo",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -2579,7 +2599,7 @@
         {
           "effect": "Aware targets performing a folk ritual gain Magic Resistance of 5 x Magic Lore against your magic, and may break lasting enchantments with Intelligence + Magic Lore vs 9 + magnitude",
           "moment": "Roll at the table",
-          "rules": "Magic Resistance"
+          "rules": "Penetration and resistance"
         }
       ]
     },
@@ -2624,9 +2644,14 @@
           "rules": "Casting"
         },
         {
-          "effect": "Waste one quarter (rounded up) of raw vis used in laboratory work and vis study (requiring a third more pawns; wasted pawns count against limits)",
+          "effect": "Waste one quarter (rounded up) of raw vis used in laboratory work (requiring a third more pawns; wasted pawns count against limits)",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
+        },
+        {
+          "effect": "Waste one quarter (rounded up) of raw vis used when studying raw vis (requiring a third more pawns)",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
         }
       ]
     },
@@ -2644,7 +2669,7 @@
         {
           "effect": "Halve Lab Total when creating or investigating an enchanted item (after any Deficiency)",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -2667,7 +2692,7 @@
         {
           "effect": "Halve the benefit when instilling Penetration into an enchanted item",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -2691,7 +2716,7 @@
         {
           "effect": "Under the specified common circumstances, spell level is not subtracted from Casting Totals before calculating Penetration against your Magic Resistance",
           "moment": "Roll at the table",
-          "rules": "Magic Resistance"
+          "rules": "Penetration and resistance"
         }
       ]
     },
@@ -2732,7 +2757,7 @@
         {
           "effect": "-6 to Lab Totals when working from another's Lab Text, including reinventing spells",
           "moment": "A laboratory season",
-          "rules": "Laboratory"
+          "rules": "Laboratory work"
         }
       ]
     },
@@ -2745,7 +2770,7 @@
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 153,
       "verified": true,
-      "text": "You may not exert yourself when casting spontaneous magic, so you always divide your Casting Score by five. In stressful conditions you must still roll a stress die to see if you botch, but the die roll does not add to your casting total. You may still use ceremonial casting.\n\nThis Flaw may be combined with Difficult Spontaneous Magic (page 126) to create a magus who cannot use Spontaneous magic at all.",
+      "text": "You may not exert yourself when casting spontaneous magic, so you always divide your Casting Score by five. In stressful conditions you must still roll a stress die to see if you botch, but the die roll does not add to your casting total. You may still use ceremonial casting.\n\nThis Flaw may be combined with Difficult Spontaneous Magic (page 126) to create a magus who cannot cast spontaneous magic at all.",
       "not_applied": [
         {
           "effect": "Cannot exert Fatigue for Spontaneous magic (always divide Casting Score by 5; stress die checks botch only)",

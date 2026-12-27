@@ -36,7 +36,6 @@ from armarius.catalog import (
     Catalog,
     EntryRef,
     House,
-    VirtueOrFlaw,
     load_definitive_edition,
 )
 from armarius.commands import (
@@ -105,6 +104,12 @@ HOUSES: dict[
 
 #: The other of the two that some offer.
 OTHER_OPTION = {"bonisagus": "ab_magic_theory", "flambeau": "perdo", "mercere": "muto"}
+#: House Virtues whose own entry also grants the House's free Ability (DE pp. 78, 79, 85).
+HOUSE_VIRTUE_ABILITY_GRANTS: dict[str, tuple[str, str, int]] = {
+    "bjornaer": ("vf_heartbeast", "given by Heartbeast", 85),
+    "criamon": ("vf_the_enigma", "given by The Enigma", 78),
+    "merinita": ("vf_faerie_magic", "given by Faerie Magic", 79),
+}
 
 
 @pytest.mark.parametrize(
@@ -134,13 +139,9 @@ def test_each_house_gives_what_the_book_says_for_free(
     expected = {
         (f"house_{name}", f"House {name.replace('_', ' ').title()}", DE_BOOK, 46)
     }
-    # A House Virtue that grants the Ability itself leaves its own mark alongside.
-    for entry_id, _ in outright:
-        entry = houses.get(entry_id)
-        if isinstance(entry, VirtueOrFlaw) and entry.grants.abilities:
-            expected.add(
-                (entry.id, f"given by {entry.name}", DE_BOOK, entry.citation.page)
-            )
+    if virtue_grant := HOUSE_VIRTUE_ABILITY_GRANTS.get(name):
+        entry_id, reason, page = virtue_grant
+        expected.add((entry_id, reason, DE_BOOK, page))
     assert {
         (grant.by, grant.reason, grant.book, grant.page) for grant in grants if grant
     } == expected
