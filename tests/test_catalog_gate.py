@@ -68,7 +68,7 @@ from armarius.rules.structural import HANDLERS
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
 CATALOG_ID_LITERAL = re.compile(
-    r"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture)_[a-z0-9_-]*",
+    r"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture|art)_[a-z0-9_-]*",
     re.IGNORECASE,
 )
 
@@ -97,13 +97,30 @@ def circumstances_no_roll_can_claim(catalog: Catalog) -> list[str]:
 
 def catalog_id_literal_violations(root: Path = RULES_DIR) -> list[str]:
     """String literals in `root` that name a catalog id prefix, as
-    `CATALOG_ID_LITERAL` has them, including f-string literal parts."""
+    `CATALOG_ID_LITERAL` has them, including f-string literal parts. Package
+    `__all__` export lists are excluded so Python helper names like `art_score`
+    do not trip the guard."""
     bad: list[str] = []
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root.parent).as_posix()
         tree = ast.parse(path.read_text(encoding="utf-8"))
+        exports = {
+            id(item)
+            for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(target, ast.Name) and target.id == "__all__"
+                for target in node.targets
+            )
+            and isinstance(node.value, ast.List | ast.Tuple)
+            for item in node.value.elts
+        }
         for node in ast.walk(tree):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if (
+                isinstance(node, ast.Constant)
+                and isinstance(node.value, str)
+                and id(node) not in exports
+            ):
                 for match in CATALOG_ID_LITERAL.finditer(node.value):
                     bad.append(f"{rel}:{node.lineno} names {match.group(0)!r}")
     return bad
@@ -143,6 +160,8 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         assert entry.citation.page >= 1
         if isinstance(entry, CitedTable):
             assert entry.id.startswith("table_")
+        if isinstance(entry, ArtEntry):
+            assert entry.id == f"art_{entry.art}"
         if isinstance(entry, ArtEntry | MythicCompanionKind | VirtueOrFlaw):
             # The book's words and nothing of the copy they were taken from.
             assert entry.text and not re.search(r"<|\]\(", entry.text), entry.id
@@ -874,8 +893,9 @@ def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:
         'TYPE = "abtype_arcane"\n'
         'SPELL = "spell_pilum"\n'
         'TABLE = "table_ease_factors"\n'
-        "def dynamic(slug: str) -> str:\n"
-        '    return f"vf_{slug}" + f"table_{slug}"\n',
+        'ART = "art_creo"\n'
+        "def dynamic(slug: str) -> tuple[str, ...]:\n"
+        '    return (f"vf_{slug}", f"table_{slug}", f"art_{slug}")\n',
         encoding="utf-8",
     )
     assert catalog_id_literal_violations(rules) == [
@@ -884,8 +904,10 @@ def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:
         "rules/leaky.py:3 names 'abtype_arcane'",
         "rules/leaky.py:4 names 'spell_pilum'",
         "rules/leaky.py:5 names 'table_ease_factors'",
-        "rules/leaky.py:7 names 'vf_'",
-        "rules/leaky.py:7 names 'table_'",
+        "rules/leaky.py:6 names 'art_creo'",
+        "rules/leaky.py:8 names 'vf_'",
+        "rules/leaky.py:8 names 'table_'",
+        "rules/leaky.py:8 names 'art_'",
     ]
 
 

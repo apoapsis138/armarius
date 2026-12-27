@@ -262,7 +262,9 @@ def parse_entry(text: str, label: str) -> CatalogEntry:
         if first["type"] in _UNKNOWN_FIELD:
             says = " has something this version doesn't know."
         elif first["type"] == "literal_error" and isinstance(first["loc"][-1], str):
-            says = f" has a {first['loc'][-1]} this version doesn't know."
+            word = first["loc"][-1]
+            article = "an" if word[:1].lower() in "aeiou" else "a"
+            says = f" has {article} {word} this version doesn't know."
         else:
             says = f": {problem_in(error)}"
         raise CatalogError(f"{label}{says}") from None

@@ -157,32 +157,33 @@ class ArtEntry(CatalogEntry):
     pronunciation: str
     text: str
     summary: str = ""
-    form_bonus: str = ""
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
-        expected: ArtKind = "technique" if self.art in TECHNIQUES else "form"
-        if self.type != expected:
+        expected_name = self.art.capitalize()
+        if self.name != expected_name:
+            with naming("name"):
+                raise ValueError(f"name must be {expected_name!r} for {self.art}")
+        expected_type: ArtKind = "technique" if self.art in TECHNIQUES else "form"
+        if self.type != expected_type:
             with naming("type"):
-                raise ValueError(f"{self.art} is a {expected}, not a {self.type}")
-        for field_name in ("abbreviation", "meaning", "pronunciation", "text"):
+                raise ValueError(f"{self.art} is a {expected_type}, not a {self.type}")
+        expected_abbr = expected_name[:2]
+        if self.abbreviation != expected_abbr:
+            with naming("abbreviation"):
+                raise ValueError(
+                    f"abbreviation must be {expected_abbr!r} for {self.art}"
+                )
+        for field_name in ("meaning", "pronunciation", "text"):
             with naming(field_name):
                 check_non_blank(getattr(self, field_name), field_name)
         check_texts(
             self,
-            "abbreviation",
             "meaning",
             "pronunciation",
             "text",
             "summary",
-            "form_bonus",
         )
-        if self.type == "form":
-            with naming("form_bonus"):
-                check_non_blank(self.form_bonus, "form_bonus")
-        elif self.form_bonus:
-            with naming("form_bonus"):
-                raise ValueError("only a Form has a form_bonus")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

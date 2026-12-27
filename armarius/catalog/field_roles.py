@@ -267,8 +267,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             CharacteristicEntry: _f(nested="citation", plain=f"{_HEAD} description"),
             ArtEntry: _f(
                 nested="citation",
-                plain=f"{_HEAD} art type abbreviation meaning pronunciation text "
-                "summary form_bonus",
+                plain=f"{_HEAD} art type abbreviation meaning pronunciation text summary",
             ),
             Spell: _f(
                 nested="citation", plain=f"{_HEAD} technique form requisites level"

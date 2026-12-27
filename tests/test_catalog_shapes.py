@@ -50,7 +50,9 @@ from armarius.catalog import (
     load_catalog,
     load_definitive_edition,
     load_pack,
+    saga_catalog,
 )
+from armarius.records import SagaSource, SourceEntry
 
 ADVICE = {"gained": {"size": "major", "most": 0}, "words": "Beware."}
 
@@ -60,6 +62,7 @@ LEAST: dict[str, dict[str, Any]] = {
     "ability": {"type": "general", "needs_experience": False},
     "ability_type": {"type": "general"},
     "art": {
+        "name": "Creo",
         "art": "creo",
         "type": "technique",
         "abbreviation": "Cr",
@@ -302,20 +305,14 @@ def _row(**fields: Any) -> dict[str, Any]:
         ("ability_type", {"languages": ["Latin"]}, "", "languages need a score"),
         ("ability_type", {"language_score": -1}, "language_score", ""),
         ("art", {"id": "creo"}, "id", "can't be the name of an Art"),
+        ("art", {"name": "Muto"}, "name", "name must be 'Creo' for creo"),
         ("art", {"art": "aether"}, "art", "Input should be 'creo'"),
         ("art", {"type": "form"}, "type", "creo is a technique, not a form"),
-        ("art", {"abbreviation": " "}, "abbreviation", "must not be empty"),
+        ("art", {"abbreviation": "Mu"}, "abbreviation", "abbreviation must be 'Cr'"),
         ("art", {"meaning": " "}, "meaning", "must not be empty"),
         ("art", {"pronunciation": " "}, "pronunciation", "must not be empty"),
         ("art", {"text": " "}, "text", "must not be empty"),
         ("art", {"summary": " leading"}, "summary", "start or end with spaces"),
-        ("art", {"form_bonus": "Soak."}, "form_bonus", "only a Form has a form_bonus"),
-        (
-            "art",
-            {"art": "ignem", "type": "form", "form_bonus": ""},
-            "form_bonus",
-            "must not be empty",
-        ),
         ("allowance", {"minor_flaws": -1}, "minor_flaws", ""),
         ("allowance", {"requires": [NEED]}, "requires", "a name of its own"),
         ("allowance", {"joins_a_house": 1}, "joins_a_house", ""),
@@ -860,3 +857,42 @@ def test_art_entry_loads_by_art_and_refuses_duplicates_and_unknown_art(
     msg = str(bad_err.value)
     assert msg.startswith("badart/arts.json: entries.0.art.art: ")
     assert "creo" in msg and "aether" not in msg
+
+    # On the saved-source path, a duplicate or unknown Art keeps that source
+    # out of play with its reason while the base catalog stays intact.
+    bad_raw = json.dumps(
+        {**creo, "id": "badsrc:aether", "name": "Aether", "art": "aether"}
+    )
+    dup_raw = json.dumps({**creo, "id": "dupsrc:first_creo"})
+    sources = (
+        SagaSource(
+            id="src-bad",
+            prefix="badsrc",
+            title="Bad Art",
+            abbreviation="BA",
+            in_play=True,
+            entries=(
+                SourceEntry(id="badsrc:aether", entry=bad_raw, delivered=bad_raw),
+            ),
+        ),
+        SagaSource(
+            id="src-dup",
+            prefix="dupsrc",
+            title="Dup Art",
+            abbreviation="DA",
+            in_play=True,
+            entries=(
+                SourceEntry(id="dupsrc:first_creo", entry=dup_raw, delivered=dup_raw),
+            ),
+        ),
+    )
+    resolved = saga_catalog(shipped, sources)
+    problems = {out.prefix: out.problem for out in resolved.out_of_play}
+    assert problems == {
+        "badsrc": "Art: Aether has an art this version doesn't know.",
+        "dupsrc": (
+            "Art: Creo: entry 'dupsrc:first_creo' art: "
+            "the Art 'creo' already has an entry."
+        ),
+    }
+    assert resolved.art("creo") == shipped.art("creo")
