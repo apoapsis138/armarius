@@ -1,7 +1,7 @@
 """The forms for what a character is in the Order and among the Mythic: their
-House (DE pp. 45-46), their status as a Mythic Companion (DE pp. 55-58) and who
-holds their voting sigil (DE pp. 16, 224). The first two say what each choice
-would give and take back before it is made."""
+House (DE pp. 45-46), their status as a Mythic Companion (DE pp. 55-58), their
+Wizard's Sigil and who holds their voting sigil (DE pp. 16, 224). The first two
+say what each choice would give and take back before it is made."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from ..rules import (
 from ..seats import SeenCharacter, Viewer, as_seen, readable, seen
 from ..store import SagaReads
 from .biography import may_write
-from .creation import Subject, called, character_read, subject, text
+from .creation import Subject, called, character_read, subject
 from .description import house_marked, house_summary
 from .entry_choices import Asking, GivenFor, joined, listed_entry, tick_from
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
@@ -118,7 +118,9 @@ class EditHouseForm:
                     yield f"{check.mark} {check.words.rstrip('.')} ({page})."
 
             asked = _asked(asking, says)
-            later = [each.label for each in asked.questions[1:]]
+            later = [
+                each.label for each in asked.questions[1:] if not given.get(each.key)
+            ]
             if later and asking.unmade:
                 return replace(asked, says=f"Next, choose: {', '.join(later)}.")
             return asked
@@ -189,7 +191,9 @@ class StatusVirtueForm:
                 lambda: _told(context, choose_kind(context, kind, chosen.picks), kind),
             )
             # The list is on its own, so it says what its box asks next.
-            later = [each.label for each in asked.questions[1:]]
+            later = [
+                each.label for each in asked.questions[1:] if not given.get(each.key)
+            ]
             if later and asking.unmade:
                 return replace(asked, says=f"Next, choose: {', '.join(later)}.")
             return asked
@@ -235,45 +239,37 @@ class HermeticBackgroundForm:
                             holder_called(read[0].seen, catalog),
                             read[1],
                         )
-        questions: list[Question] = []
-        if edits_sigil:
-            questions.append(
-                Question(
-                    key="wizard_sigil",
-                    label="Wizard's Sigil",
-                    kind="long_text",
-                    now=character.wizard_sigil,
-                )
-            )
         named: dict[str, str] = {}
+        choices: tuple[Choice, ...] = ()
         if edits_voting:
             by_name = sorted(others, key=lambda id: others[id][0].casefold())
             named = {NONE: "Self"} | {id: others[id][0] for id in by_name}
-            questions.append(
-                Question(
-                    key="holder",
-                    label="Voting Sigil held by",
-                    kind="pick",
-                    now=held or NONE,
-                    choices=tuple(
-                        Choice(value=id, label=name) for id, name in named.items()
-                    ),
-                    note="Only a member of the Order may hold it (DE p. 224).",
-                )
-            )
-        asked = Asked(questions=tuple(questions))
+            choices = tuple(Choice(value=id, label=name) for id, name in named.items())
 
-        def build(answers: Mapping[str, Answer]) -> Put:
-            sigil = character.wizard_sigil
-            if edits_sigil:
-                said = text(answers, "wizard_sigil", sigil)
-                sigil = sigil if said == sigil else said.rstrip()
+        def answered(given: Mapping[str, Answer]) -> tuple[Asking, Put]:
+            asking = Asking(found.context, given)
+            sigil = (
+                asking.long_words(
+                    "wizard_sigil", "Wizard's Sigil", character.wizard_sigil
+                )
+                if edits_sigil
+                else character.wizard_sigil
+            )
             sigil_changed = sigil != character.wizard_sigil
             new_holder = character.sigil_holder_id
             voting_changed = False
             versions: dict[str, int] = {}
             if edits_voting:
-                holder = str(answers["holder"])
+                holder = asking.picked(
+                    Question(
+                        key="holder",
+                        label="Voting Sigil held by",
+                        kind="pick",
+                        now=held or NONE,
+                        choices=choices,
+                        note="Only a member of the Order may hold it (DE p. 224).",
+                    )
+                )
                 casts = holder == NONE
                 new_holder = None if casts else holder
                 voting_changed = holder != (held or NONE)
@@ -295,7 +291,7 @@ class HermeticBackgroundForm:
                     words = f"{named[new_holder]} holds {whose}."
             else:
                 words = f"{who_name}'s Hermetic Background stays as it was."
-            return Put(
+            return asking, Put(
                 actor=found.actor,
                 read=RecordsRead({**found.read.versions, **versions}),
                 record=replace(
@@ -308,8 +304,8 @@ class HermeticBackgroundForm:
 
         return FormRequest(
             title="Edit Hermetic Background",
-            asks=lambda _: asked,
-            build=build,
+            asks=lambda given: Asked(questions=tuple(answered(given)[0].questions)),
+            build=lambda answers: answered(answers)[1],
             confirm="Save",
         )
 

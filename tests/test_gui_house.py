@@ -122,6 +122,7 @@ def _leaves_merinita_for_jerbiton(window: MainWindow) -> None:
     def pick_virtue(box: QDialog) -> None:
         assert box.windowTitle() == "Jerbiton"
         _choose_in_list(box, "Puissant Ability")
+        assert box.says.text() == "Next, choose: Ability."
         press(box, "Save")
 
     def pick_ability(box: QDialog) -> None:
@@ -278,6 +279,10 @@ def _edit_sigil_as_player(
 @pytest.mark.shows(
     "tab/character/Description | Description > Hermetic Background: voting sigil holder"
 )
+@pytest.mark.shows(
+    "tab/character/Description | Description > Hermetic Background: "
+    "Edit (Wizard's Sigil and voting sigil)"
+)
 def test_a_storyguide_says_who_holds_a_voting_sigil(
     window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ):
@@ -429,6 +434,10 @@ def _assert_house_inspector(
         reading.close()
 
 
+@pytest.mark.shows(
+    "tab/character/Description | Description > Hermetic Background: "
+    "Prima or Primus, Domus Magna and House book text"
+)
 def test_house_text_is_readable_in_picker_sheet_and_worksheet(
     window: MainWindow, sagas: Path
 ):
@@ -454,7 +463,7 @@ def test_house_text_is_readable_in_picker_sheet_and_worksheet(
     _assert_house_inspector(window, "Criamon", open_more=True)
 
     window.open_worksheet(criamon.id)
-    _assert_house_inspector(window, "Criamon")
+    _assert_house_inspector(window, "Criamon", open_more=True)
 
     def inspect_picker(box: QDialog) -> None:
         listed = listed_in(box)
@@ -507,8 +516,9 @@ def _assert_out_unknown_and_bare_houses(
 
 
 def test_house_edge_cases_and_sigil_concurrency(tmp_path: Path):
-    """Out-of-play, unknown, bare Saga-source and Tytalus Houses, non-magi,
-    and concurrent holder edits when saving only Wizard's Sigil (DE pp. 13-17)."""
+    """Edge cases for House display and Wizard's Sigil editing: disputed
+    leadership, non-magi, out-of-play/unknown/bare Houses, and concurrent
+    holder changes."""
     catalog = load_definitive_edition()
     tytalus_magus = replace(
         PIA, id="ch-tyt", name="Tyt", house="house_tytalus", owner="ana", known=True
@@ -553,6 +563,7 @@ def test_house_edge_cases_and_sigil_concurrency(tmp_path: Path):
     path = saga(tmp_path, records=records)
 
     with SagaReader.open(path) as reader:
+        # Tytalus's disputed Primus/Prima and Normandy Tribunal (DE p. 17).
         tyt_sheet = character_sheet(reader, DESKTOP, tytalus_magus.id, catalog)
         assert tyt_sheet is not None
         hb = next(s for s in tyt_sheet.sections if s.key == "hermetic_background")
@@ -588,6 +599,8 @@ def test_house_edge_cases_and_sigil_concurrency(tmp_path: Path):
         assert bg_form is not None
         holder_version = reader.get(Character, holder.id).version
 
+    # Editing only Wizard's Sigil leaves the holder link untouched, so a
+    # concurrent change to the holder's record must not refuse the save.
     with writer_on(path, catalog=catalog) as writer:
         changed_holder = Put(
             actor=Desk(),

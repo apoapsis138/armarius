@@ -781,7 +781,7 @@ class Character(Record):
     #: member of the Order holds their own, as each does at first, and for
     #: anyone else, who has none.
     sigil_holder_id: str | None = None
-    #: The distinctive mark left on a magus's spells (DE p. 45); empty while
+    #: The distinctive mark left on a magus's spells (DE p. 224); empty while
     #: none has been recorded.
     wizard_sigil: str = ""
     #: Confidence Points the storyguide has awarded and those spent since the

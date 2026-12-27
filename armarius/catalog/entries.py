@@ -43,6 +43,16 @@ class PendingWarping(Authored):
             check_non_blank(self.condition, "condition")
 
 
+def _check_summary(text: str, summary: str) -> None:
+    with naming("summary"):
+        if len(summary) > LONG_TEXT:
+            raise ValueError(f"at most {LONG_TEXT} characters")
+        if len(text) > LONG_TEXT and not summary:
+            raise ValueError(f"a text over {LONG_TEXT} characters needs one")
+        if len(text) <= LONG_TEXT and summary:
+            raise ValueError(f"summary given for text within {LONG_TEXT} characters")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class House(CatalogEntry):
     """A Hermetic House (DE pp. 13-17, 45-46). Its `name` leaves out "House"."""
@@ -60,7 +70,8 @@ class House(CatalogEntry):
     text_page: int | None = None
     #: The book's whole description, word for word, as Markdown.
     text: str = ""
-    #: A short version of a long `text`, in the app's words, to show first.
+    #: A short version of a long `text` (for the twelve Houses, their opening
+    #: paragraphs) to show first.
     summary: str = ""
 
     def __post_init__(self) -> None:
@@ -74,11 +85,7 @@ class House(CatalogEntry):
         if self.tribunal and not self.domus_magna:
             with naming("tribunal"):
                 raise ValueError("tribunal requires domus_magna")
-        with naming("summary"):
-            if len(self.summary) > LONG_TEXT:
-                raise ValueError(f"at most {LONG_TEXT} characters")
-            if len(self.text) > LONG_TEXT and not self.summary:
-                raise ValueError(f"a text over {LONG_TEXT} characters needs one")
+        _check_summary(self.text, self.summary)
 
     @property
     def text_citation(self) -> Citation:
@@ -268,8 +275,4 @@ class Spell(CatalogEntry):
         check_texts(self, "range", "duration", "target", "text", "summary")
         with naming("ritual"):
             check_bool(self.ritual, "ritual")
-        with naming("summary"):
-            if len(self.summary) > LONG_TEXT:
-                raise ValueError(f"at most {LONG_TEXT} characters")
-            if len(self.text) > LONG_TEXT and not self.summary:
-                raise ValueError(f"a text over {LONG_TEXT} characters needs one")
+        _check_summary(self.text, self.summary)

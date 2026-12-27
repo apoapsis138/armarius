@@ -78,23 +78,25 @@ def _told(facts: Iterable[Fact]) -> tuple[Entry, ...]:
     )
 
 
+def house_fact(catalog: Catalog, house_id: str | None, *, empty: str = "") -> Fact:
+    """The House fact for the sheet and Creation Worksheet, linking known
+    Houses to their Inspector summary and showing unknown ids as plain text."""
+    found = catalog.known(house_id or "")
+    house = found if isinstance(found, House) else None
+    return Fact(
+        label="House",
+        value=house_marked(house, catalog) if house is not None else house_id or empty,
+        citation=house.text_citation if house is not None else None,
+        details=house_summary(house, catalog) if house is not None else None,
+    )
+
+
 def hermetic_background(context: SeenContext) -> tuple[Entry, ...]:
     character = context.character
     found = context.catalog.known(character.house or "")
     house = found if isinstance(found, House) else None
     age = character.apprenticed_at
-    facts: list[Fact] = [
-        Fact(
-            label="House",
-            value=house_marked(house, context.catalog)
-            if house is not None
-            else character.house or "",
-            citation=house.text_citation if house is not None else None,
-            details=house_summary(house, context.catalog)
-            if house is not None
-            else None,
-        )
-    ]
+    facts: list[Fact] = [house_fact(context.catalog, character.house)]
     if house is not None and house.leader:
         facts.append(Fact(label=house.leader_title, value=house.leader))
     if house is not None and house.domus_magna:

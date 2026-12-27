@@ -156,7 +156,7 @@ The House of anyone who belongs to the Order, its Prima or Primus and domus magn
 
 **Voting Sigil held by** shows **Self** when they cast their own vote, or the holder's name and House when another member of the Order holds it (DE p. 224). Only the storyguide can change who holds it, with **Edit**.
 
-**Wizard's Sigil**, shown for a magus, holds the distinctive mark left on their magic (DE p. 45). Their player or storyguide writes and changes it with **Edit**.
+**Wizard's Sigil**, shown for a magus, holds the distinctive mark left on their magic (DE p. 224). Their player or storyguide writes and changes it with **Edit**.
 
 ### Personality Traits
 <!-- help: section-personality-traits -->
