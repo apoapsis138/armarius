@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import re
 from collections import Counter
 from collections.abc import Callable, Collection, Mapping
@@ -22,10 +23,8 @@ from typing import Any, get_args
 
 import pytest
 from catalog_kit import (
-    FLAW,
-    kind_entry,
-    raises,
-    says,
+    BAD_PACK_CASES,
+    INVALID_ENTRY_CASES,
     valid_entry,
     write_entries,
 )
@@ -50,6 +49,7 @@ from armarius.catalog import (
     HasFact,
     House,
     MythicCompanionKind,
+    NotApplied,
     Spell,
     TotalKind,
     VirtueFlawAllowance,
@@ -131,21 +131,6 @@ def catalog_id_literal_violations(root: Path = RULES_DIR) -> list[str]:
     return bad
 
 
-def _gives(type: str, content: str = "Deeds") -> dict[str, Any]:
-    return {"type": type, "score": 2, "content": content, "bad": True}
-
-
-def _not_a(type: str) -> dict[str, Any]:
-    condition = {"kind": "character_type", "type": type}
-    return {"condition": {"kind": "not", "condition": condition}}
-
-
-def _asks(kind: str, **fields: Any) -> dict[str, Any]:
-    """One requirement of that kind of condition, with words for it."""
-    more = {key: fields.pop(key) for key in ("words", "name") if key in fields}
-    return {"condition": {"kind": kind, **fields}, "words": "They must.", **more}
-
-
 def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
     """Shipped `data/de/` loads cleanly with no supplements; every entry carries
     DE book, printed page >= 1, and `verified: true`. A Build ships the folder,
@@ -181,272 +166,7 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
     assert long_text_problems(catalog) == []
 
 
-def _house(**grants: Any) -> dict[str, Any]:
-    """What makes the sample entry a House with these grants."""
-    gone = dict.fromkeys(("size", "category", "modifiers"))
-    return {**gone, "id": "house_sample", "kind": "house", "grants": grants}
-
-
-def _stage(**fields: Any) -> dict[str, Any]:
-    """What makes the sample entry a creation stage with these fields."""
-    gone = dict.fromkeys(("size", "category", "modifiers"))
-    return {**gone, "id": "stage_sample", "kind": "creation_stage", "xp": 45, **fields}
-
-
-def _allowance(**overrides: Any) -> dict[str, Any]:
-    """A second allowance for grogs, as a patch of the sample entry."""
-    gone = dict.fromkeys(("size", "category", "modifiers"))
-    limits = {
-        "character_type": "grog",
-        "flaw_points": 4,
-        "virtue_points_per_flaw_point": 1,
-        "virtue_points": 4,
-    }
-    return {**gone, "id": "allowance_ours", "kind": "allowance", **limits, **overrides}
-
-
-HELD: dict[str, Any] = {"entry": "vf_a", "least": 1}
-HOLDS = {"kind": "holds", **HELD}
-BESIDE = {"condition": HOLDS, "strength": "may_be_held_with"}
-ANY_OF = {"kind": "any_of", "conditions": [HOLDS, {"kind": "kind_virtue"}]}
-GIFTED = {"name": "has_the_gift"}
-TIMID = {"name": "removes_confidence"}
-YEARLY = {"xp": 0, "yearly_xp": 30}
-LAB = {"page": 51, "season_points": 10, "vis_per_score": 5}
-
-
-def _when(condition: dict[str, Any]) -> dict[str, Any]:
-    return {"modifiers": [{"total": "soak", "amount": 1, "when": condition}]}
-
-
-RAGING = {"kind": "character_state", "state": "raging"}
-SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
-
-
-@pytest.mark.parametrize(
-    ("label", "entry_patch"),
-    [
-        ("missing book", {"book": None}),
-        ("blank book", {"book": "   "}),
-        ("unknown book", {"book": "Some Unregistered Book"}),
-        ("missing page", {"page": None}),
-        ("zero page", {"page": 0}),
-        ("negative page", {"page": -5}),
-        ("bool page", {"page": True}),
-        ("missing verified", {"verified": None}),
-        ("unverified", {"verified": False}),
-        ("empty id", {"id": ""}),
-        ("non-plain id", {"id": "VF_Bad!"}),
-        ("path-like id", {"id": "__PATH_LEAK__"}),
-        ("blank name", {"name": "  "}),
-        ("spaces for a name's blank", {"name": "{   }"}),
-        ("two blanks in a name", {"name": "{region} {area}"}),
-        ("unknown kind", {"kind": "monster"}),
-        ("unknown handler", {"handler": "os.system"}),
-        ("unknown extra field", {"rogue": 1}),
-        (
-            "no such Characteristic",
-            {"modifiers": [raises("luck")]},
-        ),
-        (
-            "a Characteristic not named",
-            {"modifiers": [{"total": "characteristic", "amount": 1}]},
-        ),
-        (
-            "a target on a total that has none",
-            {"modifiers": [{"total": "soak", "target": "strength", "amount": 1}]},
-        ),
-        ("taken no times", {"most_copies": 0, "most_alike": 0}),
-        ("alike no times", {"name": "Fond of {thing}", "most_alike": 0}),
-        ("limits that differ with no blank", {"most_copies": 2}),
-        ("no limit in all with no blank", {"most_copies": "__NULL__"}),
-        (
-            "no limit alike and one in all",
-            {"name": "Fond of {thing}", "most_copies": 2, "most_alike": "__NULL__"},
-        ),
-        ("a yes or no for a limit", {"repeatable": True}),
-        (
-            "more alike than in all",
-            {"name": "Fond of {thing}", "most_copies": 2, "most_alike": 3},
-        ),
-        ("path-like extra key", {"__PATH_KEY__": 1}),
-        ("not for a type there is none of", {"requires": [_not_a("wizard")]}),
-        ("an allowance less than none", _allowance(flaw_points=-1)),
-        ("an allowance for no type", _allowance(character_type="wizard")),
-        ("what it opens not a plain id", says("opens", "Not Plain!")),
-        ("a fact no rule reads", says("flies", "sky")),
-        ("a target on a fact that has none", says("removes_confidence", "sky")),
-        ("one fact twice", {"facts": [{"name": "opens", "target": "ab_a"}] * 2}),
-        *(
-            (name, {"facts": [{"name": "may_enter", "target": "a", "when": when}]})
-            for name, when in (
-                ("a fact while another is so", {"kind": "fact", "fact": GIFTED}),
-                ("a fact a roll claims", {"kind": "circumstance", "circumstance": "a"}),
-                ("a way into a state from a state", RAGING),
-                ("a way into one from no state", {"kind": "not", "condition": RAGING}),
-            )
-        ),
-        (
-            "a fact asked for only at times",
-            {"requires": [_asks("fact", fact={**GIFTED, "when": HOLDS})]},
-        ),
-        ("a requirement of no kind", {"requires": [{"condition": {}}]}),
-        *(
-            (name, {"requires": [need]})
-            for name, need in (
-                ("holding neither one nor a sort", _asks("holds", least=1)),
-                ("holding one and a sort", _asks("holds", **HELD, size="minor")),
-                ("holding any number", _asks("holds", entry="vf_a")),
-                ("holding at most less than the least", _asks("holds", **HELD, most=0)),
-                ("holding what is no plain id", _asks("holds", entry="A!", least=1)),
-                ("a requirement with no words", _asks("holds", **HELD, words="")),
-                ("needing a fact no rule reads", _asks("fact", fact={"name": "flies"})),
-                ("any of one", _asks("any_of", conditions=[HOLDS])),
-                ("any of any of", _asks("any_of", conditions=[HOLDS, ANY_OF])),
-                ("not any of", _asks("not", condition=ANY_OF)),
-                ("not at most", _asks("not", condition={**HOLDS, "most": 2})),
-                ("being of a House not named by id", _asks("house", house="A!")),
-                ("being of a House that is none", _asks("house", house="vf_sample")),
-                ("holding a class of no one", _asks("holds", status_class="odd")),
-                ("changing no total", _asks("holds", changes="luck", least=1)),
-                ("a state nobody starts in", _asks("character_state", state="a")),
-                ("a state nobody starts out of", _asks("not", condition=RAGING)),
-                ("what a roll claims", _asks("circumstance", circumstance="a")),
-                ("a Virtue held with another status", BESIDE),
-            )
-        ),
-        *(
-            (name, {"category": "social_status", "requires": [{**BESIDE, **need}]})
-            for name, need in (
-                ("held with two of one", _asks("holds", **HELD, most=2)),
-                ("held with none of one", _asks("not", condition=HOLDS)),
-            )
-        ),
-        ("a class on what is no Social Status", {"status_class": "rights_of_men"}),
-        ("a Tainted one of another realm", {"tainted": True, "realm": "magic"}),
-        ("a realm no power is of", {"realm": "mundane"}),
-        ("a type held with a status", _allowance(requires=[{**BESIDE, "name": "A"}])),
-        ("what a type needs unnamed", _allowance(requires=[_asks("kind_virtue")])),
-        (
-            "two needs of one name",
-            _allowance(requires=[_asks("kind_virtue", name="Ours")] * 2),
-        ),
-        ("a Virtue giving a Flaw that counts", {"grants": {"flaws": [FLAW]}}),
-        ("a House giving a Reputation", _house(reputations=[_gives("table_a")])),
-        *(
-            (f"the retired {name}", {name: value})
-            for name, value in (
-                ("removes_confidence", True),
-                ("opens", ["house_a"]),
-                ("reputations", [_gives("table_a")]),
-                ("not_for", ["grog"]),
-            )
-        ),
-        ("a granted id not plain", _house(entries=[{"id": "Not Plain!"}])),
-        ("one entry granted twice", _house(entries=[{"id": "vf_a"}] * 2)),
-        ("one Ability granted twice", _house(abilities=[{"id": "ab_a"}] * 2)),
-        ("a slot about nothing", _house(slots=[{**SLOT, "about": " "}])),
-        ("two choices with one key", _house(slots=[SLOT, SLOT])),
-        (
-            "a choice of one",
-            _house(picks=[{"key": "a", "name": "A", "options": [{"id": "vf_a"}]}]),
-        ),
-        (
-            "Warping with no condition",
-            {**_house(), "warping": {"points": 1, "condition": " ", "page": 1}},
-        ),
-        ("a slot for none of the Minor", _house(slots=[{**SLOT, "or_minors": -1}])),
-        ("a Minor slot for Minor ones", _house(slots=[{**SLOT, "or_minors": 3}])),
-        ("a kind whose own Virtue isn't free", kind_entry(type_virtue="vf_b")),
-        ("a kind giving one twice", kind_entry(required={"entries": [{"id": "vf_a"}]})),
-        ("a kind's points less than none", kind_entry(points={"flaws_owed": -1})),
-        ("a kind's summary of spaces", kind_entry(summary=" ")),
-        (
-            "a kind's Ability of no score",
-            kind_entry(minimums=[{"id": "ab_a", "score": 0}]),
-        ),
-        (
-            "a kind's least of no Ability",
-            kind_entry(minimums=[{"id": "kind_sample", "score": 1}]),
-        ),
-        (
-            "a kind that is its own Virtue",
-            kind_entry(
-                type_virtue="kind_sample", free={"entries": [{"id": "kind_sample"}]}
-            ),
-        ),
-        ("a House giving itself", _house(entries=[{"id": "house_sample"}])),
-        (
-            "a House with itself for an Ability",
-            _house(abilities=[{"id": "house_sample"}]),
-        ),
-        (
-            "a kind requiring itself as a Flaw",
-            kind_entry(required={"flaws": [{**FLAW, "entry": {"id": "kind_sample"}}]}),
-        ),
-        ("a stage that gives nothing", _stage(xp=0)),
-        ("a stage that takes away", _stage(xp=-1)),
-        ("a stage's Ability not a plain id", _stage(abilities=["Not Plain!"])),
-        ("a stage for no type of Ability", _stage(ability_types=[])),
-        ("a stage apart from itself", _stage(apart_from="stage_sample")),
-        ("a stage that ends at no stage", _stage(until="stage_elsewhere")),
-        ("a stage after no stage", _stage(**YEARLY, follows="stage_elsewhere")),
-        ("a stage by the year with more", _stage(follows="stage_childhood")),
-        ("lab work in no year", _stage(lab_work=LAB, lab_ability="ab_magic_theory")),
-        ("a blank detail refused", _stage(refused_details=[" "])),
-        ("a least score of none", _stage(minimums=[{"id": "ab_ours", "score": 0}])),
-        ("advice with no page", _stage(advice={"recommended": []})),
-        ("an Art's name for an id", {"id": "creo"}),
-        ("a stage that buys nothing", _stage(buys=[])),
-        ("a stage that buys a thing twice", _stage(buys=["arts", "arts"])),
-        ("spells no Ability limits", _stage(buys=["spells"])),
-        ("a stage that buys what isn't sold", _stage(buys=["virtues"])),
-        ("a stage's lab Ability not a plain id", _stage(lab_ability="Not Plain!")),
-        ("a stage's lab Ability in no pack", _stage(lab_ability="ab_elsewhere")),
-        (
-            "a stage's least Ability in no pack",
-            _stage(minimums=[{"id": "ab_elsewhere", "score": 1}]),
-        ),
-        ("a specialty in no Ability", _stage(lab_specialty="inventing spells")),
-        (
-            "more experience for no stage",
-            {"modifiers": [{"total": "creation_xp", "amount": 60}]},
-        ),
-        (
-            "unknown condition kind",
-            {
-                "modifiers": [
-                    {
-                        "total": "soak",
-                        "amount": 2,
-                        "when": {"kind": "__secret_dir/bogus", "state": "berserk"},
-                    }
-                ]
-            },
-        ),
-        (
-            "non-plain condition state",
-            {
-                "modifiers": [
-                    {
-                        "total": "soak",
-                        "amount": 2,
-                        "when": {"kind": "character_state", "state": "Not Plain!"},
-                    }
-                ]
-            },
-        ),
-        ("a condition of no kind", _when({"circumstance": "sight"})),
-        (
-            "non-plain circumstance",
-            _when({"kind": "circumstance", "circumstance": "__secret_dir/x"}),
-        ),
-        (
-            "a state for a circumstance",
-            _when({"kind": "circumstance", "state": "sight"}),
-        ),
-    ],
-)
+@pytest.mark.parametrize(("label", "entry_patch"), INVALID_ENTRY_CASES)
 def test_catalog_gate_refuses_missing_book_page_or_unverified_entry(
     tmp_path: Path, label: str, entry_patch: dict[str, Any]
 ) -> None:
@@ -540,164 +260,7 @@ def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
         load_catalog(dir_a, dir_b)
 
 
-@pytest.mark.parametrize(
-    ("second", "words"),
-    [
-        (
-            {"id": "vf_tough"},
-            "pack.json: duplicate catalog entry id 'vf_tough'.",
-        ),
-        (  # What a character may start with is the book's to say.
-            _allowance(id="allowance_grog"),
-            "pack.json: duplicate catalog entry id 'allowance_grog'.",
-        ),
-        (
-            _allowance(),
-            "pack.json: a grog already has an allowance.",
-        ),
-        (
-            {"id": "vf_house_late", "page": 0},
-            "pack.json: entries.1.virtue.page: "
-            "Input should be greater than or equal to 1",
-        ),
-        (
-            {"id": "vf_house_luck", "modifiers": [raises("luck")]},
-            "pack.json: entries.1.virtue.modifiers.0.target: Value error, "
-            "target should be one of intelligence, perception, presence, "
-            "communication, strength, stamina, dexterity, quickness",
-        ),
-        (
-            {"id": "vf_house_known", "grants": {"reputations": [_gives("table_soak")]}},
-            "pack.json: entry 'vf_house_known' gives a Reputation of a type no "
-            "table has, 'table_soak'.",
-        ),
-        (
-            {
-                "id": "vf_house_known",
-                "grants": {
-                    "reputations": [
-                        _gives("table_reputation_local"),
-                        {**_gives("table_reputation_local"), "bad": False},
-                    ]
-                },
-            },
-            "pack.json: entries.1.virtue.grants.reputations: Value error, "
-            "the same Reputation could be given twice",
-        ),
-        (  # The blank could be filled with the other's words.
-            {
-                "id": "vf_house_known",
-                "grants": {
-                    "reputations": [
-                        _gives("table_reputation_local"),
-                        _gives("table_reputation_local", content="{deed}"),
-                    ]
-                },
-            },
-            "pack.json: entries.1.virtue.grants.reputations: Value error, "
-            "the same Reputation could be given twice",
-        ),
-        (
-            {
-                "id": "vf_house_known",
-                "grants": {
-                    "reputations": [_gives("table_reputation_local", content="{Deed}")]
-                },
-            },
-            "pack.json: entries.1.virtue.grants.reputations.0: Value error, "
-            "may hold one {blank} in lower-case words",
-        ),
-        *(
-            (
-                {
-                    "id": "vf_house_known",
-                    "grants": {
-                        "reputations": [
-                            {
-                                "type": "table_reputation_local",
-                                "score": 2,
-                                "content": "Deeds",
-                                **said,
-                            }
-                        ]
-                    },
-                },
-                f"pack.json: entries.1.virtue.grants.reputations.0{told}",
-            )
-            for said, told in (
-                ({}, ".bad: Field required"),
-                ({"bad": "yes"}, ".bad: Input should be a valid boolean"),
-            )
-        ),
-        (  # An unknown key is the pack's own text, so it isn't repeated.
-            {
-                "id": "vf_house_known",
-                "grants": {
-                    "reputations": [{**_gives("table_reputation_local"), "C:/leak": 1}]
-                },
-            },
-            "pack.json: entries.1.virtue.grants.reputations.0: "
-            "Unexpected keyword argument",
-        ),
-        (
-            {"id": "vf_house_wild", "facts": [{**TIMID, "when": RAGING}]},
-            "pack.json: entry 'vf_house_wild' facts.0.when names a state "
-            "nothing offers.",
-        ),
-        (
-            {
-                "id": "vf_house_wild",
-                "facts": [{**TIMID, "when": {"kind": "not", "condition": RAGING}}],
-            },
-            "pack.json: entry 'vf_house_wild' facts.0.when names a state "
-            "nothing offers.",
-        ),
-        (
-            {"id": "vf_house_which", "grants": {"abilities": [{"id": "ab_area_lore"}]}},
-            "pack.json: entry 'vf_house_which' grants.abilities.0 gives 'ab_area_lore' "
-            "and doesn't say which.",
-        ),
-        (  # Nothing fills a blank in a House's name.
-            {
-                **_house(abilities=[{"id": "ab_area_lore"}]),
-                "name": "House of {place}",
-            },
-            "pack.json: entry 'house_sample' grants.abilities.0 gives 'ab_area_lore' "
-            "and doesn't say which.",
-        ),
-        (  # The kinds are those it could have been.
-            {"id": "vf_house_odd", "facts": [{**GIFTED, "when": {"kind": "C:/leak"}}]},
-            "pack.json: entries.1.virtue.facts.0.when: kind should be one of "
-            "'character_state', 'character_type', 'house', 'fact', 'holds', "
-            "'kind_virtue', 'not', 'any_of'",
-        ),
-        (
-            {"id": "vf_house_wild", **_when(RAGING)},
-            "pack.json: entry 'vf_house_wild' modifiers.0.when names a state "
-            "nothing offers.",
-        ),
-        (
-            {"id": "vf_house_wild", "facts": [{"name": "opens"}]},
-            "pack.json: entries.1.virtue.facts.0: Value error, opens needs a target",
-        ),
-        (
-            {
-                "id": "vf_house_wild",
-                "facts": [{"name": "trained_in", "target": "alchemy"}],
-            },
-            "pack.json: entries.1.virtue.facts.0.target: Input should be "
-            "'hermetic_magic'",
-        ),
-        (
-            {
-                "id": "vf_house_wild",
-                "facts": [{"name": "barred_from", "target": "alchemy"}],
-            },
-            "pack.json: entries.1.virtue.facts.0.target: Input should be "
-            "'hermetic_magic', 'improving_arts' or 'parma_magica'",
-        ),
-    ],
-)
+@pytest.mark.parametrize(("second", "words"), BAD_PACK_CASES)
 def test_a_pack_with_one_bad_entry_is_refused_whole(
     tmp_path: Path, second: dict[str, Any], words: str
 ) -> None:
@@ -997,3 +560,355 @@ def test_catalog_gate_refuses_missing_or_oversized_summary_on_long_entry() -> No
     ]
     assert long_text_problems(Catalog({just_right.id: just_right})) == []
     assert long_text_problems(load_definitive_edition()) == []
+
+
+#: The canonical moment names in plan order, matching the progress history
+#: scoreboard. A `NotApplied.moment` outside this set is refused as a typo.
+CANONICAL_MOMENTS: frozenset[str] = frozenset(
+    {
+        "Make a companion or grog",
+        "Make a magus",
+        "Play a season",
+        "Roll at the table",
+        "A laboratory season",
+        "Familiars and creatures",
+        "Run the saga's world",
+        "Found and run a covenant",
+        "Open an old 5.x saga",
+    }
+)
+
+#: Moments already closed; no shipped `not_applied` entry may still wait on one.
+COMPLETED_MOMENTS: frozenset[str] = frozenset({"Make a companion or grog"})
+
+#: Permanent approved `(entry_id, effect)` pairs that stay at the table.
+APPROVED_AT_TABLE_FILE = Path(__file__).parent / "approved_at_table.json"
+
+#: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
+#: Entries leave this set as their rules land; nothing new is added here.
+RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
+    {
+        (
+            "vf_magister_in_medicina",
+            "If Poor, the calamity behind it and a bad Reputation of 2",
+        ),
+        (
+            "vf_doctor_in_faculty",
+            "If Poor, the calamity behind it and a bad Reputation of 2",
+        ),
+        (
+            "vf_perfectus",
+            "The Vow they should normally take, and the danger from the Church",
+        ),
+        (
+            "vf_troubadour_trobairitz",
+            "A Reputation for their material and for courtly love, which they should have",
+        ),
+        (
+            "vf_ways_of_the_land",
+            "The same on a roll of a Characteristic with no Ability",
+        ),
+        (
+            "vf_arcane_lore",
+            "Parma Magica only with The Gift, and then an Enemy in the Order of Hermes "
+            "unless they are a magus or join it",
+        ),
+        (
+            "vf_forgettable_face",
+            "Nor any other Virtue of great beauty, charisma or commanding presence",
+        ),
+        ("vf_strong_willed", "+3 on a roll of a Personality Trait"),
+        (
+            "vf_true_love_pc",
+            "+3 to appropriate Personality Trait rolls, and up to +3 to reach or save "
+            "their love",
+        ),
+        ("vf_major_outsider", "A bad Reputation of 1 to 3 among the dominant group"),
+        ("vf_minor_outsider", "A bad Reputation of 1 to 3 among the dominant group"),
+        ("vf_companion_animal", "The Personality Trait Loyal to Master"),
+        (
+            "vf_restricted_learning",
+            "That they pick five Abilities, no more and no fewer",
+        ),
+        (
+            "vf_restricted_learning",
+            "They can't use an Ability they have no score in",
+        ),
+        ("vf_uninspirational", "–3 to Personality Rolls to stir or impress people"),
+        ("vf_clan_ilfetu", "Magic Lore specialty in the Great Beasts"),
+        (
+            "vf_demonic_blood",
+            "A Virtue that ties them to a realm other than the Infernal, which they "
+            "can't take",
+        ),
+        ("vf_demonic_might", "No more than half of their Virtues may be this one"),
+        ("vf_demonic_powers", "No more than half of their Virtues may be this one"),
+        (
+            "vf_folk_magic",
+            "No Healing with Infernal Lore, and no Evil Eye with Dominion Lore",
+        ),
+        (
+            "vf_magical_blood",
+            "Magic Animal: up to +3 to suitable activities, or new ones such as flight",
+        ),
+        (
+            "vf_magical_blood",
+            "Magic Human: a good Reputation of 3 among their bloodline",
+        ),
+        (
+            "vf_strong_angelic_heritage",
+            "Supernatural powers of another realm, which they can't have",
+        ),
+        (
+            "vf_corrupted_abilities",
+            "+3 to a selfish or sinful use of those Abilities, and –3 to any other",
+        ),
+        (
+            "vf_major_false_power",
+            "Not for an Infernal Virtue, nor for a Divine one unless the troupe allows it",
+        ),
+        (
+            "vf_major_false_power",
+            "Only for a Supernatural Virtue they have, and once for each",
+        ),
+        (
+            "vf_minor_false_power",
+            "Not for an Infernal Virtue, nor for a Divine one unless the troupe allows it",
+        ),
+        (
+            "vf_minor_false_power",
+            "Only for a Supernatural Virtue they have, and once for each",
+        ),
+        (
+            "vf_monstrous_blood",
+            "Magic Animal: –3 to activities the feature gets in the way of",
+        ),
+        (
+            "vf_monstrous_blood",
+            "Magic Human: a bad Reputation of 3 among other magic beings",
+        ),
+    }
+)
+
+
+def load_approved_at_table(
+    path: Path = APPROVED_AT_TABLE_FILE,
+) -> list[tuple[str, str]]:
+    """Read approved `(entry_id, effect)` pairs from JSON, keeping duplicates so
+    the ratchet can report them."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, list):
+        raise ValueError("approved_at_table.json must be a JSON list")
+    pairs: list[tuple[str, str]] = []
+    for item in raw:
+        if (
+            not isinstance(item, list)
+            or len(item) != 2
+            or not all(isinstance(part, str) and part.strip() for part in item)
+        ):
+            raise ValueError(
+                "each approved_at_table.json entry must be [entry_id, effect]"
+            )
+        pairs.append((item[0], item[1]))
+    return pairs
+
+
+def not_applied_moment_problems(
+    catalog: Catalog, *, completed: Collection[str] = COMPLETED_MOMENTS
+) -> list[str]:
+    """Every `NotApplied.moment` outside `CANONICAL_MOMENTS` or inside
+    `completed`, plus any unknown moment name in `completed`."""
+    bad = [
+        f"COMPLETED_MOMENTS names unknown moment {moment!r}"
+        for moment in sorted(completed)
+        if moment not in CANONICAL_MOMENTS
+    ]
+    for entry in catalog.entries.values():
+        if not isinstance(entry, VirtueOrFlaw | Ability):
+            continue
+        for item in entry.not_applied:
+            if not item.moment:
+                continue
+            if item.moment not in CANONICAL_MOMENTS:
+                bad.append(
+                    f"{entry.id}: unknown moment {item.moment!r} on {item.effect!r}"
+                )
+            elif item.moment in completed:
+                bad.append(
+                    f"{entry.id}: completed moment {item.moment!r} still has "
+                    f"not_applied {item.effect!r}"
+                )
+    return sorted(bad)
+
+
+def at_table_problems(
+    catalog: Catalog,
+    approved: Collection[tuple[str, str]],
+    rescuing: Collection[tuple[str, str]] = RESCUING_IN_MOMENT_2,
+) -> list[str]:
+    """Every unapproved, duplicated, overlapping, or stale `at_table` row across
+    shipped Virtues, Flaws, and Abilities."""
+    bad: list[str] = []
+    approved_counts = Counter(approved)
+    rescuing_counts = Counter(rescuing)
+    bad += [
+        f"{eid}: duplicate approved at_table {effect!r}"
+        for (eid, effect), n in approved_counts.items()
+        if n > 1
+    ]
+    bad += [
+        f"{eid}: duplicate RESCUING_IN_MOMENT_2 {effect!r}"
+        for (eid, effect), n in rescuing_counts.items()
+        if n > 1
+    ]
+    approved_set = set(approved_counts)
+    rescuing_set = set(rescuing_counts)
+    bad += [
+        f"{eid}: {effect!r} is in both approved at_table and RESCUING_IN_MOMENT_2"
+        for eid, effect in sorted(approved_set & rescuing_set)
+    ]
+    shipped_counts: Counter[tuple[str, str]] = Counter()
+    for entry in catalog.entries.values():
+        if not isinstance(entry, VirtueOrFlaw | Ability):
+            continue
+        for item in entry.not_applied:
+            if item.at_table:
+                shipped_counts[(entry.id, item.effect)] += 1
+    bad += [
+        f"{eid}: duplicate shipped at_table {effect!r}"
+        for (eid, effect), n in shipped_counts.items()
+        if n > 1
+    ]
+    shipped_set = set(shipped_counts)
+    allowed = approved_set | rescuing_set
+    bad += [
+        f"{eid}: unapproved at_table {effect!r} "
+        "(wire it, re-tag to a moment, or get maintainer approval)"
+        for eid, effect in sorted(shipped_set - allowed)
+    ]
+    bad += [
+        f"{eid}: stale approved at_table {effect!r} "
+        "(remove from tests/approved_at_table.json)"
+        for eid, effect in sorted(approved_set - shipped_set)
+    ]
+    bad += [
+        f"{eid}: stale RESCUING_IN_MOMENT_2 {effect!r} (remove once wired)"
+        for eid, effect in sorted(rescuing_set - shipped_set)
+    ]
+    return sorted(bad)
+
+
+def test_no_shipped_not_applied_names_unknown_or_completed_moment() -> None:
+    """Every shipped `NotApplied.moment` on Virtues, Flaws, and Abilities is a
+    canonical moment name and none waits on a completed moment."""
+    shipped = load_definitive_edition()
+    assert not_applied_moment_problems(shipped) == []
+
+    cited = Citation(book=DE_BOOK, page=160, verified=True)
+    overdue_vf = VirtueOrFlaw(
+        id="vf_overdue",
+        kind="virtue",
+        name="Overdue",
+        citation=cited,
+        size="minor",
+        category="general",
+        not_applied=(
+            NotApplied(
+                effect="Left behind",
+                moment="Make a companion or grog",
+                rules="Dice and totals",
+            ),
+        ),
+    )
+    typo_ab = Ability(
+        id="ab_typo",
+        name="Typo Sense",
+        citation=cited,
+        type="supernatural",
+        needs_experience=True,
+        not_applied=(
+            NotApplied(
+                effect="Misspelled moment",
+                moment="Roll at the tabel",
+                rules="Supernatural Abilities",
+            ),
+        ),
+    )
+    overdue_ab = Ability(
+        id="ab_overdue",
+        name="Overdue Sense",
+        citation=cited,
+        type="supernatural",
+        needs_experience=True,
+        not_applied=(
+            NotApplied(
+                effect="Missed closing",
+                moment="Make a companion or grog",
+                rules="Abilities",
+            ),
+        ),
+    )
+    sample = Catalog(
+        {overdue_vf.id: overdue_vf, typo_ab.id: typo_ab, overdue_ab.id: overdue_ab}
+    )
+    assert not_applied_moment_problems(
+        sample, completed={"Make a companion or grog", "Not a Moment"}
+    ) == [
+        "COMPLETED_MOMENTS names unknown moment 'Not a Moment'",
+        "ab_overdue: completed moment 'Make a companion or grog' still has "
+        "not_applied 'Missed closing'",
+        "ab_typo: unknown moment 'Roll at the tabel' on 'Misspelled moment'",
+        "vf_overdue: completed moment 'Make a companion or grog' still has "
+        "not_applied 'Left behind'",
+    ]
+
+
+def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows() -> None:
+    """The `at_table` ratchet catches unapproved entries, silent `moment ->
+    at_table` flips beside an approved row, duplicates, overlap, and stale rows."""
+    cited = Citation(book=DE_BOOK, page=100, verified=True)
+    vf = VirtueOrFlaw(
+        id="vf_mixed",
+        kind="virtue",
+        name="Mixed",
+        citation=cited,
+        size="minor",
+        category="general",
+        not_applied=(
+            NotApplied(effect="Narrative hook", at_table="The storyguide judges it."),
+            NotApplied(effect="Flipped mechanic", at_table="Left at the table."),
+            NotApplied(effect="Being rescued", at_table="Wired soon."),
+        ),
+    )
+    ab = Ability(
+        id="ab_unapproved",
+        name="Sneaky Sense",
+        citation=cited,
+        type="supernatural",
+        needs_experience=True,
+        not_applied=(
+            NotApplied(effect="Sneaky roll", at_table="Left at the table."),
+            NotApplied(effect="Sneaky roll", at_table="Left at the table."),
+        ),
+    )
+    sample = Catalog({vf.id: vf, ab.id: ab})
+    approved = [
+        ("vf_mixed", "Narrative hook"),
+        ("vf_mixed", "Narrative hook"),
+        ("vf_mixed", "Being rescued"),
+        ("vf_gone", "Wired long ago"),
+    ]
+    rescuing = [("vf_mixed", "Being rescued"), ("vf_old_rescue", "Already wired")]
+    assert at_table_problems(sample, approved, rescuing) == [
+        "ab_unapproved: duplicate shipped at_table 'Sneaky roll'",
+        "ab_unapproved: unapproved at_table 'Sneaky roll' "
+        "(wire it, re-tag to a moment, or get maintainer approval)",
+        "vf_gone: stale approved at_table 'Wired long ago' "
+        "(remove from tests/approved_at_table.json)",
+        "vf_mixed: 'Being rescued' is in both approved at_table and "
+        "RESCUING_IN_MOMENT_2",
+        "vf_mixed: duplicate approved at_table 'Narrative hook'",
+        "vf_mixed: unapproved at_table 'Flipped mechanic' "
+        "(wire it, re-tag to a moment, or get maintainer approval)",
+        "vf_old_rescue: stale RESCUING_IN_MOMENT_2 'Already wired' (remove once wired)",
+    ]

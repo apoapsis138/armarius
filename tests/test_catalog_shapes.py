@@ -12,6 +12,7 @@ from conftest import made_up_pack, write_content_pack
 
 from armarius.catalog import (
     DE_BOOK,
+    Ability,
     AnyOf,
     Blank,
     CatalogError,
@@ -369,6 +370,28 @@ def _row(**fields: Any) -> dict[str, Any]:
         ("ability", {"specialties": ["a", "a"]}, "specialties", "duplicates"),
         ("ability", {"house": "A!"}, "house", "must be a catalog id"),
         ("ability", {"text": " a"}, "text", "start or end with spaces"),
+        (
+            "ability",
+            {"not_applied": [{"effect": "It senses magic."}]},
+            "not_applied.0",
+            "why it stays at the table",
+        ),
+        (
+            "ability",
+            {
+                "not_applied": [
+                    {"effect": "It senses magic.", "moment": "Roll at the table"}
+                ]
+            },
+            "not_applied.0",
+            "needs its moment and its rules",
+        ),
+        (
+            "ability",
+            {"not_applied": [{"effect": " ", "at_table": "C:/leak"}]},
+            "not_applied.0.effect",
+            "must not be empty",
+        ),
         (
             "ability_type",
             {"languages": ["Latin", "latin"], "language_score": 1},
@@ -738,6 +761,33 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
                 {"min": 6, "max": 6, "values": {"distance": "Far", "number": 2}},
             ],
         },
+        {
+            **head,
+            "id": "mypack:ab_sense_geese",
+            "kind": "ability",
+            "name": "Sense Geese",
+            "type": "supernatural",
+            "needs_experience": True,
+            "not_applied": [
+                {
+                    "effect": "Perception + Sense Geese roll against 9",
+                    "moment": "Roll at the table",
+                    "rules": "Supernatural Abilities",
+                },
+                {
+                    "effect": "Whether a goose glares back",
+                    "at_table": "The storyguide judges it.",
+                },
+            ],
+        },
+        {
+            **head,
+            "id": "mypack:ab_plain_goose",
+            "kind": "ability",
+            "name": "Plain Goose",
+            "type": "general",
+            "needs_experience": False,
+        },
     ]
     shipped = load_definitive_edition()
     folder = write_content_pack(tmp_path / "mypack", {"all.json": entries})
@@ -869,5 +919,30 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
                 TableRow(low=3, high=3, values={"distance": "Near", "number": 1}),
                 TableRow(low=6, high=6, values={"distance": "Far", "number": 2}),
             ),
+        ),
+        Ability(
+            id="mypack:ab_sense_geese",
+            name="Sense Geese",
+            citation=on(4),
+            type="supernatural",
+            needs_experience=True,
+            not_applied=(
+                NotApplied(
+                    effect="Perception + Sense Geese roll against 9",
+                    moment="Roll at the table",
+                    rules="Supernatural Abilities",
+                ),
+                NotApplied(
+                    effect="Whether a goose glares back",
+                    at_table="The storyguide judges it.",
+                ),
+            ),
+        ),
+        Ability(
+            id="mypack:ab_plain_goose",
+            name="Plain Goose",
+            citation=on(4),
+            type="general",
+            needs_experience=False,
         ),
     ]

@@ -120,6 +120,7 @@ from .shapes import (
     Citation,
     EntryRef,
     Held,
+    NotApplied,
     fill_blank,
     folded,
 )
@@ -157,7 +158,6 @@ from .virtues import (
     Blank,
     CitedWords,
     GainAdvice,
-    NotApplied,
     Option,
     VirtueFlawAllowance,
     VirtueOrFlaw,

@@ -346,3 +346,23 @@ class EntryRef(Authored):
 
 #: A Virtue, a Flaw or a spell as someone holds it or is to be given it.
 Held = TakenEntry | EntryRef
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NotApplied(Authored):
+    """An effect the entry has that nothing here works out: which moment of the
+    app brings it and with which rules, or why it stays with the troupe."""
+
+    effect: str
+    moment: str = ""
+    rules: str = ""
+    at_table: str = ""
+
+    def __post_init__(self) -> None:
+        with naming("effect"):
+            check_non_blank(self.effect, "effect")
+        check_texts(self, "effect", "moment", "rules", "at_table")
+        if bool(self.moment) != bool(self.rules):
+            raise ValueError("an effect to come needs its moment and its rules")
+        if bool(self.moment) == bool(self.at_table):
+            raise ValueError("say what will apply it, or why it stays at the table")
