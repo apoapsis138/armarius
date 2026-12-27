@@ -24,7 +24,7 @@ from .conditions import (
     leaves,
 )
 from .creation import CreationStage
-from .effects import TARGETS, Answer
+from .effects import TARGETS, AmountModifier, Answer
 from .entries import Culture, House, MythicCompanionKind
 from .grants import Grants
 from .reading import CatalogError
@@ -79,6 +79,8 @@ def _modifier_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         return ()
     refs: list[EntryReference] = []
     for index, mod in enumerate(entry.modifiers):
+        if not isinstance(mod, AmountModifier):
+            continue
         if mod.total in STAGE_TOTALS and mod.target is not None:
             refs.append(
                 EntryReference(
@@ -343,6 +345,13 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         )
 
 
+def _same_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if isinstance(entry, VirtueOrFlaw) and entry.same_as:
+        yield EntryReference(
+            where="same_as", target_id=entry.same_as, expected_kind=VirtueOrFlaw
+        )
+
+
 def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     if not isinstance(entry, VirtueOrFlaw):
         return
@@ -422,6 +431,7 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _condition_references,
     _house_references,
     _opening_references,
+    _same_references,
     _creation_xp_references,
     _creation_references,
     _group_references,

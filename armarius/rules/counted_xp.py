@@ -17,7 +17,7 @@ from .abilities import ABILITY_STEP, ability_key, ability_row
 from .context import RuleContext
 from .ledger import spends_of
 from .modifiers import held_entries
-from .scores import ART_STEP, round_up, score_from_xp, xp_for_score
+from .scores import ART_STEP, increased, score_from_xp, xp_for_score
 from .taking import as_created
 
 
@@ -145,7 +145,7 @@ def _increased(paid: Sequence[CreationSpend], increases: Sequence[XpIncrease]) -
     for increase in increases:
         without = {each for each in apart if each == increase.apart_from}
         counted = {
-            lot: xp + round_up(counted[lot | without] * increase.part)
+            lot: xp + increased(more := counted[lot | without], increase.part) - more
             for lot, xp in counted.items()
         }
     return counted[frozenset()]

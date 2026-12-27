@@ -40,6 +40,7 @@ from armarius.rules import (
     RuleContext,
     ability_total,
     casting_score,
+    casting_total,
     characteristic_total,
     soak_total,
 )
@@ -98,10 +99,11 @@ def test_catalog_loads_a_pack_with_unverified_lines_and_custom_state(
     breakdown = soak_total(context)
     assert breakdown.total == 3
     assert [line.citation.verified for line in breakdown.lines] == [True, False]
-    # Its other modifier reaches the Casting Score: Stamina 1, no Arts, -2.
+    # Its other modifier changes the Casting Total of Stamina 1 and no Arts.
     pilum = combined.get("spell_pilum_of_fire")
     assert isinstance(pilum, Spell)
-    assert casting_score(context, pilum, within_focus=False).total == -1
+    score = casting_score(context, pilum, within_focus=False)
+    assert (score.total, casting_total(context, score).total) == (1, -1)
 
 
 def test_a_pack_entry_raises_a_characteristic_in_every_total_that_uses_it(

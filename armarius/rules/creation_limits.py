@@ -19,7 +19,7 @@ from .context import RuleContext
 from .counted_xp import is_about
 from .ledger import spends_from
 from .modifiers import collect_modifiers, held_entries
-from .scores import round_down, round_up
+from .scores import multiplied, round_up
 from .taking import as_created
 
 type _Change = tuple[VirtueOrFlaw, TakenEntry, AbilityCap]
@@ -131,7 +131,8 @@ def _by_age(context: RuleContext) -> Line | None:
 
 
 def _half(total: int, *, up: bool = False) -> int:
-    return (round_up if up else round_down)(Fraction(total, 2))
+    half = Fraction(1, 2)
+    return round_up(total * half) if up else multiplied(total, half)
 
 
 def _sum(lines: Iterable[Line]) -> int:

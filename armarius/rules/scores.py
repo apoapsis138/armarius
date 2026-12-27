@@ -38,3 +38,14 @@ def round_down(value: Fraction) -> int:
 def round_up(value: Fraction) -> int:
     """Rounded up, for a rule that says so (DE p. 6): -2.5 is -2."""
     return ceil(value)
+
+
+def multiplied(total: int, part: Fraction) -> int:
+    """That `part` of a `total`, rounded down (DE p. 6)."""
+    return round_down(total * part)
+
+
+def increased(total: int, part: Fraction) -> int:
+    """A `total` and that `part` as much again, rounded up (DE pp. 69, 91). One
+    below 0 has nothing to add a part of."""
+    return total + round_up(max(0, total) * part)

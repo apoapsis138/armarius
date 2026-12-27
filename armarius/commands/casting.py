@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from ..catalog import Spell
-from ..rules import OPTIONS, Breakdown, RuleContext, casting_score, is_on
+from ..rules import OPTIONS, Breakdown, RuleContext, casting_score, casting_total, is_on
 from .command import Refusal
 from .rolling import RollCommand
 
@@ -31,4 +31,5 @@ class CastSpell(RollCommand):
         known = any(each.id == self.spell_id for each in character.spells)
         if not known or not isinstance(spell, Spell):
             raise Refusal(f"{character.name} knows no such spell.")
-        return casting_score(context, spell, within_focus=self.within_focus), None
+        score = casting_score(context, spell, within_focus=self.within_focus)
+        return casting_total(context, score), None

@@ -7,7 +7,7 @@ from ..catalog import DE_BOOK, Citation
 from .breakdown import Breakdown, Line
 from .characteristics import characteristic_total
 from .context import RuleContext
-from .modifiers import collect_modifiers
+from .modifiers import collect_modifiers, collect_ratios
 
 SOAK_CITATION = Citation(book=DE_BOOK, page=394, verified=True)
 
@@ -30,5 +30,6 @@ def soak_total(context: RuleContext) -> Breakdown:
     return Breakdown(
         total_kind="soak",
         lines=(*base, *mod_lines),
+        ratios=collect_ratios(context, "soak"),
         unknown=unknown,
     )

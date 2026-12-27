@@ -33,10 +33,37 @@ TotalKind = Literal[
     "starting_spell_limit",
     "virtue_points",
     "flaw_points",
+    "every_roll",
+    "stress_roll",
 ]
 
 
-ModifierAim = Literal["total", "botch_dice"]
+#: `score` is what a rule's own formula is worked from, as a Casting Score is,
+#: and `total` what that formula makes of it (DE p. 214).
+ModifierAim = Literal["total", "botch_dice", "score"]
+
+
+#: How a ratio changes a whole total: to that much of it, rounded down, or by
+#: that much more, rounded up (DE pp. 6, 69, 91, 125).
+RatioChange = Literal["multiply", "increase"]
+
+
+#: What is added to any roll made, or to any made with a stress die, whatever
+#: else it is a roll of (DE pp. 115, 130).
+ROLL_TOTALS: Final[frozenset[TotalKind]] = frozenset({"every_roll", "stress_roll"})
+
+
+#: The totals that keep apart what is added to the score and to the total.
+SCORED_TOTALS: Final[frozenset[TotalKind]] = frozenset({"formulaic_casting"})
+
+
+#: The totals whose rule works a ratio. Another joins once its rule does, so no
+#: entry can ask for one that would go unheeded.
+RATIO_TOTALS: Final[frozenset[TotalKind]] = frozenset({"soak", "formulaic_casting"})
+
+
+#: The most either number of a ratio may be. The books print none past 10.
+MOST_IN_RATIO: Final[int] = 10
 
 
 #: Bounds a single `botch_dice` Modifier at load so a pack cannot ask the roll

@@ -76,6 +76,8 @@ CLAIMABLE: set[TotalKind] = {
     "art",
     "characteristic",
     "formulaic_casting",
+    "every_roll",
+    "stress_roll",
 }
 #: Totals with a circumstance in the shipped catalog whose roll Command isn't
 #: built. It may only shrink: a kind leaves it when its roll can claim one.
@@ -709,7 +711,7 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
         "read": RecordsRead({"ch-1": 1}),
         "character_id": "ch-1",
         "place": place,
-        "mode": "simple",
+        "mode": "stress",
     }
     look = RollAbility(**asker, ability_id="ab_awareness", characteristic="stamina")
     cast = CastSpell(**asker, spell_id="spell_pilum_of_fire", within_focus=False)
