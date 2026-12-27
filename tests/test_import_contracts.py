@@ -67,7 +67,6 @@ _UNPORTED_GUI = """
 QUARANTINED = frozenset(
     {
         *(f"armarius/gui/{name}.py" for name in _UNPORTED_GUI.split()),
-        "armarius/markdown_sheet.py",
     }
 )
 

@@ -69,7 +69,7 @@ HIDDEN = Covenant(id="cov-hidden", name="Val-Negra")
 STORYGUIDE = pl.PrintOptions(copy=pl.STORYGUIDE_COPY)
 
 
-def _printed(
+def printed(
     folder: Path,
     options: pl.PrintOptions = STORYGUIDE,
     who: Character = MAGUS,
@@ -101,7 +101,7 @@ def _chapters(doc: pl.Document | None) -> list[str]:
 
 
 def test_a_magus_full_record_follows_the_page_plan(tmp_path: Path):
-    doc = _printed(tmp_path)
+    doc = printed(tmp_path)
     assert doc is not None
     assert _chapters(doc) == [
         "Abilities",
@@ -131,7 +131,7 @@ def test_a_magus_full_record_follows_the_page_plan(tmp_path: Path):
 
 
 def test_the_grimoire_gives_each_spell_in_full(tmp_path: Path):
-    *known, lost = _of(_printed(tmp_path), pl.Spell)
+    *known, lost = _of(printed(tmp_path), pl.Spell)
     # By Form, the highest level first, then by name; the unknown last.
     assert [spell.name for spell in known] == [
         "Transformation of the Ravenous Beast to the Torpid Toad",
@@ -151,15 +151,15 @@ def test_the_grimoire_gives_each_spell_in_full(tmp_path: Path):
 
 def test_a_copy_holds_only_what_its_reader_may_read(tmp_path: Path):
     """The players know neither the character nor the covenant."""
-    whole, players = _printed(tmp_path), _printed(tmp_path, pl.PrintOptions())
+    whole, players = printed(tmp_path), printed(tmp_path, pl.PrintOptions())
     hidden = ("The Letter", "They burned it.", "Owes the redcap", "Val-Negra")
     assert all(words in repr(whole) for words in hidden)
     assert not any(words in repr(players) for words in hidden)
     assert "Not their own." in repr(players)
     # Asking for a Storyguide copy gives nobody else more than they may read.
     other, known = Viewer("someone-else", "player"), replace(MAGUS, known=True)
-    assert _printed(tmp_path, viewer=other) is None
-    assert _printed(tmp_path, who=known, viewer=other) == _printed(
+    assert printed(tmp_path, viewer=other) is None
+    assert printed(tmp_path, who=known, viewer=other) == printed(
         tmp_path, pl.PrintOptions(), known
     )
 
@@ -181,7 +181,7 @@ def test_wound_ranges_follow_size(
 
 
 def test_what_the_saga_does_not_keep_is_left_to_pencil_in(tmp_path: Path):
-    doc = _printed(tmp_path)
+    doc = printed(tmp_path)
     (condition,) = _of(doc, pl.Condition)
     assert not any(row.ticked for row in condition.wounds.rows)
     assert not any(row.ticked for row in condition.fatigue.rows)
@@ -202,7 +202,7 @@ def test_what_the_saga_does_not_keep_is_left_to_pencil_in(tmp_path: Path):
 
 
 def test_a_play_sheet_is_what_is_rolled(tmp_path: Path):
-    doc = _printed(tmp_path, replace(STORYGUIDE, sheet=pl.PLAY_SHEET))
+    doc = printed(tmp_path, replace(STORYGUIDE, sheet=pl.PLAY_SHEET))
     assert _chapters(doc) == ["Abilities", "Combat & Condition", "Hermetic Arts"]
     assert not _of(doc, pl.Spell) and not _of(doc, pl.Entry)
     spells = _of(doc, pl.Table)[-1]
@@ -216,11 +216,11 @@ def test_a_play_sheet_is_what_is_rolled(tmp_path: Path):
 
 def test_empty_sections_are_left_off(tmp_path: Path):
     grog = Character(id="ch-grog", name="Rolf", type="grog")
-    full = _printed(tmp_path, who=grog)
+    full = printed(tmp_path, who=grog)
     # Every record says which hand they use.
     assert _chapters(full) == ["Combat & Condition", "Description & Biography"]
     assert not _of(full, pl.Blanks)
-    play = _printed(tmp_path, replace(STORYGUIDE, sheet=pl.PLAY_SHEET), grog)
+    play = printed(tmp_path, replace(STORYGUIDE, sheet=pl.PLAY_SHEET), grog)
     assert _chapters(play) == ["Combat & Condition"]
 
 
