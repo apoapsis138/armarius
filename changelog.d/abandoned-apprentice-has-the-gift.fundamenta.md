@@ -1,0 +1,1 @@
+**An Abandoned Apprentice must now have The Gift.** Before, the creation checks said nothing of one without it. Now they mark it ✘, since an abandoned apprentice knows Hermetic magic and only people with The Gift can be taught it (DE pp. 119, 203).

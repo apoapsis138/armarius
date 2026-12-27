@@ -98,6 +98,15 @@ VirtueKind = Literal["virtue", "flaw"]
 HandlerName = Literal["lowest_art_again"]
 
 
+#: A way of working magic that a character may be trained in;
+#: `rules/traditions.py` holds the rule each has for who may work it.
+Tradition = Literal["hermetic_magic"]
+
+
+#: What a held entry may stop its holder doing, though their training allows it.
+Barrable = Literal[Tradition, "improving_arts", "parma_magica"]
+
+
 VirtueSize = Literal["free", "minor", "major"]
 
 
