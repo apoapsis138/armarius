@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from ..catalog import Catalog
+from ..catalog import Catalog, VirtueFlawAllowance
 from ..records import (
     REALMS,
     Character,
@@ -81,3 +81,11 @@ class RuleContext:
     picked_amounts: Mapping[str, int] = field(
         default_factory=dict[str, int], hash=False
     )
+
+    @property
+    def allowance(self) -> VirtueFlawAllowance | None:
+        """What is so of everyone of the character's type. While the catalog has
+        none for it no rule of a type applies: they have Confidence, are of no
+        House or kind of Mythic Companion by type, and have what The Gift lets
+        anyone have."""
+        return self.catalog.allowance_for(self.character.type)

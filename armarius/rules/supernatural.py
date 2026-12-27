@@ -56,7 +56,9 @@ def may_learn(context: RuleContext, ability: Ability, detail: str) -> bool:
 
 
 def _most_with_no_virtue(context: RuleContext) -> int:
-    return int(context.character.type != "magus" and has_the_gift(context))
+    allowed = context.allowance
+    is_spent = allowed is not None and allowed.gift_is_hermetic
+    return int(not is_spent and has_the_gift(context))
 
 
 def _with_no_virtue(context: RuleContext) -> list[tuple[AbilityKey, str]]:

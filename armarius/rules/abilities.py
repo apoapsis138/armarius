@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..catalog import DE_BOOK, Ability, Citation
+from ..catalog import DE_BOOK, Ability, Citation, IgnoresSpecialties
 from ..records import AbilityKey, AbilityXp, Character
 from .context import RuleContext
 from .modifiers import facts_in_force
@@ -44,7 +44,7 @@ def ability_row(character: Character, ability_id: str, detail: str) -> tuple[str
 def ignores_specialties(context: RuleContext) -> bool:
     """Whether something they hold keeps any specialty of theirs from counting
     (DE p. 149)."""
-    return any(True for _ in facts_in_force(context, "ignores_specialties"))
+    return any(True for _ in facts_in_force(context, IgnoresSpecialties))
 
 
 def specialty_in_use(context: RuleContext, held: AbilityXp) -> str:

@@ -67,7 +67,42 @@
           "words": "A grog should not have more than one Personality Flaw.",
           "page": 63
         }
-      ]
+      ],
+      "gain_advice": [
+        {
+          "gained": {
+            "of_kind": "virtue",
+            "size": "major",
+            "most": 0
+          },
+          "words": "A grog gaining a Major Virtue: the troupe should be cautious, unless they're becoming a companion",
+          "book": "Grogs",
+          "page": 63
+        },
+        {
+          "gained": {
+            "category": "story",
+            "most": 0
+          },
+          "words": "A grog shouldn't gain a Story Flaw unless it's temporary or they're becoming a companion",
+          "book": "Grogs",
+          "page": 62
+        },
+        {
+          "gained": {
+            "of_kind": "flaw",
+            "category": "personality",
+            "most": 1
+          },
+          "called": "Personality Flaws",
+          "words": "a grog should have no more than 1",
+          "page": 63
+        }
+      ],
+      "no_confidence": {
+        "words": "Grogs have no Confidence",
+        "page": 52
+      }
     },
     {
       "id": "allowance_companion",
@@ -167,6 +202,18 @@
           "words": "A companion should have The Gift only if they are meant to become a magus.",
           "page": 64
         }
+      ],
+      "gain_advice": [
+        {
+          "gained": {
+            "of_kind": "flaw",
+            "category": "personality",
+            "most": 2
+          },
+          "called": "Personality Flaws",
+          "words": "a character should have no more than 2",
+          "page": 63
+        }
       ]
     },
     {
@@ -258,6 +305,19 @@
           },
           "strength": "should",
           "words": "A character should not normally have more than two Personality Flaws.",
+          "page": 63
+        }
+      ],
+      "is_of_a_kind": true,
+      "gain_advice": [
+        {
+          "gained": {
+            "of_kind": "flaw",
+            "category": "personality",
+            "most": 2
+          },
+          "called": "Personality Flaws",
+          "words": "a character should have no more than 2",
           "page": 63
         }
       ]
@@ -388,6 +448,20 @@
           },
           "strength": "should",
           "words": "A magus should have at least one Hermetic Flaw.",
+          "page": 63
+        }
+      ],
+      "joins_a_house": true,
+      "gift_is_hermetic": true,
+      "gain_advice": [
+        {
+          "gained": {
+            "of_kind": "flaw",
+            "category": "personality",
+            "most": 2
+          },
+          "called": "Personality Flaws",
+          "words": "a character should have no more than 2",
           "page": 63
         }
       ]

@@ -243,10 +243,10 @@ and `activity` join the shape as rules need them. An amount the book prints as
 a range names its far end in `amount_to`, botch dice taken away may leave a
 `floor`, and `if_chosen` limits a Modifier to one answer to its entry's blank.
 `TARGETS`
-(`armarius/catalog/models.py`) declares which `TotalKind`s take a required
+(`armarius/catalog/effects.py`) declares which `TotalKind`s take a required
 `target` from a closed list (such as `"characteristic"`), which take an
 optional catalog entry `target` and `detail` (such as `"ability"`, checked
-by `REFERENCE_CHECKS` in `armarius/catalog/loader.py`), and which accept
+by `REFERENCE_CHECKS` in `armarius/catalog/references.py`), and which accept
 `botch_dice` modifiers; a pack naming anything else is refused. Every rule reads a Characteristic through
 `characteristic_total` (`armarius/rules/characteristics.py`), so a child's
 age or an entry that changes it reaches every total that uses it. Flat
@@ -387,7 +387,9 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     (`Years` in `armarius/rules/stage_years.py`).
   - **Allowances:** what Virtues and Flaws a character's type may start
     with is one entry for each type (`Catalog.allowance_for`), and a pack
-    can't replace one or add a second.
+    can't replace one or add a second. What else is so of everyone of the
+    type is a field of it, as having no Confidence is of a grog, so a rule
+    reads `RuleContext.allowance` and compares no character type.
   `tests/test_catalog_gate.py`
   holds that every shipped entry carries a listed book and `verified: true`
   and passes with no supplement loaded; supplements return a book at a time,

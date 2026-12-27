@@ -1,0 +1,260 @@
+"""Authored JSON read strictly into the shapes that define it, and what is said
+of any that doesn't fit (ADR 0049)."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from dataclasses import fields, is_dataclass, replace
+from functools import partial
+from typing import Annotated, Final, cast
+
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Discriminator,
+    Tag,
+    TypeAdapter,
+    ValidationError,
+)
+
+from ..records import check_int, check_plain_id
+from .abilities import Ability, AbilityGroup, AbilityTypeEntry
+from .conditions import FACT_TAG, FACTS
+from .creation import CreationStage
+from .entries import CharacteristicEntry, Culture, House, MythicCompanionKind, Spell
+from .shapes import BadField, CatalogEntry, Citation, naming, written_kind
+from .tables import CitedTable
+from .virtues import VirtueFlawAllowance, VirtueOrFlaw
+
+
+class CatalogError(ValueError):
+    """Raised when an authored catalog file fails schema or integrity checks."""
+
+
+def _check_plain_keys(raw: object) -> None:
+    """Refuse an author's own name for a column unless it is a plain id, so
+    rejected text never enters where a later refusal points."""
+    if isinstance(raw, dict):
+        for key in cast(dict[object, object], raw):
+            check_plain_id(key, "column name")
+
+
+def _refuse_keys(raw: Mapping[str, object], *keys: str) -> None:
+    """Refuse a field's own name where it is written another way."""
+    if not raw.keys().isdisjoint(keys):
+        raise ValueError(f"{' and '.join(keys)} can't be written here")
+
+
+def _cited(raw: Mapping[str, object], entry: Mapping[str, object]) -> dict[str, object]:
+    """`raw` with a `citation` made of its own page and its entry's book."""
+    _refuse_keys(raw, "citation")
+    citation = {key: entry[key] for key in ("book", "verified") if key in entry}
+    if "page" in raw:
+        citation["page"] = raw["page"]
+    kept = {key: value for key, value in raw.items() if key != "page"}
+    return {**kept, "citation": citation}
+
+
+def _needing(raw: object, entry: Mapping[str, object]) -> object:
+    """A requirement, on the entry's own page unless it says."""
+    if not isinstance(raw, dict):
+        return raw
+    need = cast(dict[str, object], raw)
+    if need.get("page") is None and "page" in entry:
+        need = {**need, "page": entry["page"]}
+    return _cited(need, entry)
+
+
+def _advising(raw: object, entry: Mapping[str, object]) -> object:
+    """A piece of advice, from the entry's own book and page unless it says."""
+    if not isinstance(raw, dict):
+        return raw
+    advice = cast(dict[str, object], raw)
+    if "book" in advice:
+        entry = {**entry, "book": advice["book"]}
+    return _needing({k: advice[k] for k in advice if k != "book"}, entry)
+
+
+def _bounded(raw: object) -> object:
+    """A table's row, its `at`, or `min` and `max`, as inclusive bounds."""
+    if not isinstance(raw, dict):
+        return raw
+    row = cast(dict[str, object], raw)
+    _refuse_keys(row, "low", "high")
+    with naming("values"):
+        _check_plain_keys(row.get("values"))
+    written = {
+        key: row[key] for key in ("at", "min", "max") if row.get(key) is not None
+    }
+    for key, value in written.items():
+        with naming(key):
+            check_int(value, key)
+    if "at" in written and len(written) > 1:
+        raise ValueError("use 'at' alone, or 'min'/'max' for a range")
+    kept = {key: row[key] for key in row if key not in ("at", "min", "max")}
+    at = written.get("at")
+    return {**kept, "low": written.get("min", at), "high": written.get("max", at)}
+
+
+def _tupled(raw: object) -> object:
+    """`raw` with a tuple for each list, as its dataclass keeps it."""
+    if isinstance(raw, list):
+        return tuple(_tupled(item) for item in cast(list[object], raw))
+    if isinstance(raw, dict):
+        written = cast(dict[object, object], raw)
+        return {key: _tupled(value) for key, value in written.items()}
+    return raw
+
+
+def _as_kept(shape: type[CatalogEntry], raw: dict[str, object]) -> object:
+    """An authored entry as `shape` keeps it. The two differ only in how an
+    author writes a kind, a citation and a row's bounds. A key the shape doesn't
+    have is left alone, to be refused as unknown."""
+    has = {field.name for field in fields(shape)}
+    entry = _cited(raw, raw)
+    for key in ("book", "verified"):
+        entry.pop(key, None)
+    if "kind" not in has:
+        del entry["kind"]
+    for key in ("warping", "advice", "lab_work", "no_confidence"):
+        if key in has and isinstance(part := raw.get(key), dict):
+            with naming(key):
+                entry[key] = _cited(cast(dict[str, object], part), raw)
+    for key, kept in (
+        ("requires", partial(_needing, entry=raw)),
+        ("gain_advice", partial(_advising, entry=raw)),
+        ("rows", _bounded),
+    ):
+        if key in has and isinstance(parts := raw.get(key), list):
+            made: list[object] = []
+            for index, part in enumerate(cast(list[object], parts)):
+                with naming(key, index):
+                    made.append(kept(part))
+            entry[key] = made
+    if "columns" in has:
+        with naming("columns"):
+            _check_plain_keys(raw.get("columns"))
+    return _tupled(entry)
+
+
+def _kept(shape: type[CatalogEntry]) -> BeforeValidator:
+    return BeforeValidator(partial(_as_kept, shape))
+
+
+#: Each kind of entry, by the `kind` it is written with.
+_AnyEntry = Annotated[
+    Annotated[VirtueOrFlaw, _kept(VirtueOrFlaw), Tag("virtue")]
+    | Annotated[VirtueOrFlaw, _kept(VirtueOrFlaw), Tag("flaw")]
+    | Annotated[Ability, _kept(Ability), Tag("ability")]
+    | Annotated[AbilityGroup, _kept(AbilityGroup), Tag("ability_group")]
+    | Annotated[AbilityTypeEntry, _kept(AbilityTypeEntry), Tag("ability_type")]
+    | Annotated[VirtueFlawAllowance, _kept(VirtueFlawAllowance), Tag("allowance")]
+    | Annotated[CharacteristicEntry, _kept(CharacteristicEntry), Tag("characteristic")]
+    | Annotated[CreationStage, _kept(CreationStage), Tag("creation_stage")]
+    | Annotated[Culture, _kept(Culture), Tag("culture")]
+    | Annotated[House, _kept(House), Tag("house")]
+    | Annotated[
+        MythicCompanionKind, _kept(MythicCompanionKind), Tag("mythic_companion_kind")
+    ]
+    | Annotated[Spell, _kept(Spell), Tag("spell")]
+    | Annotated[CitedTable, _kept(CitedTable), Tag("table")],
+    Discriminator(written_kind),
+]
+
+
+class _CatalogFile(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+    entries: tuple[_AnyEntry, ...]
+
+
+_ONE_ENTRY: TypeAdapter[CatalogEntry] = TypeAdapter(
+    _AnyEntry, config=ConfigDict(strict=True)
+)
+
+
+_CITED_PARTS: Final = (("book",), ("page",), ("verified",))
+
+
+#: A field an author misspelled, safe to say back to them.
+_SHORT_WORD: Final = re.compile(r"[A-Za-z_]{1,32}")
+
+
+_FACT_TAGS: Final = frozenset(map(FACT_TAG.format, (*FACTS, "")))
+#: What pydantic calls a key that a model, or a dataclass, has no field for.
+_UNKNOWN_FIELD: Final = ("extra_forbidden", "unexpected_keyword_argument")
+
+
+def problem_in(error: ValidationError) -> str:
+    """Where the first problem is and what, without the rejected text. An
+    unknown field is named only if it is a short word."""
+    first = error.errors()[0]
+    loc, words = first["loc"], first["msg"]
+    refusal = first.get("ctx", {}).get("error")
+    if isinstance(refusal, BadField):
+        loc += refusal.path
+    if (
+        first["type"] in _UNKNOWN_FIELD
+        and loc
+        and not _SHORT_WORD.fullmatch(str(loc[-1]))
+    ):
+        loc = loc[:-1]
+    # Which of the facts it is in says nothing an author wrote.
+    loc = tuple(part for part in loc if part not in _FACT_TAGS)
+    if first["type"] == "union_tag_invalid":
+        words = f"kind should be one of {first.get('ctx', {}).get('expected_tags')}"
+    elif first["type"] == "union_tag_not_found":
+        an_object = isinstance(first["input"], dict)
+        words = "it needs a kind" if an_object else "Input should be an object"
+    # An author writes the parts of a citation beside it.
+    where = ".".join(
+        str(part)
+        for index, part in enumerate(loc)
+        if part != "citation" or loc[index + 1 :] not in _CITED_PARTS
+    )
+    return f"{where or 'file'}: {words}"
+
+
+def parse_entries(text: str, label: str) -> tuple[CatalogEntry, ...]:
+    """The entries of one file's text, each checked against its kind's shape.
+    CatalogError, opening with `label`, if one doesn't fit."""
+    try:
+        return _CatalogFile.model_validate_json(text).entries
+    except ValidationError as error:
+        raise CatalogError(f"{label}: {problem_in(error)}") from None
+
+
+def unverified[T](written: T) -> T:
+    """`written` with no page of it marked as checked against a book, which only
+    an entry that comes with Armarius is, whatever its author says."""
+    if isinstance(written, Citation):
+        return replace(written, verified=False) if written.verified else written
+    if isinstance(written, tuple):
+        parts = cast("tuple[object, ...]", written)
+        return cast(T, tuple(map(unverified, parts)))
+    if not is_dataclass(written) or isinstance(written, type):
+        return written
+    now = {each.name: getattr(written, each.name) for each in fields(written)}
+    changed = {
+        name: after
+        for name, before in now.items()
+        if (after := unverified(before)) != before
+    }
+    return replace(written, **changed) if changed else written
+
+
+def parse_entry(text: str, label: str) -> CatalogEntry:
+    """One entry a saga kept, which an earlier version could read. CatalogError,
+    in words for whoever plays by it, if this one can't."""
+    try:
+        return unverified(_ONE_ENTRY.validate_json(text))
+    except ValidationError as error:
+        first = error.errors()[0]
+        if first["type"] in _UNKNOWN_FIELD:
+            says = " has something this version doesn't know."
+        elif first["type"] == "literal_error" and isinstance(first["loc"][-1], str):
+            says = f" has a {first['loc'][-1]} this version doesn't know."
+        else:
+            says = f": {problem_in(error)}"
+        raise CatalogError(f"{label}{says}") from None
