@@ -134,11 +134,14 @@ def test_each_type_has_the_rules_its_allowance_says_and_no_others(
     assert _rules_of(replace(shipped, entries=moved), other) == TYPES[type]
 
 
-def test_a_grog_is_warned_of_a_major_virtue_before_what_else_they_keep() -> None:
+def test_what_a_grog_is_warned_of_comes_in_one_order() -> None:
     catalog = load_definitive_edition()
     given = Grant(by="house_tremere", reason="House", book=DE_BOOK, page=46)
     knight = TakenEntry(id="vf_knight", grant=given)
-    character = Character(id="c", name="Ada", type="grog", virtues_and_flaws=(knight,))
+    held = [TakenEntry(id=id) for id in ("vf_visions", "vf_minor_ambitious")]
+    character = Character(
+        id="c", name="Ada", type="grog", virtues_and_flaws=(knight, *held)
+    )
     context = RuleContext(
         saga=INFO, character=character, place=NO_AURA, catalog=catalog
     )
@@ -147,3 +150,20 @@ def test_a_grog_is_warned_of_a_major_virtue_before_what_else_they_keep() -> None
     caution, keeps = gain_notes(context, noble, EntryRef(id=noble.id))
     assert caution.startswith("A grog gaining a Major Virtue")
     assert keeps.startswith("Knight stays as well")
+
+    visions = catalog.get("vf_visions")
+    assert isinstance(visions, VirtueOrFlaw)
+    every = replace(visions, and_categories=("social_status", "personality"))
+    notes = gain_notes(context, every, EntryRef(id=every.id))
+    for note, opening in zip(
+        notes,
+        (
+            "A Flaw only if",
+            "Knight stays as well",
+            "A grog shouldn't gain a Story Flaw",
+            "They have a Story Flaw already",
+            "That makes 2 Personality Flaws",
+        ),
+        strict=True,
+    ):
+        assert note.startswith(opening)

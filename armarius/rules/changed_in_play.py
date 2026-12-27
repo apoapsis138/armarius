@@ -42,14 +42,17 @@ def gain_refusal(context: RuleContext, entry: VirtueOrFlaw, held: Held) -> str:
 
 
 def gain_notes(context: RuleContext, entry: VirtueOrFlaw, held: Held) -> Iterator[str]:
-    """What the books warn of when they gain `entry`."""
+    """What the books warn of when they gain `entry`: of its size, then of each
+    type it is, and how many that makes last."""
+    advice = context.allowance.gain_advice if context.allowance else ()
+    of_type = [each for each in advice if each.gained.category]
     if entry.kind == "flaw":
         yield (
             "A Flaw only if it affects the game, seeds stories or changes how they "
             "are played (Grogs p. 62)."
         )
-    if allowed := context.allowance:
-        yield from _advice(context, allowed.gain_advice, entry, held)
+    of_size = [each for each in advice if not each.gained.category]
+    yield from _advice(context, of_size, entry, held)
     if is_a("social_status", entry, held):
         for _, taken in social_statuses(context)[0]:
             if _is_given(taken):
@@ -57,6 +60,8 @@ def gain_notes(context: RuleContext, entry: VirtueOrFlaw, held: Held) -> Iterato
                     f"{context.catalog.label(taken)} stays as well: it was given to "
                     "them, so it goes only when its giver does."
                 )
+    uncounted = [each for each in of_type if not each.called]
+    yield from _advice(context, uncounted, entry, held)
     if is_a("story", entry, held) and any(
         is_a("story", *each) for each in held_entries(context)[0]
     ):
@@ -64,6 +69,8 @@ def gain_notes(context: RuleContext, entry: VirtueOrFlaw, held: Held) -> Iterato
             "They have a Story Flaw already: more than one needs the whole "
             "troupe's agreement (DE p. 63)."
         )
+    counted = [each for each in of_type if each.called]
+    yield from _advice(context, counted, entry, held)
 
 
 def _advice(
