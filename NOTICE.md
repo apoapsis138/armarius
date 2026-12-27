@@ -110,7 +110,7 @@ and its light parts are cut out of a block as
 the Code of Hermes Ability's mark.
 
 **The Ability marks** are drawn by the app's own code
-(`armarius/gui/mark_charges.py`) in the style of the Art
+(`armarius/gui/mark_charges.py`, `armarius/gui/charges/`) in the style of the Art
 symbols; they are part of the app and under its licence. So are **the
 hedge traditions' symbols** in `armarius/assets/symbols/traditions/`,
 drawn by `tools/draw_traditions.py` in the manner of the House symbols.

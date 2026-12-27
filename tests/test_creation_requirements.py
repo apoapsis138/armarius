@@ -29,10 +29,12 @@ from creation_kit import (
     stands,
     step_of,
     strict_fixture,  # noqa: F401
+    take,
+    the,
+    vf_entry,
 )
 
 from armarius.catalog import (
-    DE_BOOK,
     Ability,
     Catalog,
     CatalogError,
@@ -94,13 +96,9 @@ GIVES = "What Giving gives"
 ALONE = "Supernatural Abilities"
 
 
-def _entry(key: str, kind: str, size: str) -> dict[str, object]:
-    return {"id": key, "name": key, "kind": kind, "size": size, "category": "general"}
-
-
 @pytest.fixture(name="pack")
 def pack_fixture(tmp_path: Path, houses: Catalog) -> Catalog:
-    slips = (_entry(f"vf_slip_{n}", "flaw", "minor") for n in range(5))
+    slips = (vf_entry(f"vf_slip_{n}", "flaw", "minor") for n in range(5))
     return made_up_pack(tmp_path / "giving", GIVING, *slips, base=houses)
 
 
@@ -109,15 +107,6 @@ def taker_fixture(path: Path, pack: Catalog):
     with writer_on(path, catalog=pack) as single:
         single.admit("ana", "player")
         yield single
-
-
-def take(writer: SingleWriter, path: Path, entry: str, *picks: tuple[str, str, str]):
-    ref = EntryRef(id=entry)
-    return send(writer, path, TakeVirtueOrFlaw, entry=ref, picks=picked(*picks))
-
-
-def the(checks: tuple[Check, ...], step: str) -> Check:
-    return next(check for check in checks if check.step == step)
 
 
 def test_a_pick_the_entry_doesnt_offer_is_refused(path: Path, taker: SingleWriter):
@@ -218,10 +207,10 @@ def test_an_ability_a_virtue_gives_is_theirs_while_they_hold_it(
 ):
     """DE p. 64: with The Gift or without it, taking a Virtue is how anyone may
     have the Supernatural Ability it gives."""
-    keen = _entry("vf_keen", "virtue", "minor") | {"name": "Keen on {thing}"}
+    keen = vf_entry("vf_keen", "virtue", "minor") | {"name": "Keen on {thing}"}
     keen["blanks"] = [{"name": "thing", "kind": "words"}]
     keen["grants"] = {"abilities": [{"id": "ab_area_lore", "chosen": "thing"}]}
-    seer = _entry("vf_seer", "virtue", "minor")
+    seer = vf_entry("vf_seer", "virtue", "minor")
     seer["grants"] = {"abilities": [{"id": "ab_second_sight"}]}
     catalog = made_up_pack(tmp_path / "keen", keen, seer, base=pack)
     own = AbilityXp(id="ab_area_lore", detail="rhine", xp=5)
@@ -360,191 +349,18 @@ def test_a_gift_is_refused_that_no_take_could_finish(
         made_up_pack(tmp_path / "loops", plain, outer, base=pack)
 
 
-#: What the two kinds with points of their own require, at the sizes DE gives.
-REQUIRED = (
-    _entry("vf_devil_child", "virtue", "free"),
-    _entry("vf_demonic_blood", "virtue", "major"),
-    _entry("vf_demonic_might", "virtue", "minor"),
-    _entry("vf_tragic_life", "flaw", "major"),
-    _entry("vf_nephilim", "virtue", "free"),
-    _entry("vf_strong_angelic_heritage", "virtue", "minor"),
-    _entry("vf_blood_of_the_nephilim", "virtue", "major"),
-    _entry("vf_greater_immunity", "virtue", "major")
-    | {"name": "Immune to {hazard}", "blanks": [{"name": "hazard", "kind": "words"}]},
-    _entry("vf_improved_characteristics", "virtue", "minor"),
-    _entry("vf_sense_holiness_and_unholiness", "virtue", "minor"),
-    *(_entry(f"vf_bane_{n}", "flaw", "major") for n in range(5)),
-    *(_entry(f"vf_boon_{n}", "virtue", "major") for n in range(8)),
-)
-
-
-def required_beside(base: Catalog) -> list[dict[str, object]]:
-    """Those of `REQUIRED` that `base` has yet to have."""
-    return [entry for entry in REQUIRED if entry["id"] not in base]
-
-
-@pytest.mark.parametrize(
-    ("name", "picks", "page", "banes", "steps"),
-    [
-        # (Flaws they may still take, Virtues left) with none of the Major
-        # Flaws they choose for themselves, and with each more. The last is one
-        # too many, and pays only up to the limit.
-        (
-            "devil_child",
-            (("free_virtue", "vf_demonic_might", ""),),
-            56,
-            3,
-            [(7, 3), (4, 9), (1, 15), (-2, 17)],
-        ),
-        ("nephilim", (), 58, 4, [(10, -10), (7, -4), (4, 2), (1, 8), (-2, 10)]),
-    ],
-)
-def test_a_kinds_own_points_stand_in_place_of_its_types(
-    path: Path,
-    tmp_path: Path,
-    houses: Catalog,
-    name: str,
-    picks: tuple[tuple[str, str, str], ...],
-    page: int,
-    banes: int,
-    steps: list[tuple[int, int]],
-):
-    """DE pp. 56 and 58: what it gives is free, what it requires counts, and
-    the Flaws of its own pay as its own text says."""
-    catalog = made_up_pack(
-        tmp_path / "kinds",
-        *required_beside(houses),
-        base=houses,
-    )
-    with writer_on(path, catalog=catalog) as writer:
-        writer.admit("ana", "player")
-        edit(writer, path, type="Mythic Companion")
-        result = send(
-            writer, path, ChooseMythicKind, kind=f"kind_{name}", picks=picked(*picks)
-        )
-        found: list[tuple[int, int]] = []
-        for n in range(banes + 1):
-            assert isinstance(result, Applied)
-            now = checks_of(writer, path)
-            flaws, virtues = (the(now, step) for step in ("Flaws", "Virtues"))
-            assert flaws.budget and virtues.budget
-            assert {c.citation.page for c in (flaws, virtues)} == {page}
-            assert flaws.citation.book == DE_BOOK
-            lines = virtues.budget.lines
-            found.append((flaws.budget.total, virtues.budget.total))
-            left = found[-1][1]
-            assert virtues.mark == ("✘" if left < 0 else "☞" if left else "✔")
-            result = take(writer, path, f"vf_bane_{n}")
-        assert found == steps
-        free_lines = [li for li in lines if "(free, " in li.label]
-        assert {(li.amount, li.citation.page) for li in free_lines} == {(0, page)}
-        kind_name = name.replace("_", " ").title()
-        assert all(kind_name in li.label.partition("(free, ")[2] for li in free_lines)
-        free = {li.source_id for li in free_lines}
-        assert free >= {f"vf_{name}", *(pick[1] for pick in picks)}
-        assert flaws.mark == "✘"
-        for n in range(8):
-            result = take(writer, path, f"vf_boon_{n}")
-        assert isinstance(result, Applied)
-        assert (
-            "more than any Flaws could pay for" in the(result.checks, "Virtues").words
-        )
-
-
-def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
-    path: Path, tmp_path: Path, houses: Catalog
-):
-    """DE p. 56: the Flaw a Devil Child must take pays for what they must."""
-    catalog = made_up_pack(tmp_path / "kinds", *required_beside(houses), base=houses)
-
-    def points() -> list[tuple[int, int]]:
-        now = checks_of(writer, path)
-        budgets = [the(now, step).budget for step in ("Flaws", "Virtues")]
-        return [(b.lines[0].amount, b.total) for b in budgets if b]
-
-    with writer_on(path, catalog=catalog) as writer:
-        writer.admit("ana", "player")
-        edit(writer, path, type="Mythic Companion")
-        might = picked(("free_virtue", "vf_demonic_might", ""))
-        of_it: dict[str, Any] = {"kind": "kind_devil_child", "picks": might}
-        send(writer, path, ChooseMythicKind, **of_it)
-        assert points() == [(10, 7), (3, 3)]
-        # The three at no cost are there to balance that Flaw, so without it
-        # nothing pays for the four that the kind requires.
-        drop(writer, path, "vf_tragic_life")
-        assert points() == [(10, 10), (0, -4)]
-        # Their own copy pays as any other Flaw does, two for each point.
-        take(writer, path, "vf_tragic_life")
-        assert points() == [(10, 7), (6, 2)]
-        # Nor does one that may not stand in its place balance anything: a
-        # Minor Flaw, a Virtue, and one gained since creation.
-        for instead, expected in (
-            ("vf_slip", [(10, 9), (2, -2)]),
-            ("vf_boon_0", [(10, 10), (0, -7)]),
-            ("vf_bane_0", [(10, 7), (3, 3)]),
-        ):
-            edit(writer, path, virtues_and_flaws=())
-            pick = picked(
-                ("free_virtue", "vf_demonic_might", ""), ("flaw", instead, "")
-            )
-            send(writer, path, ChooseMythicKind, kind="kind_devil_child", picks=pick)
-            assert points() == expected
-        now, _ = held(path)
-        later = tuple(
-            replace(t, grant=replace(t.grant, gained="gained In Play"))
-            if t.grant and t.grant.choice == "flaw"
-            else t
-            for t in now.virtues_and_flaws
-        )
-        edit(writer, path, virtues_and_flaws=later)
-        assert points() == [(10, 10), (0, -4)]
-        # Flaws could still pay for 21 points of Virtues and no more, whatever
-        # they hold: with what the kind requires, and with none of it.
-        boons = tuple(TakenEntry(id=f"vf_boon_{n}") for n in range(7))
-        minor = tuple(TakenEntry(id=key) for key in ("vf_glow", "vf_boon", "vf_omen"))
-        for most in ((*later, *boons[:5], *minor[:2]), boons):
-            edit(writer, path, virtues_and_flaws=most)
-            assert "than any Flaws" not in the(checks_of(writer, path), "Virtues").words
-            edit(writer, path, virtues_and_flaws=(*most, minor[2]))
-            assert (
-                "more than any Flaws" in the(checks_of(writer, path), "Virtues").words
-            )
-        edit(writer, path, virtues_and_flaws=())
-        send(writer, path, ChooseMythicKind, **of_it)
-        # What it gave is free only while it is their kind, and open to them.
-        now, _ = held(path)
-        # Before the catalog says what it is, the Flaw itself pays, and another
-        # it knows nothing of doesn't.
-        required = required_beside(houses)
-        known = [entry for entry in required if entry["id"] != "vf_tragic_life"]
-        without = made_up_pack(tmp_path / "without", *known, base=houses)
-        of_kind = {"type": now.type, "mythic_kind": now.mythic_kind}
-        for key, left in (("vf_tragic_life", 3), ("vf_unheard_of", -4)):
-            listed = tuple(
-                replace(t, id=key) if t.id == "vf_tragic_life" else t
-                for t in now.virtues_and_flaws
-            )
-            found = stands(without, **of_kind, virtues_and_flaws=listed)
-            budget = found["Virtues"].budget
-            assert budget and budget.total == left
-        edit(writer, path, mythic_kind=None)
-        assert points() == [(10, 7), (6, 1)]
-        edit(writer, path, mythic_kind=now.mythic_kind, type="grog")
-        assert points() == [(3, 0), (3, -2)]
-
-
 GREEDY = {"kind": "holds", "entry": "vf_greedy", "least": 1}
 HERMETIC = {"kind": "holds", "category": "hermetic", "least": 1}
 MAGI_ONLY = {"kind": "character_type", "type": "magus"}
 #: A Virtue that must have a Flaw which counts, as Blood of the Nephilim does
 #: (DE p. 72), one only for the trained, and Flaws to have too many of.
 HELD_TO: tuple[dict[str, object], ...] = (
-    _entry("vf_blood", "virtue", "minor")
+    vf_entry("vf_blood", "virtue", "minor")
     | {"requires": [{"condition": GREEDY, "words": "They must be Greedy."}]},
-    _entry("vf_trained", "virtue", "minor")
+    vf_entry("vf_trained", "virtue", "minor")
     | {"category": "hermetic", "requires": [{"condition": MAGI_ONLY}]},
-    _entry("vf_flexible", "virtue", "major") | {"category": "hermetic"},
-    _entry("vf_untrained", "virtue", "minor")
+    vf_entry("vf_flexible", "virtue", "major") | {"category": "hermetic"},
+    vf_entry("vf_untrained", "virtue", "minor")
     | {
         "modifiers": [{"total": "ability", "amount": 1, "affects": "botch_dice"}],
         "requires": [
@@ -554,12 +370,12 @@ HELD_TO: tuple[dict[str, object], ...] = (
             }
         ],
     },
-    _entry("vf_skilled", "virtue", "minor")
+    vf_entry("vf_skilled", "virtue", "minor")
     | {"modifiers": [{"total": "ability", "amount": 1}]},
-    _entry("vf_stretched", "virtue", "minor")
+    vf_entry("vf_stretched", "virtue", "minor")
     | {"modifiers": [{"total": "size", "amount": 1}]},
     *(
-        _entry(key, "flaw", size) | {"category": category}
+        vf_entry(key, "flaw", size) | {"category": category}
         for key, size, category in (
             *(
                 ("vf_greedy", "minor", "personality"),
@@ -574,7 +390,7 @@ HELD_TO: tuple[dict[str, object], ...] = (
         )
     ),
     # One with a bad Reputation goes with what bars a good one.
-    _entry("vf_plague", "flaw", "major")
+    vf_entry("vf_plague", "flaw", "major")
     | {
         "category": "story",
         "grants": {
@@ -585,7 +401,7 @@ HELD_TO: tuple[dict[str, object], ...] = (
         },
     },
     *(
-        _entry(key, kind, size)
+        vf_entry(key, kind, size)
         | {"tainted": True, "most_copies": None, "most_alike": None}
         for key, kind, size in (
             ("vf_dusk", "virtue", "minor"),
@@ -916,7 +732,7 @@ def test_a_fact_counts_only_while_its_condition_holds(
     ]
     if "character_state" not in str(when):  # A state can't hang on another.
         named.append({"name": "may_enter", "target": "wild"})
-    moody = _entry("vf_moody", "virtue", "minor")
+    moody = vf_entry("vf_moody", "virtue", "minor")
     moody["facts"] = [fact | {"when": when} for fact in named]
     gifted = {"kind": "fact", "fact": {"name": "has_the_gift"}}
     moody["requires"] = [{"condition": gifted, "words": "The Gift."}]
@@ -945,10 +761,10 @@ def test_one_the_catalog_lacks_may_be_what_is_asked_for(
     makes nothing so, and counts for nothing in what may not be held."""
     wary = {"kind": "not", "condition": HERMETIC}
     asks = {"requires": [{"condition": wary, "words": "Nothing Hermetic."}]}
-    shy = _entry("vf_shy", "virtue", "minor") | asks
+    shy = vf_entry("vf_shy", "virtue", "minor") | asks
     lone = {"kind": "not", "condition": {**GREEDY, "entry": "vf_lost"}}
     asks = {"requires": [{"condition": lone, "words": "Never with that."}]}
-    alone = _entry("vf_alone", "virtue", "minor") | asks
+    alone = vf_entry("vf_alone", "virtue", "minor") | asks
     catalog = made_up_pack(tmp_path / "shy", shy, alone, base=houses)
     lost, step = TakenEntry(id="vf_lost"), "What vf_shy requires"
 

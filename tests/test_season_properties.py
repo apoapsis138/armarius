@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
+from conftest import writer_on
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -192,10 +193,9 @@ def test_advance_then_undo_restores_exact_game_state_and_preserves_invariants(
         )
         before_state = _snapshot_game_state(path)
 
-        writer = SingleWriter(
+        with writer_on(
             path, dice=SeededDice(seed), permissions=_TEST_PERMISSIONS
-        )
-        try:
+        ) as writer:
             writer.admit("sg1", "storyguide")
             adv = writer.submit(
                 AdvanceSeason(
@@ -261,8 +261,6 @@ def test_advance_then_undo_restores_exact_game_state_and_preserves_invariants(
                     )
                 ).result(10)
                 assert after_revoke == Refused("revoked", "That seat has been closed.")
-        finally:
-            writer.close()
 
 
 @given(
@@ -277,8 +275,7 @@ def test_confirm_token_never_discards_unseen_changes(
         SagaStore.create(
             path, SagaInfo(name="Saga", year=1220, season="Spring")
         ).close()
-        writer = SingleWriter(path, dice=SeededDice(1))
-        try:
+        with writer_on(path, dice=SeededDice(1)) as writer:
             assert isinstance(
                 writer.submit(AdvanceSeason(actor=Desk(), read=WholeSaga(0))).result(
                     10
@@ -321,8 +318,6 @@ def test_confirm_token_never_discards_unseen_changes(
                 assert confirm.change_counter > warning.change_counter
                 for late_id in late_ids:
                     assert late_id in confirm.changed_records
-        finally:
-            writer.close()
 
 
 _Editor = Literal["desk", "sg1", "sg2", "player"]
@@ -339,8 +334,9 @@ def test_seat_left_to_host_iff_another_storyguide_changed(editors: list[_Editor]
         SagaStore.create(
             path, SagaInfo(name="Saga", year=1220, season="Spring")
         ).close()
-        writer = SingleWriter(path, dice=SeededDice(2), permissions=_TEST_PERMISSIONS)
-        try:
+        with writer_on(
+            path, dice=SeededDice(2), permissions=_TEST_PERMISSIONS
+        ) as writer:
             writer.admit("sg1", "storyguide")
             writer.admit("sg2", "storyguide")
             writer.admit("ana", "player")
@@ -377,5 +373,3 @@ def test_seat_left_to_host_iff_another_storyguide_changed(editors: list[_Editor]
                 assert result.reason == LEFT_TO_HOST
             else:
                 assert isinstance(result, NeedsConfirmation)
-        finally:
-            writer.close()
