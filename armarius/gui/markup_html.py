@@ -16,7 +16,7 @@ import re
 from collections.abc import Mapping
 from typing import Final
 
-from ..markup import BULLET, LIST_LINE, escape, plain
+from ..markup import BULLET, LIST_LINE, emphasis_text, escape, markdown_text, plain
 from ..markup import TOKEN as _TOKEN
 from ..rules import Mark
 from .themes import Palette
@@ -60,9 +60,8 @@ def _open(spec: str, palette: Palette) -> tuple[str, str]:
     return f'<span style="{";".join(styles)}">', "</span>"
 
 
-def to_html(text: str, palette: Palette, *, pre: bool = False) -> str:
-    """`text` (app markup) as HTML. Lines break where the text does;
-    `pre` also keeps runs of spaces, for the core's aligned columns."""
+def _spans(text: str, palette: Palette) -> str:
+    """`text` (app markup) as HTML spans, its line breaks left as they are."""
     out: list[str] = []
     closers: list[str] = []
     position = 0
@@ -85,12 +84,67 @@ def to_html(text: str, palette: Palette, *, pre: bool = False) -> str:
             out.append(html.escape(match.group(0)))
     out.append(html.escape(text[position:]))
     out.extend(reversed(closers))
-    body = "".join(out)
+    return "".join(out)
+
+
+def to_html(text: str, palette: Palette, *, pre: bool = False) -> str:
+    """`text` (app markup) as HTML. Lines break where the text does;
+    `pre` also keeps runs of spaces, for the core's aligned columns."""
+    body = _spans(text, palette)
     if pre:
         return f'<div style="white-space:pre-wrap">{body}</div>'
     if any(LIST_LINE.match(plain(line)) for line in text.split("\n")):
         return _hanging(body)
     return body.replace("\n", "<br>")
+
+
+#: A Markdown table: its headings, the line of dashes under them, its rows.
+_TABLE = re.compile(
+    r"^(\|.*\|[ \t]*\n\|(?=.*-)[ \t:|-]+\|[ \t]*(?:\n\|.*\|[ \t]*)*)$", re.MULTILINE
+)
+
+
+def tabled_html(text: str, palette: Palette, *, closing: str = "") -> str:
+    """`text` (Markdown) as HTML, with its tables drawn as tables, then
+    `closing` (app markup)."""
+    parts = _TABLE.split(text)
+    if len(parts) == 1:
+        return to_html(markdown_text(text) + closing, palette)
+    last = len(parts) - 1
+    return "".join(
+        _table(part, palette)
+        if index % 2
+        else to_html(
+            (markdown_text(part) + (closing if index == last else "")).strip("\n"),
+            palette,
+        )
+        for index, part in enumerate(parts)
+    )
+
+
+def _table(text: str, palette: Palette) -> str:
+    """A Markdown table with its headings in bold and a thin line under each
+    row, a short row filled out with empty cells."""
+    headings, _, *lines = (
+        [emphasis_text(cell.strip()) for cell in line.strip()[1:-1].split("|")]
+        for line in text.split("\n")
+    )
+    shown = [[f"[b $label]{cell}[/]" for cell in headings], *lines]
+    width = max(map(len, shown))
+    style = f"padding:3px 14px 3px 0; border-bottom:1px solid {palette['rule']}"
+    drawn = "".join(
+        "<tr>"
+        + "".join(
+            f'<td style="{style}">{_spans(cell, palette)}</td>'
+            for cell in row + [""] * (width - len(row))
+        )
+        + "</tr>"
+        for row in shown
+    )
+    return (
+        '<table cellspacing="0" style="border-collapse:collapse; '
+        f'margin-top:6px; margin-bottom:10px">{drawn}</table>'
+    )
 
 
 #: How far each level of a nested list (two spaces before its marker)
