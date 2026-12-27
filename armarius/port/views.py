@@ -650,7 +650,7 @@ def character_sheet(
         if found is None:
             return None
         if for_players:
-            viewer = viewer.as_player()
+            viewer = viewer.for_players()
         viewed, version = found
         covenant = _covenant_name(viewed.seen, saga, viewer)
         holder = sigil_holder(saga, viewer, viewed.seen)

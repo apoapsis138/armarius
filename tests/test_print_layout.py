@@ -15,6 +15,7 @@ from armarius import print_layout as pl
 from armarius.catalog import load_definitive_edition
 from armarius.port.printing import printed_sheet
 from armarius.records import (
+    TROUPE,
     AbilityXp,
     ArtXp,
     Character,
@@ -156,6 +157,14 @@ def test_a_copy_holds_only_what_its_reader_may_read(tmp_path: Path):
     assert all(words in repr(whole) for words in hidden)
     assert not any(words in repr(players) for words in hidden)
     assert "Not their own." in repr(players)
+    # Not even what the storyguide printing it reads as one who plays them.
+    played = replace(MAGUS, owner=TROUPE, storyguide_id="ana", known=True)
+    for reader in (DESKTOP, Viewer("ana", "storyguide")):
+        copy = printed(tmp_path, pl.PrintOptions(), played, reader)
+        assert copy is not None and "Owes the redcap" not in repr(copy)
+    assert "Owes the redcap" in repr(
+        printed(tmp_path, pl.PrintOptions(), played, Viewer("ana", "player"))
+    )
     # Asking for a Storyguide copy gives nobody else more than they may read.
     other, known = Viewer("someone-else", "player"), replace(MAGUS, known=True)
     assert printed(tmp_path, viewer=other) is None

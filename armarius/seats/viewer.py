@@ -3,7 +3,7 @@ them by, and the role they hold now."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Literal
 
 from ..records import HOST, TROUPE, Character, Record, Role
@@ -34,10 +34,11 @@ class Viewer:
             and record.owner in (self.id, TROUPE)
         )
 
-    def as_player(self) -> Viewer:
-        """The same person in the player role, who reads only what the players
-        may and what is theirs as a player."""
-        return replace(self, role="player")
+    def for_players(self) -> Viewer:
+        """Whose reading a copy for the players holds: in the player role the
+        viewer's own; a storyguide's is the table's, who play nobody, so it
+        never holds more than the storyguide reads."""
+        return self if self.role == "player" else TABLE
 
     def standing(self, record: Record) -> Standing:
         if self.runs(record):
@@ -45,6 +46,8 @@ class Viewer:
         return "player" if self.plays(record) else "anyone"
 
 
+#: Everyone at the table at once: whatever any player may read.
+TABLE = Viewer("", "player")
 #: Whoever is at the host's own desktop, which has no switch to the player's
 #: view yet.
 DESKTOP = Viewer(HOST, "storyguide")

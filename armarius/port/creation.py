@@ -168,9 +168,9 @@ def character_read(
 ) -> tuple[SeenContext, int] | None:
     """The character with that id as `viewer` may read them, for the port and
     rules, with the version saved; None if there is none they may read. One
-    `for_players` holds only what `viewer` would read of them as a player, even
-    if the players don't know of them."""
-    reader = viewer.as_player() if for_players else viewer
+    `for_players` holds only what `Viewer.for_players` reads of them, even if the
+    players don't know of them."""
+    reader = viewer.for_players() if for_players else viewer
     with saga.snapshot():
         stored, info = seen(viewer, saga, character_id), saga.info()
         if stored is None or not isinstance(stored.record, Character):
