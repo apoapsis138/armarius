@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import assert_refused_unchanged
+from conftest import assert_refused_unchanged, writer_on
 from creation_kit import (
     AFTER,
     APPRENTICE,
@@ -65,7 +65,6 @@ from armarius.rules import (
     Check,
     Mark,
 )
-from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader
 
 #: The types of Ability each step's experience may buy with no Virtue that
@@ -99,21 +98,23 @@ def test_each_step_buys_only_the_types_of_ability_the_book_allows(
         facts=(Fact(name="opens", target="ab_ours"),),
     )
     catalog = Catalog({**drawn().entries, "ab_ours": ability, "vf_opener": opener})
-    writer = SingleWriter(path, dice=SeededDice(1220), catalog=catalog)
-    writer.admit("ana", "player")
-    held_now = (*SUITED, *((TakenEntry(id="vf_opener"),) if opened else ()))
-    edit(
-        writer, path, type="magus", house="house_plain", year_of_birth=SERVED, stamina=1
-    )
-    edit(writer, path, abilities=LEAST, virtues_and_flaws=held_now)
-    try:
+    with writer_on(path, catalog=catalog) as writer:
+        writer.admit("ana", "player")
+        held_now = (*SUITED, *((TakenEntry(id="vf_opener"),) if opened else ()))
+        edit(
+            writer,
+            path,
+            type="magus",
+            house="house_plain",
+            year_of_birth=SERVED,
+            stamina=1,
+        )
+        edit(writer, path, abilities=LEAST, virtues_and_flaws=held_now)
         spent = send(
             writer, path, SpendCreationXp, budget=stage, amount=5, target="ab_ours"
         )
         assert isinstance(spent, Applied)
         finished = send(writer, path, FinishCreation)
-    finally:
-        writer.close()
     allowed = kind in TYPES[stage] or (opened and bool(TYPES[stage]))
     broken = {check.step for check in finished.checks if check.mark == "✘"}
     names = {NATIVE: "Native Language", CHILDHOOD: "Early Childhood"}
@@ -205,17 +206,18 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
     path: Path, strict: bool
 ):
     parma, *others = LEAST
-    writer = SingleWriter(path, dice=SeededDice(1220), catalog=drawn())
-    writer.admit("ana", "player")
+    with writer_on(path, catalog=drawn()) as writer:
+        writer.admit("ana", "player")
 
-    def finished(mark: Mark, step: str, *abilities: AbilityXp) -> Result:
-        edit(writer, path, play_state="In Creation", abilities=(*abilities, *others))
-        result = send(writer, path, FinishCreation)
-        check = step_of(result, step)
-        assert check and check.mark == mark
-        return result
+        def finished(mark: Mark, step: str, *abilities: AbilityXp) -> Result:
+            edit(
+                writer, path, play_state="In Creation", abilities=(*abilities, *others)
+            )
+            result = send(writer, path, FinishCreation)
+            check = step_of(result, step)
+            assert check and check.mark == mark
+            return result
 
-    try:
         edit(
             writer,
             path,
@@ -265,8 +267,6 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
         check = step_of(result, "After Apprenticeship")
         assert isinstance(result, Applied) and check
         assert (check.mark, check.words[:15]) == ("○", "150 points left")
-    finally:
-        writer.close()
 
 
 def test_an_art_is_bought_and_taken_back_like_an_ability(

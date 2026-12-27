@@ -9,7 +9,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, made_up_pack
+from conftest import INFO, made_up_pack, writer_on
 from creation_kit import (
     ADVICE,
     ANA,
@@ -88,7 +88,6 @@ from armarius.rules import (
     art_total,
     spends_of,
 )
-from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader
 
 
@@ -291,13 +290,12 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
     paid for: that is advice."""
     with tempfile.TemporaryDirectory() as folder:
         path = saga_at(Path(folder), strict=strict)
-        writer = SingleWriter(path, dice=SeededDice(1220), catalog=drawn())
-        writer.admit("ana", "player")
-        edit(writer, path, type="magus", house="house_plain", year_of_birth=SERVED)
-        edit(writer, path, abilities=LEAST, virtues_and_flaws=SUITED)
-        expected = Worksheet()
+        with writer_on(path, catalog=drawn()) as writer:
+            writer.admit("ana", "player")
+            edit(writer, path, type="magus", house="house_plain", year_of_birth=SERVED)
+            edit(writer, path, abilities=LEAST, virtues_and_flaws=SUITED)
+            expected = Worksheet()
 
-        try:
             for who, name, value in steps:
                 before = everything(path)
                 result = ask(writer, path, who, name, value)
@@ -333,8 +331,6 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
             else:
                 assert isinstance(result, Applied)
                 assert held(path)[0] == replace(now, play_state="In Play")
-        finally:
-            writer.close()
 
 
 def _characteristic(name: str) -> Characteristic:
@@ -377,9 +373,8 @@ def test_more_experience_never_lowers_a_score(
     target = "creo" if art else "ab_awareness"
     with tempfile.TemporaryDirectory() as folder:
         path = saga_at(Path(folder), strict=False)
-        writer = SingleWriter(path, dice=SeededDice(1220))
-        writer.admit("ana", "player")
-        try:
+        with writer_on(path) as writer:
+            writer.admit("ana", "player")
             edit(
                 writer,
                 path,
@@ -400,8 +395,6 @@ def test_more_experience_never_lowers_a_score(
                 assert isinstance(result, Applied)
                 now_xp, now_score = standing_now()
                 assert now_xp == xp + amount and now_score >= score
-        finally:
-            writer.close()
 
 
 def test_what_a_spend_must_name_and_what_a_refund_leaves(
@@ -825,9 +818,8 @@ def test_each_later_year_gives_experience_that_entries_change(stages: Catalog):
 def test_experience_spent_is_over_once_what_paid_for_it_has_gone(
     path: Path, strict: bool, stages: Catalog, change: str
 ):
-    writer = SingleWriter(path, dice=SeededDice(1220), catalog=stages)
-    writer.admit("ana", "player")
-    try:
+    with writer_on(path, catalog=stages) as writer:
+        writer.admit("ana", "player")
         edit(writer, path, virtues_and_flaws=(TakenEntry(id="vf_taught"),))
         send(writer, path, BuyCharacteristics, scores={"stamina": 1})
         # Of 285, in Abilities none of which is too high.
@@ -852,8 +844,6 @@ def test_experience_spent_is_over_once_what_paid_for_it_has_gone(
         assert later.mark == "✘" and later.budget is not None
         assert later.budget.total == (-15 if change == "younger" else -60)
         assert (everything(path) == before) == strict
-    finally:
-        writer.close()
 
 
 @pytest.mark.parametrize(
@@ -915,9 +905,8 @@ def test_only_a_character_over_35_owes_aging_rolls(stages: Catalog):
 def test_a_packs_budget_is_spent_like_the_books_and_told_of_once_it_is_gone(
     path: Path, strict: bool, stages: Catalog
 ):
-    writer = SingleWriter(path, dice=SeededDice(1220), catalog=stages)
-    writer.admit("ana", "player")
-    try:
+    with writer_on(path, catalog=stages) as writer:
+        writer.admit("ana", "player")
         within = send(
             writer,
             path,
@@ -943,8 +932,6 @@ def test_a_packs_budget_is_spent_like_the_books_and_told_of_once_it_is_gone(
         assert isinstance(
             send(writer, path, FinishCreation), Refused if strict else Applied
         )
-    finally:
-        writer.close()
     now = replace(held(path)[0], play_state="In Creation")
     gone = stands(
         load_definitive_edition(),

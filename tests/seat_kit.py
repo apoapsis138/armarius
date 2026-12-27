@@ -335,3 +335,34 @@ def edit_ana(writer: SingleWriter, saga_path: Path, **changed: Any) -> None:
         words="Changed.",
     )
     assert isinstance(writer.submit(edited).result(5), Applied)
+
+
+LOOK: dict[str, Any] = {
+    "type": "roll_ability",
+    "character_id": "ch-ana",
+    "read": {"ch-ana": 1},
+    "realm": "faerie",
+    "aura": 4,
+    "mode": "stress",
+    "ability_id": "ab_awareness",
+    "characteristic": "perception",
+    "specialty": False,
+    "ease_factor": 9,
+}
+
+BRAVE: dict[str, Any] = {
+    "type": "roll_personality",
+    "character_id": "ch-ana",
+    "read": {"ch-ana": 1},
+    "trait": "Brave",
+    "ease_factor": 6,
+}
+
+HEARD: dict[str, Any] = {
+    "type": "roll_reputation",
+    "character_id": "ch-ana",
+    "read": {"ch-ana": 1},
+    "content": "Dragons",
+    "reputation_type": "table_reputation_local",
+    "step": 6,
+}

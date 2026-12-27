@@ -539,19 +539,15 @@ def test_seat_storyguide_is_never_told_of_a_changed_record_they_cant_read(
 
 
 def test_undo_and_left_to_host_persist_across_writer_restart(autumn: Path):
-    first = SingleWriter(autumn, dice=SeededDice(1220))
-    try:
+    with writer_on(autumn) as first:
         first.admit("sg1", "storyguide")
         first.admit("sg2", "storyguide")
         assert isinstance(advance(first, autumn, actor=Seat("sg1")), Applied)
         assert isinstance(
             put(first, Seat("sg2"), Covenant(id="cov-1", name="SG2 edit"), 1), Applied
         )
-    finally:
-        first.close()
 
-    reopened = SingleWriter(autumn, dice=SeededDice(1220))
-    try:
+    with writer_on(autumn) as reopened:
         reopened.admit("sg1", "storyguide")
         by_sg1 = reopened.submit(UndoSeason(actor=Seat("sg1"))).result(10)
         assert isinstance(by_sg1, Refused)
@@ -565,8 +561,6 @@ def test_undo_and_left_to_host_persist_across_writer_restart(autumn: Path):
             ).result(10),
             Applied,
         )
-    finally:
-        reopened.close()
 
     with SagaReader.open(autumn) as saga:
         assert saga.info().season == "Autumn"
@@ -641,9 +635,10 @@ def test_undo_refused_for_snapshot_from_another_saga(tmp_path: Path):
     first_path = new_saga(first_dir, info=info)
     second_path = new_saga(second_dir, info=info)
 
-    first_writer = SingleWriter(first_path, dice=SeededDice(1))
-    second_writer = SingleWriter(second_path, dice=SeededDice(2))
-    try:
+    with (
+        writer_on(first_path, dice=SeededDice(1)) as first_writer,
+        writer_on(second_path, dice=SeededDice(2)) as second_writer,
+    ):
         assert isinstance(advance(first_writer, first_path), Applied)
         assert isinstance(advance(second_writer, second_path), Applied)
 
@@ -657,9 +652,6 @@ def test_undo_refused_for_snapshot_from_another_saga(tmp_path: Path):
         assert result.reason == "invalid"
         with SagaReader.open(second_path) as saga:
             assert (saga.info().season, saga.info().year) == ("Winter", 1220)
-    finally:
-        first_writer.close()
-        second_writer.close()
 
 
 def test_undo_refused_when_snapshot_counter_is_ahead_of_saga(

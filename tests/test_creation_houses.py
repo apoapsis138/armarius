@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, bare, ref, taken_as, value_of
+from conftest import INFO, bare, ref, taken_as, value_of, writer_on
 from creation_kit import (
     ANA,
     APART,
@@ -61,7 +60,6 @@ from armarius.rules import (
     check_house,
     join_house,
 )
-from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader
 
 
@@ -275,9 +273,7 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     now, _ = held(path)
     chooser.close()
     left = {key: entry for key, entry in houses.entries.items() if key != "vf_quiet"}
-    with closing(
-        SingleWriter(path, dice=SeededDice(1220), catalog=Catalog(left))
-    ) as without:
+    with writer_on(path, catalog=Catalog(left)) as without:
         without.admit("ana", "player")
         with SagaReader.open(path) as saga:
             asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")

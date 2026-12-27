@@ -130,8 +130,7 @@ def played_season(folder: Path, seed: int) -> tuple[list[str], list[str], int]:
         for number, name in enumerate(("Bonisagus", "Tytalus", "Guernicus"), 1):
             tx.put(Character(id=f"ch-{number}", name=name))
         tx.write_diary("", "Joined.")
-    writer = SingleWriter(path, dice=dice)
-    try:
+    with writer_on(path, dice=dice) as writer:
         for _ in range(2):
             with SagaReader.open(path) as saga:
                 counter = saga.change_counter
@@ -143,8 +142,6 @@ def played_season(folder: Path, seed: int) -> tuple[list[str], list[str], int]:
                 )
             ).result(10)
             assert isinstance(result, Applied)
-    finally:
-        writer.close()
     with SagaReader.open(path) as saga:
         return (
             [entry.words for entry in saga.diary()],

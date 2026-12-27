@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, bare, new_saga, value_of
+from conftest import INFO, bare, new_saga, value_of, writer_on
 from creation_kit import (
     LATER,
     MAKING,
@@ -61,7 +60,6 @@ from armarius.rules import (
     grant_ability,
     remove_grants,
 )
-from armarius.rules.dice import SeededDice
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
@@ -385,9 +383,7 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
     send(chooser, path, ChooseMythicKind, kind="kind_ours")
     chooser.close()
     left = {key: entry for key, entry in houses.entries.items() if key != "kind_ours"}
-    with closing(
-        SingleWriter(path, dice=SeededDice(1220), catalog=Catalog(left))
-    ) as without:
+    with writer_on(path, catalog=Catalog(left)) as without:
         without.admit("ana", "player")
         check = checks_of(without, path)[0]
         assert (check.mark, "ours" in check.words) == ("☞", False)
