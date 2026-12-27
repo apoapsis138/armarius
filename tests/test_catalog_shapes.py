@@ -11,6 +11,7 @@ import pytest
 from conftest import made_up_pack, write_content_pack
 
 from armarius.catalog import (
+    DE_BOOK,
     AnyOf,
     Blank,
     CatalogError,
@@ -144,6 +145,12 @@ def _row(**fields: Any) -> dict[str, Any]:
                 ("stage", "stage_a", "has_the_gift takes no stage"),
                 ("creation_only", True, "is never for creation only"),
             )
+        ),
+        (
+            "virtue",
+            {"facts": [{**GIFTED, "detail": 1}]},
+            "facts.0.detail",
+            "valid string",
         ),
         (
             "virtue",
@@ -299,9 +306,11 @@ def _row(**fields: Any) -> dict[str, Any]:
             for odd, where, words in (
                 ({"words": ""}, "gain_advice.0.words", "must not be empty"),
                 ({"book": " "}, "gain_advice.0.book", ""),
+                ({"book": None}, "gain_advice.0.book", "valid string"),
                 ({"C:/leak": 1}, "gain_advice.0", ""),
                 ({"gained": {"size": "major", "least": 1}}, "gain_advice.0.gained", ""),
                 ({"gained": {"entry": "vf_a", "most": 0}}, "gain_advice.0.gained", ""),
+                ({"gained": {"size": "major"}}, "gain_advice.0.gained", ""),
             )
         ),
         ("characteristic", {"id": "luck"}, "id", "one of the eight Characteristics"),
@@ -411,6 +420,31 @@ def test_a_bad_entry_of_each_kind_is_refused_at_the_field_its_author_wrote(
     assert message.startswith(f"pack.json: {place}: ")
     assert words in message
     assert "leak" not in message
+
+
+def test_a_shipped_book_quotes_advice_from_a_listed_book_alone(tmp_path: Path) -> None:
+    entry = {
+        "id": "sample",
+        "kind": "allowance",
+        "name": "Sample",
+        "book": DE_BOOK,
+        "page": 1,
+        "verified": True,
+        **LEAST["allowance"],
+    }
+    file = tmp_path / "pack.json"
+    for book in ("Grogs", DE_BOOK):
+        advice = [ADVICE, {**ADVICE, "book": book}]
+        written = {"entries": [{**entry, "gain_advice": advice}]}
+        file.write_text(json.dumps(written), encoding="utf-8")
+        assert len(load_catalog(tmp_path, allowed_books=(DE_BOOK,))) == 1
+
+    advice = [ADVICE, {**ADVICE, "book": "C:/leak"}]
+    written = {"entries": [{**entry, "gain_advice": advice}]}
+    file.write_text(json.dumps(written), encoding="utf-8")
+    with pytest.raises(CatalogError, match=r"gain_advice\.1 names an unlisted") as no:
+        load_catalog(tmp_path, allowed_books=(DE_BOOK,))
+    assert "leak" not in str(no.value)
 
 
 @pytest.mark.parametrize(

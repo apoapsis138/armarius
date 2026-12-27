@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Final
 
 from .. import DATA_DIR
 from ..records import parse_catalog_id
@@ -32,6 +33,9 @@ from .tables import CitedTable
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw
 
 DATA_DE = DATA_DIR / "de"
+#: The books whose advice on what is gained in play an entry may quote, though
+#: no entry comes from them.
+ADVISING_BOOKS: Final = frozenset({"Grogs"})
 
 
 def _check_source(
@@ -47,6 +51,14 @@ def _check_source(
         )
     if allowed_books is not None and entry.citation.book not in allowed_books:
         raise CatalogError(f"{source}: entry {entry.id!r} names an unlisted book.")
+    advice = entry.gain_advice if isinstance(entry, VirtueFlawAllowance) else ()
+    for index, each in enumerate(advice):
+        listed = allowed_books is None or each.citation.book in allowed_books
+        if not listed and each.citation.book not in ADVISING_BOOKS:
+            raise CatalogError(
+                f"{source}: entry {entry.id!r} gain_advice.{index} names an "
+                "unlisted book."
+            )
 
 
 #: How many stages the increases of a catalog may be apart from in all. What

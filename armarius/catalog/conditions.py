@@ -93,42 +93,42 @@ class AnyFact(Authored):
 class RemovesConfidence(AnyFact):
     """They have no Confidence."""
 
-    name: ClassVar[FactName] = "removes_confidence"
+    name: ClassVar[Literal["removes_confidence"]] = "removes_confidence"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class HasTheGift(AnyFact):
     """They have The Gift."""
 
-    name: ClassVar[FactName] = "has_the_gift"
+    name: ClassVar[Literal["has_the_gift"]] = "has_the_gift"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class BarsPositiveReputation(AnyFact):
     """They can't have a good Reputation."""
 
-    name: ClassVar[FactName] = "bars_positive_reputation"
+    name: ClassVar[Literal["bars_positive_reputation"]] = "bars_positive_reputation"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UsesUntrained(AnyFact):
     """Having no experience in an Ability hinders them less."""
 
-    name: ClassVar[FactName] = "uses_untrained"
+    name: ClassVar[Literal["uses_untrained"]] = "uses_untrained"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class IgnoresSpecialties(AnyFact):
     """No specialty of theirs counts."""
 
-    name: ClassVar[FactName] = "ignores_specialties"
+    name: ClassVar[Literal["ignores_specialties"]] = "ignores_specialties"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MayEnter(AnyFact):
     """They may be in the state it names."""
 
-    name: ClassVar[FactName] = "may_enter"
+    name: ClassVar[Literal["may_enter"]] = "may_enter"
     target: str
 
     def __post_init__(self) -> None:
@@ -165,7 +165,7 @@ class Opens(AbilityFact):
     """They may choose or learn what it names, a House or a creation stage
     included, though their type alone couldn't."""
 
-    name: ClassVar[FactName] = "opens"
+    name: ClassVar[Literal["opens"]] = "opens"
     target: str
     #: The one creation stage at which it opens an Ability, whatever Abilities
     #: the stage lists; None for any time.
@@ -203,7 +203,7 @@ class FactOfBlank(AbilityFact):
 class Closes(FactOfBlank):
     """They can't learn the Abilities it names, whatever opens them."""
 
-    name: ClassVar[FactName] = "closes"
+    name: ClassVar[Literal["closes"]] = "closes"
     #: Whether it closes an Ability only until play begins.
     creation_only: bool = False
     #: The creation stage that still teaches an Ability it closes. What was
@@ -220,7 +220,7 @@ class Closes(FactOfBlank):
 class ZeroAlwaysBotches(FactOfBlank):
     """Any 0 they roll with the Ability it names is a botch."""
 
-    name: ClassVar[FactName] = "zero_always_botches"
+    name: ClassVar[Literal["zero_always_botches"]] = "zero_always_botches"
 
 
 Fact = (
@@ -236,7 +236,10 @@ Fact = (
 )
 
 
-def _by_name(shapes: tuple[type[Fact], ...]) -> Mapping[FactName, type[Fact]]:
+def facts_by_name(
+    shapes: tuple[type[Fact], ...],
+) -> Mapping[FactName, type[Fact]]:
+    """Each of `shapes` by its name. TypeError if two have one name."""
     named: dict[FactName, type[Fact]] = {shape.name: shape for shape in shapes}
     if len(named) != len(shapes):
         raise TypeError("two facts are written with one name")
@@ -244,20 +247,20 @@ def _by_name(shapes: tuple[type[Fact], ...]) -> Mapping[FactName, type[Fact]]:
 
 
 #: Each fact by the `name` it is written with.
-FACTS: Final = _by_name(get_args(Fact))
+FACTS: Final = facts_by_name(get_args(Fact))
 #: How a refusal's path marks which fact it is in, which no author's key can be.
 FACT_TAG: Final = "<{}>"
-#: What a fact that has no such field may still write for it, and what is said
-#: of one that writes anything else.
-_NOT_OF_ALL: Final[Mapping[str, tuple[object, str]]] = MappingProxyType(
+#: What a fact that has no such field may still write for it, the type anything
+#: written there must be, and what is said of one that writes anything else.
+_NOT_OF_ALL: Final[Mapping[str, tuple[object, str, str]]] = MappingProxyType(
     {
-        "detail": ("", "takes no detail"),
-        "chosen": ("", "takes no blank"),
-        "stage": (None, "takes no stage"),
-        "creation_only": (False, "is never for creation only"),
-        "apart_from": (None, "is apart from no stage"),
-        "most_score": (None, "takes no most_score"),
-        "target": (None, "takes no target"),
+        "detail": ("", "str", "takes no detail"),
+        "chosen": ("", "str", "takes no blank"),
+        "stage": (None, "str", "takes no stage"),
+        "creation_only": (False, "bool", "is never for creation only"),
+        "apart_from": (None, "str", "is apart from no stage"),
+        "most_score": (None, "int", "takes no most_score"),
+        "target": (None, "str", "takes no target"),
     }
 )
 
@@ -273,16 +276,37 @@ def _own_fields(shape: type[Fact], raw: Mapping[str, object]) -> dict[str, objec
     what only another fact may."""
     kept = {key: value for key, value in raw.items() if key != "name"}
     own = {each.name: each for each in fields(shape)}
-    for key, (unsaid, words) in _NOT_OF_ALL.items():
+    for key, (unsaid, _, words) in _NOT_OF_ALL.items():
         if key in kept and key not in own:
             said = kept.pop(key)
-            if type(said) is not type(unsaid) or said != unsaid:
+            if key == "detail":
+                check_trimmed(cast(str, said), key)
+            if said != unsaid:
                 path = (key,) if key in ("chosen", "apart_from") else ()
                 raise BadField(f"{shape.name} {words}", *path)
     target = own.get("target")
     if target and target.default is MISSING and kept.get("target") is None:
         raise ValueError(f"{shape.name} needs a target")
     return kept
+
+
+def _typed_first(shape: type[Fact]) -> dict[str, Any]:
+    """The schema of a written fact in which each field that only another has is
+    of its type, so that a wrong one is refused in the words any field is."""
+    own = {each.name for each in fields(shape)}
+    others: dict[str, dict[str, Any]] = {}
+    for key, (unsaid, type_, _) in _NOT_OF_ALL.items():
+        if key not in own:
+            typed: dict[str, Any] = {"type": type_, "strict": True}
+            if unsaid is None:
+                typed = {"type": "nullable", "schema": typed}
+            others[key] = {"type": "typed-dict-field", "schema": typed}
+    return {
+        "type": "typed-dict",
+        "fields": others,
+        "total": False,
+        "extra_behavior": "allow",
+    }
 
 
 class ByName:
@@ -296,12 +320,18 @@ class ByName:
             raise TypeError("only the whole of Fact is read by name")
         choices: dict[str, dict[str, Any]] = {
             FACT_TAG.format(name): {
-                "type": "function-before",
-                "function": {
-                    "type": "no-info",
-                    "function": partial(_own_fields, shape),
-                },
-                "schema": handler(shape),
+                "type": "chain",
+                "steps": [
+                    _typed_first(shape),
+                    {
+                        "type": "function-before",
+                        "function": {
+                            "type": "no-info",
+                            "function": partial(_own_fields, shape),
+                        },
+                        "schema": handler(shape),
+                    },
+                ],
             }
             for name, shape in FACTS.items()
         }

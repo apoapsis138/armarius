@@ -981,7 +981,7 @@ def facts_read(catalog: Catalog, root: Path = RULES_DIR) -> set[str]:
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
         if isinstance(node, ast.Call)
         and ast.unparse(node.func).split(".")[-1] in ("facts_in_force", "fact_targets")
-        for asked_for in names.keys() & map(ast.unparse, node.args)
+        for asked_for in names.keys() & re.findall(r"\w+", ast.unparse(node))
     }
     asked = [
         need.condition

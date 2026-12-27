@@ -7,9 +7,14 @@ import pkgutil
 from collections.abc import Iterable
 from dataclasses import fields, is_dataclass, make_dataclass
 from pathlib import Path
+from typing import Annotated
+
+import pytest
+from pydantic import TypeAdapter
 
 from armarius import catalog
-from armarius.catalog import Authored, CatalogEntry
+from armarius.catalog import Authored, CatalogEntry, Closes, Opens
+from armarius.catalog.conditions import BY_NAME, facts_by_name
 
 MOST_LINES = 700
 MOST_FIELDS = 12
@@ -18,7 +23,9 @@ MOST_FIELDS = 12
 def long_modules(folder: Path) -> list[str]:
     """Each module in `folder` with more lines than a module may have."""
     lengths = {
-        path.name: len(path.read_text(encoding="utf-8").splitlines())
+        path.relative_to(folder).as_posix(): len(
+            path.read_text(encoding="utf-8").splitlines()
+        )
         for path in sorted(folder.rglob("*.py"))
     }
     return [
@@ -72,9 +79,18 @@ def test_no_part_of_an_entry_has_too_many_fields() -> None:
     )
 
 
+def test_two_facts_with_one_name_or_a_part_of_the_facts_stop_the_app() -> None:
+    with pytest.raises(TypeError, match="one name"):
+        facts_by_name((Opens, Closes, Opens))
+    with pytest.raises(TypeError, match="whole of Fact"):
+        TypeAdapter(Annotated[Opens | Closes, BY_NAME])
+
+
 def test_the_gates_catch_a_long_module_and_a_wide_shape(tmp_path: Path) -> None:
     (tmp_path / "at_most.py").write_text("x = 1\n" * MOST_LINES, encoding="utf-8")
     (tmp_path / "over.py").write_text("x = 1\n" * (MOST_LINES + 1), encoding="utf-8")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "over.py").write_text("x = 1\n", encoding="utf-8")
     assert long_modules(tmp_path) == ["over.py: 701 lines"]
 
     def made(name: str, count: int, base: type[Authored]) -> type[Authored]:

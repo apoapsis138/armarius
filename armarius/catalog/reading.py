@@ -72,7 +72,7 @@ def _advising(raw: object, entry: Mapping[str, object]) -> object:
     if not isinstance(raw, dict):
         return raw
     advice = cast(dict[str, object], raw)
-    if advice.get("book") is not None:
+    if "book" in advice:
         entry = {**entry, "book": advice["book"]}
     return _needing({k: advice[k] for k in advice if k != "book"}, entry)
 

@@ -99,7 +99,8 @@ class GainAdvice(Authored):
         check_texts(self, "called")
         with naming("words"):
             check_non_blank(self.words, "words")
-        if self.gained.entry is not None or self.gained.least:
+        sort = self.gained
+        if sort.entry is not None or sort.least or sort.most is None:
             raise BadField("it takes a sort and a most alone", "gained")
 
 
