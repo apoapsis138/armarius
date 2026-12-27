@@ -370,7 +370,7 @@ def test_a_v6_saga_gains_empty_saved_seat_tables_without_altering_game_state(
         assert saga.get(Covenant, "cov-1").record == Covenant(
             id="cov-1", name="Durenmar"
         )
-        saved = saga.saved_seats()
+        saved = saga.seats().saved_seats()
         assert saved.players == ()
         assert saved.devices == ()
         assert saved.invites == ()

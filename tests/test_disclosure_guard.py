@@ -152,6 +152,46 @@ def test_pyright_rejects_raw_character_at_port_seam(tmp_path: Path) -> None:
     assert output.count("reportArgumentType") >= 3
 
 
+def test_pyright_rejects_seat_auth_reads_on_saga_reads(tmp_path: Path) -> None:
+    """Strict pyright refuses calling seat-credential read methods on
+    SagaReads or SagaReader, and refuses reading passcode fields on SagaPlayer."""
+    pyright = shutil.which("pyright", path=str(Path(sys.executable).parent))
+    assert pyright is not None, "pyright must be installed in the test environment"
+    probe = tmp_path / "probe_seat_auth_reads.py"
+    probe.write_text(
+        "from armarius.store import SagaPlayer, SagaReader, SagaReads\n"
+        "def check(saga: SagaReads, reader: SagaReader, player: SagaPlayer) -> None:\n"
+        "    _ = saga.saved_seats()\n"
+        "    _ = saga.saved_players()\n"
+        "    _ = saga.seats()\n"
+        "    _ = reader.saved_seats()\n"
+        "    _ = reader.saved_players()\n"
+        "    _ = player.passcode_digest\n"
+        "    _ = player.passcode_salt\n",
+        encoding="utf-8",
+    )
+    config = tmp_path / "pyrightconfig.json"
+    config.write_text(
+        json.dumps(
+            {
+                "include": [probe.name],
+                "extraPaths": [str(ROOT)],
+                "typeCheckingMode": "strict",
+            }
+        ),
+        encoding="utf-8",
+    )
+    ran = subprocess.run(
+        [pyright, "-p", str(config)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    output = ran.stdout + ran.stderr
+    assert ran.returncode != 0
+    assert output.count("reportAttributeAccessIssue") >= 7
+
+
 async def test_applied_advance_and_undo_confirmation_are_dropped_after_role_change(
     host: RemoteHost,
     writer: SingleWriter,

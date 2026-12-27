@@ -29,8 +29,12 @@ from armarius.store import (
     MissingRecord,
     NotASaga,
     Overflow,
+    SagaPlayer,
     SagaReader,
     SagaStore,
+    SavedInvite,
+    SavedJoinRequest,
+    SeatAuthReader,
     Stored,
     StoreError,
     UnreadableSaga,
@@ -781,3 +785,62 @@ def test_seat_repository_checks_dynamically_registered_kind(
             )
             is None
         )
+
+
+def test_saga_reads_exposes_players_without_credentials_and_seat_auth_reader_reads_secrets(
+    saga: SagaStore, tmp_path: Path
+):
+    """SagaReads / SagaReader exposes only non-credential player roster
+    entries (`SagaPlayer`) and retired ids, while `SeatAuthReader` reads
+    passcode hashes, devices, Invites and requests."""
+    pin = "ab" * 32
+    salt, digest = "11" * 16, "22" * 32
+    inv_hash, cred_hash = "33" * 32, "44" * 32
+    seats = saga.seats()
+    ana = seats.create_player("Ana", "player", salt, digest)
+    gone = seats.create_player("Gone", "player")
+    seats.remove_player(gone.id)
+    seats.save_invite(
+        SavedInvite(
+            code_hash=inv_hash, player_id=ana.id, host_pin=pin, expires_at=9999999.0
+        ),
+        now=100.0,
+    )
+    seats.redeem_invite(
+        inv_hash,
+        SavedJoinRequest(
+            id="dev-1",
+            player_id=ana.id,
+            credential_hash=cred_hash,
+            name="Laptop",
+            words=("oak", "ash", "thorn"),
+            host_pin=pin,
+            state="waiting",
+            expires_at=9999999.0,
+        ),
+        now=100.0,
+    )
+    seats.approve_device("dev-1", host_pin=pin, now=100.0)
+
+    with SagaReader.open(saga.path) as reader:
+        assert reader.players() == (SagaPlayer(id=ana.id, name="Ana", role="player"),)
+        assert reader.retired_players() == frozenset({gone.id})
+        assert not hasattr(reader, "saved_players")
+        assert not hasattr(reader, "saved_seats")
+        assert not hasattr(reader, "seats")
+        (listed,) = reader.players()
+        assert not hasattr(listed, "passcode_salt")
+        assert not hasattr(listed, "passcode_digest")
+
+    with SeatAuthReader.open(saga.path) as auth, auth.snapshot():
+        (saved_ana,) = auth.saved_players()
+        assert saved_ana.passcode_salt == salt
+        assert saved_ana.passcode_digest == digest
+        state = auth.saved_seats()
+        assert state.players == (saved_ana,)
+        assert len(state.devices) == 1
+        assert state.devices[0].credential_hash == cred_hash
+        assert not hasattr(auth, "retired_players")
+
+    with pytest.raises(NotASaga):
+        SeatAuthReader.open(tmp_path / "missing.armarius")
