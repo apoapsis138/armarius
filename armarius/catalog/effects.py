@@ -41,6 +41,7 @@ from .vocabulary import (
     ModifierAim,
     RatioChange,
     TotalKind,
+    Tradition,
 )
 
 
@@ -152,8 +153,15 @@ class OtherPersonIs(Authored):
 
     kind: ClassVar[Literal["other_person"]] = "other_person"
     is_a: BeingKind | None = None
+    #: Whoever has The Gift and that training counts as well: Alluring to
+    #: Magical Beings can affect Hermetic magi (DE p. 69).
+    or_trained_in: Tradition | None = None
     #: Whether a Parma Magica of theirs protects them from it (DE p. 69).
     parma_protects: bool = False
+
+    def __post_init__(self) -> None:
+        if self.or_trained_in and self.is_a is None:
+            raise BadField("it is for anyone without an is_a", "or_trained_in")
 
 
 #: When a `Modifier` counts.

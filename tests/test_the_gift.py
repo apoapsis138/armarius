@@ -281,6 +281,24 @@ def _added(made: Roll) -> list[tuple[str, int]]:
             WithCharacter("ch-magical"),
             [("Alluring to Magical Beings", 3)],
         ),
+        # It can affect a Hermetic magus, who isn't a magical being to any other.
+        (
+            (
+                _to("alluring", "magical_creatures"),
+                _to("offensive", "magical_creatures"),
+            ),
+            WithCharacter("ch-magus"),
+            [("Alluring to Magical Beings", 3)],
+        ),
+        (
+            (_to("alluring", "magical_creatures"),),
+            WithCharacter("ch-wary-magus"),
+            [],
+        ),
+        ((_to("alluring", "faeries"),), WithCharacter("ch-magus"), []),
+        # The Gift alone makes no magus, nor does training without it.
+        ((_to("alluring", "magical_creatures"),), WithCharacter("ch-gifted"), []),
+        ((_to("alluring", "magical_creatures"),), WithCharacter("ch-taught"), []),
     ],
 )
 def test_what_a_character_holds_counts_only_with_whom_it_names(
@@ -302,7 +320,18 @@ def test_what_a_character_holds_counts_only_with_whom_it_names(
         name="Una",
         virtues_and_flaws=_held("unaffected_by_the_gift"),
     )
-    people = (_flamma(*held), ben, magical, unaffected)
+    magus = Character(
+        id="ch-magus",
+        name="Mus",
+        virtues_and_flaws=_held("the_gift", "hermetic_magus"),
+    )
+    wary = replace(magus, id="ch-wary-magus", abilities=(PARMA,))
+    gifted = replace(magus, id="ch-gifted", virtues_and_flaws=(GIFT,))
+    taught = replace(magus, id="ch-taught", virtues_and_flaws=_held("hermetic_magus"))
+    people = (
+        *(_flamma(*held), ben, magical, unaffected),
+        *(magus, wary, gifted, taught),
+    )
     unallured = [line for line in added if not line[0].startswith("Alluring")]
     with _saga(path, *people, dice=Falls(*[5] * 6)) as writer:
         for characteristic, lines in (
@@ -512,6 +541,20 @@ def test_allure_is_kept_off_by_a_parma_magica_its_asker_can_read() -> None:
     ):
         as_read = OtherPerson(kinds=kinds, has_parma=read)
         other = OtherPerson(kinds=kinds, has_parma=whole, as_read=as_read)
+        assert standing(allure, replace(_context(), other=other)) == stands
+
+
+def test_allure_tells_nobody_of_a_training_they_cant_read() -> None:
+    """DE p. 69: it can affect Hermetic magi."""
+    allure = OtherPersonIs(is_a="magical_creatures", or_trained_in="hermetic_magic")
+    human = OtherPerson(kinds=frozenset({"mundane_humans"}))
+    magus = replace(human, trained_in=frozenset({"hermetic_magic"}))
+    for whole, read, stands in (
+        (magus, magus, "met"),
+        (magus, human, "lacking"),
+        (human, magus, "lacking"),
+    ):
+        other = replace(whole, as_read=read)
         assert standing(allure, replace(_context(), other=other)) == stands
 
 

@@ -6583,6 +6583,7 @@
           "when": {
             "kind": "other_person",
             "is_a": "magical_creatures",
+            "or_trained_in": "hermetic_magic",
             "parma_protects": true
           },
           "if_chosen": {
@@ -6597,6 +6598,7 @@
           "when": {
             "kind": "other_person",
             "is_a": "magical_creatures",
+            "or_trained_in": "hermetic_magic",
             "parma_protects": true
           },
           "if_chosen": {

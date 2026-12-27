@@ -315,6 +315,16 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
             "botch dice don't turn on the other person",
         ),
         (
+            "a training beside no kind",
+            {
+                "total": "ability",
+                "target": "ab_awareness",
+                "amount": 1,
+                "when": {"kind": "other_person", "or_trained_in": "hermetic_magic"},
+            },
+            "or_trained_in",
+        ),
+        (
             "botch_dice amount past bound",
             {
                 "total": "ability",

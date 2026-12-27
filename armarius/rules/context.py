@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from ..catalog import BeingKind, Catalog, Citation, VirtueFlawAllowance
+from ..catalog import BeingKind, Catalog, Citation, Tradition, VirtueFlawAllowance
 from ..records import (
     REALMS,
     Character,
@@ -81,6 +81,8 @@ class OtherPerson:
     #: Every kind of being they count as.
     kinds: frozenset[BeingKind]
     has_the_gift: bool = False
+    #: The ways of working magic they have both The Gift and training for.
+    trained_in: frozenset[Tradition] = frozenset()
     covenant_id: str | None = None
     #: What makes The Gift of others nothing to them, whoever has it.
     protections: tuple[GiftExcuse, ...] = ()
@@ -90,9 +92,11 @@ class OtherPerson:
     #: only the whole record says is then left out of a total.
     as_read: OtherPerson | None = None
 
-    def is_a(self, kind: BeingKind) -> bool:
-        """Whether they count as that kind, and whoever asked may know it."""
-        return kind in self.kinds and (self.as_read is None or self.as_read.is_a(kind))
+    def is_a(self, kind: BeingKind, or_trained_in: Tradition | None = None) -> bool:
+        """Whether they count as that kind, or have that training, and whoever
+        asked may know it."""
+        so = kind in self.kinds or or_trained_in in self.trained_in
+        return so and (self.as_read is None or self.as_read.is_a(kind, or_trained_in))
 
     @property
     def kept_by_parma(self) -> bool:

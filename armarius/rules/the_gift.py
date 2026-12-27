@@ -20,6 +20,8 @@ from ..catalog import (
     FeltAs,
     GiftManner,
     IgnoresTheGift,
+    Tradition,
+    TrainedIn,
 )
 from ..records import SupernaturalRealm
 from .breakdown import Line
@@ -94,9 +96,14 @@ def other_person(context: RuleContext) -> OtherPerson:
     ]
     if not kinds:
         kinds.add("mundane_humans")
+    gifted = has_the_gift(context)
+    training: frozenset[Tradition] = frozenset(
+        fact.target for *_, fact in facts_in_force(context, TrainedIn) if gifted
+    )
     return OtherPerson(
         kinds=frozenset(kinds),
-        has_the_gift=has_the_gift(context),
+        has_the_gift=gifted,
+        trained_in=training,
         covenant_id=context.character.covenant_id,
         protections=tuple(protections),
         has_parma=parma is not None,
