@@ -61,8 +61,9 @@ from .themes import Palette
 LEFT, RIGHT, TOP, BOTTOM = 62.0, 50.0, 58.0, 58.0
 #: Room for a chapter's heading and a section's above what they head.
 UNDER_HEADINGS = 60.0
-#: How many letters back from a page's end to look for a space to break at.
-LAST_WORD = 80
+#: How many letters back from a page's end to look for a space to break at:
+#: more than a line holds, so a word that fits on a line is never broken.
+LAST_WORD = 300
 #: The frame's outer and inner rules, in points from the page's edges.
 OUTER, INNER = 22.0, 26.0
 #: The space after each kind of block.

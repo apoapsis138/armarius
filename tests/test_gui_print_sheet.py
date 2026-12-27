@@ -98,7 +98,11 @@ def _writer() -> QPdfWriter:
 
 @pytest.mark.parametrize(
     ("long", "between"),
-    [(" ".join(f"word{n}" for n in range(1800)), " "), ("魔術師" * 3000, "")],
+    [
+        (" ".join(f"word{n}" for n in range(1800)), " "),
+        (" ".join(["i" * 100] * 300), " "),
+        ("魔術師" * 3000, ""),
+    ],
 )
 def test_words_longer_than_a_page_run_on(app: QApplication, long: str, between: str):
     spell = pl.Spell("Long", "CrIg 5", "", "", long)
