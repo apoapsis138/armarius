@@ -9,6 +9,7 @@ Family charges live under `charges/` and are combined here into `MARKS`.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 
 from PySide6.QtGui import QPainterPath
 
@@ -130,49 +131,61 @@ def hedge_art() -> QPainterPath:
     return union(pot, fire)
 
 
+def _merge_marks(*groups: Mapping[str, Charge]) -> dict[str, Charge]:
+    merged: dict[str, Charge] = {}
+    for group in groups:
+        for name, charge in group.items():
+            if name in merged:
+                raise ValueError(f"duplicate mark charge: {name!r}")
+            merged[name] = charge
+    return merged
+
+
 #: Each ability's charge, by its name (a templated ability by the part
 #: before its ":" or "(", so every Craft shares the hammer).
-MARKS: dict[str, Charge] = {
-    **GENERAL_MARKS,
-    **CORE_MARKS,
-    **SUPERNATURAL_MARKS,
-    **HEDGE_TRADITION_MARKS,
-    **LEARNED_AND_RUNE_MARKS,
-    **FAERIE_MARKS,
-    **HOLY_MARKS,
-    **INFERNAL_MARKS,
-    **REGIONAL_MARKS,
-    **RIVAL_CLASSICAL_MARKS,
-    **RIVAL_NORTHERN_SOQOTRAN_MARKS,
-    **ANCIENT_HUNTERS_MARKS,
-    "Animal Resistance": hedge_art,
-    "Aquam Resistance": hedge_art,
-    "Auram Resistance": hedge_art,
-    "Corpus Resistance": hedge_art,
-    "Herbam Resistance": hedge_art,
-    "Ignem Resistance": hedge_art,
-    "Imaginem Resistance": hedge_art,
-    "Mentem Resistance": hedge_art,
-    "Terram Resistance": hedge_art,
-    "Vim Resistance": hedge_art,
-    "Yfel-galdor": music,
-    "Mal-galdor": music,
-    "Hug-galdor": music,
-    "Sig-galdor": music,
-    "Lim-galdor": music,
-    "Biarg-galdor": music,
-    "Orlog-galdor": music,
-    "Svart-galdor": music,
-    "Ol-galdor": music,
-    "Brun-galdor": music,
-    "Galdor Wisdom": pictish,
-    "Hamfarir": second_sight,
-    "Potency": hex_,
-    "Curse": curse_throwing,
-    "Jotunn Affinity with Earth": jotnar,
-    "(Magic) Summoning": hedge_art,
-    **{name: (lambda name=name: rune(name)) for name in RUNES},
-}
+MARKS: dict[str, Charge] = _merge_marks(
+    GENERAL_MARKS,
+    CORE_MARKS,
+    SUPERNATURAL_MARKS,
+    HEDGE_TRADITION_MARKS,
+    LEARNED_AND_RUNE_MARKS,
+    FAERIE_MARKS,
+    HOLY_MARKS,
+    INFERNAL_MARKS,
+    REGIONAL_MARKS,
+    RIVAL_CLASSICAL_MARKS,
+    RIVAL_NORTHERN_SOQOTRAN_MARKS,
+    ANCIENT_HUNTERS_MARKS,
+    {
+        "Animal Resistance": hedge_art,
+        "Aquam Resistance": hedge_art,
+        "Auram Resistance": hedge_art,
+        "Corpus Resistance": hedge_art,
+        "Herbam Resistance": hedge_art,
+        "Ignem Resistance": hedge_art,
+        "Imaginem Resistance": hedge_art,
+        "Mentem Resistance": hedge_art,
+        "Terram Resistance": hedge_art,
+        "Vim Resistance": hedge_art,
+        "Yfel-galdor": music,
+        "Mal-galdor": music,
+        "Hug-galdor": music,
+        "Sig-galdor": music,
+        "Lim-galdor": music,
+        "Biarg-galdor": music,
+        "Orlog-galdor": music,
+        "Svart-galdor": music,
+        "Ol-galdor": music,
+        "Brun-galdor": music,
+        "Galdor Wisdom": pictish,
+        "Hamfarir": second_sight,
+        "Potency": hex_,
+        "Curse": curse_throwing,
+        "Jotunn Affinity with Earth": jotnar,
+        "(Magic) Summoning": hedge_art,
+    },
+    {name: (lambda name=name: rune(name)) for name in RUNES},
+)
 
 #: The mark of each category, for an ability without its own.
 CATEGORIES: dict[str, Charge] = {
