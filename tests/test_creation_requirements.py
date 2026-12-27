@@ -245,7 +245,7 @@ def test_an_ability_a_virtue_gives_is_theirs_while_they_hold_it(
         checks = checks_of(writer, path)
         assert abilities() == [("ab_area_lore", "rhine", 5, 0)]
         unsaid = next(check for check in checks if check.step.startswith("What Keen"))
-        assert unsaid.mark == "○" and "blank" in unsaid.words
+        assert unsaid.mark == "✘" and "blank" in unsaid.words
         assert isinstance(drop(writer, path, "vf_keen"), Applied)
 
         # What they add stays when the Virtue goes, and is marked then.
@@ -430,7 +430,8 @@ def test_a_kinds_own_points_stand_in_place_of_its_types(
             assert flaws.citation.book == DE_BOOK
             lines = virtues.budget.lines
             found.append((flaws.budget.total, virtues.budget.total))
-            assert virtues.mark == ("✘" if found[-1][1] < 0 else "✔")
+            left = found[-1][1]
+            assert virtues.mark == ("✘" if left < 0 else "☞" if left else "✔")
             result = take(writer, path, f"vf_bane_{n}")
         assert found == steps
         free_lines = [li for li in lines if "(free, " in li.label]
@@ -648,7 +649,7 @@ def finish(writer: SingleWriter, path: Path) -> Applied | Refused:
         ("companion", "What vf_blood requires", 9, "vf_greedy"),
     ],
 )
-def test_what_they_must_hold_is_begun_until_they_do(
+def test_what_they_must_hold_is_missed_until_they_do(
     path: Path,
     asked: SingleWriter,
     strict: bool,
@@ -659,18 +660,16 @@ def test_what_they_must_hold_is_begun_until_they_do(
 ):
     """DE pp. 62, 63, 72 and 85."""
     more = {"Mythic Companion": ("vf_slip",), "companion": ("vf_blood", "vf_greedy")}
-    entrys_own = step.startswith("What ")
-    all_of_it = (*ENOUGH[kind], *more.get(kind, ()))
-    holding(asked, path, kind, *(key for key in all_of_it if key != missing))
+    others = [key for key in (*ENOUGH[kind], *more.get(kind, ())) if key != missing]
+    holding(asked, path, kind, *others)
     before = the(checks_of(asked, path), step)
-    # What something they hold can't be held without isn't merely left to do.
-    assert (before.mark, before.citation.page) == ("✘" if entrys_own else "○", page)
+    assert (before.mark, before.citation.page) == ("✘" if others else "○", page)
     assert isinstance(finish(asked, path), Refused if strict else Applied)
     edit(asked, path, play_state="In Creation")
     result = take(asked, path, missing)
     assert isinstance(result, Applied)
     met = {check.mark for check in result.checks if check.step == step}
-    assert met == (set[Mark]() if entrys_own else {"✔"})
+    assert met == (set[Mark]() if step.startswith("What ") else {"✔"})
     # It counts as any other does, for all that they had to take it.
     flaws, virtues = (the(result.checks, name).budget for name in ("Flaws", "Virtues"))
     assert flaws and virtues
@@ -810,7 +809,8 @@ def test_an_entry_is_marked_while_what_it_needs_is_gone(
         assert {c.mark for c in checks if c.step == step} == (
             {"✘"} if lacking else set()
         )
-        assert {check.citation.page for check in amiss(checks)} <= {90}
+        # On p. 46 is what their House gives, which they haven't chosen.
+        assert {check.citation.page for check in amiss(checks)} <= {46, 90}
         refused = strict and lacking
         assert isinstance(finish(asked, path), Refused if refused else Applied)
         edit(asked, path, play_state="In Creation")
@@ -855,7 +855,7 @@ def test_the_gift_is_what_their_virtues_say_and_is_missed_once_dropped(
     result = drop(asked, path, "vf_the_gift")
     assert isinstance(result, Applied) and not gifted()
     marks = {step: the(result.checks, step).mark for step in ("The Gift", hermetic)}
-    assert marks == {"The Gift": "○", hermetic: "✘"}
+    assert marks == {"The Gift": "✘", hermetic: "✘"}
     before = everything(path)
     assert isinstance(finish(asked, path), Refused if strict else Applied)
     assert (everything(path) == before) is strict
@@ -962,7 +962,7 @@ def test_one_the_catalog_lacks_may_be_what_is_asked_for(
     assert "What vf_alone requires" not in found("vf_alone")
     assert "What Large requires" not in found("vf_large")
     assert "Social Statuses together" not in found("vf_rank")
-    assert (found()["Social Status"], found()["The Gift"]) == ("☞", "○")
+    assert (found()["Social Status"], found()["The Gift"]) == ("☞", "✘")
 
 
 @pytest.mark.parametrize(

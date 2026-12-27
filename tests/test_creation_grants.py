@@ -140,7 +140,7 @@ def test_a_virtues_experience_is_a_budget_of_its_own(
 
     row = AbilitySpend(target=never[0], detail=never[1], amount=0)
     cleared = ask(SetCreationXp, budget=status, spends=(row,))
-    assert (step := step_of(cleared, name)) and step.mark == "✔"
+    assert (step := step_of(cleared, name)) and step.mark == "○"
     spend(ask, status, buys, 10)
     assert isinstance(drop(writer, path, status), Applied)
     before = held(path)[0]
@@ -310,9 +310,9 @@ def test_a_pack_adds_to_the_social_abilities_a_shadchan_buys(tmp_path: Path):
 
     listed = "bargain carouse charm etiquette folk_ken guile intrigue leadership"
     for ability in listed.split():
-        assert bought(shipped, f"ab_{ability}") == "✔"
+        assert bought(shipped, f"ab_{ability}") == "☞"
     assert bought(shipped, "ab_music") == "✘"
-    assert bought(added, "ab_music") == bought(added, "ab_wit") == "✔"
+    assert bought(added, "ab_music") == bought(added, "ab_wit") == "☞"
 
     seer = {"id": "vf_seer", "name": "Seer", **HOLDS}
     for number, (bad, words) in enumerate(

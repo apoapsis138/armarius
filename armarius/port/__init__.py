@@ -2,6 +2,7 @@
 a change asks before it is one Command. It names no widget, markup or place
 on screen."""
 
+from .ability_edits import DeleteAbilityForm, EditAbilityForm
 from .creation import (
     SHORT_NAMES,
     EditCharacteristicsForm,
@@ -63,7 +64,16 @@ from .worksheet import (
     WorksheetView,
     character_worksheet,
 )
-from .xp_table import Budget, Phrase, Typed, XpColumn, XpRow, XpRows, XpTable
+from .xp_table import (
+    Budget,
+    Phrase,
+    Typed,
+    XpColumn,
+    XpRow,
+    XpRows,
+    XpTable,
+    renamed_rows,
+)
 
 __all__ = [
     "OUT_OF_DATE",
@@ -77,6 +87,8 @@ __all__ = [
     "Budget",
     "Choice",
     "Confidence",
+    "DeleteAbilityForm",
+    "EditAbilityForm",
     "EditCharacteristicsForm",
     "Entry",
     "Fact",
@@ -128,6 +140,7 @@ __all__ = [
     "new_saga_form",
     "read_picture",
     "reconcile",
+    "renamed_rows",
     "saga_content_view",
     "saga_view",
     "short_name",

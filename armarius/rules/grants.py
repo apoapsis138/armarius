@@ -205,7 +205,7 @@ def check_gifts(context: RuleContext) -> tuple[Check, ...]:
                 f"The {giver} gives an Ability only once its blank is filled in, "
                 "which dropping it and taking it again does."
             )
-            parts.append(("○", words))
+            parts.append(("✘", words))
         if stray:
             words = f"They have something the {giver} doesn't give them."
             parts.append(("✘", words))
@@ -566,7 +566,7 @@ def _how_answered(
     if not held:
         # A Flaw with none held is one of those missing.
         if not isinstance(choice, RequiredFlaw):
-            yield "○", f"{name}: none chosen yet."
+            yield "✘", f"{name}: none chosen yet."
     elif len(held) > (most := _most_answers(choice)):
         many = "more than one is" if most == 1 else f"more than {most} are"
         yield "✘", f"{name}: {many} held."
@@ -604,7 +604,7 @@ def _slot(slot: OpenSlot, held: list[TakenEntry], catalog: Catalog) -> tuple[Mar
     if len(known) < len(held) and not 1 < len(held) < slot.or_minors:
         return "☞", f"{slot.name}: what they hold isn't in the catalog."
     if not whole and len(held) < slot.or_minors:
-        return "○", f"{slot.name}: {len(held)} of {slot.or_minors} Minor ones chosen."
+        return "✘", f"{slot.name}: {len(held)} of {slot.or_minors} Minor ones chosen."
     if slot.about:
         return "☞", f"{slot.name}: the troupe judges whether it is {slot.about}."
     return "✔", ""

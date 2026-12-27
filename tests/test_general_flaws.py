@@ -216,7 +216,7 @@ def test_a_feral_upbringing_takes_the_place_of_the_first_five_years(
     assert own is not None and own.total == 120
     # Their own points buy what the wilds teach. More from a step they replace
     # is saved too, and marked.
-    for budget, mark in (("vf_feral_upbringing", "✔"), (CHILDHOOD, "✘")):
+    for budget, mark in (("vf_feral_upbringing", "☞"), (CHILDHOOD, "✘")):
         spent = send(
             writer,
             path,
@@ -267,8 +267,8 @@ def test_an_ability_block_closes_its_whole_group_and_marks_what_was_spent(
     strict: bool,
 ):
     """DE p. 119."""
-    if trained:
-        assert isinstance(take(writer, path, TakenEntry(id="vf_warrior")), Applied)
+    for key in ("vf_peasant", *(("vf_warrior",) if trained else ())):
+        assert isinstance(take(writer, path, TakenEntry(id=key)), Applied)
     blocked = flaw("ability_block", *block)
     step = step_of(take(writer, path, blocked), SHIPPED.label(blocked))
     assert (step and step.mark) == (None if trained else "✘")

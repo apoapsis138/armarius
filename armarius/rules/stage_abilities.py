@@ -11,8 +11,16 @@ from ..records import AbilityKey, AbilityXp
 from .abilities import ABILITY_STEP
 from .context import RuleContext
 from .counted_xp import ability_score, counted_when_spent, counted_xp
-from .creation import Check, Mark
-from .ledger import BEFORE_LATER, as_they_were, count, label_of, listed, spends_from
+from .creation import Check, Mark, left_empty
+from .ledger import (
+    BEFORE_LATER,
+    as_they_were,
+    count,
+    is_begun,
+    label_of,
+    listed,
+    spends_from,
+)
 from .scores import score_from_xp, xp_for_score
 
 
@@ -28,7 +36,10 @@ def check_stage_abilities(
     then = replace(context, character=character)
     if stage.minimums:
         step = f"{stage.label()}: least Abilities"
-        yield check_minimums(then, step, stage.minimums, stage.citation, when)
+        begun = is_begun(character, stage.id)
+        yield check_minimums(
+            then, step, stage.minimums, stage.citation, when, begun=begun
+        )
     if stage.advice:
         yield _check_advice(then, stage, stage.advice, when)
 
@@ -39,16 +50,18 @@ def check_minimums(
     needs: tuple[ScoreOf, ...],
     citation: Citation,
     when: str = "",
+    *,
+    begun: bool,
 ) -> Check:
     """Whether they have at least the score of each, nothing that adds to a
     score in use counted. `when` ends the words, for a check of an earlier
-    time than now."""
+    time than now. One still missing breaks the rule once what asks for it is
+    `begun`."""
     missing = [need for need in needs if not meets(context, need)]
     mark: Mark = "✔"
     words = ""
     if missing:
-        begun = any(_held(context, need).xp for need in missing)
-        mark = "✘" if begun else "○"
+        mark = left_empty(begun=begun)
         words = f"They must have at least {_scores(context, missing)}{when}."
     return Check(step=step, mark=mark, words=words, citation=citation)
 
@@ -81,6 +94,11 @@ def _held(context: RuleContext, need: ScoreOf) -> AbilityXp:
     alike = (held for held in context.character.abilities if wanted.matches(held.key))
     none = AbilityXp(id=need.id, detail=need.detail, xp=0)
     return max(alike, key=lambda held: counted_xp(context, held), default=none)
+
+
+def knows_any(context: RuleContext, needs: tuple[ScoreOf, ...]) -> bool:
+    """Whether they have any experience in one of these, given or spent."""
+    return any(_held(context, need).xp for need in needs)
 
 
 def meets(context: RuleContext, need: ScoreOf) -> bool:

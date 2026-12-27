@@ -29,7 +29,7 @@ from ..records import (
     Purchase,
     check_int,
 )
-from .abilities import ability_held, ability_row
+from .abilities import ability_held, ability_key, ability_row
 from .access import (
     ability_access,
     check_access,
@@ -47,6 +47,7 @@ from .ledger import (
     as_art,
     bought_label,
     count,
+    is_begun,
     is_lost,
     lab_seasons,
     label_of,
@@ -170,6 +171,42 @@ def set_xp(
             "Give it some xp before its Specialty, or clear the Specialty."
         )
     return replace(_with(character, held), creation_ledger=tuple(ledger))
+
+
+def renameable(context: RuleContext, held: AbilityXp) -> Ability | None:
+    """The catalog's entry for an Ability of theirs, if it may be given another
+    name: one with a blank, which nothing gave them for free."""
+    ability = context.catalog.get(held.id)
+    if held not in context.character.abilities or held.grants:
+        return None
+    return ability if isinstance(ability, Ability) and ability.has_blank else None
+
+
+def rename_ability(character: Character, held: AbilityXp, to: str) -> Character:
+    """The character with `to` filling the blank of the Ability they have, and
+    of each line of their ledger that paid for it, so that the two still agree.
+    ValueError if another Ability of theirs, or a line that paid for one since
+    taken away, is that one already."""
+    row, now = ability_row(character, held.id, held.detail), ability_key(held.id, to)
+    ledger: list[CreationSpend | LabSeasons] = []
+    others = {each.key for each in character.abilities if each != held}
+    for line in character.creation_ledger:
+        if isinstance(line, CreationSpend) and line.buys == "abilities":
+            if ability_row(character, line.target, line.detail) == row:
+                line = replace(line, detail=to)
+            else:
+                others.add(line.ability_key)
+        ledger.append(line)
+    if now in others:
+        raise ValueError("Another of their Abilities has that name.")
+    return replace(
+        character,
+        abilities=tuple(
+            replace(each, detail=to) if each == held else each
+            for each in character.abilities
+        ),
+        creation_ledger=tuple(ledger),
+    )
 
 
 def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
@@ -350,12 +387,10 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
         parts.append(("✘", words))
     elif left < 0:
         parts.append(("✘", f"{points} too many spent."))
-    elif left and stage.follows:
-        # Advice only: points left after the last year are kept.
-        remind = f"{points} left to spend. Spend them all before you finish."
-        parts.append(("☞", remind))
     elif left:
-        parts.append(("✔", f"{points} left to spend."))
+        begun = is_begun(context.character, stage.id)
+        remind = " Spend them all before you finish." if stage.follows else ""
+        parts.append(("☞" if begun else "○", f"{points} left to spend.{remind}"))
     else:
         parts.append(("✔", ""))
     if not is_open_to(context, stage):
@@ -367,6 +402,7 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
         words=" ".join(words for _, words in parts if words),
         citation=stage.citation,
         budget=budget,
+        unspent=0 if instead else max(0, left),
     )
 
 

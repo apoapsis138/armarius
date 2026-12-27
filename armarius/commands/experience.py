@@ -12,6 +12,7 @@ from ..catalog import Ability, Catalog, CreationStage, Spell
 from ..records import AbilityXp, Character, CreationSpend, LabSeasons, Purchase
 from ..rules import (
     RuleContext,
+    ability_held,
     ability_row,
     as_art,
     bought_label,
@@ -22,6 +23,8 @@ from ..rules import (
     is_open_to,
     label_of,
     refund_xp,
+    rename_ability,
+    renameable,
     set_xp,
     spend_xp,
     spends_of,
@@ -285,6 +288,46 @@ class RefundCreationXp(CreationCommand):
             f"{_points(spend.amount, unit)}{bought} went back to {budget} "
             f"for {character.name}."
         )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RenameAbility(CreationCommand):
+    """Have another word fill the blank of an Ability they have, such as the
+    region of an Area Lore, on it and on every line of their ledger that paid
+    for it. Its experience and its specialty stay."""
+
+    #: The Ability's catalog id, and what fills its blank before and after.
+    target: str
+    detail: str
+    to: str
+
+    def apply(self, change: Change) -> str:
+        context = self.subject(change.saga, change.catalog)
+        if _purchase(change.catalog, self.target, self.to) != "abilities":
+            raise Refusal("An Art can't be given another name.")
+        if self.to != self.to.strip():
+            raise Refusal("The new name can't start or end with a space.")
+        character = context.character
+        held = ability_held(character, self.target, self.detail)
+        name = label_of(context, "abilities", self.target, self.detail)
+        now = label_of(context, "abilities", held.id, self.to)
+        # One that differs only in case isn't the one meant.
+        if held not in character.abilities or held.detail != self.detail:
+            raise Refusal(f"They have no {name}.")
+        if renameable(context, held) is None:
+            raise Refusal(f"{name} can't be given another name.")
+        row = held.id, held.detail
+        for line in spends_of(character):
+            stage = change.catalog.budget(line.budget)
+            pays = ability_row(character, line.target, line.detail) == row
+            if pays and stage and stage.refuses(self.to):
+                raise Refusal(f"{stage.label()} can't be spent on that.")
+        try:
+            renamed = rename_ability(character, held, self.to)
+        except ValueError as error:
+            raise Refusal(f"They have {now} already.") from error
+        _keep(change, context, renamed)
+        return f"{character.name}'s {name} is {now} now."
 
 
 def _asked_stage(context: RuleContext, budget: str) -> tuple[CreationStage, str]:

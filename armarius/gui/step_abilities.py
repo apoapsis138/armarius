@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 from ..commands import Command
 from ..markup import escape
 from ..port import (
+    Act,
     Budget,
     Entry,
     FormRequest,
@@ -86,7 +87,9 @@ class Drafts:
 def xp_entries(step: str, table: XpTable, typed: Typed) -> dict[Pick, Entry]:
     """Each row of a step's table, as the Inspector shows it."""
     return {
-        Pick(step, row.key): Entry(key=row.key, cells=(row.name,), details=row.details)
+        Pick(step, row.key): Entry(
+            key=row.key, cells=(row.name,), details=row.details, acts=row.acts
+        )
         for row in table.rows(typed).rows
     }
 
@@ -115,7 +118,8 @@ def _button(words: str, on_click: Callable[[], None], step: str) -> QPushButton:
 
 class AbilitiesTable(QWidget):
     """The step's Abilities as a table to type in. `moved` is told how the
-    step's points stand, now and as anything is typed."""
+    step's points stand, now and as anything is typed. A row the step paid for
+    ends in the button `remove` makes to take it off."""
 
     def __init__(
         self,
@@ -125,10 +129,11 @@ class AbilitiesTable(QWidget):
         drafts: Drafts,
         picks: Picks,
         moved: Callable[[Budget], None],
+        remove: Callable[[Act], QPushButton],
     ) -> None:
         super().__init__()
         self.step, self.table, self.p = step, table, p
-        self.drafts, self.moved = drafts, moved
+        self.drafts, self.moved, self.remove = drafts, moved, remove
         self.boxes: dict[str, QSpinBox] = {}
         self.specialties: dict[str, QLineEdit] = {}
         #: Each row's cells for its total and its score, by its key.
@@ -172,11 +177,20 @@ class AbilitiesTable(QWidget):
             "Score",
             "Specialty",
         ]
+        box, specialty = len(steps), len(columns) - 1
+        removes = {
+            place: act
+            for place, row in enumerate(rows)
+            for act in row.acts
+            if act.intent == "take_off"
+        }
+        if removes:
+            columns.append("")
+        blank = [""] * (len(columns) - box)
         cells = [
-            (row.key, (row.name, *(str(xp or "") for xp in row.earlier), "", "", ""))
+            (row.key, (row.name, *(str(xp or "") for xp in row.earlier), *blank))
             for row in rows
         ]
-        box, specialty = len(steps), len(columns) - 1
         model = rows_model(columns, cells, numeric=range(1, specialty))
         for place, each in enumerate(steps, start=1):
             if each.short != each.title:
@@ -192,6 +206,8 @@ class AbilitiesTable(QWidget):
             view.setIndexWidget(model.index(place, box), spin)
             line = self.specialties[row.key] = self._specialty(row)
             view.setIndexWidget(model.index(place, specialty), line)
+        for place, act in removes.items():
+            view.setIndexWidget(model.index(place, specialty + 1), self.remove(act))
         view.setColumnWidth(box, max(view.columnWidth(box), BOX_WIDTH))
         return at(view, self.step.key)
 

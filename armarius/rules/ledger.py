@@ -39,6 +39,11 @@ def spends_from(context: RuleContext, stage_id: str) -> Iterator[CreationSpend]:
     return (each for each in spends_of(context.character) if each.budget == stage_id)
 
 
+def is_begun(character: Character, stage_id: str) -> bool:
+    """Whether anything has been spent from the stage, lab seasons included."""
+    return any(line.budget == stage_id for line in character.creation_ledger)
+
+
 def lab_seasons(context: RuleContext, stage_id: str) -> Iterator[LabSeasons]:
     ledger = context.character.creation_ledger
     return (

@@ -856,7 +856,7 @@ def test_an_ability_opened_only_so_far_is_marked_past_it(
         else:
             done = finish()
             assert isinstance(done, Applied)
-        unmet = {c.step: c for c in done.checks if c.mark in ("✘", "○")}
+        unmet = {c.step: c for c in done.checks if c.is_unmet}
         assert {(c.step, c.mark) for c in unmet.values()} == {marked} - {None}
         if marked:
             assert words in unmet[marked[0]].words

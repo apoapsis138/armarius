@@ -28,7 +28,15 @@ from ..records import TakenEntry
 from .access import check_closed_classes
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
-from .creation import Check, Concern, CreationCheck, Mark, check_trait_limits, in_points
+from .creation import (
+    Check,
+    Concern,
+    CreationCheck,
+    Mark,
+    check_trait_limits,
+    in_points,
+    worst,
+)
 from .experience import creation_stages
 from .grants import check_gifts
 from .modifiers import collect_modifiers, entries_paid_for, held_entries
@@ -114,7 +122,10 @@ def check_virtues(context: RuleContext) -> Check | None:
     if beyond > 0:
         broken.append(f"{in_points(beyond)} more than any Flaws could pay for.")
     room = f"{in_points(left)} left to spend." if left else ""
-    return _check(context, "Virtues", broken, room, terms.flaws.citation, budget)
+    check = _check(context, "Virtues", broken, room, terms.flaws.citation, budget)
+    if left <= 0:
+        return check
+    return replace(check, mark=worst((check.mark, "☞")), unspent=left)
 
 
 def _is_barred(

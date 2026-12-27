@@ -27,7 +27,7 @@ from ..catalog import (
 from ..records import TakenEntry
 from .characteristics import age, characteristic_total
 from .context import RuleContext
-from .creation import Check, Concern, Mark
+from .creation import Check, Concern, Mark, left_empty
 from .modifiers import (
     Standing,
     amounts_added,
@@ -280,8 +280,12 @@ def _check(context: RuleContext, need: Requirement, entry_step: str) -> Check | 
     if stands == "met" and (entry_step or need.strength == "should"):
         return None
     words = "" if stands == "met" else need.words + beside
-    if entry_step and stands == "lacking":
-        stands = "broken"
-    mark = _MUST[stands] if need.strength == "must" else "☞"
+    mark = _MUST[stands]
+    if stands == "lacking":
+        # What a giver gave them doesn't mean anyone has got to the step.
+        chosen = any(t.grant is None for t in context.character.virtues_and_flaws)
+        mark = left_empty(begun=bool(entry_step) or chosen)
+    if need.strength == "should":
+        mark = "☞"
     step = entry_step or need.name
     return Check(step=step, mark=mark, words=words, citation=need.citation)

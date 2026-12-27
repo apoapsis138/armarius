@@ -12,18 +12,17 @@ from dataclasses import dataclass
 from typing import Final, Literal
 
 from ..catalog import DE_BOOK, Citation
-from ..records import CHARACTERISTICS, ordered
+from ..records import CHARACTERISTICS, Character, ordered
 from .breakdown import Breakdown, Line
 from .context import RuleContext
 from .modifiers import collect_modifiers, held_entries
 from .personality import PERSONALITY_CITATION, HeldTrait, held_traits, trait_limits
 from .taking import as_created
 
-#: A step done; a "must" broken; a "must" not begun; advice, for a "should"
-#: or for what only a storyguide can have set.
+#: A step done; a "must" broken, or left empty in a step already begun; what
+#: nobody has got to; advice, for a "should", for points still to spend or
+#: for what only a storyguide can have set.
 Mark = Literal["✔", "✘", "○", "☞"]
-#: What keeps a character In Creation in a saga that enforces the rules.
-UNMET: Final[frozenset[Mark]] = frozenset({"✘", "○"})
 
 #: From best to worst: a step stands as its worst part does.
 _WORST: Final[tuple[Mark, ...]] = ordered(Mark, ("✔", "☞", "○", "✘"))
@@ -76,6 +75,15 @@ class Check:
     limit: Breakdown | None = None
     #: What the step may bring with it, which is neither judged nor applied.
     pending: tuple[Line, ...] = ()
+    #: How many of the step's points are still to spend.
+    unspent: int = 0
+
+    @property
+    def is_unmet(self) -> bool:
+        """Whether it keeps a character In Creation in a saga that enforces
+        the rules, as a "must" broken or missing does. Points left to spend
+        never do."""
+        return self.mark == "✘" or (self.mark == "○" and not self.unspent)
 
 
 #: One step's check of a character In Creation, or several for a step with
@@ -93,7 +101,18 @@ def in_points(count: int) -> str:
 
 
 def is_unmet(checks: Iterable[Check]) -> bool:
-    return any(check.mark in UNMET for check in checks)
+    return any(check.is_unmet for check in checks)
+
+
+def left_empty(*, begun: bool) -> Mark:
+    """How a choice that must be made stands while it isn't: broken, once
+    anything else in its step is chosen."""
+    return "✘" if begun else "○"
+
+
+def concept_begun(character: Character) -> bool:
+    """Whether more of their concept is set than the type they were made with."""
+    return character.year_of_birth is not None or character.apprenticed_at is not None
 
 
 def characteristic_points(context: RuleContext) -> Breakdown:
@@ -135,7 +154,9 @@ def check_characteristics(context: RuleContext) -> Check:
     if left < 0:
         mark = "✘"
         words = f"{points} too many spent."
-    elif left and not any(getattr(context.character, n) for n in CHARACTERISTICS):
+    elif left and any(getattr(context.character, n) for n in CHARACTERISTICS):
+        mark = "☞"
+    elif left:
         mark = "○"
         words = f"None bought yet. {words}"
     return Check(
@@ -144,6 +165,7 @@ def check_characteristics(context: RuleContext) -> Check:
         words=words,
         citation=CHARACTERISTIC_POINTS_CITATION,
         budget=budget,
+        unspent=max(0, left),
     )
 
 
