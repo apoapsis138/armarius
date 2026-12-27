@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import assert_refused_unchanged, new_saga, writer_on
 from creation_kit import send
 
 from armarius.catalog import (
@@ -23,7 +23,6 @@ from armarius.commands import (
     AddSource,
     Applied,
     Desk,
-    Refused,
     SingleWriter,
     SpendCreationXp,
     TakeVirtueOrFlaw,
@@ -99,14 +98,18 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
         _take(writer, path, "too_old_for_this")
         _take(writer, path, "silent_craft", Chosen(blank="ability", value="ab_swim"))
         lang = Chosen(blank="ability", value="ab_living_language", detail="French")
-        bad_lang = send(
+        assert_refused_unchanged(
             writer,
             path,
-            TakeVirtueOrFlaw,
-            actor=Desk(),
-            entry=EntryRef(id="practice:silent_craft", choices=(lang,)),
+            lambda: send(
+                writer,
+                path,
+                TakeVirtueOrFlaw,
+                actor=Desk(),
+                entry=EntryRef(id="practice:silent_craft", choices=(lang,)),
+            ),
+            match="Language",
         )
-        assert isinstance(bad_lang, Refused) and "Language" in bad_lang.words
         lineage = send(
             writer,
             path,
@@ -140,15 +143,22 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
             Chosen(blank="second form", value="ignem"),
         )
         _take(writer, path, "clashing_pairs", *pair_one)
-        for bad_pair in (pair_swapped, pair_same):
-            bad = send(
+        for bad_pair, match in (
+            (pair_swapped, "only once for each"),
+            (pair_same, "choices must differ"),
+        ):
+            assert_refused_unchanged(
                 writer,
                 path,
-                TakeVirtueOrFlaw,
-                actor=Desk(),
-                entry=EntryRef(id="practice:clashing_pairs", choices=bad_pair),
+                lambda pair=bad_pair: send(
+                    writer,
+                    path,
+                    TakeVirtueOrFlaw,
+                    actor=Desk(),
+                    entry=EntryRef(id="practice:clashing_pairs", choices=pair),
+                ),
+                match=match,
             )
-            assert isinstance(bad, Refused)
 
         opened = _spend_on_bows(writer, path)
         with SagaReader.open(path) as saga:

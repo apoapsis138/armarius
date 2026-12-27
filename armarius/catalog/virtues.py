@@ -431,21 +431,7 @@ class VirtueOrFlaw(CatalogEntry):
                 raise ValueError(f"each needs a name of its own, not {TYPE_BLANK!r}")
         if self.choices_differ and len(kinds) < 2:
             raise BadField("it has no two blanks to tell apart", "choices_differ")
-        if self.choice_groups:
-            telling = {
-                b.name: (b.kind, b.types, b.no_languages, b.ids)
-                for b in self.blanks
-                if b.tells_apart and not (b.several or b.if_chosen)
-            }
-            flat = [name for group in self.choice_groups for name in group]
-            widths = {len(group) for group in self.choice_groups}
-            with naming("choice_groups"):
-                if len(self.choice_groups) < 2 or widths == {0} or len(widths) != 1:
-                    raise ValueError("needs two or more groups of equal size")
-                if len(flat) != len(set(flat)) or not telling.keys() >= set(flat):
-                    raise ValueError("each blank belongs to one telling group")
-                if len({tuple(telling[n] for n in g) for g in self.choice_groups}) != 1:
-                    raise ValueError("each group must ask for the same kinds")
+        self._check_choice_groups()
         written = [("name", self.name)]
         written += [("grants", given.content) for given in self.grants.reputations]
         written += [("grants", given.name) for given in self.grants.traits]
@@ -508,6 +494,25 @@ class VirtueOrFlaw(CatalogEntry):
                         index,
                         "if_chosen",
                     )
+
+    def _check_choice_groups(self) -> None:
+        """ValueError for malformed interchangeable blank groups."""
+        if not self.choice_groups:
+            return
+        telling = {
+            b.name: (b.kind, b.types, b.no_languages, b.ids)
+            for b in self.blanks
+            if b.tells_apart and not (b.several or b.if_chosen)
+        }
+        flat = [name for group in self.choice_groups for name in group]
+        widths = {len(group) for group in self.choice_groups}
+        with naming("choice_groups"):
+            if len(self.choice_groups) < 2 or widths == {0} or len(widths) != 1:
+                raise ValueError("needs two or more groups of equal size")
+            if len(flat) != len(set(flat)) or not telling.keys() >= set(flat):
+                raise ValueError("each blank belongs to one telling group")
+            if len({tuple(telling[n] for n in g) for g in self.choice_groups}) != 1:
+                raise ValueError("each group must ask for the same kinds")
 
     def _check_aims(self) -> None:
         """ValueError for a `Modifier` aimed by a blank that may go unfilled
