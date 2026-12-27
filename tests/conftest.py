@@ -73,10 +73,11 @@ def saga_snapshot(path: Path) -> tuple[object, ...]:
             saga.kept_overflow(),
             saga.kept_pictures(),
             saga.saga_sources(),
+            saga.retired_players(),
         )
     with SeatAuthReader.open(path) as auth, auth.snapshot():
-        seats_state = (auth.saved_seats(), auth.retired_players())
-    return (*domain, *seats_state, undo_bytes)
+        seats_state = auth.saved_seats()
+    return (*domain, seats_state, undo_bytes)
 
 
 def _die_snapshot(dice: object | None) -> object:

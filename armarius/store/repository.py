@@ -22,7 +22,7 @@ from pathlib import Path
 from sqlite3 import Connection
 from typing import Any, Self, cast
 
-from ..records import ROLES, Record, Role, SagaInfo, SagaSource, Season, choices_text
+from ..records import Record, Role, SagaInfo, SagaSource, Season
 from . import boundary, pictures, seats, sources, writer
 from .errors import (
     InvalidRecord,
@@ -82,12 +82,6 @@ class SagaPlayer:
     id: str
     name: str
     role: Role
-
-
-def _player_role(value: str) -> Role:
-    if value in ROLES:
-        return value
-    raise InvalidRecord(f"Player role must be {choices_text(Role)}.")
 
 
 def _ids(about: Iterable[str] | None) -> str | None:
@@ -315,7 +309,7 @@ class SagaReads:
         ordered by id."""
         rows = self._rows("SELECT id, name, role FROM player ORDER BY id")
         return tuple(
-            SagaPlayer(id=row[0], name=row[1], role=_player_role(row[2]))
+            SagaPlayer(id=row[0], name=row[1], role=boundary.check_role(row[2]))
             for row in rows
         )
 

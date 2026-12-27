@@ -840,7 +840,7 @@ def test_saga_reads_exposes_players_without_credentials_and_seat_auth_reader_rea
         assert state.players == (saved_ana,)
         assert len(state.devices) == 1
         assert state.devices[0].credential_hash == cred_hash
-        assert auth.retired_players() == frozenset({gone.id})
+        assert not hasattr(auth, "retired_players")
 
     with pytest.raises(NotASaga):
         SeatAuthReader.open(tmp_path / "missing.armarius")

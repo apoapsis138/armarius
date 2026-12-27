@@ -21,13 +21,13 @@ from typing import Literal, Self, cast, get_args
 
 from ..records import (
     NOT_PLAYER_IDS,
-    ROLES,
     Record,
     Role,
     check_plain_id,
     choices_text,
     owner_of,
 )
+from . import boundary
 from . import kinds as store_kinds
 from .errors import InvalidRecord, LinkError, MissingRecord, UnreadableSaga
 from .kinds import Kind
@@ -63,12 +63,6 @@ def _check_name(value: str, what: str) -> str:
     ):
         raise InvalidRecord(f"{what} must be one short line of plain text.")
     return value
-
-
-def _check_role(value: str) -> Role:
-    if value in ROLES:
-        return value
-    raise InvalidRecord(f"Player role must be {choices_text(Role)}.")
 
 
 def _check_hex(value: str, pattern: re.Pattern[str], what: str) -> str:
@@ -115,7 +109,7 @@ class SavedPlayer:
     def __post_init__(self) -> None:
         _check_player_id(self.id)
         _check_name(self.name, "Player name")
-        _check_role(self.role)
+        boundary.check_role(self.role)
         if (self.passcode_salt is None) != (self.passcode_digest is None):
             raise InvalidRecord("Passcode salt and digest must both be set or absent.")
         if self.passcode_salt is not None:
@@ -289,19 +283,12 @@ def _load_players(connection: Connection, path: Path) -> tuple[SavedPlayer, ...]
         SavedPlayer(
             id=row[0],
             name=row[1],
-            role=_check_role(row[2]),
+            role=boundary.check_role(row[2]),
             passcode_salt=row[3],
             passcode_digest=row[4],
         )
         for row in rows
     )
-
-
-def _load_retired_players(connection: Connection, path: Path) -> frozenset[str]:
-    """Retired Player ids that may never be reused."""
-    with readable(path):
-        rows = connection.execute("SELECT id FROM retired_player").fetchall()
-    return frozenset(cast(str, row[0]) for row in rows)
 
 
 def _load_seats(connection: Connection, path: Path) -> SavedSeatsState:
@@ -376,8 +363,8 @@ def _load_seats(connection: Connection, path: Path) -> SavedSeatsState:
 
 class SeatAuthReads:
     """Read-only access to saved Remote-seat authentication tables (Players
-    with passcode hashes, Device credential hashes, Invites, join requests,
-    passcode requests and retired Player ids), segregated from `SagaReads`."""
+    with passcode hashes, Device credential hashes, Invites, join requests
+    and passcode requests), segregated from `SagaReads`."""
 
     def __init__(self, connection: Connection, path: Path) -> None:
         self._connection = connection
@@ -394,13 +381,9 @@ class SeatAuthReads:
         ordered by id."""
         return _load_players(self._connection, self._path)
 
-    def retired_players(self) -> frozenset[str]:
-        """Every removed Player id that may never be reused."""
-        return _load_retired_players(self._connection, self._path)
-
     def saved_seats(self) -> SavedSeatsState:
         """Active saved Remote-seat tables in the saga file, read from one
-        consistent snapshot (retired Player ids are read via `retired_players()`)."""
+        consistent snapshot (retired Player ids live on `SagaReads`)."""
         with self.snapshot():
             return _load_seats(self._connection, self._path)
 
@@ -511,7 +494,7 @@ class SeatRepository(SeatAuthReads):
     ) -> SavedPlayer:
         """Create a Player with a fresh writer-minted never-reused id."""
         _check_name(name, "Player name")
-        _check_role(role)
+        boundary.check_role(role)
         with self._write() as conn:
             player_id = self._mint_player_id(conn)
             player = SavedPlayer(
@@ -551,7 +534,7 @@ class SeatRepository(SeatAuthReads):
     def set_role(self, player_id: str, role: Role) -> None:
         """Update a Player's role, refusing storyguide demotion while any
         record names them as `storyguide_id`."""
-        _check_role(role)
+        boundary.check_role(role)
         with self._write() as conn:
             row = conn.execute(
                 "SELECT role FROM player WHERE id = ?", (player_id,)
@@ -835,7 +818,7 @@ class SeatRepository(SeatAuthReads):
             if row is None:
                 raise MissingRecord("That computer is not an active seat.")
             player_id = cast(str, row[0])
-            role = _check_role(row[1])
+            role = boundary.check_role(row[1])
             conn.execute("UPDATE device SET revoked = 1 WHERE id = ?", (computer_id,))
             cleared_reset = (
                 conn.execute(

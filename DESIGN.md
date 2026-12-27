@@ -56,8 +56,8 @@ feature adds its own.
 `tests/test_import_contracts.py` holds the boundaries: no Qt in the core,
 no `aiohttp` outside `remote/`, no `sqlite3` outside the store, the frozen
 5.x reader imported by the converter alone, one module opening a write
-connection, and no seat-authentication reader or credential type imported by
-`rules/`, `port/` or `seats/`. It also holds the type check to strict for everything in
+connection, and seat-authentication readers, raw store reader openers and
+credential types imported only by `store/`, `commands/` and `remote/`. It also holds the type check to strict for everything in
 `armarius/` and `tools/` that isn't quarantined: a new module is checked
 strictly from the start.
 
@@ -220,8 +220,8 @@ table. `SagaReads` exposes domain reads and non-credential player roster
 entries (`SagaPlayer`) alone; seat authentication material (passcode hashes,
 Device credential hashes, Invites and requests) is segregated on
 `SeatAuthReads` (`SeatAuthReader` and `SeatRepository` in
-`armarius/store/seats.py`), used only by `commands/` and `remote/`
-(`tests/test_import_contracts.py`, `tests/test_disclosure_guard.py`).
+`armarius/store/seats.py`), imported only by `store/`, `commands/` and
+`remote/` (`tests/test_import_contracts.py`, `tests/test_disclosure_guard.py`).
 
 A 5.x `.json` saga converts on first open, through a frozen copy of the 5.x
 reader, into a temporary file that is checked before the original moves to

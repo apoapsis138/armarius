@@ -64,8 +64,9 @@ def saga_version(path: Path, known: int) -> int:
 
 def open_reader(path: Path, known: int) -> Connection:
     """Open `path` read-only after confirming its schema version matches
-    `known`. NotASaga or NewerSaga as for `saga_version`; StoreError if the
-    saga is older than `known`, since only its writer may bring it up to date."""
+    `known`, the number of migrations this Armarius has. NotASaga or
+    NewerSaga as for `saga_version`; StoreError if the saga is older than
+    `known`, since only its writer may bring it up to date."""
     if saga_version(path, known) < known:
         raise StoreError(
             f"{path.name} must be opened for writing first, so it is "
