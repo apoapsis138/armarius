@@ -2656,7 +2656,8 @@
       "facts": [
         {
           "name": "felt_as",
-          "manner": "blatant_magical_air"
+          "manner": "blatant_magical_air",
+          "amount": -6
         }
       ],
       "not_applied": [

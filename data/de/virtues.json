@@ -253,6 +253,11 @@
       "facts": [
         {
           "name": "has_the_gift"
+        },
+        {
+          "name": "felt_as",
+          "manner": "the_gift",
+          "amount": -3
         }
       ],
       "not_applied": [

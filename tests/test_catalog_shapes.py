@@ -208,6 +208,19 @@ def _row(**fields: Any) -> dict[str, Any]:
                 ("creation_only", True, "is never for creation only"),
             )
         ),
+        *(
+            ("virtue", {"facts": [{"name": "felt_as", **said}]}, f"facts.0.{at}", words)
+            for said, at, words in (
+                ({"manner": "inoffensive"}, "to", "so to one kind"),
+                ({"manner": "magical_air", "to": "demons"}, "to", "so to one kind"),
+                ({"manner": "magical_air"}, "amount", "adds an amount"),
+                (
+                    {"manner": "inoffensive", "to": "demons", "amount": -3},
+                    "amount",
+                    "adds an amount",
+                ),
+            )
+        ),
         (
             "virtue",
             {"facts": [{**GIFTED, "detail": 1}]},

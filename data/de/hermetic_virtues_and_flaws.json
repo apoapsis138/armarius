@@ -535,7 +535,8 @@
       "facts": [
         {
           "name": "felt_as",
-          "manner": "gentle_gift"
+          "manner": "gentle_gift",
+          "amount": 0
         }
       ]
     },
@@ -1265,7 +1266,8 @@
       "facts": [
         {
           "name": "felt_as",
-          "manner": "blatant_gift"
+          "manner": "blatant_gift",
+          "amount": -6
         }
       ],
       "not_applied": [

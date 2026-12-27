@@ -2209,7 +2209,8 @@
       "facts": [
         {
           "name": "felt_as",
-          "manner": "magical_air"
+          "manner": "magical_air",
+          "amount": -3
         }
       ]
     },

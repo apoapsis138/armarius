@@ -31,6 +31,7 @@ from .shapes import (
     check_counts,
     check_trimmed,
     folded,
+    naming,
 )
 from .vocabulary import (
     Barrable,
@@ -155,12 +156,21 @@ class FeltAs(AnyFact):
 
     name: ClassVar[Literal["felt_as"]] = "felt_as"
     manner: GiftManner
+    #: What it adds to a total based on social interaction; None for what is
+    #: inoffensive, which only takes another's away.
+    amount: int | None = None
     #: The one kind of being an inoffensive one doesn't bother.
     to: BeingKind | None = None
 
     def __post_init__(self) -> None:
-        if (self.to is None) == (self.manner == "inoffensive"):
+        inoffensive = self.manner == "inoffensive"
+        if (self.to is None) == inoffensive:
             raise BadField("only what is inoffensive is so to one kind", "to")
+        if (self.amount is None) != inoffensive:
+            raise BadField("all but what is inoffensive adds an amount", "amount")
+        if self.amount is not None:
+            with naming("amount"):
+                check_int(self.amount, "amount")
         AnyFact.__post_init__(self)
 
 

@@ -218,7 +218,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             **dict.fromkeys(
                 (MayEnter, TrainedIn, BarredFrom), _f(nested=_FACT, plain="target")
             ),
-            FeltAs: _f(nested=_FACT, plain="manner to"),
+            FeltAs: _f(nested=_FACT, plain="manner amount to"),
             Opens: _f("target stage", _FACT, "detail most_score"),
             Closes: _f("target apart_from", _FACT, "detail chosen creation_only"),
             ZeroAlwaysBotches: _f("target", _FACT, "detail chosen"),

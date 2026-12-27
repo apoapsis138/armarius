@@ -121,9 +121,9 @@ BeingKind = Literal[
 ]
 
 
-#: How others feel The Gift, or what is like it, apart from its ordinary way;
-#: `rules/the_gift.py` holds what each adds.
+#: How others feel The Gift, first as most have it, or what is like it.
 GiftManner = Literal[
+    "the_gift",
     "gentle_gift",
     "blatant_gift",
     "magical_air",

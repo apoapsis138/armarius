@@ -7,7 +7,6 @@ person, so that whatever is based on social interaction agrees.
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass
 from typing import NamedTuple
 
 from ..catalog import (
@@ -19,7 +18,6 @@ from ..catalog import (
     Citation,
     FeltAs,
     GiftManner,
-    HasTheGift,
     IgnoresTheGift,
 )
 from ..records import SupernaturalRealm
@@ -43,27 +41,22 @@ KIND_OF_REALM: dict[SupernaturalRealm, BeingKind] = {
 }
 
 
-class _Manner(NamedTuple):
+#: What a roll calls each manner, the one that replaces every other first:
+#: Magical Air is only for whoever has no Gift, and its Blatant form is for
+#: either (DE p. 120).
+_LABELS: dict[GiftManner, str] = {
+    "blatant_magical_air": "Magical Air (Blatant)",
+    "magical_air": "Magical Air",
+    "blatant_gift": "Gift (Blatant)",
+    "gentle_gift": "Gift (Gentle)",
+    "the_gift": "Gift",
+}
+_NEEDS_THE_GIFT: tuple[GiftManner, ...] = ("blatant_gift", "gentle_gift")
+
+
+class _Felt(NamedTuple):
     label: str
     amount: int
-
-
-#: What each manner adds, the one that replaces every other first: Magical Air
-#: is only for whoever has no Gift, and its Blatant form is for either (DE p. 120).
-_MANNERS: dict[GiftManner, _Manner] = {
-    "blatant_magical_air": _Manner("Magical Air (Blatant)", -6),
-    "magical_air": _Manner("Magical Air", -3),
-    "blatant_gift": _Manner("Gift (Blatant)", -6),
-    "gentle_gift": _Manner("Gift (Gentle)", 0),
-}
-#: The Gift as most have it (DE p. 204).
-_ORDINARY = _Manner("Gift", -3)
-_OF_THE_GIFT: tuple[GiftManner, ...] = ("blatant_gift", "gentle_gift")
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class _Felt:
-    manner: _Manner
     source: CatalogEntry
     citation: Citation
 
@@ -109,8 +102,7 @@ def gift_line(context: RuleContext) -> Line | None:
     other, felt = context.other, _felt(context)
     if other is None or felt is None:
         return None
-    label, amount = felt.manner
-    citation = felt.citation
+    label, amount, source, citation = felt
     if amount and (excuses := tuple(_excuses(context, other))):
         read = excuses if other.as_read is None else _excuses(context, other.as_read)
         # Theirs alone: that another of them isn't so would tell them why.
@@ -121,7 +113,7 @@ def gift_line(context: RuleContext) -> Line | None:
     elif amount and other.as_read and any(_excuses(context, other.as_read)):
         return None
     return Line(
-        source_id=felt.source.id,
+        source_id=source.id,
         label=label,
         amount=amount,
         citation=citation,
@@ -131,14 +123,18 @@ def gift_line(context: RuleContext) -> Line | None:
 
 def _felt(context: RuleContext) -> _Felt | None:
     """How their Gift is felt, or what they have like it."""
-    gift = next((entry for entry, *_ in facts_in_force(context, HasTheGift)), None)
-    said = {fact.manner: entry for entry, _, fact in facts_in_force(context, FeltAs)}
-    for name, manner in _MANNERS.items():
-        if (entry := said.get(name)) and (gift or name not in _OF_THE_GIFT):
-            return _Felt(manner=manner, source=entry, citation=entry.citation)
-    if gift is None:
-        return None
-    return _Felt(manner=_ORDINARY, source=gift, citation=GIFT_CITATION)
+    said = {
+        fact.manner: (entry, fact.amount)
+        for entry, _, fact in facts_in_force(context, FeltAs)
+        if fact.amount is not None
+    }
+    for manner, label in _LABELS.items():
+        if manner in said and (manner not in _NEEDS_THE_GIFT or has_the_gift(context)):
+            entry, amount = said[manner]
+            # What The Gift adds is printed apart from its entry.
+            cited = GIFT_CITATION if manner == "the_gift" else entry.citation
+            return _Felt(label, amount, entry, cited)
+    return None
 
 
 def _excuses(context: RuleContext, other: OtherPerson) -> Iterator[GiftExcuse]:
