@@ -393,10 +393,11 @@ class SaveBeforePlayForm:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        found = subject(saga, viewer, self.character_id, catalog)
-        if found is None or not (steps := unsaved(found, self.typed)):
-            return None
-        made = character_worksheet(saga, viewer, self.character_id, catalog)
+        with saga.snapshot():
+            found = subject(saga, viewer, self.character_id, catalog)
+            if found is None or not (steps := unsaved(found, self.typed)):
+                return None
+            made = character_worksheet(saga, viewer, self.character_id, catalog)
         if made is None:
             return None
         passages = (_unsaved_rows(found, steps), *_recap(made))
