@@ -401,7 +401,7 @@ class Catalog:
         if isinstance(ability, Ability):
             if not blank.takes(ability):
                 if blank.no_languages and ability.is_language:
-                    raise ValueError(f"Its {blank.name} can't be a Language.")
+                    raise ValueError("Languages can't be chosen.")
                 types = " or ".join(each.capitalize() for each in blank.types)
                 raise ValueError(
                     f"Its {blank.name} must be an Ability of type {types}."
