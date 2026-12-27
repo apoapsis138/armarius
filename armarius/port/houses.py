@@ -28,7 +28,9 @@ from ..rules import (
 )
 from ..seats import SeenCharacter, Viewer, as_seen, readable, seen
 from ..store import SagaReads
-from .creation import Subject, called, character_read, subject
+from .biography import may_write
+from .creation import Subject, called, character_read, subject, text
+from .description import house_summary
 from .entry_choices import Asking, GivenFor, joined, listed_entry, tick_from
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary
@@ -52,8 +54,15 @@ class EditHouseForm:
         context = _with_ids(found.context)
         character = context.character
         houses = {house.id: house for house in open_houses(context)}
-        named = {NONE: "(none selected)"}
-        named |= {id: house.label() for id, house in houses.items()}
+        listing = SectionView(
+            key="Houses",
+            title="Houses",
+            columns=("Name",),
+            entries=(
+                Entry(key=NONE, cells=("(none selected)",)),
+                *(_listed_house(catalog, house) for house in houses.values()),
+            ),
+        )
         before = _given_for(character, lambda grant: grant.by_house)
         # A House's gift needs no room beside its last one, or beside a copy
         # they paid for, which becomes the House's.
@@ -64,7 +73,14 @@ class EditHouseForm:
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, ChooseHouse]:
             asking = Asking(room, given)
             now = character.house or NONE
-            picked = asking.pick("house", "House", named, now, unmade="(choose one)")
+            question = Question(
+                key="house",
+                label="House",
+                kind="pick",
+                now=now if now in houses else NONE,
+                listing=listing,
+            )
+            picked = asking.picked(question)
             house = houses.get(picked)
             choices = choices_of_house(context, house) if house else ()
             picks = asking.gifts(choices, before(picked), picked)
@@ -87,7 +103,11 @@ class EditHouseForm:
                     page = check.citation.printed
                     yield f"{check.mark} {check.words.rstrip('.')} ({page})."
 
-            return _asked(asking, says)
+            asked = _asked(asking, says)
+            later = [each.label for each in asked.questions[1:]]
+            if later and asking.unmade:
+                return replace(asked, says=f"Next, choose: {', '.join(later)}.")
+            return asked
 
         return FormRequest(
             title="Edit House",
@@ -172,8 +192,8 @@ class StatusVirtueForm:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class VotingSigilForm:
-    """Who holds their voting sigil, which their storyguide says."""
+class HermeticBackgroundForm:
+    """A magus's Wizard's Sigil and who holds a member's voting sigil."""
 
     character_id: str
 
@@ -182,52 +202,95 @@ class VotingSigilForm:
     ) -> FormRequest | None:
         with saga.snapshot():
             found = subject(saga, viewer, self.character_id, catalog, play_state=None)
-            if found is None or not may_give_sigil(found):
+            if found is None or not may_edit_background(found):
                 return None
             character = found.character
+            edits_sigil = may_edit_wizard_sigil(found)
+            edits_voting = may_give_sigil(found)
             held = character.sigil_holder_id
             others: dict[str, tuple[str, int]] = {}
-            for each in readable(saga, Character, viewer):
-                read = character_read(saga, viewer, each.id, catalog)
-                # One who holds it already may keep it, whatever they now are.
-                if read and (
-                    each.id == held
-                    or (each.id != character.id and is_of_the_order(read[0].rules))
-                ):
-                    others[each.id] = (called(read[0].seen), read[1])
-        by_name = sorted(others, key=lambda id: others[id][0].casefold())
-        named = {NONE: "(they cast it)"} | {id: others[id][0] for id in by_name}
-        question = Question(
-            key="holder",
-            label="Voting sigil held by",
-            kind="pick",
-            now=held or NONE,
-            choices=tuple(Choice(value=id, label=name) for id, name in named.items()),
-            note="Only a member of the Order may hold it (DE p. 224).",
-        )
+            if edits_voting:
+                for each in readable(saga, Character, viewer):
+                    read = character_read(saga, viewer, each.id, catalog)
+                    # One who holds it already may keep it, whatever they now are.
+                    if read and (
+                        each.id == held
+                        or (each.id != character.id and is_of_the_order(read[0].rules))
+                    ):
+                        others[each.id] = (
+                            holder_called(read[0].seen, catalog),
+                            read[1],
+                        )
+        questions: list[Question] = []
+        if edits_sigil:
+            questions.append(
+                Question(
+                    key="wizard_sigil",
+                    label="Wizard's Sigil",
+                    kind="long_text",
+                    now=character.wizard_sigil,
+                )
+            )
+        named: dict[str, str] = {}
+        if edits_voting:
+            by_name = sorted(others, key=lambda id: others[id][0].casefold())
+            named = {NONE: "Self"} | {id: others[id][0] for id in by_name}
+            questions.append(
+                Question(
+                    key="holder",
+                    label="Voting Sigil held by",
+                    kind="pick",
+                    now=held or NONE,
+                    choices=tuple(
+                        Choice(value=id, label=name) for id, name in named.items()
+                    ),
+                    note="Only a member of the Order may hold it (DE p. 224).",
+                )
+            )
+        asked = Asked(questions=tuple(questions))
 
         def build(answers: Mapping[str, Answer]) -> Put:
-            holder = str(answers["holder"])
-            casts = holder == NONE
-            whose = f"{called(found.seen)}'s voting sigil"
-            if holder == (held or NONE):
-                # It may be held by someone this viewer isn't told of.
-                words = f"{whose} stays as it was."
-            elif casts:
-                words = f"{called(found.seen)} casts their own voting sigil."
+            sigil = character.wizard_sigil
+            if edits_sigil:
+                said = text(answers, "wizard_sigil", sigil)
+                sigil = sigil if said == sigil else said.rstrip()
+            sigil_changed = sigil != character.wizard_sigil
+            new_holder = character.sigil_holder_id
+            voting_changed = False
+            versions: dict[str, int] = {}
+            if edits_voting:
+                holder = str(answers["holder"])
+                casts = holder == NONE
+                new_holder = None if casts else holder
+                voting_changed = holder != (held or NONE)
+                versions = {id: others[id][1] for id in (held, holder) if id in others}
+            who_name = called(found.seen)
+            if sigil_changed and voting_changed:
+                words = f"{who_name}'s Hermetic Background changed."
+            elif sigil_changed:
+                words = f"{who_name}'s Wizard's Sigil changed."
+            elif voting_changed:
+                whose = f"{who_name}'s voting sigil"
+                if new_holder is None:
+                    words = f"{who_name} casts their own voting sigil."
+                else:
+                    words = f"{named[new_holder]} holds {whose}."
             else:
-                words = f"{named[holder]} holds {whose}."
-            versions = {id: others[id][1] for id in (held, holder) if id in others}
+                words = f"{who_name}'s Hermetic Background stays as it was."
             return Put(
                 actor=found.actor,
                 read=RecordsRead({**found.read.versions, **versions}),
-                record=replace(character, sigil_holder_id=None if casts else holder),
+                record=replace(
+                    character,
+                    wizard_sigil=sigil,
+                    sigil_holder_id=new_holder,
+                ),
                 words=words,
             )
 
         return FormRequest(
             title="Edit Hermetic Background",
-            asks=lambda _: Asked(questions=(question,)),
+            asks=lambda _: asked,
             build=build,
             confirm="Save",
         )
@@ -242,6 +305,14 @@ def may_give_sigil(found: Subject) -> bool:
     return found.standing == "storyguide" and is_of_the_order(found.context)
 
 
+def may_edit_wizard_sigil(found: Subject) -> bool:
+    return found.character.type == "magus" and may_write(found, "wizard_sigil")
+
+
+def may_edit_background(found: Subject) -> bool:
+    return may_edit_wizard_sigil(found) or may_give_sigil(found)
+
+
 def concept_acts(found: Subject) -> Iterator[Act]:
     """What the Concept step chooses for them."""
     if may_choose_house(found.context):
@@ -253,34 +324,49 @@ def concept_acts(found: Subject) -> Iterator[Act]:
         yield Act(label="Choose status Virtue", form=form)
 
 
-def sigil_holder(saga: SagaReads, viewer: Viewer, seen_character: SeenCharacter) -> str:
-    """The name of who holds their voting sigil; empty for none `viewer` may
+def holder_called(seen_character: SeenCharacter, catalog: Catalog) -> str:
+    """How a voting sigil's holder is named: with their House when known."""
+    name = called(seen_character)
+    house = catalog.known(seen_character.character.house or "")
+    if isinstance(house, House):
+        return f"{name} ex {house.label()}"
+    return name
+
+
+def sigil_holder(
+    saga: SagaReads, viewer: Viewer, seen_character: SeenCharacter, catalog: Catalog
+) -> str:
+    """How who holds their voting sigil is named; empty for none `viewer` may
     know of."""
     stored = seen(viewer, saga, seen_character.character.sigil_holder_id or "")
     holder = stored.record if stored else None
     if not isinstance(holder, Character):
         return ""
     projected = as_seen(holder, viewer.standing(holder), lambda _: False)
-    return called(projected)
+    return holder_called(projected, catalog)
 
 
 def with_sigil(found: Subject, listed: SectionView, holder: str) -> SectionView:
     """The Hermetic Background `listed`, with who holds their voting sigil and
-    whoever may change that. Before one who doesn't run them, a sigil they
-    can't name the holder of is left out: it may be held by someone they don't
-    know of, and saying which would tell them so."""
+    whoever may change the section. Before one who doesn't run them, a sigil
+    they can't name the holder of is left out: it may be held by someone they
+    don't know of, and saying which would tell them so."""
     if not is_of_the_order(found.context):
         return listed
     runs = may_give_sigil(found)
-    if not holder and not runs:
-        return listed
-    said = f"{holder} holds it" if holder else "They cast it"
-    entry = Entry(key="Voting sigil", cells=("Voting sigil", said))
-    form = VotingSigilForm(character_id=found.character.id)
+    entries = listed.entries
+    if holder or runs:
+        entry = Entry(
+            key="Voting Sigil held by",
+            cells=("Voting Sigil held by", holder or "Self"),
+        )
+        facts = tuple(e for e in entries if not e.group)
+        grouped = tuple(e for e in entries if e.group)
+        entries = (*facts, entry, *grouped)
+    form = HermeticBackgroundForm(character_id=found.character.id)
     edit = Act(label="Edit", form=form, in_full="Edit Hermetic Background")
-    return replace(
-        listed, entries=(*listed.entries, entry), acts=(edit,) if runs else ()
-    )
+    acts = (edit,) if may_edit_background(found) else ()
+    return replace(listed, entries=entries, acts=acts)
 
 
 def still_to_come(context: RuleContext) -> Iterator[Check]:
@@ -403,6 +489,15 @@ def _abilities(
         for held in character.abilities
         if held.grants and held.id in context.catalog
     }
+
+
+def _listed_house(catalog: Catalog, house: House) -> Entry:
+    return Entry(
+        key=house.id,
+        cells=(house.label(),),
+        citation=house.text_citation,
+        details=house_summary(house, catalog),
+    )
 
 
 def _listed_kind(catalog: Catalog, kind: MythicCompanionKind) -> Entry:

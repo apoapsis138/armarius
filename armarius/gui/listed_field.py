@@ -68,11 +68,10 @@ def _facts_of(entry: Entry) -> str:
     """What is said beside the list of the highlighted one, as markup."""
     if (details := entry.details) is None:
         return ""
-    parts = [
-        "\n".join(
-            f"[b]{escape(it.label)}:[/] {escape(it.value)}" for it in details.facts
-        )
-    ]
+    facts_block = "\n".join(
+        f"[b]{escape(it.label)}:[/] {escape(it.value)}" for it in details.facts
+    )
+    parts = [facts_block] if facts_block else []
     if details.description:
         parts.append(markdown_text(details.description))
     if details.description and details.abridged:
@@ -137,6 +136,7 @@ class ListedField(QWidget):
 
     def _facts_pane(self) -> QWidget:
         self.facts = rich_label()
+        self.facts.setFont(serif(VALUE))
         self.facts.setWordWrap(True)
         self.facts.setAlignment(Qt.AlignmentFlag.AlignTop)
         scroll = QScrollArea()

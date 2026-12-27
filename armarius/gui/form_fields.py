@@ -29,7 +29,7 @@ from ..port import Answer, AnswerKind, Passage, Question
 from .choices import NarrowingPick
 from .markup_html import marked, to_html
 from .style.pieces import serif, text
-from .style.tokens import HINT, LABEL, XS, M, S
+from .style.tokens import HINT, LABEL, VALUE, XS, M, S
 from .themes import Palette
 
 _NONE_PICKED = "(choose one)"
@@ -129,6 +129,7 @@ def _short_text_field(question: Question, said: Said) -> Field:
 
 def _long_text_field(question: Question, said: Said) -> Field:
     box = QPlainTextEdit()
+    box.setFont(serif(VALUE))
     box.setFixedHeight(_LONG_TEXT)
     box.setTabChangesFocus(True)
 

@@ -176,6 +176,7 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
     bought = Manner(bold=True, together=2, source="none")
     plain = Shown(manner=Manner(bold=True))
     return {
+        "hermetic_background": Shown(),
         "personality_traits": plain,
         "reputations": plain,
         "characteristics": Shown(manner=Manner(bold=True, source="aside")),

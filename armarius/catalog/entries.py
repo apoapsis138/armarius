@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 
 from ..records import (
     CHARACTERISTICS,
@@ -25,7 +25,7 @@ from .shapes import (
     check_texts,
     naming,
 )
-from .vocabulary import ArtKind
+from .vocabulary import ArtKind, LeaderTitle
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -45,14 +45,55 @@ class PendingWarping(Authored):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class House(CatalogEntry):
-    """A Hermetic House (DE pp. 45-46). Its `name` leaves out "House"."""
+    """A Hermetic House (DE pp. 13-17, 45-46). Its `name` leaves out "House"."""
 
     grants: Grants = field(default_factory=Grants)
     warping: PendingWarping | None = None
+    #: How the House titles its head and who holds the post in 1220 (DE pp. 13-17).
+    leader_title: LeaderTitle = ""
+    leader: str = ""
+    #: The House's domus magna and the Tribunal it sits in (DE pp. 13-17).
+    domus_magna: str = ""
+    tribunal: str = ""
+    #: The page where the House's book description starts, when it differs from
+    #: `citation.page` (where its creation grants are printed).
+    text_page: int | None = None
+    #: The book's whole description, word for word, as Markdown.
+    text: str = ""
+    #: A short version of a long `text`, in the app's words, to show first.
+    summary: str = ""
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
         check_chosen(self, "grants")
+        check_texts(self, "leader", "domus_magna", "tribunal", "text", "summary")
+        check_counts(self, "text_page", least=1)
+        if bool(self.leader) != bool(self.leader_title):
+            with naming("leader" if self.leader_title else "leader_title"):
+                raise ValueError("leader and leader_title must be given together")
+        if self.tribunal and not self.domus_magna:
+            with naming("tribunal"):
+                raise ValueError("tribunal requires domus_magna")
+        with naming("summary"):
+            if len(self.summary) > LONG_TEXT:
+                raise ValueError(f"at most {LONG_TEXT} characters")
+            if len(self.text) > LONG_TEXT and not self.summary:
+                raise ValueError(f"a text over {LONG_TEXT} characters needs one")
+
+    @property
+    def text_citation(self) -> Citation:
+        """Where the House's description is printed, or its own citation if none
+        is said."""
+        if self.text_page is None:
+            return self.citation
+        return replace(self.citation, page=self.text_page)
+
+    @property
+    def domus_magna_in_full(self) -> str:
+        """Its domus magna, with its Tribunal when one is named."""
+        if self.domus_magna and self.tribunal:
+            return f"{self.domus_magna}, {self.tribunal}"
+        return self.domus_magna
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -11,7 +11,7 @@ from collections.abc import Iterable
 from itertools import zip_longest
 from textwrap import shorten
 
-from ..catalog import Catalog, CitedTable, EntryRef, House, VirtueOrFlaw
+from ..catalog import Catalog, CitedTable, EntryRef, House, OutOfPlay, VirtueOrFlaw
 from ..records import MOST_TRAIT, Reputation, Secret
 from ..rules import (
     PERSONALITY_CITATION,
@@ -26,7 +26,7 @@ from ..rules import (
 )
 from ..seats import SeenCharacter
 from .creation import signed
-from .sheet import Entry, Fact, Group, Section, SeenContext, Summary
+from .sheet import Entry, Fact, Group, Section, SeenContext, Summary, with_text
 
 NOTHING = "Nothing recorded yet."
 NONE = "None recorded."
@@ -36,33 +36,81 @@ OUT_OF_PLAY = "Out of play"
 MOST_WORDS = 34
 
 
+def why_out_of_play(out: OutOfPlay) -> str:
+    why = "doesn't pass this version's checks" if out.problem else "is disabled"
+    return f"Out of play: {out.title} {why}, so this has no effect."
+
+
 def house_marked(house: House, catalog: Catalog) -> str:
     """The name of their House, and that it is out of play if it is."""
     out = catalog.set_aside(house.id)
     return f"{house.label()}  ·  {OUT_OF_PLAY}" if out else house.label()
 
 
+def house_summary(house: House, catalog: Catalog) -> Summary:
+    """What the sheet, Worksheet and House picker show of `house`."""
+    out = catalog.set_aside(house.id)
+    facts: list[Fact] = []
+    if house.leader:
+        facts.append(Fact(label=house.leader_title, value=house.leader))
+    if house.domus_magna_in_full:
+        facts.append(Fact(label="Domus Magna", value=house.domus_magna_in_full))
+    details = Summary(
+        title=f"House {house.label()}",
+        subtitle="Hermetic House",
+        facts=tuple(facts),
+        note=why_out_of_play(out) if out else "",
+    )
+    return with_text(details, house)
+
+
 def _told(facts: Iterable[Fact]) -> tuple[Entry, ...]:
     """Facts as entries, each known by its label; one nobody has recorded has
     an empty value."""
-    return tuple(Entry(key=f.label, cells=(f.label, f.value)) for f in facts)
+    return tuple(
+        Entry(
+            key=f.label,
+            cells=(f.label, f.value),
+            citation=f.citation,
+            details=f.details,
+        )
+        for f in facts
+    )
 
 
 def hermetic_background(context: SeenContext) -> tuple[Entry, ...]:
     character = context.character
-    house = context.catalog.known(character.house or "")
+    found = context.catalog.known(character.house or "")
+    house = found if isinstance(found, House) else None
     age = character.apprenticed_at
-    return _told(
-        (
-            Fact(
-                label="House",
-                value=house_marked(house, context.catalog)
-                if isinstance(house, House)
-                else character.house or "",
-            ),
-            Fact(label="Age of Apprenticeship", value="" if age is None else str(age)),
+    facts: list[Fact] = [
+        Fact(
+            label="House",
+            value=house_marked(house, context.catalog)
+            if house is not None
+            else character.house or "",
+            citation=house.text_citation if house is not None else None,
+            details=house_summary(house, context.catalog)
+            if house is not None
+            else None,
         )
+    ]
+    if house is not None and house.leader:
+        facts.append(Fact(label=house.leader_title, value=house.leader))
+    if house is not None and house.domus_magna:
+        facts.append(Fact(label="Domus Magna", value=house.domus_magna))
+    facts.append(
+        Fact(label="Age of Apprenticeship", value="" if age is None else str(age))
     )
+    entries = _told(facts)
+    if character.type == "magus":
+        sigil = Entry(
+            key="Wizard's Sigil",
+            cells=("Wizard's Sigil", character.wizard_sigil),
+            group="Wizard's Sigil",
+        )
+        return (*entries, sigil)
+    return entries
 
 
 def _given(catalog: Catalog, ref: EntryRef) -> tuple[str, str]:
@@ -301,8 +349,14 @@ DESCRIPTION: dict[str, Section] = {
             "apprenticed_at",
             "virtues_and_flaws",
             "sigil_holder_id",
+            "wizard_sigil",
         ),
         entries=hermetic_background,
+        groups=lambda context: (
+            (Group(key="Wizard's Sigil", title="Wizard's Sigil"),)
+            if context.character.type == "magus"
+            else ()
+        ),
         given=lambda context: is_of_the_order(context.rules),
     ),
     "personality_traits": Section(

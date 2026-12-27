@@ -113,9 +113,15 @@ def prose(words: str, p: Palette, *, initial: bool = True) -> QWidget:
     return box
 
 
-def fact_grid(facts: Sequence[Fact], p: Palette, columns: int = 3) -> QWidget:
+def fact_grid(
+    facts: Sequence[Fact],
+    p: Palette,
+    columns: int = 3,
+    choose: Callable[[str], None] | None = None,
+) -> QWidget:
     """Facts as small-caps labels over their values in the book face, a dim
-    dash for one with none, so the ones that have stand out."""
+    dash for one with none, so the ones that have stand out. One with details
+    and a `choose` handler draws its value as a link that opens those details."""
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
@@ -124,10 +130,26 @@ def fact_grid(facts: Sequence[Fact], p: Palette, columns: int = 3) -> QWidget:
     for place, fact in enumerate(facts):
         cell = QVBoxLayout()
         cell.setSpacing(0)
-        cell.addWidget(text(fact.label, p["label"], serif(LABEL, caps=True)))
-        ink = p["foreground"] if fact.value else p["dim"]
-        value = text(fact.value or "—", ink, serif(VALUE), wrap=True)
-        cell.addWidget(as_written(value))
+        cell.addWidget(text(fact.label, p["label"], serif(LABEL, caps=True), wrap=True))
+        if choose is not None and fact.details is not None and fact.value:
+            colour = p["heading"]
+            link = rich_label(
+                f'<a href="{html.escape(fact.label)}" '
+                f'style="color:{colour};text-decoration:underline">'
+                f"{html.escape(fact.value)}</a>"
+            )
+            link.setFont(serif(VALUE))
+            link.setWordWrap(True)
+            link.setTextInteractionFlags(
+                Qt.TextInteractionFlag.LinksAccessibleByMouse
+                | Qt.TextInteractionFlag.LinksAccessibleByKeyboard
+            )
+            link.linkActivated.connect(choose)
+            cell.addWidget(link)
+        else:
+            ink = p["foreground"] if fact.value else p["dim"]
+            value = text(fact.value or "—", ink, serif(VALUE), wrap=True)
+            cell.addWidget(as_written(value))
         cell.addStretch(1)
         grid.addLayout(cell, *divmod(place, columns))
     for column in range(columns):
