@@ -90,8 +90,8 @@ def _table_block(b: pl.Table) -> str:
 
 def _entry(b: pl.Entry) -> str:
     note = f" ({_line(b.note)})" if b.note else ""
-    # Indented, so that each paragraph stays in the list's item.
-    summary = ": " + b.summary.replace("\n\n", "\n\n  ") if b.summary else ""
+    # Indented, so that each paragraph, list and table stays in the list's item.
+    summary = ": " + re.sub(r"\n(?=[^\n])", "\n  ", b.summary) if b.summary else ""
     return f"- **{_line(b.name)}**{note}{summary}"
 
 

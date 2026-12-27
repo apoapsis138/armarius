@@ -71,6 +71,6 @@ def test_a_cell_keeps_its_column_and_an_empty_heading_goes():
 
 def test_a_virtue_of_several_paragraphs_stays_one_item_of_the_list():
     text = _written(
-        pl.Entry("Visions", "", "One.\n\nTwo."), pl.Entry("Tough", "", "+3")
+        pl.Entry("Visions", "", "One.\n\n- Two.\n- Three."), pl.Entry("Tough", "", "+3")
     )
-    assert text == "- **Visions**: One.\n\n  Two.\n- **Tough**: +3\n"
+    assert text == "- **Visions**: One.\n\n  - Two.\n  - Three.\n- **Tough**: +3\n"

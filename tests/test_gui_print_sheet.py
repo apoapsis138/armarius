@@ -90,6 +90,12 @@ def test_several_sheets_print_as_one_pdf_with_a_bookmark_each(
     assert outline_titles(pdf) == ["Flamma", "Wulf"]
 
 
+def _writer() -> QPdfWriter:
+    writer = QPdfWriter(QBuffer())
+    writer.setResolution(72)  # as a sheet is printed
+    return writer
+
+
 @pytest.mark.parametrize(
     ("long", "between"),
     [(" ".join(f"word{n}" for n in range(1800)), " "), ("魔術師" * 3000, "")],
@@ -97,8 +103,8 @@ def test_several_sheets_print_as_one_pdf_with_a_bookmark_each(
 def test_words_longer_than_a_page_run_on(app: QApplication, long: str, between: str):
     spell = pl.Spell("Long", "CrIg 5", "", "", long)
     for block in (pl.Paragraph(long), spell):
-        doc = pl.Document("T", "", [pl.Heading("Secrets"), block])
-        sheet = Sheet(doc, STORYGUIDE, QPdfWriter(QBuffer()))
+        doc = pl.Document("T", "", [pl.Heading("Ignem", 2), block])
+        sheet = Sheet(doc, STORYGUIDE, _writer())
         pieces = sheet.pieces()
         pages = pl.paginate(pieces, sheet.height)
         assert len(pages) > 2 and len(pages[0]) == 2  # the heading isn't alone
@@ -113,7 +119,7 @@ def test_words_longer_than_a_page_run_on(app: QApplication, long: str, between: 
 
 
 def test_a_spell_that_just_fits_a_page_is_not_broken(app: QApplication):
-    sheet = Sheet(pl.Document("T", "", []), STORYGUIDE, QPdfWriter(QBuffer()))
+    sheet = Sheet(pl.Document("T", "", []), STORYGUIDE, _writer())
 
     def spell(words: int) -> pl.Spell:
         return pl.Spell("Long", "CrIg 5", "", "", " ".join(["Fire."] * words))

@@ -235,12 +235,14 @@ class Sheet:
         flags = int(Qt.TextFlag.TextWordWrap)
         return metrics.boundingRect(QRectF(0, 0, width, 100000), flags, words).height()
 
-    def parts(self, words: str, font: QFont, width: float) -> list[str]:
+    def parts(
+        self, words: str, font: QFont, width: float, above: float = 0.0
+    ) -> list[str]:
         """`words` in parts broken between words, or between letters where
-        there are no spaces, each short enough for one page under its headings;
-        all of them together if they fit."""
+        there are no spaces, each short enough for one page under its headings
+        and what else is `above` it; all of them together if they fit."""
         found: list[str] = []
-        room = self.height - UNDER_HEADINGS
+        room = self.height - UNDER_HEADINGS - above
         while self.text_height(words, font, width) > room:
             past = bisect_left(
                 range(1, len(words)),
@@ -506,7 +508,8 @@ class Sheet:
         tall = sum(self.SPELL_GAP + self.text_height(p, font, width - 10) for p in told)
         if self.SPELL_HEAD + tall <= self.height:
             return told
-        return [part for p in told for part in self.parts(p, font, width - 10)]
+        head = self.SPELL_HEAD + self.SPELL_GAP
+        return [part for p in told for part in self.parts(p, font, width - 10, head)]
 
     def _spell_rows(self, block: pl.Spell, width: float) -> tuple[float, ...]:
         """Each paragraph's height, with the space before it."""
@@ -693,8 +696,8 @@ class Sheet:
             )
         y += self.HEAD
         groups = dict(block.groups)
-        if block.two_up and block.groups and first > 0 and first not in groups:
-            groups[first] = f"{block.group_of(first)} (continued)"
+        if block.two_up and first not in groups and (name := block.group_of(first)):
+            groups[first] = f"{name} (continued)"
         named = dict(block.groups)
         for i in range(first, last):
             row = heights[i] - (self.GROUP if i in named else 0)

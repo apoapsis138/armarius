@@ -13,7 +13,7 @@ from conftest import new_saga
 
 from armarius import print_layout as pl
 from armarius.catalog import load_definitive_edition
-from armarius.port.printing import MarkdownForm, PrintForm, printed_sheet
+from armarius.port.printing import MarkdownForm, PrintForm, file_stem, printed_sheet
 from armarius.records import (
     TROUPE,
     AbilityXp,
@@ -136,6 +136,8 @@ def test_the_markdown_file_is_a_file_in_the_exports_folder(
     assert bool(asked.problem) == (written is None)
     if written:
         assert request.build(answers).path == folder / written
+    names = ('a:b\x00?"c. ', "...", "Ünna of X")
+    assert [file_stem(name) for name in names] == ["abc", "Untitled", "Ünna of X"]
 
 
 def _every(blocks: list[pl.Block] | tuple[pl.Block, ...]) -> Iterator[pl.Block]:
@@ -342,3 +344,6 @@ def test_long_tables_and_columns_run_on():
     uneven = (29.0, 16.0, 16.0, 29.0, 16.0, 16.0, 16.0)
     two_up = pl.Piece(0, header=15, rows=uneven, two_up=True, breaks=(0, 3), cont=13)
     assert pl.balance(two_up, 0, len(uneven)) == 3
+    # Rows above the first group have no name to set again.
+    assert pl.column_height(replace(two_up, breaks=(3,)), 1, 3) == 32
+    assert pl.column_height(two_up, 1, 3) == 32 + two_up.cont

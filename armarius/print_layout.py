@@ -412,13 +412,19 @@ MIN_ROWS = 3
 SOFT_BREAK = 2 / 3
 
 
+def _inside_group(piece: Piece, row: int) -> bool:
+    """Whether a group that starts above that row goes on at it. The rows above
+    the first group are in none."""
+    return row not in piece.breaks and any(start < row for start in piece.breaks)
+
+
 def column_height(piece: Piece, first: int, last: int) -> float:
     """The height of a two-up table's rows `first` to `last` set as one
     column, with its group's name set again atop it when it starts inside
     a group."""
     if first >= last:
         return 0.0
-    again = piece.cont if first not in piece.breaks and first > 0 else 0.0
+    again = piece.cont if _inside_group(piece, first) else 0.0
     return again + sum(piece.rows[first:last])
 
 
@@ -431,7 +437,7 @@ def balance(piece: Piece, first: int, last: int) -> int:
         tall = max(
             column_height(piece, first, split), column_height(piece, split, last)
         )
-        inside = split < last and split not in piece.breaks
+        inside = split < last and _inside_group(piece, split)
         cost = tall + (2 * piece.cont if inside else 0.0)
         if cost < best_cost:
             best, best_cost = split, cost
