@@ -22,7 +22,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialog, QLineEdit, QListWidget, QPushButton
 
 from armarius.catalog import load_definitive_edition
-from armarius.commands import Applied, Desk, Put, RecordsRead, Refused
+from armarius.commands import Applied, Desk, Put, RecordsRead, store_error_refusal
 from armarius.gui.choices import NarrowingPick
 from armarius.gui.eval_seam import Coalescer, FormEvaluator, TickForm, sync_eval
 from armarius.gui.form_window import FormWindow
@@ -387,11 +387,15 @@ def _check_async_tick_races_and_followup_retry(window: MainWindow) -> None:
 
     def send_ver(
         made: tuple[int, dict[str, Answer]],
-    ) -> tuple[int, dict[str, Answer]] | Refused:
+    ) -> object:
         attempts.append(made[0])
         if made[0] == 1:
             ver[0] = 2
-            return Refused("stale", "out of date")
+            return replace(
+                store_error_refusal(StoreError("out of date")),
+                reason="stale",
+                words="out of date",
+            )
         return made
 
     fbox = FormWindow[tuple[int, dict[str, Answer]], tuple[int, dict[str, Answer]]](
