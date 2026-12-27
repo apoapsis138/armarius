@@ -16,11 +16,11 @@ from typing import Literal
 from ..catalog import (
     TARGETS,
     Ability,
-    AbilityFact,
-    AnyFact,
     AnyOf,
     Asked,
+    Closes,
     Condition,
+    Fact,
     FactOfBlank,
     HasFact,
     HasState,
@@ -180,7 +180,7 @@ def declared_circumstances(context: RuleContext) -> frozenset[str]:
     )
 
 
-def facts_in_force[F: AnyFact](
+def facts_in_force[F: Fact](
     context: RuleContext, shape: type[F]
 ) -> Iterator[tuple[VirtueOrFlaw, TakenEntry, F]]:
     """Each fact of that shape that a Virtue or Flaw they hold makes so now,
@@ -201,7 +201,7 @@ def facts_in_force[F: AnyFact](
 
 
 def fact_targets(
-    context: RuleContext, shape: type[MayEnter | AbilityFact]
+    context: RuleContext, shape: type[MayEnter | Opens | Closes]
 ) -> frozenset[str]:
     """What the facts of that shape that are so of them name."""
     targets = (fact.target for *_, fact in facts_in_force(context, shape))

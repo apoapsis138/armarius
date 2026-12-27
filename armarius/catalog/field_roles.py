@@ -65,7 +65,15 @@ from .grants import (
 )
 from .shapes import Authored, CatalogEntry, Citation, EntryRef
 from .tables import CitedTable, TableRow
-from .virtues import Blank, NotApplied, Option, VirtueFlawAllowance, VirtueOrFlaw
+from .virtues import (
+    Blank,
+    CitedWords,
+    GainAdvice,
+    NotApplied,
+    Option,
+    VirtueFlawAllowance,
+    VirtueOrFlaw,
+)
 
 #: How each field on a kept record or authored catalog model relates to catalog
 #: entry ids: `"entry_id"` is wired into holder/dependency extraction, `"nested"`
@@ -149,8 +157,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             GivenTrait: _f(plain="name score or_more"),
             TraitLimit: _f(plain="least most most_roll"),
             VirtueFlawAllowance: _f(
-                nested="citation requires",
-                plain=f"{_HEAD} character_type flaw_points minor_flaws "
+                nested="citation requires no_confidence gain_advice",
+                plain=f"{_HEAD} joins_a_house is_of_a_kind gift_is_hermetic "
+                "character_type flaw_points minor_flaws "
                 "virtue_points_per_flaw_point virtue_points tainted_flaw_points "
                 "tainted_virtue_points barred_sizes barred_categories",
             ),
@@ -206,6 +215,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             Requirement: _f(
                 nested="condition if_chosen citation", plain="strength words name"
             ),
+            CitedWords: _f(nested="citation", plain="words"),
+            GainAdvice: _f(nested="gained citation", plain="called words"),
             Option: _f(plain="id name"),
             Blank: _f(
                 nested="options if_chosen", plain="name kind types tells_apart several"

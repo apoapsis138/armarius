@@ -67,7 +67,7 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
     come to alike is said once, about each of them."""
     created = as_created(context)
     found: dict[Check, dict[Concern, None]] = {}
-    if allowed := context.catalog.allowance_for(context.character.type):
+    if allowed := context.allowance:
         found = {check: {} for check in _asked(created, allowed.requires)}
     for entry, taken in held_entries(created)[0]:
         needs = tuple(

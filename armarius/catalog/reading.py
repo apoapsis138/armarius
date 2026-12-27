@@ -67,6 +67,16 @@ def _needing(raw: object, entry: Mapping[str, object]) -> object:
     return _cited(need, entry)
 
 
+def _advising(raw: object, entry: Mapping[str, object]) -> object:
+    """A piece of advice, from the entry's own book and page unless it says."""
+    if not isinstance(raw, dict):
+        return raw
+    advice = cast(dict[str, object], raw)
+    if advice.get("book") is not None:
+        entry = {**entry, "book": advice["book"]}
+    return _needing({k: advice[k] for k in advice if k != "book"}, entry)
+
+
 def _bounded(raw: object) -> object:
     """A table's row, its `at`, or `min` and `max`, as inclusive bounds."""
     if not isinstance(raw, dict):
@@ -108,11 +118,15 @@ def _as_kept(shape: type[CatalogEntry], raw: dict[str, object]) -> object:
         entry.pop(key, None)
     if "kind" not in has:
         del entry["kind"]
-    for key in ("warping", "advice", "lab_work"):
+    for key in ("warping", "advice", "lab_work", "no_confidence"):
         if key in has and isinstance(part := raw.get(key), dict):
             with naming(key):
                 entry[key] = _cited(cast(dict[str, object], part), raw)
-    for key, kept in (("requires", partial(_needing, entry=raw)), ("rows", _bounded)):
+    for key, kept in (
+        ("requires", partial(_needing, entry=raw)),
+        ("gain_advice", partial(_advising, entry=raw)),
+        ("rows", _bounded),
+    ):
         if key in has and isinstance(parts := raw.get(key), list):
             made: list[object] = []
             for index, part in enumerate(cast(list[object], parts)):

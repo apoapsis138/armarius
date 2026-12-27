@@ -381,7 +381,9 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
     (`Years` in `armarius/rules/stage_years.py`).
   - **Allowances:** what Virtues and Flaws a character's type may start
     with is one entry for each type (`Catalog.allowance_for`), and a pack
-    can't replace one or add a second.
+    can't replace one or add a second. What else is so of everyone of the
+    type is a field of it, as having no Confidence is of a grog, so a rule
+    reads `RuleContext.allowance` and compares no character type.
   `tests/test_catalog_gate.py`
   holds that every shipped entry carries a listed book and `verified: true`
   and passes with no supplement loaded; supplements return a book at a time,

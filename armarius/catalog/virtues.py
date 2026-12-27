@@ -20,7 +20,6 @@ from ..records import (
 from .abilities import Ability
 from .conditions import (
     BY_NAME,
-    AnyFact,
     Fact,
     FactOfBlank,
     Holds,
@@ -36,7 +35,9 @@ from .shapes import (
     Authored,
     BadField,
     CatalogEntry,
+    Citation,
     Held,
+    check_bool,
     check_counts,
     check_non_blank,
     check_texts,
@@ -72,8 +73,40 @@ def check_copies(most: int | None, alike: int | None, *, blank: bool) -> None:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class CitedWords(Authored):
+    """What a book says, to be shown as it is written here."""
+
+    words: str
+    citation: Citation
+
+    def __post_init__(self) -> None:
+        with naming("words"):
+            check_non_blank(self.words, "words")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GainAdvice(Authored):
+    """What a book warns of when someone gains, in play, a Virtue or Flaw that
+    gives them more of one sort than `gained` lets them have."""
+
+    gained: Holds
+    #: What several of the sort are called, to say first how many that makes.
+    called: str = ""
+    words: str
+    citation: Citation
+
+    def __post_init__(self) -> None:
+        check_texts(self, "called")
+        with naming("words"):
+            check_non_blank(self.words, "words")
+        if self.gained.entry is not None or self.gained.least:
+            raise BadField("it takes a sort and a most alone", "gained")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class VirtueFlawAllowance(CatalogEntry):
-    """What Virtues and Flaws one type of character may start with (DE p. 63)."""
+    """What Virtues and Flaws one type of character may start with (DE p. 63),
+    and what else is so of everyone of the type."""
 
     character_type: CharacterType
     #: The most points of Flaws, and the most Minor Flaws if there is a limit.
@@ -90,9 +123,22 @@ class VirtueFlawAllowance(CatalogEntry):
     barred_categories: tuple[VirtueCategory, ...] = ()
     #: What every character of the type must and should hold.
     requires: tuple[Requirement, ...] = ()
+    #: Whether each is of a House, and has what it gives (DE p. 45).
+    joins_a_house: bool = False
+    #: Whether each is of a kind of Mythic Companion (DE p. 55).
+    is_of_a_kind: bool = False
+    #: Whether Hermetic magic is the one Supernatural Ability that The Gift
+    #: lets each have with no Virtue (DE p. 64).
+    gift_is_hermetic: bool = False
+    #: What to say of Confidence, for a type that has none.
+    no_confidence: CitedWords | None = None
+    gain_advice: tuple[GainAdvice, ...] = ()
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
+        for name in ("joins_a_house", "is_of_a_kind", "gift_is_hermetic"):
+            with naming(name):
+                check_bool(getattr(self, name), name)
         with naming("requires"):
             check_steps([need.name for need in self.requires])
             check_status((), None, self.requires)
@@ -553,7 +599,7 @@ class VirtueOrFlaw(CatalogEntry):
             found.add("bad_reputation")
         return frozenset(found)
 
-    def facts_of[F: AnyFact](self, shape: type[F]) -> tuple[F, ...]:
+    def facts_of[F: Fact](self, shape: type[F]) -> tuple[F, ...]:
         """Its facts of that shape, in the order the entry gives them, whether
         or not each is so now."""
         return tuple(fact for fact in self.facts if isinstance(fact, shape))

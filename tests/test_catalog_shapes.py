@@ -50,6 +50,8 @@ from armarius.catalog import (
     load_pack,
 )
 
+ADVICE = {"gained": {"size": "major", "most": 0}, "words": "Beware."}
+
 #: The least an entry of each kind is written with, beside what all are.
 LEAST: dict[str, dict[str, Any]] = {
     "virtue": {"size": "minor", "category": "general"},
@@ -285,6 +287,23 @@ def _row(**fields: Any) -> dict[str, Any]:
         ("ability_type", {"language_score": -1}, "language_score", ""),
         ("allowance", {"minor_flaws": -1}, "minor_flaws", ""),
         ("allowance", {"requires": [NEED]}, "requires", "a name of its own"),
+        ("allowance", {"joins_a_house": 1}, "joins_a_house", ""),
+        (
+            "allowance",
+            {"no_confidence": {"words": " ", "page": 1}},
+            "no_confidence.words",
+            "",
+        ),
+        *(
+            ("allowance", {"gain_advice": [{**ADVICE, **odd}]}, where, words)
+            for odd, where, words in (
+                ({"words": ""}, "gain_advice.0.words", "must not be empty"),
+                ({"book": " "}, "gain_advice.0.book", ""),
+                ({"C:/leak": 1}, "gain_advice.0", ""),
+                ({"gained": {"size": "major", "least": 1}}, "gain_advice.0.gained", ""),
+                ({"gained": {"entry": "vf_a", "most": 0}}, "gain_advice.0.gained", ""),
+            )
+        ),
         ("characteristic", {"id": "luck"}, "id", "one of the eight Characteristics"),
         ("characteristic", {"description": " "}, "description", "must not be empty"),
         (

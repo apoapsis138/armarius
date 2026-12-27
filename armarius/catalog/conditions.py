@@ -234,10 +234,17 @@ Fact = (
     | ZeroAlwaysBotches
     | IgnoresSpecialties
 )
+
+
+def _by_name(shapes: tuple[type[Fact], ...]) -> Mapping[FactName, type[Fact]]:
+    named: dict[FactName, type[Fact]] = {shape.name: shape for shape in shapes}
+    if len(named) != len(shapes):
+        raise TypeError("two facts are written with one name")
+    return MappingProxyType(named)
+
+
 #: Each fact by the `name` it is written with.
-FACTS: Final[Mapping[FactName, type[Fact]]] = MappingProxyType(
-    {shape.name: shape for shape in cast(tuple[type[Fact], ...], get_args(Fact))}
-)
+FACTS: Final = _by_name(get_args(Fact))
 #: How a refusal's path marks which fact it is in, which no author's key can be.
 FACT_TAG: Final = "<{}>"
 #: What a fact that has no such field may still write for it, and what is said
@@ -279,12 +286,14 @@ def _own_fields(shape: type[Fact], raw: Mapping[str, object]) -> dict[str, objec
 
 
 class ByName:
-    """Marks a union of facts, each written with its class's `name`, as `ByKind`
-    marks one of conditions. A refusal reads as if there were one shape."""
+    """Marks `Fact`, each of which is written with its class's `name`, as `ByKind`
+    marks a union of conditions. A refusal reads as if there were one shape."""
 
     def __get_pydantic_core_schema__(
         self, source: object, handler: Callable[[object], dict[str, Any]]
     ) -> dict[str, Any]:
+        if source != Fact:
+            raise TypeError("only the whole of Fact is read by name")
         choices: dict[str, dict[str, Any]] = {
             FACT_TAG.format(name): {
                 "type": "function-before",

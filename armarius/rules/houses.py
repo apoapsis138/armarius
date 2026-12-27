@@ -31,15 +31,21 @@ _STRAY: Final[tuple[Mark, str]] = (
 
 
 def may_join(context: RuleContext, house_id: str) -> bool:
-    """Whether they are a magus, or hold a Virtue or Flaw that opens this
-    House to them, as Redcap does House Mercere (DE p. 105)."""
-    return context.character.type == "magus" or is_opened(context, house_id)
+    """Whether everyone of their type is of a House, as a magus is, or they hold
+    a Virtue or Flaw that opens this one to them, as Redcap does House Mercere
+    (DE p. 105)."""
+    return _is_of_one_by_type(context) or is_opened(context, house_id)
 
 
 def is_of_the_order(context: RuleContext) -> bool:
     """Whether they are a member of the Order of Hermes: a magus, or someone
     who may join a House without being one, as a Redcap may (DE pp. 15, 105)."""
-    return context.character.type == "magus" or _is_let_into_a_house(context)
+    return _is_of_one_by_type(context) or _is_let_into_a_house(context)
+
+
+def _is_of_one_by_type(context: RuleContext) -> bool:
+    allowed = context.allowance
+    return allowed is not None and allowed.joins_a_house
 
 
 def _is_let_into_a_house(context: RuleContext) -> bool:
@@ -58,10 +64,10 @@ def open_houses(context: RuleContext) -> tuple[House, ...]:
     return tuple(sorted(found, key=House.label))
 
 
-def choices_of_house(character: Character, house: House) -> tuple[Choice, ...]:
+def choices_of_house(context: RuleContext, house: House) -> tuple[Choice, ...]:
     """What they choose among what the House gives them, as `join_house`'s
     picks answer it."""
-    gifts = _gifts(character, house)
+    gifts = _gifts(context, house)
     return tuple(choice for gift in gifts for choice in gift.grants.choices)
 
 
@@ -75,7 +81,7 @@ def join_house(
     without = replace(context, character=remove_grants(context.character, _by_house))
     if house and not may_join(without, house.id):
         raise ValueError("Nothing this character has lets them join that House.")
-    gifts = _gifts(context.character, house)
+    gifts = _gifts(context, house)
     check_picks(context.catalog, "House", gifts, picks)
     character = replace(context.character, house=house.id if house else None)
     return give(replace(context, character=character), gifts, picks, _by_house)
@@ -88,7 +94,7 @@ def check_house(context: RuleContext) -> Check | None:
     if character.house is None:
         if holds_a_stray(context, (), _by_house):
             return _check(_STRAY)
-        if character.type == "magus":
+        if _is_of_one_by_type(context):
             mark = left_empty(begun=concept_begun(character))
             return _check((mark, "None chosen yet."))
         if _is_let_into_a_house(context):
@@ -109,10 +115,10 @@ def check_house(context: RuleContext) -> Check | None:
             parts.append(_STRAY)
         return _check(*parts)
     parts.append(("✔", ""))
-    gifts = _gifts(character, known)
+    gifts = _gifts(context, known)
     if holds_a_stray(context, gifts, _by_house):
         parts.append(_STRAY)
-    if character.type != "magus":
+    if not _is_of_one_by_type(context):
         return _check(*parts, house=known)
     parts.extend(how_gifts_stand(context, "House", gifts))
     warping = known.warping
@@ -129,9 +135,10 @@ def _by_house(grant: Grant) -> bool:
     return grant.by_house
 
 
-def _gifts(character: Character, house: House | None) -> tuple[Gift, ...]:
-    """What the House gives them: nothing unless they are a magus."""
-    if house is None or character.type != "magus":
+def _gifts(context: RuleContext, house: House | None) -> tuple[Gift, ...]:
+    """What the House gives them: nothing unless everyone of their
+    type is of one."""
+    if house is None or not _is_of_one_by_type(context):
         return ()
     mark = Grant(
         by=house.id,

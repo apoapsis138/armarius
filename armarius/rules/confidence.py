@@ -5,14 +5,12 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ..catalog import DE_BOOK, Citation, RemovesConfidence
+from ..catalog import RemovesConfidence
 from ..records import Character, check_int
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
 from .modifiers import collect_modifiers, facts_in_force
 from .rolls import CONFIDENCE_CITATION, Roll
-
-GROG_CITATION = Citation(book=DE_BOOK, page=52, verified=True)
 
 #: What every character with Confidence starts with (DE p. 29).
 STARTING_SCORE = 1
@@ -22,12 +20,13 @@ STARTING_POINTS = 3
 def no_confidence(context: RuleContext) -> Line | None:
     """Why the character has no Confidence, as a line that adds nothing; None
     if they have it."""
-    if context.character.type == "grog":
+    allowed = context.allowance
+    if allowed and (none := allowed.no_confidence):
         return Line(
-            source_id="grog",
-            label="Grogs have no Confidence",
+            source_id=allowed.character_type,
+            label=none.words,
             amount=0,
-            citation=GROG_CITATION,
+            citation=none.citation,
         )
     for entry, taken, _ in facts_in_force(context, RemovesConfidence):
         return entry_line(entry, f"{context.catalog.label(taken)}: no Confidence", 0)

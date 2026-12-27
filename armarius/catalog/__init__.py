@@ -143,6 +143,8 @@ from .sources import (
 from .tables import CitedTable, TableRow
 from .virtues import (
     Blank,
+    CitedWords,
+    GainAdvice,
     NotApplied,
     Option,
     VirtueFlawAllowance,
@@ -215,6 +217,7 @@ __all__ = [
     "Choice",
     "Citation",
     "CitedTable",
+    "CitedWords",
     "Closes",
     "ColumnType",
     "Condition",
@@ -230,6 +233,7 @@ __all__ = [
     "FactName",
     "FactOfBlank",
     "FieldRole",
+    "GainAdvice",
     "GivenAbility",
     "GivenReputation",
     "GivenStage",

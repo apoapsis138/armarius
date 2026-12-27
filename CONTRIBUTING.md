@@ -113,6 +113,10 @@ can hold yet are listed at the end with what will hold them.
   is better fixed by moving the shared code down, or passing it in.
 - **A function stays within its limits** of lines, branches and
   parameters (`tests/test_sprawl.py`).
+- **A catalog module is at most 700 lines, and a shape in it 12 fields**
+  (`tests/test_catalog_shape_gates.py`). An entry may have more fields. Any
+  other shape past 12 is several in one: give each kind a class and join
+  them by `ByKind`, as `Asked` and `Fact` do.
 - **Comments state the rule, not who decided it or when.** Story and
   feature numbers and tracker ids stay out of the code, the workflows and
   changelog fragments, and no tracked file holds an invisible character
