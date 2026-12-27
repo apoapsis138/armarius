@@ -26,6 +26,7 @@ from typing import Any
 import pytest
 from conftest import (
     INFO,
+    MAY_CAST,
     Falls,
     assert_refused_unchanged,
     new_saga,
@@ -178,7 +179,7 @@ def test_poor_formulaic_magic_and_casting_modifiers_change_cast_spell(
     cited: tuple[str, int, int],
 ) -> None:
     """Poor Formulaic Magic and Hermetic casting modifiers reach CastSpell."""
-    caster = replace(FLAMMA, virtues_and_flaws=entries)
+    caster = replace(FLAMMA, virtues_and_flaws=(*MAY_CAST, *entries))
     path = new_saga(tmp_path, caster)
     asked = replace(
         CAST, place=MUNDANE, within_focus=False, claimed_circumstances=claims
