@@ -349,21 +349,21 @@ class Catalog:
             )
         for chosen in new:
             self._check_choice(asks[chosen.blank], chosen)
+        groups = list(entry.choice_groups)
         if entry.choices_differ:
-            own = {blank.name for blank in entry.blanks if blank.name in asks}
-            said = [folded_choice(c)[1:] for c in held.choices if c.blank in own]
-            if any(said.count(folded_choice(c)[1:]) > 1 for c in new if c.blank in own):
-                raise ValueError("Its choices must differ.")
-        if entry.choice_groups:
+            groups += [
+                (b.name,) for b in entry.blanks if b.name in asks and not b.several
+            ]
+        if groups:
             by_blank = {c.blank: folded_choice(c)[1:] for c in held.choices}
             touched = {c.blank for c in new}
-            groups = [
+            filled = [
                 (g, tuple(by_blank[n] for n in g))
-                for g in entry.choice_groups
+                for g in groups
                 if all(n in by_blank for n in g)
             ]
-            values = [v for _, v in groups]
-            if any(values.count(v) > 1 and touched.intersection(g) for g, v in groups):
+            values = [v for _, v in filled]
+            if any(values.count(v) > 1 and touched.intersection(g) for g, v in filled):
                 raise ValueError("Its choices must differ.")
         if missing := [name for name in asks if every and name not in given]:
             raise ValueError(

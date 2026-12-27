@@ -37,7 +37,7 @@ from .effects import (
     Modifier,
     NumberChange,
 )
-from .grants import GivenReputation, Grants, TraitLimit
+from .grants import GivenReputation, Grants, OpenSlot, TraitLimit
 from .shapes import (
     NAME_BLANK,
     Authored,
@@ -247,8 +247,6 @@ class Blank(Authored):
                 raise ValueError("a list needs its options, and nothing else has any")
             if len(set(ids)) != len(ids):
                 raise ValueError("each option has an id of its own")
-        with naming("no_languages"):
-            check_bool(self.no_languages, "no_languages")
         if self.types and self.kind != "ability":
             raise BadField("only an Ability has a type", "types")
         if self.no_languages and self.kind != "ability":
@@ -496,7 +494,6 @@ class VirtueOrFlaw(CatalogEntry):
                     )
 
     def _check_choice_groups(self) -> None:
-        """ValueError for malformed interchangeable blank groups."""
         if not self.choice_groups:
             return
         telling = {
@@ -505,10 +502,9 @@ class VirtueOrFlaw(CatalogEntry):
             if b.tells_apart and not (b.several or b.if_chosen)
         }
         flat = [name for group in self.choice_groups for name in group]
-        widths = {len(group) for group in self.choice_groups}
         with naming("choice_groups"):
-            if len(self.choice_groups) < 2 or widths == {0} or len(widths) != 1:
-                raise ValueError("needs two or more groups of equal size")
+            if len(self.choice_groups) < 2 or not self.choice_groups[0]:
+                raise ValueError("needs two or more non-empty groups")
             if len(flat) != len(set(flat)) or not telling.keys() >= set(flat):
                 raise ValueError("each blank belongs to one telling group")
             if len({tuple(telling[n] for n in g) for g in self.choice_groups}) != 1:
@@ -573,16 +569,33 @@ class VirtueOrFlaw(CatalogEntry):
         every = range(gives.years + 1)
         return next((n for n in every if chosen and chosen.value == str(n)), 0)
 
+    def fits_slot(self, slot: OpenSlot, held: Held | None = None) -> bool:
+        """Whether this entry may answer `slot`, as `held` or as taken."""
+        if slot.entry is not None and self.id != slot.entry:
+            return False
+        sizes = {slot.size, "minor"} if slot.or_minors else {slot.size}
+        if self.kind != slot.kind or self.size not in sizes:
+            return False
+        types = (
+            [self.categories(held)]
+            if held is not None
+            else [(c,) for c in self.all_categories]
+            if self.or_categories
+            else [self.all_categories]
+        )
+        return any(
+            slot.category in (None, *c) and slot.outside_category not in c
+            for c in types
+        )
+
     def are_alike(self, one: Held, other: Held) -> bool:
         """Whether two copies of it count as the same choice."""
-        grouped = {name for group in self.choice_groups for name in group}
+        grouped = {n for g in self.choice_groups for n in g}
 
         def told(copy: Held) -> tuple[object, ...]:
-            telling = {blank.name for blank in self.asked_of(copy) if blank.tells_apart}
+            telling = {b.name for b in self.asked_of(copy) if b.tells_apart} - grouped
             by_blank = {c.blank: folded_choice(c)[1:] for c in copy.choices}
-            plain = sorted(
-                folded_choice(c) for c in copy.choices if c.blank in telling - grouped
-            )
+            plain = sorted(folded_choice(c) for c in copy.choices if c.blank in telling)
             groups = sorted(
                 tuple(by_blank.get(n, ("", "")) for n in g) for g in self.choice_groups
             )
