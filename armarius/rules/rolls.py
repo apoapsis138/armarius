@@ -137,16 +137,18 @@ class Roll:
 
     @property
     def lines(self) -> tuple[Line, ...]:
-        """Everything added to the die, Confidence included."""
+        """Everything added to the die. Confidence is last, as it may be spent
+        once the result is known (DE p. 29)."""
+        worked = self.breakdown.worked(self.die.result)
         if not self.confidence_points:
-            return self.breakdown.worked(self.die.result)
+            return worked
         confidence = Line(
             source_id="confidence",
             label=f"Confidence Points spent: {self.confidence_points}",
             amount=CONFIDENCE_BONUS * self.confidence_points,
             citation=CONFIDENCE_CITATION,
         )
-        return self.breakdown.worked(self.die.result, (confidence,))
+        return (*worked, confidence)
 
     @property
     def stress_switched_off(self) -> bool:
@@ -196,10 +198,11 @@ def with_every_roll(
     context: RuleContext, breakdown: Breakdown, mode: DieMode
 ) -> Breakdown:
     """`breakdown` with what the entries they hold add to any roll, and to any
-    asked for with a stress die (DE pp. 115, 130). It adds to the score, as what
+    thrown with a stress die (DE pp. 115, 130). It adds to the score, as what
     "all rolls" have added is said to add to a Casting Score (DE p. 115)."""
+    thrown = mode_thrown(context.saga, mode)
     kinds: tuple[TotalKind, ...] = ("every_roll", "stress_roll")
-    for kind in kinds if mode == "stress" else kinds[:1]:
+    for kind in kinds if thrown == "stress" else kinds[:1]:
         lines, _ = collect_modifiers(context, kind)
         botch_dice, _ = collect_modifiers(context, kind, affects="botch_dice")
         breakdown = replace(

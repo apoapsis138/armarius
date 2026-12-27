@@ -10,7 +10,7 @@ from .ability_use import ability_score_total, ability_total
 from .access import Access, AccessReason, TimeOfLife, ability_access
 from .arts import art_total
 from .breakdown import Breakdown, Line, RatioLine
-from .casting import bare_casting_score, casting_score, short_arts
+from .casting import bare_casting_score, casting_score, casting_total, short_arts
 from .changed_in_play import (
     exchange_refusal,
     gain_notes,
@@ -236,6 +236,7 @@ __all__ = [
     "botch_chance",
     "bought_label",
     "casting_score",
+    "casting_total",
     "characteristic_points",
     "characteristic_roll",
     "characteristic_total",

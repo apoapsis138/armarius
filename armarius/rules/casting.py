@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from ..catalog import DE_BOOK, Citation, Spell
 from ..records import TECHNIQUES, Art, Form, Technique
 from .arts import applicable_art, art_total
@@ -19,9 +21,8 @@ def casting_score(
     context: RuleContext, spell: Spell, *, within_focus: bool
 ) -> Breakdown:
     """Casting Score (DE p. 213): Technique + Form + Stamina - Encumbrance +
-    Aura Modifier, and what adds to a Formulaic spell's Casting Total, for a
-    firm voice and bold gestures (DE p. 216). The caster says whether the
-    spell is `within_focus`."""
+    Aura Modifier, for a firm voice and bold gestures (DE p. 216). The caster
+    says whether the spell is `within_focus`."""
     arts = tuple(
         applicable_art(context, art, spell.requisites, CASTING_CITATION)
         for art in (spell.technique, spell.form)
@@ -36,6 +37,14 @@ def bare_casting_score(
     has no requisites and is outside a focus (DE p. 213)."""
     arts = tuple(art_total(context, art, CASTING_CITATION) for art in (technique, form))
     return _casting(context, arts, within_focus=False)
+
+
+def casting_total(context: RuleContext, score: Breakdown) -> Breakdown:
+    """The Casting Total before the die (DE p. 213): that Casting Score, and
+    what changes the total of a Formulaic spell and not its score."""
+    on_total, _ = collect_modifiers(context, "formulaic_casting")
+    ratios = collect_ratios(context, "formulaic_casting")
+    return replace(score, on_total=on_total, ratios=ratios)
 
 
 def _casting(
@@ -53,12 +62,9 @@ def _casting(
     if within_focus:
         lines += magical_focus(context, arts)
     on_score, unknown = collect_modifiers(context, "formulaic_casting", affects="score")
-    on_total, _ = collect_modifiers(context, "formulaic_casting")
     return Breakdown(
         total_kind="formulaic_casting",
         lines=(*lines, *on_score),
-        on_total=on_total,
-        ratios=collect_ratios(context, "formulaic_casting"),
         botch_dice=(*stamina.botch_dice, *botch_dice),
         unknown=unknown,
         passed_over=tuple(line for art in arts for line in art.passed_over),

@@ -9,6 +9,7 @@ of Water p. 130, Weak Enchanter p. 152, Spontaneous Magic p. 214.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from fractions import Fraction
 from itertools import accumulate, permutations
 from pathlib import Path
@@ -31,7 +32,9 @@ from armarius.rules import (
     RatioLine,
     RuleContext,
     bare_casting_score,
+    casting_total,
     roll,
+    switched,
     with_every_roll,
 )
 
@@ -108,6 +111,8 @@ def test_a_spontaneous_spell_is_divided_then_added_to_then_halved() -> None:
         (3, 109),
         (-9, 125),
     ]
+    # A Confidence Point adds to the result once that is known (DE p. 29).
+    assert replace(thrown, confidence_points=1).total == 11
     assert (
         roll(
             Falls(6),
@@ -155,6 +160,16 @@ MADE_UP = (
     _virtue("four_more", _casts(4)),
     _virtue("one_less", _casts(-1)),
     _virtue(
+        "halved",
+        {
+            "kind": "ratio",
+            "total": "formulaic_casting",
+            "change": "multiply",
+            "numerator": 1,
+            "denominator": 2,
+        },
+    ),
+    _virtue(
         "land",
         {"total": "every_roll", "amount": 3, **_claimed("land")},
         {"total": "every_roll", "affects": "botch_dice", "amount": -1},
@@ -177,11 +192,24 @@ def _context(folder: Path, *held: str, claims: tuple[str, ...] = ()) -> RuleCont
     )
 
 
+def _casting_total(context: RuleContext) -> Breakdown:
+    return casting_total(context, bare_casting_score(context, "creo", "ignem"))
+
+
+def test_what_is_added_to_a_casting_total_is_not_in_the_casting_score(
+    tmp_path: Path,
+) -> None:
+    """A Casting Total is the Casting Score and the die (DE p. 213)."""
+    context = _context(tmp_path, "two_more", "potent_major", "halved")
+    assert bare_casting_score(context, "creo", "ignem").total == 6
+    assert _casting_total(context).total == 4
+
+
 @pytest.mark.parametrize(
     ("held", "added"),
     [
         # "only one Potent Magic Virtue applies to any single activity" (p. 104)
-        (("potent_minor", "potent_major"), {"Potent Major": 6}),
+        (("potent_always", "potent_major"), {"Potent Major": 6}),
         # "does not stack with other bonuses to his Casting Total" (p. 109)
         (("improvised", "two_more"), {"Improvised": 5}),
         (("improvised", "improvised"), {"Improvised": 5}),
@@ -197,7 +225,7 @@ def test_what_does_not_stack_counts_only_when_it_is_the_best(
     tmp_path: Path, held: tuple[str, ...], added: dict[str, int]
 ) -> None:
     for order in permutations(held):
-        made = bare_casting_score(_context(tmp_path, *order), "creo", "ignem")
+        made = _casting_total(_context(tmp_path, *order))
         changed = {each.label: each.amount for each in made.terms if each.amount}
         assert changed == added
         assert made.total == sum(added.values())
@@ -211,7 +239,7 @@ def test_of_two_equal_bonuses_the_one_that_needs_no_claim_counts(
     context = _context(
         tmp_path, *(held if claimed_first else held[::-1]), claims=("potent",)
     )
-    made = bare_casting_score(context, "creo", "ignem")
+    made = _casting_total(context)
     assert {each.label: each.amount for each in made.terms if each.amount} == {
         "Potent Always": 3
     }
@@ -219,19 +247,26 @@ def test_of_two_equal_bonuses_the_one_that_needs_no_claim_counts(
 
 def test_a_claimed_bonus_that_is_passed_over_still_has_its_line(tmp_path: Path) -> None:
     context = _context(tmp_path, "potent_minor", "potent_major", claims=("potent",))
-    made = bare_casting_score(context, "creo", "ignem")
+    made = _casting_total(context)
     assert made.total == 6
     assert ("Potent Minor, with a better one", 0) in [
         (each.label, each.amount) for each in made.terms
     ]
 
 
-@pytest.mark.parametrize(("mode", "added"), [("simple", 3), ("stress", 2)])
+@pytest.mark.parametrize(
+    ("mode", "stress_dice", "added"),
+    [("simple", True, 3), ("stress", True, 2), ("stress", False, 3)],
+)
 def test_what_adds_to_every_roll_or_every_stress_roll_adds_to_any(
-    tmp_path: Path, mode: Any, added: int
+    tmp_path: Path, mode: Any, stress_dice: bool, added: int
 ) -> None:
-    """ "All rolls" (DE p. 115), and "all stress rolls" (DE p. 130)."""
-    context = _context(tmp_path, "land", "stressed", claims=("land",))
+    """ "All rolls" (DE p. 115), and "all stress rolls" (DE p. 130), of which
+    there are none with Stress dice switched off (DE p. 524)."""
+    context = replace(
+        _context(tmp_path, "land", "stressed", claims=("land",)),
+        saga=switched(SAGA, "stress_dice", on=stress_dice),
+    )
     bare = Breakdown(total_kind="personality", lines=(_line("Brave", 1, 28),))
     made = with_every_roll(context, bare, mode)
     assert made.total == 1 + added

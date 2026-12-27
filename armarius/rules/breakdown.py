@@ -120,11 +120,11 @@ class Breakdown:
     #: What makes any stress roll of it that falls on a 0 botch at least once.
     always_botches: Line | None = None
 
-    def worked(self, die: int = 0, more: tuple[Line, ...] = ()) -> tuple[Line, ...]:
+    def worked(self, die: int = 0) -> tuple[Line, ...]:
         """Every term in the order it counts: the score, the rule's `formula`,
-        what is added to the total, `more` of that included, and each ratio in
-        its turn. A `die` is part of what is worked on and has no line. The most
-        that a roll may come to is held to afterwards."""
+        what is added to the total, and each ratio in its turn. A `die` is part of
+        what is worked on and has no line. The most that a roll may come to is
+        held to afterwards."""
         terms = list(self.lines)
 
         def change(ratio: RatioLine) -> None:
@@ -132,7 +132,7 @@ class Breakdown:
 
         if self.formula:
             change(self.formula)
-        terms += (*self.on_total, *more)
+        terms += self.on_total
         for ratio in sorted(self.ratios, key=lambda each: each.turn):
             change(ratio)
         return tuple(terms)
