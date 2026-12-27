@@ -75,8 +75,9 @@ def main() -> int:
 
     app = QApplication(sys.argv)
     app.setApplicationName("Armarius")
-    app.setWindowIcon(app_icon())
+    # The icon's A is in one of them.
     pictures.register_fonts()
+    app.setWindowIcon(app_icon())
     window = MainWindow()
     window.show_title()
     if said:

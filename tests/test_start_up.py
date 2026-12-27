@@ -1,6 +1,9 @@
 """What the desktop start tidies in the data folder once it is settled: an
 old SSH host key removed, and the legacy save move run once."""
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -84,3 +87,31 @@ def test_the_first_move_flags_itself_in_the_moved_settings(tmp_path: Path) -> No
         "theme": "scriptorum",
         start_up.LEGACY_MOVE_DONE: True,
     }
+
+
+def test_the_app_icon_is_drawn_with_the_title_font_loaded(tmp_path: Path) -> None:
+    """A Mac's Dock shows the app's icon, not the window's. In a program of
+    its own: other tests load the fonts into this one."""
+    script = (
+        "from PySide6.QtGui import QFontDatabase\n"
+        "from PySide6.QtWidgets import QApplication\n"
+        "from ars_magica_manager.gui import app\n"
+        "from ars_magica_manager.style.fonts import TITLE\n"
+        "def set_icon(self, icon):\n"
+        "    print(TITLE in QFontDatabase.families())\n"
+        "    raise SystemExit\n"
+        "QApplication.setWindowIcon = set_icon\n"
+        "app.main()\n"
+    )
+    said = subprocess.run(
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={
+            **os.environ,
+            "QT_QPA_PLATFORM": "offscreen",
+            paths.ENV_VAR: str(tmp_path),
+        },
+    )
+    assert said.stdout.split() == ["True"], said.stderr
