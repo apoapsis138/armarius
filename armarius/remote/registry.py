@@ -55,6 +55,13 @@ class LockedOut(InviteError):
         self.wait_seconds = wait_seconds
 
 
+class PasscodeChanged(InviteError):
+    """A proof of a passcode that was replaced after the challenge for it."""
+
+    def __init__(self) -> None:
+        super().__init__("Your passcode changed on the host.")
+
+
 class OtherSaga(InviteError):
     """The saga asked for isn't the one open here."""
 
@@ -757,14 +764,13 @@ class SeatRegistry:
         computer = self._computers.get(challenge.computer_id)
         player = self._players.get(challenge.seat_id)
         passcode = player.passcode if player is not None else None
+        if computer is None or computer.id in self._revoking or passcode is None:
+            raise InviteError("Sign-in refused.")
         # A new passcode brings a new generation, so a proof of the one before
         # isn't judged as a wrong guess.
-        if (
-            computer is None
-            or computer.id in self._revoking
-            or computer.generation != challenge.generation
-            or passcode is None
-        ):
+        if computer.generation != challenge.generation:
+            if passcode.salt != challenge.salt:
+                raise PasscodeChanged
             raise InviteError("Sign-in refused.")
         self._check_lock(computer)
         right = secrets.compare_digest(
