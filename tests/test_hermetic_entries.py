@@ -29,7 +29,6 @@ from conftest import (
     Falls,
     assert_refused_unchanged,
     new_saga,
-    value_of,
     writer_on,
 )
 from creation_kit import (
@@ -192,7 +191,7 @@ def test_poor_formulaic_magic_and_casting_modifiers_change_cast_spell(
 
 
 def test_hermetic_reputations_creation_xp_and_ability_modifiers(
-    tmp_path: Path,
+    tmp_path: Path, path: Path, writer: SingleWriter
 ) -> None:
     """Order Reputations, apprenticeship/spell-level Modifiers, Clan Ilfetu xp,
     Finesse penalties, Brutal Artist and Susceptibility to Infernal Power."""
@@ -203,18 +202,25 @@ def test_hermetic_reputations_creation_xp_and_ability_modifiers(
         return RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=catalog)
 
     # Order Reputations (DE pp. 85, 132, 134).
-    for entry_id, bad, score, page in (
-        ("vf_hermetic_prestige", False, 4, 85),
-        ("vf_hedge_wizard", True, 3, 132),
-        ("vf_infamous_master", True, 3, 134),
+    for entry, bad, score, content, page in (
+        (_taken("vf_hermetic_prestige"), False, 4, "Hermetic Prestige", 85),
+        (_taken("vf_hedge_wizard"), True, 3, "Hedge Wizard", 132),
+        (
+            _taken("vf_infamous_master", reputation="diabolist"),
+            True,
+            3,
+            "diabolist",
+            134,
+        ),
     ):
-        (rep,) = held_reputations(of(_taken(entry_id)))
-        assert (rep.type, rep.bad, rep.line.amount, rep.line.citation.page) == (
-            "table_reputation_hermetic",
-            bad,
-            score,
-            page,
-        )
+        (rep,) = held_reputations(of(entry))
+        assert (
+            rep.type,
+            rep.bad,
+            rep.line.amount,
+            rep.content,
+            rep.line.citation.page,
+        ) == ("table_reputation_hermetic", bad, score, content, page)
 
     # Skilled Parens (+60/+30, p. 108) and Weak Parens (-60/-30, p. 152).
     app = catalog.get("stage_apprenticeship")
@@ -225,10 +231,41 @@ def test_hermetic_reputations_creation_xp_and_ability_modifiers(
     assert experience_left(of(_taken("vf_weak_parens")), app).total == 180
     assert experience_left(of(_taken("vf_weak_parens")), spells).total == 90
 
-    # Clan Ilfetu 50 xp grant (p. 73).
+    # Clan Ilfetu 50 xp grant (p. 73); dropping after spending leaves spent xp
+    # in place and marks the overspent budget ✘ (ADR 0052).
     clan = catalog.budget("vf_clan_ilfetu")
     assert isinstance(clan, CreationStage)
     assert experience_left(of(_taken("vf_clan_ilfetu")), clan).total == 50
+    edit(
+        writer,
+        path,
+        type="magus",
+        house="house_bjornaer",
+        virtues_and_flaws=(),
+        abilities=(),
+        creation_ledger=(),
+    )
+    assert isinstance(
+        send(writer, path, TakeVirtueOrFlaw, entry=_entry("vf_clan_ilfetu")), Applied
+    )
+    assert isinstance(
+        send(
+            writer,
+            path,
+            SpendCreationXp,
+            budget="vf_clan_ilfetu",
+            target="ab_magic_lore",
+            amount=50,
+        ),
+        Applied,
+    )
+    assert isinstance(drop(writer, path, "vf_clan_ilfetu"), Applied)
+    after_drop, _ = held(path)
+    assert [(a.id, a.xp) for a in after_drop.abilities] == [("ab_magic_lore", 50)]
+    assert any(
+        c.mark == "✘" and "50 experience points too many" in c.words
+        for c in checks_of(writer, path)
+    )
 
     # Clumsy Magic and Inconstant Magic subtract 3 from Finesse (pp. 122, 134).
     for flaw_id, page in (("vf_clumsy_magic", 122), ("vf_inconstant_magic", 134)):
@@ -248,14 +285,14 @@ def test_hermetic_reputations_creation_xp_and_ability_modifiers(
         )
         folder = tmp_path / flaw_id
         folder.mkdir()
-        path = new_saga(folder, bearer)
+        roll_path = new_saga(folder, bearer)
         base_ask = replace(
             LOOK, ability_id="ab_charm", characteristic="communication", place=MUNDANE
         )
         claimed_ask = replace(base_ask, claimed_circumstances=(claim,))
-        with writer_on(path, dice=Falls(5, 5)) as writer:
-            plain_roll, _ = roll_made(writer, base_ask)
-            penalized_roll, _ = roll_made(writer, claimed_ask)
+        with writer_on(roll_path, dice=Falls(5, 5)) as roller:
+            plain_roll, _ = roll_made(roller, base_ask)
+            penalized_roll, _ = roll_made(roller, claimed_ask)
         assert penalized_roll.total == plain_roll.total + amount
         assert any(
             line.amount == amount and line.citation.page == page
@@ -318,6 +355,18 @@ def test_hermetic_blanks_and_copy_limits_save_and_survive_reload(
     assert isinstance(taking(flawed_ig)(), Applied)
     assert isinstance(taking(flawed_aq)(), Applied)
     assert_refused_unchanged(writer, path, taking(flawed_ig), match="only once for")
+
+    # Performance Magic: General/Martial Abilities only, once per Ability (p. 101).
+    perf_music = _entry("vf_performance_magic", ability="ab_music")
+    perf_arcane = _entry("vf_performance_magic", ability="ab_magic_theory")
+    assert isinstance(taking(perf_music)(), Applied)
+    assert_refused_unchanged(writer, path, taking(perf_music), match="only once for")
+    assert_refused_unchanged(writer, path, taking(perf_arcane))
+
+    # Mastered Spells: repeatable with no blank (p. 96).
+    mastered = _entry("vf_mastered_spells")
+    assert isinstance(taking(mastered)(), Applied)
+    assert isinstance(taking(mastered)(), Applied)
 
     # Choices survive reload from SQLite.
     with SagaReader.open(path) as saga:
@@ -516,7 +565,7 @@ def test_hermetic_gifts_and_house_virtue_abilities_grant_and_drop_cleanly(
         saga=INFO, character=now, place=NO_AURA, catalog=load_definitive_edition()
     )
     assert (points_held(context, "virtue"), points_held(context, "flaw")) == points
-    assert isinstance(drop(writer, path, giver.id, value_of(giver)), Applied)
+    assert isinstance(drop(writer, path, giver.id), Applied)
     assert held(path)[0].virtues_and_flaws == ()
 
     # House Virtues (Faerie Magic p. 79, Heartbeast p. 85, The Enigma p. 78)
@@ -532,6 +581,12 @@ def test_hermetic_gifts_and_house_virtue_abilities_grant_and_drop_cleanly(
         assert [(a.id, a.xp) for a in after_house.abilities] == [(ability_id, 5)]
         assert any(e.id == virtue_id for e in after_house.virtues_and_flaws)
         assert isinstance(send(writer, path, ChooseHouse, house=None), Applied)
+        assert held(path)[0].abilities == ()
+        assert isinstance(
+            send(writer, path, TakeVirtueOrFlaw, entry=_entry(virtue_id)), Applied
+        )
+        assert [(a.id, a.xp) for a in held(path)[0].abilities] == [(ability_id, 5)]
+        assert isinstance(drop(writer, path, virtue_id), Applied)
         assert held(path)[0].abilities == ()
 
 

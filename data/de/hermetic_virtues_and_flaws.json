@@ -1,6 +1,24 @@
 {
   "entries": [
     {
+      "id": "vf_adept_laboratory_student",
+      "kind": "virtue",
+      "name": "Adept Laboratory Student",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 69,
+      "verified": true,
+      "text": "You digest the instruction of others quite easily. You get a +6 bonus to Lab Totals when working from the lab texts of others, including when reinventing spells.",
+      "not_applied": [
+        {
+          "effect": "+6 to Lab Totals when working from another's lab text, including reinventing spells",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
+        }
+      ]
+    },
+    {
       "id": "vf_affinity_with_art",
       "kind": "virtue",
       "name": "Affinity with {art}",
@@ -36,6 +54,66 @@
         {
           "effect": "May exceed the normal recommended limits for that Art at creation",
           "at_table": "Those limits are advice, which the player judges at creation."
+        }
+      ]
+    },
+    {
+      "id": "vf_atlantean_magic",
+      "kind": "virtue",
+      "name": "Atlantean Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 70,
+      "verified": true,
+      "text": "The magus, or an ancestor in his lineage, has studied the magic of exiled Atlanteans and has developed several useful extensions to Hermetic magic.\n\nThe magus has access to a special Range: Water-way, a special Duration: Storm, and a special Target: Body-of-water, that he may utilize with Spontaneous magic and in Formulaic or Ritual spells.\n\n*Water-way (Range):* The magus can target anyone, or anything, on (or in) the same water-way as him. For example, a river, canal, lake, or sea is a water-way. Tributary streams of a river are the same water-way as the main river, but are not the same water-way as other tributaries to the main river. In some cases the troupe will need to decide precisely where one water-way begins, and another ends.\n\nThe magus must touch the water-way, when casting the spell, and the target must be either also touching the water-way or floating on it (in a boat, for example). A person on the bank of a river cannot be targeted by this spell. The magus need not be able to see the target, but he must be able to sense it in some way, unless the spell is an Intellego effect intended to determine whether something is in the water-way.\n\nFor determining the spell level, water-way is the same Range level as Sight.\n\n*Storm (Duration):* A spell with this duration must be cast during a storm and lasts until the end of the storm. Normally, a storm lasts a number of minutes or hours, but some large storms may last for days. The form of the spell must be either Aquam or Auram, but the spell is not necessarily cast on the storm itself. The length of an entirely natural storm can be quickly estimated by rolling a stress die and dividing the result by 2 — this gives the number of hours that the storm will last. A botch has no consequence, excepting that the storm will dissipate in a number of minutes. The storyguide should secretly determine how long the storm will last — although an InAu spell, or Wilderness Sense Ability Roll could easily reveal this information.\n\nFor determining the spell level, Storm is the same Duration level as Concentration.\n\n*Body-of-water (Target):* A spell with this target targets an entire body-of-water, whether this is a lake, a river, or a sea. Use the same guidelines as water-way to determine where a body-of-water begins and ends.\n\nFor determining the spell level, Body-of-water is the same level of Target as Structure (remember to increase the spell magnitude to affect a very large body-of-water, like a sea or the ocean).\n\n**Possible Abuses of Storms**\n\nA ReAu spell with Storm duration intended to \"keep a storm raging\" will not result in a storm that lasts indefinitely. It will keep the storm raging for whatever its original lifetime was. A ReAu spell with a duration of Sun can be used to keep to a storm raging for a day, of course, and repeated castings of such a spell will keep the storm present until the caster gives up.\n\nSimilarly, a CrAu spell with Storm duration will not create a storm that lasts indefinitely. It merely creates a storm that lasts for the duration of whatever storm existed prior to the casting of the spell. That is, if no storm previously existed this spell will have no effect. A CrAu spell with a duration of Storm cast on an existing storm will, however, help to prevent the storm from being dissipated by PeAu effects before it should naturally expire. A CrAu spell with a duration of Sun can be used to create a storm with a duration of a day, of course.",
+      "summary": "Adds Range Water-way (as Sight), Duration Storm (as Concentration, Aquam/Auram only) and Target Body-of-water (as Structure).",
+      "not_applied": [
+        {
+          "effect": "Special spell parameters: Range Water-way (as Sight), Duration Storm (as Concentration, Aquam or Auram), and Target Body-of-water (as Structure)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_boosted_magic",
+      "kind": "virtue",
+      "name": "Boosted Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 72,
+      "verified": true,
+      "text": "By spending a pawn of vis when casting Formulaic spells you may \"boost\" the Range, Duration, Target, or size of the effect by one magnitude. You can do this multiple times for the same spell.\n\nFor example, boosting Range from Touch to Sight and Target from Individual to Group would cost you four pawns of vis. You may not reduce any of the parameters of the spell, nor may you exceed the limits of Formulaic magic. Casting success, Fatigue loss, and Penetration are all calculated based on the original level of the spell, but you do add one additional botch die for each pawn of vis used. This has no effect on Spontaneous or Ritual spells, though you can still use vis to boost your Penetration as normal.",
+      "not_applied": [
+        {
+          "effect": "Spend vis when casting Formulaic spells to raise Range, Duration, Target, or size by one magnitude per pawn (adding one botch die per pawn)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_cautious_sorcerer",
+      "kind": "virtue",
+      "name": "Cautious Sorcerer",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 73,
+      "verified": true,
+      "text": "You are very careful with magic, and are less likely to fail spectacularly if you do fail. You roll three fewer botch dice when casting spells (whether ritual, formulaic, or spontaneous), and when working in the laboratory. This Virtue may not reduce the number of botch dice rolled below one. However, its effects are applied before any other effects which reduce botch dice, such as Spell Mastery (see page 225), and they may reduce the number of botch dice to zero.",
+      "not_applied": [
+        {
+          "effect": "Roll 3 fewer botch dice when casting spells (minimum 1 before Spell Mastery)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Roll 3 fewer botch dice when working in the laboratory (minimum 1)",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
         }
       ]
     },
@@ -183,36 +261,68 @@
       ]
     },
     {
-      "id": "vf_the_enigma",
+      "id": "vf_elemental_magic",
       "kind": "virtue",
-      "name": "The Enigma",
+      "name": "Elemental Magic",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 77,
+      "verified": true,
+      "text": "You have been trained in the ability to manipulate raw elemental Forms (Aquam, Auram, Ignem, and Terram), and view them as a connected whole rather than four separate Arts. Whenever you gain experience from a source dedicated to one of these Arts, you gain half the Source Quality (rounded up) in experience points in each of the other three Arts. For example, if you studied Ignem from a book with a Source Quality of 13, you would gain 7 experience points in each of Aquam, Auram, and Terram.\n\nDuring character creation, assign all your experience points in Arts. Then assign half the experience points assigned to each of the elemental Forms to each of the other elemental Forms. Do not actually add these experience points to the Form in question until you have finished calculating all the bonus experience points. For example, if you assign 10 experience points to each of Aquam, Auram, and Terram, and 21 experience points to Ignem, then you should assign 15 bonus experience points to Ignem (5 from each of Aquam, Auram, and Terram), and 21 bonus experience points to each of Aquam, Auram, and Terram (11 from Ignem, and 5 each from the other two Forms).\n\nIn addition, if a spell with one of these Forms as its primary Form has another element as a requisite, you use the primary Form to calculate totals, even if the requisite is lower.",
+      "summary": "Studying any elemental Form (Aq, Au, Ig, Te) gives half the Source Quality in each of the other three; elemental requisites use the primary Form.",
+      "not_applied": [
+        {
+          "effect": "At creation, assign half the xp put into each elemental Form (Aquam, Auram, Ignem, Terram) as bonus xp to each of the other three",
+          "moment": "Make a magus",
+          "rules": "Character creation"
+        },
+        {
+          "effect": "When studying one elemental Form, gain half the Source Quality (rounded up) in each of the other three",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "When an elemental Form spell has another elemental Form as a requisite, use the primary Form even if lower",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_enduring_magic",
+      "kind": "virtue",
+      "name": "Enduring Magic",
       "size": "minor",
       "category": "hermetic",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 78,
       "verified": true,
-      "text": "You have been initiated into the Outer Mystery of The Enigma (see page 235), and thus are a member of House Criamon. You have a score of 1 in Enigmatic Wisdom. Note that all Criamon magi get this Virtue free at character creation.",
-      "grants": {
-        "abilities": [
-          {
-            "id": "ab_enigmatic_wisdom"
-          }
-        ]
-      },
-      "requires": [
-        {
-          "condition": {
-            "kind": "house",
-            "house": "house_criamon"
-          },
-          "words": "The Enigma is for a magus of House Criamon."
-        }
-      ],
+      "text": "The effects of your spells tend to last longer than usual (though Concentration, Momentary, and Ring spells remain just that). The storyguide secretly rolls a simple die; multiply the spell's normal duration by the number rolled. This is usually, but not always, a good thing. This Virtue does not affect the duration of Ritual spells.",
       "not_applied": [
         {
-          "effect": "Outer Mystery of The Enigma",
-          "moment": "Familiars and creatures",
-          "rules": "Mysteries and Initiation"
+          "effect": "Non-Ritual spell durations (other than Concentration, Momentary, and Ring) are multiplied by a secret simple die",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_exotic_casting",
+      "kind": "virtue",
+      "name": "Exotic Casting",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 78,
+      "verified": true,
+      "text": "The magus uses non-Hermetic methods to cast Hermetic spells. While he still needs to employ obvious ritual actions, these are not the same words and gestures taught as part of Magic Theory within the Order, and other magi who are unfamiliar with the magus's tradition find it very hard to recognize which spell he is casting. Any attempt to determine the Form of his magical effect (page 217) is made against an Ease Factor of 15, without the magnitude of the effect being subtracted from this Ease Factor as normal. If the character has any Supernatural Abilities, then he uses the same methods to cast his Hermetic magic as he does to use his non-Hermetic magic. The magus cannot choose to use the standard Hermetic methods instead of those of his native tradition, but can choose to reduce or forgo words and gestures in the usual fashion (page 216).",
+      "summary": "Casts Hermetic spells by non-Hermetic methods; others identify the Form at Ease Factor 15, not reduced by magnitude.",
+      "not_applied": [
+        {
+          "effect": "Non-Hermetic casting methods; identifying the Form of your magic uses Ease Factor 15 without subtracting magnitude",
+          "moment": "Roll at the table",
+          "rules": "Casting"
         }
       ]
     },
@@ -314,6 +424,83 @@
       ]
     },
     {
+      "id": "vf_fast_caster",
+      "kind": "virtue",
+      "name": "Fast Caster",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 80,
+      "verified": true,
+      "text": "Your magic takes less time to perform than that of other magi. You gain +3 to Initiative to cast spells in combat and +3 to rolls to determine fast casting speed.",
+      "not_applied": [
+        {
+          "effect": "+3 to Initiative when casting spells in combat and +3 to fast-casting speed rolls",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_flawless_magic",
+      "kind": "virtue",
+      "name": "Flawless Magic",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 81,
+      "verified": true,
+      "text": "You automatically master every spell that you learn. All your spells start with a score of 1 in the corresponding Spell Mastery Ability. You may choose a different special ability for every spell you have. Further, all your Advancement Totals for Spell Mastery Abilities are doubled.",
+      "not_applied": [
+        {
+          "effect": "Every learned spell starts at Spell Mastery 1 with a chosen special ability",
+          "moment": "Make a magus",
+          "rules": "Character creation"
+        },
+        {
+          "effect": "Double all Advancement Totals for Spell Mastery Abilities",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_flexible_formulaic_magic",
+      "kind": "virtue",
+      "name": "Flexible Formulaic Magic",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 81,
+      "verified": true,
+      "text": "You can vary the effects of Formulaic spells to a slight degree, while still getting the benefits of casting known magic. You may raise or lower the casting level of the spell by one magnitude to raise or lower one (only) of Range, Duration, Target category, and Target size by one step, as long as this does not violate any of the normal limits on Formulaic magic. You may instead change one (only) of those parameters to another parameter at the same level, without modifying the casting level, as long as this does not violate any of the normal limits on Formulaic magic. Casting success, Fatigue loss, and Penetration are all calculated based on the final modified level of the spell. You cannot manipulate Ritual magic in this way.",
+      "not_applied": [
+        {
+          "effect": "Vary one parameter of a Formulaic spell by one step (changing level by one magnitude) or to an equivalent parameter",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_free_study",
+      "kind": "virtue",
+      "name": "Free Study",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 82,
+      "verified": true,
+      "text": "You are better at figuring things out for yourself than you are at poring over books. Add +3 to the Source Quality when studying from raw vis.",
+      "not_applied": [
+        {
+          "effect": "+3 to Source Quality when studying from raw vis",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
       "id": "vf_gentle_gift",
       "kind": "virtue",
       "name": "Gentle Gift",
@@ -350,6 +537,45 @@
           "effect": "No social penalties of The Gift with people and animals",
           "moment": "Make a magus",
           "rules": "Arts, the Gift, and vis"
+        }
+      ]
+    },
+    {
+      "id": "vf_gorgiastic",
+      "kind": "virtue",
+      "name": "Gorgiastic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 83,
+      "verified": true,
+      "text": "These magi, or their ancestors, have rejected the teachings of House Criamon and left the House. These magi may have Enigmatic Wisdom and House Criamon Lore scores after character creation. The character's Enigmatic Wisdom Score cannot exceed 4 without the assistance of Criamon magi, or a magical breakthrough. House Criamon attempts to convince Gorgiastic magi to rejoin. Gorgiastic magi do not usually have Criamon markings, but develop them if they begin to delve into the causes of things; for more details, see *Houses of Hermes: Mystery Cults*, House Criamon.",
+      "not_applied": [
+        {
+          "effect": "May hold Enigmatic Wisdom (capped at 4 without Criamon assistance or a breakthrough) and House Criamon Lore outside House Criamon",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "House Criamon tries to convince them to rejoin",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_guest_of_house_criamon",
+      "kind": "virtue",
+      "name": "Guest of House Criamon",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 84,
+      "verified": true,
+      "text": "Magi with this Virtue are, politically, members of House Criamon, but may be created using the rules for any other House. Guests are offered membership, which Criamon see as a political formality, for many reasons. The troupe and player should determine why the character found it necessary to find sanctuary with this House.",
+      "not_applied": [
+        {
+          "effect": "Politically a member of House Criamon while built using another House's rules",
+          "at_table": "Political House sanctuary and background are agreed with the troupe."
         }
       ]
     },
@@ -406,6 +632,58 @@
       ]
     },
     {
+      "id": "vf_imbued_with_the_spirit_of_form",
+      "kind": "virtue",
+      "name": "Imbued with the Spirit of {form}",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "form",
+          "kind": "form"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 85,
+      "verified": true,
+      "text": "The magus has absorbed some of the powers of an elemental or other magic object (perhaps by consuming it). This act taints the magus, so that any being with a Magic Might associated with the Form of this Virtue can sense his nature when nearby. Typically, weak creatures will be afraid of the magus and powerful ones will attempt to kill him.\n\nWhenever casting a spell or performing a Laboratory Activity that requires vis of the chosen Form, the magus may substitute Long-Term Fatigue Levels for the vis. Each Long-Term Fatigue Level lost reduces the vis requirement of the spell or effect by 1. When casting a spell the Fatigue Levels are lost after the spell is cast. For Laboratory Activities the Fatigue loss lasts for the duration of the Laboratory process (that is, at least a season), and Fatigue Levels substituted for vis do not count towards the magi's limit of vis expenditure in a season. The magus takes the Fatigue Penalty to his Lab Total.\n\nNote that studying vis is not a Laboratory activity, so the magus may not substitute Fatigue Levels for vis when studying.\n\nFor example, a magus casting an Enchantment of the Scrying Pool ritual (InAq 30, page 322), requires 6 pawns of some combination of Intellego and Aquam vis. If the magus is Imbued with the Spirit of Aquam, he may tire himself (losing three Long-Term Fatigue Levels), and reduce the vis requirement by 3.",
+      "summary": "Substitute Long-Term Fatigue levels for vis of one Form, one level per pawn, in spells and lab work; beings of that Form sense you.",
+      "not_applied": [
+        {
+          "effect": "Substitute Long-Term Fatigue levels for vis of the chosen Form (1 per pawn) when casting spells",
+          "moment": "Roll at the table",
+          "rules": "Arts, the Gift, and Vis"
+        },
+        {
+          "effect": "Substitute Long-Term Fatigue levels for vis of the chosen Form in Laboratory activities (outside seasonal vis limit; Fatigue penalty applies to Lab Total)",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
+        },
+        {
+          "effect": "Beings with Magic Might tied to that Form sense the magus nearby",
+          "at_table": "How magical creatures react is judged by the storyguide."
+        }
+      ]
+    },
+    {
+      "id": "vf_inventive_genius",
+      "kind": "virtue",
+      "name": "Inventive Genius",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 87,
+      "verified": true,
+      "text": "Invention comes naturally to you. You get +3 to your Lab Total if you are not using a Laboratory Text or being taught. If you experiment, you get +6.",
+      "not_applied": [
+        {
+          "effect": "+3 to Lab Totals without a Lab Text or teacher, or +6 when experimenting",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
+        }
+      ]
+    },
+    {
       "id": "vf_life_boost",
       "kind": "virtue",
       "name": "Life Boost",
@@ -426,6 +704,116 @@
           "effect": "Soak 5 per overflowing Fatigue level + stress die without armor",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_life_linked_spontaneous_magic",
+      "kind": "virtue",
+      "name": "Life-Linked Spontaneous Magic",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 91,
+      "verified": true,
+      "text": "You can do more with spontaneous magic than most magi at the cost of your own life energy. When you decide to use this ability in casting a spontaneous spell, you declare the level of effect you wish to produce before rolling. This level may include a number of levels of Penetration (see page 169). For example, you can choose to cast a level 10 effect at level 20, to give a Penetration of 10 plus your Penetration score.\n\nRoll to cast a Fatiguing Spontaneous spell. If your result after division is higher than the level you declared, you spend only one Fatigue level as usual. If your result after division is less than the level you declared, you must expend one additional Fatigue level per five points (or fraction thereof) by which you missed the target level. If you run out of Fatigue levels, you take a wound. The number of levels still needed for the spell is treated as the amount by which a Damage total exceeds your Soak, and you take the corresponding wound. You can kill yourself this way.\n\nA maga with this Virtue may still cast Fatiguing Spontaneous spells normally.",
+      "summary": "Declare a spontaneous spell's level (can include Penetration); if short, spend 1 extra Fatigue per 5 points missed, then take wounds.",
+      "not_applied": [
+        {
+          "effect": "Declare a Fatiguing Spontaneous spell level before rolling; spend 1 extra Fatigue per 5 points missed, or take wounds if out of Fatigue",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_magical_memory",
+      "kind": "virtue",
+      "name": "Magical Memory",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 92,
+      "verified": true,
+      "text": "Your memory has been developed to remember magical rather than mundane things. You need not keep laboratory texts (see page 262) of your creations to get the benefit of a Lab Text when reproducing them. If you have created an effect by following another magus's Lab Text once, you may get the same benefit in future without needing to have the text available.",
+      "not_applied": [
+        {
+          "effect": "Get Lab Text benefits for your own creations and previously used Lab Texts without keeping the physical text",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
+        }
+      ]
+    },
+    {
+      "id": "vf_mastered_spells",
+      "kind": "virtue",
+      "name": "Mastered Spells",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 96,
+      "verified": true,
+      "text": "You have fifty experience points to spend on mastering spells that you know. (See page 225 for rules on mastering spells.) You may take this Virtue if you also have Flawless Magic, to give you more experience points to spend on mastering your spells. You may take this Virtue multiple times.",
+      "most_copies": null,
+      "most_alike": null,
+      "not_applied": [
+        {
+          "effect": "50 experience points to spend on mastering known spells",
+          "moment": "Make a magus",
+          "rules": "Character creation"
+        }
+      ]
+    },
+    {
+      "id": "vf_masterpiece",
+      "kind": "virtue",
+      "name": "Masterpiece",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 97,
+      "verified": true,
+      "text": "For some benevolent reason, the magus's parens has allowed him to keep the lesser enchanted item he made to prove himself a magus and pass his Gauntlet. This masterpiece must be a lesser enchanted item. You should design a lesser enchanted item that your character could make based on his Lab Totals at character generation, following the regular rules for construction of such a device. You ignore vis costs, as the magus's parens provided those from her laboratory stores. This Gauntlet test is standard for House Verditius, but a maga from another House may have chosen to impose it.",
+      "not_applied": [
+        {
+          "effect": "Keep a Gauntlet lesser enchanted item designed with creation Lab Totals (ignoring vis costs)",
+          "moment": "Make a magus",
+          "rules": "Laboratory"
+        }
+      ]
+    },
+    {
+      "id": "vf_mercurian_magic",
+      "kind": "virtue",
+      "name": "Mercurian Magic",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 98,
+      "verified": true,
+      "text": "Your magical lineage and traditions are from the Roman priests of Mercury, which predate the Order of Hermes, making you especially skilled with Ritual Magic and magic used in conjunction with others. In addition to your standard spell allocation, you also know Wizard's Vigil (page 370) at a level equal to the highest level of Ritual spell that you know, and should you invent or learn a Ritual spell of higher level, you automatically invent a Wizard's Vigil spell of the same level, without needing to spend extra time.\n\nWhen casting a spell using Wizard's Vigil (page 370) or other spells, such as Wizard's Communion (page 369), with the same function, you may add your Mastery score (page 225) in the spell being cast and your Mastery score in Wizard's Vigil to the effective level of the Wizard's Vigil.\n\nFinally, any Ritual spells which you cast have only half the usual vis requirement. If cast as part of a Wizard's Vigil, all the participants need to have this Virtue to gain this benefit.\n\nAll known members of the Mercurian lineage also have the Minor Flaw Ceremonial Spontaneous Magic.",
+      "summary": "Know Wizard's Vigil at your highest Ritual level; add Mastery scores to its effective level; your Ritual spells need half the vis.",
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_ceremonial_spontaneous_magic",
+            "least": 1
+          },
+          "words": "All known members of the Mercurian lineage also have Ceremonial Spontaneous Magic."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Know Wizard's Vigil at your highest Ritual spell level (upgraded automatically on learning a higher Ritual)",
+          "moment": "Make a magus",
+          "rules": "Character creation"
+        },
+        {
+          "effect": "Add Mastery scores in the cast spell and Wizard's Vigil to Wizard's Vigil's effective level; Ritual spells cost half the usual vis",
+          "moment": "Roll at the table",
+          "rules": "Casting"
         }
       ]
     },
@@ -452,6 +840,24 @@
       "not_applied": [
         {
           "effect": "+3 to Ritual Casting Totals when using the exact casting method",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_mystical_choreography",
+      "kind": "virtue",
+      "name": "Mystical Choreography",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 99,
+      "verified": true,
+      "text": "The magus's skill at manipulating the shape and movement of the body allows him to reduce the amount of time required to perform Ceremonial Magic. The character performs ceremonies as per page 217, but requires only five minutes per magnitude. If the character has a prepared space, no matter how temporary, this falls to one minute per magnitude.\n\nThis Virtue is particularly important to those Jerbiton magi who use ceremonial casting to overcome the penalties associated with the Dominion.",
+      "not_applied": [
+        {
+          "effect": "Ceremonial Magic takes 5 minutes per magnitude (1 minute per magnitude in a prepared space)",
           "moment": "Roll at the table",
           "rules": "Casting"
         }
@@ -502,6 +908,61 @@
       ]
     },
     {
+      "id": "vf_performance_magic",
+      "kind": "virtue",
+      "name": "Performance Magic ({ability})",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "ability",
+          "kind": "ability",
+          "types": [
+            "general",
+            "martial"
+          ]
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 101,
+      "verified": true,
+      "text": "In Mythic Europe, many Hermetic magi have learned how to disguise their magical practices by incorporating them fully into a mundane task or action at which they excel. This Virtue lets the magus conceal spellcasting by using the actions or words of some Ability to replace the normal Hermetic gestures and words, and lets him maintain a spell without needing Concentration rolls.\n\nWhen the Virtue is acquired, specify the Ability to which it applies. You may choose any Craft, Profession, or other Ability with a clear verbal or physical practice. You may not choose any Language, Supernatural, Academic, or Arcane Ability.\n\nThere are distinct Virtues for each possible Ability, as each allows different methods to work its actions into magic: knowing one method of Performance Magic does not let the magus use any other Ability in magic.\n\nIt is the action or words of the practice that are the focus of this Virtue, not the products of craft-working. An Ability that is verbal (such as storytelling) replaces the words of spellcasting; similarly, an Ability that is physical (such as hunting) replaces gestures. An Ability that encompasses both verbal and physical aspects (such as music, or mumming (acting)) allows the performer more flexibility.\n\nThe magus must actually perform the Ability to count as using this Virtue, and other Virtues or Mastery Abilities do not remove that requirement. For example, he cannot sing silently, although he can hunt silently.\n\nWords or gestures that are not being replaced by Performance Magic remain as normal mystical components of spell-casting: use the normal rules and adjustments (including Virtues such as Quiet Magic and Mastery Abilities such as Still Casting).\n\nThe magus may choose to vocalize loudly, or move exaggeratedly, and gain the equivalent bonuses as for loud words or exaggerated gestures. Bystanders may notice this as unusual activity, and take interest where they might not otherwise.\n\n*Performance (Duration):* The spell lasts as long as the caster performs the Performance Ability. Performance is equivalent to Concentration Duration.\n\nTo cast a Performance Duration spell, the magus must succeed in a roll (simple or stress die, according to circumstances) of Characteristic (varies with Ability) + Ability against an Ease Factor of 3.\n\nThe spell fails if this fails, and botches if the roll botches. The spell ends when the magus ceases to perform the Ability, but no Concentration or Ability rolls are needed to maintain the spell while the performance continues.\n\nFormulaic spells must be devised with the new Duration to use this Ability; if so designed, the spell cannot be cast without performing.\n\n**Performance Abilities**\n\nOf the Abilities listed in this book, the following qualify for Performance Magic (although not all are particularly effective, and some may be hard to use effectively):\n\n- **Physical:** Athletics, Brawl, Chirurgy, Hunt, Legerdemain, Ride, Stealth, Swim, Bows, Great Weapon, Single Weapon, Thrown Weapon\n- **Verbal:** Bargain, Charm, Guile, Intrigue, Leadership, Teaching\n- **Verbal and Physical:** Animal Handling, Carouse, Music\n- **Variable:** Craft (Type), Profession (Type)\n\nWhile Brawl and Martial Abilities may be used in Performance Magic, the magus needs to perform semi-ritualistic movements to cast spells, responding to the needs of the spell, not to the actions of an opponent. If the magus is in combat, then he may only use Performance Magic (Brawl or Martial Abilities) if the player rolls a stress die with three extra botch dice, and treats all non-botches as die rolls of zero. (This represents ignoring the opponent and casting the spell.)\n\n**Sorcerous Music (Performance Magic)**\n\nPerformance Magic (Music) is often known as Sorcerous Music.\n\nMusic is unusual among Performance Magic Abilities — perhaps because instrumental music is similar to the human voice — in that playing a tune on an instrument can freely replace either or both of gestures and words. The magus needs to play an instrument in order to replace gestures, but has a free choice as to whether he sings or plays a tune to replace mystical words. Indeed, wind instruments require that he play a tune to replace words, as he cannot sing while playing a whistle!\n\nSorcerous Music can be performed as singing-only and not replace gestures (with normal spellcasting penalties or the benefits of Subtle Magic), or can be performed without singing (if the magus plays an instrumental tune), but cannot be performed silently.\n\nWhen using Voice Range with Sorcerous Music, the spell carries as far as the music (song or instrument) could be heard. For some loud instruments, this may be a long way.\n\n**Recognizing Performance Magic**\n\nMost people do not recognize performing an Ability as spellcasting, so the performer may act more openly than most magi; even other Hermetic magi do not automatically recognize his actions.\n\nIf a Hermetic magus contemplates Fast Casting to oppose a spell and the caster is using Hermetic words and gestures, a magus may determine the Form automatically (page 217). In other circumstances, the magus must work the Form out.\n\n**Determining the Form of a Magical Effect:** Stress Die + Perception + Awareness vs. 15 – effect magnitude\n\nIf the spell is being cast with mundane words or gestures, the Ease Factor is adjusted as follows:\n\n- –3 if Hermetic words are spoken (and can be heard)\n- +0 if Hermetic gestures are made (and seen)\n- +3 if both words and gestures are mundane",
+      "summary": "Replace spell words/gestures by performing a chosen Ability; enables Performance Duration spells needing no Concentration rolls.",
+      "most_copies": null,
+      "most_alike": 1,
+      "not_applied": [
+        {
+          "effect": "Replace spell words or gestures with the chosen Ability and cast Performance Duration spells (Characteristic + Ability vs Ease Factor 3; no Concentration rolls)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_personal_vis_source",
+      "kind": "virtue",
+      "name": "Personal Vis Source",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "source",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 103,
+      "verified": true,
+      "text": "You have exclusive access to a supply of raw vis. Determine the amount and type with the help of your troupe; the yield should be about one tenth as much as the player covenant expects to gather per year at the beginning of the saga. The yield of your source does not normally change over the course of time, even if the covenant uncovers new sources.",
+      "not_applied": [
+        {
+          "effect": "Exclusive annual supply of raw vis (yield about one tenth of the starting covenant's annual vis)",
+          "moment": "Found and run a covenant",
+          "rules": "Covenant vis sources"
+        }
+      ]
+    },
+    {
       "id": "vf_quiet_magic",
       "kind": "virtue",
       "name": "Quiet Magic",
@@ -518,6 +979,47 @@
           "effect": "Soft voice at no penalty and silent casting at –5, or no penalty when taken twice",
           "moment": "Roll at the table",
           "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_secondary_insight",
+      "kind": "virtue",
+      "name": "Secondary Insight",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 106,
+      "verified": true,
+      "text": "Your method of magical study is especially versatile. When you spend a season studying one of the magical Techniques from a book, a teacher, or raw vis, you also gain a single experience point in any 4 Forms of your choosing. When studying one of the magical Forms, you also gain a single experience point in any 2 separate Techniques of your choosing. You may not put more than one bonus experience point into a single Art, and may choose different Arts to receive the bonus experience points in each season, even when continuing to study the same Art from the same source. These bonus experience points are not increased by Affinities or any other factors.",
+      "not_applied": [
+        {
+          "effect": "Studying a Technique gives 1 bonus xp in each of 4 chosen Forms; studying a Form gives 1 bonus xp in each of 2 chosen Techniques (unaffected by Affinities)",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_side_effect",
+      "kind": "virtue",
+      "name": "Side Effect",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "effect",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 108,
+      "verified": true,
+      "text": "Your magic has some incidental feature that is generally useful, though occasionally annoying. The intensity of the side effect increases with the level of the spell. Examples include a commanding presence when casting that translates into a temporary +1 Presence bonus for a short time after casting, or a calm state of mind derived from casting which allows a bonus on Concentration rolls for a short time after casting.",
+      "not_applied": [
+        {
+          "effect": "Incidental generally useful side effect when casting, scaling with spell level",
+          "at_table": "The specific side effect and its temporary bonus are agreed with the storyguide."
         }
       ]
     },
@@ -613,6 +1115,43 @@
       ]
     },
     {
+      "id": "vf_study_bonus",
+      "kind": "virtue",
+      "name": "Study Bonus",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 110,
+      "verified": true,
+      "text": "When given the opportunity to study an Art from books or raw vis in the presence of the Form or Technique, your surroundings give you new insights into your studies. Add two to die rolls to study from vis, or two to the Quality of any text you study from. Your current Art score determines the magnitude of the surroundings you require to get the bonus. See the table for some guidelines.\n\n**Study Bonus Examples**\n\n| Art Score | Minimum Presence of Art |\n| --- | --- |\n| 0 | A candle flame (Ignem), a magic aura (Vim), a dying insect (Perdo) |\n| 5 | A pond (Aquam), a painting (Imaginem), a caterpillar and butterfly (Muto) |\n| 10 | A breezy place in the open air (Auram), a live animal at least the size of a cat (Animal), half a dozen plants at different stages of growth (Creo) |\n| 15 | An area of bare natural rock, such as a mountainside (Terram), a human corpse to dissect (Corpus), at least one book on each of a dozen mundane subjects (Intellego) |\n| 20 | In a forest (Herbam), at a gathering of scholars (Mentem), at a law court (Rego) |\n| 25 | In a boat on a large body of water (Aquam), in a strong (6+) magic aura (Vim), in a hospital full of people dying of pestilence (Perdo) |\n| 30 | In the middle of a large fire (Ignem), in a building covered with elaborate figured decoration in many media, where music is constantly played (Imaginem), in the presence of a magical shapeshifter whose transformations you can control (Muto). |\n| 35 | Flying in the middle of a hurricane (Auram), while dissecting several magical animals (Animal), while surrounded by scrying devices showing every detail of the country for miles around (Intellego) |",
+      "summary": "+2 to vis study rolls or text Quality when studying an Art in its presence; required presence scales with Art score.",
+      "not_applied": [
+        {
+          "effect": "+2 to vis study rolls or text Quality when studying an Art in the presence of that Form or Technique",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_subtle_magic",
+      "kind": "virtue",
+      "name": "Subtle Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 110,
+      "verified": true,
+      "text": "You may cast spells without using gestures at no penalty. You gain no benefits from using normal gestures but gain the normal benefit for exaggerated gestures.",
+      "not_applied": [
+        {
+          "effect": "Cast spells without gestures at no penalty (normal bonus for exaggerated gestures)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
       "id": "vf_tethered_magic",
       "kind": "virtue",
       "name": "Tethered Magic",
@@ -627,6 +1166,40 @@
           "effect": "Pass control of non-Ritual spells or item effects to others or objects; all spells and activated item effects are Arcane Connections to the caster",
           "moment": "Roll at the table",
           "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_the_enigma",
+      "kind": "virtue",
+      "name": "The Enigma",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 78,
+      "verified": true,
+      "text": "You have been initiated into the Outer Mystery of The Enigma (see page 235), and thus are a member of House Criamon. You have a score of 1 in Enigmatic Wisdom. Note that all Criamon magi get this Virtue free at character creation.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_enigmatic_wisdom"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "house",
+            "house": "house_criamon"
+          },
+          "words": "The Enigma is for a magus of House Criamon."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Outer Mystery of The Enigma",
+          "moment": "Familiars and creatures",
+          "rules": "Mysteries and Initiation"
         }
       ]
     },
@@ -683,6 +1256,35 @@
           "effect": "–6 to interaction rolls with normal people and animals, and people immediately sense something strange",
           "moment": "Make a magus",
           "rules": "Arts, the Gift, and vis"
+        }
+      ]
+    },
+    {
+      "id": "vf_bound_casting_tools",
+      "kind": "flaw",
+      "name": "Bound Casting Tools",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 120,
+      "verified": true,
+      "text": "The magus's casting tools, as used by House Verditius, are so personal that they become lasting Arcane Connections to him. Regular casting tools remain as Arcane Connections for a few weeks, his last years.",
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_verditius_magic",
+            "least": 1
+          },
+          "words": "Applies to casting tools as used with Verditius Magic."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Casting tools remain Arcane Connections to you for years instead of weeks",
+          "moment": "Roll at the table",
+          "rules": "Casting"
         }
       ]
     },
@@ -755,6 +1357,24 @@
       ]
     },
     {
+      "id": "vf_careless_sorcerer",
+      "kind": "flaw",
+      "name": "Careless Sorcerer",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "You are slapdash in your use of magical power, and must roll two more botch dice than normal when casting spells. Note that if you would normally roll no botch dice, you still roll none.",
+      "not_applied": [
+        {
+          "effect": "Roll 2 extra botch dice when casting spells (none if you would normally roll 0)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
       "id": "vf_ceremonial_spontaneous_magic",
       "kind": "flaw",
       "name": "Ceremonial Spontaneous Magic",
@@ -791,6 +1411,24 @@
       "not_applied": [
         {
           "effect": "May only cast Spontaneous spells using Ceremonial Casting",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_chaotic_magic",
+      "kind": "flaw",
+      "name": "Chaotic Magic",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "Your magic is very wild. When you cast a spontaneous spell, you must specify a desired level of effect. If you fall short of or exceed that target by more than one level, the spell still works, but its effects are beyond your control—the storyguide decides the results. The level of effect includes any levels you assign to Penetration.",
+      "not_applied": [
+        {
+          "effect": "Declare a target level for Spontaneous spells; missing or exceeding it by more than 1 leaves the effect to the storyguide",
           "moment": "Roll at the table",
           "rules": "Casting"
         }
@@ -845,6 +1483,63 @@
           "effect": "Casting tools are consumed on use and take an hour to remake, one per spell",
           "moment": "Roll at the table",
           "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_corrupted_arts",
+      "kind": "flaw",
+      "name": "Corrupted Arts",
+      "size": "minor",
+      "category": "hermetic",
+      "tainted": true,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 123,
+      "verified": true,
+      "text": "The character has studied one of the Hermetic Arts from a corrupted source. Use of a corrupted Art for a selfish or sinful action receives a +3 bonus to the character's Casting Total. Succeeding in a roll because of this bonus (that is, when without it the roll would have failed) means he immediately acquires 5 experience points in that Art. However, uses of the Art that are neutral or selfless receive a –3 penalty, and if you fail the roll because of this penalty, he immediately loses 5 experience points in the Art.\n\nAny use of a corrupted Art taints the character's magic, causing it to appear unholy. You may only take this Flaw once, though it can affect multiple Arts.",
+      "not_applied": [
+        {
+          "effect": "Corrupted Arts give +3 Casting Total for selfish or sinful uses (+5 xp if decisive), -3 for neutral or selfless uses (-5 xp if it causes failure), and appear unholy",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_corrupted_spells",
+      "kind": "flaw",
+      "name": "Corrupted Spells",
+      "size": "minor",
+      "category": "hermetic",
+      "tainted": true,
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 123,
+      "verified": true,
+      "text": "The character has learned at least 30 levels of formulaic spells from a source that has been corrupted in some way. Use of a corrupted spell for a selfish or sinful action receives a +3 bonus to the character's Casting Total and Penetration Total. Succeeding in a roll because of this bonus (that is, when without it the spell would have failed or cost Fatigue) means he immediately acquires 5 experience points towards mastery of that spell. However, uses of the spell that are neutral or selfless receive a –3 penalty, and if you fail the roll or he fatigues himself because of this penalty, he immediately loses 5 experience points. If this would result in negative experience, he forgets the spell completely.\n\nAny use of a corrupted spell is tainted and appears unholy. You may only take this Flaw once, though it can affect as many of the character's spells as you wish.",
+      "summary": "Corrupted spells: +3 Casting and Penetration for sinful uses (+5 mastery xp if decisive); -3 for selfless uses (lose 5 xp; may forget spell).",
+      "not_applied": [
+        {
+          "effect": "At least 30 levels of corrupted Formulaic spells: +3 Casting and Penetration for sinful uses (+5 mastery xp if decisive), -3 for neutral/selfless uses (-5 xp on failure or fatigue, forgetting the spell below 0), appearing unholy",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_creative_block",
+      "kind": "flaw",
+      "name": "Creative Block",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 124,
+      "verified": true,
+      "text": "You have problems creating new things in the lab. You take a –3 penalty to all Lab Totals unless you are using a Laboratory Text or being taught. If you experiment, roll twice as many dice on the experimentation table.",
+      "not_applied": [
+        {
+          "effect": "-3 to Lab Totals without a Lab Text or teacher; roll twice as many dice on the experimentation table",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
         }
       ]
     },
@@ -989,6 +1684,24 @@
       ]
     },
     {
+      "id": "vf_difficult_longevity_ritual",
+      "kind": "flaw",
+      "name": "Difficult Longevity Ritual",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "Something in your magical nature makes it difficult to create an effective Longevity Ritual for you. Anyone (including yourself) creating a Longevity Ritual for you must halve their Lab Total. You may create Longevity Rituals for others without penalty.",
+      "not_applied": [
+        {
+          "effect": "Anyone creating a Longevity Ritual for you halves their Lab Total",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
+        }
+      ]
+    },
+    {
       "id": "vf_difficult_spontaneous_magic",
       "kind": "flaw",
       "name": "Difficult Spontaneous Magic",
@@ -1001,6 +1714,42 @@
       "not_applied": [
         {
           "effect": "Cannot cast Spontaneous spells without exerting Fatigue",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_disjointed_magic",
+      "kind": "flaw",
+      "name": "Disjointed Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "You cannot use previous knowledge to help you with magic. You gain no benefit from knowing a spell that is similar to one you are learning or inventing, and you gain no enchantment bonuses from Techniques and Forms already invested in an item.",
+      "not_applied": [
+        {
+          "effect": "No similar-spell bonus when learning or inventing spells, and no enchantment bonus from Arts already invested in an item",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
+        }
+      ]
+    },
+    {
+      "id": "vf_disorientating_magic",
+      "kind": "flaw",
+      "name": "Disorientating Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "After casting a spell, you must spend a round doing nothing but recovering your mental faculties.",
+      "not_applied": [
+        {
+          "effect": "After casting a spell, spend a round doing nothing while recovering your mental faculties",
           "moment": "Roll at the table",
           "rules": "Casting"
         }
@@ -1045,6 +1794,24 @@
           "effect": "Lab Totals halved in that condition",
           "moment": "A laboratory season",
           "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_exciting_experimentation",
+      "kind": "flaw",
+      "name": "Exciting Experimentation",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 127,
+      "verified": true,
+      "text": "Your character's experiments tend to have a flair for the ... dramatic. When rolling on any of the experimentation tables, roll two dice instead of the normal one. The storyguide then chooses and applies the more amusing of your two results.",
+      "not_applied": [
+        {
+          "effect": "Roll two dice on experimentation tables; the storyguide chooses the more amusing result",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
         }
       ]
     },
@@ -1102,6 +1869,25 @@
           "effect": "Parma Magica gives only half normal Magic Resistance against that Form",
           "moment": "Roll at the table",
           "rules": "Penetration and resistance"
+        }
+      ]
+    },
+    {
+      "id": "vf_harmless_magic",
+      "kind": "flaw",
+      "name": "Harmless Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "The character's Perdo spells cannot permanently destroy anything; they temporarily disrupt the target, like Perdo Imaginem magic, but as soon as the duration has passed the target returns to its natural state as if nothing had happened, like a Muto effect. This means that a version of The Wound that Weeps (PeCo15), for example, briefly causes a painful, bleeding wound that immediately closes again. Likewise, Fist of Shattering (PeTe10) causes an object of stone or weaker material to briefly break apart, but then fuse itself together again. The character's Ritual Perdo spells function normally, however.\n\nThis weakness can be a boon to a crafty character. A maga might invent a spell to destroy a heavy rock at Concentration Duration; she could then cast it and lie in wait. When her enemy walks into the vacant space, she could release her concentration and crush her victim beneath it when it reforms. However, in most cases this limitation is a minor hindrance, as useful Perdo magic requires longer Durations.",
+      "summary": "Non-Ritual Perdo spells only disrupt temporarily; targets revert when the duration ends.",
+      "not_applied": [
+        {
+          "effect": "Non-Ritual Perdo spells only disrupt temporarily; targets revert when the duration ends",
+          "moment": "Roll at the table",
+          "rules": "Casting"
         }
       ]
     },
@@ -1219,6 +2005,12 @@
       "name": "Infamous Master",
       "size": "minor",
       "category": "hermetic",
+      "blanks": [
+        {
+          "name": "reputation",
+          "kind": "words"
+        }
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 134,
       "verified": true,
@@ -1229,10 +2021,132 @@
             "type": "table_reputation_hermetic",
             "bad": true,
             "score": 3,
-            "content": "Infamous Master"
+            "content": "{reputation}"
           }
         ]
       }
+    },
+    {
+      "id": "vf_limited_magic_resistance",
+      "kind": "flaw",
+      "name": "Limited Magic Resistance ({form})",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "form",
+          "kind": "form"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true,
+      "text": "You are less able to resist magic than other magi. You gain no bonus from one of your Form scores to Magic Resistance, though if you are caught without your Parma Magica, you retain a Magic Resistance of 0. You may take this Flaw multiple times, for multiple Forms.",
+      "most_copies": null,
+      "most_alike": 1,
+      "not_applied": [
+        {
+          "effect": "No Form bonus to Magic Resistance for the chosen Form (retaining Magic Resistance 0 without Parma Magica)",
+          "moment": "Roll at the table",
+          "rules": "Magic Resistance"
+        }
+      ]
+    },
+    {
+      "id": "vf_loose_magic",
+      "kind": "flaw",
+      "name": "Loose Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true,
+      "text": "Your Advancement Total is halved whenever you try to Master spells.",
+      "not_applied": [
+        {
+          "effect": "Halve Advancement Totals when mastering spells",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_magic_addiction",
+      "kind": "flaw",
+      "name": "Magic Addiction",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 135,
+      "verified": true,
+      "text": "You crave the rush of casting and holding power over magic. Whenever you cast a spell, you have a difficult time stopping yourself from casting again and again until you drop from exhaustion. Whenever you use a stress die in spellcasting, you must, whether or not the spell succeeds, make an Intelligence + Concentration stress roll, against an Ease Factor of half the level of the spell (or, if you botched, the level you were attempting). If you fail, as your next action you must either cast a Formulaic spell of at least the same level as the previous spell, or cast any spontaneous spell, expending Fatigue and not reserving levels for Penetration. You must roll again to control your addiction, based on the level of the spell you just cast, but you get a +3 bonus to the roll for every spell you cast after the first. If you botch, you continue casting spells until you fall unconscious.",
+      "summary": "After a stress-die casting, Int + Concentration vs half spell level or keep casting; +3 per extra spell; botch means casting until unconscious.",
+      "not_applied": [
+        {
+          "effect": "After stress-die spellcasting, roll Intelligence + Concentration vs half spell level (full level on botch) or keep casting (+3 per extra spell; botch casts until unconscious)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_monastic_vows_hermetic",
+      "kind": "flaw",
+      "name": "Monastic Vows (Hermetic)",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 138,
+      "verified": true,
+      "text": "You have taken vows of poverty, chastity, and obedience to a religious superior, which means that you cannot own vis and must only possess functional magic devices. You cannot marry, and many magi might interpret that as prohibiting binding a familiar. You must do what your master commands in service of your order, though in return you can expect aid and assistance when needed.",
+      "not_applied": [
+        {
+          "effect": "Vows of poverty, chastity, and obedience: cannot own vis, hold only functional magic devices, cannot marry (often barring a familiar), and obey your superior",
+          "at_table": "How the vows and superior's orders constrain the magus is judged at the table."
+        }
+      ]
+    },
+    {
+      "id": "vf_necessary_condition",
+      "kind": "flaw",
+      "name": "Necessary Condition",
+      "size": "major",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "condition",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 138,
+      "verified": true,
+      "text": "In order for your magic to work, you must perform a specific action while casting any spell. This should be something simple, such as singing or spinning around three times. If you cannot perform the action, you cannot cast spells at all.",
+      "not_applied": [
+        {
+          "effect": "Must perform the specified simple action while casting any spell, or cannot cast at all",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_painful_magic",
+      "kind": "flaw",
+      "name": "Painful Magic",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 140,
+      "verified": true,
+      "text": "Casting spells causes you to suffer the equivalent of one Fatigue level in pain for each spell you cast. This reduces all your actions by the appropriate Fatigue penalty, which is cumulative with any from actual fatigue or injuries (though you do not suffer any physical damage from pain). You recover these \"pain levels\" just like Fatigue levels.",
+      "not_applied": [
+        {
+          "effect": "Each spell cast inflicts one Fatigue-level equivalent of pain penalty (cumulative with Fatigue and wounds, recovered like Fatigue)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
     },
     {
       "id": "vf_poor_formulaic_magic",
@@ -1248,6 +2162,66 @@
         {
           "total": "formulaic_casting",
           "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "vf_restriction",
+      "kind": "flaw",
+      "name": "Restriction",
+      "size": "major",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "restriction",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 143,
+      "verified": true,
+      "text": "You cannot cast spells at all under certain uncommon conditions. These might refer to your state, such as touching the earth directly or having no beard, or to the target, such as birds or glass, or to your location when you use the magic, such as on a small boat or in a storm. The Restriction also applies to effects generated by any enchanted items you create. Spells cast remain in effect even if the Restriction comes into play. Thus, if your Restriction is that you must not have a beard, you cast a spell with Year duration, and then grow a beard, the spell does not fail.",
+      "not_applied": [
+        {
+          "effect": "Cannot cast spells or activate effects in enchanted items you created under the specified uncommon condition",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_rigid_magic",
+      "kind": "flaw",
+      "name": "Rigid Magic",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 143,
+      "verified": true,
+      "text": "You cannot use vis when you cast spells. Thus, you cannot increase your spell rolls or cast Ritual magic. You can use vis in the laboratory, or to refresh a Longevity Ritual.",
+      "not_applied": [
+        {
+          "effect": "Cannot use raw vis when casting spells (no vis boosts and no Ritual spells; laboratory and Longevity Ritual vis unaffected)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_short_lived_magic",
+      "kind": "flaw",
+      "name": "Short-Lived Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 144,
+      "verified": true,
+      "text": "Your spells do not last as long as they should. Spells that should last a year, last a moon; those of a moon, only to the next sunrise or sundown; and those of a sun, merely Diameter. Diameter, Concentration, Ring, and Momentary spells are not affected.",
+      "not_applied": [
+        {
+          "effect": "Spell durations step down: Year becomes Moon, Moon becomes Sun, Sun becomes Diameter",
+          "moment": "Roll at the table",
+          "rules": "Casting"
         }
       ]
     },
@@ -1288,6 +2262,24 @@
       ]
     },
     {
+      "id": "vf_slow_caster",
+      "kind": "flaw",
+      "name": "Slow Caster",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 145,
+      "verified": true,
+      "text": "Your magic requires more time to prepare and execute than that of other magi. Your Formulaic spells take two rounds to cast; Spontaneous spells also take two rounds unless you fast-cast, in which case they take one round casting time. Fast-cast Mastered spells also take the normal one-round time. You can still cast Muto Vim spells on your own spells, but the casting process takes longer. Ritual spells and ceremonial castings are performed as normal, since all magi must cast them slowly and carefully.",
+      "not_applied": [
+        {
+          "effect": "Formulaic and non-fast-cast Spontaneous spells take two rounds to cast (fast-cast Spontaneous and Mastered spells take one round)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
       "id": "vf_spontaneous_casting_tools",
       "kind": "flaw",
       "name": "Spontaneous Casting Tools",
@@ -1311,6 +2303,83 @@
           "effect": "Must use 15 Art casting tools to cast Spontaneous spells",
           "moment": "Roll at the table",
           "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_stockade_parma_magica",
+      "kind": "flaw",
+      "name": "Stockade Parma Magica",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 145,
+      "verified": true,
+      "text": "Because of your restricted understanding of Parma Magica, you cannot suppress your Parma once it is erected. Any friendly spell or magical effect must penetrate your Parma Magica to affect you, just as if it were a hostile spell.",
+      "not_applied": [
+        {
+          "effect": "Cannot suppress Parma Magica once erected; friendly spells must penetrate it",
+          "moment": "Roll at the table",
+          "rules": "Magic Resistance"
+        }
+      ]
+    },
+    {
+      "id": "vf_study_requirement",
+      "kind": "flaw",
+      "name": "Study Requirement",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 145,
+      "verified": true,
+      "text": "You are unable to study magic from books or vis alone. You must study in the presence of the appropriate Art. For example, you need to sit next to a brook or pond to study Aquam, or a large fire to study Ignem. Growing things are good for Creo, decaying ones good for Perdo. As your knowledge grows, you need to work with larger and larger quantities. See the Study Bonus Virtue on page 110 for a list of examples. You may take both Study Bonus and Study Requirement.",
+      "not_applied": [
+        {
+          "effect": "Must study Arts from books or vis in the presence of that Art (scaling with Art score as for Study Bonus)",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_susceptibility_to_divine_power",
+      "kind": "flaw",
+      "name": "Susceptibility to Divine Power",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 146,
+      "verified": true,
+      "text": "You are especially sensitive to the Dominion and suffer twice the normal penalties (such as spellcasting modifiers and botch dice) to your magic when in a Divine aura.",
+      "not_applied": [
+        {
+          "effect": "Suffer twice the normal penalties (casting modifiers and botch dice) to magic in a Divine aura",
+          "moment": "Roll at the table",
+          "rules": "Realms and Auras"
+        }
+      ]
+    },
+    {
+      "id": "vf_susceptibility_to_faerie_power",
+      "kind": "flaw",
+      "name": "Susceptibility to Faerie Power",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 146,
+      "verified": true,
+      "text": "You are especially susceptible to the fay and their magic. Whenever you enter a Faerie aura, you must make a Stamina roll equal to or greater than its aura rating to avoid becoming disoriented. In addition, your Magic Resistance score, including Parma Magica, against faerie effects is halved. If someone else uses their Parma Magica to protect you, their resistance is not affected and you benefit normally.",
+      "not_applied": [
+        {
+          "effect": "Upon entering a Faerie aura, make a Stamina roll >= aura rating or become disoriented",
+          "moment": "Roll at the table",
+          "rules": "Realms and Auras"
+        },
+        {
+          "effect": "Own Magic Resistance (including Parma Magica) is halved against Faerie effects",
+          "moment": "Roll at the table",
+          "rules": "Magic Resistance"
         }
       ]
     },
@@ -1348,6 +2417,285 @@
       ]
     },
     {
+      "id": "vf_the_constant_expression",
+      "kind": "flaw",
+      "name": "The Constant Expression",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 123,
+      "verified": true,
+      "text": "The maga forms the center of a magical maelstrom, perpetually casting non-fatiguing Spontaneous magic effects. The resulting effects are minor due to the nature of non-fatiguing Spontaneous magic but are likely to cause distraction and/or other problems. Though non-fatiguing, the effort of marshaling the magic into less dangerous forms is tiring and the maga is considered to have lost one long-term Fatigue level which cannot be regained through sleep.\n\nThe effects produced by the constant expression may target anything that the maga could normally target with spontaneous spell, including herself, although they are more likely to target things touched by or seen by the maga.\n\nThe maga may actively concentrate in order to suppress this automatic magic entirely, making an initial Stamina + Concentration simple roll against Ease Factor 3 + (Warping Score). On a failure, a further roll is allowed every two minutes after the maga has composed herself. If the magic has been suppressed, the maga may cast Spontaneous and Formulaic spells normally.\n\nIn order to cast Ceremonial or Ritual magic the maga must make a Concentration roll as described above. One attempt can be made every 15 minutes, a successful attempt sufficient to cover the duration of the casting. Nevertheless, the maga suffers a number of additional botch dice equal to her Warping Score.\n\nThe constant expression of magic also makes laboratory work inherently risky. Any laboratory the maga works in is treated as having a free Flaw providing a Safety penalty of –3 (see page 288).\n\nPenalties from foreign auras, or from effects such as Aegis of the Hearth, may dampen the constant expression. Where the penalty reduces the casting total to 0, no magic is expressed.\n\nThe player should decide, based on personality, sigil, and favored arts, how the constant expression most often manifests, though the storyguide may vary the actual effect scene-by-scene.\n\nConciatta of Bonisagus, a brilliant theorist of the tenth century who extended Hermetic magic to affect the Divine, Faerie, and Infernal realms, famously suffered from this Flaw, which is otherwise extremely rare. Other magi may assume that a character who has it has some connection with her. More details of Conciatta can be found in *Legends of Hermes*.",
+      "summary": "Constantly emits minor spontaneous effects; one long-term Fatigue level lost; Stamina + Concentration vs 3 + Warping to suppress; lab Safety -3.",
+      "not_applied": [
+        {
+          "effect": "Perpetually emit minor non-fatiguing Spontaneous effects; 1 permanent unrecoverable Long-Term Fatigue level; Stamina + Concentration vs 3 + Warping Score to suppress (extra botch dice equal to Warping Score on Ceremonial/Ritual)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Any laboratory you work in suffers a -3 Safety penalty",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
+        }
+      ]
+    },
+    {
+      "id": "vf_twilight_prone",
+      "kind": "flaw",
+      "name": "Twilight Prone",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 148,
+      "verified": true,
+      "text": "You either enjoy or cannot help running excessive amounts of magic through you when you cast spells. You must roll to resist Twilight on a single magical botch, rather than on a double botch like most magi.",
+      "not_applied": [
+        {
+          "effect": "Roll to resist Twilight on a single magical botch instead of a double botch",
+          "moment": "Roll at the table",
+          "rules": "Twilight"
+        }
+      ]
+    },
+    {
+      "id": "vf_unimaginative_learner",
+      "kind": "flaw",
+      "name": "Unimaginative Learner",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 148,
+      "verified": true,
+      "text": "You have trouble figuring things out for yourself. Subtract 3 from rolls when you study from raw vis.",
+      "not_applied": [
+        {
+          "effect": "-3 to rolls when studying from raw vis",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_unnatural_magic",
+      "kind": "flaw",
+      "name": "Unnatural Magic",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 149,
+      "verified": true,
+      "text": "Because of the unreal and illusory nature of your magic, none of the character's Creo rituals have a permanent effect. Wounds magically closed with The Chirurgeon's Healing Touch (CrCo20), for example, reopen again as soon as he finishes casting the spell, as the magic truly lasts only a moment. He also cannot extract vis from an aura using Creo, since his version of that Art is too unstable for the vis to remain in a lasting physical form.",
+      "not_applied": [
+        {
+          "effect": "Creo Rituals have no permanent effect (last only a moment)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Cannot extract vis from an aura using Creo",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
+        }
+      ]
+    },
+    {
+      "id": "vf_unpredictable_magic",
+      "kind": "flaw",
+      "name": "Unpredictable Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 149,
+      "verified": true,
+      "text": "You always roll a stress die when using magic, even if completely relaxed. If you choose to cast a Spontaneous spell without expending fatigue, you must still roll to check for a botch, although the roll does not add to your Casting Total. Even if you have Mastered a spell, you must always roll at least one botch die.",
+      "not_applied": [
+        {
+          "effect": "Always roll a stress die when using magic (even relaxed or Fatigueless Spontaneous for botches, and always at least 1 botch die even on Mastered spells)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_unstructured_caster",
+      "kind": "flaw",
+      "name": "Unstructured Caster",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 149,
+      "verified": true,
+      "text": "You have never quite mastered the intricacies of spellcasting, and are unable to perform Formulaic magic without extreme effort. You cast all Formulaic spells as though they were Ritual spells (including the need for vis), and you may not learn Ritual spells at all. You cast Spontaneous spells normally.",
+      "not_applied": [
+        {
+          "effect": "Cast all Formulaic spells as Ritual spells (including vis cost) and cannot learn Ritual spells",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_vulnerable_magic",
+      "kind": "flaw",
+      "name": "Vulnerable Magic",
+      "size": "major",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "condition",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 151,
+      "verified": true,
+      "text": "The character's magic is automatically dispelled in certain uncommon circumstances. Examples include: when touching iron, when under the influence of the Divine, when crossing over running water, when his name is spoken three times, or when he is not touching the ground. This condition immediately ends the duration of a spell when it is applied to the target, or all of your active spells when applied to you.\n\nThis Flaw may be taken multiple times, so long as a different condition is specified for each. It may not be combined with Restrictions or Necessary Conditions that have the same (or equivalent) conditions.",
+      "most_copies": null,
+      "most_alike": 1,
+      "not_applied": [
+        {
+          "effect": "Spells on a target or all your active spells are immediately dispelled when the specified uncommon condition occurs",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "May not duplicate a Restriction or Necessary Condition with the same or an equivalent condition",
+          "at_table": "Condition equivalence is judged by the troupe."
+        }
+      ]
+    },
+    {
+      "id": "vf_vulnerable_to_folk_tradition",
+      "kind": "flaw",
+      "name": "Vulnerable to Folk Tradition",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 151,
+      "verified": true,
+      "text": "The magus's magic is susceptible to various folk-remedies for averting hostile spells. Any target who is aware that the magus has just used his magic may attempt a folk ritual such as making a sign against evil, or spitting, and so forth. This grants the target or targets a Magic Resistance equal to (5 x the target's Magic Lore), or 0 if the target does not have this Ability, against the magus's magic only. Furthermore, someone with Magic Lore may be able to devise a manner to break a lasting enchantment, such as sprinkling with salt or lying on an iron bed; this typically requires an Intelligence + Magic Lore roll against an Ease Factor of (9 + the spell's magnitude) or greater.",
+      "not_applied": [
+        {
+          "effect": "Aware targets performing a folk ritual gain Magic Resistance of 5 x Magic Lore against your magic, and may break lasting enchantments with Intelligence + Magic Lore vs 9 + magnitude",
+          "moment": "Roll at the table",
+          "rules": "Magic Resistance"
+        }
+      ]
+    },
+    {
+      "id": "vf_warped_magic",
+      "kind": "flaw",
+      "name": "Warped Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "effect",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 151,
+      "verified": true,
+      "text": "Your magic is accompanied by some unpleasant side effect that always manifests itself the same way, but with increasing intensity according to the level of the spell. Examples include nearby items become hot or nearby plant matter becomes shriveled and wilted. This effect may cause trouble from time to time, but is usually just annoying.",
+      "not_applied": [
+        {
+          "effect": "Unpleasant side effect manifests on every spell, scaling with spell level",
+          "at_table": "The specific side effect and how it causes trouble are judged by the storyguide."
+        }
+      ]
+    },
+    {
+      "id": "vf_waster_of_vis",
+      "kind": "flaw",
+      "name": "Waster of Vis",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 152,
+      "verified": true,
+      "text": "When you use raw vis you waste one quarter (rounded up) of the pawns you apply. The lost raw vis does not apply to the magical effect being enacted but does count toward the total number of botch dice you must roll if you roll a zero. You must use a third again as many pawns as usual when casting a ritual spell, and if you want to improve an Art score by studying raw vis, you must use a third again as many pawns as usual. This Flaw applies to all occasions on which you use vis, including certamen, laboratory work, and boosting penetration. Wasted pawns count toward the maximum number you can use at one time. For example, if you would normally use 12 pawns, you must use 16, and 4, one quarter of those you use, are wasted. If you would normally need 10 pawns, you must use 14, because 4 pawns are wasted.",
+      "summary": "A quarter (rounded up) of vis used is wasted, so a third more pawns needed for everything; wasted pawns count against limits.",
+      "not_applied": [
+        {
+          "effect": "Waste one quarter (rounded up) of raw vis used in spells, certamen, and boosting Penetration; wasted pawns add botch dice and count against limits",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Waste one quarter (rounded up) of raw vis used in laboratory work and vis study (requiring a third more pawns; wasted pawns count against limits)",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
+        }
+      ]
+    },
+    {
+      "id": "vf_weak_enchanter",
+      "kind": "flaw",
+      "name": "Weak Enchanter",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 152,
+      "verified": true,
+      "text": "Your Gift is ill attuned to creating enchanted devices. Halve your Lab Total whenever you create or investigate an enchanted item. If you have a Deficiency that counts as part of the Lab Total, apply the Deficiency first and then halve the remaining total.",
+      "not_applied": [
+        {
+          "effect": "Halve Lab Total when creating or investigating an enchanted item (after any Deficiency)",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
+        }
+      ]
+    },
+    {
+      "id": "vf_weak_magic",
+      "kind": "flaw",
+      "name": "Weak Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 152,
+      "verified": true,
+      "text": "Your magic is particularly bad at penetrating Magic Resistance. You halve the normal Penetration Total for all spells, and only get half the normal benefit when instilling Penetration into an item. Note that you halve the Penetration Total, after subtracting the spell level and making any adjustments for the use of Arcane Connections. You do not halve the Casting Total and calculate Penetration from that.",
+      "not_applied": [
+        {
+          "effect": "Halve Penetration Total for all spells (after subtracting spell level and adding Arcane Connection modifiers)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Halve the benefit when instilling Penetration into an enchanted item",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
+        }
+      ]
+    },
+    {
+      "id": "vf_weak_magic_resistance",
+      "kind": "flaw",
+      "name": "Weak Magic Resistance",
+      "size": "major",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "circumstances",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 152,
+      "verified": true,
+      "text": "Any form of Magic Resistance you generate is much weaker under relatively common circumstances which are fairly easy for an opponent to utilize, such as when you are wet or facing away from the caster of the spell. If the conditions are met, do not subtract the level of the effect from the casting total before calculating Penetration. You would be well advised to keep your weakness from being discovered by too many potential enemies.",
+      "not_applied": [
+        {
+          "effect": "Under the specified common circumstances, spell level is not subtracted from Casting Totals before calculating Penetration against your Magic Resistance",
+          "moment": "Roll at the table",
+          "rules": "Magic Resistance"
+        }
+      ]
+    },
+    {
       "id": "vf_weak_parens",
       "kind": "flaw",
       "name": "Weak Parens",
@@ -1371,6 +2719,24 @@
       ]
     },
     {
+      "id": "vf_weak_scholar",
+      "kind": "flaw",
+      "name": "Weak Scholar",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 153,
+      "verified": true,
+      "text": "You don't understand laboratory guidance very well. You get a –6 penalty to Lab Totals when working from the Lab Texts of others, including when re-inventing spells.",
+      "not_applied": [
+        {
+          "effect": "-6 to Lab Totals when working from another's Lab Text, including reinventing spells",
+          "moment": "A laboratory season",
+          "rules": "Laboratory"
+        }
+      ]
+    },
+    {
       "id": "vf_weak_spontaneous_magic",
       "kind": "flaw",
       "name": "Weak Spontaneous Magic",
@@ -1383,6 +2749,24 @@
       "not_applied": [
         {
           "effect": "Cannot exert Fatigue for Spontaneous magic (always divide Casting Score by 5; stress die checks botch only)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_weird_magic",
+      "kind": "flaw",
+      "name": "Weird Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 154,
+      "verified": true,
+      "text": "Your control over magic is somewhat loose, perhaps due to Twilight effects or idiosyncratic training. Roll one extra botch die when you roll a zero on stressed spell casting rolls, apart from your other botch dice. Botches from this die should be strange or bizarre rather than dangerous, and if the Weird Magic botch occurs along with a regular botch, the results could be truly spectacular.",
+      "not_applied": [
+        {
+          "effect": "Roll 1 extra separate botch die on stressed spellcasting rolls of 0; botches on this die are strange or bizarre",
           "moment": "Roll at the table",
           "rules": "Casting"
         }
