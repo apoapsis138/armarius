@@ -2,16 +2,15 @@
 
 - No handler (or `contextlib.suppress`) in `armarius/` names `AttributeError`
   or `TypeError`: both are what a mistake in the code raises, so catching one
-  hides the mistake. `ALLOWED_CATCHES` names a library call that answers with
-  one, each with its reason.
+  hides the mistake.
 - An `assert` says only that a value the code made isn't None. One about
   anything else, or about what was just looked up or parsed, is taken for a
   check of data that came in, which `python -O` drops: refuse that with an
-  error that says what is wrong. `ALLOWED_ASSERTS` names the others, each with
-  its reason.
+  error that says what is wrong.
 
-Where a parameter or an attribute came from isn't traced. QUARANTINED modules
-are left out.
+`ALLOWED` names the others, each with its reason. Where a parameter, an
+attribute or an unpacked value came from isn't traced. QUARANTINED modules are
+left out.
 """
 
 from __future__ import annotations
@@ -29,45 +28,42 @@ LOOKS_UP = frozenset(
     {"fetchone", "fullmatch", "get", "getattr", "load", "loads", "match", "search"}
 )
 
-type Allowed = Mapping[tuple[str, str], str]
-
-#: As (path, the one statement tried), each with its reason.
-ALLOWED_CATCHES: Allowed = {
-    (
-        "armarius/store/repository.py",
-        "text = json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False)",
-    ): "TypeError is how json.dumps says a value can't be written as JSON",
-}
-#: As (path, what is asserted), each with its reason.
-ALLOWED_ASSERTS: Allowed = {
+#: Each catch and `assert` that may stand, as (path, what it does), with its
+#: reason. One entry excuses one place.
+ALLOWED: Mapping[tuple[str, str], str] = {
     (
         "armarius/gui/sheet_parts.py",
-        "match is not None",
+        "asserts match is not None",
     ): "callers ask is_aligned of the line first",
     (
         "armarius/gui/style/pieces.py",
-        "not isinstance(size, Role) or size.face == fonts.SERIF",
+        "asserts not isinstance(size, Role) or size.face == fonts.SERIF",
     ): "the type role is one of the app's own tokens",
     (
         "armarius/gui/style/pieces.py",
-        "role.face == fonts.UI",
+        "asserts role.face == fonts.UI",
     ): "the type role is one of the app's own tokens",
     (
         "armarius/gui/style/pieces.py",
-        "kind == FILTER",
+        "asserts kind == FILTER",
     ): "the kinds of pill are the module's own constants",
     (
         "armarius/gui/widgets/ledgers.py",
-        "isinstance(inner, QStyledItemDelegate)",
+        "asserts isinstance(inner, QStyledItemDelegate)",
     ): "Qt gives every item view one",
     (
         "armarius/seats/seat_view.py",
-        "isinstance(redacted, Covenant)",
+        "asserts isinstance(redacted, Covenant)",
     ): "what is redacted is a Character or a Covenant, by its type",
     (
         "armarius/store/repository.py",
-        "isinstance(record, record_type)",
+        "asserts isinstance(record, record_type)",
     ): "boundary.decode has checked the row and makes the kind asked for",
+    (
+        "armarius/store/repository.py",
+        "catches TypeError from text = json.dumps(value, ensure_ascii=False, "
+        "sort_keys=True, allow_nan=False)",
+    ): "TypeError is how json.dumps says a value can't be written as JSON",
 }
 
 
@@ -86,39 +82,52 @@ def _named(scope: Scope, caught: ast.expr) -> set[str]:
     return found
 
 
-def _catches(node: ast.AST, scope: Scope) -> Iterator[tuple[int, set[str], str]]:
-    """Each catch `node` makes: its line, the errors and what it tries."""
+def _catches(node: ast.AST, scope: Scope) -> Iterator[tuple[int, str]]:
+    """Each catch of a mistake `node` makes: its line, and what it does."""
+    caught: list[tuple[int, set[str]]] = []
     match node:
         case ast.Try() | ast.TryStar():
-            tried = "\n".join(map(ast.unparse, node.body))
             for handler in node.handlers:
                 if handler.type is not None:
-                    yield handler.lineno, _named(scope, handler.type), tried
+                    caught.append((handler.lineno, _named(scope, handler.type)))
         case ast.With() | ast.AsyncWith():
-            tried = "\n".join(map(ast.unparse, node.body))
             for item in node.items:
-                call = item.context_expr
-                if isinstance(call, ast.Call) and scope.matches_symbol(
-                    call.func, "suppress"
-                ):
-                    errors = set[str]().union(*(_named(scope, a) for a in call.args))
-                    yield item.context_expr.lineno, errors, tried
+                for call, where in scope.resolve_exprs(item.context_expr):
+                    if isinstance(call, ast.Call) and where.matches_symbol(
+                        call.func, "suppress"
+                    ):
+                        errors = {e for a in call.args for e in _named(where, a)}
+                        caught.append((item.context_expr.lineno, errors))
         case _:
-            pass
+            return
+    tried = "; ".join(map(ast.unparse, node.body))
+    for line, errors in caught:
+        if hidden := errors & HIDES_MISTAKES:
+            yield line, f"catches {' and '.join(sorted(hidden))} from {tried}"
 
 
 def _is_looked_up(value: ast.expr, scope: Scope) -> bool:
-    for expr, _ in scope.resolve_exprs(value):
-        if isinstance(expr, ast.Await):
-            expr = expr.value
-        if isinstance(expr, ast.Subscript):
-            return True
-        if isinstance(expr, ast.Call):
-            called = expr.func
-            name = called.attr if isinstance(called, ast.Attribute) else ""
-            name = called.id if isinstance(called, ast.Name) else name
-            if name in LOOKS_UP:
+    for expr, where in scope.resolve_exprs(value):
+        match expr:
+            case ast.Subscript():
                 return True
+            case ast.Await():
+                parts = [expr.value]
+            case ast.BoolOp():
+                parts = expr.values
+            case ast.IfExp():
+                parts = [expr.body, expr.orelse]
+            case ast.Call(func=ast.Attribute(attr=name)) if name in LOOKS_UP:
+                return True
+            case ast.Call(func=ast.Name() as called):
+                names = where.resolve_names(called)
+                if any(name.rpartition(".")[2] in LOOKS_UP for name in names):
+                    return True
+                continue
+            case _:
+                continue
+        if any(_is_looked_up(part, where) for part in parts):
+            return True
     return False
 
 
@@ -138,39 +147,31 @@ def _only_not_none(test: ast.expr, scope: Scope) -> bool:
 
 
 def error_violations(
-    root: Path = REPO,
-    catches: Allowed = ALLOWED_CATCHES,
-    asserts: Allowed = ALLOWED_ASSERTS,
+    allowed: Mapping[tuple[str, str], str], root: Path = REPO
 ) -> list[str]:
     """Each catch and `assert` that breaks the rule, by file and line, then the
-    allowed ones that are no longer there."""
+    entries of `allowed` that nothing needs."""
     bad: list[str] = []
-    unused = {*catches, *asserts}
+    unused = set(allowed)
     for path in sorted((root / "armarius").rglob("*.py")):
         where = path.relative_to(root).as_posix()
         if where in QUARANTINED:
             continue
         found: list[tuple[int, str]] = []
         for node, scope in walk_scopes(ast.parse(path.read_text(encoding="utf-8"))):
-            for line, errors, tried in _catches(node, scope):
-                if not (hidden := errors & HIDES_MISTAKES):
-                    continue
-                if (where, tried) in catches:
-                    unused.discard((where, tried))
-                    continue
-                found.append((line, f"catches {' and '.join(sorted(hidden))}"))
+            found += _catches(node, scope)
             if isinstance(node, ast.Assert) and not _only_not_none(node.test, scope):
-                said = ast.unparse(node.test)
-                if (where, said) in asserts:
-                    unused.discard((where, said))
-                    continue
-                found.append((node.lineno, f"asserts {said}"))
-        bad += [f"{where}:{line} {what}" for line, what in sorted(found)]
-    return bad + [f"remove the allowed {entry!r}" for entry in sorted(unused)]
+                found.append((node.lineno, f"asserts {ast.unparse(node.test)}"))
+        for line, what in sorted(found):
+            if (where, what) in unused:
+                unused.remove((where, what))
+            else:
+                bad.append(f"{where}:{line} {what}")
+    return bad + [f"remove ALLOWED[{entry!r}]" for entry in sorted(unused)]
 
 
 def test_errors_are_caught_by_name_and_data_is_refused_not_asserted():
-    bad = error_violations()
+    bad = error_violations(ALLOWED)
     assert not bad, (
         "Catch the error you expect instead of AttributeError or TypeError: check "
         "the value first, or let the mistake show. Refuse data that came in with "
@@ -208,6 +209,7 @@ def test_the_scan_finds_hidden_mistakes_and_asserted_data(tmp_path: Path):
         "import json\n"
         "from contextlib import suppress as quietly\n"
         "Wrong = (ValueError, TypeError)\n"
+        "ignore = quietly(AttributeError)\n"
         "def bad(text, made):\n"
         "    try:\n"
         "        made.go()\n"
@@ -219,24 +221,35 @@ def test_the_scan_finds_hidden_mistakes_and_asserted_data(tmp_path: Path):
         "        pass\n"
         "    with quietly(KeyError, TypeError):\n"
         "        made()\n"
+        "    with ignore:\n"
+        "        made()\n"
         "    data = json.loads(text)\n"
         "    assert isinstance(data, dict)\n"
         "    name = data.get('name')\n"
         "    assert name is not None\n"
-        "    assert made\n",
+        "    assert made\n"
+        "    either = made or data.get('name')\n"
+        "    assert either is not None\n"
+        "    try:\n"
+        "        made.go()\n"
+        "    except AttributeError:\n"
+        "        pass\n",
         encoding="utf-8",
     )
     (core / "past.py").write_text(_PAST_DECODE, encoding="utf-8")
-    catches = {
-        ("armarius/bad.py", "made.go()"): "allowed here",
-        ("armarius/bad.py", "made.gone()"): "no longer there",
+    allowed = {
+        ("armarius/bad.py", "catches AttributeError from made.go()"): "one place",
+        ("armarius/bad.py", "asserts gone"): "no longer there",
     }
-    assert error_violations(tmp_path, catches, {}) == [
-        "armarius/bad.py:11 catches TypeError",
-        "armarius/bad.py:13 catches TypeError",
-        "armarius/bad.py:16 asserts isinstance(data, dict)",
-        "armarius/bad.py:18 asserts name is not None",
-        "armarius/bad.py:19 asserts made",
-        "armarius/past.py:4 catches TypeError",
-        "remove the allowed ('armarius/bad.py', 'made.gone()')",
+    assert error_violations(allowed, tmp_path) == [
+        "armarius/bad.py:12 catches TypeError from made()",
+        "armarius/bad.py:14 catches TypeError from made()",
+        "armarius/bad.py:16 catches AttributeError from made()",
+        "armarius/bad.py:19 asserts isinstance(data, dict)",
+        "armarius/bad.py:21 asserts name is not None",
+        "armarius/bad.py:22 asserts made",
+        "armarius/bad.py:24 asserts either is not None",
+        "armarius/bad.py:27 catches AttributeError from made.go()",
+        "armarius/past.py:4 catches TypeError from found = json.loads(body)",
+        "remove ALLOWED[('armarius/bad.py', 'asserts gone')]",
     ]

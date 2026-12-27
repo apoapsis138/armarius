@@ -273,17 +273,17 @@ class SagaReads:
     def changes_since(self, change_counter: int) -> tuple[tuple[str, ...], bool]:
         """Sorted ids of records created, changed or removed after `change_counter`,
         and whether saga-level state (info, overflow or pictures) also changed."""
-        changed: set[str] = {
-            row[0]
-            for row in self._rows(
+        with self.snapshot():
+            stamped = self._rows(
                 "SELECT id FROM record WHERE changed_at > ?", (change_counter,)
             )
-        }
+            entries = self._rows(
+                "SELECT records, saga_changed FROM diary WHERE change_counter > ?",
+                (change_counter,),
+            )
+        changed: set[str] = {row[0] for row in stamped}
         saga_changed = False
-        for raw, flag in self._rows(
-            "SELECT records, saga_changed FROM diary WHERE change_counter > ?",
-            (change_counter,),
-        ):
+        for raw, flag in entries:
             if flag:
                 saga_changed = True
             parsed: object = json.loads(raw)
