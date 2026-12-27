@@ -27,31 +27,21 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 from ..records import Season
-from .medallion_crafts import ENAMEL, GLASS, enamel, illuminated, stained_glass
+from .medallion_crafts import enamel, illuminated, stained_glass
 from .medallion_emblems import (
     COPPER,
-    GOLD,
     GOLD_DARK,
-    GOLD_LIGHT,
     INK,
     LAPIS,
     LAPIS_DEEP,
-    LATIN,
     LEAD,
     STAINED_GLASS,
-    VERDIGRIS,
     VERMILION,
     VERMILION_DEEP,
     WHITE,
-    emblem,
     medallion_font,
-    roman,
 )
 from .medallion_seals import (
-    MEMBER_WAX,
-    SKY,
-    WASH,
-    WAX,
     book_of_hours,
     empty_seal,
     member_seal,
@@ -65,47 +55,20 @@ from .style.tokens import LABEL
 from .themes import DRAWN, Palette
 
 __all__ = [
-    "COPPER",
-    "ENAMEL",
-    "GLASS",
-    "GOLD",
-    "GOLD_DARK",
-    "GOLD_LIGHT",
-    "INK",
-    "LAPIS",
-    "LAPIS_DEEP",
-    "LATIN",
-    "LEAD",
-    "MEMBER_WAX",
     "PAINTERS",
     "ROOM",
     "ROUNDELS",
-    "SKY",
     "STAINED_GLASS",
-    "VERDIGRIS",
-    "VERMILION",
-    "VERMILION_DEEP",
-    "WASH",
-    "WAX",
-    "WHITE",
     "Medallion",
     "Painter",
     "SeasonHeadpiece",
     "beside",
-    "book_of_hours",
     "duotone",
-    "emblem",
     "empty_seal",
-    "enamel",
     "figure_medallion",
-    "illuminated",
     "member_seal",
     "numbered",
     "paint",
-    "pen_and_wash",
-    "roman",
-    "stained_glass",
-    "wax_seal",
 ]
 
 Painter = Callable[[QPainter, QPointF, float, Season | Literal[""], int, Palette], None]

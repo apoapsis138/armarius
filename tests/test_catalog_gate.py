@@ -23,21 +23,11 @@ from typing import Any, get_args
 import pytest
 from catalog_kit import (
     FLAW,
-)
-from catalog_kit import (
-    kind_entry as _kind,
-)
-from catalog_kit import (
-    raises as _raises,
-)
-from catalog_kit import (
-    says as _says,
-)
-from catalog_kit import (
-    valid_entry as _valid_entry,
-)
-from catalog_kit import (
-    write_entries as _write_entries,
+    kind_entry,
+    raises,
+    says,
+    valid_entry,
+    write_entries,
 )
 
 import armarius
@@ -220,7 +210,7 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
         ("unknown extra field", {"rogue": 1}),
         (
             "no such Characteristic",
-            {"modifiers": [_raises("luck")]},
+            {"modifiers": [raises("luck")]},
         ),
         (
             "a Characteristic not named",
@@ -247,9 +237,9 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
         ("not for a type there is none of", {"requires": [_not_a("wizard")]}),
         ("an allowance less than none", _allowance(flaw_points=-1)),
         ("an allowance for no type", _allowance(character_type="wizard")),
-        ("what it opens not a plain id", _says("opens", "Not Plain!")),
-        ("a fact no rule reads", _says("flies", "sky")),
-        ("a target on a fact that has none", _says("removes_confidence", "sky")),
+        ("what it opens not a plain id", says("opens", "Not Plain!")),
+        ("a fact no rule reads", says("flies", "sky")),
+        ("a target on a fact that has none", says("removes_confidence", "sky")),
         ("one fact twice", {"facts": [{"name": "opens", "target": "ab_a"}] * 2}),
         *(
             (name, {"facts": [{"name": "may_enter", "target": "a", "when": when}]})
@@ -331,18 +321,23 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
         ),
         ("a slot for none of the Minor", _house(slots=[{**SLOT, "or_minors": -1}])),
         ("a Minor slot for Minor ones", _house(slots=[{**SLOT, "or_minors": 3}])),
-        ("a kind whose own Virtue isn't free", _kind(type_virtue="vf_b")),
-        ("a kind giving one twice", _kind(required={"entries": [{"id": "vf_a"}]})),
-        ("a kind's points less than none", _kind(points={"flaws_owed": -1})),
-        ("a kind's summary of spaces", _kind(summary=" ")),
-        ("a kind's Ability of no score", _kind(minimums=[{"id": "ab_a", "score": 0}])),
+        ("a kind whose own Virtue isn't free", kind_entry(type_virtue="vf_b")),
+        ("a kind giving one twice", kind_entry(required={"entries": [{"id": "vf_a"}]})),
+        ("a kind's points less than none", kind_entry(points={"flaws_owed": -1})),
+        ("a kind's summary of spaces", kind_entry(summary=" ")),
+        (
+            "a kind's Ability of no score",
+            kind_entry(minimums=[{"id": "ab_a", "score": 0}]),
+        ),
         (
             "a kind's least of no Ability",
-            _kind(minimums=[{"id": "kind_sample", "score": 1}]),
+            kind_entry(minimums=[{"id": "kind_sample", "score": 1}]),
         ),
         (
             "a kind that is its own Virtue",
-            _kind(type_virtue="kind_sample", free={"entries": [{"id": "kind_sample"}]}),
+            kind_entry(
+                type_virtue="kind_sample", free={"entries": [{"id": "kind_sample"}]}
+            ),
         ),
         ("a House giving itself", _house(entries=[{"id": "house_sample"}])),
         (
@@ -351,7 +346,7 @@ SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
         ),
         (
             "a kind requiring itself as a Flaw",
-            _kind(required={"flaws": [{**FLAW, "entry": {"id": "kind_sample"}}]}),
+            kind_entry(required={"flaws": [{**FLAW, "entry": {"id": "kind_sample"}}]}),
         ),
         ("a stage that gives nothing", _stage(xp=0)),
         ("a stage that takes away", _stage(xp=-1)),
@@ -423,7 +418,7 @@ def test_catalog_gate_refuses_missing_book_page_or_unverified_entry(
     local paths."""
     folder = tmp_path / "catalog"
     folder.mkdir()
-    entry = _valid_entry()
+    entry = valid_entry()
     for key, value in entry_patch.items():
         if key == "__PATH_KEY__":
             entry[str(tmp_path / "secret_dir" / "leak.json")] = value
@@ -435,7 +430,7 @@ def test_catalog_gate_refuses_missing_book_page_or_unverified_entry(
             entry[key] = str(tmp_path / "secret_dir" / "leak")
         else:
             entry[key] = value
-    _write_entries(folder / "virtues.json", [entry])
+    write_entries(folder / "virtues.json", [entry])
 
     with pytest.raises(CatalogError) as raised:
         load_catalog(folder, require_verified=True, allowed_books=(DE_BOOK,))
@@ -477,7 +472,7 @@ def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
 
     nested = tmp_path / "nested"
     (nested / "sub").mkdir(parents=True)
-    _write_entries(nested / "sub" / "bad.json", [_valid_entry(verified=False)])
+    write_entries(nested / "sub" / "bad.json", [valid_entry(verified=False)])
     with pytest.raises(CatalogError, match="sub/bad.json") as nested_err:
         load_catalog(nested, require_verified=True, allowed_books=(DE_BOOK,))
     assert str(tmp_path) not in str(nested_err.value)
@@ -485,17 +480,17 @@ def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
 
     one_file = tmp_path / "one_file"
     one_file.mkdir()
-    _write_entries(
+    write_entries(
         one_file / "a.json",
-        [_valid_entry(id="vf_dup"), _valid_entry(id="vf_dup")],
+        [valid_entry(id="vf_dup"), valid_entry(id="vf_dup")],
     )
     with pytest.raises(CatalogError, match="vf_dup"):
         load_catalog(one_file)
 
     two_files = tmp_path / "two_files"
     two_files.mkdir()
-    _write_entries(two_files / "a.json", [_valid_entry(id="vf_shared")])
-    _write_entries(two_files / "b.json", [_valid_entry(id="vf_shared")])
+    write_entries(two_files / "a.json", [valid_entry(id="vf_shared")])
+    write_entries(two_files / "b.json", [valid_entry(id="vf_shared")])
     with pytest.raises(CatalogError, match="vf_shared"):
         load_catalog(two_files)
 
@@ -503,8 +498,8 @@ def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
     dir_b = tmp_path / "dir_b"
     dir_a.mkdir()
     dir_b.mkdir()
-    _write_entries(dir_a / "a.json", [_valid_entry(id="vf_cross")])
-    _write_entries(dir_b / "b.json", [_valid_entry(id="vf_cross")])
+    write_entries(dir_a / "a.json", [valid_entry(id="vf_cross")])
+    write_entries(dir_b / "b.json", [valid_entry(id="vf_cross")])
     with pytest.raises(CatalogError, match="vf_cross"):
         load_catalog(dir_a, dir_b)
 
@@ -530,7 +525,7 @@ def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
             "Input should be greater than or equal to 1",
         ),
         (
-            {"id": "vf_house_luck", "modifiers": [_raises("luck")]},
+            {"id": "vf_house_luck", "modifiers": [raises("luck")]},
             "pack.json: entries.1.virtue.modifiers.0.target: Value error, "
             "target should be one of intelligence, perception, presence, "
             "communication, strength, stamina, dexterity, quickness",
@@ -658,10 +653,10 @@ def test_a_pack_with_one_bad_entry_is_refused_whole(
     and the entries before the bad one not kept."""
     shipped = load_definitive_edition()
     before = dict(shipped.entries)
-    good = _valid_entry(id="vf_house_first", book="House Rules", verified=False)
+    good = valid_entry(id="vf_house_first", book="House Rules", verified=False)
     entry = {**good, "name": "Second", **second}
     entry = {key: value for key, value in entry.items() if value is not None}
-    _write_entries(tmp_path / "pack.json", [good, entry])
+    write_entries(tmp_path / "pack.json", [good, entry])
 
     with pytest.raises(CatalogError) as raised:
         load_catalog(tmp_path, base=shipped)
@@ -691,9 +686,9 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
         }
         for total in get_args(TotalKind)
     ]
-    _write_entries(
+    write_entries(
         tmp_path / "pack.json",
-        [_valid_entry(id="vf_everywhere", modifiers=modifiers)],
+        [valid_entry(id="vf_everywhere", modifiers=modifiers)],
     )
     pack = load_catalog(tmp_path, base=shipped)
     held = Character(

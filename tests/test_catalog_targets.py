@@ -8,12 +8,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from catalog_kit import FLAW
-from catalog_kit import kind_entry as _kind
-from catalog_kit import raises as _raises
-from catalog_kit import says as _says
-from catalog_kit import valid_entry as _valid_entry
-from catalog_kit import write_entries as _write_entries
+from catalog_kit import (
+    FLAW,
+    kind_entry,
+    raises,
+    says,
+    valid_entry,
+    write_entries,
+)
 
 from armarius.catalog import (
     DE_BOOK,
@@ -51,10 +53,10 @@ def test_catalog_loads_a_pack_with_unverified_lines_and_custom_state(
     keeps unverified lines distinct from verified book lines."""
     pack_dir = tmp_path / "ours"
     pack_dir.mkdir()
-    _write_entries(
+    write_entries(
         pack_dir / "pack.json",
         [
-            _valid_entry(
+            valid_entry(
                 id="vf_house_hide",
                 name="Iron Hide",
                 book="House Rules",
@@ -71,7 +73,7 @@ def test_catalog_loads_a_pack_with_unverified_lines_and_custom_state(
                     },
                     {"total": "formulaic_casting", "amount": -2},
                 ],
-                **_says("may_enter", "in_animal_form"),
+                **says("may_enter", "in_animal_form"),
             )
         ],
     )
@@ -108,15 +110,15 @@ def test_a_pack_entry_raises_a_characteristic_in_every_total_that_uses_it(
     """Its line stands apart from the saved score, in the Characteristic's own
     total and in the Ability (DE p. 158), Casting (DE p. 213) and Soak (DE
     p. 394) totals, and nowhere for a Characteristic it doesn't name."""
-    ox = _valid_entry(
+    ox = valid_entry(
         id="vf_house_ox",
         name="Ox Blood",
         book="House Rules",
         page=7,
         verified=False,
-        modifiers=[_raises("strength", 2), _raises("stamina")],
+        modifiers=[raises("strength", 2), raises("stamina")],
     )
-    _write_entries(tmp_path / "pack.json", [ox])
+    write_entries(tmp_path / "pack.json", [ox])
     catalog = load_catalog(tmp_path, base=load_definitive_edition())
     context = RuleContext(
         saga=SagaInfo(name="Durenmar", year=1220, season="Spring"),
@@ -187,11 +189,11 @@ def test_the_eight_characteristics_ship_and_no_pack_adds_a_ninth(
         ("luck", "entries.0.characteristic.id: Value error, .*one of the eight"),
         ("strength", "duplicate catalog entry id 'strength'"),
     ):
-        _write_entries(tmp_path / "pack.json", [{**ninth, "id": entry_id}])
+        write_entries(tmp_path / "pack.json", [{**ninth, "id": entry_id}])
         with pytest.raises(CatalogError, match=words):
             load_catalog(tmp_path, base=shipped)
     blank = {**ninth, "id": "strength", "description": "  "}
-    _write_entries(tmp_path / "pack.json", [blank])
+    write_entries(tmp_path / "pack.json", [blank])
     with pytest.raises(CatalogError, match="characteristic.description: "):
         load_catalog(tmp_path)
 
@@ -205,10 +207,10 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
 
     good_dir = tmp_path / "good"
     good_dir.mkdir()
-    _write_entries(
+    write_entries(
         good_dir / "pack.json",
         [
-            _valid_entry(
+            valid_entry(
                 id="vf_pack_aware",
                 book="House Rules",
                 verified=False,
@@ -312,10 +314,10 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
     ):
         bad_dir = tmp_path / f"bad_{name.replace(' ', '_')}"
         bad_dir.mkdir()
-        _write_entries(
+        write_entries(
             bad_dir / "pack.json",
             [
-                _valid_entry(
+                valid_entry(
                     id="vf_pack_bad",
                     book="House Rules",
                     verified=False,
@@ -331,16 +333,16 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
         assert dict(shipped.entries) == before
 
     # A kind's own Virtue is a Virtue, and what it requires as a Flaw is one.
-    flaw = _valid_entry(id="vf_pack_flaw", kind="flaw", book="House Rules")
+    flaw = valid_entry(id="vf_pack_flaw", kind="flaw", book="House Rules")
     for name, fields, words in (
         (
             "virtue",
-            _kind(type_virtue=flaw["id"], free={"entries": [{"id": flaw["id"]}]}),
+            kind_entry(type_virtue=flaw["id"], free={"entries": [{"id": flaw["id"]}]}),
             "'vf_pack_flaw', which is no Virtue",
         ),
         (
             "flaw",
-            _kind(
+            kind_entry(
                 type_virtue="vf_ours",
                 free={"entries": [{"id": "vf_ours"}]},
                 required={"flaws": [{**FLAW, "entry": {"id": "vf_tough"}}]},
@@ -350,9 +352,9 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
     ):
         bad_dir = tmp_path / f"bad_kind_{name}"
         bad_dir.mkdir()
-        kind = _valid_entry(**fields, book="House Rules")
+        kind = valid_entry(**fields, book="House Rules")
         kind = {key: value for key, value in kind.items() if value is not None}
-        _write_entries(bad_dir / "pack.json", [flaw, kind])
+        write_entries(bad_dir / "pack.json", [flaw, kind])
         with pytest.raises(CatalogError, match=words):
             load_catalog(bad_dir, base=shipped)
 
@@ -386,10 +388,10 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
         load_catalog(good_dir, base=shipped, extra_reference_checks=(base_check,))
     bad_ref_dir = tmp_path / "bad_with_extra"
     bad_ref_dir.mkdir()
-    _write_entries(
+    write_entries(
         bad_ref_dir / "pack.json",
         [
-            _valid_entry(
+            valid_entry(
                 id="vf_pack_missing_ab",
                 book="House Rules",
                 verified=False,
@@ -408,7 +410,7 @@ def test_ability_six_types_specialties_text_and_summary_schema(tmp_path: Path) -
     optional trimmed `text` and `summary`; malformed values refuse the pack whole."""
     good_dir = tmp_path / "good_abilities"
     good_dir.mkdir()
-    _write_entries(
+    write_entries(
         good_dir / "abilities.json",
         [
             {
@@ -482,7 +484,7 @@ def test_ability_six_types_specialties_text_and_summary_schema(tmp_path: Path) -
     ):
         bad_dir = tmp_path / f"bad_{label.replace(' ', '_')}"
         bad_dir.mkdir()
-        _write_entries(bad_dir / "abilities.json", [{**base_entry, **patch}])
+        write_entries(bad_dir / "abilities.json", [{**base_entry, **patch}])
         with pytest.raises(CatalogError) as raised:
             load_catalog(bad_dir)
         assert words in str(raised.value), f"{label}: {raised.value}"

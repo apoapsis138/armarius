@@ -25,7 +25,7 @@ from ..mark_shapes import (
     weave,
 )
 from . import Charge
-from .helpers import open_path, pt
+from .helpers import open_path, polar_point
 
 
 def _candle(x: float, base: float, h: float, w: float = 8) -> QPainterPath:
@@ -51,7 +51,7 @@ def invocation() -> QPainterPath:
     rolls = union(rrect(20, 48, 60, 7, 3.5), rrect(20, 84, 60, 7, 3.5))
     words = union_of(rect(32, 60 + 7 * i, 36 - 8 * (i % 2), 2.6) for i in range(3))
     rays = union_of(
-        bar(50, 44, *pt(50, 44, 26, a), 2.6) for a in (-130, -110, -70, -50)
+        bar(50, 44, *polar_point(50, 44, 26, a), 2.6) for a in (-130, -110, -70, -50)
     )
     return union(rolls, sheet.subtracted(words), rays, star(5, 10, 4, 50, 14))
 
@@ -93,10 +93,10 @@ def intervention() -> QPainterPath:
     rays = union_of(
         poly(
             *(
-                pt(50, 40, 6, a - 8),
-                pt(50, 40, 6, a + 8),
-                pt(50, 40, 56, a + 4),
-                pt(50, 40, 56, a - 4),
+                polar_point(50, 40, 6, a - 8),
+                polar_point(50, 40, 6, a + 8),
+                polar_point(50, 40, 56, a + 4),
+                polar_point(50, 40, 56, a - 4),
             )
         )
         for a in (50, 70, 90, 110, 130)
@@ -120,7 +120,7 @@ def understanding() -> QPainterPath:
         vesica(50, 56, 28, 14).subtracted(circle(50, 56, 4.4)).united(circle(50, 56, 2))
     )
     rays = union_of(
-        bar(*pt(50, 56, 44, a), *pt(50, 56, 54, a), 3)
+        bar(*polar_point(50, 56, 44, a), *polar_point(50, 56, 54, a), 3)
         for a in range(-90 + 25, 270, 50)
         if not 20 < a % 360 < 160
     )
@@ -144,8 +144,8 @@ def wonders() -> QPainterPath:
 def craft_amulets() -> QPainterPath:
     """An amulet on its cord, the Shield of David on its face."""
     face = rrect(26, 34, 48, 56, 6).subtracted(rrect(31, 39, 38, 46, 3))
-    tri = [pt(50, 62, 15, a) for a in (-90, 30, 150, -90)]
-    tri2 = [pt(50, 62, 15, a) for a in (90, 210, 330, 90)]
+    tri = [polar_point(50, 62, 15, a) for a in (-90, 30, 150, -90)]
+    tri2 = [polar_point(50, 62, 15, a) for a in (90, 210, 330, 90)]
     hexagram = weave([open_path(*tri), open_path(*tri2)], 3, 1.4)
     cord = stroke(curve((32, 36), (50, -6), (68, 36)), 3)
     return union(face, hexagram, cord)
@@ -156,12 +156,14 @@ def dream_interpretation() -> QPainterPath:
     sun = union(
         circle(36, 50, 13),
         union_of(
-            bar(*pt(36, 50, 16, a), *pt(36, 50, 21, a), 2.6) for a in range(0, 360, 45)
+            bar(*polar_point(36, 50, 16, a), *polar_point(36, 50, 21, a), 2.6)
+            for a in range(0, 360, 45)
         ),
     )
     moon = circle(68, 50, 13).subtracted(circle(74, 46, 11))
     stars = union_of(
-        star(4, 4.5, 1.4, *pt(50, 50, 40, -90 + i * 360 / 11)) for i in range(11)
+        star(4, 4.5, 1.4, *polar_point(50, 50, 40, -90 + i * 360 / 11))
+        for i in range(11)
     )
     return union(sun, moon, stars)
 
@@ -194,7 +196,9 @@ def holy_magic() -> QPainterPath:
 
 def ars_notoria() -> QPainterPath:
     """The seven rings of Solomon set round an open book."""
-    rings = union_of(ring(*pt(50, 50, 36, -90 + i * 360 / 7), 7, 2.6) for i in range(7))
+    rings = union_of(
+        ring(*polar_point(50, 50, 36, -90 + i * 360 / 7), 7, 2.6) for i in range(7)
+    )
     left = poly((26, 40), (49, 44), (49, 66), (26, 62))
     right = poly((74, 40), (51, 44), (51, 66), (74, 62))
     lines = union_of(rect(x, y, 16, 2) for x in (30, 54) for y in (48, 54))
@@ -208,7 +212,9 @@ def saints_aid() -> QPainterPath:
         .intersected(rect(0, 0, 100, 58))
         .united(poly((30, 58), (70, 58), (50, 80)))
     )
-    ribs = union_of(bar(50, 80, *pt(50, 58, 36, a), 2) for a in range(-160, -15, 18))
+    ribs = union_of(
+        bar(50, 80, *polar_point(50, 58, 36, a), 2) for a in range(-160, -15, 18)
+    )
     hinge = union(poly((38, 76), (50, 82), (62, 76), (64, 88), (36, 88)))
     return union(shell.subtracted(ribs), hinge)
 

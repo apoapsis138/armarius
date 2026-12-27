@@ -19,43 +19,30 @@ from creation_kit import (
     send,
     stands,
     strict_fixture,  # noqa: F401
+    take,
+    the,
+    vf_entry,
 )
 
-from armarius.catalog import DE_BOOK, Catalog, EntryRef
-from armarius.commands import Applied, ChooseMythicKind, SingleWriter, TakeVirtueOrFlaw
+from armarius.catalog import DE_BOOK, Catalog
+from armarius.commands import Applied, ChooseMythicKind
 from armarius.records import TakenEntry
-from armarius.rules import Check
-
-
-def _entry(key: str, kind: str, size: str) -> dict[str, object]:
-    return {"id": key, "name": key, "kind": kind, "size": size, "category": "general"}
-
-
-def _take(writer: SingleWriter, path: Path, entry: str, *picks: tuple[str, str, str]):
-    return send(
-        writer, path, TakeVirtueOrFlaw, entry=EntryRef(id=entry), picks=picked(*picks)
-    )
-
-
-def _the(checks: tuple[Check, ...], step: str) -> Check:
-    return next(check for check in checks if check.step == step)
-
 
 #: What the two kinds with points of their own require, at the sizes DE gives.
 REQUIRED = (
-    _entry("vf_devil_child", "virtue", "free"),
-    _entry("vf_demonic_blood", "virtue", "major"),
-    _entry("vf_demonic_might", "virtue", "minor"),
-    _entry("vf_tragic_life", "flaw", "major"),
-    _entry("vf_nephilim", "virtue", "free"),
-    _entry("vf_strong_angelic_heritage", "virtue", "minor"),
-    _entry("vf_blood_of_the_nephilim", "virtue", "major"),
-    _entry("vf_greater_immunity", "virtue", "major")
+    vf_entry("vf_devil_child", "virtue", "free"),
+    vf_entry("vf_demonic_blood", "virtue", "major"),
+    vf_entry("vf_demonic_might", "virtue", "minor"),
+    vf_entry("vf_tragic_life", "flaw", "major"),
+    vf_entry("vf_nephilim", "virtue", "free"),
+    vf_entry("vf_strong_angelic_heritage", "virtue", "minor"),
+    vf_entry("vf_blood_of_the_nephilim", "virtue", "major"),
+    vf_entry("vf_greater_immunity", "virtue", "major")
     | {"name": "Immune to {hazard}", "blanks": [{"name": "hazard", "kind": "words"}]},
-    _entry("vf_improved_characteristics", "virtue", "minor"),
-    _entry("vf_sense_holiness_and_unholiness", "virtue", "minor"),
-    *(_entry(f"vf_bane_{n}", "flaw", "major") for n in range(5)),
-    *(_entry(f"vf_boon_{n}", "virtue", "major") for n in range(8)),
+    vf_entry("vf_improved_characteristics", "virtue", "minor"),
+    vf_entry("vf_sense_holiness_and_unholiness", "virtue", "minor"),
+    *(vf_entry(f"vf_bane_{n}", "flaw", "major") for n in range(5)),
+    *(vf_entry(f"vf_boon_{n}", "virtue", "major") for n in range(8)),
 )
 
 
@@ -107,7 +94,7 @@ def test_a_kinds_own_points_stand_in_place_of_its_types(
         for n in range(banes + 1):
             assert isinstance(result, Applied)
             now = checks_of(writer, path)
-            flaws, virtues = (_the(now, step) for step in ("Flaws", "Virtues"))
+            flaws, virtues = (the(now, step) for step in ("Flaws", "Virtues"))
             assert flaws.budget and virtues.budget
             assert {c.citation.page for c in (flaws, virtues)} == {page}
             assert flaws.citation.book == DE_BOOK
@@ -115,7 +102,7 @@ def test_a_kinds_own_points_stand_in_place_of_its_types(
             found.append((flaws.budget.total, virtues.budget.total))
             left = found[-1][1]
             assert virtues.mark == ("✘" if left < 0 else "☞" if left else "✔")
-            result = _take(writer, path, f"vf_bane_{n}")
+            result = take(writer, path, f"vf_bane_{n}")
         assert found == steps
         free_lines = [li for li in lines if "(free, " in li.label]
         assert {(li.amount, li.citation.page) for li in free_lines} == {(0, page)}
@@ -125,10 +112,10 @@ def test_a_kinds_own_points_stand_in_place_of_its_types(
         assert free >= {f"vf_{name}", *(pick[1] for pick in picks)}
         assert flaws.mark == "✘"
         for n in range(8):
-            result = _take(writer, path, f"vf_boon_{n}")
+            result = take(writer, path, f"vf_boon_{n}")
         assert isinstance(result, Applied)
         assert (
-            "more than any Flaws could pay for" in _the(result.checks, "Virtues").words
+            "more than any Flaws could pay for" in the(result.checks, "Virtues").words
         )
 
 
@@ -140,7 +127,7 @@ def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
 
     def points() -> list[tuple[int, int]]:
         now = checks_of(writer, path)
-        budgets = [_the(now, step).budget for step in ("Flaws", "Virtues")]
+        budgets = [the(now, step).budget for step in ("Flaws", "Virtues")]
         return [(b.lines[0].amount, b.total) for b in budgets if b]
 
     with writer_on(path, catalog=catalog) as writer:
@@ -155,7 +142,7 @@ def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
         drop(writer, path, "vf_tragic_life")
         assert points() == [(10, 10), (0, -4)]
         # Their own copy pays as any other Flaw does, two for each point.
-        _take(writer, path, "vf_tragic_life")
+        take(writer, path, "vf_tragic_life")
         assert points() == [(10, 7), (6, 2)]
         # Nor does one that may not stand in its place balance anything: a
         # Minor Flaw, a Virtue, and one gained since creation.
@@ -185,12 +172,10 @@ def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
         minor = tuple(TakenEntry(id=key) for key in ("vf_glow", "vf_boon", "vf_omen"))
         for most in ((*later, *boons[:5], *minor[:2]), boons):
             edit(writer, path, virtues_and_flaws=most)
-            assert (
-                "than any Flaws" not in _the(checks_of(writer, path), "Virtues").words
-            )
+            assert "than any Flaws" not in the(checks_of(writer, path), "Virtues").words
             edit(writer, path, virtues_and_flaws=(*most, minor[2]))
             assert (
-                "more than any Flaws" in _the(checks_of(writer, path), "Virtues").words
+                "more than any Flaws" in the(checks_of(writer, path), "Virtues").words
             )
         edit(writer, path, virtues_and_flaws=())
         send(writer, path, ChooseMythicKind, **of_it)

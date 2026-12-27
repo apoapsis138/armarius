@@ -26,7 +26,7 @@ from ..mark_shapes import (
     weave,
 )
 from . import Charge
-from .helpers import open_circle_path, open_path, pt
+from .helpers import open_circle_path, open_path, polar_point
 
 
 def enchantment() -> QPainterPath:
@@ -129,7 +129,7 @@ def grant() -> QPainterPath:
     setting = poly((38, 38), (62, 38), (58, 30), (42, 30))
     stone = poly((42, 30), (58, 30), (50, 18))
     rays = union_of(
-        bar(*pt(50, 24, 14, a), *pt(50, 24, 24, a), 3)
+        bar(*polar_point(50, 24, 14, a), *polar_point(50, 24, 24, a), 3)
         for a in (-160, -125, -90, -55, -20)
     )
     return union(band, setting, stone.subtracted(bar(50, 20, 50, 30, 1.6)), rays)

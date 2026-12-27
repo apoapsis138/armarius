@@ -27,7 +27,7 @@ from ..mark_shapes import (
     weave,
 )
 from . import Charge
-from .helpers import open_circle_path, open_path, pt
+from .helpers import open_circle_path, open_path, polar_point
 
 
 def control_fertility() -> QPainterPath:
@@ -93,7 +93,11 @@ def solomonic_astrology() -> QPainterPath:
     shackle = union(ring(50, 12, 6, 3), rect(46, 16, 8, 4))
     rete = ring(50, 60, 20, 2.6).intersected(circle(50, 54, 32))
     pointers = union_of(
-        poly(pt(50, 54, 22, a - 6), pt(50, 54, 22, a + 6), pt(50, 54, 31, a))
+        poly(
+            polar_point(50, 54, 22, a - 6),
+            polar_point(50, 54, 22, a + 6),
+            polar_point(50, 54, 31, a),
+        )
         for a in (-150, -60, 20, 110)
     )
     rule = rotate(rect(16, 52, 68, 4), -30, 50, 54)
@@ -107,7 +111,8 @@ def solomonic_physic() -> QPainterPath:
     level = circle(50, 62, 21).intersected(rect(0, 64, 100, 40))
     lip = rrect(38, 12, 24, 8, 3)
     rays = union_of(
-        bar(*pt(50, 62, 32, a), *pt(50, 62, 40, a), 3) for a in (-40, -10, 170, 200)
+        bar(*polar_point(50, 62, 32, a), *polar_point(50, 62, 40, a), 3)
+        for a in (-40, -10, 170, 200)
     )
     return union(flask.subtracted(hollow), level, lip, rays)
 
@@ -230,9 +235,11 @@ def settut_divination() -> QPainterPath:
 
 def ecstatic_magic() -> QPainterPath:
     """The dancers' ring at the akelarre, a spirit rising out of it."""
-    dancers = union_of(circle(*pt(50, 68, 30, a), 4.5) for a in range(0, 360, 30))
+    dancers = union_of(
+        circle(*polar_point(50, 68, 30, a), 4.5) for a in range(0, 360, 30)
+    )
     ground = ring(50, 68, 30, 2).subtracted(
-        union_of(circle(*pt(50, 68, 30, a), 7) for a in range(0, 360, 30))
+        union_of(circle(*polar_point(50, 68, 30, a), 7) for a in range(0, 360, 30))
     )
     spirit = flame(50, 70, 20, 64)
     return union(dancers, ground, spirit)

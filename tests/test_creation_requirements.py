@@ -29,6 +29,9 @@ from creation_kit import (
     stands,
     step_of,
     strict_fixture,  # noqa: F401
+    take,
+    the,
+    vf_entry,
 )
 
 from armarius.catalog import (
@@ -91,13 +94,9 @@ GIVES = "What Giving gives"
 ALONE = "Supernatural Abilities"
 
 
-def _entry(key: str, kind: str, size: str) -> dict[str, object]:
-    return {"id": key, "name": key, "kind": kind, "size": size, "category": "general"}
-
-
 @pytest.fixture(name="pack")
 def pack_fixture(tmp_path: Path, houses: Catalog) -> Catalog:
-    slips = (_entry(f"vf_slip_{n}", "flaw", "minor") for n in range(5))
+    slips = (vf_entry(f"vf_slip_{n}", "flaw", "minor") for n in range(5))
     return made_up_pack(tmp_path / "giving", GIVING, *slips, base=houses)
 
 
@@ -106,15 +105,6 @@ def taker_fixture(path: Path, pack: Catalog):
     with writer_on(path, catalog=pack) as single:
         single.admit("ana", "player")
         yield single
-
-
-def take(writer: SingleWriter, path: Path, entry: str, *picks: tuple[str, str, str]):
-    ref = EntryRef(id=entry)
-    return send(writer, path, TakeVirtueOrFlaw, entry=ref, picks=picked(*picks))
-
-
-def the(checks: tuple[Check, ...], step: str) -> Check:
-    return next(check for check in checks if check.step == step)
 
 
 def test_a_pick_the_entry_doesnt_offer_is_refused(path: Path, taker: SingleWriter):
@@ -215,10 +205,10 @@ def test_an_ability_a_virtue_gives_is_theirs_while_they_hold_it(
 ):
     """DE p. 64: with The Gift or without it, taking a Virtue is how anyone may
     have the Supernatural Ability it gives."""
-    keen = _entry("vf_keen", "virtue", "minor") | {"name": "Keen on {thing}"}
+    keen = vf_entry("vf_keen", "virtue", "minor") | {"name": "Keen on {thing}"}
     keen["blanks"] = [{"name": "thing", "kind": "words"}]
     keen["grants"] = {"abilities": [{"id": "ab_area_lore", "chosen": "thing"}]}
-    seer = _entry("vf_seer", "virtue", "minor")
+    seer = vf_entry("vf_seer", "virtue", "minor")
     seer["grants"] = {"abilities": [{"id": "ab_second_sight"}]}
     catalog = made_up_pack(tmp_path / "keen", keen, seer, base=pack)
     own = AbilityXp(id="ab_area_lore", detail="rhine", xp=5)
@@ -363,12 +353,12 @@ MAGI_ONLY = {"kind": "character_type", "type": "magus"}
 #: A Virtue that must have a Flaw which counts, as Blood of the Nephilim does
 #: (DE p. 72), one only for the trained, and Flaws to have too many of.
 HELD_TO: tuple[dict[str, object], ...] = (
-    _entry("vf_blood", "virtue", "minor")
+    vf_entry("vf_blood", "virtue", "minor")
     | {"requires": [{"condition": GREEDY, "words": "They must be Greedy."}]},
-    _entry("vf_trained", "virtue", "minor")
+    vf_entry("vf_trained", "virtue", "minor")
     | {"category": "hermetic", "requires": [{"condition": MAGI_ONLY}]},
-    _entry("vf_flexible", "virtue", "major") | {"category": "hermetic"},
-    _entry("vf_untrained", "virtue", "minor")
+    vf_entry("vf_flexible", "virtue", "major") | {"category": "hermetic"},
+    vf_entry("vf_untrained", "virtue", "minor")
     | {
         "modifiers": [{"total": "ability", "amount": 1, "affects": "botch_dice"}],
         "requires": [
@@ -378,12 +368,12 @@ HELD_TO: tuple[dict[str, object], ...] = (
             }
         ],
     },
-    _entry("vf_skilled", "virtue", "minor")
+    vf_entry("vf_skilled", "virtue", "minor")
     | {"modifiers": [{"total": "ability", "amount": 1}]},
-    _entry("vf_stretched", "virtue", "minor")
+    vf_entry("vf_stretched", "virtue", "minor")
     | {"modifiers": [{"total": "size", "amount": 1}]},
     *(
-        _entry(key, "flaw", size) | {"category": category}
+        vf_entry(key, "flaw", size) | {"category": category}
         for key, size, category in (
             *(
                 ("vf_greedy", "minor", "personality"),
@@ -398,7 +388,7 @@ HELD_TO: tuple[dict[str, object], ...] = (
         )
     ),
     # One with a bad Reputation goes with what bars a good one.
-    _entry("vf_plague", "flaw", "major")
+    vf_entry("vf_plague", "flaw", "major")
     | {
         "category": "story",
         "grants": {
@@ -409,7 +399,7 @@ HELD_TO: tuple[dict[str, object], ...] = (
         },
     },
     *(
-        _entry(key, kind, size)
+        vf_entry(key, kind, size)
         | {"tainted": True, "most_copies": None, "most_alike": None}
         for key, kind, size in (
             ("vf_dusk", "virtue", "minor"),
@@ -740,7 +730,7 @@ def test_a_fact_counts_only_while_its_condition_holds(
     ]
     if "character_state" not in str(when):  # A state can't hang on another.
         named.append({"name": "may_enter", "target": "wild"})
-    moody = _entry("vf_moody", "virtue", "minor")
+    moody = vf_entry("vf_moody", "virtue", "minor")
     moody["facts"] = [fact | {"when": when} for fact in named]
     gifted = {"kind": "fact", "fact": {"name": "has_the_gift"}}
     moody["requires"] = [{"condition": gifted, "words": "The Gift."}]
@@ -771,10 +761,10 @@ def test_one_the_catalog_lacks_may_be_what_is_asked_for(
     makes nothing so, and counts for nothing in what may not be held."""
     wary = {"kind": "not", "condition": HERMETIC}
     asks = {"requires": [{"condition": wary, "words": "Nothing Hermetic."}]}
-    shy = _entry("vf_shy", "virtue", "minor") | asks
+    shy = vf_entry("vf_shy", "virtue", "minor") | asks
     lone = {"kind": "not", "condition": {**GREEDY, "entry": "vf_lost"}}
     asks = {"requires": [{"condition": lone, "words": "Never with that."}]}
-    alone = _entry("vf_alone", "virtue", "minor") | asks
+    alone = vf_entry("vf_alone", "virtue", "minor") | asks
     catalog = made_up_pack(tmp_path / "shy", shy, alone, base=houses)
     lost, step = TakenEntry(id="vf_lost"), "What vf_shy requires"
 

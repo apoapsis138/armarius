@@ -3,11 +3,11 @@ malformed one is refused for (ADR 0049)."""
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
 import pytest
+from catalog_kit import valid_entry, write_entries
 
 from armarius.catalog import (
     DE_BOOK,
@@ -19,26 +19,6 @@ from armarius.catalog import (
     load_catalog,
     load_definitive_edition,
 )
-
-
-def _valid_entry(**overrides: Any) -> dict[str, Any]:
-    entry: dict[str, Any] = {
-        "id": "vf_sample",
-        "kind": "virtue",
-        "name": "Sample",
-        "size": "minor",
-        "category": "general",
-        "book": DE_BOOK,
-        "page": 113,
-        "verified": True,
-        "modifiers": [{"total": "soak", "amount": 1}],
-    }
-    entry.update(overrides)
-    return entry
-
-
-def _write_entries(path: Path, entries: list[dict[str, Any]]) -> None:
-    path.write_text(json.dumps({"entries": entries}), encoding="utf-8")
 
 
 def _valid_table(**overrides: Any) -> dict[str, Any]:
@@ -170,7 +150,7 @@ def test_cited_table_loads_ranges_named_columns_and_measure_multiplicity(
     id; multi-table measures hold several tables found by id."""
     pack = tmp_path / "pack"
     pack.mkdir()
-    _write_entries(
+    write_entries(
         pack / "tables.json",
         [
             {
@@ -428,7 +408,7 @@ def test_cited_table_refuses_malformed_tables(
 
     folder = tmp_path / "bad_table"
     folder.mkdir()
-    _write_entries(folder / "tables.json", [_valid_table(**replace_leak(patch))])
+    write_entries(folder / "tables.json", [_valid_table(**replace_leak(patch))])
     with pytest.raises(CatalogError) as raised:
         load_catalog(folder)
     message = str(raised.value)
@@ -445,16 +425,16 @@ def test_cited_table_refuses_duplicate_single_measure_and_bad_direct_build(
     and single-measure invariants."""
     base_dir = tmp_path / "base"
     base_dir.mkdir()
-    _write_entries(base_dir / "base.json", [_valid_table(id="table_one")])
+    write_entries(base_dir / "base.json", [_valid_table(id="table_one")])
     base = load_catalog(base_dir)
     before = dict(base.entries)
 
     dup_dir = tmp_path / "dup"
     dup_dir.mkdir()
-    _write_entries(
+    write_entries(
         dup_dir / "pack.json",
         [
-            _valid_entry(id="vf_pack_ok", book="House Rules", verified=False),
+            valid_entry(id="vf_pack_ok", book="House Rules", verified=False),
             _valid_table(id="table_two"),
         ],
     )
@@ -464,10 +444,10 @@ def test_cited_table_refuses_duplicate_single_measure_and_bad_direct_build(
 
     bad_with_base = tmp_path / "bad_with_base"
     bad_with_base.mkdir()
-    _write_entries(
+    write_entries(
         bad_with_base / "pack.json",
         [
-            _valid_entry(id="vf_before_bad", book="House Rules", verified=False),
+            valid_entry(id="vf_before_bad", book="House Rules", verified=False),
             _valid_table(
                 id="table_bad_rows",
                 measures="ability_benchmark",
@@ -482,7 +462,7 @@ def test_cited_table_refuses_duplicate_single_measure_and_bad_direct_build(
 
     same_pack = tmp_path / "same_pack"
     same_pack.mkdir()
-    _write_entries(
+    write_entries(
         same_pack / "tables.json",
         [_valid_table(id="table_a"), _valid_table(id="table_b")],
     )

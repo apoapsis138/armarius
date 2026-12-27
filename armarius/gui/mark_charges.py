@@ -3,7 +3,7 @@ an ability without its own).
 
 Each charge is drawn in the 100 x 100 box of mark_shapes; marks.py scales
 every one to the same size, so a charge only needs the right proportions.
-Family charges live under `charges/` and are combined here into `MARKS`.
+Each Ability name belongs to one family; duplicates fail at import.
 """
 
 from __future__ import annotations

@@ -15,17 +15,17 @@ from seat_kit import (
     BRAVE,
     HEARD,
     LOOK,
+    connect,
     edit_ana,
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
+    join_and_sign_in,
+    recv_json,
     saga_path_fixture,  # noqa: F401
     seat_player,
+    send_json,
     writer_fixture,  # noqa: F401
 )
-from seat_kit import connect as _connect
-from seat_kit import join_and_sign_in as _join_and_sign_in
-from seat_kit import recv_json as _recv_json
-from seat_kit import send_json as _send_json
 
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
@@ -54,11 +54,11 @@ async def test_ability_roll_and_its_base_botch_dice_over_wire(
 ) -> None:
     audit = tmp_path / "audit.jsonl"
     monkeypatch.setattr(host, "_audit_path", audit)
-    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
 
     async def ask(message: dict[str, Any]) -> dict[str, Any]:
-        await _send_json(ana_ch, message)
-        return await _recv_json(ana_ch)
+        await send_json(ana_ch, message)
+        return await recv_json(ana_ch)
 
     def question(request_id: str, **changed: Any) -> dict[str, Any]:
         return {
@@ -104,7 +104,7 @@ async def test_ability_roll_and_its_base_botch_dice_over_wire(
         )
     stale = await ask({**question("q3"), "as_role": "storyguide"})
     assert (stale["type"], stale["reason"]) == ("botch_dice_refused", "stale")
-    assert (await _recv_json(ana_ch))["type"] == "view_update"
+    assert (await recv_json(ana_ch))["type"] == "view_update"
 
     # With stress dice switched off (DE p. 524) the answer says what was thrown.
     assert made["stress_switched_off"] is False
@@ -112,7 +112,7 @@ async def test_ability_roll_and_its_base_botch_dice_over_wire(
     assert isinstance(
         await asyncio.to_thread(writer.submit(switch).result, 10), Applied
     )
-    assert (await _recv_json(ana_ch))["type"] == "view_update"
+    assert (await recv_json(ana_ch))["type"] == "view_update"
     assert (await ask(question("q5")))["can_botch"] is False
     rolled = await ask({**LOOK, "request_id": "r5", "as_role": "player"})
     (made,) = rolled["rolls"]
@@ -148,7 +148,7 @@ async def test_personality_and_reputation_rolls_over_wire(
     saga_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
 
     async def ask(roll: dict[str, Any], **changed: Any) -> list[dict[str, Any]]:
         answers: list[dict[str, Any]] = []
@@ -158,8 +158,8 @@ async def test_personality_and_reputation_rolls_over_wire(
             {**chosen, **envelope},
             {"type": "base_botch_dice", "roll": chosen, **envelope},
         ):
-            await _send_json(ana_ch, message)
-            answers.append(await _recv_json(ana_ch))
+            await send_json(ana_ch, message)
+            answers.append(await recv_json(ana_ch))
         return answers
 
     rolled, base = await ask(HEARD, cant_botch=True)
@@ -236,8 +236,8 @@ async def test_personality_and_reputation_rolls_over_wire(
         ({"reputations": [{**known, "bad": "no"}]}, "malformed"),
         ({"personality_traits": [{"name": "Brave", "score": 6}]}, "applied"),
     ):
-        await _send_json(ana_ch, {**kept, "fields": {**fields, **changed}})
-        while (answer := await _recv_json(ana_ch))["type"] == "view_update":
+        await send_json(ana_ch, {**kept, "fields": {**fields, **changed}})
+        while (answer := await recv_json(ana_ch))["type"] == "view_update":
             pass
         assert answer.get("code", answer.get("status")) == told
         assert (saved() == before) == (told == "malformed")
@@ -251,8 +251,8 @@ async def test_confidence_is_spent_and_awarded_over_wire(
     again, and goes to nobody else."""
     heard: list[RollEvent] = []
     writer.on_roll(heard.append)
-    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
-    sg_ch, sg_pipe, _ = await _join_and_sign_in(host, identity.pin, "sg", "storyguide")
+    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    sg_ch, sg_pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
 
     async def ask(
         channel: SecureChannel, version: int, message: dict[str, Any], role: Role
@@ -264,8 +264,8 @@ async def test_confidence_is_spent_and_awarded_over_wire(
             "as_role": role,
             **message,
         }
-        await _send_json(channel, whole)
-        while (answer := await _recv_json(channel))["type"] == "view_update":
+        await send_json(channel, whole)
+        while (answer := await recv_json(channel))["type"] == "view_update":
             pass
         return answer
 
@@ -286,7 +286,7 @@ async def test_confidence_is_spent_and_awarded_over_wire(
     ]
     version = spent["change_counter"]
     # Another seat hears that its view changed, and nothing of the roll.
-    pushed = await _recv_json(sg_ch)
+    pushed = await recv_json(sg_ch)
     assert pushed["type"] == "view_update"
     assert rolled["id"] not in json.dumps(pushed)
     assert "spent on" not in json.dumps(pushed)
@@ -332,8 +332,8 @@ async def test_a_roll_whose_answer_was_lost_is_read_back_over_wire(
 
     writer.on_roll(hear)
     lost, lost_pipe, ana, _ = await seat_player(host, identity.pin, "ana")
-    sg_ch, sg_pipe, _ = await _join_and_sign_in(host, identity.pin, "sg", "storyguide")
-    await _send_json(lost, {**LOOK, "request_id": "r-1", "as_role": "player"})
+    sg_ch, sg_pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
+    await send_json(lost, {**LOOK, "request_id": "r-1", "as_role": "player"})
     assert await asyncio.to_thread(rolled.wait, 5)
     lost_pipe.close_peer()
 
@@ -348,12 +348,12 @@ async def test_a_roll_whose_answer_was_lost_is_read_back_over_wire(
             "as_role": role,
             **other,
         }
-        await _send_json(channel, asked)
-        while (answer := await _recv_json(channel))["type"] == "view_update":
+        await send_json(channel, asked)
+        while (answer := await recv_json(channel))["type"] == "view_update":
             pass
         return answer
 
-    ana_ch, ana_pipe = await _connect(host, identity.pin)
+    ana_ch, ana_pipe = await connect(host, identity.pin)
     assert (await ana.sign_in(ana_ch))["type"] == "welcome"
     found = await back(ana_ch)
     assert (found["request_id"], found["status"]) == ("again", "applied")
@@ -369,7 +369,7 @@ async def test_a_roll_whose_answer_was_lost_is_read_back_over_wire(
         assert (refused["status"], refused["words"]) == ("refused", absent)
         assert refused.get("rolls") is None
     assert (await back(ana_ch, "storyguide"))["reason"] == "stale"
-    assert (await _recv_json(ana_ch))["type"] == "view_update"
+    assert (await recv_json(ana_ch))["type"] == "view_update"
     for bad in ({"roll_request_id": "../r"}, {"roll_request_id": ""}, {"actor": "sg"}):
         assert (await back(ana_ch, **bad))["code"] == "malformed"
     # Its asker has to be able to act for the character still.
@@ -388,11 +388,11 @@ async def test_bare_characteristic_roll_and_older_ability_message_over_wire(
     `roll_ability` and `base_botch_dice`, rejects empty `ability_id` or an
     Ability roll omitting `specialty`, and rolls that Ability when `ability_id`
     and `specialty` are given."""
-    ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
 
     async def ask(message: dict[str, Any]) -> dict[str, Any]:
-        await _send_json(ana_ch, message)
-        return await _recv_json(ana_ch)
+        await send_json(ana_ch, message)
+        return await recv_json(ana_ch)
 
     bare: dict[str, Any] = {
         "type": "roll_ability",
@@ -519,7 +519,7 @@ async def test_claimed_circumstances_over_wire(
             limits=Limits(max_message=4096, max_strikes=99),
         )
         try:
-            ana_ch, ana_pipe, _ = await _join_and_sign_in(host, identity.pin, "ana")
+            ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
 
             async def ask(roll: dict[str, Any], *claimed: Any) -> list[dict[str, Any]]:
                 chosen = {**roll, "claimed_circumstances": claimed} if claimed else roll
@@ -529,8 +529,8 @@ async def test_claimed_circumstances_over_wire(
                     {**chosen, **envelope},
                     {"type": "base_botch_dice", "roll": chosen, **envelope},
                 ):
-                    await _send_json(ana_ch, message)
-                    answers.append(await _recv_json(ana_ch))
+                    await send_json(ana_ch, message)
+                    answers.append(await recv_json(ana_ch))
                 return answers
 
             def added(lines: list[dict[str, Any]]) -> list[tuple[str, int, int]]:

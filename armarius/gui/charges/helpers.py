@@ -11,7 +11,8 @@ from PySide6.QtGui import QPainterPath
 from ..mark_shapes import circle, union_of
 
 
-def pt(cx: float, cy: float, r: float, deg: float) -> tuple[float, float]:
+def polar_point(cx: float, cy: float, r: float, deg: float) -> tuple[float, float]:
+    """Point at radius `r` and angle `deg` degrees from `(cx, cy)`."""
     a = math.radians(deg)
     return (cx + r * math.cos(a), cy + r * math.sin(a))
 

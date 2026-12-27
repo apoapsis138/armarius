@@ -26,7 +26,7 @@ from ..mark_shapes import (
     vesica,
 )
 from . import Charge
-from .helpers import open_path, pt
+from .helpers import open_path, polar_point
 
 
 def alala() -> QPainterPath:
@@ -70,7 +70,8 @@ def api() -> QPainterPath:
     hill = circle(50, 120, 60).intersected(rect(0, 60, 100, 40))
     sun = circle(50, 44, 14)
     rays = union_of(
-        bar(*pt(50, 44, 18, a), *pt(50, 44, 28, a), 3.4) for a in range(-180, 1, 30)
+        bar(*polar_point(50, 44, 18, a), *polar_point(50, 44, 28, a), 3.4)
+        for a in range(-180, 1, 30)
     )
     strata = union_of(stroke(curve((14, y), (50, y - 8), (86, y)), 2) for y in (80, 90))
     return union(hill.subtracted(strata), sun, rays)
@@ -188,7 +189,7 @@ def _wreath(sign: QPainterPath) -> QPainterPath:
     for side in (-1, 1):
         for i in range(7):
             a = 100 + i * 22
-            x, y = pt(50, 52, 38, a if side < 0 else 180 - a)
+            x, y = polar_point(50, 52, 38, a if side < 0 else 180 - a)
             leaves.append(
                 rotate(vesica(x, y, 14, 6), (a + 90) if side < 0 else (90 - a), x, y)
             )

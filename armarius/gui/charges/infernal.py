@@ -26,7 +26,7 @@ from ..mark_shapes import (
     weave,
 )
 from . import Charge
-from .helpers import bez, open_path, pt, tongue
+from .helpers import bez, open_path, polar_point, tongue
 
 
 def debauchery() -> QPainterPath:
@@ -174,7 +174,9 @@ def summoning() -> QPainterPath:
         poly((50, 18), (70, 42), (30, 42))
     )
     inner = circle(50, 33, 6)
-    names = union_of(circle(*pt(50, 74, 18.5, a), 1.8) for a in range(0, 360, 20))
+    names = union_of(
+        circle(*polar_point(50, 74, 18.5, a), 1.8) for a in range(0, 360, 20)
+    )
     circ = union(ring(50, 74, 23, 3.4), ring(50, 74, 14, 2), names)
     square = rect(45, 69, 10, 10)
     return union(tri, inner, circ, square)
@@ -290,7 +292,7 @@ def chthonic_magic() -> QPainterPath:
 def diablerie() -> QPainterPath:
     """The summoner's circle: a pentagram turned point down, its lines
     interlaced, in a double ring crowned with a goat's horns."""
-    pts = [pt(50, 56, 28, 90 + 144 * i) for i in range(6)]
+    pts = [polar_point(50, 56, 28, 90 + 144 * i) for i in range(6)]
     pentagram = weave([open_path(*pts)], 3.4, 1.8)
     rings = union(ring(50, 56, 36, 3.4), ring(50, 56, 29.5, 2))
     horns = union(

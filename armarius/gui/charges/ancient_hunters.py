@@ -25,7 +25,7 @@ from ..mark_shapes import (
     vesica,
 )
 from . import Charge
-from .helpers import open_path, pt
+from .helpers import open_path, polar_point
 
 
 def canaanite_necromancy() -> QPainterPath:
@@ -51,7 +51,9 @@ def defixio_lore() -> QPainterPath:
 
 def _hymn(sign: QPainterPath) -> QPainterPath:
     """A ring of the seven vowels round the hymn's sign."""
-    vowels = union_of(circle(*pt(50, 50, 40, -90 + i * 360 / 7), 4.2) for i in range(7))
+    vowels = union_of(
+        circle(*polar_point(50, 50, 40, -90 + i * 360 / 7), 4.2) for i in range(7)
+    )
     return union(ring(50, 50, 34, 3), vowels, sign)
 
 
@@ -60,7 +62,11 @@ def hymn_azai() -> QPainterPath:
     sun = union(
         circle(50, 50, 10),
         union_of(
-            poly(pt(50, 50, 12, a - 10), pt(50, 50, 12, a + 10), pt(50, 50, 24, a))
+            poly(
+                polar_point(50, 50, 12, a - 10),
+                polar_point(50, 50, 12, a + 10),
+                polar_point(50, 50, 24, a),
+            )
             for a in range(0, 360, 30)
         ),
     )
@@ -218,9 +224,11 @@ def divination() -> QPainterPath:
         .united(circle(50, 50, 6))
     )
     planets = union_of(
-        star(5, 5, 2, *pt(50, 50, 40, -90 + i * 360 / 7)) for i in range(7)
+        star(5, 5, 2, *polar_point(50, 50, 40, -90 + i * 360 / 7)) for i in range(7)
     )
-    gaps = union_of(circle(*pt(50, 50, 40, -90 + i * 360 / 7), 7) for i in range(7))
+    gaps = union_of(
+        circle(*polar_point(50, 50, 40, -90 + i * 360 / 7), 7) for i in range(7)
+    )
     return union(sky.subtracted(gaps), eye, planets)
 
 
