@@ -5,11 +5,13 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
 from conftest import MAY_CAST, Falls, new_saga, writer_on
 from creation_kit import MAKING, SPELLS, held, send, xp_of
 
+from armarius.catalog import Spell, load_definitive_edition
 from armarius.commands import Applied, CastSpell, Desk, SingleWriter, TakeStartingSpell
-from armarius.records import Art, ArtXp, TakenEntry
+from armarius.records import Art, ArtXp, Form, TakenEntry
 from armarius.rules import NO_AURA
 
 SCORES: dict[Art, int] = {
@@ -27,6 +29,30 @@ MAGUS = replace(
     arts=tuple(ArtXp(art=art, xp=xp_of(score, 1)) for art, score in SCORES.items()),
     virtues_and_flaws=MAY_CAST,
 )
+
+
+# Fixed-level Formulaic spells on the Magus Templates (DE pp. 37-43), and nine more.
+STARTERS: dict[Form, int] = {
+    "animal": 4,
+    "aquam": 3,
+    "auram": 10,
+    "corpus": 6,
+    "herbam": 3,
+    "ignem": 6,
+    "imaginem": 16,
+    "mentem": 9,
+    "terram": 11,
+    "vim": 3,
+}
+
+
+@pytest.mark.parametrize(("form", "count"), STARTERS.items())
+def test_every_form_has_its_starter_spells(form: Form, count: int):
+    entries = load_definitive_edition().entries.values()
+    spells = [entry for entry in entries if isinstance(entry, Spell)]
+    of_form = [spell for spell in spells if spell.form == form]
+    assert len({spell.name for spell in of_form}) == len(of_form) == count
+    assert not any(spell.ritual for spell in of_form)
 
 
 def _arts_cast_with(writer: SingleWriter, path: Path, spell: str) -> dict[str, int]:
