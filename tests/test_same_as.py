@@ -15,8 +15,13 @@ from armarius.catalog import (
     load_definitive_edition,
     load_pack,
 )
-from armarius.records import Character, SagaInfo, TakenEntry
-from armarius.rules import NO_AURA, RuleContext, check_requirements
+from armarius.records import Character, Chosen, SagaInfo, TakenEntry
+from armarius.rules import (
+    NO_AURA,
+    RuleContext,
+    characteristic_total,
+    check_requirements,
+)
 
 SAGA = SagaInfo(name="Durenmar", year=1220, season="Spring")
 WORDS = {"blanks": [{"name": "thing", "kind": "characteristic"}]}
@@ -89,6 +94,23 @@ def test_the_same_as_another_does_what_it_does_and_never_counts_as_it(
         assert ("What Needs requires" in steps) is lacking
 
 
+def test_what_is_chosen_for_the_blank_of_the_twin_is_what_changes(
+    tmp_path: Path,
+) -> None:
+    twin = _virtue("twin", same_as="mypack:other", **WORDS)
+    _loaded(tmp_path, twin, _virtue("other", **WORDS, modifiers=[CHOSEN]))
+    chosen = (Chosen(blank="thing", value="strength"),)
+    held = TakenEntry(id="mypack:twin", choices=chosen)
+    context = RuleContext(
+        saga=SAGA,
+        character=Character(id="ch", name="Bo", virtues_and_flaws=(held,)),
+        place=NO_AURA,
+        catalog=load_pack(tmp_path, base=load_definitive_edition()),
+    )
+    assert characteristic_total(context, "strength").total == 1
+    assert characteristic_total(context, "stamina").total == 0
+
+
 @pytest.mark.parametrize(
     ("twin", "other", "words"),
     [
@@ -131,7 +153,6 @@ def test_what_cannot_be_the_same_is_refused_naming_file_entry_and_field(
         _virtue("twin", **{"same_as": "mypack:other", **twin}),
         _virtue("other", **other),
     )
-    # Two of them are wrong in a loop, and either may be named first.
     with pytest.raises(CatalogError) as raised:
         _loaded(tmp_path, *entries)
     said = str(raised.value)

@@ -208,7 +208,7 @@ class AmountModifier(AnyModifier):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Modifier(AmountModifier):
-    """An amount that adds to every other. It is written with no `kind`."""
+    """An amount that adds to every other. It needs no `kind`."""
 
     kind: ClassVar[Literal["add"]] = "add"
     #: The end furthest from 0 of an amount the book prints as a range, which
@@ -271,10 +271,10 @@ class Unstacked(AmountModifier):
     """A bonus that doesn't add to every other."""
 
     kind: ClassVar[Literal["unstacked"]] = "unstacked"
-    #: The bonuses to that total, or to its score, only the best of which counts, as only one Potent Magic does
-    #: (DE p. 104). Empty is one that adds to no other bonus to its total, as
-    #: Spell Improvisation's does (DE p. 109): it counts if it is more than all
-    #: of them together, and then they don't.
+    #: The bonuses to that total, or to its score, only the best of which
+    #: counts, as only one Potent Magic does (DE p. 104). Empty is one that adds
+    #: to no other bonus to its total, as Spell Improvisation's does (DE p. 109):
+    #: it counts if it is more than all of them together, and then they don't.
     among: str = ""
 
     def __post_init__(self) -> None:

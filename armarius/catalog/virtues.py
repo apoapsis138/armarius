@@ -14,6 +14,7 @@ from ..records import (
     CharacterType,
     Chosen,
     SupernaturalRealm,
+    check_catalog_id,
     check_int,
     check_plain_id,
 )
@@ -348,6 +349,9 @@ class VirtueOrFlaw(CatalogEntry):
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
+        if self.same_as:
+            with naming("same_as"):
+                check_catalog_id(self.same_as, "same_as")
         with naming("grants"):
             if self.grants.flaws:
                 raise ValueError(

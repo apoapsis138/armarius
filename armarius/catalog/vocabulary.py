@@ -57,7 +57,8 @@ ROLL_TOTALS: Final[frozenset[TotalKind]] = frozenset({"every_roll", "stress_roll
 SCORED_TOTALS: Final[frozenset[TotalKind]] = frozenset({"formulaic_casting"})
 
 
-#: The totals that a ratio may change.
+#: The totals whose rule works a ratio. Another joins once its rule does, so no
+#: entry can ask for one that would go unheeded.
 RATIO_TOTALS: Final[frozenset[TotalKind]] = frozenset({"soak", "formulaic_casting"})
 
 

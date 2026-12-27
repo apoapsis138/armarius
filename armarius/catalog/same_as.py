@@ -15,7 +15,6 @@ from .reading import CatalogError
 from .shapes import BadField, CatalogEntry
 from .virtues import VirtueOrFlaw
 
-#: What is copied from the other entry.
 COPIED: Final = ("modifiers", "grants", "facts", "handler")
 #: What else an entry may do to its holder, which is not copied.
 _NOT_COPIED: Final = (

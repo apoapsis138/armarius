@@ -426,6 +426,7 @@ def _row(**fields: Any) -> dict[str, Any]:
                 ("mythic_companion_kind", "required"),
             )
         ),
+        ("virtue", {"same_as": "C:/leak"}, "same_as", "a catalog id"),
         ("spell", {"level": 0}, "level", ""),
         ("spell", {"form": "fire"}, "form", "Input should be 'animal'"),
         ("table", _row(at="0"), "rows.0.at", "integer"),
