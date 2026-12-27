@@ -204,10 +204,7 @@ class XpRow:
     #: Whether the catalog has it, so that anything of it can be changed.
     is_known: bool
     details: Summary
-    #: Editing it, and deleting what this step put in it.
     acts: tuple[Act, ...] = ()
-    #: What this step has saved in it, and its saved Specialty, so a front-end
-    #: can record edits against the saved baseline without live domain state.
     saved_xp: int = 0
     saved_specialty: str = ""
 
@@ -246,11 +243,9 @@ class Typed:
         return edit.now if (edit := self.specialties.get(key)) else saved
 
     def with_xp(self, key: str, over: int, xp: int) -> Typed:
-        """`self`, with `xp` typed over the saved `over` amount for `key`."""
         return replace(self, xp={**self.xp, key: Edit(over=over, now=max(0, xp))})
 
     def with_specialty(self, key: str, over: str, words: str) -> Typed:
-        """`self`, with `words` typed over the saved `over` Specialty for `key`."""
         return replace(
             self, specialties={**self.specialties, key: Edit(over=over, now=words)}
         )
@@ -303,19 +298,14 @@ class XpRows:
 
     rows: tuple[XpRow, ...]
     budget: Budget
-    #: The character's saved version and step columns this evaluation read.
     version: int = 0
     columns: tuple[XpColumn, ...] = ()
-    #: What remains of `typed` once stale edits and gone rows are dropped.
     typed: Typed = field(default_factory=Typed)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class XpTableSave:
-    """Outcome of preparing a table save against a viewed character `version`.
-    `command` is set when rows changed on a matching version; `refused` says
-    why nothing can be saved (stale version, In Play, or closed step); both
-    None means nothing changed."""
+    """Prepared table save: `command` if changed, `refused` if stale/closed."""
 
     command: Command | None = None
     refused: Refused | None = None
@@ -323,12 +313,10 @@ class XpTableSave:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class XpTableView:
-    """One step's Abilities table as pure serializable view data: its columns,
-    initial saved rows and budget, with no live `Subject` or `Catalog`."""
+    """Pure serializable view of one typed creation step's Abilities table."""
 
     character_id: str
     stage_id: str
-    #: The character's saved version when the table was read.
     version: int
     columns: tuple[XpColumn, ...]
     rows: tuple[XpRow, ...]
@@ -543,7 +531,6 @@ def _xp_table(found: Subject, step: XpStep) -> _XpTable:
 
 
 def xp_table_view(found: Subject, step: XpStep) -> XpTableView:
-    """Pure serializable view of one typed creation step's Abilities table."""
     table = _xp_table(found, step)
     initial = table.rows(Typed())
     return XpTableView(
@@ -557,24 +544,12 @@ def xp_table_view(found: Subject, step: XpStep) -> XpTableView:
 
 
 def _table_for(
-    saga: SagaReads,
-    viewer: Viewer,
-    character_id: str,
-    stage_id: str,
-    catalog: Catalog,
+    saga: SagaReads, viewer: Viewer, character_id: str, stage_id: str, catalog: Catalog
 ) -> _XpTable | None:
-    found = subject(saga, viewer, character_id, catalog)
-    if found is None:
+    if (found := subject(saga, viewer, character_id, catalog)) is None:
         return None
-    step = next(
-        (
-            each
-            for each in xp_steps(found.viewed)
-            if each.is_typed and each.stage.id == stage_id
-        ),
-        None,
-    )
-    return _xp_table(found, step) if step is not None else None
+    steps = (s for s in xp_steps(found.viewed) if s.is_typed and s.stage.id == stage_id)
+    return _xp_table(found, step) if (step := next(steps, None)) else None
 
 
 def xp_table_rows(
@@ -585,12 +560,9 @@ def xp_table_rows(
     catalog: Catalog,
     typed: Typed | None = None,
 ) -> XpRows | None:
-    """Evaluate `typed` against the character's current saved state; None if
-    `viewer` may not edit that step."""
+    """Evaluate `typed` against saved state; None if `viewer` lacks access."""
     table = _table_for(saga, viewer, character_id, stage_id, catalog)
-    return (
-        table.rows(Typed() if typed is None else typed) if table is not None else None
-    )
+    return table.rows(typed or Typed()) if table else None
 
 
 def xp_table_add(
@@ -601,15 +573,14 @@ def xp_table_add(
     catalog: Catalog,
     typed: Typed | None = None,
 ) -> FormRequest[Picked] | None:
-    """Ask for an Ability to add to the step's table; None if `viewer` may not
-    edit that step."""
+    """Form asking for an Ability to add; None if `viewer` lacks access."""
     table = _table_for(saga, viewer, character_id, stage_id, catalog)
-    return table.add(Typed() if typed is None else typed) if table is not None else None
+    return table.add(typed or Typed()) if table else None
 
 
 def _has_edits(typed: Typed) -> bool:
-    return any(edit.now != edit.over for edit in typed.xp.values()) or any(
-        edit.now.strip() != edit.over for edit in typed.specialties.values()
+    return any(e.now != e.over for e in typed.xp.values()) or any(
+        e.now.strip() != e.over for e in typed.specialties.values()
     )
 
 
@@ -623,19 +594,11 @@ def xp_table_command(
     *,
     version: int,
 ) -> XpTableSave:
-    """Prepare the Command saving `typed` against `version`. Returns a stale
-    refusal when the character changed, moved out of creation, or closed the
-    step while `typed` held edits; returns empty `XpTableSave()` for no edits."""
+    """Prepare the save Command against `version`, or a stale refusal."""
     table = _table_for(saga, viewer, character_id, stage_id, catalog)
-    if table is None:
-        if _has_edits(typed):
-            return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
-        return XpTableSave()
-    current_version = table.found.read.versions[character_id]
-    if version != current_version:
-        if _has_edits(typed):
-            return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
-        return XpTableSave()
+    if table is None or version != table.found.read.versions[character_id]:
+        refused = Refused("stale", OUT_OF_DATE) if _has_edits(typed) else None
+        return XpTableSave(refused=refused)
     return XpTableSave(command=table.command(typed))
 
 

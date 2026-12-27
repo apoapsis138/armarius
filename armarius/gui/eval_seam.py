@@ -1,8 +1,4 @@
-"""Evaluation seam for forms and Worksheet tables: synchronous and timer-free
-at the desk, debounced and coalesced when backed by a Remote Proxy.
-
-Pattern: Adapter.
-"""
+"""Evaluation seam for forms and Worksheet tables (Pattern: Adapter)."""
 
 from __future__ import annotations
 
@@ -19,28 +15,21 @@ DEBOUNCE_MS = 120
 
 type AsyncEval[Arg, Out] = Callable[[Arg, Callable[[Out], None]], None]
 type TickFn = Callable[
-    [Mapping[str, Answer], str, str, tuple[Ticked, ...]],
-    FormRequest[Ticked],
+    [Mapping[str, Answer], str, str, tuple[Ticked, ...]], FormRequest[Ticked]
 ]
 
 
 def remote_debounce_ms() -> int:
-    """Debounce window for remote evaluations: 0 when motion is off."""
     return 0 if os.environ.get(motion.ENV_VAR) == "off" else DEBOUNCE_MS
 
 
 def sync_eval[Arg, Out](fn: Callable[[Arg], Out]) -> AsyncEval[Arg, Out]:
-    """Adapt a synchronous `Arg -> Out` callable to the `AsyncEval` seam."""
-
-    def run(arg: Arg, deliver: Callable[[Out], None]) -> None:
-        deliver(fn(arg))
-
-    return run
+    return lambda arg, deliver: deliver(fn(arg))
 
 
 class Coalescer[Arg, Out]:
     """Debounces and coalesces evaluations for one Qt widget, keeping at most
-    one request in flight and dropping stale or cancelled replies."""
+    one in flight and dropping stale or cancelled replies."""
 
     def __init__(
         self,
@@ -51,22 +40,16 @@ class Coalescer[Arg, Out]:
         delay_ms: int = 0,
     ) -> None:
         self._owner, self._evaluate, self._on_result = owner, evaluate, on_result
-        self._delay_ms = max(0, delay_ms)
-        self._seq = 0
+        self._delay_ms, self._seq, self._cancelled = max(0, delay_ms), 0, False
         self._pending: tuple[int, Arg] | None = None
         self._in_flight: int | None = None
         self._queued: tuple[int, Arg] | None = None
-        self._cancelled = False
         self._timer: QTimer | None = None
         owner.destroyed.connect(self.cancel)
 
     @property
     def is_pending(self) -> bool:
-        return (
-            self._pending is not None
-            or self._in_flight is not None
-            or self._queued is not None
-        )
+        return bool(self._pending or self._in_flight is not None or self._queued)
 
     def request(self, arg: Arg) -> None:
         if self._cancelled:
@@ -134,8 +117,6 @@ class Coalescer[Arg, Out]:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FormEvaluator:
-    """Callback seam between `FormWindow` and form/tick evaluation."""
-
     ask: AsyncEval[Mapping[str, Answer], Asked]
     tick: TickFn | None = None
     delay_ms: int = 0

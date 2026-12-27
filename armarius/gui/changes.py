@@ -257,93 +257,73 @@ class Changes:
     def evaluate_drafts(
         self, made: WorksheetView, saga: SagaReads, catalog: Catalog
     ) -> dict[str, XpRows]:
-        """Evaluate every open draft for `made` inside the caller's snapshot,
-        dropping closed steps and stale edits so view and rows share one
-        saga version."""
-        open_tables = {
-            step.table.stage_id: step.table
-            for step in made.steps
-            if step.table is not None
-        }
+        """Evaluate open drafts for `made` inside the caller's snapshot,
+        dropping closed steps and stale edits."""
+        tables = {s.table.stage_id: s.table for s in made.steps if s.table is not None}
         held = self.typed.get(made.id)
         if held is not None:
-            for gone in [stage_id for stage_id in held if stage_id not in open_tables]:
+            for gone in [sid for sid in held if sid not in tables]:
                 held.pop(gone, None)
         initial: dict[str, XpRows] = {}
-        for stage_id, table in open_tables.items():
-            if held is not None and stage_id in held:
-                evaluated = xp_table_rows(
-                    saga, DESKTOP, made.id, stage_id, catalog, held[stage_id]
+        for sid, t in tables.items():
+            if (
+                held
+                and sid in held
+                and (
+                    ev := xp_table_rows(saga, DESKTOP, made.id, sid, catalog, held[sid])
                 )
-                if evaluated is not None:
-                    held[stage_id] = evaluated.typed
-                    initial[stage_id] = evaluated
-                    continue
-            initial[stage_id] = XpRows(
-                rows=table.rows,
-                budget=table.budget,
-                version=table.version,
-                columns=table.columns,
-            )
+            ):
+                held[sid], initial[sid] = ev.typed, ev
+            else:
+                initial[sid] = XpRows(
+                    rows=t.rows, budget=t.budget, version=t.version, columns=t.columns
+                )
         return initial
 
     def drafts(
         self, character_id: str, initial: Mapping[str, XpRows] | None = None
     ) -> Drafts:
         """What was typed on their Worksheet, and what its tables ask."""
-        read = self.window.reading
+        win = self.window
 
         def evaluate(
             stage_id: str, typed: Typed, deliver: Callable[[XpRows | None], None]
         ) -> None:
-            deliver(
-                read(
-                    self._reads(
-                        lambda s, v, c: xp_table_rows(
-                            s, v, character_id, stage_id, c, typed
-                        )
-                    )
-                )
+            reader = self._reads(
+                lambda s, v, c: xp_table_rows(s, v, character_id, stage_id, c, typed)
             )
+            deliver(win.reading(reader))
 
         def add(stage_id: str, typed: Typed) -> Picked | None:
-            make = partial(
-                read,
-                self._reads(
-                    lambda s, v, c: xp_table_add(s, v, character_id, stage_id, c, typed)
-                ),
+            reader = self._reads(
+                lambda s, v, c: xp_table_add(s, v, character_id, stage_id, c, typed)
             )
+            make = partial(win.reading, reader)
             if (request := make()) is None:
                 return None
             box = FormWindow[Picked, Picked](
-                request,
-                make,
-                lambda x: x,
-                self.window.palette_,
-                self.window,
-                self.window.ask,
+                request, make, lambda x: x, win.palette_, win, win.ask
             )
-            self.window.ask(box)
+            win.ask(box)
             return box.outcome
 
         def save(stage_id: str, version: int, typed: Typed) -> bool:
-            prepared = read(
-                self._reads(
-                    lambda s, v, c: xp_table_command(
-                        s, v, character_id, stage_id, c, typed, version=version
-                    )
+            reader = self._reads(
+                lambda s, v, c: xp_table_command(
+                    s, v, character_id, stage_id, c, typed, version=version
                 )
             )
+            prepared = win.reading(reader)
             if prepared is None:
                 return False
             if prepared.refused is not None:
-                self.window.tell("These Changes Weren't Saved", prepared.refused.words)
+                win.tell("These Changes Weren't Saved", prepared.refused.words)
                 return False
             if prepared.command is None:
                 return False
             result = self._submit(prepared.command)
             if not isinstance(result, Applied):
-                self.window.tell("These Changes Weren't Saved", result.words)
+                win.tell("These Changes Weren't Saved", result.words)
             return isinstance(result, Applied)
 
         return Drafts(
@@ -351,6 +331,6 @@ class Changes:
             evaluate=evaluate,
             add=add,
             save=save,
-            redraw=self.window.redraw_in_place,
+            redraw=win.redraw_in_place,
             initial={} if initial is None else initial,
         )
