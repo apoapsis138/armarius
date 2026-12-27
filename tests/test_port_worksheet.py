@@ -47,6 +47,7 @@ from armarius.port import (
     Typed,
     WorksheetView,
     XpRows,
+    XpTableSave,
     XpTableView,
     character_sheet,
     character_worksheet,
@@ -167,9 +168,10 @@ def _table_command(
     catalog: Catalog = CATALOG,
 ) -> Command | None:
     with SagaReader.open(path) as saga:
+        pinned = saga.get(Character, "ch-nova").version if version is None else version
         return xp_table_command(
-            saga, viewer, "ch-nova", step, catalog, typed, version=version
-        )
+            saga, viewer, "ch-nova", step, catalog, typed, version=pinned
+        ).command
 
 
 def _table_add(
@@ -746,8 +748,8 @@ def test_stateless_xp_table_evaluates_drafts_prunes_stale_edits_and_pins_version
     tmp_path: Path,
 ) -> None:
     """`XpTableView` holds pure view data; stateless host evaluators compute
-    rows, drop stale edits on `Typed`, and pin the viewed character version on
-    `SetCreationXp` so a save over a newer character is refused as stale."""
+    rows, drop stale edits on `Typed`, validate `Typed` inputs, and refuse stale
+    or closed-step saves explicitly without emitting an invalid Command."""
     path = new_saga(tmp_path, NOVA)
     later = _step(path, ANA, LATER)
     assert isinstance(later.table, XpTableView)
@@ -760,24 +762,49 @@ def test_stateless_xp_table_evaluates_drafts_prunes_stale_edits_and_pins_version
     assert initial["ab_awareness"].saved_xp == 5
     assert initial["ab_area_lore Rhine"].saved_specialty == "towns"
 
+    # Negative xp, booleans, bad catalog ids and untrimmed details are refused.
+    for bad in (
+        lambda: Typed(xp={"ab_swim": Edit(over=0, now=-1)}),
+        lambda: Typed(xp={"ab_swim": Edit(over=True, now=5)}),
+        lambda: Typed(added=(("BAD ID!", ""),)),
+        lambda: Typed(added=(("ab_area_lore", " Rhine "),)),
+    ):
+        with pytest.raises(ValueError):
+            bad()
+
     draft = Typed(added=(("ab_swim", ""),)).with_xp("ab_swim", 0, 5)
     draft = draft.with_xp("ab_awareness", 5, 15)
     with SagaReader.open(path) as saga:
         evaluated = xp_table_rows(saga, ANA, "ch-nova", LATER, CATALOG, draft)
         adding = xp_table_add(saga, ANA, "ch-nova", LATER, CATALOG, draft)
     assert evaluated is not None and adding is not None
+    assert (evaluated.version, evaluated.columns) == (
+        later.table.version,
+        later.table.columns,
+    )
     shown = {row.key: row for row in evaluated.rows}
     assert (shown["ab_swim"].xp, shown["ab_swim"].score) == (5, 1)
     assert (shown["ab_awareness"].xp, shown["ab_awareness"].score) == (15, 2)
     assert evaluated.typed == draft
-    # Unpermitted viewer gets None from every stateless evaluator.
+    # Unpermitted viewer gets None from row/add evaluators and the same opaque
+    # refusal on edited save as a closed step (zero disclosure).
     with SagaReader.open(path) as saga:
         assert xp_table_rows(saga, BEN, "ch-nova", LATER, CATALOG, draft) is None
-        assert xp_table_command(saga, BEN, "ch-nova", LATER, CATALOG, draft) is None
         assert xp_table_add(saga, BEN, "ch-nova", LATER, CATALOG, draft) is None
+        denied = xp_table_command(
+            saga, BEN, "ch-nova", LATER, CATALOG, draft, version=1
+        )
+        closed = xp_table_command(
+            saga, ANA, "ch-nova", "vf_warrior", CATALOG, draft, version=1
+        )
+        empty = xp_table_command(
+            saga, BEN, "ch-nova", LATER, CATALOG, Typed(), version=1
+        )
+    assert denied == closed and denied.refused is not None and denied.command is None
+    assert empty == XpTableSave()
 
-    # Another seat renames Nova (version 1 -> 2): saving with pinned version 1
-    # must be refused as stale, leaving the saga untouched.
+    # Another seat renames Nova (version 1 -> 2): saving against version 1
+    # returns an explicit stale refusal instead of an invalid Command.
     with writer_on(path) as writer:
         writer.admit("ana", "player")
         renamed = Put(
@@ -788,17 +815,20 @@ def test_stateless_xp_table_evaluates_drafts_prunes_stale_edits_and_pins_version
         )
         assert isinstance(writer.submit(renamed).result(10), Applied)
         with SagaReader.open(path) as saga:
-            stale_cmd = xp_table_command(
+            stale_save = xp_table_command(
                 saga, ANA, "ch-nova", LATER, CATALOG, draft, version=later.table.version
             )
-            fresh_cmd = xp_table_command(saga, ANA, "ch-nova", LATER, CATALOG, draft)
-        assert stale_cmd is not None and fresh_cmd is not None
-        assert_refused_unchanged(writer, path, stale_cmd, reason="stale")
-        assert isinstance(writer.submit(fresh_cmd).result(10), Applied)
+            fresh_save = xp_table_command(
+                saga, ANA, "ch-nova", LATER, CATALOG, draft, version=2
+            )
+        assert stale_save.command is None and stale_save.refused is not None
+        assert stale_save.refused.reason == "stale"
+        assert fresh_save.command is not None and fresh_save.refused is None
+        assert isinstance(writer.submit(fresh_save.command).result(10), Applied)
 
     # Another seat edits Awareness while an older draft edits Awareness over 5:
-    # evaluating the stale draft drops the stale edit, while saving against
-    # version 1 is still refused as stale instead of silently returning None.
+    # evaluating the stale draft drops the stale edit, and saving against
+    # version 1 returns an explicit stale refusal.
     stale_only = Typed().with_xp("ab_awareness", 5, 20)
     with SagaReader.open(path) as saga:
         pruned = xp_table_rows(saga, ANA, "ch-nova", LATER, CATALOG, stale_only)
@@ -806,7 +836,5 @@ def test_stateless_xp_table_evaluates_drafts_prunes_stale_edits_and_pins_version
             saga, ANA, "ch-nova", LATER, CATALOG, stale_only, version=1
         )
     assert pruned is not None and not pruned.typed.xp
-    assert stale_conflict is not None
-    with writer_on(path) as writer:
-        writer.admit("ana", "player")
-        assert_refused_unchanged(writer, path, stale_conflict, reason="stale")
+    assert stale_conflict.command is None and stale_conflict.refused is not None
+    assert stale_conflict.refused.reason == "stale"

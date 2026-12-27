@@ -383,10 +383,17 @@ class MainWindow(QMainWindow):
                         portrait,
                         partial(self.open_page, SAGA_CONTENT),
                     )
+                initial_tables = (
+                    changes.evaluate_drafts(made, reader, self.loaded_catalog())
+                    if made is not None
+                    else {}
+                )
             if made is not None:
                 self._head(made, made.name, "Creation Worksheet")
                 ask = partial(changes.ask_making, made)
-                return WorksheetPage(made, p, ask, changes.drafts(made.id), before)
+                return WorksheetPage(
+                    made, p, ask, changes.drafts(made.id), before, initial_tables
+                )
             assert sheet is not None
             self._head(sheet, sheet.name)
             asks = changes.switch_mode, changes.ask_act, changes.change_portrait

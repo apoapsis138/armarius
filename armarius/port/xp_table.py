@@ -15,12 +15,12 @@ from ..catalog import Ability, Catalog, CreationStage
 from ..commands import (
     AbilitySpend,
     Command,
-    RecordsRead,
+    Refused,
     RenameAbility,
     SetAllCreationXp,
     SetCreationXp,
 )
-from ..records import AbilityXp
+from ..records import AbilityXp, check_catalog_id, check_int
 from ..rules import (
     RuleContext,
     ability_access,
@@ -56,6 +56,7 @@ from .creation import (
     subject,
     which_ability,
 )
+from .form_retry import OUT_OF_DATE
 from .forms import Act, FormRequest
 from .sheet import Fact, SeenContext, Summary
 from .views import ability_entry
@@ -229,6 +230,15 @@ class Typed:
     specialties: Mapping[str, Edit[str]] = field(default_factory=dict[str, Edit[str]])
     added: tuple[Picked, ...] = ()
 
+    def __post_init__(self) -> None:
+        for edit in self.xp.values():
+            check_int(edit.over, "saved xp", minimum=0)
+            check_int(edit.now, "typed xp", minimum=0)
+        for ability_id, detail in self.added:
+            check_catalog_id(ability_id, "Ability id")
+            if detail != detail.strip():
+                raise ValueError("Ability detail must be trimmed.")
+
     def xp_of(self, key: str, saved: int) -> int:
         return edit.now if (edit := self.xp.get(key)) else saved
 
@@ -293,8 +303,22 @@ class XpRows:
 
     rows: tuple[XpRow, ...]
     budget: Budget
+    #: The character's saved version and step columns this evaluation read.
+    version: int = 0
+    columns: tuple[XpColumn, ...] = ()
     #: What remains of `typed` once stale edits and gone rows are dropped.
     typed: Typed = field(default_factory=Typed)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class XpTableSave:
+    """Outcome of preparing a table save against a viewed character `version`.
+    `command` is set when rows changed on a matching version; `refused` says
+    why nothing can be saved (stale version, In Play, or closed step); both
+    None means nothing changed."""
+
+    command: Command | None = None
+    refused: Refused | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -429,7 +453,13 @@ class _XpTable:
                 )
             )
         rows.sort(key=lambda each: each.name)
-        return XpRows(rows=tuple(rows), budget=budget_of(after, self.step), typed=typed)
+        return XpRows(
+            rows=tuple(rows),
+            budget=budget_of(after, self.step),
+            version=self.found.read.versions[self.found.character.id],
+            columns=self.columns,
+            typed=typed,
+        )
 
     def add(self, typed: Typed) -> FormRequest[Picked]:
         """Ask for an Ability to add as a row."""
@@ -577,6 +607,12 @@ def xp_table_add(
     return table.add(Typed() if typed is None else typed) if table is not None else None
 
 
+def _has_edits(typed: Typed) -> bool:
+    return any(edit.now != edit.over for edit in typed.xp.values()) or any(
+        edit.now.strip() != edit.over for edit in typed.specialties.values()
+    )
+
+
 def xp_table_command(
     saga: SagaReads,
     viewer: Viewer,
@@ -585,32 +621,22 @@ def xp_table_command(
     catalog: Catalog,
     typed: Typed,
     *,
-    version: int | None = None,
-) -> Command | None:
-    """Build the Command saving `typed`, pinning `version` when given so saving
-    a stale table is refused by the writer; None for no change or no access."""
+    version: int,
+) -> XpTableSave:
+    """Prepare the Command saving `typed` against `version`. Returns a stale
+    refusal when the character changed, moved out of creation, or closed the
+    step while `typed` held edits; returns empty `XpTableSave()` for no edits."""
     table = _table_for(saga, viewer, character_id, stage_id, catalog)
     if table is None:
-        return None
-    command = table.command(typed)
+        if _has_edits(typed):
+            return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
+        return XpTableSave()
     current_version = table.found.read.versions[character_id]
-    if version is None or version == current_version:
-        return command
-    pinned = RecordsRead({character_id: version})
-    if command is not None:
-        return replace(command, read=pinned)
-    has_edits = any(e.now != e.over for e in typed.xp.values()) or any(
-        e.now.strip() != e.over for e in typed.specialties.values()
-    )
-    if not has_edits:
-        return None
-    return SetCreationXp(
-        actor=table.found.actor,
-        read=pinned,
-        character_id=character_id,
-        budget=table.step.stage.id,
-        spends=(),
-    )
+    if version != current_version:
+        if _has_edits(typed):
+            return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
+        return XpTableSave()
+    return XpTableSave(command=table.command(typed))
 
 
 #: Steps with rows changed and not saved, in their order.

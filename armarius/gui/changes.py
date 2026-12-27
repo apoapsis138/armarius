@@ -254,6 +254,39 @@ class Changes:
             typed.clear()
         return box.outcome is not None
 
+    def evaluate_drafts(
+        self, made: WorksheetView, saga: SagaReads, catalog: Catalog
+    ) -> dict[str, XpRows]:
+        """Evaluate every open draft for `made` inside the caller's snapshot,
+        dropping closed steps and stale edits so view and rows share one
+        saga version."""
+        open_tables = {
+            step.table.stage_id: step.table
+            for step in made.steps
+            if step.table is not None
+        }
+        held = self.typed.get(made.id)
+        if held is not None:
+            for gone in [stage_id for stage_id in held if stage_id not in open_tables]:
+                held.pop(gone, None)
+        initial: dict[str, XpRows] = {}
+        for stage_id, table in open_tables.items():
+            if held is not None and stage_id in held:
+                evaluated = xp_table_rows(
+                    saga, DESKTOP, made.id, stage_id, catalog, held[stage_id]
+                )
+                if evaluated is not None:
+                    held[stage_id] = evaluated.typed
+                    initial[stage_id] = evaluated
+                    continue
+            initial[stage_id] = XpRows(
+                rows=table.rows,
+                budget=table.budget,
+                version=table.version,
+                columns=table.columns,
+            )
+        return initial
+
     def drafts(self, character_id: str) -> Drafts:
         """What was typed on their Worksheet, and what its tables ask."""
 
@@ -289,7 +322,7 @@ class Changes:
             return box.outcome
 
         def save(stage_id: str, version: int, typed: Typed) -> bool:
-            command = self.window.reading(
+            prepared = self.window.reading(
                 self._reads(
                     lambda saga, viewer, catalog: xp_table_command(
                         saga,
@@ -302,9 +335,14 @@ class Changes:
                     )
                 )
             )
-            if command is None:
+            if prepared is None:
                 return False
-            result = self._submit(command)
+            if prepared.refused is not None:
+                self.window.tell("These Changes Weren't Saved", prepared.refused.words)
+                return False
+            if prepared.command is None:
+                return False
+            result = self._submit(prepared.command)
             if not isinstance(result, Applied):
                 self.window.tell("These Changes Weren't Saved", result.words)
             return isinstance(result, Applied)

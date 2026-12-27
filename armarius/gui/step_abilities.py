@@ -59,7 +59,7 @@ class Drafts:
     """What was typed on one Worksheet's tables and not yet saved, which
     outlives the page, and what its tables ask of the window."""
 
-    #: By the step's key.
+    #: By the table's `stage_id`.
     typed: dict[str, Typed]
     #: Evaluates what was typed on `stage_id` into updated rows and budget.
     evaluate: Callable[[str, Typed], XpRows | None]
@@ -70,19 +70,8 @@ class Drafts:
     #: Draws the page again, for rows added or taken away.
     redraw: Callable[[], None]
 
-    def of(self, step: str) -> Typed:
-        return self.typed.get(step, Typed())
-
-    def rows_for(self, step: str, table: XpTableView) -> XpRows:
-        """Current rows for `table`, dropping stale edits in `typed` when a
-        draft is present."""
-        if step not in self.typed:
-            return XpRows(rows=table.rows, budget=table.budget)
-        evaluated = self.evaluate(table.stage_id, self.typed[step])
-        if evaluated is None:
-            return XpRows(rows=table.rows, budget=table.budget)
-        self.typed[step] = evaluated.typed
-        return evaluated
+    def of(self, stage_id: str) -> Typed:
+        return self.typed.get(stage_id, Typed())
 
 
 def xp_entries(step: str, rows: tuple[XpRow, ...]) -> dict[Pick, Entry]:
@@ -135,6 +124,8 @@ class AbilitiesTable(QWidget):
     ) -> None:
         super().__init__()
         self.step, self.table, self.p = step, table, p
+        self._version = initial.version or table.version
+        self._columns = initial.columns or table.columns
         self.drafts, self.moved, self.remove = drafts, moved, remove
         self.boxes: dict[str, QSpinBox] = {}
         self.specialties: dict[str, QLineEdit] = {}
@@ -162,10 +153,10 @@ class AbilitiesTable(QWidget):
 
     @property
     def typed(self) -> Typed:
-        return self.drafts.of(self.step.key)
+        return self.drafts.of(self.table.stage_id)
 
     def _type(self, typed: Typed) -> None:
-        self.drafts.typed[self.step.key] = typed
+        self.drafts.typed[self.table.stage_id] = typed
         if (shown := self.drafts.evaluate(self.table.stage_id, typed)) is not None:
             self._apply(shown)
 
@@ -173,7 +164,7 @@ class AbilitiesTable(QWidget):
         self, rows: tuple[XpRow, ...], choose: Callable[[str], None]
     ) -> QTableView:
         """The rows, from what is saved and what was typed."""
-        steps = self.table.columns
+        steps = self._columns
         columns = [
             "Ability",
             *(each.short for each in steps),
@@ -246,6 +237,8 @@ class AbilitiesTable(QWidget):
 
     def _apply(self, shown: XpRows) -> None:
         """The totals, scores and points as they would be."""
+        if shown.columns and shown.columns != self._columns:
+            return
         for row in shown.rows:
             if row.key not in self._sums:
                 continue
@@ -262,17 +255,17 @@ class AbilitiesTable(QWidget):
 
     def save(self) -> None:
         """Save every row typed, as one Command. Refused, it stays typed."""
-        if self.drafts.save(self.table.stage_id, self.table.version, self.typed):
-            self.drafts.typed.pop(self.step.key, None)
+        if self.drafts.save(self.table.stage_id, self._version, self.typed):
+            self.drafts.typed.pop(self.table.stage_id, None)
 
     def undo(self) -> None:
         """Back to what is saved."""
-        if self.drafts.typed.pop(self.step.key, None) is not None:
+        if self.drafts.typed.pop(self.table.stage_id, None) is not None:
             self.drafts.redraw()
 
     def _add(self) -> None:
         picked = self.drafts.add(self.table.stage_id, self.typed)
         if picked is not None:
             now = replace(self.typed, added=(*self.typed.added, picked))
-            self.drafts.typed[self.step.key] = now
+            self.drafts.typed[self.table.stage_id] = now
             self.drafts.redraw()
