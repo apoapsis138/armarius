@@ -161,6 +161,26 @@ class OpenSlot(Authored):
             if self.or_minors:
                 raise ValueError("a slot for one entry can't take Minor ones instead")
 
+    def takes(
+        self,
+        entry_id: str,
+        kind: VirtueKind,
+        size: VirtueSize,
+        categories: Iterable[tuple[str, ...]],
+    ) -> bool:
+        """Whether an entry of that id, kind, size and category options fits."""
+        if self.entry is not None and entry_id != self.entry:
+            return False
+        sizes = {self.size, "minor"} if self.or_minors else {self.size}
+        return (
+            kind == self.kind
+            and size in sizes
+            and any(
+                self.category in (None, *each) and self.outside_category not in each
+                for each in categories
+            )
+        )
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RequiredFlaw(Authored):

@@ -230,6 +230,26 @@ _GIVES_NOTHING = (
             _GIVES_NOTHING,
             id="grant",
         ),
+        pytest.param(
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"grants": {"slots": [{"key": "s", "name": "S", "kind": "virtue", '
+                '"size": "major", "category": "hermetic", '
+                '"entry": "vf_mythic_blood"}]}',
+            ),
+            "which has a choice to make.",
+            id="slot_with_choices",
+        ),
+        pytest.param(
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"grants": {"slots": [{"key": "s", "name": "S", "kind": "virtue", '
+                '"size": "major", "category": "hermetic", '
+                '"entry": "vf_minor_magical_focus"}]}',
+            ),
+            "which doesn't fit that slot.",
+            id="slot_wrong_size",
+        ),
     ],
 )
 def test_a_practice_entry_with_a_mistake_is_refused_saying_where(

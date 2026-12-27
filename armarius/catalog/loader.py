@@ -26,6 +26,7 @@ from .references import (
     REFERENCE_CHECKS,
     ReferenceExtractor,
     check_references,
+    given_by,
     virtues_given,
 )
 from .same_as import with_copied
@@ -270,6 +271,27 @@ def _check_gifts(catalog: Catalog, new_sources: Mapping[str, str]) -> None:
                 raise CatalogError(f"{said}, which has a choice to make.")
             if isinstance(giver, VirtueOrFlaw) and given.grants.entries:
                 raise CatalogError(f"{said}, which gives more in turn.")
+        for where, grants in given_by(giver).items():
+            for index, slot in enumerate(grants.slots):
+                given = catalog.get(slot.entry) if slot.entry else None
+                if not isinstance(given, VirtueOrFlaw):
+                    continue
+                source = new_sources.get(giver.id) or new_sources.get(
+                    given.id, "<base>"
+                )
+                said = (
+                    f"{source}: entry {giver.id!r} {where}.slots.{index} "
+                    f"names {given.id!r}"
+                )
+                if given.grants.choices:
+                    raise CatalogError(f"{said}, which has a choice to make.")
+                cats = (
+                    [(each,) for each in given.all_categories]
+                    if given.or_categories
+                    else [given.all_categories]
+                )
+                if not slot.takes(given.id, given.kind, given.size, cats):
+                    raise CatalogError(f"{said}, which doesn't fit that slot.")
 
 
 def load_catalog(

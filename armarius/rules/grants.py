@@ -617,21 +617,13 @@ def fits_slot(
     or in one of the ways it may be taken."""
     if isinstance(choice, RequiredFlaw):
         return (entry.kind, entry.size) == ("flaw", choice.size)
-    if choice.entry is not None and entry.id != choice.entry:
-        return False
-    sizes = {choice.size, "minor"} if choice.or_minors else {choice.size}
-    if entry.kind != choice.kind or entry.size not in sizes:
-        return False
     if held is not None:
         types = [entry.categories(held)]
     elif entry.or_categories:
         types = [(each,) for each in entry.all_categories]
     else:
         types = [entry.all_categories]
-    return any(
-        choice.category in (None, *each) and choice.outside_category not in each
-        for each in types
-    )
+    return choice.takes(entry.id, entry.kind, entry.size, types)
 
 
 def _substitute(
