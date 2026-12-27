@@ -1443,7 +1443,7 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
         ("Curse-Throwing", "supernatural", True),
         ("Dowsing", "supernatural", True),
         ("Embitterment", "supernatural", True),
-        ("Enchanting: {ability}", "supernatural", True),
+        ("Enchanting ({ability})", "supernatural", True),
         ("Entrancement", "supernatural", True),
         ("Font of Knowledge", "supernatural", True),
         ("Hex", "supernatural", True),
@@ -1459,33 +1459,8 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
         ("Whistle Up The Wind", "supernatural", True),
         ("Wilderness Sense", "supernatural", True),
     )
-    not_yet_authored: frozenset[str] = frozenset(
-        {
-            # Mystery Cult Lore authored with Mystery Cult rules
-            "Mystery Cult Lore: {cult}",
-            # Supernatural Abilities authored with Realm / Supernatural rules
-            "Animal Ken",
-            "Corpse Magic",
-            "Crafter's Healing",
-            "Curse-Throwing",
-            "Dowsing",
-            "Embitterment",
-            "Enchanting: {ability}",
-            "Entrancement",
-            "Font of Knowledge",
-            "Hex",
-            "Induction",
-            "Magic Sensitivity",
-            "Persona",
-            "Premonitions",
-            "Sense Holiness and Unholiness",
-            "Sense Passions",
-            "Shapeshifter",
-            "Summon Animals",
-            "Whistle Up The Wind",
-            "Wilderness Sense",
-        }
-    )
+    # Mystery Cult Lore is authored with the Mystery Cult rules.
+    not_yet_authored = {"Mystery Cult Lore: {cult}"}
 
     catalog = load_definitive_edition()
     ability_entries = [
@@ -1500,21 +1475,40 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
     }
 
     assert set(authored) == set(expected)
+    # The chapter only points to where these are described.
+    hermetic_magic = {
+        "Embitterment": 245,
+        "Summon Animals": 243,
+        "Whistle Up The Wind": 246,
+    }
+    without_specialties = {
+        "Embitterment",
+        "Enigmatic Wisdom",
+        "Faerie Magic",
+        "Heartbeast",
+    }
     for name, (ability_type, needs_xp) in expected.items():
         entry = authored[name]
         assert entry.id.startswith("ab_")
         assert (entry.type, entry.needs_experience) == (ability_type, needs_xp)
-        assert entry.verified is True
-        assert entry.citation.book == DE_BOOK
-        assert 159 <= entry.citation.page <= 172
+        assert entry.verified is True and entry.citation.book == DE_BOOK
+        page = entry.citation.page
+        assert 159 <= page <= 172 or hermetic_magic.get(name) == page, name
         # The description runs on to its printed specialties, with no link or
         # HTML in it, and has a summary only if it is long.
         assert not re.search(r"<|\]\(", entry.text), name
         described, line, printed_specialties = entry.text.partition("*Specialties")
-        elsewhere = {"Enigmatic Wisdom", "Faerie Magic", "Heartbeast"}
-        assert described and (line or name in elsewhere), name
-        assert all(s in printed_specialties for s in entry.specialties), name
+        assert described and (line or name in without_specialties), name
+        printed_specialties = printed_specialties.lower()
+        assert all(s.lower() in printed_specialties for s in entry.specialties), name
         assert bool(entry.summary) == (len(entry.text) > 750), name
+        assert len(entry.summary) <= 750, name
+        # Markdown takes a table that follows a line of words as more of them.
+        assert not re.search(r"^[^|\n].*\n\|", entry.text, re.MULTILINE), name
+
+    # A list names what fills the blank, in one pair of brackets.
+    names = [catalog.entries[id].unfilled() for id in ("ab_craft", "ab_enchanting")]
+    assert names == ["Craft: (type)", "Enchanting (ability)"]
 
     # Permanent ids for the three baseline Abilities carry printed specialties.
     for shipped_id in ("ab_area_lore", "ab_awareness", "ab_magic_theory"):

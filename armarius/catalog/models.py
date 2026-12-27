@@ -707,6 +707,12 @@ class CatalogEntry(Authored):
         """The name with its blank filled by `detail`."""
         return fill_blank(self.name, detail)
 
+    def unfilled(self, word: str = "") -> str:
+        """The name with its blank's own word, or `word`, in brackets, which
+        some names have around the blank already."""
+        word = word or self.blank
+        return self.label(word if "({" in self.name else f"({word})")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GivenReputation(Authored):

@@ -35,7 +35,12 @@ from gui_kit import (
     words,
 )
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFontMetricsF, QTextDocumentFragment
+from PySide6.QtGui import (
+    QFontMetricsF,
+    QTextDocument,
+    QTextDocumentFragment,
+    QTextTable,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -59,6 +64,26 @@ from armarius.gui.window import MainWindow
 from armarius.records import Character, Chosen, Grant, TakenEntry
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
+
+#: The end of a text, in Markdown: a table, then a line that isn't one.
+RISKS = """
+
+| Depth | Risk |
+| --- | :-: |
+| Knee | **Low** |
+|| <High> |
+| 2. Neck |
+| 2*3 | 4*5 |
+
+| Not a table |
+Mind the eels."""
+RISK_ROWS = [
+    ["Depth", "Risk"],
+    ["Knee", "Low"],
+    ["", "<High>"],
+    ["2. Neck", ""],
+    ["2*3", "4*5"],
+]
 
 #: In Play, a Sufi by Social Status, which gave them a Story Flaw.
 IDA = Character(
@@ -242,6 +267,22 @@ def _plain(label: QLabel) -> str:
     return " ".join(QTextDocumentFragment.fromHtml(label.text()).toPlainText().split())
 
 
+def _only_table(html: str) -> list[list[str]]:
+    """What each row of the one table drawn in `html` says, each ruled across."""
+    drawn = QTextDocument()
+    drawn.setHtml(html)
+    (table,) = drawn.rootFrame().childFrames()
+    assert isinstance(table, QTextTable)
+    rows, columns = range(table.rows()), range(table.columns())
+    cells = [[table.cellAt(row, column) for column in columns] for row in rows]
+    assert all(
+        cell.format().toTableCellFormat().bottomBorder()
+        for row in cells
+        for cell in row
+    )
+    return [[c.firstCursorPosition().block().text() for c in row] for row in cells]
+
+
 def _read_in_full(within: QWidget, reading: Reading) -> str:
     """Press Read in full: all that the window it opens says."""
     press_on(within, "Read in full")
@@ -270,7 +311,7 @@ def test_a_card_opens_its_text_and_says_what_is_wrong(
     held = ("vf_magic_items", "vf_bard", "vf_berserk", MARSH_BORN["id"])
     alys = replace(IDA, virtues_and_flaws=tuple(TakenEntry(id=each) for each in held))
     path = saga(sagas, records=(alys,))
-    fen = "You grew up **on the fen**, <far> from any road." + " Peat." * 130
+    fen = "You grew up **on the fen**, <far> from any road." + " Peat." * 130 + RISKS
     practice(path, sagas, {**MARSH_BORN, "text": fen, "summary": "*Fen* folk."})
     window.open_saga(path)
     window.open_character(IDA.id)
@@ -303,6 +344,8 @@ def test_a_card_opens_its_text_and_says_what_is_wrong(
         assert "Fen folk. A long entry:" in _plain(inspector.body)
         whole = _read_in_full(inspector, inspector.reading)
         assert "<far>" in unescape(whole) and "Practice Pack" in whole
+        # A line that only looks like a table stays as it is written.
+        assert _only_table(whole) == RISK_ROWS and "| Not a table |" in whole
 
     metrics = QFontMetricsF(window.font())
     (line,) = opening_lines("x" * 200, metrics, 120)

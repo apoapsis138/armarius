@@ -45,6 +45,12 @@ def markdown_text(text: str) -> str:
     )
 
 
+def emphasis_text(text: str) -> str:
+    """`text` as `markdown_text` gives it, but with no list lines, for words
+    that sit within a line."""
+    return _pair(_pieces(text))
+
+
 def _paragraph(text: str) -> str:
     runs: list[tuple[str, list[str]]] = []
     for line in text.split("\n"):
@@ -59,9 +65,7 @@ def _paragraph(text: str) -> str:
             runs[-1][1].append(line)
         else:
             runs.append(("", [line]))
-    return "\n".join(
-        marker + _pair(_pieces("\n".join(lines))) for marker, lines in runs
-    )
+    return "\n".join(marker + emphasis_text("\n".join(lines)) for marker, lines in runs)
 
 
 def _pieces(text: str) -> list[_Piece]:
