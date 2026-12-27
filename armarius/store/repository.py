@@ -177,13 +177,16 @@ class SagaReads:
 
     def look_up(self, record_id: str) -> Stored[Record] | None:
         """The record with that id, of whatever kind; None if there is none."""
-        for (kind,) in self._rows("SELECT kind FROM record WHERE id = ?", (record_id,)):
-            spec = BY_NAME.get(kind)
-            if spec is None:
-                raise UnreadableSaga(
-                    f"{self.path.name} can't be read: unknown record kind {kind!r}."
-                )
-            return self.get(spec.record, record_id)
+        with self.snapshot():
+            for (kind,) in self._rows(
+                "SELECT kind FROM record WHERE id = ?", (record_id,)
+            ):
+                spec = BY_NAME.get(kind)
+                if spec is None:
+                    raise UnreadableSaga(
+                        f"{self.path.name} can't be read: unknown record kind {kind!r}."
+                    )
+                return self.get(spec.record, record_id)
         return None
 
     def find[R: Record](self, record_type: type[R]) -> list[Stored[R]]:

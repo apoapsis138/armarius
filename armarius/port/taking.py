@@ -297,7 +297,7 @@ class EditVirtueForm:
             )
 
         def build(answers: Mapping[str, Answer]) -> ChangeVirtuesAndFlaws:
-            take = asked_of(without, entry, answers, held, gave)[1]
+            _, take = asked_of(without, entry, answers, held, gave)
             assert take is not None  # `asks` found nothing wrong with them
             return changing(found, take)
 
