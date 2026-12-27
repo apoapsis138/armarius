@@ -56,7 +56,7 @@ def ability_in_use(
 
 
 def _blank_name(ability: Ability) -> str:
-    return ability.label(f"({ability.blank.title()})")
+    return ability.unfilled(ability.blank.title())
 
 
 def _learns(found: Subject) -> bool:

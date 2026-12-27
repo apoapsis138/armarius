@@ -253,7 +253,7 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
     assert [(check.mark, check.citation.page) for check in asked] == (
         [(begun, page)] if least else []
     )
-    # What it gives and what it asks for can all be learnt.
+    # Experience can reach every score it asks for.
     for target, detail, score in least:
         spent = xp_of(score, 5) - (5 if target in abilities else 0)
         if spent:

@@ -106,7 +106,7 @@ def listed_entry(entry: VirtueOrFlaw) -> Entry:
 
 def _listed_ability(ability: Ability) -> Entry:
     """What a long list shows of `ability`."""
-    name, sort = ability.label(f"({ability.blank})"), f"{ability.type} Ability".title()
+    name, sort = ability.unfilled(), f"{ability.type} Ability".title()
     book = ability.citation.book
     source = BOOK_CODES.get(book, book)
     return Entry(
@@ -178,7 +178,7 @@ def _ticking(
         return Asked(questions=(which,), says=problem, problem=problem)
 
     return FormRequest(
-        title=ability.label(f"({ability.blank})"),
+        title=ability.unfilled(),
         asks=asks,
         build=lambda answers: Ticked(value=ability.id, answers=tuple(answers.items())),
         confirm="Tick it",
@@ -235,7 +235,7 @@ class Asking:
             said = self.words(key, label, value, f"Say which {blank.name}.")
             return self._chosen(blank, said)
         abilities = self._abilities(blank) if blank.kind == "ability" else {}
-        named = {id: each.label(f"({each.blank})") for id, each in abilities.items()}
+        named = {id: each.unfilled() for id, each in abilities.items()}
         named = named or {id: blank.shown(id) for id in blank.ids}
         if len(entry.asks) == 1:
             # Only the answers there is still room for.

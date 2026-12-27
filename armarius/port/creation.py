@@ -463,8 +463,7 @@ def which_ability(
             kind="pick",
             now=ability.id if ability else "",
             choices=tuple(
-                Choice(value=each.id, label=each.label(f"({each.blank})"))
-                for each in buyable
+                Choice(value=each.id, label=each.unfilled()) for each in buyable
             ),
         )
         if ability is None or not ability.has_blank:

@@ -1491,8 +1491,7 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
         entry = authored[name]
         assert entry.id.startswith("ab_")
         assert (entry.type, entry.needs_experience) == (ability_type, needs_xp)
-        assert entry.verified is True
-        assert entry.citation.book == DE_BOOK
+        assert entry.verified is True and entry.citation.book == DE_BOOK
         page = entry.citation.page
         assert 159 <= page <= 172 or hermetic_magic.get(name) == page, name
         # The description runs on to its printed specialties, with no link or
@@ -1503,6 +1502,13 @@ def test_definitive_edition_abilities_match_chapter_five_printed_list() -> None:
         printed_specialties = printed_specialties.lower()
         assert all(s.lower() in printed_specialties for s in entry.specialties), name
         assert bool(entry.summary) == (len(entry.text) > 750), name
+        assert len(entry.summary) <= 750, name
+        # Markdown takes a table that follows a line of words as more of them.
+        assert not re.search(r"^[^|\n].*\n\|", entry.text, re.MULTILINE), name
+
+    # A list names what fills the blank, in one pair of brackets.
+    names = [catalog.entries[id].unfilled() for id in ("ab_craft", "ab_enchanting")]
+    assert names == ["Craft: (type)", "Enchanting (ability)"]
 
     # Permanent ids for the three baseline Abilities carry printed specialties.
     for shipped_id in ("ab_area_lore", "ab_awareness", "ab_magic_theory"):
