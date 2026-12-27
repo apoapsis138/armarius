@@ -1,0 +1,1 @@
+**About this App is now set out in short sections.** Before, the licences and credits ran together in long paragraphs. Now each kind of credit has its own heading, and the books, icons, sounds and fonts are lists.
