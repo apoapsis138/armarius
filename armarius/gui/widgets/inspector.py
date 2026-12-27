@@ -32,8 +32,11 @@ from ..style.pieces import heading as heading_font
 from ..style.pieces import serif, text
 from ..style.tokens import HEADING, HINT, VALUE, XL, S
 from ..themes import Palette
-from .layouts import button_row, discard, rule
-from .reading import LEAF_MARGIN, LONG_ENTRY_HINT, READ_IN_FULL, Reading
+from .layouts import discard, rule
+from .reading import LEAF_MARGIN, Reading
+
+#: Opens an abridged entry's complete book text in its own reading window.
+MORE = "More"
 
 #: What the inspector shows beside a title: an SVG symbol, or a picture.
 Symbol = Path | QPixmap | None
@@ -125,7 +128,6 @@ def summary_markup(
         *passages,
         *((terms, facts) if manner.total_last else (facts, terms)),
         description,
-        [f"[dim]{LONG_ENTRY_HINT}[/]"] if description and summary.abridged else [],
         [escape(summary.note)] if summary.note else [],
     ]
     if printed and manner.source == "line":
@@ -190,7 +192,7 @@ class Inspector(QFrame):
         self.setObjectName("inspector")
         lift(self, p, blur=24, drop=0)
         self.setMinimumWidth(280)
-        column = QVBoxLayout(self)
+        column = self._column = QVBoxLayout(self)
         column.setContentsMargins(LEAF_MARGIN, XL, LEAF_MARGIN, XL)
         top = self.top = QHBoxLayout()
         self.action: QWidget | None = None
@@ -224,6 +226,8 @@ class Inspector(QFrame):
         self.under.addStretch(1)
         #: What `show_item` put under the words.
         self.extra: QWidget | None = None
+        #: What `show_summary` pinned at the panel's foot outside the scroll area.
+        self.foot: QWidget | None = None
         area = QScrollArea()
         area.setWidgetResizable(True)
         area.setWidget(words)
@@ -309,23 +313,6 @@ class Inspector(QFrame):
         problem: str = "",
     ) -> None:
         """Show a port `Summary` (and optional `Breakdown` and `Citation`)."""
-        shown_extra = extra
-        if summary.abridged and summary.full_description:
-            read_button = at(QPushButton(READ_IN_FULL), "Inspector", READ_IN_FULL)
-            read_button.setObjectName("edit")
-            read_button.clicked.connect(
-                lambda: self.reading.open(self.window(), self.p, summary, citation)
-            )
-            read_row = button_row(read_button)
-            if shown_extra is None:
-                shown_extra = read_row
-            else:
-                box = QWidget()
-                stack = QVBoxLayout(box)
-                stack.setContentsMargins(0, 0, 0, 0)
-                stack.addWidget(shown_extra)
-                stack.addWidget(read_row)
-                shown_extra = box
         self.show_item(
             summary.title,
             manner.under or summary.subtitle,
@@ -339,8 +326,22 @@ class Inspector(QFrame):
             ),
             symbol=symbol,
             action=action,
-            extra=shown_extra,
+            extra=extra,
         )
+        if summary.abridged and summary.full_description:
+            more_button = at(QPushButton(MORE), "Inspector", MORE)
+            more_button.setObjectName("edit")
+            more_button.clicked.connect(
+                lambda: self.reading.open(self.window(), self.p, summary, citation)
+            )
+            foot = QWidget()
+            row = QHBoxLayout(foot)
+            row.setContentsMargins(0, S, 0, 0)
+            row.addStretch(1)
+            row.addWidget(more_button)
+            row.addStretch(1)
+            self.foot = foot
+            self._column.addWidget(foot)
 
     def say_under(self, markup: str) -> None:
         """Say more under the words of the item shown, in place of what was
@@ -349,12 +350,12 @@ class Inspector(QFrame):
         self.added.setVisible(bool(markup))
 
     def _drop_extras(self) -> None:
-        """Take away what was said of the last item, its switch and pictures."""
+        """Take away what was said of the last item, its switch, foot and pictures."""
         self.say_under("")
-        for widget in (self.extra, self.action):
+        for widget in (self.extra, self.action, self.foot):
             if widget is not None:
                 discard(widget)
-        self.extra = self.action = None
+        self.extra = self.action = self.foot = None
 
     def showing(self, title: str, subtitle: str) -> bool:
         """Whether the item shown has this title and line."""

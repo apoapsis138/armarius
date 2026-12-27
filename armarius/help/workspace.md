@@ -199,7 +199,7 @@ Everyone who can open the sheet reads these.
 # The Character sheet: Abilities
 <!-- help: tab-abilities -->
 
-Every Ability the character has, by category, with its Specialty, its score and its experience. A score in brackets is the one in use, where something changes it. Choose an Ability to read about it in the Inspector. A long one has [Read in full](help:read-in-full).
+Every Ability the character has, by category, with its Specialty, its score and its experience. A score in brackets is the one in use, where something changes it. Choose an Ability to read about it in the Inspector. A long one has [More](help:read-in-full).
 
 - **Add** lists the Abilities they don't have yet. Search the list or narrow it by category. One such as Area Lore asks which region it is for. Then type its experience and, if you want one, its Specialty.
 - **Edit** changes the experience and the Specialty. The window says the score it comes to, and what the next one takes.
@@ -208,20 +208,6 @@ Every Ability the character has, by category, with its Specialty, its score and 
 Experience a House, a Virtue or a Flaw gave for free can't be taken below what it gave, and such an Ability can't be deleted.
 
 **While a character is In Creation**, their player buys Abilities on the [Worksheet](help:creation-worksheet-abilities), and changes only a Specialty here. Their storyguide can change everything here, but should take back what was bought on the Worksheet there.
-
-### Known Spells
-<!-- help: section-known-spells -->
-
-The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. Adding a spell comes with a later version.
-
-### Who may cast
-<!-- help: section-who-may-cast -->
-
-To cast a Hermetic spell, a character needs all three:
-
-- **The Gift.** Only people with The Gift can be taught Hermetic magic (p. 203).
-- **Training in Hermetic magic**, which Hermetic Magus (p. 85), Apprentice (p. 70) and Abandoned Apprentice (p. 119) each say they have. An abandoned apprentice can cast though they are not a member of the Order.
-- **Nothing that stops them.** While a character has Suppressed Gift they can't perform Hermetic magic, and they still suffer the social penalties of The Gift (p. 146).
 
 # The Character sheet: Virtues & Flaws
 <!-- help: tab-virtues-flaws -->
@@ -239,9 +225,9 @@ A player changes their own character's Virtues and Flaws only while the characte
 ### Read in full
 <!-- help: read-in-full -->
 
-A Virtue, a Flaw or an Ability with a long entry, over 750 characters, shows a summary. **Read in full**, in the Inspector, opens the whole of it in a window of its own. **Close** closes it. It changes nothing, and a player can read it too.
+A Virtue, a Flaw, an Ability or an Art with a long entry, over 750 characters, shows a summary. **More**, in the Inspector, opens the whole of it in a window of its own. **Close** closes it. It changes nothing, and a player can read it too.
 
-A list you add or choose from shows the same text for the highlighted entry, with its own **Read in full**. Closing the window takes you back to the list as you left it.
+A list you add or choose from shows the same text for the highlighted entry, with **Read in full**. Closing the window takes you back to the list as you left it.
 
 ### Gain or Lose in Play
 <!-- help: section-vf-in-play -->
@@ -254,6 +240,60 @@ A list you add or choose from shows the same text for the highlighted entry, wit
 - **Exchange one chosen wrongly** puts another in its place, as if it had been chosen at creation. The book lets an established character exchange only like for like: Minor for Minor, Major for Major. It must not change their Characteristics (Grogs p. 61). Tick **New to the saga** for a bigger change to a character who has only just joined.
 
 The window says what each change would do before you save it.
+
+# The Character sheet: Hermetic Magic
+<!-- help: tab-hermetic -->
+
+A magus's magical chapter: their fifteen Magical Arts, their Casting Scores and their Known Spells. Characters who are not magi do not have this chapter.
+
+### Magical Arts
+<!-- help: section-arts -->
+
+The fifteen Hermetic Arts are divided into five Techniques (what magic does) and ten Forms (what magic acts on). Techniques take Latin verbs in the first person, and Forms take Latin nouns. A spell combines one Technique and one Form, and their names give its general purpose (DE p. 206).
+
+**Techniques**
+
+- **Creo** — "I Create": bringing things into existence, healing and making them better examples of their kind (DE p. 207).
+- **Intellego** — "I Perceive": gathering information directly from the nature of things (DE p. 207).
+- **Muto** — "I Transform": granting or removing properties a thing cannot naturally have (DE pp. 207–208).
+- **Perdo** — "I Destroy": destroying things or making them worse examples of their kind (DE p. 208).
+- **Rego** — "I Control": changing a thing to another state it can naturally hold, including movement and craft (DE p. 208).
+
+**Forms**
+
+- **Animal** — animals of all kinds, never people (DE p. 208).
+- **Aquam** — water, liquids and liquidity (DE p. 208).
+- **Auram** — air, wind, weather and gaseous forms (DE p. 209).
+- **Corpus** — human bodies, living or dead, and human-shaped magical or faerie bodies (DE p. 209).
+- **Herbam** — plants, trees and dead plant matter such as wood and linen (DE p. 209).
+- **Ignem** — fire, heat and light (DE p. 209).
+- **Imaginem** — sensory impressions (species) and illusions (DE p. 209).
+- **Mentem** — minds, thoughts, spirits and incorporeal beings (DE p. 209).
+- **Terram** — solids, especially earth and stone (DE p. 209).
+- **Vim** — raw magical power and supernatural creatures (DE p. 209).
+
+**Form Bonus.** By the book, each Form score also helps a magus resist spells of that Form and mundane harm tied to it, adding one fifth of the Form score rounded up; Form bonuses do not stack, using only the highest that applies (DE pp. 206–207).
+
+**Reading an Art.** Choose any Art to read its abbreviation, Latin meaning, pronunciation, Score, XP, any bonus in use, description and book page in the Inspector. The five longest Arts (Creo, Muto, Perdo, Rego and Imaginem) show a summary with [More](help:read-in-full) for the full text.
+
+### Casting Scores
+<!-- help: section-casting -->
+
+Each Technique paired with each Form as a Casting Score (Technique + Form + Stamina – Encumbrance + Aura Modifier, plus any Formulaic casting modifiers; DE p. 213). Choose a cell to read its breakdown in the Inspector.
+
+### Known Spells
+<!-- help: section-known-spells -->
+
+The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. Adding a spell comes with a later version.
+
+### Who may cast
+<!-- help: section-who-may-cast -->
+
+To cast a Hermetic spell, a character needs all three:
+
+- **The Gift.** Only people with The Gift can be taught Hermetic magic (p. 203).
+- **Training in Hermetic magic**, which Hermetic Magus (p. 85), Apprentice (p. 70) and Abandoned Apprentice (p. 119) each say they have. An abandoned apprentice can cast though they are not a member of the Order.
+- **Nothing that stops them.** While a character has Suppressed Gift they can't perform Hermetic magic, and they still suffer the social penalties of The Gift (p. 146).
 
 # Secrets and Known
 <!-- help: tab-secrets -->

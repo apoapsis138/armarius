@@ -3,12 +3,19 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, fields
-from typing import Final
 
-from ..records import CHARACTERISTICS, Art, Form, Technique, check_catalog_id
+from ..records import (
+    CHARACTERISTICS,
+    TECHNIQUES,
+    Art,
+    Form,
+    Technique,
+    check_catalog_id,
+)
 from .abilities import ScoreOf
 from .grants import Grants, check_chosen
 from .shapes import (
+    LONG_TEXT,
     Authored,
     CatalogEntry,
     Citation,
@@ -18,6 +25,7 @@ from .shapes import (
     check_texts,
     naming,
 )
+from .vocabulary import ArtKind
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -139,9 +147,50 @@ class CharacteristicEntry(CatalogEntry):
             check_non_blank(self.description, "description")
 
 
-#: The most characters a screen shows of the book's words at first. A longer
-#: text is read apart from its summary.
-SHOWN_AT_FIRST: Final = 750
+def art_kind(art: Art) -> ArtKind:
+    """Whether `art` is a Technique or a Form (DE p. 206)."""
+    return "technique" if art in TECHNIQUES else "form"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ArtEntry(CatalogEntry):
+    """One of the fifteen Hermetic Arts (DE pp. 206-209). Resolved by `art`,
+    never by entry id."""
+
+    art: Art
+    type: ArtKind
+    abbreviation: str
+    meaning: str
+    pronunciation: str
+    text: str
+    summary: str = ""
+
+    def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        expected_name = self.art.capitalize()
+        if self.name != expected_name:
+            with naming("name"):
+                raise ValueError(f"name must be {expected_name!r} for {self.art}")
+        expected_type = art_kind(self.art)
+        if self.type != expected_type:
+            with naming("type"):
+                raise ValueError(f"{self.art} is a {expected_type}, not a {self.type}")
+        expected_abbr = expected_name[:2]
+        if self.abbreviation != expected_abbr:
+            with naming("abbreviation"):
+                raise ValueError(
+                    f"abbreviation must be {expected_abbr!r} for {self.art}"
+                )
+        for field_name in ("meaning", "pronunciation", "text"):
+            with naming(field_name):
+                check_non_blank(getattr(self, field_name), field_name)
+        check_texts(
+            self,
+            "meaning",
+            "pronunciation",
+            "text",
+            "summary",
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -179,7 +228,7 @@ class Spell(CatalogEntry):
         with naming("ritual"):
             check_bool(self.ritual, "ritual")
         with naming("summary"):
-            if len(self.summary) > SHOWN_AT_FIRST:
-                raise ValueError(f"at most {SHOWN_AT_FIRST} characters")
-            if len(self.text) > SHOWN_AT_FIRST and not self.summary:
-                raise ValueError(f"a text over {SHOWN_AT_FIRST} characters needs one")
+            if len(self.summary) > LONG_TEXT:
+                raise ValueError(f"at most {LONG_TEXT} characters")
+            if len(self.text) > LONG_TEXT and not self.summary:
+                raise ValueError(f"a text over {LONG_TEXT} characters needs one")
