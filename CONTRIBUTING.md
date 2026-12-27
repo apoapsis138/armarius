@@ -123,8 +123,9 @@ can hold yet are listed at the end with what will hold them.
   feature numbers and tracker ids stay out of the code, the workflows and
   changelog fragments, and no tracked file holds an invisible character
   (`tests/test_source_hygiene.py`).
-- **Help text names the control or section, never where it sits on screen**
-  (`tests/test_help_placement.py`, DESIGN.md §8).
+- **Help, labels, hints and Inspector text name the control or section, never
+  where it sits on screen** (`tests/test_help_placement.py`, DESIGN.md §8).
+  The test reads the help pages, `port/` and the ported `gui/`.
 - **Data coming in is checked at the boundary**, a network message, an
   imported saga or a pack, and refused whole with the field named; inside
   the core, records and Commands are frozen dataclasses. A Content pack
@@ -156,10 +157,25 @@ can hold yet are listed at the end with what will hold them.
   `tests/test_field_classification.py`) as `"entry_id"` (wired into holder or
   dependency extraction), `"nested"`, or `"plain"` (never walked as an entry
   id).
+- **A port question reads one snapshot of the saga**
+  (`tests/test_single_snapshot.py`). A public function or method in
+  `armarius/port/`, or of `SagaReads`, that reads the saga more than once
+  does it inside one `with saga.snapshot():`, so a commit between two reads
+  can't give a page from two sagas. A class in the port is handed the saga by
+  each call and never keeps it in a field.
+- **Catch only the error you expect, never `AttributeError` or `TypeError`**
+  (`tests/test_error_handling.py`): a mistake in the code raises those too.
+- **`assert` only that a value the code made isn't None**
+  (`tests/test_error_handling.py`). Data that came in is refused with an
+  error that says what is wrong. The test lists each exception with its
+  reason, and says what it can't trace. These three checks leave out modules
+  not yet ported.
 - **A saved field is never renamed or dropped without a converter entry.**
 - **No generative-AI art.** Every image, icon, symbol, texture or font is
   drawn in code or taken from a source under a free licence, with its
   licence file beside it and a credit in [NOTICE.md](NOTICE.md).
+  `tests/test_notice.py` checks that each is credited there, and that each
+  font's licence and each `LICENSE.txt` it points to is there.
 
 ## Rules and the books
 
@@ -247,13 +263,9 @@ Each holds by review until the check named beside it lands.
 
 | Rule | What will hold it |
 | --- | --- |
-| Catch only the error you expect, never `AttributeError` or `TypeError` | The broad-catch scan, with the first core package |
-| `assert` only for values the code made itself | A lint over `assert` on parsed data, with the store |
 | User data lives in the data folder, asked for each time, and tests never touch it | A fixture and an import-time lint, with the store |
 | A behaviour change updates its help in the same change | A pull request check, once help is ported |
 | A user-visible change brings a changelog fragment | A pull request check over the diff |
-| Labels, hints and Inspector text never say where something is on the screen | Extend `tests/test_help_placement.py` to scan Python screen strings, as `tests/test_neutral_pronouns.py` does, once the desktop is ported |
-| Every asset is credited in NOTICE.md | A scan of `armarius/assets/` against NOTICE.md |
 | A rule family's tests notice a wrong rule | Mutation runs per family, with the first rule family |
 | A UI change is looked at on screen | The offscreen Place walk as a CI job, with the port |
 | Guard performance with counts, not timings, and read a file once per flow | Read and redraw counts per flow, as each flow is built |

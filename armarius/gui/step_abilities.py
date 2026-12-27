@@ -39,7 +39,6 @@ from .markup_html import to_html
 from .picks import Pick, Picks
 from .places import at
 from .plain_text import set_plain_tooltip
-from .sections import hint_line
 from .sheet_parts import TextBlock
 from .style.pieces import serif, text
 from .style.tokens import LABEL, XS, S
@@ -50,11 +49,6 @@ from .widgets.ledgers import mark_key, rows_model, rows_view
 MOST_XP = 999
 #: The narrowest an xp box's column is, so three figures and the arrows fit.
 BOX_WIDTH = 80
-HINT = (
-    "Type this step's xp beside each Ability; the scores and points left "
-    "change as you go. Earlier steps' xp is changed on their own steps. "
-    "Save keeps them all at once."
-)
 #: The table's own label, under the step's meters.
 LABEL_WORDS = "Abilities: experience so far"
 #: Between a changing Score's old and new figures ("1 → 2").
@@ -143,7 +137,6 @@ class AbilitiesTable(QWidget):
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(S)
-        column.addWidget(hint_line(HINT, p))
         column.addWidget(text(LABEL_WORDS, p["label"], serif(LABEL, caps=True)))
         column.addWidget(self.view)
         adding = QHBoxLayout()

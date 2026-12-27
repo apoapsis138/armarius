@@ -535,7 +535,7 @@ def _details(context: SeenContext, held: AbilityXp) -> Summary:
     if not isinstance(ability, Ability):
         return Summary(title=label_of(rules, "abilities", held.id, held.detail))
     entry = ability_entry(context, ability, held)
-    assert entry.details
+    assert entry.details is not None
     facts = list(entry.details.facts)
     if cap := creation_ability_cap(rules, held.id, held.detail):
         over = " (over it)" if ability_score(rules, held) > cap.total else ""
