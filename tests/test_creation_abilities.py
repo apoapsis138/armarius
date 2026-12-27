@@ -4,10 +4,12 @@ must have, and what a score costs."""
 from __future__ import annotations
 
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import assert_refused_unchanged
 from creation_kit import (
     AFTER,
     APPRENTICE,
@@ -22,6 +24,7 @@ from creation_kit import (
     everything,
     held,
     path_fixture,  # noqa: F401
+    seed,
     send,
     stages_fixture,  # noqa: F401
     stands,
@@ -45,6 +48,7 @@ from armarius.commands import (
     FinishCreation,
     RefundCreationXp,
     Refused,
+    RenameAbility,
     Result,
     SingleWriter,
     SpendCreationXp,
@@ -53,6 +57,8 @@ from armarius.records import (
     AbilityXp,
     ArtXp,
     CreationSpend,
+    Grant,
+    LabSeasons,
     TakenEntry,
 )
 from armarius.rules import (
@@ -311,3 +317,78 @@ def test_an_art_is_bought_and_taken_back_like_an_ability(
             "7 experience points were spent on Creo from Apprenticeship for Darius.",
             "7 experience points spent on Creo went back to Apprenticeship for Darius.",
         ]
+
+
+def test_renaming_an_ability_keeps_what_every_step_paid_for_in_it(
+    path: Path, request: pytest.FixtureRequest
+):
+    """The Ability and each line of the ledger that paid for it agree on the
+    new name, and nothing else of either changes."""
+    lore, tongue = "ab_area_lore", "ab_living_language"
+    taught = Grant(reason="Taught by a friend", book="House Rules", page=9)
+    rhine = AbilityXp(id=lore, detail="Rhine", xp=15, specialty="towns")
+    twin = AbilityXp(id=lore, detail="rhine", xp=5)
+    german = AbilityXp(id=tongue, detail="German", xp=80)
+    given = AbilityXp(
+        id="ab_dead_language", detail="Latin", xp=5, granted_xp=5, grants=(taught,)
+    )
+
+    def line(budget: str, target: str, amount: int, detail: str) -> CreationSpend:
+        return CreationSpend(budget=budget, target=target, amount=amount, detail=detail)
+
+    noted = replace(line(LATER, lore, 5, "RHINE"), note="By boat")
+    ledger = (
+        line(NATIVE, tongue, 75, "German"),
+        line(CHILDHOOD, lore, 10, "Rhine"),
+        LabSeasons(budget=AFTER, age=26, seasons=1),
+        line(LATER, tongue, 5, "German"),
+        noted,
+        line(LATER, lore, 5, "rhine"),
+        # What it paid for has since been taken away by hand.
+        line(LATER, lore, 5, "Alps"),
+    )
+    now, _ = held(path)
+    abilities = (rhine, AbilityXp(id="ab_awareness", xp=5), twin, german, given)
+    seed(path, replace(now, abilities=abilities, creation_ledger=ledger))
+    writer: SingleWriter = request.getfixturevalue("writer")
+
+    def rename(target: str, detail: str, to: str) -> Result:
+        asked = {"target": target, "detail": detail, "to": to}
+        return send(writer, path, RenameAbility, **asked)
+
+    for target, detail, to, words in (
+        (lore, "Rhine", "", "Which one has to be said"),
+        (lore, "Rhine", "alps", "They have Area Lore: alps already."),
+        (lore, "rhine", "RHINE", "They have Area Lore: RHINE already."),
+        (lore, "Provence", "Elbe", "They have no Area Lore: Provence."),
+        ("ab_awareness", "", "Elbe", "is a single Ability, with no kinds."),
+        ("ab_dead_language", "Latin", "Greek", "is given to them as it is."),
+        (tongue, "German", "Latin", "Native Language can't be spent on that."),
+        ("ab_elsewhere", "Rhine", "Elbe", "no such Art or Ability"),
+    ):
+        asked = partial(rename, target, detail, to)
+        assert_refused_unchanged(writer, path, asked, reason="invalid", match=words)
+
+    assert isinstance(rename(lore, "Rhine", "Elbe"), Applied)
+    # Nothing else is that language, so it may differ only in case.
+    assert isinstance(rename(tongue, "German", "GERMAN"), Applied)
+    now, _ = held(path)
+    assert now.abilities == (
+        replace(rhine, detail="Elbe"),
+        abilities[1],
+        twin,
+        replace(german, detail="GERMAN"),
+        given,
+    )
+    assert now.creation_ledger == (
+        line(NATIVE, tongue, 75, "GERMAN"),
+        line(CHILDHOOD, lore, 10, "Elbe"),
+        ledger[2],
+        line(LATER, tongue, 5, "GERMAN"),
+        replace(noted, detail="Elbe"),
+        *ledger[5:],
+    )
+    with SagaReader.open(path) as saga:
+        assert f"{now.name}'s Area Lore: Rhine is Area Lore: Elbe now." in {
+            entry.words for entry in saga.diary()
+        }

@@ -2,6 +2,7 @@
 a change asks before it is one Command. It names no widget, markup or place
 on screen."""
 
+from .ability_edits import DeleteAbilityForm, EditAbilityForm
 from .creation import (
     SHORT_NAMES,
     EditCharacteristicsForm,
@@ -77,6 +78,8 @@ __all__ = [
     "Budget",
     "Choice",
     "Confidence",
+    "DeleteAbilityForm",
+    "EditAbilityForm",
     "EditCharacteristicsForm",
     "Entry",
     "Fact",

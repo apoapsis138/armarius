@@ -60,6 +60,7 @@ from .experience import (
     experience_left,
     has_apprenticeship,
     refund_xp,
+    rename_ability,
     set_xp,
     spend_xp,
 )
@@ -308,6 +309,7 @@ __all__ = [
     "raise_confidence_score",
     "refund_xp",
     "remove_grants",
+    "rename_ability",
     "replaced_by",
     "reputation_at",
     "reputation_roll",

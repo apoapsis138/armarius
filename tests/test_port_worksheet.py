@@ -15,7 +15,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import made_up_pack, new_saga, writer_on
+from conftest import assert_refused_unchanged, made_up_pack, new_saga, writer_on
 
 from armarius.catalog import Catalog, CreationStage, load_definitive_edition
 from armarius.commands import (
@@ -24,10 +24,14 @@ from armarius.commands import (
     Command,
     Desk,
     Refused,
+    RenameAbility,
+    Seat,
     SetCreationXp,
     SwitchRule,
 )
 from armarius.port import (
+    DeleteAbilityForm,
+    EditAbilityForm,
     EditCharacteristicsForm,
     FormRequest,
     MoveToCreationForm,
@@ -87,6 +91,8 @@ NOVA = Character(
         _spent(LATER, "ab_area_lore", 5, "Rhine"),
     ),
 )
+
+_AWARENESS = {"character_id": "ch-nova", "ability": "ab_awareness", "detail": ""}
 
 
 def _worksheet(
@@ -480,3 +486,91 @@ def test_what_is_typed_on_every_step_is_told_of_and_saved_before_play(
     )
     assert nova.play_state == "In Creation"
     assert _asked(path, ANA, form(typed)) is None
+
+
+@pytest.mark.parametrize("viewer", [DESKTOP, ANA], ids=["desk", "seat"])
+def test_an_ability_is_edited_and_deleted_from_its_row(
+    tmp_path: Path, viewer: Viewer
+) -> None:
+    path = new_saga(tmp_path, NOVA)
+
+    def offered(step: str) -> dict[str, dict[str, ActForm]]:
+        table = _step(path, viewer, step).table
+        assert table is not None
+        return {
+            row.key: {act.label: act.form for act in row.acts}
+            for row in table.rows(Typed()).rows
+        }
+
+    # The language is from another step, nothing paid for the other Rhine, and
+    # Awareness has no blank to fill. The catalog no longer has the last.
+    later = offered(LATER)
+    assert {key: tuple(acts) for key, acts in later.items()} == {
+        "ab_area_lore Rhine": ("Edit…", "Delete"),
+        "ab_area_lore rhine": ("Edit…",),
+        "ab_awareness": ("Delete",),
+        "ab_living_language German": ("Edit…",),
+        "ab_lost": (),
+    }
+
+    def asked(form: ActForm) -> FormRequest:
+        request = _asked(path, viewer, form)
+        assert request is not None
+        return request
+
+    edit = asked(later["ab_area_lore Rhine"]["Edit…"])
+    assert edit.title == "Edit Area Lore (Rhine)"
+    (region,) = edit.asked().questions
+    assert (region.label, region.now) == ("Region", "Rhine")
+    assert edit.asked({"detail": " "}).problem == "Say which region."
+    delete = asked(later["ab_awareness"]["Delete"])
+    assert (delete.title, delete.asked().says) == (
+        "Delete Awareness?",
+        "Nova loses Later Life's 5 xp in it. Early Childhood's 10 xp stays.",
+    )
+    # Typed in the row, and in another, before it goes by its new name.
+    over = {
+        "ab_area_lore Rhine": Edit(over=5, now=15),
+        "ab_awareness": Edit(over=5, now=30),
+        "ab_swim": Edit(over=0, now=5),
+    }
+    typed = Typed(xp=over, added=(("ab_swim", ""), ("ab_area_lore", "RHINE")))
+    typed = typed.renamed(("ab_area_lore", "Rhine"), ("ab_area_lore", "Alps"))
+
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        writer.admit("ben", "player")
+        renaming = edit.command({"detail": " Alps "})
+        assert isinstance(renaming, RenameAbility)
+        theirs = replace(renaming, actor=Seat("ben"))
+        assert_refused_unchanged(writer, path, theirs, reason="not permitted")
+        assert isinstance(writer.submit(renaming).result(10), Applied)
+        taking = asked(DeleteAbilityForm(**_AWARENESS, stage=LATER))
+        assert isinstance(writer.submit(taking.command({})).result(10), Applied)
+
+        # The steps pay for what they have, whatever it is called.
+        nova = _nova(path)
+        held = {(a.id, a.detail): (a.xp, a.specialty) for a in nova.abilities}
+        assert held["ab_area_lore", "Alps"] == (5, "towns")
+        assert held["ab_area_lore", "rhine"] == (5, "")
+        assert held["ab_awareness", ""] == (10, "")
+        assert nova.creation_ledger == (
+            *NOVA.creation_ledger[:2],
+            _spent(LATER, "ab_area_lore", 5, "Alps"),
+        )
+        # Every other row typed in stays, and the one deleted is as saved.
+        table = _step(path, viewer, LATER).table
+        assert table is not None
+        xp = {row.key: row.xp for row in table.rows(typed).rows}
+        assert xp["ab_area_lore Alps"] == 15 and xp["ab_swim"] == 5
+        assert (xp["ab_awareness"], xp["ab_area_lore rhine"]) == (0, 0)
+
+        # The last step to pay for it takes the Ability with it.
+        gone = asked(DeleteAbilityForm(**_AWARENESS, stage=CHILDHOOD))
+        assert gone.asked().says == "Nova loses Early Childhood's 10 xp in it."
+        assert isinstance(writer.submit(gone.command({})).result(10), Applied)
+        assert "ab_awareness" not in {a.id for a in _nova(path).abilities}
+
+    # A row someone else has since emptied has nothing to delete.
+    assert _asked(path, viewer, DeleteAbilityForm(**_AWARENESS, stage=LATER)) is None
+    assert _asked(path, BEN, EditAbilityForm(**_AWARENESS)) is None

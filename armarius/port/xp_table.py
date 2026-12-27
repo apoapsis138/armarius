@@ -36,6 +36,7 @@ from ..rules import (
     yearly_xp,
     years_given,
 )
+from .ability_edits import ability_acts, spent_on
 from .creation import (
     Meter,
     Picked,
@@ -45,7 +46,7 @@ from .creation import (
     stage_meter,
     which_ability,
 )
-from .forms import FormRequest
+from .forms import Act, FormRequest
 from .sheet import Fact, SeenContext, Summary
 from .views import ability_entry
 
@@ -192,6 +193,8 @@ class XpRow:
     #: Whether the catalog has it, so that anything of it can be changed.
     is_known: bool
     details: Summary
+    #: Editing it, and deleting what this step put in it.
+    acts: tuple[Act, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -217,6 +220,19 @@ class Typed:
 
     def specialty_of(self, key: str, saved: str) -> str:
         return edit.now if (edit := self.specialties.get(key)) else saved
+
+    def renamed(self, was: Picked, now: Picked) -> Typed:
+        """What was typed in the row of an Ability, in the row of its new
+        name."""
+        keys, old = {_key(was): _key(now)}, ability_key(*was)
+        said = self.specialties.items()
+        return Typed(
+            xp={keys.get(key, key): edit for key, edit in self.xp.items()},
+            specialties={keys.get(key, key): edit for key, edit in said},
+            added=tuple(
+                now if ability_key(*each) == old else each for each in self.added
+            ),
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -339,6 +355,7 @@ class XpTable:
                     is_open=known and (was > 0 or self._buys(ability)),
                     is_known=known,
                     details=_details(self.found.viewed, ability),
+                    acts=ability_acts(self.found, stage, ability, was),
                 )
             )
         rows.sort(key=lambda each: each.name)
@@ -492,16 +509,7 @@ def _details(context: SeenContext, held: AbilityXp) -> Summary:
     if cap := creation_ability_cap(rules, held.id, held.detail):
         over = " (over it)" if ability_score(rules, held) > cap.total else ""
         facts.append(Fact(label="Creation cap", value=f"{cap.total}{over}"))
-    if spent := _spent_on(rules, held):
-        facts.append(Fact(label="Spent on it", value=spent))
+    spent = [f"{label} {amount}" for _, label, amount in spent_on(rules, held)]
+    if spent:
+        facts.append(Fact(label="Spent on it", value=", ".join(spent)))
     return replace(entry.details, facts=tuple(facts))
-
-
-def _spent_on(context: RuleContext, held: AbilityXp) -> str:
-    character = context.character
-    row, said = ability_row(character, held.id, held.detail), list[str]()
-    for line in spends_of(character):
-        if ability_row(character, line.target, line.detail) == row:
-            stage = context.catalog.budget(line.budget)
-            said.append(f"{stage.label() if stage else 'Another step'} {line.amount}")
-    return ", ".join(said)

@@ -167,8 +167,10 @@ open transaction and a revoked seat's queued Command never applies.
   budget is worked out from them.** `SpendCreationXp` puts experience in an Art
   or an Ability, `TakeStartingSpell` adds a spell, each with a line in the
   character's creation ledger, `SetCreationXp` saves a whole table of one
-  budget's Abilities at once, `SetAllCreationXp` those of several, and
-  `RefundCreationXp` takes a line back (`armarius/rules/experience.py`, `armarius/rules/starting_spells.py`). Each
+  budget's Abilities at once, `SetAllCreationXp` those of several,
+  `RefundCreationXp` takes a line back, and `RenameAbility` changes what fills
+  an Ability's blank, on it and on every line that paid for it
+  (`armarius/rules/experience.py`, `armarius/rules/starting_spells.py`). Each
   budget is a `CreationStage` entry in the catalog, which says who it is for,
   what it buys and which Abilities it asks for, so a pack adds one without a
   change to a Command. A stage that follows another, as a magus's years after

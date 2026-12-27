@@ -29,7 +29,7 @@ from ..records import (
     Purchase,
     check_int,
 )
-from .abilities import ability_held, ability_row
+from .abilities import ability_held, ability_key, ability_row
 from .access import (
     ability_access,
     check_access,
@@ -170,6 +170,33 @@ def set_xp(
             "Give it some xp before its Specialty, or clear the Specialty."
         )
     return replace(_with(character, held), creation_ledger=tuple(ledger))
+
+
+def rename_ability(character: Character, held: AbilityXp, to: str) -> Character:
+    """The character with `to` filling the blank of the Ability they have, and
+    of each line of their ledger that paid for it, so that the two still agree.
+    ValueError if another Ability of theirs, or a line that paid for one since
+    taken away, is that one already."""
+    row, now = ability_row(character, held.id, held.detail), ability_key(held.id, to)
+    ledger: list[CreationSpend | LabSeasons] = []
+    others = {each.key for each in character.abilities if each != held}
+    for line in character.creation_ledger:
+        if isinstance(line, CreationSpend) and line.buys == "abilities":
+            if ability_row(character, line.target, line.detail) == row:
+                line = replace(line, detail=to)
+            else:
+                others.add(line.ability_key)
+        ledger.append(line)
+    if now in others:
+        raise ValueError("Another of their Abilities has that name.")
+    return replace(
+        character,
+        abilities=tuple(
+            replace(each, detail=to) if each == held else each
+            for each in character.abilities
+        ),
+        creation_ledger=tuple(ledger),
+    )
 
 
 def creation_stages(context: RuleContext) -> tuple[CreationStage, ...]:
