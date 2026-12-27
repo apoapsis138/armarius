@@ -123,7 +123,6 @@ exclude = [
     "armarius/gui/widgets/buttons.py",
     "armarius/gui/widgets/decks.py",
     "armarius/gui/widgets/tables.py",
-    "armarius/print_layout.py",
     "armarius/markdown_sheet.py",
 ]
 pythonVersion = "3.14"

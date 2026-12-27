@@ -1,0 +1,268 @@
+"""A character's printed sheet: its blocks, what each copy holds, and where
+its pages break, with no UI library."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import replace
+from itertools import pairwise
+from pathlib import Path
+
+import pytest
+from conftest import new_saga
+
+from armarius import print_layout as pl
+from armarius.catalog import load_definitive_edition
+from armarius.port.printing import printed_sheet
+from armarius.records import (
+    AbilityXp,
+    ArtXp,
+    Character,
+    Covenant,
+    PersonalityTrait,
+    Reputation,
+    Secret,
+    TakenEntry,
+)
+from armarius.seats import DESKTOP, Viewer
+from armarius.store import SagaReader
+
+CATALOG = load_definitive_edition()
+MAGUS = Character(
+    id="ch-flamma",
+    name="Flamma",
+    type="magus",
+    house="house_flambeau",
+    covenant_id="cov-hidden",
+    stamina=1,
+    armor_protection=2,
+    encumbrance=1,
+    arts=(ArtXp(art="creo", xp=15), ArtXp(art="ignem", xp=55)),
+    abilities=(
+        AbilityXp(id="ab_awareness", xp=30, specialty="searching"),
+        AbilityXp(id="ab_magic_theory", xp=30),
+    ),
+    spells=(
+        TakenEntry(id="spell_lost"),
+        TakenEntry(id="spell_vipers_gaze"),
+        TakenEntry(id="spell_agony_of_the_beast"),
+        TakenEntry(id="spell_pilum_of_fire"),
+        TakenEntry(id="spell_transformation_of_the_ravenous_beast_to_the_torpid_toad"),
+    ),
+    virtues_and_flaws=(
+        TakenEntry(id="vf_lost"),
+        TakenEntry(id="vf_tough"),
+        TakenEntry(id="vf_large"),
+        TakenEntry(id="vf_poor_formulaic_magic"),
+    ),
+    personality_traits=(PersonalityTrait(name="Brave", score=3),),
+    reputations=(Reputation(content="Hothead", type="rep_local", bad=False, xp=15),),
+    private_notes="Owes the redcap.\n\nTwice.",
+    appearance="Singed eyebrows.",
+    secrets=(
+        Secret(id="s1", title="The Letter", text="They burned it."),
+        Secret(id="s2", title="Their Name", text="Not their own.", revealed_year=1221),
+    ),
+)
+#: Home to a magus, unknown to the players.
+HIDDEN = Covenant(id="cov-hidden", name="Val-Negra")
+STORYGUIDE = pl.PrintOptions(copy=pl.STORYGUIDE_COPY)
+
+
+def _printed(
+    folder: Path,
+    options: pl.PrintOptions = STORYGUIDE,
+    who: Character = MAGUS,
+    viewer: Viewer = DESKTOP,
+) -> pl.Document | None:
+    fresh = folder / str(len(list(folder.iterdir())))
+    fresh.mkdir()
+    with SagaReader.open(new_saga(fresh, HIDDEN, who)) as saga:
+        return printed_sheet(saga, viewer, who.id, CATALOG, options)
+
+
+def _every(blocks: list[pl.Block] | tuple[pl.Block, ...]) -> Iterator[pl.Block]:
+    """Each block, and those set within it."""
+    for block in blocks:
+        yield block
+        if isinstance(block, pl.Flow):
+            yield from _every(block.blocks)
+        if isinstance(block, pl.Columns):
+            yield from _every((*block.left, *block.right))
+
+
+def _of[T](doc: pl.Document | None, kind: type[T]) -> list[T]:
+    assert doc is not None
+    return [block for block in _every(doc.blocks) if isinstance(block, kind)]
+
+
+def _chapters(doc: pl.Document | None) -> list[str]:
+    return [heading.text for heading in _of(doc, pl.Heading) if heading.level == 1]
+
+
+def test_a_magus_full_record_follows_the_page_plan(tmp_path: Path):
+    doc = _printed(tmp_path)
+    assert doc is not None
+    assert _chapters(doc) == [
+        "Abilities",
+        "Combat & Condition",
+        "Virtues & Flaws",
+        "Hermetic Background",
+        "Hermetic Arts",
+        "Description & Biography",
+        "Notes",
+        "Secrets",
+    ]
+    assert [b for a, b in pairwise(doc.blocks) if isinstance(a, pl.NewPage)] == [
+        pl.Heading("Hermetic Background"),
+        pl.Heading("Description & Biography"),
+        pl.GrimoireTitle("Flamma"),
+    ]
+    abilities = next(t for t in _of(doc, pl.Table) if t.two_up)
+    assert abilities.groups == ((0, "General"), (1, "Arcane"))
+    assert [cell.text for cell in abilities.rows[0]] == [
+        "Awareness",
+        "searching",
+        "3",
+        "30/50",
+    ]
+    # One the catalog lacks is still named, before the Virtues.
+    assert _of(doc, pl.Entry)[0].name == "Lost"
+
+
+def test_the_grimoire_gives_each_spell_in_full(tmp_path: Path):
+    *known, lost = _of(_printed(tmp_path), pl.Spell)
+    # By Form, the highest level first, then by name; the unknown last.
+    assert [spell.name for spell in known] == [
+        "Transformation of the Ravenous Beast to the Torpid Toad",
+        "Agony of the Beast",
+        "Viper's Gaze",
+        "Pilum of Fire",
+    ]
+    assert lost == pl.Spell("spell_lost", "Not in the catalog", "", "")
+    pilum = known[-1]
+    assert pilum.arts == "CrIg 20"
+    assert pilum.parameters == "R: Voice, D: Momentary, T: Individual"
+    # Creo 5 + Ignem 10 + Stamina 1 - Encumbrance 1, and Poor Formulaic
+    # Magic's -5, which only the total has (DE pp. 213).
+    assert pilum.casting == "Casting Total 10 + die"
+    assert pilum.description.startswith("A 2-foot, thick, spear-shaped jet of fire")
+
+
+def test_a_copy_holds_only_what_its_reader_may_read(tmp_path: Path):
+    """The players know neither the character nor the covenant."""
+    whole, players = _printed(tmp_path), _printed(tmp_path, pl.PrintOptions())
+    hidden = ("The Letter", "They burned it.", "Owes the redcap", "Val-Negra")
+    assert all(words in repr(whole) for words in hidden)
+    assert not any(words in repr(players) for words in hidden)
+    assert "Not their own." in repr(players)
+    # Asking for a Storyguide copy gives nobody else more than they may read.
+    other, known = Viewer("someone-else", "player"), replace(MAGUS, known=True)
+    assert _printed(tmp_path, viewer=other) is None
+    assert _printed(tmp_path, who=known, viewer=other) == _printed(
+        tmp_path, pl.PrintOptions(), known
+    )
+
+
+@pytest.mark.parametrize(
+    ("size", "light", "incapacitating", "dead"),
+    [(-5, "1", "4", "5+"), (0, "1–5", "16–20", "21+"), (3, "1–8", "25–32", "33+")],
+)
+def test_wound_ranges_follow_size(
+    size: int, light: str, incapacitating: str, dead: str
+):
+    """DE p. 404's Damage Table."""
+    rows = pl.condition(size).wounds.rows
+    assert [rows[0].range, rows[3].range, rows[4].range] == [
+        light,
+        incapacitating,
+        dead,
+    ]
+
+
+def test_what_the_saga_does_not_keep_is_left_to_pencil_in(tmp_path: Path):
+    doc = _printed(tmp_path)
+    (condition,) = _of(doc, pl.Condition)
+    assert not any(row.ticked for row in condition.wounds.rows)
+    assert not any(row.ticked for row in condition.fatigue.rows)
+    assert [row.boxes for row in condition.wounds.rows] == [5, 5, 5, 5, 1]
+    assert [(row.penalty, row.recovery) for row in condition.fatigue.rows] == [
+        ("", ""),
+        ("0", "2 min."),
+        ("−1", "10 min."),
+        ("−3", "30 min."),
+        ("−5", "1 hr."),
+        ("", "2 hr."),
+    ]
+    # Large makes them Size 1, and Tough adds 3 to Soak.
+    assert condition.wounds.rows[0].range == "1–6"
+    assert _of(doc, pl.CombatSummary) == [pl.CombatSummary("", "+6", "", "1")]
+    assert _of(doc, pl.Weapons) == [pl.Weapons((pl.WeaponRow(),) * 5)]
+    assert _of(doc, pl.Equipment) == [pl.Equipment((), 5)]
+
+
+def test_a_play_sheet_is_what_is_rolled(tmp_path: Path):
+    doc = _printed(tmp_path, replace(STORYGUIDE, sheet=pl.PLAY_SHEET))
+    assert _chapters(doc) == ["Abilities", "Combat & Condition", "Hermetic Arts"]
+    assert not _of(doc, pl.Spell) and not _of(doc, pl.Entry)
+    spells = _of(doc, pl.Table)[-1]
+    assert [cell.text for cell in spells.rows[3]] == [
+        "Pilum of Fire",
+        "CrIg 20",
+        "Voice / Momentary / Individual",
+        "10",
+    ]
+
+
+def test_empty_sections_are_left_off(tmp_path: Path):
+    grog = Character(id="ch-grog", name="Rolf", type="grog")
+    full = _printed(tmp_path, who=grog)
+    # Every record says which hand they use.
+    assert _chapters(full) == ["Combat & Condition", "Description & Biography"]
+    assert not _of(full, pl.Blanks)
+    play = _printed(tmp_path, replace(STORYGUIDE, sheet=pl.PLAY_SHEET), grog)
+    assert _chapters(play) == ["Combat & Condition"]
+
+
+# ---------------------------------------------------------------- pagination
+
+
+def _pages(*pieces: pl.Piece) -> list[list[pl.Placement]]:
+    return pl.paginate(pieces, 300)
+
+
+def _indexes(*pieces: pl.Piece) -> list[list[int]]:
+    return [[place.index for place in page] for page in _pages(*pieces)]
+
+
+def test_pages_break_between_blocks():
+    new, soft = pl.Piece(0, new_page=True), pl.Piece(0, new_page=True, soft=True)
+    heading, body = pl.Piece(20, keep_with_next=True), pl.Piece(60)
+    assert _indexes(*[pl.Piece(90, 10)] * 7) == [[0, 1, 2], [3, 4, 5], [6]]
+    # A heading goes on with what it heads, and no page is left empty.
+    assert _indexes(pl.Piece(260), heading, body) == [[0], [1, 2]]
+    assert _indexes(body, new, new, body) == [[0], [3]]
+    # A soft break only when little of the page is left.
+    assert _indexes(pl.Piece(100), soft, body) == [[0, 2]]
+    assert _indexes(pl.Piece(250), soft, pl.Piece(20)) == [[0], [2]]
+
+
+def test_long_tables_and_columns_run_on():
+    rows = (20.0,) * 30
+    table = pl.Piece(620, header=20, rows=rows)
+    parts = [p for page in _pages(pl.Piece(100), table) for p in page if p.index]
+    assert (parts[0].first, parts[-1].last, len(parts)) == (0, 30, 3)
+    assert all(a.last == b.first and b.header for a, b in pairwise(parts))
+    tall = [p.top + table.header + sum(rows[p.first : p.last]) for p in parts]
+    assert max(tall) <= 300
+    # A column never ends on a heading.
+    run, keeps = (20.0, 60.0, 20.0, 60.0), (True, False, True, False)
+    columns = pl.Piece(160, runs=(run, ()), run_keeps=(keeps, ()))
+    spans = [
+        p.spans[0] for page in _pages(pl.Piece(200), columns) for p in page if p.index
+    ]
+    assert spans == [(0, 2), (2, 4)]
+    # A table in two columns balances them at the start of a group.
+    uneven = (29.0, 16.0, 16.0, 29.0, 16.0, 16.0, 16.0)
+    two_up = pl.Piece(0, header=15, rows=uneven, two_up=True, breaks=(0, 3), cont=13)
+    assert pl.balance(two_up, 0, len(uneven)) == 3

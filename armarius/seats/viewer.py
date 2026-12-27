@@ -3,7 +3,7 @@ them by, and the role they hold now."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from ..records import HOST, TROUPE, Character, Record, Role
@@ -33,6 +33,11 @@ class Viewer:
             and isinstance(record, Character)
             and record.owner in (self.id, TROUPE)
         )
+
+    def as_player(self) -> Viewer:
+        """The same person in the player role, who reads only what the players
+        may and what is theirs as a player."""
+        return replace(self, role="player")
 
     def standing(self, record: Record) -> Standing:
         if self.runs(record):
