@@ -1,5 +1,6 @@
-"""Content packs: prefixed catalog ids, `pack.json`, format version and
-boundary checks (ADR 0049)."""
+"""Content packs: entry id prefixes, schema checks, duplicate pack names,
+cross-pack references, missing-pack reopening and pack virtue picks
+(ADR 0049)."""
 
 from __future__ import annotations
 
@@ -10,8 +11,7 @@ from typing import Any
 
 import pytest
 from conftest import new_saga, writer_on
-from pack_kit import pack_entry as _pack_entry
-from pack_kit import write_pack as _write_pack
+from pack_kit import pack_entry, write_sample_pack
 
 from armarius.catalog import (
     Catalog,
@@ -77,10 +77,10 @@ def test_pack_refuses_unprefixed_and_other_pack_entry_ids_naming_the_entry(
         ("shipped_collision", "vf_tough"),
         ("other_pack", "other:strength"),
     ):
-        folder = _write_pack(
+        folder = write_sample_pack(
             tmp_path / label,
             name="mypack",
-            files={"sub/entries.json": [_pack_entry(), _pack_entry(id=bad_id)]},
+            files={"sub/entries.json": [pack_entry(), pack_entry(id=bad_id)]},
         )
         with pytest.raises(CatalogError) as raised:
             load_pack(folder, base=shipped)
@@ -91,7 +91,7 @@ def test_pack_refuses_unprefixed_and_other_pack_entry_ids_naming_the_entry(
         assert str(tmp_path) not in msg
         assert dict(shipped.entries) == before
 
-    nested = _write_pack(tmp_path / "nested_manifest")
+    nested = write_sample_pack(tmp_path / "nested_manifest")
     (nested / "sub").mkdir()
     (nested / "sub" / "Pack.json").write_text(
         json.dumps({"name": "sub", "format_version": 1}), encoding="utf-8"
@@ -123,11 +123,11 @@ def test_pack_entries_run_through_the_full_catalog_schema_and_checks(
     before = dict(shipped.entries)
 
     bad_cases: list[tuple[str, list[dict[str, Any]], str]] = [
-        ("bad_page", [_pack_entry(page=0)], "page"),
+        ("bad_page", [pack_entry(page=0)], "page"),
         (
             "unknown_ability_target",
             [
-                _pack_entry(
+                pack_entry(
                     modifiers=[
                         {"total": "ability", "target": "mypack:ab_missing", "amount": 1}
                     ]
@@ -138,7 +138,7 @@ def test_pack_entries_run_through_the_full_catalog_schema_and_checks(
         (
             "unoffered_state",
             [
-                _pack_entry(
+                pack_entry(
                     modifiers=[
                         {
                             "total": "soak",
@@ -153,7 +153,7 @@ def test_pack_entries_run_through_the_full_catalog_schema_and_checks(
         (
             "unknown_reputation_type",
             [
-                _pack_entry(
+                pack_entry(
                     grants={
                         "reputations": [
                             {
@@ -220,12 +220,12 @@ def test_pack_entries_run_through_the_full_catalog_schema_and_checks(
         ),
         (
             "duplicate_id_in_pack",
-            [_pack_entry(), _pack_entry()],
+            [pack_entry(), pack_entry()],
             "duplicate catalog entry id 'mypack:vf_iron_hide'",
         ),
     ]
     for label, entries, expected in bad_cases:
-        folder = _write_pack(tmp_path / label, files={"entries.json": entries})
+        folder = write_sample_pack(tmp_path / label, files={"entries.json": entries})
         with pytest.raises(CatalogError) as raised:
             load_pack(folder, base=shipped)
         assert expected in str(raised.value), f"{label}: {raised.value}"
@@ -237,15 +237,15 @@ def test_duplicate_pack_names_and_case_variants_are_refused(tmp_path: Path) -> N
     """Two packs with the same name (in one call, layered, or colliding with a
     prefixed entry already in `base`) and different-case pack names are refused."""
     shipped = load_definitive_edition()
-    pack_a = _write_pack(
+    pack_a = write_sample_pack(
         tmp_path / "pack_a",
         name="mypack",
-        files={"a.json": [_pack_entry(id="mypack:vf_a")]},
+        files={"a.json": [pack_entry(id="mypack:vf_a")]},
     )
-    pack_b = _write_pack(
+    pack_b = write_sample_pack(
         tmp_path / "pack_b",
         name="mypack",
-        files={"b.json": [_pack_entry(id="mypack:vf_b")]},
+        files={"b.json": [pack_entry(id="mypack:vf_b")]},
     )
     with pytest.raises(CatalogError, match="pack 'mypack' is already loaded"):
         load_pack(pack_a, pack_b, base=shipped)
@@ -270,10 +270,10 @@ def test_duplicate_pack_names_and_case_variants_are_refused(tmp_path: Path) -> N
     with pytest.raises(CatalogError, match="pack 'mypack' is already loaded"):
         load_pack(pack_b, base=pre_seeded)
 
-    upper = _write_pack(
+    upper = write_sample_pack(
         tmp_path / "pack_upper",
         name="MyPack",
-        files={"u.json": [_pack_entry(id="mypack:vf_u")]},
+        files={"u.json": [pack_entry(id="mypack:vf_u")]},
     )
     with pytest.raises(CatalogError, match="pack name"):
         load_pack(upper, base=first)
@@ -287,12 +287,12 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
     layered, and a pack named after a shipped Ability does not collide on form
     question keys."""
     shipped = load_definitive_edition()
-    alpha = _write_pack(
+    alpha = write_sample_pack(
         tmp_path / "alpha",
         name="alpha",
         files={
             "alpha.json": [
-                _pack_entry(
+                pack_entry(
                     id="alpha:vf_keen",
                     modifiers=[
                         {"total": "ability", "target": "ab_awareness", "amount": 1},
@@ -333,7 +333,7 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
             ]
         },
     )
-    beta = _write_pack(
+    beta = write_sample_pack(
         tmp_path / "beta",
         name="beta",
         files={
@@ -348,7 +348,7 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
                     "page": 3,
                     "verified": False,
                 },
-                _pack_entry(
+                pack_entry(
                     id="beta:vf_gift",
                     facts=[{"name": "may_enter", "target": "wild_heart"}],
                 ),
@@ -382,10 +382,10 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
         load_pack(alpha, base=shipped)
 
     # Multi-pack errors identify which pack folder failed.
-    bad_second = _write_pack(
+    bad_second = write_sample_pack(
         tmp_path / "bad_second",
         name="bad_second",
-        files={"entries.json": [_pack_entry(id="bad_second:vf_bad", page=0)]},
+        files={"entries.json": [pack_entry(id="bad_second:vf_bad", page=0)]},
     )
     with pytest.raises(CatalogError, match="bad_second/entries.json:"):
         load_pack(beta, bad_second, base=shipped)
@@ -393,11 +393,13 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
     # Layered wrong-kind awaited reference is caught in every load order and
     # attributes the failure to the pack providing the wrong-kind entry.
     held = {"kind": "holds", "entry": "delta:wrong_kind", "least": 1}
-    needs = _pack_entry(
+    needs = pack_entry(
         id="gamma:vf_needs", requires=[{"condition": held, "words": "Needs it."}]
     )
-    needy = _write_pack(tmp_path / "needy", name="gamma", files={"g.json": [needs]})
-    wrong_kind = _write_pack(
+    needy = write_sample_pack(
+        tmp_path / "needy", name="gamma", files={"g.json": [needs]}
+    )
+    wrong_kind = write_sample_pack(
         tmp_path / "wrong_kind",
         name="delta",
         files={
@@ -432,7 +434,7 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
 
     # A pack named after a shipped Ability keeps distinct specialty keys even
     # when both Abilities are held with details that collide under ':'.
-    craft_pack = _write_pack(
+    craft_pack = write_sample_pack(
         tmp_path / "ab_craft",
         name="ab_craft",
         files={
@@ -476,12 +478,12 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
 def _seed_saga_with_gone_pack(tmp_path: Path) -> tuple[Path, str, str]:
     """Create a saga populated with prefixed entries from `gonepack`, returning
     `(saga_path, magus_id, mythic_companion_id)`."""
-    pack_dir = _write_pack(
+    pack_dir = write_sample_pack(
         tmp_path / "gonepack",
         name="gonepack",
         files={
             "entries.json": [
-                _pack_entry(id="gonepack:vf_iron_hide"),
+                pack_entry(id="gonepack:vf_iron_hide"),
                 {
                     "id": "gonepack:ab_forest_craft",
                     "kind": "ability",
@@ -760,13 +762,13 @@ def test_pack_virtue_picks_requirements_and_gift_checks_work_with_prefixed_ids(
 ) -> None:
     """A pack Virtue's `grants.picks`, `holds` requirements and `_check_gifts`
     all work on prefixed catalog ids end to end, including wire `picks`."""
-    pack_dir = _write_pack(
+    pack_dir = write_sample_pack(
         tmp_path / "pack",
         files={
             "entries.json": [
-                _pack_entry(id="mypack:vf_gift_a", name="Forest Gift A"),
-                _pack_entry(id="mypack:vf_gift_b", name="Forest Gift B"),
-                _pack_entry(
+                pack_entry(id="mypack:vf_gift_a", name="Forest Gift A"),
+                pack_entry(id="mypack:vf_gift_b", name="Forest Gift B"),
+                pack_entry(
                     id="mypack:vf_patron",
                     name="Forest Patron",
                     grants={
@@ -870,17 +872,17 @@ def test_pack_virtue_picks_requirements_and_gift_checks_work_with_prefixed_ids(
         )
         assert "What Forest Patron requires" not in {c.step for c in checks}
 
-    chained = _write_pack(
+    chained = write_sample_pack(
         tmp_path / "chained",
         files={
             "entries.json": [
-                _pack_entry(id="mypack:vf_leaf", name="Leaf"),
-                _pack_entry(
+                pack_entry(id="mypack:vf_leaf", name="Leaf"),
+                pack_entry(
                     id="mypack:vf_mid",
                     name="Mid",
                     grants={"entries": [{"id": "mypack:vf_leaf"}]},
                 ),
-                _pack_entry(
+                pack_entry(
                     id="mypack:vf_top",
                     name="Top",
                     grants={"entries": [{"id": "mypack:vf_mid"}]},

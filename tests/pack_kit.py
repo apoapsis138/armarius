@@ -26,7 +26,7 @@ def pack_entry(**overrides: Any) -> dict[str, Any]:
     return entry
 
 
-def write_pack(
+def write_sample_pack(
     folder: Path,
     *,
     name: str = "mypack",

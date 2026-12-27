@@ -13,7 +13,7 @@ from typing import Any, Self
 
 import pytest
 from conftest import new_saga, writer_on
-from pack_kit import pack_entry, write_pack, write_raw_pack
+from pack_kit import pack_entry, write_raw_pack, write_sample_pack
 
 from armarius.catalog import (
     DEFAULT_PACK_LIMITS,
@@ -91,7 +91,7 @@ def test_pack_manifest_reads_name_and_version_and_refuses_newer_or_malformed(
     raise `NewerPack` with an update message before v1 manifest or layout rules
     run; bad names, versions, JSON and wrong-case filenames fail whole without
     leaking local paths."""
-    good = write_pack(tmp_path / "good")
+    good = write_sample_pack(tmp_path / "good")
     loaded = load_pack(good, base=load_definitive_edition())
     assert loaded.packs == {"mypack": PackInfo(name="mypack", format_version=1)}
 
@@ -255,7 +255,7 @@ def test_prefixed_catalog_ids_round_trip_through_store_rules_and_sheet(
 ) -> None:
     """A pack's prefixed entries can be taken, saved into a saga, reopened from
     disk, exported and re-imported, rolled in Breakdowns and drawn on a sheet."""
-    pack_dir = write_pack(
+    pack_dir = write_sample_pack(
         tmp_path / "mypack",
         files={
             "entries.json": [
@@ -626,7 +626,7 @@ def test_pack_loader_refuses_symlinks_junctions_and_paths_outside_pack_folder(
         assert "entries.json" in msg and "link" in msg.lower()
         assert str(tmp_path) not in msg and "secret_outside" not in msg
 
-    pack = write_pack(
+    pack = write_sample_pack(
         tmp_path / "guarded_pack",
         files={
             "entries.json": [pack_entry()],
@@ -698,7 +698,7 @@ def test_pack_loader_enforces_size_file_count_and_depth_limits(
     assert DEFAULT_PACK_LIMITS.max_files == 500
     assert DEFAULT_PACK_LIMITS.max_depth == 10
 
-    pack = write_pack(
+    pack = write_sample_pack(
         tmp_path / "sized",
         files={
             "a.json": [pack_entry(id="mypack:vf_a")],
@@ -740,7 +740,7 @@ def test_pack_loader_enforces_size_file_count_and_depth_limits(
 
     # Empty subdirectories count toward the entry limit (directory bomb) and
     # `_find_root_manifest` never scans the full root before `max_files` runs.
-    dir_bomb = write_pack(tmp_path / "dir_bomb")
+    dir_bomb = write_sample_pack(tmp_path / "dir_bomb")
     for idx in range(20):
         (dir_bomb / f"empty_{idx}").mkdir()
     visited = 0
@@ -774,7 +774,7 @@ def test_pack_loader_enforces_size_file_count_and_depth_limits(
     assert visited == 5
     monkeypatch.undo()
 
-    deep = write_pack(
+    deep = write_sample_pack(
         tmp_path / "deep",
         files={"a/b/c/entries.json": [pack_entry()]},
     )
