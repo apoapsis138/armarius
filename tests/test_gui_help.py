@@ -165,14 +165,16 @@ def test_go_there_turns_the_page_behind_help_to_the_topics_chapter(
     assert window.crumb_names() == ["Sagas", "Durenmar", "Flamma"]
     assert widgets.chapter_of(window.page()) == "Description"
 
-    # Hermetic Magic topics (Magical Arts and Known Spells) apply to magi alone.
-    for who, there in ((FLAMMA, True), (GROG, False)):
-        window.open_character(who.id)
-        window.help.open()
-        page = opened(window)
-        for topic_id in ("section-arts", "section-known-spells"):
-            page.show_topic(topic_id)
+    # Hermetic Magic topics apply to magi alone and return to that chapter.
+    for topic in ("section-arts", "section-known-spells", "section-who-may-cast"):
+        for who, there in ((GROG, False), (FLAMMA, True)):
+            window.open_character(who.id)
+            window.help.open()
+            page = opened(window)
+            page.show_topic(topic)
             assert page.go_there.isEnabled() == there
+        QTest.mouseClick(page.go_there, Qt.MouseButton.LeftButton)
+        assert widgets.chapter_of(window.page()) == "Hermetic Magic"
 
 
 def test_what_changes_behind_help_shows_when_it_closes(window: MainWindow, sagas: Path):

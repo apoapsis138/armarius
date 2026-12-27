@@ -31,7 +31,7 @@ from armarius.commands import (
     SingleWriter,
     SwitchRule,
 )
-from armarius.records import Character
+from armarius.records import Character, TakenEntry
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.limits import Limits
@@ -92,7 +92,12 @@ async def test_buying_checking_and_finishing_creation_over_wire(
 ) -> None:
     switched = writer.submit(SwitchRule(actor=Desk(), key="strict_creation", on=True))
     assert isinstance(switched.result(5), Applied)
-    edit_ana(writer, saga_path, play_state="In Creation")
+    edit_ana(
+        writer,
+        saga_path,
+        play_state="In Creation",
+        virtues_and_flaws=(TakenEntry(id="vf_from_elsewhere"),),
+    )
     ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
 
     def message(kind: str, request_id: str, **changed: Any) -> dict[str, Any]:

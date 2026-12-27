@@ -29,6 +29,7 @@ from catalog_kit import (
     valid_entry,
     write_entries,
 )
+from conftest import MAY_CAST
 
 import armarius
 from armarius.catalog import (
@@ -656,6 +657,22 @@ def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
             {"id": "vf_house_wild", "facts": [{"name": "opens"}]},
             "pack.json: entries.1.virtue.facts.0: Value error, opens needs a target",
         ),
+        (
+            {
+                "id": "vf_house_wild",
+                "facts": [{"name": "trained_in", "target": "alchemy"}],
+            },
+            "pack.json: entries.1.virtue.facts.0.target: Input should be "
+            "'hermetic_magic'",
+        ),
+        (
+            {
+                "id": "vf_house_wild",
+                "facts": [{"name": "barred_from", "target": "alchemy"}],
+            },
+            "pack.json: entries.1.virtue.facts.0.target: Input should be "
+            "'hermetic_magic', 'improving_arts' or 'parma_magica'",
+        ),
     ],
 )
 def test_a_pack_with_one_bad_entry_is_refused_whole(
@@ -707,7 +724,7 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
         id="ch-1",
         name="Aldric",
         spells=(TakenEntry(id="spell_pilum_of_fire"),),
-        virtues_and_flaws=(TakenEntry(id="vf_everywhere"),),
+        virtues_and_flaws=(TakenEntry(id="vf_everywhere"), *MAY_CAST),
     )
     place = Place(realm="mundane", aura=0)
     context = RuleContext(
@@ -781,6 +798,7 @@ def test_escape_hatch_holds_only_approved_rules_that_name_their_page() -> None:
 AWAITING_A_RULE: dict[FactName, str] = {}
 #: Facts on one shipped entry so far. Adding to either list is a design decision.
 ONE_SO_FAR: dict[FactName, str] = {
+    "barred_from": "Stockade Parma Magica (DE p. 145) stops its holder suppressing their Parma",
     "may_enter": "Fury (DE p. 131) offers a state as Berserk does",
 }
 #: Facts one entry of the book alone says, though a pack's could.

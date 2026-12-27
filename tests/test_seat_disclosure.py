@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import assert_refused_unchanged, writer_on
+from conftest import MAY_CAST, assert_refused_unchanged, writer_on
 from seat_permissions_kit import (
     ANA,
     ANAS,
@@ -68,6 +68,7 @@ def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
         secrets=(),
         private_notes="Trusts Tremere.",
         spells=(PILUM,),
+        virtues_and_flaws=MAY_CAST,
         personality_traits=(BRAVE,),
         reputations=(KNOWN_FOR,),
         confidence_gained=9,
@@ -143,7 +144,7 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
         assert refused.words == f"{name!r} can't be changed by editing the record."
     with SagaReader.open(path) as saga:
         assert (saga.change_counter, len(saga.diary())) == (SEEDED + 3, 3)
-        assert len(saga.find(Character)) == 6 + 3
+        assert len(saga.find(Character)) == 7 + 3
 
     # A Create carrying an id is refused, and unauthorised Creates are refused.
     carried = Create(

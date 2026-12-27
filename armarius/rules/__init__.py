@@ -170,6 +170,7 @@ from .taking import (
     with_realms,
 )
 from .totals import soak_total
+from .traditions import Hindrance, hindrance
 from .virtue_points import (
     SIZE_POINTS,
     VIRTUE_AND_FLAW_CHECKS,
@@ -205,6 +206,7 @@ __all__ = [
     "DieSource",
     "HeldReputation",
     "HeldTrait",
+    "Hindrance",
     "Line",
     "Mark",
     "Outcome",
@@ -285,6 +287,7 @@ __all__ = [
     "held_copy",
     "held_reputations",
     "held_traits",
+    "hindrance",
     "in_points",
     "interrupting",
     "is_a",

@@ -232,6 +232,13 @@ def taken_as(entry: str, value: str = "", **more: Any) -> TakenEntry:
     return TakenEntry(id=entry, choices=ref(entry, value).choices, **more)
 
 
+#: What lets a character cast a Hermetic spell (DE pp. 85, 203).
+MAY_CAST = (
+    TakenEntry(id="vf_the_gift", copy_id="gift"),
+    TakenEntry(id="vf_hermetic_magus", copy_id="status"),
+)
+
+
 def value_of(held: TakenEntry) -> str:
     """What was chosen for its one blank."""
     return "".join(chosen.value for chosen in held.choices)

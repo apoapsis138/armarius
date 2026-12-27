@@ -273,6 +273,12 @@
       "page": 85,
       "verified": true,
       "text": "You are a member of the Order of Hermes. All magi must take this as their Social Status, and only magi may take it.",
+      "facts": [
+        {
+          "name": "trained_in",
+          "target": "hermetic_magic"
+        }
+      ],
       "requires": [
         {
           "condition": {
@@ -2033,6 +2039,12 @@
       "page": 70,
       "verified": true,
       "text": "This Virtue may be taken by a child character who has the Gift and who has been accepted by an experienced Hermetic magus, with the troupe's approval. You are a discipulus and will receive extensive magical training, having the potential to become a Hermetic magus in your own right. However you must obey the dictates and fulfill the errands of your master and endure his or her rigorous training, and may be treated no better than a slave.",
+      "facts": [
+        {
+          "name": "trained_in",
+          "target": "hermetic_magic"
+        }
+      ],
       "requires": [
         {
           "condition": {

@@ -97,6 +97,7 @@ from armarius.records import (
     TakenEntry,
 )
 from armarius.rules import OPTIONS, Place
+from armarius.rules.dice import SeededDice
 from armarius.seats import TROUPE, Role
 from armarius.store import SagaReader
 
@@ -353,6 +354,8 @@ def test_who_may_advance_the_season_or_switch_a_rule(
         (ANA, "open", "not permitted"),
         (ANA, "bens", "not permitted"),
         (OTHER_SG, "bens", "not permitted"),
+        # Ben can't see them, and learns nothing of whether they could cast.
+        (BEN, "unseen", "not permitted"),
         # Theirs to roll for only while they are a player.
         (OTHER_SG, "theirs", "not permitted"),
         # Hidden, absent and no character at all, answered alike.
@@ -363,8 +366,17 @@ def test_who_may_advance_the_season_or_switch_a_rule(
     ],
 )
 def test_who_may_roll_for_which_character(
-    path: Path, writer: SingleWriter, actor: Actor, character_id: str, expected: str
+    path: Path,
+    writer: SingleWriter,
+    monkeypatch: pytest.MonkeyPatch,
+    actor: Actor,
+    character_id: str,
+    expected: str,
 ):
+    thrown: list[int] = []
+    monkeypatch.setattr(
+        SeededDice, "face", lambda _, sides: thrown.append(sides) or sides
+    )
     heard: list[RollEvent] = []
     writer.on_roll(heard.append)
     read = RecordsRead({character_id: SEEDED})
@@ -403,7 +415,7 @@ def test_who_may_roll_for_which_character(
         reputation_type=KNOWN_FOR.type,
         step=6,
     )
-    role: Role = "player" if actor == ANA else "storyguide"
+    role: Role = "player" if actor in (ANA, BEN) else "storyguide"
     # The words say nothing of which character, or whether there is one.
     refused = Refused("not permitted", f"A {role} may not make that change.")
     if expected == "revoked":
@@ -411,9 +423,10 @@ def test_who_may_roll_for_which_character(
     with SagaReader.open(path) as saga:
         for asked in (casting, looking, dared, heard_of):
             heard.clear()
+            thrown.clear()
             result = writer.submit(asked).result(10)
             assert outcome(result) == expected
-            assert len(heard) == (expected == "applied")
+            assert len(heard) == bool(thrown) == (expected == "applied")
             answer = writer.base_botch_dice(asked, saga)
             if expected == "applied":
                 assert isinstance(answer, BotchDice)
