@@ -14,17 +14,24 @@
 from __future__ import annotations
 
 import ast
-import json
 import re
 from collections import Counter
-from collections.abc import Callable, Collection, Mapping
 from pathlib import Path
 from typing import Any, get_args
 
 import pytest
 from catalog_kit import (
     BAD_PACK_CASES,
+    CATALOG_ID_LITERAL,  # noqa: F401
     INVALID_ENTRY_CASES,
+    at_table_problems,
+    catalog_id_literal_violations,
+    fact_problems,
+    facts_read,
+    handler_problems,
+    load_approved_at_table,
+    long_text_problems,
+    not_applied_moment_problems,
     valid_entry,
     write_entries,
 )
@@ -35,10 +42,8 @@ from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
     FACTS,
-    LONG_TEXT,
     STAGE_TOTALS,
     Ability,
-    AbilityTypeEntry,
     ArtEntry,
     Catalog,
     CatalogError,
@@ -46,21 +51,17 @@ from armarius.catalog import (
     CitedTable,
     FactName,
     HandlerName,
-    HasFact,
     House,
     MythicCompanionKind,
     NotApplied,
     Spell,
     TotalKind,
-    VirtueFlawAllowance,
     VirtueOrFlaw,
-    leaves,
     load_catalog,
     load_definitive_edition,
 )
 from armarius.commands import CastSpell, Desk, RecordsRead, RollAbility
 from armarius.records import (
-    ARTS,
     Character,
     SagaInfo,
     TakenEntry,
@@ -73,12 +74,6 @@ from armarius.rules.structural import HANDLERS
 
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
-_ART_NAMES = "|".join(ARTS)
-CATALOG_ID_LITERAL = re.compile(
-    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture)_[a-z0-9_-]*"
-    rf"|\bart_(?:{_ART_NAMES})\b|\bart_(?=$)",
-    re.IGNORECASE,
-)
 
 
 #: The totals a roll Command adds a claimed circumstance to.
@@ -115,20 +110,6 @@ def circumstances_no_roll_can_claim(catalog: Catalog) -> list[str]:
         for modifier in entry.modifiers
         if modifier.circumstance and modifier.total not in CLAIMABLE | AWAITING_A_ROLL
     ]
-
-
-def catalog_id_literal_violations(root: Path = RULES_DIR) -> list[str]:
-    """String literals in `root` that name a catalog id prefix, as
-    `CATALOG_ID_LITERAL` has them, including f-string literal parts."""
-    bad: list[str] = []
-    for path in sorted(root.rglob("*.py")):
-        rel = path.relative_to(root.parent).as_posix()
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                for match in CATALOG_ID_LITERAL.finditer(node.value):
-                    bad.append(f"{rel}:{node.lineno} names {match.group(0)!r}")
-    return bad
 
 
 def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
@@ -338,7 +319,7 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
 
 
 def test_rules_package_contains_no_catalog_id_literals() -> None:
-    bad = catalog_id_literal_violations()
+    bad = catalog_id_literal_violations(RULES_DIR)
     assert not bad, (
         "armarius/rules/ must not hardcode catalog entry ids "
         "(drive effects from catalog data instead):\n" + "\n".join(bad)
@@ -352,18 +333,6 @@ APPROVED_HANDLERS: dict[HandlerName, str] = {
 }
 
 
-def handler_problems(handlers: Mapping[str, Callable[..., Any]]) -> list[str]:
-    """What is wrong with the structural rules an entry may name."""
-    bad = [f"{name} isn't approved" for name in handlers.keys() - APPROVED_HANDLERS]
-    bad += [f"{name} is gone" for name in APPROVED_HANDLERS.keys() - handlers]
-    bad += [
-        f"{name} names no page"
-        for name, rule in handlers.items()
-        if "(DE p. " not in (rule.__doc__ or "")
-    ]
-    return sorted(bad)
-
-
 def test_escape_hatch_holds_only_approved_rules_that_name_their_page() -> None:
     """ADR 0002: a structural rule is code only when a `Modifier` can't say it."""
 
@@ -372,12 +341,12 @@ def test_escape_hatch_holds_only_approved_rules_that_name_their_page() -> None:
 
     assert set(HANDLERS) == set(get_args(HandlerName))
     assert all(reason.strip() for reason in APPROVED_HANDLERS.values())
-    assert handler_problems(HANDLERS) == []
-    assert handler_problems({**HANDLERS, "unasked": unasked}) == [
+    assert handler_problems(HANDLERS, APPROVED_HANDLERS) == []
+    assert handler_problems({**HANDLERS, "unasked": unasked}, APPROVED_HANDLERS) == [
         "unasked isn't approved",
         "unasked names no page",
     ]
-    assert handler_problems({}) == ["lowest_art_again is gone"]
+    assert handler_problems({}, APPROVED_HANDLERS) == ["lowest_art_again is gone"]
 
 
 #: Facts no rule reads yet, each with the rules area that will.
@@ -400,52 +369,6 @@ ONE_OF_A_KIND: dict[FactName, str] = {
 AWAITING_AN_ENTRY: dict[FactName, str] = {}
 
 
-def facts_read(catalog: Catalog, root: Path = RULES_DIR) -> set[str]:
-    """Every fact a rule asks for by its class, or an entry asks for in a condition."""
-    names = {shape.__name__: name for name, shape in FACTS.items()}
-    in_code = {
-        names[asked_for]
-        for path in root.rglob("*.py")
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
-        if isinstance(node, ast.Call)
-        and ast.unparse(node.func).split(".")[-1] in ("facts_in_force", "fact_targets")
-        for asked_for in names.keys() & re.findall(r"\w+", ast.unparse(node))
-    }
-    asked = [
-        need.condition
-        for entry in catalog.entries.values()
-        if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance)
-        for need in entry.requires
-    ]
-    return in_code | {
-        leaf.fact.name
-        for condition in asked
-        for leaf in leaves(condition)
-        if isinstance(leaf, HasFact)
-    }
-
-
-def fact_problems(uses: Mapping[str, int], read: Collection[str]) -> list[str]:
-    """What is wrong with the facts, by how many entries carry each and which
-    are read."""
-    unread = {name for name in FACTS if name not in read}
-    unused = {name for name in FACTS if not uses.get(name)}
-    alone = {name for name in FACTS if uses.get(name) == 1}
-    approved = (ONE_SO_FAR.keys() | ONE_OF_A_KIND.keys()) - AWAITING_AN_ENTRY.keys()
-    return sorted(
-        f"{name} {words}"
-        for names, words in (
-            (unread - AWAITING_A_RULE.keys(), "is read by nothing"),
-            (AWAITING_A_RULE.keys() - unread, "is read, so awaits no rule"),
-            (unused - AWAITING_AN_ENTRY.keys(), "is on no entry, and none is named"),
-            (AWAITING_AN_ENTRY.keys() - unused, "is on an entry, so awaits none"),
-            (alone - approved, "is on one entry and isn't approved"),
-            (approved - alone, "is listed for one entry and isn't on just one"),
-        )
-        for name in names
-    )
-
-
 def test_every_fact_is_read_and_on_several_entries_or_approved(
     tmp_path: Path,
 ) -> None:
@@ -461,19 +384,27 @@ def test_every_fact_is_read_and_on_several_entries_or_approved(
         if isinstance(entry, VirtueOrFlaw)
         for name in {fact.name for fact in entry.facts}
     )
-    read = facts_read(shipped)
-    assert fact_problems(uses, read) == []
+    read = facts_read(shipped, RULES_DIR)
+    approved_lists = {
+        "awaiting_rule": AWAITING_A_RULE,
+        "one_so_far": ONE_SO_FAR,
+        "one_of_a_kind": ONE_OF_A_KIND,
+        "awaiting_entry": AWAITING_AN_ENTRY,
+    }
+    assert fact_problems(uses, read, **approved_lists) == []
 
-    assert fact_problems({**uses, "bars_positive_reputation": 0}, read) == [
-        "bars_positive_reputation is on no entry, and none is named"
-    ]
-    assert fact_problems({**uses, "bars_positive_reputation": 1}, read) == [
-        "bars_positive_reputation is on one entry and isn't approved"
-    ]
-    assert fact_problems({**uses, "may_enter": 2}, read) == [
+    assert fact_problems(
+        {**uses, "bars_positive_reputation": 0}, read, **approved_lists
+    ) == ["bars_positive_reputation is on no entry, and none is named"]
+    assert fact_problems(
+        {**uses, "bars_positive_reputation": 1}, read, **approved_lists
+    ) == ["bars_positive_reputation is on one entry and isn't approved"]
+    assert fact_problems({**uses, "may_enter": 2}, read, **approved_lists) == [
         "may_enter is listed for one entry and isn't on just one"
     ]
-    assert fact_problems(uses, read - {"opens"}) == ["opens is read by nothing"]
+    assert fact_problems(uses, read - {"opens"}, **approved_lists) == [
+        "opens is read by nothing"
+    ]
     # An entry's condition reads a fact as a rule does.
     assert facts_read(shipped, tmp_path) == {"has_the_gift", "opens"}
 
@@ -507,33 +438,6 @@ def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:
     ]
 
 
-def long_text_problems(catalog: Catalog) -> list[str]:
-    """Entries with text/summary fields that lack a summary over `LONG_TEXT`,
-    have a summary over `LONG_TEXT`, or carry a summary on short text."""
-    bad: list[str] = []
-    with_text = (
-        Ability,
-        AbilityTypeEntry,
-        ArtEntry,
-        House,
-        MythicCompanionKind,
-        Spell,
-        VirtueOrFlaw,
-    )
-    for entry in catalog.entries.values():
-        if not isinstance(entry, with_text):
-            continue
-        if len(entry.text) > LONG_TEXT and not entry.summary:
-            bad.append(f"{entry.id}: text over {LONG_TEXT} characters needs a summary")
-        elif len(entry.summary) > LONG_TEXT:
-            bad.append(f"{entry.id}: summary exceeds {LONG_TEXT} characters")
-        elif len(entry.text) <= LONG_TEXT and entry.summary:
-            bad.append(
-                f"{entry.id}: summary given for text within {LONG_TEXT} characters"
-            )
-    return sorted(bad)
-
-
 def test_catalog_gate_refuses_missing_or_oversized_summary_on_long_entry() -> None:
     """An ArtEntry over 750 characters without a summary or with a summary over
     750 characters is caught by the catalog gate."""
@@ -563,29 +467,33 @@ def test_catalog_gate_refuses_missing_or_oversized_summary_on_long_entry() -> No
 
 
 #: The canonical moment names in plan order, matching the progress history
-#: scoreboard. A `NotApplied.moment` outside this set is refused as a typo.
-CANONICAL_MOMENTS: frozenset[str] = frozenset(
-    {
-        "Make a companion or grog",
-        "Make a magus",
-        "Play a season",
-        "Roll at the table",
-        "A laboratory season",
-        "Familiars and creatures",
-        "Run the saga's world",
-        "Found and run a covenant",
-        "Open an old 5.x saga",
-    }
+#: scoreboard. A `NotApplied.moment` outside this tuple is refused as a typo.
+CANONICAL_MOMENTS: tuple[str, ...] = (
+    "Make a companion or grog",
+    "Make a magus",
+    "Play a season",
+    "Roll at the table",
+    "A laboratory season",
+    "Familiars and creatures",
+    "Run the saga's world",
+    "Found and run a covenant",
+    "Open an old 5.x saga",
 )
 
-#: Moments already closed; no shipped `not_applied` entry may still wait on one.
-COMPLETED_MOMENTS: frozenset[str] = frozenset({"Make a companion or grog"})
+#: Number of completed moments from the front of `CANONICAL_MOMENTS` (monotonic;
+#: never lowered and never skipping an earlier moment).
+COMPLETED_MOMENT_COUNT = 1
+COMPLETED_MOMENTS: frozenset[str] = frozenset(
+    CANONICAL_MOMENTS[:COMPLETED_MOMENT_COUNT]
+)
 
 #: Permanent approved `(entry_id, effect)` pairs that stay at the table.
 APPROVED_AT_TABLE_FILE = Path(__file__).parent / "approved_at_table.json"
 
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
-#: Entries leave this set as their rules land; nothing new is added here.
+#: Entries leave this set as their rules land; `MAX_RESCUING_IN_MOMENT_2` only
+#: shrinks, and the whole set must be empty once Moment 2 completes.
+MAX_RESCUING_IN_MOMENT_2 = 93
 RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
     {
         (
@@ -687,122 +595,194 @@ RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
             "vf_monstrous_blood",
             "Magic Human: a bad Reputation of 3 among other magic beings",
         ),
+        ("vf_apprentice", "The master's orders, and the troupe's approval"),
+        ("vf_lasiq", "A band of up to six fida'is, and the status they pretend to"),
+        ("vf_lupus_the_wolf", "Artes Liberales above 1 would be rare"),
+        ("vf_religious", "Wealthy and Poor are unlikely to be right for them"),
+        (
+            "vf_rosh_beth_din",
+            "The Reputation holds across their country, and contacts in any Jewish "
+            "community with a yeshivah",
+        ),
+        (
+            "vf_turb_trained",
+            "Another dead language, where the magi speak one in place of Latin",
+        ),
+        ("vf_fidai", "The sect's missions, and the status they pretend to"),
+        ("vf_fidai", "Far from home, they should have a Story Flaw for their mission"),
+        (
+            "vf_lone_redcap",
+            "Only beside a mundane status that leaves them free to work as a Redcap",
+        ),
+        ("vf_priest", "The Vow a western priest would normally take, and canon law"),
+        (
+            "vf_jack_of_all_trades",
+            "Not for an Ability that is never rolled, such as Parma Magica or "
+            "Penetration, or for any other the troupe excepts",
+        ),
+        ("vf_academic_concentration", "Taking it for Philosophiae"),
+        (
+            "vf_alluring_to_beings",
+            "The beings trust or obey them, but for one a Parma Magica protects",
+        ),
+        ("vf_death_prophecy", "Whether it may be taken"),
+        (
+            "vf_educated_hebrew",
+            "Some of the points for Arabic, if they are from Iberia or the East",
+        ),
+        (
+            "vf_hermetic_experience",
+            "Only for a grog, one of the covenfolk, or someone very close to the Order",
+        ),
+        (
+            "vf_magical_mount",
+            "If they can't train it, a Major Story Flaw, and only for a companion or "
+            "a magus",
+        ),
+        ("vf_protection", "A higher score for a particularly great protector"),
+        (
+            "vf_protection",
+            "A Reputation of another type than Local, as a protector in the Church "
+            "may give",
+        ),
+        (
+            "vf_schooled_in_crime",
+            "The points for any other Ability related to thievery",
+        ),
+        ("vf_templar_prestige", "The Reputation holds only among the Templars"),
+        ("vf_necessary_aura", "Whether that aura limits them enough"),
+        ("vf_blind", "What they can't do without sight, such as reading"),
+        (
+            "vf_careless_with_ability",
+            "The Ability should be one that is important to them",
+        ),
+        (
+            "vf_deaf",
+            "What they can't do without hearing, such as understand speech",
+        ),
+        (
+            "vf_enfeebled",
+            "Any other Ability that takes physical exertion is closed to them too",
+        ),
+        (
+            "vf_enfeebled",
+            "They are helpless when rapid movement is needed, and can't make long hikes",
+        ),
+        (
+            "vf_failed_student",
+            "It may not be the faculty of a Social Status they passed for",
+        ),
+        (
+            "vf_feral_upbringing",
+            "Later beginning Abilities only if they could be learned in the wilds",
+        ),
+        (
+            "vf_independent_craftsman",
+            "It is a Personality Flaw if the rules of City & Guild aren't used",
+        ),
+        ("vf_missing_ear", "They can't tell where a sound comes from"),
+        ("vf_mute", "They can't speak, only gesture and grunt"),
+        ("vf_no_hands", "They can't do what needs hands"),
+        (
+            "vf_primitive_equipment",
+            "Only for a character whose profession relies on equipment",
+        ),
+        (
+            "vf_stuck_in_your_ways",
+            "The lower of the Ability and their Lore of the new covenant on stress "
+            "rolls for a Profession, or an Ability about the covenant",
+        ),
+        ("vf_warped_senses", "Any other oversensitivity of the same sort"),
+        (
+            "vf_guest_of_house_criamon",
+            "Politically a member of House Criamon while built using another House's "
+            "rules",
+        ),
+        (
+            "vf_vulnerable_magic",
+            "May not duplicate a Restriction or Necessary Condition with the same or "
+            "an equivalent condition",
+        ),
+        ("vf_weak_personality", "-1 or worse in most social situations"),
+        (
+            "vf_black_sheep",
+            "Only those who respect their family know of the Reputation",
+        ),
+        ("vf_oath_of_fealty", "When they are called on to keep their oath"),
+        ("vf_tragic_life", "A sinful Personality Trait"),
+        ("vf_major_vow", "Whether it is a vow to do something, as it must be"),
+        ("vf_demonic_blood", "No children of their own, and so none as Dependents"),
+        ("vf_feather_messenger", "Only for someone who can take the form of a bird"),
+        (
+            "vf_focus_power",
+            "The realm it belongs to, and powers from another book's system",
+        ),
+        (
+            "vf_frightful_presence",
+            "The Reputation is only among those it has affected",
+        ),
+        ("vf_greater_benediction", "What the blessing does"),
+        (
+            "vf_greater_immunity",
+            "No immunity to aging, which is the Unaging Virtue",
+        ),
+        (
+            "vf_greater_power",
+            "The realm it belongs to, and powers from another book's system",
+        ),
+        ("vf_lesser_benediction", "What the blessing does"),
+        (
+            "vf_lesser_power",
+            "The realm it belongs to, and powers from another book's system",
+        ),
+        (
+            "vf_personal_power",
+            "The realm it belongs to, and powers from another book's system",
+        ),
+        (
+            "vf_ritual_power",
+            "The realm it belongs to, and powers from another book's system",
+        ),
+        (
+            "vf_spiritual_pact",
+            "A spirit of another realm, or a group of spirits",
+        ),
+        (
+            "vf_flawed_powers",
+            "A Major Hermetic Flaw, such as a Restriction, that limits their "
+            "Supernatural Virtues",
+        ),
+        (
+            "vf_form_monstrosity",
+            "The troupe's approval, for a character who is basically human",
+        ),
+        (
+            "vf_major_false_power",
+            "The Flaw lost by repentance and absolution, and the Virtue with it",
+        ),
+        (
+            "vf_minor_false_power",
+            "The Flaw lost by repentance and absolution, and the Virtue with it",
+        ),
+        ("vf_prohibition", "What they must obey, and the curse if they don't"),
+        (
+            "vf_restricted_power",
+            "The ceremony, targets or circumstances that power needs",
+        ),
+        ("vf_viaticarus", "The Outcast Flaw, if their community knows"),
+        ("vf_warped_by_magic", "Warping from another realm"),
     }
 )
-
-
-def load_approved_at_table(
-    path: Path = APPROVED_AT_TABLE_FILE,
-) -> list[tuple[str, str]]:
-    """Read approved `(entry_id, effect)` pairs from JSON, keeping duplicates so
-    the ratchet can report them."""
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(raw, list):
-        raise ValueError("approved_at_table.json must be a JSON list")
-    pairs: list[tuple[str, str]] = []
-    for item in raw:
-        if (
-            not isinstance(item, list)
-            or len(item) != 2
-            or not all(isinstance(part, str) and part.strip() for part in item)
-        ):
-            raise ValueError(
-                "each approved_at_table.json entry must be [entry_id, effect]"
-            )
-        pairs.append((item[0], item[1]))
-    return pairs
-
-
-def not_applied_moment_problems(
-    catalog: Catalog, *, completed: Collection[str] = COMPLETED_MOMENTS
-) -> list[str]:
-    """Every `NotApplied.moment` outside `CANONICAL_MOMENTS` or inside
-    `completed`, plus any unknown moment name in `completed`."""
-    bad = [
-        f"COMPLETED_MOMENTS names unknown moment {moment!r}"
-        for moment in sorted(completed)
-        if moment not in CANONICAL_MOMENTS
-    ]
-    for entry in catalog.entries.values():
-        if not isinstance(entry, VirtueOrFlaw | Ability):
-            continue
-        for item in entry.not_applied:
-            if not item.moment:
-                continue
-            if item.moment not in CANONICAL_MOMENTS:
-                bad.append(
-                    f"{entry.id}: unknown moment {item.moment!r} on {item.effect!r}"
-                )
-            elif item.moment in completed:
-                bad.append(
-                    f"{entry.id}: completed moment {item.moment!r} still has "
-                    f"not_applied {item.effect!r}"
-                )
-    return sorted(bad)
-
-
-def at_table_problems(
-    catalog: Catalog,
-    approved: Collection[tuple[str, str]],
-    rescuing: Collection[tuple[str, str]] = RESCUING_IN_MOMENT_2,
-) -> list[str]:
-    """Every unapproved, duplicated, overlapping, or stale `at_table` row across
-    shipped Virtues, Flaws, and Abilities."""
-    bad: list[str] = []
-    approved_counts = Counter(approved)
-    rescuing_counts = Counter(rescuing)
-    bad += [
-        f"{eid}: duplicate approved at_table {effect!r}"
-        for (eid, effect), n in approved_counts.items()
-        if n > 1
-    ]
-    bad += [
-        f"{eid}: duplicate RESCUING_IN_MOMENT_2 {effect!r}"
-        for (eid, effect), n in rescuing_counts.items()
-        if n > 1
-    ]
-    approved_set = set(approved_counts)
-    rescuing_set = set(rescuing_counts)
-    bad += [
-        f"{eid}: {effect!r} is in both approved at_table and RESCUING_IN_MOMENT_2"
-        for eid, effect in sorted(approved_set & rescuing_set)
-    ]
-    shipped_counts: Counter[tuple[str, str]] = Counter()
-    for entry in catalog.entries.values():
-        if not isinstance(entry, VirtueOrFlaw | Ability):
-            continue
-        for item in entry.not_applied:
-            if item.at_table:
-                shipped_counts[(entry.id, item.effect)] += 1
-    bad += [
-        f"{eid}: duplicate shipped at_table {effect!r}"
-        for (eid, effect), n in shipped_counts.items()
-        if n > 1
-    ]
-    shipped_set = set(shipped_counts)
-    allowed = approved_set | rescuing_set
-    bad += [
-        f"{eid}: unapproved at_table {effect!r} "
-        "(wire it, re-tag to a moment, or get maintainer approval)"
-        for eid, effect in sorted(shipped_set - allowed)
-    ]
-    bad += [
-        f"{eid}: stale approved at_table {effect!r} "
-        "(remove from tests/approved_at_table.json)"
-        for eid, effect in sorted(approved_set - shipped_set)
-    ]
-    bad += [
-        f"{eid}: stale RESCUING_IN_MOMENT_2 {effect!r} (remove once wired)"
-        for eid, effect in sorted(rescuing_set - shipped_set)
-    ]
-    return sorted(bad)
 
 
 def test_no_shipped_not_applied_names_unknown_or_completed_moment() -> None:
     """Every shipped `NotApplied.moment` on Virtues, Flaws, and Abilities is a
     canonical moment name and none waits on a completed moment."""
+    assert COMPLETED_MOMENT_COUNT >= 1
     shipped = load_definitive_edition()
-    assert not_applied_moment_problems(shipped) == []
+    assert (
+        not_applied_moment_problems(shipped, CANONICAL_MOMENTS, COMPLETED_MOMENTS) == []
+    )
 
     cited = Citation(book=DE_BOOK, page=160, verified=True)
     overdue_vf = VirtueOrFlaw(
@@ -852,7 +832,9 @@ def test_no_shipped_not_applied_names_unknown_or_completed_moment() -> None:
         {overdue_vf.id: overdue_vf, typo_ab.id: typo_ab, overdue_ab.id: overdue_ab}
     )
     assert not_applied_moment_problems(
-        sample, completed={"Make a companion or grog", "Not a Moment"}
+        sample,
+        CANONICAL_MOMENTS,
+        {"Make a companion or grog", "Not a Moment"},
     ) == [
         "COMPLETED_MOMENTS names unknown moment 'Not a Moment'",
         "ab_overdue: completed moment 'Make a companion or grog' still has "
@@ -861,11 +843,25 @@ def test_no_shipped_not_applied_names_unknown_or_completed_moment() -> None:
         "vf_overdue: completed moment 'Make a companion or grog' still has "
         "not_applied 'Left behind'",
     ]
+    assert not_applied_moment_problems(Catalog({}), CANONICAL_MOMENTS, set()) == [
+        "COMPLETED_MOMENTS must hold at least one completed moment"
+    ]
+    assert not_applied_moment_problems(
+        Catalog({}),
+        CANONICAL_MOMENTS,
+        {"Make a companion or grog", "Play a season"},
+    ) == [
+        "COMPLETED_MOMENTS must be an unbroken prefix of CANONICAL_MOMENTS "
+        "(no moment may be skipped)"
+    ]
 
 
-def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows() -> None:
+def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows(
+    tmp_path: Path,
+) -> None:
     """The `at_table` ratchet catches unapproved entries, silent `moment ->
-    at_table` flips beside an approved row, duplicates, overlap, and stale rows."""
+    at_table` flips beside an approved row, cross-tag duplicates, overlap,
+    overdue Moment 2 rescues, over-cap rescue additions, and stale rows."""
     cited = Citation(book=DE_BOOK, page=100, verified=True)
     vf = VirtueOrFlaw(
         id="vf_mixed",
@@ -876,6 +872,9 @@ def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows() -> None:
         category="general",
         not_applied=(
             NotApplied(effect="Narrative hook", at_table="The storyguide judges it."),
+            NotApplied(
+                effect="Narrative hook", moment="Play a season", rules="Dice and totals"
+            ),
             NotApplied(effect="Flipped mechanic", at_table="Left at the table."),
             NotApplied(effect="Being rescued", at_table="Wired soon."),
         ),
@@ -886,10 +885,7 @@ def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows() -> None:
         citation=cited,
         type="supernatural",
         needs_experience=True,
-        not_applied=(
-            NotApplied(effect="Sneaky roll", at_table="Left at the table."),
-            NotApplied(effect="Sneaky roll", at_table="Left at the table."),
-        ),
+        not_applied=(NotApplied(effect="Sneaky roll", at_table="Left at the table."),),
     )
     sample = Catalog({vf.id: vf, ab.id: ab})
     approved = [
@@ -899,16 +895,32 @@ def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows() -> None:
         ("vf_gone", "Wired long ago"),
     ]
     rescuing = [("vf_mixed", "Being rescued"), ("vf_old_rescue", "Already wired")]
-    assert at_table_problems(sample, approved, rescuing) == [
-        "ab_unapproved: duplicate shipped at_table 'Sneaky roll'",
+    assert at_table_problems(
+        sample,
+        approved,
+        rescuing,
+        completed=CANONICAL_MOMENTS[:2],
+        max_rescuing=1,
+        pinned_approved=2,
+    ) == [
+        "RESCUING_IN_MOMENT_2 has 2 entries, exceeding MAX_RESCUING_IN_MOMENT_2 (1)",
         "ab_unapproved: unapproved at_table 'Sneaky roll' "
         "(wire it, re-tag to a moment, or get maintainer approval)",
+        "approved_at_table.json has 3 entries, expected PINNED_APPROVED_AT_TABLE (2)",
         "vf_gone: stale approved at_table 'Wired long ago' "
         "(remove from tests/approved_at_table.json)",
         "vf_mixed: 'Being rescued' is in both approved at_table and "
         "RESCUING_IN_MOMENT_2",
+        "vf_mixed: RESCUING_IN_MOMENT_2 still holds 'Being rescued' after Moment 2 "
+        "closed",
         "vf_mixed: duplicate approved at_table 'Narrative hook'",
+        "vf_mixed: duplicate shipped not_applied 'Narrative hook'",
         "vf_mixed: unapproved at_table 'Flipped mechanic' "
         "(wire it, re-tag to a moment, or get maintainer approval)",
+        "vf_old_rescue: RESCUING_IN_MOMENT_2 still holds 'Already wired' after "
+        "Moment 2 closed",
         "vf_old_rescue: stale RESCUING_IN_MOMENT_2 'Already wired' (remove once wired)",
     ]
+    approved_file = tmp_path / "approved.json"
+    approved_file.write_text('[["vf_a", "Hook"]]', encoding="utf-8")
+    assert load_approved_at_table(approved_file) == [("vf_a", "Hook")]

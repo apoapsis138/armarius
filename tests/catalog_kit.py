@@ -2,11 +2,38 @@
 
 from __future__ import annotations
 
+import ast
 import json
+import re
+from collections import Counter
+from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from armarius.catalog import DE_BOOK
+from armarius.catalog import (
+    DE_BOOK,
+    FACTS,
+    LONG_TEXT,
+    Ability,
+    AbilityTypeEntry,
+    ArtEntry,
+    Catalog,
+    HasFact,
+    House,
+    MythicCompanionKind,
+    Spell,
+    VirtueFlawAllowance,
+    VirtueOrFlaw,
+    leaves,
+)
+from armarius.records import ARTS
+
+_ART_NAMES = "|".join(ARTS)
+CATALOG_ID_LITERAL = re.compile(
+    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture)_[a-z0-9_-]*"
+    rf"|\bart_(?:{_ART_NAMES})\b|\bart_(?=$)",
+    re.IGNORECASE,
+)
 
 FLAW: dict[str, Any] = {"key": "flaw", "name": "Flaw", "size": "major"}
 
@@ -461,3 +488,256 @@ BAD_PACK_CASES: list[tuple[dict[str, Any], str]] = [
         "'hermetic_magic', 'improving_arts' or 'parma_magica'",
     ),
 ]
+
+
+def catalog_id_literal_violations(root: Path) -> list[str]:
+    """String literals in `root` that name a catalog id prefix, as
+    `CATALOG_ID_LITERAL` has them, including f-string literal parts."""
+    bad: list[str] = []
+    for path in sorted(root.rglob("*.py")):
+        rel = path.relative_to(root.parent).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                for match in CATALOG_ID_LITERAL.finditer(node.value):
+                    bad.append(f"{rel}:{node.lineno} names {match.group(0)!r}")
+    return bad
+
+
+def handler_problems(
+    handlers: Mapping[str, Callable[..., Any]],
+    approved: Mapping[str, str],
+) -> list[str]:
+    """What is wrong with the structural rules an entry may name."""
+    bad = [f"{name} isn't approved" for name in handlers.keys() - approved]
+    bad += [f"{name} is gone" for name in approved.keys() - handlers]
+    bad += [
+        f"{name} names no page"
+        for name, rule in handlers.items()
+        if "(DE p. " not in (rule.__doc__ or "")
+    ]
+    return sorted(bad)
+
+
+def facts_read(catalog: Catalog, root: Path) -> set[str]:
+    """Every fact a rule asks for by its class, or an entry asks for in a condition."""
+    names = {shape.__name__: name for name, shape in FACTS.items()}
+    in_code = {
+        names[asked_for]
+        for path in root.rglob("*.py")
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Call)
+        and ast.unparse(node.func).split(".")[-1] in ("facts_in_force", "fact_targets")
+        for asked_for in names.keys() & re.findall(r"\w+", ast.unparse(node))
+    }
+    asked = [
+        need.condition
+        for entry in catalog.entries.values()
+        if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance)
+        for need in entry.requires
+    ]
+    return in_code | {
+        leaf.fact.name
+        for condition in asked
+        for leaf in leaves(condition)
+        if isinstance(leaf, HasFact)
+    }
+
+
+def fact_problems(
+    uses: Mapping[str, int],
+    read: Collection[str],
+    *,
+    awaiting_rule: Mapping[str, str],
+    one_so_far: Mapping[str, str],
+    one_of_a_kind: Mapping[str, str],
+    awaiting_entry: Mapping[str, str],
+) -> list[str]:
+    """What is wrong with the facts, by how many entries carry each and which
+    are read."""
+    unread = {name for name in FACTS if name not in read}
+    unused = {name for name in FACTS if not uses.get(name)}
+    alone = {name for name in FACTS if uses.get(name) == 1}
+    approved = (one_so_far.keys() | one_of_a_kind.keys()) - awaiting_entry.keys()
+    return sorted(
+        f"{name} {words}"
+        for names, words in (
+            (unread - awaiting_rule.keys(), "is read by nothing"),
+            (awaiting_rule.keys() - unread, "is read, so awaits no rule"),
+            (unused - awaiting_entry.keys(), "is on no entry, and none is named"),
+            (awaiting_entry.keys() - unused, "is on an entry, so awaits none"),
+            (alone - approved, "is on one entry and isn't approved"),
+            (approved - alone, "is listed for one entry and isn't on just one"),
+        )
+        for name in names
+    )
+
+
+def long_text_problems(catalog: Catalog) -> list[str]:
+    """Entries with text/summary fields that lack a summary over `LONG_TEXT`,
+    have a summary over `LONG_TEXT`, or carry a summary on short text."""
+    bad: list[str] = []
+    with_text = (
+        Ability,
+        AbilityTypeEntry,
+        ArtEntry,
+        House,
+        MythicCompanionKind,
+        Spell,
+        VirtueOrFlaw,
+    )
+    for entry in catalog.entries.values():
+        if not isinstance(entry, with_text):
+            continue
+        if len(entry.text) > LONG_TEXT and not entry.summary:
+            bad.append(f"{entry.id}: text over {LONG_TEXT} characters needs a summary")
+        elif len(entry.summary) > LONG_TEXT:
+            bad.append(f"{entry.id}: summary exceeds {LONG_TEXT} characters")
+        elif len(entry.text) <= LONG_TEXT and entry.summary:
+            bad.append(
+                f"{entry.id}: summary given for text within {LONG_TEXT} characters"
+            )
+    return sorted(bad)
+
+
+def load_approved_at_table(path: Path) -> list[tuple[str, str]]:
+    """Read approved `(entry_id, effect)` pairs from JSON, keeping duplicates so
+    the ratchet can report them."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, list):
+        raise ValueError("approved_at_table.json must be a JSON list")
+    pairs: list[tuple[str, str]] = []
+    for item in raw:
+        if (
+            not isinstance(item, list)
+            or len(item) != 2
+            or not all(isinstance(part, str) and part.strip() for part in item)
+        ):
+            raise ValueError(
+                "each approved_at_table.json entry must be [entry_id, effect]"
+            )
+        pairs.append((item[0], item[1]))
+    return pairs
+
+
+def not_applied_moment_problems(
+    catalog: Catalog,
+    canonical: Sequence[str],
+    completed: Collection[str],
+) -> list[str]:
+    """Every `NotApplied.moment` outside `canonical` or inside `completed`,
+    plus any empty, unknown, or non-prefix `completed` set."""
+    canonical_set = set(canonical)
+    bad = [
+        f"COMPLETED_MOMENTS names unknown moment {moment!r}"
+        for moment in sorted(completed)
+        if moment not in canonical_set
+    ]
+    completed_set = set(completed)
+    if not completed_set:
+        bad.append("COMPLETED_MOMENTS must hold at least one completed moment")
+    elif not bad and completed_set != set(canonical[: len(completed_set)]):
+        bad.append(
+            "COMPLETED_MOMENTS must be an unbroken prefix of CANONICAL_MOMENTS "
+            "(no moment may be skipped)"
+        )
+    for entry in catalog.entries.values():
+        if not isinstance(entry, VirtueOrFlaw | Ability):
+            continue
+        for item in entry.not_applied:
+            if not item.moment:
+                continue
+            if item.moment not in canonical_set:
+                bad.append(
+                    f"{entry.id}: unknown moment {item.moment!r} on {item.effect!r}"
+                )
+            elif item.moment in completed_set:
+                bad.append(
+                    f"{entry.id}: completed moment {item.moment!r} still has "
+                    f"not_applied {item.effect!r}"
+                )
+    return sorted(bad)
+
+
+def at_table_problems(
+    catalog: Catalog,
+    approved: Collection[tuple[str, str]],
+    rescuing: Collection[tuple[str, str]],
+    *,
+    completed: Collection[str],
+    max_rescuing: int | None = None,
+    pinned_approved: int | None = None,
+) -> list[str]:
+    """Every unapproved, duplicated, overlapping, overdue-rescue, over-cap, or
+    stale `at_table` row across shipped Virtues, Flaws, and Abilities."""
+    bad: list[str] = []
+    approved_counts = Counter(approved)
+    rescuing_counts = Counter(rescuing)
+    bad += [
+        f"{eid}: duplicate approved at_table {effect!r}"
+        for (eid, effect), n in approved_counts.items()
+        if n > 1
+    ]
+    bad += [
+        f"{eid}: duplicate RESCUING_IN_MOMENT_2 {effect!r}"
+        for (eid, effect), n in rescuing_counts.items()
+        if n > 1
+    ]
+    approved_set = set(approved_counts)
+    rescuing_set = set(rescuing_counts)
+    bad += [
+        f"{eid}: {effect!r} is in both approved at_table and RESCUING_IN_MOMENT_2"
+        for eid, effect in sorted(approved_set & rescuing_set)
+    ]
+    if max_rescuing is not None:
+        if len(rescuing_set) > max_rescuing:
+            bad.append(
+                f"RESCUING_IN_MOMENT_2 has {len(rescuing_set)} entries, "
+                f"exceeding MAX_RESCUING_IN_MOMENT_2 ({max_rescuing})"
+            )
+        elif len(rescuing_set) < max_rescuing:
+            bad.append(
+                f"RESCUING_IN_MOMENT_2 has {len(rescuing_set)} entries: "
+                f"lower MAX_RESCUING_IN_MOMENT_2 to {len(rescuing_set)}"
+            )
+    if pinned_approved is not None and len(approved_set) != pinned_approved:
+        bad.append(
+            f"approved_at_table.json has {len(approved_set)} entries, "
+            f"expected PINNED_APPROVED_AT_TABLE ({pinned_approved})"
+        )
+    if "Make a magus" in completed:
+        bad += [
+            f"{eid}: RESCUING_IN_MOMENT_2 still holds {effect!r} after Moment 2 closed"
+            for eid, effect in sorted(rescuing_set)
+        ]
+    all_counts: Counter[tuple[str, str]] = Counter()
+    shipped_at_table: set[tuple[str, str]] = set()
+    for entry in catalog.entries.values():
+        if not isinstance(entry, VirtueOrFlaw | Ability):
+            continue
+        for item in entry.not_applied:
+            key = (entry.id, item.effect)
+            all_counts[key] += 1
+            if item.at_table:
+                shipped_at_table.add(key)
+    bad += [
+        f"{eid}: duplicate shipped not_applied {effect!r}"
+        for (eid, effect), n in all_counts.items()
+        if n > 1
+    ]
+    allowed = approved_set | rescuing_set
+    bad += [
+        f"{eid}: unapproved at_table {effect!r} "
+        "(wire it, re-tag to a moment, or get maintainer approval)"
+        for eid, effect in sorted(shipped_at_table - allowed)
+    ]
+    bad += [
+        f"{eid}: stale approved at_table {effect!r} "
+        "(remove from tests/approved_at_table.json)"
+        for eid, effect in sorted(approved_set - shipped_at_table)
+    ]
+    bad += [
+        f"{eid}: stale RESCUING_IN_MOMENT_2 {effect!r} (remove once wired)"
+        for eid, effect in sorted(rescuing_set - shipped_at_table)
+    ]
+    return sorted(bad)
