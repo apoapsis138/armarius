@@ -26,7 +26,6 @@ from ..catalog import (
     CharacteristicEntry,
     Citation,
     House,
-    OutOfPlay,
     Spell,
     VirtueKind,
     VirtueOrFlaw,
@@ -85,7 +84,7 @@ from .creation import (
     checks_of,
     signed,
 )
-from .description import DESCRIPTION, OUT_OF_PLAY, SECRETS
+from .description import DESCRIPTION, OUT_OF_PLAY, SECRETS, why_out_of_play
 from .forms import Act, actor_for
 from .houses import sigil_holder, with_sigil
 from .identity import header_acts, score_edits
@@ -171,11 +170,6 @@ def _listed[T: (TakenEntry, AbilityXp), E: CatalogEntry](
             key += "#"
         entries[key] = replace(entry, key=key)
     return tuple(entries.values())
-
-
-def why_out_of_play(out: OutOfPlay) -> str:
-    why = "doesn't pass this version's checks" if out.problem else "is disabled"
-    return f"Out of play: {out.title} {why}, so this has no effect."
 
 
 def plain_label(key: str) -> str:
@@ -653,7 +647,7 @@ def character_sheet(
             viewer = viewer.for_players()
         viewed, version = found
         covenant = _covenant_name(viewed.seen, saga, viewer)
-        holder = sigil_holder(saga, viewer, viewed.seen)
+        holder = sigil_holder(saga, viewer, viewed.seen, catalog)
     character, standing = viewed.character, viewed.standing
     may_read = FIELDS[Character].fields
     subject = Subject(

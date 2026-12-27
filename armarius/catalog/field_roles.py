@@ -150,7 +150,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "personality_traits reputations secrets",
                 f"id name covenant_id owner portrait concept type play_state "
                 f"year_of_birth apprenticed_at {' '.join(CHARACTERISTICS)} "
-                "armor_protection encumbrance sigil_holder_id confidence_gained "
+                "armor_protection encumbrance sigil_holder_id wizard_sigil "
+                "confidence_gained "
                 "confidence_spent confidence_raises states known storyguide_id "
                 "private_notes player_name birth_name race_nationality "
                 "place_of_origin religion title_profession height weight hair "
@@ -270,7 +271,11 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "most_alike realm tainted handler",
             ),
             PendingWarping: _f(nested="citation", plain="points condition"),
-            House: _f(nested="citation grants warping", plain=_HEAD),
+            House: _f(
+                nested="citation grants warping",
+                plain=f"{_HEAD} leader_title leader domus_magna tribunal text_page "
+                "text summary",
+            ),
             ScoreOf: _f("id", "choices", "detail score"),
             KindPoints: _f(
                 plain="free_virtue_points flaws_owed further_flaws virtue_points_per_flaw_point"

@@ -42,14 +42,14 @@ WAITING = {
 PART_KINDS = {
     "section": 651,
     "action": 251,
-    "control": 757,
+    "control": 759,
     "dialog-part": 95,
     "inspector": 99,
 }
 
 #: How many of 5.x's add, edit, remove and restore buttons the sections carry.
 #: One moved to a part of its own lowers this and raises "control".
-VERBS = 1521
+VERBS = 1520
 
 #: Waiting parts for each moment, lowered as WAITING is.
 WAITING_PARTS = {

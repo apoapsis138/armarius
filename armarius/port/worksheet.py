@@ -10,7 +10,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ..catalog import Catalog, House
+from ..catalog import Catalog
 from ..rules import (
     CHARACTERISTIC_COSTS,
     SIZE_POINTS,
@@ -45,7 +45,7 @@ from .creation import (
     checks_of,
     subject,
 )
-from .description import house_marked, personality_traits, reputations
+from .description import house_fact, personality_traits, reputations
 from .forms import Act, Asked, FormRequest
 from .houses import still_to_come
 from .identity import concept_step_acts
@@ -266,11 +266,7 @@ def _concept(context: SeenContext) -> Iterator[Fact]:
     kind = character.type
     yield Fact(label="Type", value=f"{kind[:1].upper()}{kind[1:]}")
     if kind == "magus" or character.house is not None:
-        house = context.catalog.known(character.house or "")
-        named = "(none)"
-        if isinstance(house, House):
-            named = house_marked(house, context.catalog)
-        yield Fact(label="House", value=named)
+        yield house_fact(context.catalog, character.house, empty="(none)")
     years, born = age(context.rules), character.year_of_birth
     known = years is not None
     yield Fact(label="Age", value=f"{years} (born {born})" if known else "(set Age)")

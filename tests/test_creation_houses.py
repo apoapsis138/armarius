@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from pathlib import Path
 
@@ -33,9 +34,12 @@ from creation_kit import (
 
 from armarius.catalog import (
     DE_BOOK,
+    LONG_TEXT,
     Catalog,
+    CatalogError,
     EntryRef,
     House,
+    load_catalog,
     load_definitive_edition,
 )
 from armarius.commands import (
@@ -625,3 +629,102 @@ def test_what_a_house_gave_is_known_once_its_pack_is_gone(houses: Catalog):
     # Nor is it the House's, and so taken back with it, unless it says so.
     unsaid = replace(awareness, grants=(replace(grant, by_house=False),))
     assert check(of(replace(joined, abilities=(unsaid,)))) == "✘"
+
+
+#: Each House's head, domus magna, Tribunal and starting page (DE pp. 13-17).
+HOUSE_BOOK_DETAILS: dict[str, tuple[str, str, str, str, int]] = {
+    "house_bjornaer": ("Prima", "Falke", "Crintera", "Rhine Tribunal", 13),
+    "house_bonisagus": ("Prima", "Murion", "Durenmar", "Rhine Tribunal", 13),
+    "house_criamon": (
+        "Prima",
+        "Muscaria",
+        "Cave of Twisting Shadows",
+        "Greater Alps Tribunal",
+        13,
+    ),
+    "house_ex_miscellanea": (
+        "Primus",
+        "Ebroin",
+        "Cad Gadu",
+        "Stonehenge Tribunal",
+        14,
+    ),
+    "house_flambeau": ("Primus", "Garus", "Castra Solis", "Provençal Tribunal", 14),
+    "house_guernicus": ("Prima", "Bilera", "Magvillus", "Roman Tribunal", 14),
+    "house_jerbiton": (
+        "Primus",
+        "Andru",
+        "Valnastium",
+        "Greater Alps Tribunal",
+        15,
+    ),
+    "house_mercere": ("Prima", "Insatella", "Harco", "Roman Tribunal", 15),
+    "house_merinita": ("Primus", "Handri", "Irencillia", "Rhine Tribunal", 16),
+    "house_tremere": ("Prima", "Poena", "Coeris", "Transylvanian Tribunal", 16),
+    "house_tytalus": (
+        "Prima / Primus",
+        "disputed: Buliste or Harpax",
+        "Fudarus",
+        "Normandy Tribunal",
+        17,
+    ),
+    "house_verditius": ("Primus", "Stouritus", "Verdi", "Roman Tribunal", 17),
+}
+
+
+def test_each_house_carries_its_book_metadata_and_refuses_bad_fields(
+    tmp_path: Path,
+) -> None:
+    """Every shipped DE House carries its head, domus magna and starting page
+    from DE pp. 13-17, and broken House metadata or short-text summaries fail
+    catalog loading."""
+    shipped = load_definitive_edition()
+    de_houses = {e.id: e for e in shipped.entries.values() if isinstance(e, House)}
+    assert set(de_houses) == set(HOUSE_BOOK_DETAILS)
+    for house_id, expected in HOUSE_BOOK_DETAILS.items():
+        house = de_houses[house_id]
+        actual = (
+            house.leader_title,
+            house.leader,
+            house.domus_magna,
+            house.tribunal,
+            house.text_page,
+        )
+        assert actual == expected, house_id
+        assert len(house.text) > LONG_TEXT and 0 < len(house.summary) <= LONG_TEXT
+
+    base = {
+        "id": "house_ok",
+        "kind": "house",
+        "name": "Sample",
+        "book": DE_BOOK,
+        "page": 46,
+        "verified": True,
+        "grants": {},
+    }
+    ok_dir = tmp_path / "ok"
+    ok_dir.mkdir()
+    (ok_dir / "houses.json").write_text(
+        json.dumps({"entries": [base]}), encoding="utf-8"
+    )
+    assert "house_ok" in load_catalog(
+        ok_dir, require_verified=True, allowed_books=(DE_BOOK,)
+    )
+
+    bad_fields = (
+        ({"leader": "Muscaria"}, "leader_title"),
+        ({"leader_title": "Prima"}, "leader"),
+        ({"tribunal": "Rhine Tribunal"}, "tribunal"),
+        ({"text_page": 0}, "text_page"),
+        ({"text": "x" * (LONG_TEXT + 1)}, "summary"),
+        ({"text": "x" * (LONG_TEXT + 1), "summary": "y" * (LONG_TEXT + 1)}, "summary"),
+        ({"text": "Short.", "summary": "Should not have one."}, "summary"),
+    )
+    for index, (patch, field_name) in enumerate(bad_fields):
+        sub = tmp_path / f"bad_{index}"
+        sub.mkdir()
+        (sub / "houses.json").write_text(
+            json.dumps({"entries": [{**base, **patch}]}), encoding="utf-8"
+        )
+        with pytest.raises(CatalogError, match=field_name):
+            load_catalog(sub, require_verified=True, allowed_books=(DE_BOOK,))

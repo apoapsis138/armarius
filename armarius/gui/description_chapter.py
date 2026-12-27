@@ -49,9 +49,22 @@ def _spaced(part: QWidget) -> QWidget:
     return part
 
 
-def _facts(entries: Sequence[Entry], p: Palette, columns: int) -> QWidget:
-    facts = [Fact(label=label, value=value) for label, value in _cells(entries)]
-    return fact_grid(facts, p, columns)
+def _facts(
+    entries: Sequence[Entry],
+    p: Palette,
+    columns: int,
+    choose: Callable[[str], None] | None = None,
+) -> QWidget:
+    facts = [
+        Fact(
+            label=entry.cells[0],
+            value=entry.cells[1],
+            citation=entry.citation,
+            details=entry.details,
+        )
+        for entry in entries
+    ]
+    return fact_grid(facts, p, columns, choose=choose)
 
 
 def _cells(entries: Sequence[Entry]) -> list[tuple[str, str]]:
@@ -59,8 +72,16 @@ def _cells(entries: Sequence[Entry]) -> list[tuple[str, str]]:
 
 
 def _background(listed: SectionView, on: On) -> QWidget:
-    facts = _facts(listed.entries, on.p, 3)
-    return _spaced(table_section(listed, on.p, on.picks, on.ask, facts))
+    p = on.p
+    short = [each for each in listed.entries if not each.group]
+    parts: list[QWidget] = [_facts(short, p, 3, on.picks.chooser(listed.key))]
+    for group in listed.groups:
+        for entry in listed.entries:
+            if entry.group == group.key:
+                parts.append(
+                    fact_grid((Fact(label=entry.cells[0], value=entry.cells[1]),), p, 1)
+                )
+    return _spaced(table_section(listed, p, on.picks, on.ask, *parts))
 
 
 def _scores(listed: SectionView, on: On) -> QWidget:

@@ -208,6 +208,8 @@ class Asking:
     problem: str = ""
     #: Whether something is still to be picked.
     unmade: bool = False
+    #: Pick questions still waiting for a valid choice.
+    unanswered: list[Question] = field(default_factory=list[Question])
 
     @property
     def _catalog(self) -> Catalog:
@@ -501,6 +503,7 @@ class Asking:
         if picked in question.values:
             return picked
         self.unmade = True
+        self.unanswered.append(question)
         return ""
 
     def yes(self, key: str, label: str, note: str = "", now: bool = False) -> bool:

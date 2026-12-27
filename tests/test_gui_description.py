@@ -77,7 +77,6 @@ def test_the_description_chapter_says_what_was_recorded_as_it_was_written(
     said = _open(window, MAGUS.id, "Description")
     for expected in (
         ("At a Glance", "Age", "50", "Covenant", "—", "Type", "Magus", "Size", "0"),
-        ("Hermetic Background", "House", "Criamon", "Age of Apprenticeship", "10"),
         ("Personality Traits (2)", SLY, "-1", "Brave", "+2"),
         ("Reputations (2)", "Wise", "+2", "17/30"),
         ("Keeps odd company (bad)", "+1", "7/15"),
@@ -86,6 +85,21 @@ def test_the_description_chapter_says_what_was_recorded_as_it_was_written(
     ):
         first = said.index(expected[0])
         assert tuple(said[first : first + len(expected)]) == expected
+    hb = said.index("Hermetic Background")
+    assert said[hb : hb + 2] == ["Hermetic Background", "House"]
+    assert "Criamon" in said[hb + 2] and "<a " in said[hb + 2]
+    assert tuple(said[hb + 3 : hb + 13]) == (
+        "Prima",
+        "Muscaria",
+        "Domus Magna",
+        "Cave of Twisting Shadows",
+        "Age of Apprenticeship",
+        "10",
+        "Voting Sigil held by",
+        "Self",
+        "Wizard's Sigil",
+        "—",
+    )
     shown = _codex(window).pages.currentWidget()
     assert shown is not None
     bars = [(bar.score, bar.from_middle) for bar in shown.findChildren(ScoreBar)]

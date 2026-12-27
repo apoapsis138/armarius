@@ -218,6 +218,7 @@ FIELDS: Table = {
             "spells": Field("anyone", change="player", fixed=_counted_spells),
             "virtues_and_flaws": Field("anyone", closed=_always),
             "sigil_holder_id": Field("anyone", link=True),
+            "wizard_sigil": Field("anyone", change="player"),
             "confidence_gained": Field("anyone", change=None),
             "confidence_spent": Field("anyone", change=None),
             "confidence_raises": Field("anyone", change=None),

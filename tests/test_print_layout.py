@@ -36,6 +36,7 @@ MAGUS = Character(
     house="house_flambeau",
     covenant_id="cov-hidden",
     sigil_holder_id="ch-hidden",
+    wizard_sigil="A faint smell of woodsmoke.",
     presence=-1,
     stamina=1,
     armor_protection=2,
@@ -190,6 +191,8 @@ def test_a_magus_full_record_follows_the_page_plan(tmp_path: Path):
     assert ("Presence", "−1") in scores.items
     # One the catalog lacks is still named, before the Virtues.
     assert _of(doc, pl.Entry)[0].name == "Lost"
+    assert pl.Heading("Wizard's Sigil", 2) in doc.blocks
+    assert pl.Paragraph("A faint smell of woodsmoke.") in doc.blocks
 
 
 def test_the_grimoire_gives_each_spell_in_full(tmp_path: Path):

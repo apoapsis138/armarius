@@ -97,6 +97,10 @@ ArtKind = Literal["technique", "form"]
 VirtueKind = Literal["virtue", "flaw"]
 
 
+#: How a Hermetic House titles its head (DE pp. 13-17); empty when none is named.
+LeaderTitle = Literal["", "Prima", "Primus", "Prima / Primus"]
+
+
 #: The structural rules an entry may name; `rules/structural.py` holds each.
 HandlerName = Literal["lowest_art_again"]
 

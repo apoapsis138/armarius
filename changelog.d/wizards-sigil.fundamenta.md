@@ -1,0 +1,1 @@
+**Wizard's Sigil under Hermetic Background.** A magus's sheet now records and prints their Wizard's Sigil, edited by their player or storyguide under Hermetic Background. The voting sigil row now reads **Voting Sigil held by**, showing **Self** or the holder's name and House.

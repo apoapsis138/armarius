@@ -78,6 +78,16 @@ class WorksheetPage(QWidget):
         shown: dict[str, Shown] = {}
         self._tables: dict[str, XpRows] = {}
         for step in sheet.steps:
+            fact_section = f"fact:{step.key}"
+            for fact in step.facts:
+                if fact.details is not None:
+                    shown[fact_section] = Shown()
+                    entries[Pick(fact_section, fact.label)] = Entry(
+                        key=fact.label,
+                        cells=(fact.label, fact.value),
+                        citation=fact.citation,
+                        details=fact.details,
+                    )
             for listed in (*step.sections, *filter(None, (step.listed,))):
                 shown[listed.key] = Shown(manner=Manner(bold=True))
                 for entry in listed.entries:
@@ -139,7 +149,7 @@ class WorksheetPage(QWidget):
 
     def _step(self, step: StepView) -> QWidget:
         p = self.p
-        points = BudgetView(p)
+        points = BudgetView(p, self.picks.chooser(f"fact:{step.key}"))
         points.show_budget(
             Budget(meters=step.meters, facts=step.facts, phrases=step.phrases)
         )
@@ -298,9 +308,9 @@ class BudgetView(QWidget):
     """How a step's points stand: its bars, its facts and its lines of words,
     shown again as they are typed in the step's table."""
 
-    def __init__(self, p: Palette) -> None:
+    def __init__(self, p: Palette, choose: Callable[[str], None] | None = None) -> None:
         super().__init__()
-        self.p = p
+        self.p, self._choose = p, choose
         self.budget = Budget(meters=())
         self.bars: list[MeterBar] = []
         self._under: QWidget | None = None
@@ -329,7 +339,7 @@ class BudgetView(QWidget):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(XS)
         if facts:
-            column.addWidget(fact_grid(facts, self.p))
+            column.addWidget(fact_grid(facts, self.p, choose=self._choose))
         if phrases:
             words = "\n".join(
                 f"{escape(each.words)}[b]{escape(each.stressed)}[/]" for each in phrases

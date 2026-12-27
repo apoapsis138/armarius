@@ -9,7 +9,15 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Protocol
 
-from ..catalog import LONG_TEXT, Ability, ArtEntry, Catalog, Citation, VirtueOrFlaw
+from ..catalog import (
+    LONG_TEXT,
+    Ability,
+    ArtEntry,
+    Catalog,
+    Citation,
+    House,
+    VirtueOrFlaw,
+)
 from ..records import Art, Character, PlayState, SagaInfo, Season
 from ..rules import NO_AURA, Breakdown, Mark, Place, RuleContext
 from ..seats import FIELDS, SeenCharacter, Standing
@@ -36,6 +44,10 @@ class Fact:
 
     label: str
     value: str
+    #: Where a linked entry's text is printed, when `details` is set.
+    citation: Citation | None = None
+    #: Details opened when this fact is chosen; None for a plain fact.
+    details: Summary | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -77,7 +89,9 @@ class Summary:
     note: str = ""
 
 
-def with_text(details: Summary, entry: Ability | ArtEntry | VirtueOrFlaw) -> Summary:
+def with_text(
+    details: Summary, entry: Ability | ArtEntry | House | VirtueOrFlaw
+) -> Summary:
     """`details` with what the book says of `entry`: all of it, or its summary
     with the whole beside it if that is long."""
     if len(entry.text) <= LONG_TEXT or not entry.summary:

@@ -21,7 +21,6 @@ from gui_kit import (
     buttons_of,
     listed_in,
     pick,
-    picks_in_a_list,
     press,
     press_on,
     rows,
@@ -36,17 +35,29 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
+    QLabel,
     QLineEdit,
+    QListWidget,
+    QPlainTextEdit,
     QPushButton,
     QWidget,
 )
 
-from armarius.catalog import Catalog, CreationStage, load_definitive_edition
-from armarius.commands import Applied
+from armarius.catalog import (
+    Catalog,
+    CreationStage,
+    House,
+    OutOfPlay,
+    load_definitive_edition,
+)
+from armarius.commands import Applied, ChooseHouse, Desk, Put, RecordsRead
+from armarius.gui.listed_field import ListedField
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
+from armarius.port import character_sheet, character_worksheet
 from armarius.port.biography import AgeForm, ApprenticeshipAgeForm, BiographyForm
 from armarius.port.forms import FormRequest
+from armarius.port.houses import EditHouseForm, HermeticBackgroundForm
 from armarius.records import AbilityXp, Character, Grant, TakenEntry
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
@@ -96,12 +107,31 @@ def _press(
     return titles
 
 
+def _choose_in_list(box: QDialog, name: str) -> None:
+    listed = box.findChild(QListWidget, "chooseList")
+    assert listed is not None
+    listed.setCurrentItem(listed_in(box)[name])
+    QApplication.processEvents()
+
+
 def _leaves_merinita_for_jerbiton(window: MainWindow) -> None:
-    def jerbiton(box: QDialog) -> None:
-        pick(box, "House", "house_jerbiton")
-        picks_in_a_list(window, box, "Minor Virtue", "Puissant Ability")
+    def pick_jerbiton(box: QDialog) -> None:
+        _choose_in_list(box, "Jerbiton")
+        press(box, "Save")
+
+    def pick_virtue(box: QDialog) -> None:
+        assert box.windowTitle() == "Jerbiton"
+        _choose_in_list(box, "Puissant Ability")
+        assert box.says.text() == "Next, choose: Ability."
+        press(box, "Save")
+
+    def pick_ability(box: QDialog) -> None:
+        assert box.windowTitle() == "Puissant Ability"
         pick(box, "Ability", "ab_awareness")
         assert "gave it, and so does the Ability" in box.says.text()
+        press(box, "Save")
+
+    def keep_jerbiton(box: QDialog) -> None:
         press(box, "Save")
 
     def as_chosen(box: QDialog) -> None:
@@ -110,13 +140,13 @@ def _leaves_merinita_for_jerbiton(window: MainWindow) -> None:
         assert isinstance(field, QComboBox) and field.currentData() == "ab_awareness"
         press(box, "Cancel")
 
-    _press(window, "Edit House", jerbiton)
-    _press(window, "Edit House", as_chosen)
+    _press(window, "Edit House", pick_jerbiton, pick_virtue, pick_ability)
+    _press(window, "Edit House", keep_jerbiton, as_chosen)
 
 
 def _joins_merinita(window: MainWindow, path: Path) -> None:
     def merinita(box: QDialog) -> None:
-        pick(box, "House", "house_merinita")
+        _choose_in_list(box, "Merinita")
         said = box.says.text()
         # The Virtue isn't in the catalog yet, and is said by its name.
         assert "They gain Faerie Magic, free from the House, and the Ability" in said
@@ -143,8 +173,13 @@ def test_the_concept_step_chooses_a_house_and_a_status_virtue(
     window.open_saga(path)
     window.open_worksheet(PIA.id)
 
-    def bonisagus(box: QDialog) -> None:
-        pick(box, "House", "house_bonisagus")
+    def pick_bonisagus(box: QDialog) -> None:
+        _choose_in_list(box, "Bonisagus")
+        assert "Next, choose: Free Virtue." in box.says.text()
+        press(box, "Save")
+
+    def bonisagus_choices(box: QDialog) -> None:
+        assert box.windowTitle() == "Bonisagus"
         press(box, "Save")
         assert box.isVisible() and "Free Virtue: choose one." in box.says.text()
         pick(box, "Free Virtue", "Puissant Magic Theory")
@@ -154,10 +189,13 @@ def test_the_concept_step_chooses_a_house_and_a_status_virtue(
         ]
         press(box, "Save")
 
-    assert _press(window, "Edit House", bonisagus) == ["Edit House"]
+    assert _press(window, "Edit House", pick_bonisagus, bonisagus_choices) == [
+        "Edit House",
+        "Bonisagus",
+    ]
     pia = _saved(path, PIA.id)
     assert [held.id for held in pia.virtues_and_flaws] == ["vf_puissant_ability"]
-    assert "Bonisagus" in words(_shown(window))
+    assert any("Bonisagus" in each for each in words(_shown(window)))
 
     _joins_merinita(window, path)
 
@@ -205,30 +243,72 @@ def test_the_concept_step_chooses_a_house_and_a_status_virtue(
     _press(window, "Choose status Virtue", again)
 
 
+def _edit_sigil_as_player(
+    window: MainWindow,
+    path: Path,
+    pia_id: str,
+    namesake_id: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert window.saga is not None
+    window.saga.writer.admit("ana", "player")
+    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
+    monkeypatch.setattr("armarius.gui.changes.DESKTOP", Viewer("ana", "player"))
+    window.open_character(pia_id)
+    assert "Voting Sigil held by" not in words(_shown(window))
+
+    def edit_sigil(box: QDialog) -> None:
+        fields = rows(box)
+        assert list(fields) == ["Wizard's Sigil"]
+        sigil = fields["Wizard's Sigil"]
+        assert isinstance(sigil, QPlainTextEdit)
+        assert sigil.font().family() == "EB Garamond"
+        sigil.setPlainText("A scent of lavender and ozone.")
+        press(box, "Save")
+
+    _press(window, "Edit", edit_sigil, section="hermetic_background")
+    saved = _saved(path, pia_id)
+    assert saved.wizard_sigil == "A scent of lavender and ozone."
+    assert saved.sigil_holder_id == namesake_id
+
+    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ben", "player"))
+    monkeypatch.setattr("armarius.gui.changes.DESKTOP", Viewer("ben", "player"))
+    window.open_character(pia_id)
+    assert not buttons_of(_shown(window), "hermetic_background")
+
+
 @pytest.mark.shows(
     "tab/character/Description | Description > Hermetic Background: voting sigil holder"
+)
+@pytest.mark.shows(
+    "tab/character/Description | Description > Hermetic Background: "
+    "Edit (Wizard's Sigil and voting sigil)"
 )
 def test_a_storyguide_says_who_holds_a_voting_sigil(
     window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ):
     pia = replace(PIA, play_state="In Play", owner="ana", known=True)
+    leandro = Character(
+        id="ch-leandro", name="Leandro", type="magus", house="house_tremere"
+    )
     namesake = replace(RHYS, id="ch-rhys-2")
-    path = saga(sagas, records=(pia, RHYS, namesake, OTTO))
+    path = saga(sagas, records=(pia, leandro, RHYS, namesake, OTTO))
     window.open_saga(path)
 
     def held_by(holder: str) -> Callable[[QDialog], None]:
         def drive(box: QDialog) -> None:
-            field = rows(box)["Voting sigil held by"]
+            field = rows(box)["Voting Sigil held by"]
             assert isinstance(field, QComboBox)
             said = [field.itemText(at) for at in range(field.count())]
             assert said == [
-                "(they cast it)",
+                "Self",
+                "Leandro ex Tremere",
                 "Rhys",
                 "Rhys",
             ]  # Otto isn't of the Order.
-            pick(box, "Voting sigil held by", holder)
+            pick(box, "Voting Sigil held by", holder)
             if holder == namesake.id:
-                pick(box, "Voting sigil held by", RHYS.id)
+                pick(box, "Voting Sigil held by", RHYS.id)
                 QTest.keyClicks(field, "rhys")
                 popup = field.completer().popup()
                 assert popup is not None
@@ -242,22 +322,21 @@ def test_a_storyguide_says_who_holds_a_voting_sigil(
 
     def says() -> list[str]:
         said = words(_shown(window))
-        at = said.index("Voting sigil")
+        at = said.index("Voting Sigil held by")
         return said[at : at + 2]
 
     window.open_character(pia.id)
-    assert says() == ["Voting sigil", "They cast it"]
+    assert says() == ["Voting Sigil held by", "Self"]
+    _press(window, "Edit", held_by(leandro.id), section="hermetic_background")
+    assert says() == ["Voting Sigil held by", "Leandro ex Tremere"]
+    assert _saved(path, pia.id).sigil_holder_id == leandro.id
     _press(window, "Edit", held_by(RHYS.id), section="hermetic_background")
-    assert says() == ["Voting sigil", "Rhys holds it"]
+    assert says() == ["Voting Sigil held by", "Rhys"]
     assert _saved(path, pia.id).sigil_holder_id == RHYS.id
     _press(window, "Edit", held_by(namesake.id), section="hermetic_background")
     assert _saved(path, pia.id).sigil_holder_id == namesake.id
 
-    # Their player doesn't know Rhys, so isn't told that someone holds it.
-    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
-    window.open_character(pia.id)
-    assert "Voting sigil" not in words(_shown(window))
-    assert not buttons_of(_shown(window), "hermetic_background")
+    _edit_sigil_as_player(window, path, pia.id, namesake.id, monkeypatch)
 
     monkeypatch.undo()
     window.open_character(pia.id)
@@ -324,6 +403,256 @@ def test_the_concept_step_sets_the_age_an_apprenticeship_began(
     assert (says(), _saved(path, PIA.id).apprenticed_at) == ("12", 12)
     _press(window, button, types(""))
     assert (says(), _saved(path, PIA.id).apprenticed_at) == ("(not set)", None)
+
+
+def _assert_house_inspector(
+    window: MainWindow, house_name: str, *, open_more: bool = False
+) -> None:
+    codex = window.page().findChild(Codex)
+    assert codex is not None
+    link = next(
+        label
+        for label in _shown(window).findChildren(QLabel)
+        if house_name in label.text() and "<a " in label.text()
+    )
+    link.linkActivated.emit("House")
+    QApplication.processEvents()
+    assert codex.inspector.title.text() == f"House {house_name}"
+    assert codex.inspector.subtitle.text() == "Hermetic House"
+    body = codex.inspector.body.text()
+    assert "Muscaria" in body and "Greater Alps Tribunal" in body
+    assert "DE p. 13" in body
+    more = next(
+        b for b in codex.inspector.findChildren(QPushButton) if b.text() == "More"
+    )
+    if open_more:
+        QTest.mouseClick(more, Qt.MouseButton.LeftButton)
+        QApplication.processEvents()
+        reading = codex.inspector.reading.window
+        assert reading is not None and reading.isVisible()
+        full = " ".join(label.text() for label in reading.findChildren(QLabel))
+        assert "Empedocles" in full and "DE p. 13" in full
+        reading.close()
+
+
+@pytest.mark.shows(
+    "tab/character/Description | Description > Hermetic Background: "
+    "Prima or Primus, Domus Magna and House book text"
+)
+def test_house_text_is_readable_in_picker_sheet_and_worksheet(
+    window: MainWindow, sagas: Path
+):
+    """A House's Prima/Primus, Domus Magna and book text show in Edit House,
+    the sheet's Hermetic Background and the Worksheet's Concept step, each
+    opening the full text (DE pp. 13-17)."""
+    criamon = replace(
+        PIA,
+        id="ch-leandro",
+        name="Leandro",
+        house="house_criamon",
+        wizard_sigil="The faint sound of distant raven calls.",
+    )
+    path = saga(sagas, records=(criamon,))
+    window.open_saga(path)
+
+    window.open_character(criamon.id)
+    said = words(_shown(window))
+    assert "Prima" in said and "Muscaria" in said
+    assert "Domus Magna" in said and "Cave of Twisting Shadows" in said
+    assert "Voting Sigil held by" in said and "Self" in said
+    assert "Wizard's Sigil" in said and criamon.wizard_sigil in said
+    _assert_house_inspector(window, "Criamon", open_more=True)
+
+    window.open_worksheet(criamon.id)
+    _assert_house_inspector(window, "Criamon", open_more=True)
+
+    def inspect_picker(box: QDialog) -> None:
+        listed = listed_in(box)
+        assert "(none selected)" in listed and "Criamon" in listed
+        field = box.findChild(ListedField)
+        assert field is not None
+        assert "Muscaria" in field.facts.text()
+        assert "Greater Alps Tribunal" in field.facts.text()
+        QTest.mouseClick(field.read, Qt.MouseButton.LeftButton)
+        QApplication.processEvents()
+        picker_reading = field.reading.window
+        assert picker_reading is not None and picker_reading.isVisible()
+        picker_full = " ".join(
+            label.text() for label in picker_reading.findChildren(QLabel)
+        )
+        assert "Empedocles" in picker_full and "DE p. 13" in picker_full
+        picker_reading.close()
+        press(box, "Cancel")
+
+    _press(window, "Edit House", inspect_picker)
+
+
+def _assert_out_unknown_and_bare_houses(
+    reader: SagaReader,
+    with_bare: Catalog,
+    out_id: str,
+    unknown_id: str,
+    bare_id: str,
+) -> None:
+    out_sheet = character_sheet(reader, DESKTOP, out_id, with_bare)
+    assert out_sheet is not None
+    out_hb = next(s for s in out_sheet.sections if s.key == "hermetic_background")
+    assert out_hb.entries[0].details is not None
+    assert "Out of play" in out_hb.entries[0].details.note
+    form = EditHouseForm(character_id=out_id).request(reader, DESKTOP, with_bare)
+    assert form is not None and form.asked().problem
+    leave = form.command({"house": "(none)"})
+    assert isinstance(leave, ChooseHouse) and leave.house is None
+
+    unk_ws = character_worksheet(reader, DESKTOP, unknown_id, with_bare)
+    assert unk_ws is not None
+    concept_house = next(f for f in unk_ws.steps[0].facts if f.label == "House")
+    assert concept_house.value == "gone:house_x" and concept_house.details is None
+
+    bare_sheet = character_sheet(reader, DESKTOP, bare_id, with_bare)
+    assert bare_sheet is not None
+    bare_hb = next(s for s in bare_sheet.sections if s.key == "hermetic_background")
+    assert bare_hb.entries[0].details is not None
+    assert not bare_hb.entries[0].details.abridged
+
+
+def _assert_prefilled_ex_miscellanea(tmp_path: Path, catalog: Catalog) -> None:
+    """Pre-filled House gifts are not repeated in Edit House's 'Next, choose'."""
+    ex_grant = Grant(
+        by="house_ex_miscellanea",
+        by_house=True,
+        reason="House Ex Miscellanea",
+        book="DE",
+        page=46,
+    )
+    ex_magus = replace(
+        PIA,
+        id="ch-ex",
+        name="Ebroin",
+        house="house_ex_miscellanea",
+        virtues_and_flaws=(
+            TakenEntry(
+                id="vf_adept_laboratory_student",
+                grant=replace(ex_grant, choice="minor_virtue"),
+            ),
+            TakenEntry(
+                id="vf_archieunuch",
+                grant=replace(ex_grant, choice="major_virtue"),
+            ),
+        ),
+    )
+    ex_dir = tmp_path / "ex"
+    ex_dir.mkdir()
+    ex_path = saga(ex_dir, records=(ex_magus,))
+    with SagaReader.open(ex_path) as reader:
+        ex_form = EditHouseForm(character_id=ex_magus.id).request(
+            reader, DESKTOP, catalog
+        )
+        assert ex_form is not None
+        assert ex_form.asked().says == "Next, choose: Major Hermetic Flaw."
+
+
+def test_house_edge_cases_and_sigil_concurrency(tmp_path: Path):
+    """Edge cases for House display and Wizard's Sigil editing: disputed
+    leadership, non-magi, out-of-play/unknown/bare Houses, and concurrent
+    holder changes."""
+    catalog = load_definitive_edition()
+    tytalus_magus = replace(
+        PIA, id="ch-tyt", name="Tyt", house="house_tytalus", owner="ana", known=True
+    )
+    redcap = replace(RHYS, owner="ana", known=True)
+    holder = Character(
+        id="ch-holder", name="Leandro", type="magus", house="house_tremere", known=True
+    )
+    held_magus = replace(
+        tytalus_magus, id="ch-held", name="Corvinus", sigil_holder_id=holder.id
+    )
+    bare_house = House(
+        id="ours:house_bare",
+        name="Bare",
+        citation=catalog.entries["house_criamon"].citation,
+    )
+    out_house = replace(
+        catalog.entries["house_criamon"], id="ours:house_gone", name="Old Criamon"
+    )
+    out_pack = OutOfPlay(
+        source_id="s1",
+        prefix="ours",
+        title="Old Pack",
+        entries={out_house.id: out_house},
+    )
+    with_bare = Catalog(
+        {**catalog.entries, bare_house.id: bare_house}, catalog.packs, (out_pack,)
+    )
+    out_magus = replace(tytalus_magus, id="ch-out", house=out_house.id)
+    unknown_magus = replace(tytalus_magus, id="ch-unk", house="gone:house_x")
+    bare_magus = replace(tytalus_magus, id="ch-bare", house=bare_house.id)
+    records = (
+        tytalus_magus,
+        redcap,
+        holder,
+        held_magus,
+        OTTO,
+        out_magus,
+        unknown_magus,
+        bare_magus,
+    )
+    path = saga(tmp_path, records=records)
+
+    with SagaReader.open(path) as reader:
+        # Tytalus's disputed Primus/Prima and Normandy Tribunal (DE p. 17).
+        tyt_sheet = character_sheet(reader, DESKTOP, tytalus_magus.id, catalog)
+        assert tyt_sheet is not None
+        hb = next(s for s in tyt_sheet.sections if s.key == "hermetic_background")
+        assert [e.cells for e in hb.entries[:3]] == [
+            ("House", "Tytalus"),
+            ("Prima / Primus", "disputed: Buliste or Harpax"),
+            ("Domus Magna", "Fudarus"),
+        ]
+        assert hb.entries[0].citation is not None
+        assert hb.entries[0].citation.printed == "DE p. 17"
+        assert hb.entries[0].details is not None
+        assert any(
+            f.value == "Fudarus, Normandy Tribunal" for f in hb.entries[0].details.facts
+        )
+
+        otto_sheet = character_sheet(reader, DESKTOP, OTTO.id, catalog)
+        assert otto_sheet is not None
+        assert all(s.key != "hermetic_background" for s in otto_sheet.sections)
+
+        red_sheet = character_sheet(reader, Viewer("ana", "player"), redcap.id, catalog)
+        assert red_sheet is not None
+        red_hb = next(s for s in red_sheet.sections if s.key == "hermetic_background")
+        assert all(e.key != "Wizard's Sigil" for e in red_hb.entries)
+        assert red_hb.acts == ()
+
+        _assert_out_unknown_and_bare_houses(
+            reader, with_bare, out_magus.id, unknown_magus.id, bare_magus.id
+        )
+
+        bg_form = HermeticBackgroundForm(character_id=held_magus.id).request(
+            reader, DESKTOP, catalog
+        )
+        assert bg_form is not None
+        holder_version = reader.get(Character, holder.id).version
+
+    # Editing only Wizard's Sigil leaves the holder link untouched, so a
+    # concurrent change to the holder's record must not refuse the save.
+    with writer_on(path, catalog=catalog) as writer:
+        changed_holder = Put(
+            actor=Desk(),
+            read=RecordsRead({holder.id: holder_version}),
+            record=replace(holder, private_notes="Updated notes."),
+            words="Updated.",
+        )
+        assert isinstance(writer.submit(changed_holder).result(10), Applied)
+        sigil_cmd = bg_form.command(
+            {"wizard_sigil": "Smell of ozone.", "holder": holder.id}
+        )
+        assert isinstance(writer.submit(sigil_cmd).result(10), Applied)
+    assert _saved(path, held_magus.id).wizard_sigil == "Smell of ozone."
+    assert _saved(path, held_magus.id).sigil_holder_id == holder.id
+    _assert_prefilled_ex_miscellanea(tmp_path, catalog)
 
 
 def test_a_player_says_when_their_own_companion_was_apprenticed(tmp_path: Path):

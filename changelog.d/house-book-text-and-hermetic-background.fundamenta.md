@@ -1,0 +1,1 @@
+**The twelve Houses carry their book text, Prima or Primus and domus magna.** Edit House lists each House with its summary and Read in full. Clicking a House's name on the Character sheet or Creation Worksheet opens it in the Inspector, and Hermetic Background also shows its Prima or Primus and Domus Magna.

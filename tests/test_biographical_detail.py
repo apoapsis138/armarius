@@ -50,6 +50,7 @@ DETAIL: dict[str, object] = {
     "handedness": "left",
     "appearance": "Spare and stooped.",
     "biography": "Born above the river.",
+    "wizard_sigil": "A whisper of unseen wings.",
 }
 ALYS = Character(id="alys", name="Alys", owner="ana", known=True)
 TOLD = replace(ALYS, **DETAIL)
@@ -230,8 +231,11 @@ def test_a_sheet_says_who_a_character_is_and_leaves_what_nobody_recorded_empty(
     assert sheet.confidence == Confidence(score=1, points=2)
     assert [each.cells for each in _listed(sheet, "hermetic_background")] == [
         ("House", "Criamon"),
+        ("Prima", "Muscaria"),
+        ("Domus Magna", "Cave of Twisting Shadows"),
         ("Age of Apprenticeship", "10"),
-        ("Voting sigil", "They cast it"),
+        ("Voting Sigil held by", "Self"),
+        ("Wizard's Sigil", "A whisper of unseen wings."),
     ]
     assert [
         (each.cells, each.score) for each in _listed(sheet, "personality_traits")
