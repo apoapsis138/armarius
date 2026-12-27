@@ -4,7 +4,8 @@ Layouts move as screens are ported or resized, so help pages under
 `armarius/help/`, and the labels, hints and messages written in the port and
 the ported desktop, name a control, chapter or section rather than saying
 where it sits on screen (DESIGN.md section 8). Docstrings and the names in
-`__all__` aren't shown, so they are left out.
+`__all__` aren't shown, so they are left out. In an f-string each value counts
+as one word, whatever it says.
 
 `ALLOWED_TEXT` names any deliberate non-spatial phrase that matches the
 pattern, each with its reason.
@@ -111,12 +112,20 @@ def _texts(root: Path) -> Iterator[tuple[str, int, str]]:
                     not_shown.add(node.value)
                 case ast.Assign(targets=[ast.Name(id="__all__")]):
                     not_shown.update(ast.walk(node.value))
+                case ast.JoinedStr():
+                    not_shown.update(node.values)  # said whole, not in pieces
                 case _:
                     pass
         for node in nodes:
-            if node in not_shown or not isinstance(node, ast.Constant):
+            if node in not_shown:
                 continue
-            if isinstance(node.value, str):
+            if isinstance(node, ast.JoinedStr):
+                said = [
+                    str(each.value) if isinstance(each, ast.Constant) else "value"
+                    for each in node.values
+                ]
+                yield where, node.lineno, "".join(said)
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
                 yield where, node.lineno, node.value
 
 
@@ -197,7 +206,8 @@ def test_scanner_catches_screen_placement_and_allows_game_text(tmp_path: Path):
     (tmp_path / "port" / "page.py").write_text(
         '"""The table beside the card."""\n'
         'HINT = "Type a score " "beside each Ability."\n'
-        'def said(name): return f"{name} is in the list below."\n',
+        'def said(name): return f"{name} is in the list below."\n'
+        'def told(name): return f"Look under the {name} heading."\n',
         encoding="utf-8",
     )
     unported = Path(min(name for name in QUARANTINED if "/gui/" in name))
@@ -224,6 +234,7 @@ def test_scanner_catches_screen_placement_and_allows_game_text(tmp_path: Path):
         "gui/new.py:1 'At the top'",
         "port/page.py:2 'beside'",
         "port/page.py:3 'list below'",
+        "port/page.py:4 'under the value heading'",
     ]
 
 

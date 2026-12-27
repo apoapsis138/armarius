@@ -9,12 +9,17 @@ every read inside one `with saga.snapshot():`. So does each public method of
 Reads are counted through the functions that are handed the saga, in whatever
 module, down to `SagaReads` itself. A read in a loop or a lambda counts as
 several, and so does handing the saga, or one of its methods, to something the
-scan can't follow. The scan counts high rather than low (reads in two branches
-that both return, say): one snapshot round them all always satisfies it.
+scan can't follow. Reads in two branches that both return are added together.
+One snapshot round them all satisfies the scan. A class in the port that keeps
+the saga in a field is refused, since what its methods read isn't counted.
 
-A nested function is counted where it is called, and one that is only handed on
-is taken to run later. What a closure or generator made inside a snapshot reads
-after it has ended isn't seen.
+A nested function is counted where it is called, or as several where `map` or
+the like is given it. One handed on in any other way is taken to run later, as
+a form's `build` is.
+
+Not seen: what a closure made inside a snapshot reads after it has ended, or a
+generator made there, unless the generator is written in the `return` itself.
+QUARANTINED modules are left out.
 """
 
 from __future__ import annotations
@@ -24,13 +29,17 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from ast_kit import REPO, module_name, resolve_import_from
+from ast_kit import REPO, Scope, module_name, walk_scopes
 from test_import_contracts import QUARANTINED
 
 READS = "SagaReads"
 READERS = frozenset({READS, "SagaReader"})
 #: What `SagaReads` holds that isn't in the saga's file.
 NOT_READ = frozenset({"path"})
+#: The open file `SagaReads` holds: a call on it is one read.
+CONNECTION = "_connection"
+#: Builtins that call the function they are given, once for each item.
+APPLIES = frozenset({"filter", "map", "max", "min", "sorted"})
 #: "More than once": no count goes higher.
 MANY = 2
 
@@ -40,12 +49,11 @@ type _Function = ast.FunctionDef | ast.AsyncFunctionDef
 @dataclass
 class _Module:
     path: Path
+    scope: Scope
     #: By name, a method's after its class's ("PackForm.request").
     functions: dict[str, _Function] = field(default_factory=dict[str, _Function])
-    #: What each imported name is, as its module and its name there.
-    imported: dict[str, tuple[str, str]] = field(
-        default_factory=dict[str, tuple[str, str]]
-    )
+    #: The line and name of each field that keeps a saga.
+    keeps: list[tuple[int, str]] = field(default_factory=list[tuple[int, str]])
 
 
 def _parameters(function: _Function) -> list[ast.arg]:
@@ -53,22 +61,24 @@ def _parameters(function: _Function) -> list[ast.arg]:
     return [*given.posonlyargs, *given.args, *given.kwonlyargs]
 
 
+def _is_saga(annotation: ast.expr | None, scope: Scope) -> bool:
+    for part in ast.walk(annotation) if annotation is not None else ():
+        match part:
+            case ast.Name(id=name) | ast.Attribute(attr=name):
+                names = {name, *scope.resolve_names(part)}
+                if any(each.rpartition(".")[2] in READERS for each in names):
+                    return True
+            case _:
+                pass
+    return False
+
+
 def _handed(function: _Function, module: _Module, owner: str = "") -> frozenset[str]:
     """The parameters of `function` that are a saga."""
-
-    def is_saga(part: ast.AST) -> bool:
-        match part:
-            case ast.Name(id=name):
-                return module.imported.get(name, ("", name))[1] in READERS
-            case ast.Attribute(attr=name):
-                return name in READERS
-            case _:
-                return False
-
     names = {
         each.arg
         for each in _parameters(function)
-        if each.annotation is not None and any(map(is_saga, ast.walk(each.annotation)))
+        if _is_saga(each.annotation, module.scope)
     }
     return frozenset(names | ({"self"} if owner == READS else set()))
 
@@ -105,15 +115,10 @@ class _Reads:
                 self._add(path, module_name(path, root))
 
     def _add(self, path: Path, name: str) -> None:
-        module = self.modules[name] = _Module(path)
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom):
-                source = resolve_import_from(
-                    node, name, is_package=path.name == "__init__.py"
-                )
-                for each in node.names:
-                    module.imported[each.asname or each.name] = (source, each.name)
+        is_package = path.name == "__init__.py"
+        _, scope = next(walk_scopes(tree, module=name, is_package=is_package))
+        module = self.modules[name] = _Module(path, scope)
         for node in tree.body:
             if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
                 module.functions[node.name] = node
@@ -121,6 +126,11 @@ class _Reads:
                 for each in node.body:
                     if isinstance(each, ast.FunctionDef | ast.AsyncFunctionDef):
                         module.functions[f"{node.name}.{each.name}"] = each
+                    elif isinstance(each, ast.AnnAssign) and _is_saga(
+                        each.annotation, scope
+                    ):
+                        kept = f"{node.name}.{ast.unparse(each.target)}"
+                        module.keeps.append((each.lineno, kept))
 
     def of(self, module: str, name: str) -> int:
         """How often that function reads the saga; MANY if it isn't one the
@@ -130,7 +140,10 @@ class _Reads:
             if (module, name) in seen:
                 return MANY
             seen.add((module, name))
-            module, name = self.modules[module].imported.get(name, ("", name))
+            found = self.modules[module].scope.resolve_names(ast.Name(name))
+            if len(found) != 1:
+                return MANY
+            module, _, name = found.pop().rpartition(".")
         if module not in self.modules:
             return MANY
         key = (module, name)
@@ -140,7 +153,7 @@ class _Reads:
             owner = name.rpartition(".")[0]
             if sagas := _handed(function, self.modules[module], owner):
                 counting = _Counting(self, module, owner, sagas)
-                self._counted[key] = min(counting.all(function.body), MANY)
+                self._counted[key] = min(counting.whole(function.body), MANY)
         return self._counted[key]
 
 
@@ -154,6 +167,17 @@ class _Counting:
     sagas: frozenset[str]
     #: What each function nested in this one reads whenever it is called.
     nested: dict[str, int] = field(default_factory=dict[str, int])
+    #: The nested functions with a parameter that is a saga.
+    handed: set[str] = field(default_factory=set[str])
+
+    def whole(self, body: list[ast.stmt]) -> int:
+        """The reads in a function's body, gone over again until what each
+        nested function reads is settled, as one may call another below it."""
+        while True:
+            before = dict(self.nested)
+            count = self.all(body)
+            if self.nested == before:
+                return count
 
     def all(self, nodes: Iterable[ast.AST]) -> int:
         return sum(map(self.of, nodes))
@@ -165,11 +189,13 @@ class _Counting:
             ):
                 self.all(node.body)  # for the functions nested in it
                 others = [i for i in node.items if not _is_snapshot(i, self.sagas)]
-                return 1 + self.all(others)
+                return 1 + self.all(others) + self.all(_escaping(node))
             case ast.FunctionDef() | ast.AsyncFunctionDef():
                 own = _handed(node, self.reads.modules[self.module])
+                if own:
+                    self.handed.add(node.name)
                 count = replace(self, sagas=self.sagas | own).all(node.body)
-                count = max(count, self.nested.get(node.name, 0))
+                count = min(max(count, self.nested.get(node.name, 0)), MANY)
                 self.nested[node.name] = count
                 return self.all(_outside(node)) + (count if count >= MANY else 0)
             case ast.For() | ast.AsyncFor():
@@ -188,6 +214,8 @@ class _Counting:
             case ast.IfExp():
                 either = max(self.of(node.body), self.of(node.orelse))
                 return self.of(node.test) + either
+            case ast.Attribute(value=ast.Name(), ctx=ast.Store()):
+                return 0
             case ast.Attribute(value=ast.Name(id=name), attr=attr) if (
                 name in self.sagas
             ):
@@ -208,6 +236,8 @@ class _Counting:
         there is handed on, to be called any number of times."""
         if attr in NOT_READ:
             return 0
+        if attr == CONNECTION:
+            return 1 if called else MANY
         method = f"{READS}.{attr}"
         for name, module in self.reads.modules.items():
             if method in module.functions:
@@ -225,8 +255,21 @@ class _Counting:
         ]
         count = self.all(others)
         match node.func:
+            case ast.Name(id=name) if name in APPLIES and any(
+                isinstance(each, ast.Name) and self.nested.get(each.id)
+                for each in others
+            ):
+                return MANY
             case ast.Name(id=name) if name in self.nested:
+                if len(others) < len(given) and name not in self.handed:
+                    return MANY
                 return count + self.nested[name]
+            case ast.Attribute(
+                value=ast.Attribute(value=ast.Name(id=name), attr=attr)
+            ) if attr == CONNECTION and name in self.sagas:
+                if len(others) < len(given):
+                    return MANY
+                return count + self._read(attr, called=True)
             case ast.Attribute(value=ast.Name(id=name), attr=attr) if (
                 name in self.sagas and len(others) == len(given)
             ):
@@ -239,6 +282,18 @@ class _Counting:
                 return count + self.reads.of(self.module, f"{self.owner}.{name}")
             case _:
                 return count + MANY
+
+
+def _escaping(snapshot: ast.With | ast.AsyncWith) -> Iterator[ast.AST]:
+    """What a generator returned from inside `snapshot` works out after it has
+    ended: all but what it goes through, which is read as it is made."""
+    for statement in snapshot.body:
+        for node in ast.walk(statement):
+            if isinstance(node, ast.Return) and isinstance(
+                node.value, ast.GeneratorExp
+            ):
+                first = node.value.generators[0].iter
+                yield from (part for part in _within(node.value) if part is not first)
 
 
 def _within(comprehension: ast.AST) -> Iterator[ast.AST]:
@@ -258,33 +313,38 @@ def snapshot_violations(root: Path = REPO) -> tuple[list[str], set[str]]:
     asked: set[str] = set()
     for name, module in reads.modules.items():
         in_port = f"{name}.".startswith("armarius.port.")
+        where = module.path.relative_to(root).as_posix()
+        if in_port:
+            bad += [f"{where}:{line} {kept}" for line, kept in module.keeps]
         for called, function in module.functions.items():
             owner, _, own_name = called.rpartition(".")
             if not (in_port or owner == READS):
                 continue
             if own_name.startswith("_") and own_name != "__init__":
                 continue
+            if called == f"{READS}.snapshot":
+                continue
             if not _handed(function, module, owner):
                 continue
             asked.add(called)
             if reads.of(name, called) >= MANY:
-                where = module.path.relative_to(root).as_posix()
                 bad.append(f"{where}:{function.lineno} {called}")
     return bad, asked
 
 
 def test_the_port_reads_the_saga_once_or_in_one_snapshot():
     bad, asked = snapshot_violations()
-    assert {"character_sheet", "PackForm.request", "SagaReads.look_up"} <= asked
+    known = {"character_sheet", "bring_in", "PackForm.request", "SagaReads.look_up"}
+    assert known <= asked
     assert not bad, (
         "These may read the saga more than once, so a commit between two reads "
         "gives an answer from two sagas. Put every read inside one "
-        "`with saga.snapshot():`.\n" + "\n".join(bad)
+        "`with saga.snapshot():`, and hand a class's methods the saga instead of "
+        "keeping it in a field.\n" + "\n".join(bad)
     )
 
 
-#: Two forms that each read a source, then who holds it, as `SwitchSourceForm`
-#: and `RemoveSourceForm` once did in `port/saga_content.py`.
+#: Two forms that each read a source, then who holds it, in separate reads.
 _PAST_SOURCE_FORMS = """\
 from ..store import SagaReads
 
@@ -323,6 +383,7 @@ _READS_EACH_WAY = """\
 from ..seats import seen
 from ..store import SagaReads
 from ..store import SagaReads as Saga
+type Reader = Saga
 
 def one(saga: SagaReads): return seen(saga, "a")
 def counted(saga: SagaReads): return saga.counter
@@ -335,6 +396,9 @@ def later(saga: SagaReads):
     found = saga.info()
     def build(): return found, saga.info()
     return build
+def gone_through(saga: SagaReads):
+    with saga.snapshot():
+        return (each for each in saga.diary())
 def _private(saga: SagaReads): return saga.info(), saga.diary()
 
 class _Hidden:
@@ -372,9 +436,27 @@ def unmarked(saga: SagaReads): return _bare(saga)
 def _bare(saga): return saga.info()
 def method_handed_on(saga: SagaReads, ids): return map(saga.get, ids)
 def other_name(saga: Saga): return saga.info(), saga.diary()
+def alias(saga: Reader): return saga.info(), saga.diary()
+def nested_and_mapped(saga: SagaReads, ids):
+    def load(key): return saga.get(key)
+    return list(map(load, ids))
+def nested_and_unmarked(saga: SagaReads):
+    def both(other): return other.info(), other.diary()
+    return both(saga)
+def nested_out_of_order(saga: SagaReads):
+    def first(): return second()
+    def second(): return saga.info()
+    return first(), saga.diary()
+def generator_let_out(saga: SagaReads, ids):
+    with saga.snapshot():
+        return (saga.get(each) for each in ids)
 class Form:
     def request(self, saga: SagaReads): return self._both(saga)
     def _both(self, saga: SagaReads): return saga.info(), saga.diary()
+class Page:
+    title: str
+    saga: SagaReads
+    def view(self): return self.saga.info(), self.saga.diary()
 """
 
 
@@ -391,17 +473,21 @@ def test_the_scan_finds_reads_from_more_than_one_moment(tmp_path: Path):
         "    def diary(self): return self._rows('diary')\n"
         "    @property\n"
         "    def counter(self): return self._rows('saga')\n"
-        "    def look_up(self, key): return self._rows(key), self.get(key)\n",
+        "    def look_up(self, key): return self._rows(key), self.get(key)\n"
+        "    def closed(self): return self._connection.close()\n"
+        "    def helped(self): return helper(self._connection)\n",
     }
     for name, text in files.items():
         path = tmp_path / "armarius" / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
     bad, asked = snapshot_violations(tmp_path)
-    assert {"one", "counted", "together", "either", "later"} <= asked
+    good = {"one", "counted", "together", "either", "later", "gone_through"}
+    assert good | {"SagaReads.closed"} <= asked
     assert [each.split()[1] for each in bad] == [
         "SwitchSourceForm.request",
         "RemoveSourceForm.request",
+        "Page.saga",
         "_Hidden.request",
         "twice",
         "two_snapshots",
@@ -418,6 +504,12 @@ def test_the_scan_finds_reads_from_more_than_one_moment(tmp_path: Path):
         "unmarked",
         "method_handed_on",
         "other_name",
+        "alias",
+        "nested_and_mapped",
+        "nested_and_unmarked",
+        "nested_out_of_order",
+        "generator_let_out",
         "Form.request",
         "SagaReads.look_up",
+        "SagaReads.helped",
     ]

@@ -2,7 +2,8 @@
 
 - No handler (or `contextlib.suppress`) in `armarius/` names `AttributeError`
   or `TypeError`: both are what a mistake in the code raises, so catching one
-  hides the mistake.
+  hides the mistake. One that catches every `Exception` is ruff's to refuse
+  (BLE001).
 - An `assert` says only that a value the code made isn't None. One about
   anything else, or about what was just looked up or parsed, is taken for a
   check of data that came in, which `python -O` drops: refuse that with an
@@ -23,9 +24,21 @@ from ast_kit import REPO, Scope, walk_scopes
 from test_import_contracts import QUARANTINED
 
 HIDES_MISTAKES = frozenset({"AttributeError", "TypeError"})
-#: Calls that answer None for what isn't there or doesn't fit.
+#: Calls that look something up or parse it, so None can come from the data:
+#: nothing found, no match, or a JSON null.
 LOOKS_UP = frozenset(
-    {"fetchone", "fullmatch", "get", "getattr", "load", "loads", "match", "search"}
+    {
+        "fetchone",
+        "fullmatch",
+        "get",
+        "getattr",
+        "load",
+        "loads",
+        "match",
+        "next",
+        "pop",
+        "search",
+    }
 )
 
 #: Each catch and `assert` that may stand, as (path, what it does), with its
@@ -76,6 +89,8 @@ def _named(scope: Scope, caught: ast.expr) -> set[str]:
                 found |= _named(where, each)
         elif isinstance(expr, ast.Starred):
             found |= _named(where, expr.value)
+        elif isinstance(expr, ast.BinOp):
+            found |= _named(where, expr.left) | _named(where, expr.right)
         else:
             names = where.resolve_names(expr)
             found |= {name.removeprefix("builtins.") for name in names}
@@ -180,8 +195,7 @@ def test_errors_are_caught_by_name_and_data_is_refused_not_asserted():
     )
 
 
-#: `decode` in `store/boundary.py` once took a body that isn't text for a bad
-#: record this way.
+#: A decoder that takes a body that isn't text, a mistake, for a bad record.
 _PAST_DECODE = """\
 def decode(kind, columns, body):
     try:
@@ -233,7 +247,15 @@ def test_the_scan_finds_hidden_mistakes_and_asserted_data(tmp_path: Path):
         "    try:\n"
         "        made.go()\n"
         "    except AttributeError:\n"
-        "        pass\n",
+        "        pass\n"
+        "    try:\n"
+        "        made()\n"
+        "    except (KeyError,) + Wrong:\n"
+        "        pass\n"
+        "    first = next((each for each in data if each), None)\n"
+        "    assert first is not None\n"
+        "    taken = data.pop('name', None)\n"
+        "    assert taken is not None\n",
         encoding="utf-8",
     )
     (core / "past.py").write_text(_PAST_DECODE, encoding="utf-8")
@@ -250,6 +272,9 @@ def test_the_scan_finds_hidden_mistakes_and_asserted_data(tmp_path: Path):
         "armarius/bad.py:22 asserts made",
         "armarius/bad.py:24 asserts either is not None",
         "armarius/bad.py:27 catches AttributeError from made.go()",
+        "armarius/bad.py:31 catches TypeError from made()",
+        "armarius/bad.py:34 asserts first is not None",
+        "armarius/bad.py:36 asserts taken is not None",
         "armarius/past.py:4 catches TypeError from found = json.loads(body)",
         "remove ALLOWED[('armarius/bad.py', 'asserts gone')]",
     ]
