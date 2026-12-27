@@ -28,7 +28,14 @@
       "text": "You can communicate with animals as if they were human beings. Treat your score in Animal Ken as your score in a language that the animal speaks fluently in order to determine how well you can communicate, and you can use Animal Handling as a substitute for any social abilities affecting humans. Beyond this, this Ability has no effect on the attitude of animals to you, or you to animals. Other people cannot understand your communication with the animals.\n\n*Specialties:* a particular type of animal, a particular type of communication.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 159,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Communicate with animals as a fluent language and use Animal Handling for social Abilities with animals",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_area_lore",
@@ -61,7 +68,14 @@
       "summary": "Builds memory palaces. The character has five loci for each point of score. To memorize a complex scene, image or piece of writing, roll a stress die + Intelligence + Art of Memory against an Ease Factor of 9 or higher; on a success they remember it in exact detail and can recall it at will. Without this Ability, the roll is a stress die + Intelligence with 3 extra botch dice, and must be repeated to recall the memory.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 159,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Memory palaces with 5 x score loci, and Complex Memorization roll (Stress Die + Intelligence + Art of Memory vs 9/12/18+, or untrained with 3 extra botch dice)",
+          "moment": "Roll at the table",
+          "rules": "Abilities"
+        }
+      ]
     },
     {
       "id": "ab_artes_liberales",
@@ -84,7 +98,14 @@
       "summary": "The seven liberal arts, the basis of medieval higher education: grammar, logic, rhetoric, arithmetic, geometry, astronomy and music. Music here is theory, not singing or playing. For every point of score the character can read and write one writing system, such as the Latin or Greek alphabet, if they know a language that normally uses it. A score in any other Academic Knowledge without at least 1 in this one would be very rare.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 160,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Read and write one writing system per point of score for languages using that system",
+          "moment": "Roll at the table",
+          "rules": "Abilities"
+        }
+      ]
     },
     {
       "id": "ab_athletics",
@@ -299,7 +320,14 @@
       "summary": "Wakes a corpse for a time, by fifteen minutes of chanting. The corpse needs its skull, its spine and over half its long bones, and must have had no burial rites from a Divinely-sanctioned religion. Roll a stress die + Communication + Corpse Magic + the aura. An Ease Factor of 9 lets the character speak to the dead, 12 makes it answer truly or protects a corpse from Corpse Magic, 15 animates one that obeys while the character stays in sight of it, or may take over an animated one, and 18 animates one that goes on carrying out its orders once they leave. To command it, roll a stress die + Communication + Leadership; three failures lay it to rest. To leave its grave, the Penetration Total must exceed its Might, typically 9.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 162,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Casting Total (Communication + Corpse Magic + aura + stress die) vs 9–18 to question or animate a corpse, and Commanding roll (Communication + Leadership, capped by Language) with Penetration",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_craft",
@@ -325,7 +353,14 @@
       "text": "When using this Ability, each wound can only be treated once, regardless of its severity. Make a Presence + Crafter's Healing + stress die roll against an Ease Factor equal to the Improvement Ease Factor determined by the Wound Recovery Table (page 405). Healing a wound costs a Long-Term Fatigue level. If successful, the wound is healed one level: heavy wounds become medium, medium wounds light, and light wounds heal totally. If the roll fails, nothing happens besides fatigue loss. If the roll botches, the healer suffers a similar wound immediately. The wounded recipient gains a Warping Point each time this Ability is used on her, regardless of its success.\n\n*Specialties:* particular kinds of wounds.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 162,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Once-per-wound Presence + Crafter's Healing + stress die vs Wound Recovery Improvement Ease Factor, costing a Long-Term Fatigue level and inflicting a Warping Point (botch wounds the healer)",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_curse_throwing",
@@ -343,7 +378,14 @@
       "summary": "Lifts a disease, curse or harmful magical effect from someone by throwing it to another person or an animal. It cannot touch a Flaw, unless a faerie or magician imposed it for a limited time. The afflicted person must be present, and the recipient there in person or represented by an Arcane Connection. The ritual takes about an hour for every 5 points, or fraction, of the Ease Factor. Then roll a stress die + Presence + Curse-Throwing + the aura against 9 to 15 for an affliction, 9 to 18 for a disease, or 12 + the magnitude, Ability score or Might points spent for a spell, Supernatural Ability or power. It must also penetrate any Magic Resistance either of them has. On a botch, the curse comes to the character instead.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 163,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Casting Total (Presence + Curse-Throwing + aura + stress die) with Arcane Connection and cross-species modifiers vs 9–18+ and Penetration to transfer diseases, curses, or harmful effects",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_dead_language",
@@ -360,7 +402,14 @@
       "text": "This skill is similar to all other (Language) Abilities, but it is only available to educated characters. It grants the ability to speak a language which is no longer used as a native language in the areas the character has lived in. The most important example is Latin, the language of formal education in the West. It is also the common language of the Church and Order of Hermes. In other areas of the world, Arabic, Greek and Hebrew fill similar functions, although of these only Hebrew is a dead language.\n\n*Specialties:* academic usage, Church ceremonies, Hermetic usage.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 164,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Fluency scale (0–6) and conversation level (lower score, with dialect penalties) as a Language Ability",
+          "moment": "Roll at the table",
+          "rules": "Abilities"
+        }
+      ]
     },
     {
       "id": "ab_dominion_lore",
@@ -392,7 +441,14 @@
       "summary": "Finds things nearby with a dowsing rod and intuition. To find something specific, the character needs a sympathetic connection to it, such as bottled water from a stream when looking for running water. First name the area to search: if the thing isn't there, the search fails. Searching within 25 paces takes about two minutes, and each doubling of the distance takes four times as long. Roll Perception + Dowsing: something common within 25 paces, like water, has an Ease Factor of 9, and rarer things or greater distances raise it, so gold within 100 paces has 15.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 164,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Perception + Dowsing vs Ease Factor (9+ for common things within 25 paces, scaling with rarity and distance) with quadrupling search time",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_embitterment",
@@ -405,7 +461,14 @@
       "summary": "Turns a listener against someone they have counted a friend, through a round or more of conversation in a language they understand. Roll a stress die + Communication + Embitterment. The Ease Factor is 6 to turn them against a neighbor, 9 a spouse or friend, 12 close kin, 15 their lord and 18 their king. That makes them dislike the target; add 3 for hatred, which makes them want to do harm short of killing, or 6 for loathing, which makes them try to kill. It works at Range Voice on one person and lasts until the sun next rises or sets, or for Moon duration if the Ease Factor is raised by 3. The victim cannot resist it with loyalty or Personality Traits, but Hermetic magic can cancel or override it, treating its level as five times the score.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 245,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Communication + Embitterment + stress die vs 6–18 (+3 hatred, +6 loathing, +3 Moon duration) to turn a listener against another, with effective level 5 x score",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_enchanting",
@@ -422,7 +485,14 @@
       "summary": "Influences others through one particular performance ability. A general effect needs no words and works on animals too; a specific one works only on those who can understand its words. Roll a die + Communication + this Ability: an Ease Factor of 9 calms the upset, 12 wins someone's love, 15 incites a riot, and 24 might win back a soul from the Devil. It must penetrate any Magic Resistance. A botch inspires an unwanted emotion. Roll separately for the quality of the performance, which doesn't change the effect unless that roll botches: then the magic fails too.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 164,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Communication + Enchanting vs 9–24 with Penetration to inspire emotions through performance, gated by a separate performance roll",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_enigmatic_wisdom",
@@ -450,7 +520,14 @@
       "summary": "Commands someone to perform a task, after staring into their eyes for several seconds. This is generally impossible in combat. Roll Presence + Entrancement against the victim's Stamina roll, to which the storyguide may add from +3 for an innocuous command to +15 for a suicidal one. Magi have their Mentem Magic Resistance first, and roll Stamina only if the effect penetrates; work out Penetration with an Ease Factor of 6 + the victim's bonus. Anyone blind or with their eyes closed is immune, but nobody can look away while being Entranced unless they win the opposed roll.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 164,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Presence + Entrancement opposed by Stamina (+3 to +15 victim bonus) and Mentem Magic Resistance (Penetration Ease Factor 6 + bonus) to command a target",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_etiquette",
@@ -545,7 +622,14 @@
       "text": "By succeeding in an Ability check (Intelligence + Font of Knowledge + stress die) against an Ease Factor of (6 plus (3 times number of uses of Font of Knowledge that day)) a creature with this Ability may attempt a task with any untrained ability as if they possessed a score of 2. Failed attempts count towards the number of uses in a given day.\n\n*Specialties:* a particular topic.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 165,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Intelligence + Font of Knowledge + stress die vs 6 + 3 x prior uses that day to attempt an untrained task at score 2",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_great_weapon",
@@ -576,7 +660,14 @@
       "text": "Telling convincing lies, as well as feigning emotion, belief, or frame of mind. If you understand the person you are attempting to deceive (roll 9+ on Perception + Folk Ken), you gain a bonus of +1 to your Guile roll. This Ability also covers disguising yourself, and pretending to be something you are not. It is often an opposed roll, against the victim's Perception + Folk Ken or, for disguise, Perception + Awareness.\n\n*Specialties:* particular sorts of deception, lying to authority, fast talk, elaborate lies.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 165,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "+1 bonus to Guile after rolling 9+ on Perception + Folk Ken, and opposed deception or disguise roll against Perception + Folk Ken or Awareness",
+          "moment": "Roll at the table",
+          "rules": "Abilities"
+        }
+      ]
     },
     {
       "id": "ab_heartbeast",
@@ -606,7 +697,14 @@
       "summary": "Brings injury or ruin on an enemy. The character meets the victim's eyes and proclaims the hex aloud, traces occult signs on them, or uses an Arcane Connection and a likeness of them. They state what they intend and when it will happen. Roll a stress die + Intelligence + Hex + the aura + a modifier for the delay, from –12 for a moment to +12 for a lifetime. An Ease Factor of 6 brings a minor misfortune, 12 a serious one, 18 a major one, 24 a critical one and 30 a terminal one, such as sudden death. A botch may turn it on the character or someone close to them. Absolution in a religious ceremony undoes every hex on a person, and other supernatural effects can remove one. It is often a false power.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 165,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Intelligence + Hex + aura + delay modifier (–12 to +12) + stress die vs 6–30+ to inflict misfortune equivalent to 1–5 botches (effective level 10 per botch)",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_hunt",
@@ -638,7 +736,14 @@
       "summary": "Creates illusions in one person's mind, after talking for at least a minute with someone who can hear. Roll Communication + Induction. The Ease Factor rises with the risk of believing the illusion: 3 if innocuous, 6 if it may shame them, 9 if it may endanger others, 12 if it may endanger them and 15 if it may be suicidal. Add 3 to the roll if the victim is drunk, drugged, exhausted, critically ill or trusts the character, or if costly props were set up in advance; only one counts. After a success, fifteen minutes more and another roll, with the Ease Factor 3 lower, can raise the risk by a level. Unless the roll beats the Ease Factor by 6, or by as little as 3 with careful staging, the victim realizes afterwards that magic affected them.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 166,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Communication + Induction vs 3–15 (at most one +3 modifier) to create mind illusions, step up risk (-3 Ease Factor), and conceal magic (margin 6 minus up to 3 staging factors)",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_infernal_lore",
@@ -736,7 +841,14 @@
       "text": "Sleight of hand and knowledge of confidence games requiring sleight of hand. It requires a delicate touch and great hand-eye coordination. Legerdemain includes filching things from market stalls, cutting purses, and picking such locks as there are, as well as the \"magical\" trickery often used to raise money from credulous folk. The target of an attempt rolls Perception + Awareness to detect your actions. If the perceiver has Legerdemain skill, he may substitute that for Awareness if he wishes. On particularly delicate moves such as picking pockets, someone trying to spot the character using Legerdemain receives a +3 bonus.\n\n*Specialties:* filching, picking pockets, \"magic\" tricks.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 167,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Opposed detection roll against target's Perception + Awareness (or Legerdemain), with +3 to spot delicate moves such as picking pockets",
+          "moment": "Roll at the table",
+          "rules": "Abilities"
+        }
+      ]
     },
     {
       "id": "ab_living_language",
@@ -758,7 +870,14 @@
       "summary": "Fluency in one living language. The score measures how well the character communicates, rather than adding to a die roll: 4 is the least needed to study from a book, and 5 is fluent and the least needed to write one. When two people speak, the lower score decides how well they understand each other, and related languages or dialects can be used at a penalty. It also covers composing in the language and telling tales. Reading and writing need a score in Artes Liberales.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 167,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Fluency scale (0–6; 4 to study, 5 to write), conversation level set by lower score, and dialect penalties (–1 between dialects)",
+          "moment": "Roll at the table",
+          "rules": "Abilities"
+        }
+      ]
     },
     {
       "id": "ab_magic_lore",
@@ -792,7 +911,14 @@
       "summary": "Senses that a place or object is magical, but makes the character easier to affect: subtract the score from their Magic Resistance. Roll a simple die + Perception + Magic Sensitivity. The usual Ease Factor is 12 – the level of a Magic aura, 21 – the magnitude of a spell or of an enchanted item's most powerful effect, or 15 – one fifth of a magical creature's Magic Might.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 168,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Simple die + Perception + Magic Sensitivity vs 12 – aura, 21 – magnitude, or 15 – Might/5 to sense magic, and subtracting Magic Sensitivity score from Magic Resistance",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_magic_theory",
@@ -901,7 +1027,14 @@
       "summary": "Takes on a different identity, with a new body to match. Hair, complexion, build, height within the character's Size, apparent age and gender can all change, and no mundane examination can tell. Characteristics, Virtues and Flaws stay the same. Changing, or changing back, takes a round of concentration and a roll of Stamina + Persona against an Ease Factor of 9. The character has one identity for each point of score, designed as the score rises, and each has its own Personality Traits and habits. Being one needs no Disguise roll.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 169,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Stamina + Persona vs 9 to adopt or leave one of up to score designed identities, each with its own Personality Traits",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_philosophiae",
@@ -936,7 +1069,14 @@
       "summary": "Senses that something is wrong, or soon will be. The player or the storyguide can call for it whenever there is a chance to avoid danger. Roll Perception + Premonitions. The Ease Factor is 3 for imminent, mortal peril and rises as the danger is further off or less severe: 9 for mortal peril a week away, about 15 for a minor inconvenience about to happen. Beating it by 3 or more also gives some sense of what the danger is.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 170,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Perception + Premonitions vs 3–15+ to sense danger, with extra detail on a margin of 3 or more",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_profession",
@@ -999,7 +1139,14 @@
       "summary": "Sees through illusions, disguises and invisibility, and sees what is naturally invisible, such as spirits and the boundaries between regio levels. Roll Perception + Second Sight, almost always as a simple roll. The Ease Factor is usually 6 + the magnitude of the spell, or of the Might of the creature hiding, and 9 for a naturally invisible thing. It works on Hermetic concealment made with Imaginem but not other Forms, and can't show the true form of something really transformed.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 170,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Simple die + Perception + Second Sight vs 6 + magnitude for illusions, 9 for naturally invisible things, or regio boundary Ease Factors",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_sense_holiness_and_unholiness",
@@ -1017,7 +1164,14 @@
       "summary": "Feels the presence of good and evil. Roll Perception + Sense Holiness and Unholiness: an Ease Factor of 9 senses it in a general area, and 15 in a person or object. For a demon the Ease Factor is 0, but the character must penetrate its Magic Resistance. An angel hiding its nature has an Ease Factor of 15 and must be penetrated too; one that isn't hiding is always sensed. Strong Divine or Infernal auras may overwhelm the character. The Divine realm grants this Ability, so it uses that column of the realm interaction table.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 170,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Perception + Sense Holiness and Unholiness vs 9 (area), 15 (person, object, or hidden angel), or 0 (demon) with Penetration and Divine aura interaction",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_sense_passions",
@@ -1036,7 +1190,14 @@
       "summary": "Senses the feelings and desires of an intelligent being. Roll a stress die + Perception + Sense Passions + the aura: an Ease Factor of 9 finds their strongest emotion at the moment, 15 their most dominant Personality Trait, 12 the most powerful source of emotion in sight, and 6 whether an aura has a tarnish or temper, and which. It must penetrate any Magic Resistance. It can stand in for Second Sight to notice invisible or bodiless beings, without seeing them or seeing through illusions. It also tells that something is holy or unholy, but not which. It is either a false power or Infernal, so it always appears infernal to Divine or Infernal detection.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 170,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Stress die + Perception + Sense Passions + aura vs 6–15 with Penetration to sense emotions, dominant Personality Traits, aura tarnish/temper, invisible spirits, and holy or unholy presence",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_shapeshifter",
@@ -1051,7 +1212,14 @@
       "text": "You may change your shape into that of a mundane animal from the size of a robin (–10) to that of a bear (+2). This requires a few seconds' (one round's) concentration, and a roll of Stamina + Shapeshifter against an Ease Factor of 9. Changing back to human form requires the same concentration, and the same roll.\n\nYou have a limited repertoire of shapes, one for every point you have in the Shapeshift ability. Every time you raise the Ability by one point, you may choose a new shape.\n\n*Specialties:* One of your shapes, particular conditions for the change.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 171,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Stamina + Shapeshifter vs 9 to change into or out of one of up to score mundane animal shapes (Size –10 to +2)",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_single_weapon",
@@ -1098,7 +1266,14 @@
       "summary": "Calls mundane animals, which must live within a day's journey and which the character must be able to call aloud to. Roll Communication + Summon Animals against an Ease Factor of 9. They arrive within an hour, in 2 minutes if the roll beats the Ease Factor by 3, or in one round if it beats it by 6. The score sets how many come: from 1 animal of Size –2 at a score of 1 to 20 at a score of 5, or fewer larger or more smaller ones. The character cannot speak with them without another Ability such as Animal Ken, but they act as friends, and aggressive ones may fight in the character's defense.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 243,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Communication + Summon Animals vs 9 to summon mundane animals (arrival time 1 hour, 2 minutes at +3, 1 round at +6; count and Size by score)",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_survival",
@@ -1225,7 +1400,14 @@
       "summary": "Raises a wind by whistling, like any wind-based Creo Auram spell at Range Voice and Target Individual. Roll Stamina + Whistle Up The Wind: an Ease Factor of 6 brings a light breeze, 9 a moderate wind, 12 a strong wind, 15 a gale and 18 a hurricane. It blows on after the whistling stops, and drops one level of strength each day at sunset. To change it to another wind as strong, weaken it or end it, roll Communication + Music against the Ease Factors for maintaining concentration on a spell. Making it stronger needs a new Whistle Up The Wind roll.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 246,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Stamina + Whistle Up The Wind vs 6–18 to summon winds (diminishing one step each sunset), and Communication + Music vs spell Concentration Ease Factors to alter or end them",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     },
     {
       "id": "ab_wilderness_sense",
@@ -1242,7 +1424,14 @@
       "text": "You are mystically attuned to the ways of the wilderness. A Perception + Wilderness Sense roll against an Ease Factor of 9 lets you determine the direction of north, the upcoming weather, or the presence of natural hazards or resources. One roll will only reveal one piece of information.\n\n*Specialties:* direction, weather, hazards, resources.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 172,
-      "verified": true
+      "verified": true,
+      "not_applied": [
+        {
+          "effect": "Perception + Wilderness Sense vs 9 to learn direction of north, upcoming weather, or nearby natural hazards or resources",
+          "moment": "Roll at the table",
+          "rules": "Supernatural Abilities"
+        }
+      ]
     }
   ]
 }
