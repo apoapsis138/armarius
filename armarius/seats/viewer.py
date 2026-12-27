@@ -34,12 +34,20 @@ class Viewer:
             and record.owner in (self.id, TROUPE)
         )
 
+    def for_players(self) -> Viewer:
+        """Whose reading a copy for the players holds: in the player role the
+        viewer's own; a storyguide's is the table's, who play nobody, so it
+        never holds more than the storyguide reads."""
+        return self if self.role == "player" else TABLE
+
     def standing(self, record: Record) -> Standing:
         if self.runs(record):
             return "storyguide"
         return "player" if self.plays(record) else "anyone"
 
 
+#: Everyone at the table at once: whatever any player may read.
+TABLE = Viewer("", "player")
 #: Whoever is at the host's own desktop, which has no switch to the player's
 #: view yet.
 DESKTOP = Viewer(HOST, "storyguide")

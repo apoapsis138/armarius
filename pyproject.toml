@@ -108,7 +108,7 @@ exclude = [
     "armarius/gui/mystery_cults.py", "armarius/gui/note.py",
     "armarius/gui/overview.py", "armarius/gui/pages.py",
     "armarius/gui/players_section.py", "armarius/gui/polemic.py",
-    "armarius/gui/print_sheet.py", "armarius/gui/record_sections.py",
+    "armarius/gui/record_sections.py",
     "armarius/gui/region.py", "armarius/gui/research.py",
     "armarius/gui/ruled_entry.py", "armarius/gui/saga_content.py",
     "armarius/gui/saga_settings.py", "armarius/gui/season_dial.py",
@@ -123,8 +123,6 @@ exclude = [
     "armarius/gui/widgets/buttons.py",
     "armarius/gui/widgets/decks.py",
     "armarius/gui/widgets/tables.py",
-    "armarius/print_layout.py",
-    "armarius/markdown_sheet.py",
 ]
 pythonVersion = "3.14"
 # A tool may borrow the tests' helpers; the app itself never sees tests/.

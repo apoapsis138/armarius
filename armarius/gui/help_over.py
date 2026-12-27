@@ -50,6 +50,7 @@ CHAPTER_TOPICS: dict[type[QWidget], dict[str, str]] = {
         "Hermetic Magic": "tab-hermetic",
         "Secrets": "tab-secrets",
         "Known": "section-known-secrets",
+        "Manage": "tab-manage",
     },
 }
 #: The chapter a topic is about, where its page of help is another chapter's

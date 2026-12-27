@@ -159,19 +159,27 @@ def deleting(found: Subject, name: str, then: Character, what: str) -> FormReque
 
 
 def character_read(
-    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
+    saga: SagaReads,
+    viewer: Viewer,
+    character_id: str,
+    catalog: Catalog,
+    *,
+    for_players: bool = False,
 ) -> tuple[SeenContext, int] | None:
     """The character with that id as `viewer` may read them, for the port and
-    rules, with the version saved; None if there is none they may read."""
+    rules, with the version saved; None if there is none they may read. One
+    `for_players` holds only what `Viewer.for_players` reads of them, even if the
+    players don't know of them."""
+    reader = viewer.for_players() if for_players else viewer
     with saga.snapshot():
         stored, info = seen(viewer, saga, character_id), saga.info()
         if stored is None or not isinstance(stored.record, Character):
             return None
-        standing = viewer.standing(stored.record)
+        standing = reader.standing(stored.record)
         seen_character = as_seen(
             stored.record,
             standing,
-            lambda other: bool(other) and seen(viewer, saga, other) is not None,
+            lambda other: bool(other) and seen(reader, saga, other) is not None,
         )
     viewed = SeenContext(saga=info, seen=seen_character, place=NO_AURA, catalog=catalog)
     return viewed, stored.version

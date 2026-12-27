@@ -22,6 +22,7 @@ from .changed_in_play import (
 )
 from .characteristics import age, characteristic_roll, characteristic_total, size_total
 from .checklist import CHARACTER_CHECKS, CHECKS_BY_PART, CreationPart
+from .condition import FATIGUE_LEVELS, wound_ranges
 from .confidence import (
     award_confidence,
     confidence_points,
@@ -195,6 +196,7 @@ __all__ = [
     "CHARACTERISTIC_COSTS",
     "CHARACTER_CHECKS",
     "CHECKS_BY_PART",
+    "FATIGUE_LEVELS",
     "MOST_BOTCH_ADJUSTMENT",
     "MOST_BOTCH_DICE",
     "MOST_CLAIMED",
@@ -364,6 +366,7 @@ __all__ = [
     "with_realms",
     "with_reputation",
     "worst",
+    "wound_ranges",
     "year_left",
     "yearly_vis",
     "yearly_xp",

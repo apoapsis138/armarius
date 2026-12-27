@@ -1,65 +1,81 @@
-"""A printed sheet (print_layout.Document) as Markdown: the same record,
+"""A printed sheet (`print_layout.Document`) as Markdown: the same record,
 copy and sheet the PDF prints, as a text file any editor or wiki reads.
 
-Pattern: a second renderer (an interpreter) over the same Document: the
-builders don't change, only what draws their blocks. Markdown can't draw
-paper, so the Art and Ability symbols and the lines left to pencil in
-(spare weapon rows, Equipment lines, empty wound boxes) are left off; the
-Characteristics and facts become short tables, Fatigue and Wounds a small
-table each with the current level marked, and every table is a GitHub
-one. No UI library."""
+Markdown can't draw paper, so the Art and Ability symbols and the ruled
+lines to pencil in are left off, and scores, facts, Fatigue and Wounds are
+GitHub tables. Words a person typed are escaped, so they read as typed;
+only a Virtue, Flaw or spell's text from the book is Markdown already.
+"""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 
 from . import print_layout as pl
 
-#: Marks the Fatigue level the character is at.
-NOW = "◀ now"
+#: What Markdown may read as a mark wherever it stands.
+_MARKS = re.compile(r"[\\`*_\[\]<>~|&]")
+#: What it reads as a heading, a list or a rule only where a line starts.
+#: So does a # that ends a heading.
+_LINE_START = re.compile(r"^(#|\+|-|=|\d+(?=[.)]))|(?<= )#(?=#*$)", re.MULTILINE)
 
 
-def _cell(text: str) -> str:
-    """Words for a table cell: one line, its bars escaped."""
-    return " ".join(text.split()).replace("|", "\\|")
+def _words(text: str) -> str:
+    """Plain words that read in Markdown as they were typed."""
+    lines = "\n".join(line.strip() for line in text.splitlines())
+    escaped = _MARKS.sub(r"\\\g<0>", lines)
+    return _LINE_START.sub(
+        lambda m: f"{m[0]}\\" if m[0].isdigit() else f"\\{m[0]}", escaped
+    )
 
 
-def _styled(text: str, style: str) -> str:
-    if not text.strip():
-        return text
-    marks = {"bold": "**", "italic": "*", "struck": "~~"}.get(style, "")
-    return f"{marks}{text}{marks}" if marks else text
+def _line(text: str) -> str:
+    """Plain words on one line, for a heading or a table's cell."""
+    return _words(" ".join(text.split()))
+
+
+def _styled(words: str, style: str) -> str:
+    marks = {"bold": "**", "italic": "*"}.get(style, "")
+    return f"{marks}{words}{marks}" if words else ""
 
 
 def _table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
-    """A GitHub table; a header of blanks keeps a table that has none."""
-    head = [_cell(h) or " " for h in header]
+    """A GitHub table of cells already written; a header of blanks keeps a
+    table that has none."""
+    head = [h or " " for h in header]
     lines = [
         "| " + " | ".join(head) + " |",
         "| " + " | ".join("---" for _ in head) + " |",
     ]
-    lines += ["| " + " | ".join(_cell(c) for c in row) + " |" for row in rows]
+    lines += ["| " + " | ".join(row) + " |" for row in rows]
     return "\n".join(lines)
 
 
 def _title(b: pl.Title) -> str:
-    return f"# {b.name}\n\n*{b.subtitle}*" if b.subtitle else f"# {b.name}"
+    under = f"\n\n*{_line(b.subtitle)}*" if b.subtitle else ""
+    return f"# {_line(b.name)}{under}"
 
 
 def _heading(b: pl.Heading) -> str:
-    return f"{'#' * (b.level + 1)} {b.text}"
+    return f"{'#' * (b.level + 1)} {_line(b.text)}"
 
 
 def _boxes(b: pl.ScoreBoxes) -> str:
-    return _table([label for label, _ in b.items], [[v for _, v in b.items]])
+    return _table(
+        [_line(label) for label, _ in b.items], [[_line(v) for _, v in b.items]]
+    )
 
 
 def _facts(b: pl.Facts) -> str:
-    return _table(["", ""], [[f"**{label}**", value] for label, value in b.facts])
+    return _table(
+        ["", ""],
+        [[_styled(_line(label), "bold"), _line(value)] for label, value in b.facts],
+    )
 
 
 def _paragraph(b: pl.Paragraph) -> str:
-    return _styled(b.text, b.style)
+    return _styled(_words(b.text), "italic" if b.note else "")
 
 
 def _table_block(b: pl.Table) -> str:
@@ -67,76 +83,61 @@ def _table_block(b: pl.Table) -> str:
     rows: list[list[str]] = []
     for i, row in enumerate(b.rows):
         if i in groups:
-            rows.append([f"**{groups[i]}**", *("" for _ in row[1:])])
-        rows.append([_styled(c.text, c.style) for c in row])
+            rows.append([_styled(_line(groups[i]), "bold"), *("" for _ in row[1:])])
+        rows.append([_styled(_line(c.text), c.style) for c in row])
     return _table([c.title for c in b.columns], rows)
 
 
 def _entry(b: pl.Entry) -> str:
-    note = f" ({b.note})" if b.note else ""
-    summary = f": {b.summary}" if b.summary else ""
-    return f"- **{b.name}**{note}{summary}"
+    note = f" ({_line(b.note)})" if b.note else ""
+    # Indented, so that each paragraph, list and table stays in the list's item.
+    summary = ": " + re.sub(r"\n(?=[^\n])", "\n  ", b.summary) if b.summary else ""
+    return f"- **{_line(b.name)}**{note}{summary}"
 
 
 def _columns(b: pl.Columns) -> str:
     return _join([*b.left, *b.right])
 
 
+def _flow(b: pl.Flow) -> str:
+    return _join(b.blocks)
+
+
 def _condition(b: pl.Condition) -> str:
     fatigue = _table(
-        ["Fatigue", "Penalty", "Recovery", ""],
-        [[r.name, r.penalty, r.recovery, ""] for r in b.fatigue.rows],
+        ["Fatigue", "Penalty", "Recovery"],
+        [[r.name, r.penalty, r.recovery] for r in b.fatigue],
     )
-    # The current level is the last one ticked (Fresh when none is).
-    ticked = [i for i, r in enumerate(b.fatigue.rows) if r.ticked]
-    now = ticked[-1] if ticked else 0
-    lines = fatigue.split("\n")
-    lines[2 + now] = lines[2 + now][: -len(" |")] + f"{NOW} |"
     wounds = _table(
         ["Wounds", "Range", "Penalty", "Taken"],
-        [[r.name, r.range, r.penalty, str(r.ticked)] for r in b.wounds.rows],
+        [[r.name, r.range, r.penalty, ""] for r in b.wounds],
     )
-    return "\n".join(lines) + "\n\n" + wounds
+    return f"{fatigue}\n\n{wounds}"
 
 
 def _combat(b: pl.CombatSummary) -> str:
     return _table(
         ["Armor Worn", "Soak", "Load", "Encumbrance"],
-        [[b.armour or "—", b.soak, b.load, b.encumbrance]],
+        [["", b.soak, "", b.encumbrance]],
     )
 
 
-def _weapons(b: pl.Weapons) -> str:
-    rows = [
-        [r.name, r.initiative, r.attack, r.defence, r.damage, r.load]
-        for r in b.rows
-        if r.name
-    ]
-    if not rows:
-        return ""
-    return _table(["Weapon", "Init", "Atk", "Dfn", "Dam", "Load"], rows)
-
-
-def _equipment(b: pl.Equipment) -> str:
-    if not b.items:
-        return ""
-    return "**Equipment:** " + ", ".join(b.items)
-
-
 def _grimoire(b: pl.GrimoireTitle) -> str:
-    return f"## Grimoire\n\n*The formulaic spells of {b.owner}*"
+    return f"## Grimoire\n\n*The formulaic spells of {_line(b.owner)}*"
 
 
 def _spell(b: pl.Spell) -> str:
-    lines = [f"#### {b.name} ({b.arts})", "", b.parameters]
-    if b.casting:
-        lines += ["", f"*{b.casting}*"]
-    if b.description:
-        lines += ["", b.description]
-    return "\n".join(lines)
+    casting = _styled(_line(b.casting), "italic")
+    parts = (_line(b.parameters), casting, b.description)
+    title = f"#### {_line(b.name)} ({_line(b.arts)})"
+    return "\n\n".join(filter(None, (title, *parts)))
 
 
-#: How each kind of block is written; those left off write "".
+def _nothing(_block: pl.Block) -> str:
+    return ""
+
+
+#: How each kind of block is written; those only paper has write "".
 _WRITERS: dict[type, Callable[..., str]] = {
     pl.Title: _title,
     pl.Heading: _heading,
@@ -146,15 +147,15 @@ _WRITERS: dict[type, Callable[..., str]] = {
     pl.Table: _table_block,
     pl.Entry: _entry,
     pl.Columns: _columns,
-    pl.Flow: lambda b: _join(b.blocks),
+    pl.Flow: _flow,
     pl.Condition: _condition,
     pl.CombatSummary: _combat,
-    pl.Weapons: _weapons,
-    pl.Equipment: _equipment,
+    pl.Weapons: _nothing,
+    pl.Equipment: _nothing,
     pl.GrimoireTitle: _grimoire,
     pl.Spell: _spell,
-    pl.Blanks: lambda _b: "",
-    pl.NewPage: lambda _b: "",
+    pl.Blanks: _nothing,
+    pl.NewPage: _nothing,
 }
 
 
@@ -174,14 +175,13 @@ def _join(blocks: Sequence[pl.Block]) -> str:
     ]
     # A heading with nothing written under it (Raw Vis's pencil lines
     # alone) is left off too.
-    kept = [
-        (block, text)
-        for k, (block, text) in enumerate(written)
-        if not isinstance(block, pl.Heading)
-        or (k + 1 < len(written) and _level(written[k + 1][0]) > block.level)
-    ]
+    kept: list[tuple[pl.Block, str]] = []
+    for block, text in reversed(written):
+        under = _level(kept[-1][0]) if kept else 0
+        if not isinstance(block, pl.Heading) or under > block.level:
+            kept.append((block, text))
     out: list[str] = []
-    for block, text in kept:
+    for block, text in reversed(kept):
         if out and isinstance(block, pl.Entry) and out[-1].startswith("- "):
             out[-1] += "\n" + text
         else:

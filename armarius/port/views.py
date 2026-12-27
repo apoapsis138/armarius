@@ -633,14 +633,24 @@ _ACTS: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
 
 
 def character_sheet(
-    saga: SagaReads, viewer: Viewer, character_id: str, catalog: Catalog
+    saga: SagaReads,
+    viewer: Viewer,
+    character_id: str,
+    catalog: Catalog,
+    *,
+    for_players: bool = False,
 ) -> SheetView | None:
-    """The sheet of the character with that id as `viewer` may have it; None
-    if there is none they may read, which says nothing of which."""
+    """The sheet of the character with that id as `viewer` may have it, or
+    `for_players` as `character_read` reads it; None if there is none they may
+    read, which says nothing of which."""
     with saga.snapshot():
-        found = character_read(saga, viewer, character_id, catalog)
+        found = character_read(
+            saga, viewer, character_id, catalog, for_players=for_players
+        )
         if found is None:
             return None
+        if for_players:
+            viewer = viewer.for_players()
         viewed, version = found
         covenant = _covenant_name(viewed.seen, saga, viewer)
         holder = sigil_holder(saga, viewer, viewed.seen)

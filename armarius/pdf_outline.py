@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from pathlib import Path
 
 _TRAILER = re.compile(rb"trailer\s*<<(.*?)>>\s*startxref\s*(\d+)", re.DOTALL)
 _REF = re.compile(rb"(\d+)\s+0\s+R")
@@ -59,13 +58,12 @@ def _text(words: str) -> bytes:
     return b"<FEFF" + words.encode("utf-16-be").hex().upper().encode() + b">"
 
 
-def add_outline(path: Path, entries: Sequence[tuple[str, int]]) -> None:
-    """Add a bookmark for each of `entries` (its title, and the page it
-    starts on, counted from 0) to the PDF at `path`, and have a reader
-    show them when it opens the file."""
+def add_outline(data: bytes, entries: Sequence[tuple[str, int]]) -> bytes:
+    """The PDF `data` with a bookmark for each of `entries` (its title, and
+    the page it starts on, counted from 0), which a reader shows when it
+    opens the file."""
     if not entries:
-        return
-    data = path.read_bytes()
+        return data
     trailers = list(_TRAILER.finditer(data))
     if not trailers:
         raise ValueError("The PDF has no trailer to add bookmarks after.")
@@ -100,18 +98,17 @@ def add_outline(path: Path, entries: Sequence[tuple[str, int]]) -> None:
         body.rstrip(),
         outline,
     )
-    _append(path, data, objects, trailer, previous, max(objects) + 1)
+    return _append(data, objects, trailer, previous, max(objects) + 1)
 
 
 def _append(
-    path: Path,
     data: bytes,
     objects: dict[int, bytes],
     trailer: bytes,
     previous: int,
     size: int,
-) -> None:
-    """Write `objects` after the file, with their cross references and a
+) -> bytes:
+    """The file with `objects` after it, with their cross references and a
     trailer that points back to the one before."""
     out = bytearray(data if data.endswith(b"\n") else data + b"\n")
     offsets: dict[int, int] = {}
@@ -146,11 +143,10 @@ def _append(
             xref,
         )
     )
-    path.write_bytes(bytes(out))
+    return bytes(out)
 
 
-def outline_titles(path: Path) -> list[str]:
+def outline_titles(data: bytes) -> list[str]:
     """The titles of the PDF's bookmarks, in order (for a check)."""
-    data = path.read_bytes()
     found = re.findall(rb"/Title\s*<FEFF([0-9A-F]*)>", data)
     return [bytes.fromhex(h.decode()).decode("utf-16-be") for h in found]

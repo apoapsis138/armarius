@@ -15,19 +15,21 @@ where it was placed, so nothing is drawn past the page's printed area.
 from __future__ import annotations
 
 import html
+from bisect import bisect_left
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
+from typing import ClassVar
 
 from PySide6.QtCore import (
+    QBuffer,
     QByteArray,
+    QIODevice,
     QMarginsF,
-    QPoint,
     QPointF,
     QRectF,
     QSizeF,
     Qt,
-    QUrl,
 )
 from PySide6.QtGui import (
     QColor,
@@ -40,33 +42,28 @@ from PySide6.QtGui import (
     QPdfWriter,
     QPen,
     QPixmap,
-    QRegion,
     QTextDocument,
-    QTextOption,
 )
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QWidget
 
-from .. import artwork
-from .. import handout_layout as hl
+from .. import artwork, markup
 from .. import print_layout as pl
 from ..pdf_outline import add_outline
 from ..style.palettes import CARD_OPACITY, in_brightness
-from . import handout_page, marks, pictures
+from . import marks, pictures
 from .image_cache import cached_image
-from .markup_html import to_html
 from .style import liveries
-from .style.illumination import IlluminatedInitial
-from .style.ornaments import ShortRule
 from .style.paper import paper
-from .themes import SCRIPTORUM, Palette
-
-#: The palette a sheet is printed in.
-PARCHMENT: Palette = SCRIPTORUM
+from .themes import Palette
 
 #: The page's printed area, in points from its edges: room for the frame
 #: and the band on the binding (left) side.
 LEFT, RIGHT, TOP, BOTTOM = 62.0, 50.0, 58.0, 58.0
+#: Room for a chapter's heading and a section's above what they head.
+UNDER_HEADINGS = 60.0
+#: How many letters back from a page's end to look for a space to break at:
+#: more than a line holds, so a word that fits on a line is never broken.
+LAST_WORD = 300
 #: The frame's outer and inner rules, in points from the page's edges.
 OUTER, INNER = 22.0, 26.0
 #: The space after each kind of block.
@@ -83,14 +80,12 @@ def _font(
     bold: bool = False,
     italic: bool = False,
     caps: bool = False,
-    struck: bool = False,
     family: str = pictures.SERIF,
 ) -> QFont:
     font = QFont(family)
     font.setPointSizeF(size)
     font.setBold(bold)
     font.setItalic(italic)
-    font.setStrikeOut(struck)
     # Hinting snaps each glyph to the writer's coarse 72-dpi grid, which on
     # paper reads as uneven gaps inside words: set the outlines as drawn.
     font.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
@@ -135,7 +130,12 @@ def _picture(svg_path: Path, colour: str, pixels: int = SYMBOL_PIXELS) -> QPixma
 
 
 def _art_picture(art: str, colour: str) -> QPixmap:
-    return _picture(artwork.art_symbol(art), colour)
+    return _picture(artwork.art_symbol(art.lower()), colour)
+
+
+def _plain(text: str) -> str:
+    """The book's words without their Markdown marks."""
+    return markup.plain(markup.markdown_text(text))
 
 
 #: The side, in points, of the House's mark beside the title, in the
@@ -156,20 +156,16 @@ def _card_wash(palette: Palette) -> QColor:
 
 
 class Sheet:
-    """Draws one Document onto a PDF, in a theme (by name, style.palettes):
-    its colours, paper and House mark. On the theme's paper it is drawn in
-    the app's brightness (`options.dark`), on plain white in the theme's
-    light palette (PrintOptions.prints_dark)."""
+    """Draws one Document onto a PDF, in the theme `options` gives it: its
+    colours, paper and House mark. On the theme's paper it is drawn in the
+    app's brightness (`options.dark`), on plain white in the theme's light
+    palette (PrintOptions.prints_dark)."""
 
     def __init__(
-        self,
-        path: Path,
-        doc: pl.Document,
-        options: pl.PrintOptions,
-        theme: str = PARCHMENT.name,
-        writer: QPdfWriter | None = None,
+        self, doc: pl.Document, options: pl.PrintOptions, writer: QPdfWriter
     ) -> None:
         self.doc = doc
+        theme = pl.theme_for(doc, options)
         self.p = in_brightness(theme, options.prints_dark)
         found = liveries.named(theme)
         look = found.look if found is not None else liveries.SCRIPTORUM_LOOK
@@ -183,17 +179,12 @@ class Sheet:
         self.page_colour = QColor(self.p["background"] if options.textured else "white")
         width, height = pl.PAPER_POINTS[options.paper]
         self.page_size = QSizeF(width, height)
-        #: The PDF drawn on: its own, or a book's that holds several sheets.
-        self.writer = writer or pdf_writer(path, doc.title, options.paper)
+        #: The PDF drawn on, which may hold several sheets.
+        self.writer = writer
         self.width = width - LEFT - RIGHT
         self.height = height - TOP - BOTTOM
         #: Where the printed area starts on each page, in points.
         self.left, self.top = LEFT, TOP
-        #: How many pages the document took, once it is being drawn.
-        self.page_count = 0
-        #: Each picture's pixmap by its bytes, read once while this sheet
-        #: is drawn, or why the bytes can't be drawn.
-        self._pictures: dict[bytes, handout_page.Drawn] = {}
         self.painter: QPainter | None = None
         self.ink = QColor(self.p["foreground"])
         self.red = QColor(self.p["heading"])
@@ -205,50 +196,33 @@ class Sheet:
         #: The wash inside a ruled panel: cream over light paper, the app's
         #: card ground over dark paper (a cream would grey it).
         self.wash = _card_wash(self.p) if self.p.dark else QColor(CREAM_WASH)
-        self._measures: dict[type, Callable] = {
-            pl.Title: self._title_h,
+        self._measures: dict[type, Callable[..., float]] = {
             pl.Heading: self._heading_h,
-            pl.ScoreBoxes: self._boxes_h,
             pl.Facts: self._facts_h,
             pl.Paragraph: self._paragraph_h,
             pl.Table: self._table_h,
             pl.Entry: self._entry_h,
-            pl.Flow: lambda b, w: self._flow_piece(b, w).height,
+            pl.Flow: self._flow_h,
             pl.Columns: self._columns_h,
             pl.Condition: self._condition_h,
-            pl.CombatSummary: lambda b, w: 64.0,
-            pl.Weapons: lambda b, w: 46.0 + len(b.rows) * 15,
-            pl.Equipment: lambda b, w: 24.0 + b.lines * 14,
-            pl.GrimoireTitle: lambda b, w: 62.0,
             pl.Spell: self._spell_h,
-            pl.Blanks: lambda b, w: 4.0 + b.lines * 14,
-            pl.Passage: lambda b, w: self._passage_doc(b, w).size().height(),
-            pl.Flourish: lambda b, w: float(ShortRule.HEIGHT),
-            pl.Picture: self._picture_h,
-            pl.NewPage: lambda b, w: 0.0,
         }
-        self._painters: dict[type, Callable] = {
+        self._painters: dict[type, Callable[..., None]] = {
             pl.Title: self._title,
             pl.Heading: self._heading,
             pl.ScoreBoxes: self._boxes,
             pl.Facts: self._facts,
             pl.Paragraph: self._paragraph,
-            pl.Table: self._table,
             pl.Entry: self._entry,
-            pl.Flow: self._flow,
-            pl.Columns: self._columns,
             pl.Condition: self._condition,
             pl.CombatSummary: self._combat,
             pl.Weapons: self._weapons,
             pl.Equipment: self._equipment,
             pl.GrimoireTitle: self._grimoire_title,
-            pl.Spell: self._spell,
             pl.Blanks: self._blanks,
-            pl.Passage: self._passage,
-            pl.Flourish: self._flourish,
-            pl.Picture: self._placed_picture,
-            pl.NewPage: lambda *args: None,
         }
+        #: The document's blocks, a paragraph longer than a page in parts.
+        self.blocks = [part for block in doc.blocks for part in self._parted(block)]
 
     # ------------------------------------------------------------ text
 
@@ -261,6 +235,35 @@ class Sheet:
         metrics = QFontMetricsF(font, self.writer)
         flags = int(Qt.TextFlag.TextWordWrap)
         return metrics.boundingRect(QRectF(0, 0, width, 100000), flags, words).height()
+
+    def parts(
+        self, words: str, font: QFont, width: float, above: float = 0.0
+    ) -> list[str]:
+        """`words` in parts broken between words, or between letters where
+        there are no spaces, each short enough for one page under its headings
+        and what else is `above` it; all of them together if they fit."""
+        found: list[str] = []
+        room = self.height - UNDER_HEADINGS - above
+        while self.text_height(words, font, width) > room:
+            past = bisect_left(
+                range(1, len(words)),
+                True,
+                key=lambda end: self.text_height(words[:end], font, width) > room,
+            )
+            cut = max(past, 1)
+            for back in range(cut, max(cut - LAST_WORD, 0), -1):
+                if words[back].isspace():
+                    cut = back
+                    break
+            found.append(words[:cut].rstrip())
+            words = words[cut:].lstrip()
+        return [*found, words]
+
+    def _parted(self, block: pl.Block) -> list[pl.Block]:
+        if not isinstance(block, pl.Paragraph):
+            return [block]
+        parts = self.parts(block.text, self._paragraph_font(block), self.width)
+        return [replace(block, text=part) for part in parts]
 
     def text(
         self,
@@ -284,11 +287,9 @@ class Sheet:
         """A line to pencil something in on."""
         self.line(self.label, 0.4, x, y, x + width, y)
 
-    def box(self, x: float, y: float, filled: bool = False, side: float = 9) -> None:
+    def box(self, x: float, y: float) -> None:
         self.qp.setPen(QPen(self.ink, 0.7))
-        self.qp.setBrush(self.ink if filled else Qt.BrushStyle.NoBrush)
-        self.qp.drawRect(QRectF(x, y, side, side))
-        self.qp.setBrush(Qt.BrushStyle.NoBrush)
+        self.qp.drawRect(QRectF(x, y, 9, 9))
 
     def symbol(
         self, symbol: pl.Symbol, rect: QRectF, colour: str | None = None
@@ -319,17 +320,31 @@ class Sheet:
 
     # ------------------------------------------------------------ measures
 
-    def measure(self, block: pl.Block, width: float) -> float:
-        return self._measures[type(block)](block, width)
+    #: The height of each kind of block that is always as tall.
+    HEIGHTS: ClassVar[dict[type[pl.Block], float]] = {
+        pl.Title: 64.0,
+        pl.ScoreBoxes: 42.0,
+        pl.CombatSummary: 64.0,
+        pl.GrimoireTitle: 62.0,
+    }
+    #: The height of each kind of block with lines to pencil in: with none,
+    #: and what each adds.
+    LINED: ClassVar[dict[type[pl.Block], tuple[float, int]]] = {
+        pl.Weapons: (46.0, 15),
+        pl.Equipment: (24.0, 14),
+        pl.Blanks: (4.0, 14),
+    }
 
-    def _title_h(self, block: pl.Title, width: float) -> float:
-        return 64.0
+    def measure(self, block: pl.Block, width: float) -> float:
+        if isinstance(block, pl.Weapons | pl.Equipment | pl.Blanks):
+            least, line = self.LINED[type(block)]
+            return least + block.lines * line
+        if (fixed := self.HEIGHTS.get(type(block))) is not None:
+            return fixed
+        return self._measures[type(block)](block, width)
 
     def _heading_h(self, block: pl.Heading, width: float) -> float:
         return 30.0 if block.level == 1 else 18.0
-
-    def _boxes_h(self, block: pl.ScoreBoxes, width: float) -> float:
-        return 42.0
 
     def _fact_rows(self, block: pl.Facts) -> list[tuple[tuple[str, str], ...]]:
         n = block.columns
@@ -343,13 +358,7 @@ class Sheet:
         return sum(self._fact_row_h(r, cell) + 3 for r in self._fact_rows(block))
 
     def _paragraph_font(self, block: pl.Paragraph) -> QFont:
-        size = 8.5 if block.size == "small" else 10.5
-        return _font(
-            size,
-            bold=block.style == "bold",
-            italic=block.style == "italic",
-            struck=block.style == "struck",
-        )
+        return _font(8.5, italic=True) if block.note else _font(10.5)
 
     def _paragraph_h(self, block: pl.Paragraph, width: float) -> float:
         return self.text_height(block.text, self._paragraph_font(block), width)
@@ -364,12 +373,7 @@ class Sheet:
             width -= self.ROW - 1
         room = width - 6
         for size in (9.5, 8.5):
-            font = _font(
-                size,
-                bold=cell.style == "bold",
-                italic=cell.style == "italic",
-                struck=cell.style == "struck",
-            )
+            font = _font(size, bold=cell.style == "bold", italic=cell.style == "italic")
             if QFontMetricsF(font, self.writer).horizontalAdvance(cell.text) <= room:
                 return font, self.ROW
         return font, max(self.ROW, self.text_height(cell.text, font, room) + 4)
@@ -411,40 +415,23 @@ class Sheet:
     def _table_h(self, block: pl.Table, width: float) -> float:
         return self._table_piece(block, width).height
 
-    #: An entry's name: semibold, a little under the body text, so a page
-    #: of Virtues or Boons doesn't sit darker than the prose around it.
-    ENTRY_NAME, ENTRY_NOTE = _font(10), _font(7.5, caps=True)
-    ENTRY_NAME.setWeight(QFont.Weight.DemiBold)
-
-    def _entry_lines(self, block: pl.Entry, width: float) -> tuple[float, bool]:
-        """The height of an entry's name, wrapped to the width, and whether
-        its note goes on a line of its own (when it doesn't fit beside)."""
-        note = QFontMetricsF(self.ENTRY_NOTE, self.writer).horizontalAdvance(block.note)
-        wide = QFontMetricsF(self.ENTRY_NAME, self.writer).horizontalAdvance(block.name)
-        beside = not block.note or wide + note + 12 <= width - 6
-        name = self.text_height(block.name, self.ENTRY_NAME, width - 6)
-        return max(14.0, name), not beside
-
     def _run_in(self, block: pl.Entry, width: float) -> QTextDocument:
-        """A run-in entry as one paragraph `width` wide: its name in
+        """An entry as one paragraph `width` wide: its name in
         semibold, its tier and category in small capitals, its summary."""
         doc = QTextDocument()
         doc.documentLayout().setPaintDevice(self.writer)
         doc.setDocumentMargin(0)
         doc.setDefaultFont(_font(9))
         doc.setTextWidth(width)
-        label = self.p["label"]
+        label, words = self.p["label"], html.escape(_plain(block.summary))
         note = (
-            f'&nbsp; <span style="font-size:6.5pt; font-variant:small-caps; '
+            f'&nbsp; <span style="font-family:{pictures.SERIF}; font-size:6.5pt; '
+            f"font-variant:small-caps; "
             f'color:{label}">{html.escape(block.note)}</span>'
             if block.note
             else ""
         )
-        summary = (
-            f'&nbsp; <span style="color:{label}">{html.escape(block.summary)}</span>'
-            if block.summary
-            else ""
-        )
+        summary = f'&nbsp; <span style="color:{label}">{words}</span>' if words else ""
         doc.setHtml(
             f'<span style="font-size:10pt; font-weight:600; '
             f'color:{self.p["foreground"]}">{html.escape(block.name)}</span>'
@@ -453,13 +440,7 @@ class Sheet:
         return doc
 
     def _entry_h(self, block: pl.Entry, width: float) -> float:
-        if block.run_in:
-            return self._run_in(block, width - 6).size().height()
-        name, below = self._entry_lines(block, width)
-        summary = (
-            self.text_height(block.summary, _font(9), width - 8) if block.summary else 0
-        )
-        return name + (11 if below else 1) + summary
+        return self._run_in(block, width - 6).size().height()
 
     def _flow_units(self, block: pl.Flow, width: float) -> list[tuple[int, int, float]]:
         """A flow's blocks as the units its columns break between (first,
@@ -481,6 +462,9 @@ class Sheet:
         rows = tuple(tall for _, _, tall in self._flow_units(block, width))
         piece = pl.Piece(sum(rows), GAP, rows=rows, two_up=True)
         return replace(piece, height=pl.two_up_height(piece))
+
+    def _flow_h(self, block: pl.Flow, width: float) -> float:
+        return self._flow_piece(block, width).height
 
     def _flow(
         self,
@@ -510,22 +494,29 @@ class Sheet:
         return max(self._run_h(block.left, left), self._run_h(block.right, right)) - GAP
 
     def _condition_h(self, block: pl.Condition, width: float) -> float:
-        return 28.0 + max(len(block.fatigue.rows), len(block.wounds.rows) + 1) * 13
+        return 28.0 + max(len(block.fatigue), len(block.wounds) + 1) * 13
 
     #: A spell's name, Arts, parameters and Casting Total, above its words.
     SPELL_HEAD = 43.0
     #: The space between a spell's paragraphs.
     SPELL_GAP = 4.0
 
-    def _spell_parts(self, block: pl.Spell) -> list[str]:
-        """A spell's description, paragraph by paragraph."""
-        return [p.strip() for p in block.description.split("\n\n") if p.strip()]
+    def _spell_parts(self, block: pl.Spell, width: float) -> list[str]:
+        """A spell's description, paragraph by paragraph, one longer than a
+        page in parts unless the spell fits on one page whole."""
+        told = [p.strip() for p in _plain(block.description).split("\n\n")]
+        told, font = [p for p in told if p], _font(9.5)
+        tall = sum(self.SPELL_GAP + self.text_height(p, font, width - 10) for p in told)
+        if self.SPELL_HEAD + tall <= self.height:
+            return told
+        head = self.SPELL_HEAD + self.SPELL_GAP
+        return [part for p in told for part in self.parts(p, font, width - 10, head)]
 
     def _spell_rows(self, block: pl.Spell, width: float) -> tuple[float, ...]:
         """Each paragraph's height, with the space before it."""
         return tuple(
             self.SPELL_GAP + self.text_height(part, _font(9.5), width - 10)
-            for part in self._spell_parts(block)
+            for part in self._spell_parts(block, width)
         )
 
     def _spell_h(self, block: pl.Spell, width: float) -> float:
@@ -549,8 +540,6 @@ class Sheet:
             self._spell(block, x, y, w, part)
         elif isinstance(block, pl.Flow):
             self._flow(block, x, y, w, part)
-        elif isinstance(block, pl.Passage):
-            self._passage(block, x, y, w, part)
         else:
             self._painters[type(block)](block, x, y, w)
 
@@ -632,7 +621,7 @@ class Sheet:
             y += h + 3
 
     def _paragraph(self, block: pl.Paragraph, x: float, y: float, w: float) -> None:
-        colour = self.label if block.style == "italic" else self.ink
+        colour = self.label if block.note else self.ink
         self.text(
             QRectF(x, y, w, 100000), block.text, self._paragraph_font(block), colour
         )
@@ -692,7 +681,7 @@ class Sheet:
         """The table's header, then its rows `first` to `last` (`heights`
         each, with any group name); a part starting inside a group sets the
         group's name again atop it."""
-        xs, at = [], x
+        xs, at = list[float](), x
         for column in block.columns:
             xs.append(at)
             at += column.width * w
@@ -708,8 +697,8 @@ class Sheet:
             )
         y += self.HEAD
         groups = dict(block.groups)
-        if block.two_up and block.groups and first > 0 and first not in groups:
-            groups[first] = f"{block.group_of(first)} (continued)"
+        if block.two_up and first not in groups and (name := block.group_of(first)):
+            groups[first] = f"{name} (continued)"
         named = dict(block.groups)
         for i in range(first, last):
             row = heights[i] - (self.GROUP if i in named else 0)
@@ -731,23 +720,11 @@ class Sheet:
     def _entry(self, block: pl.Entry, x: float, y: float, w: float) -> None:
         h = self._entry_h(block, w)
         self.line(self.gold, 1.2, x, y + 2, x, y + h - 1)
-        if block.run_in:
-            doc = self._run_in(block, w - 6)
-            self.qp.save()
-            self.qp.translate(x + 6, y)
-            doc.drawContents(self.qp)
-            self.qp.restore()
-            return
-        name, below = self._entry_lines(block, w)
-        self.text(QRectF(x + 6, y, w - 6, name), block.name, self.ENTRY_NAME)
-        if below:
-            note = QRectF(x + 6, y + name, w - 6, 11)
-            self.text(note, block.note, self.ENTRY_NOTE, self.label)
-        else:
-            note = QRectF(x, y + 1, w, 14)
-            self.text(note, block.note, self.ENTRY_NOTE, self.label, RIGHT_ALIGN)
-        top = y + name + (11 if below else 1)
-        self.text(QRectF(x + 6, top, w - 8, h), block.summary, _font(9), self.label)
+        doc = self._run_in(block, w - 6)
+        self.qp.save()
+        self.qp.translate(x + 6, y)
+        doc.drawContents(self.qp)
+        self.qp.restore()
 
     def _run(self, blocks: tuple[pl.Block, ...], x: float, y: float, w: float) -> None:
         for block in blocks:
@@ -784,9 +761,9 @@ class Sheet:
         left = w * 0.38
         inside = self.panel(x, y, left, h, "Fatigue Levels")
         small = _font(7.5)
-        for i, row in enumerate(block.fatigue.rows):
+        for i, row in enumerate(block.fatigue):
             ry = inside.y() + i * 13
-            self.box(inside.x(), ry + 2, row.ticked)
+            self.box(inside.x(), ry + 2)
             self.text(
                 QRectF(inside.x() + 14, ry, 22, 13),
                 row.penalty,
@@ -817,36 +794,28 @@ class Sheet:
                 _font(7.5, caps=True),
                 self.label,
             )
-        for i, row in enumerate(block.wounds.rows):
+        for i, row in enumerate(block.wounds):
             ry = inside.y() + 10 + i * 13
             name = f"{row.name} Wounds" if row.penalty else row.name
             self.text(QRectF(ix, ry, iw * 0.32, 13), name, _font(9.5))
             self.text(QRectF(ix + at[1] * iw, ry, 50, 13), row.range, _font(9.5))
-            for k in range(row.boxes):
-                self.box(ix + at[2] * iw + k * 11, ry + 2, k < row.ticked)
+            for k in range(1 if row.name == "Dead" else 5):
+                self.box(ix + at[2] * iw + k * 11, ry + 2)
             self.text(QRectF(ix + at[3] * iw, ry, 30, 13), row.penalty, _font(9.5))
-            notes = ix + at[4] * iw
-            if row.notes:
-                self.text(QRectF(notes, ry, iw * 0.12, 13), row.notes, _font(9.5))
-            else:
-                self.blank(notes, ry + 11, iw * 0.12)
+            self.blank(ix + at[4] * iw, ry + 11, iw * 0.12)
 
     def _combat(self, block: pl.CombatSummary, x: float, y: float, w: float) -> None:
         inside = self.panel(x, y, w, 64, "Combat")
         ix, iy, iw = inside.x(), inside.y(), inside.width()
         label = _font(7.5, caps=True)
-        for k, (title, value) in enumerate(
-            (("Armor Worn", block.armour), ("Modifiers", ""))
-        ):
+        for k, title in enumerate(("Armor Worn", "Modifiers")):
             ry = iy + k * 18
             self.text(QRectF(ix, ry, 70, 12), title, label, self.label)
-            if value:
-                self.text(QRectF(ix + 70, ry - 2, iw * 0.5, 13), value, _font(9.5))
             self.blank(ix + 70, ry + 10, iw * 0.5)
         for k, (title, value) in enumerate(
             (
                 ("Soak", block.soak),
-                ("Load", block.load),
+                ("Load", ""),
                 ("Encumbrance", block.encumbrance),
             )
         ):
@@ -864,7 +833,7 @@ class Sheet:
         h = self.measure(block, w)
         inside = self.panel(x, y, w, h, "Weapons")
         ix, iy, iw = inside.x(), inside.y(), inside.width()
-        xs, at = [], ix
+        xs, at = list[float](), ix
         for share in self.WEAPON_SHARES:
             xs.append(at)
             at += share * iw
@@ -886,25 +855,8 @@ class Sheet:
             self.text(
                 QRectF(cx, iy + 7, share * iw, 9), sums, _font(6.5), self.label, CENTRE
             )
-        value = _font(10, bold=True)
-        for r, row in enumerate(block.rows):
+        for r in range(block.lines):
             ry = iy + 22 + r * 15
-            if row.name:
-                self.text(
-                    QRectF(xs[0], ry, self.WEAPON_SHARES[0] * iw, 13),
-                    row.name,
-                    _font(9.5),
-                )
-                totals = (row.initiative, row.attack, row.defence, row.damage, row.load)
-                for i, total in enumerate(totals, start=1):
-                    self.text(
-                        QRectF(xs[i], ry, self.WEAPON_SHARES[i] * iw, 13),
-                        total,
-                        value,
-                        None,
-                        CENTRE,
-                    )
-                continue
             self.blank(xs[0], ry + 11, self.WEAPON_SHARES[0] * iw - 6)
             for i, (_, _, ops) in enumerate(pl.WEAPON_SUMS, start=1):
                 step = self.WEAPON_SHARES[i] * iw / (len(ops) + 1.6)
@@ -921,8 +873,6 @@ class Sheet:
         for k in range(block.lines * 2):
             column, row = divmod(k, block.lines)
             gx, gy = inside.x() + column * (half + 16), inside.y() + row * 14
-            if k < len(block.items):
-                self.text(QRectF(gx, gy - 1, half, 13), block.items[k], _font(9.5))
             self.blank(gx, gy + 11, half)
 
     def _grimoire_title(
@@ -955,7 +905,7 @@ class Sheet:
     ) -> None:
         """A spell: its head, then its paragraphs; a part of one longer than
         a page sets its head again, its name marked continued."""
-        parts = self._spell_parts(block)
+        parts = self._spell_parts(block, w)
         first, last = (part.first, part.last) if part and part.last else (0, len(parts))
         name = block.name + (" (continued)" if first else "")
         self.text(QRectF(x, y, w, 16), name, _font(11.5, bold=True, caps=True))
@@ -979,166 +929,6 @@ class Sheet:
             top = at + self.SPELL_GAP
             self.text(QRectF(x + 10, top, w - 10, rows[k]), parts[k], _font(9.5))
             at += rows[k]
-
-    # ------------------------------------------------------------ handouts
-
-    #: An illuminated initial's side on paper, in points: about three
-    #: lines of a passage.
-    INITIAL = 40
-    #: The tallest a placed picture is printed, in points, and the room a
-    #: picture Handout leaves under its title.
-    PICTURE_TALLEST, UNDER_TITLE = 260.0, 90.0
-    #: A picture not to hand: a ruled box this tall naming it, or taller
-    #: when its words need more room.
-    PLACEHOLDER = 54.0
-    #: Its words' size, and the room round them, in points.
-    PLACEHOLDER_SIZE, PLACEHOLDER_PAD = 10.5, 6.0
-
-    def _passage_doc(self, block: pl.Passage, width: float) -> QTextDocument:
-        """A written Handout's passage as one paragraph `width` wide: its
-        markup's bold and italic kept, set where it stands, an initial's
-        letter illuminated and floated at its left."""
-        doc = QTextDocument()
-        doc.documentLayout().setPaintDevice(self.writer)
-        doc.setDocumentMargin(0)
-        doc.setDefaultFont(
-            _font(13, bold=True, caps=True) if block.heading else _font(11.5)
-        )
-        option = QTextOption(ALIGN.get(block.align, LEFT_ALIGN))
-        option.setWrapMode(QTextOption.WrapMode.WordWrap)
-        doc.setDefaultTextOption(option)
-        doc.setTextWidth(width)
-        colour = self.p["heading"] if block.heading else self.p["foreground"]
-        body = to_html(block.text, self.p)
-        if block.initial:
-            # An image's size in HTML is in pixels of 96 to the inch.
-            side = (self.INITIAL + 2 * round(self.INITIAL * 0.1)) * (
-                96 / self.writer.logicalDpiX()
-            )
-            doc.addResource(
-                QTextDocument.ResourceType.ImageResource,
-                QUrl("initial:"),
-                rendered(IlluminatedInitial(block.initial, self.p, self.INITIAL)),
-            )
-            body = (
-                f'<img src="initial:" width="{side}" height="{side}" align="left">'
-                f"{body}"
-            )
-        doc.setHtml(f'<div style="color:{colour}">{body}</div>')
-        return doc
-
-    def _passage_rows(self, block: pl.Passage, width: float) -> tuple[float, ...]:
-        """Each of a passage's lines' heights, top to bottom, so one longer
-        than a page can run on between its lines."""
-        doc = self._passage_doc(block, width)
-        layout = doc.documentLayout()
-        tops: set[float] = set()
-        line_block = doc.begin()
-        while line_block.isValid():
-            top = layout.blockBoundingRect(line_block).top()
-            lines = line_block.layout()
-            tops.update(top + lines.lineAt(k).y() for k in range(lines.lineCount()))
-            line_block = line_block.next()
-        found = sorted(tops) or [0.0]
-        ends = [*found[1:], doc.size().height()]
-        return tuple(end - top for top, end in zip(found, ends, strict=True))
-
-    def _passage(
-        self,
-        block: pl.Passage,
-        x: float,
-        y: float,
-        w: float,
-        part: pl.Placement | None = None,
-    ) -> None:
-        """A passage, or the part of its lines (`first` to `last`) that a
-        page has room for."""
-        doc = self._passage_doc(block, w)
-        skip, tall = 0.0, doc.size().height()
-        if part is not None and part.last:
-            rows = self._passage_rows(block, w)
-            skip = sum(rows[: part.first])
-            tall = sum(rows[part.first : part.last])
-        self.qp.save()
-        self.qp.translate(x, y - skip)
-        doc.drawContents(self.qp, QRectF(0, skip, w, tall))
-        self.qp.restore()
-
-    def _loaded(self, block: pl.Picture) -> handout_page.Drawn:
-        """A picture's bytes drawn, once a sheet, or why they can't be
-        (handout_page.loaded: bytes not to hand say why by `missing`)."""
-        data = block.data
-        if data is None:
-            return handout_page.loaded(None, block.missing)
-        if data not in self._pictures:
-            self._pictures[data] = handout_page.loaded(data)
-        return self._pictures[data]
-
-    def _placeholder_doc(self, block: pl.Picture, width: float) -> QTextDocument:
-        """A picture's box's words (placeholder_lines) set `width` wide,
-        centred, its ✘ in the error colour as on screen."""
-        doc = QTextDocument()
-        doc.documentLayout().setPaintDevice(self.writer)
-        doc.setDocumentMargin(0)
-        doc.setDefaultFont(_font(self.PLACEHOLDER_SIZE, italic=True))
-        doc.setDefaultTextOption(QTextOption(Align.AlignCenter))
-        lines = self.placeholder_lines(block)
-        doc.setHtml(handout_page.placeholder_html(lines, self.p, self.PLACEHOLDER_SIZE))
-        doc.setTextWidth(width)
-        return doc
-
-    def _placeholder_h(self, block: pl.Picture, width: float) -> float:
-        """A picture's box's height: PLACEHOLDER, or taller when its words
-        need more room."""
-        words = self._placeholder_doc(block, width - 2 * self.PLACEHOLDER_PAD)
-        return max(self.PLACEHOLDER, words.size().height() + 2 * self.PLACEHOLDER_PAD)
-
-    def placeholder_lines(self, block: pl.Picture) -> list[str]:
-        """What a picture's box says when it can't be drawn: as on screen
-        (handout_layout.box_lines), worded for the Document's author or a
-        reader; a picture still on its way is only named."""
-        found = self._loaded(block)
-        why = found.why() if isinstance(found, pictures.PictureProblem) else None
-        return hl.box_lines(block.number, block.caption, why, self.doc.author)
-
-    def _flourish(self, block: pl.Flourish, x: float, y: float, w: float) -> None:
-        del block
-        wide = min(w, 220.0)
-        picture = rendered(ShortRule(self.p), wide, ShortRule.HEIGHT)
-        where = QRectF(x + (w - wide) / 2, y, wide, ShortRule.HEIGHT)
-        self.qp.drawPixmap(where, picture, QRectF(picture.rect()))
-
-    def _picture_size(self, block: pl.Picture, width: float) -> QSizeF | None:
-        """The size a picture is printed at: its own, a pixel a point, or
-        smaller to fit the column and its height; None when it can't be
-        drawn."""
-        found = self._loaded(block)
-        if not isinstance(found, QPixmap):
-            return None
-        tallest = self.height - self.UNDER_TITLE if block.page else self.PICTURE_TALLEST
-        scale = min(1.0, width / found.width(), tallest / found.height())
-        return QSizeF(found.width() * scale, found.height() * scale)
-
-    def _picture_h(self, block: pl.Picture, width: float) -> float:
-        size = self._picture_size(block, width)
-        return self._placeholder_h(block, width) if size is None else size.height()
-
-    def _placed_picture(self, block: pl.Picture, x: float, y: float, w: float) -> None:
-        size = self._picture_size(block, w)
-        found = self._loaded(block)
-        if size is None or not isinstance(found, QPixmap):
-            box = QRectF(x, y, w, self._placeholder_h(block, w))
-            self.qp.setPen(QPen(self.rule, 0.8, Qt.PenStyle.DashLine))
-            self.qp.drawRect(box)
-            pad = self.PLACEHOLDER_PAD
-            words = self._placeholder_doc(block, w - 2 * pad)
-            self.qp.save()
-            self.qp.translate(x + pad, y + (box.height() - words.size().height()) / 2)
-            words.drawContents(self.qp)
-            self.qp.restore()
-            return
-        where = QRectF(x + (w - size.width()) / 2, y, size.width(), size.height())
-        self.qp.drawPixmap(where, found, QRectF(found.rect()))
 
     # ------------------------------------------------------------ pages
 
@@ -1215,27 +1005,14 @@ class Sheet:
         self.qp.setOpacity(1.0)
 
     def pieces(self) -> list[pl.Piece]:
-        pieces = []
-        for block in self.doc.blocks:
+        pieces: list[pl.Piece] = []
+        for block in self.blocks:
             if isinstance(block, pl.NewPage):
                 pieces.append(pl.Piece(0, new_page=True, soft=block.soft))
             elif isinstance(block, pl.Table):
                 pieces.append(self._table_piece(block, self.width))
             elif isinstance(block, pl.Flow):
                 pieces.append(self._flow_piece(block, self.width))
-            elif isinstance(block, pl.Passage):
-                # Whole on one page, from a new one if need be; run on
-                # between its lines only when longer than a page.
-                rows = self._passage_rows(block, self.width)
-                pieces.append(
-                    pl.Piece(
-                        sum(rows),
-                        GAP,
-                        pl.keeps_with_next(block),
-                        rows=rows,
-                        whole=True,
-                    )
-                )
             elif isinstance(block, pl.Spell):
                 # Whole on one page, from a new one if need be; split
                 # between its paragraphs only when longer than a page.
@@ -1274,20 +1051,11 @@ class Sheet:
                 pieces.append(pl.Piece(self.measure(block, self.width), gap, keep))
         return pieces
 
-    def print(self) -> int:
-        """Draw the document; how many pages it took."""
-        painter = QPainter(self.writer)
-        try:
-            return self.draw(painter)
-        finally:
-            painter.end()
-
     def draw(self, painter: QPainter, *, new_page: bool = False) -> int:
         """Draw the document with `painter` (on this sheet's writer),
-        starting a new page first when `new_page` (a book's later sheets);
+        starting a new page first when `new_page` (one after another sheet);
         how many pages it took."""
         pages = pl.paginate(self.pieces(), self.height)
-        self.page_count = len(pages)
         self.painter = painter
         self.qp.setRenderHint(QPainter.RenderHint.Antialiasing)
         try:
@@ -1296,7 +1064,7 @@ class Sheet:
                     self.writer.newPage()
                 self.frame(number)
                 for place in page:
-                    block = self.doc.blocks[place.index]
+                    block = self.blocks[place.index]
                     self.paint(
                         block, self.left, self.top + place.top, self.width, place
                     )
@@ -1305,81 +1073,34 @@ class Sheet:
         return len(pages)
 
 
-#: How many pixels a point an ornament is drawn at before it goes on the
-#: page: the PDF writer flattens gradients, so a gilt or glowing ornament
-#: goes on as a sharp picture.
-PIXELS_PER_POINT = 4
-
-
-def rendered(widget: QWidget, width: float = 0, height: float = 0) -> QPixmap:
-    """`widget` (an ornament, as the screen draws it) as a sharp picture
-    on a clear ground, its pixels taken as points: at its own size, or
-    `width` by `height`."""
-    if width and height:
-        widget.resize(round(width), round(height))
-    size = widget.size()
-    picture = QPixmap(size.width() * PIXELS_PER_POINT, size.height() * PIXELS_PER_POINT)
-    picture.setDevicePixelRatio(PIXELS_PER_POINT)
-    picture.fill(Qt.GlobalColor.transparent)
-    widget.render(picture, QPoint(), QRegion(), QWidget.RenderFlag.DrawChildren)
-    return picture
-
-
-def pdf_writer(path: Path, title: str, paper: str) -> QPdfWriter:
-    """A PDF at `path` on `paper` (print_layout.LETTER or A4), in points,
-    with no margins: each sheet draws its own."""
-    writer = QPdfWriter(str(path))
+def print_documents(
+    title: str,
+    docs: Sequence[pl.Document],
+    options: pl.PrintOptions = pl.DEFAULT_OPTIONS,
+) -> tuple[bytes, int]:
+    """One PDF of `docs`, each from a fresh page, and how many pages it has.
+    One of several has a bookmark for each."""
+    if pictures.DISPLAY not in QFontDatabase.families():
+        pictures.register_fonts()
+    held = QBuffer()
+    held.open(QIODevice.OpenModeFlag.WriteOnly)
+    writer = QPdfWriter(held)
     writer.setTitle(title)
     writer.setCreator("Armarius")
     writer.setResolution(72)
-    size = (
-        QPageSize.PageSizeId.Letter if paper == pl.LETTER else QPageSize.PageSizeId.A4
-    )
-    writer.setPageLayout(
-        QPageLayout(
-            QPageSize(size), QPageLayout.Orientation.Portrait, QMarginsF(0, 0, 0, 0)
-        )
-    )
-    return writer
-
-
-def print_book(
-    title: str,
-    sheets: Sequence[tuple[pl.Document, str]],
-    path: Path,
-    options: pl.PrintOptions = pl.DEFAULT_OPTIONS,
-) -> list[int]:
-    """Print several documents, each in its own theme, one after another
-    in one PDF at `path` titled `title`, each from a fresh page, with a
-    bookmark for each (pdf_outline); the page each starts on, from 0.
-
-    Pattern: Composite: the book is its documents drawn by the same
-    renderer, one after another."""
-    if pictures.DISPLAY not in QFontDatabase.families():
-        pictures.register_fonts()
-    writer = pdf_writer(path, title, options.paper)
+    letter = options.paper == pl.LETTER
+    size = QPageSize.PageSizeId.Letter if letter else QPageSize.PageSizeId.A4
+    # No margins: each sheet draws its own.
+    upright, none = QPageLayout.Orientation.Portrait, QMarginsF(0, 0, 0, 0)
+    writer.setPageLayout(QPageLayout(QPageSize(size), upright, none))
     painter = QPainter(writer)
-    starts: list[int] = []
-    at = 0
+    starts: list[tuple[str, int]] = []
+    pages = 0
     try:
-        for k, (doc, theme) in enumerate(sheets):
-            starts.append(at)
-            sheet = Sheet(path, doc, options, theme, writer=writer)
-            at += sheet.draw(painter, new_page=k > 0)
+        for doc in docs:
+            starts.append((doc.title, pages))
+            pages += Sheet(doc, options, writer).draw(painter, new_page=pages > 0)
     finally:
         painter.end()
-    add_outline(path, [(doc.title, start) for (doc, _), start in zip(sheets, starts)])
-    return starts
-
-
-def print_document(
-    doc: pl.Document,
-    path: Path,
-    options: pl.PrintOptions = pl.DEFAULT_OPTIONS,
-    theme: str = PARCHMENT.name,
-) -> int:
-    """Print `doc` to the PDF at `path` in `theme` (by name); how many
-    pages it took."""
-    if pictures.DISPLAY not in QFontDatabase.families():
-        pictures.register_fonts()
-    return Sheet(path, doc, options, theme).print()
+    pdf = bytes(held.data().data())
+    return (add_outline(pdf, starts) if len(docs) > 1 else pdf), pages

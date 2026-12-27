@@ -51,5 +51,10 @@ def sagas_dir() -> Path:
     return data_dir() / "sagas"
 
 
+def exports_dir() -> Path:
+    """Where a printed or exported sheet is first offered to be saved."""
+    return data_dir() / "exports"
+
+
 def settings_file() -> Path:
     return data_dir() / "app_settings.json"

@@ -9,6 +9,7 @@ import re
 import tempfile
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import cast
@@ -17,8 +18,8 @@ from urllib.parse import urlsplit, urlunsplit
 from . import paths
 from .records import check_plain_id
 
-#: Windows refuses the final rename while a sync client or virus scanner has
-#: the old file open, so it is tried this often, this many seconds apart.
+#: Windows refuses to rename or delete a file while a sync client or virus
+#: scanner has it open, so that is tried this often, this many seconds apart.
 _REPLACE_TRIES, _REPLACE_WAIT = 5, 0.05
 
 #: The settings key holding hosted sagas this computer has joined.
@@ -152,7 +153,7 @@ def _update_joined_raw(
     raw_list = saved.get(JOINED_SAGAS_KEY)
     current = list(cast("list[object]", raw_list)) if isinstance(raw_list, list) else []
     updated = transform(current)
-    _write_atomic(path, json.dumps(saved | {JOINED_SAGAS_KEY: updated}, indent=2))
+    _write(path, saved | {JOINED_SAGAS_KEY: updated})
 
 
 def remember_joined_saga(saga: JoinedSaga) -> None:
@@ -251,27 +252,35 @@ def update_settings(**changes: object) -> None:
     one started. OSError if the file can't be read or written."""
     path = paths.settings_file()
     saved = _read_or_recover(path)
-    _write_atomic(path, json.dumps(saved | changes, indent=2))
+    _write(path, saved | changes)
 
 
-def _write_atomic(path: Path, text: str) -> None:
-    """Write `text` so that a crash or a full disk leaves the old file or the
+def _write(path: Path, saved: dict[str, object]) -> None:
+    write_whole(path, json.dumps(saved, indent=2).encode())
+
+
+def write_whole(path: Path, data: bytes) -> None:
+    """Write `data` so that a crash or a full disk leaves the old file or the
     new one, never part of one: a temporary file beside it takes its place."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".armarius-")
     try:
-        with os.fdopen(handle, "w", encoding="utf-8") as file:
-            file.write(text)
+        with os.fdopen(handle, "wb") as file:
+            file.write(data)
             file.flush()
             os.fsync(file.fileno())
-        for tries_left in reversed(range(_REPLACE_TRIES)):
-            try:
-                os.replace(temporary, path)
-                break
-            except PermissionError:
-                if not tries_left:
-                    raise
-                time.sleep(_REPLACE_WAIT)
+        _once_let_go(lambda: os.replace(temporary, path))
     except BaseException:
-        Path(temporary).unlink(missing_ok=True)
+        with suppress(OSError):  # what stopped the write is what to report
+            _once_let_go(lambda: os.unlink(temporary))
         raise
+
+
+def _once_let_go(change: Callable[[], None]) -> None:
+    for tries_left in reversed(range(_REPLACE_TRIES)):
+        try:
+            return change()
+        except PermissionError:
+            if not tries_left:
+                raise
+            time.sleep(_REPLACE_WAIT)

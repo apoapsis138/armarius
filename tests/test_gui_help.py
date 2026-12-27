@@ -14,6 +14,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLineEdit, QPushButton, QScrollArea
 
 from armarius.gui import help_over, widgets
+from armarius.gui.character_sheet import CharacterSheet
 from armarius.gui.content_page import SAGA_CONTENT
 from armarius.gui.help import HelpPage
 from armarius.gui.places import at
@@ -127,8 +128,9 @@ def test_help_opens_on_the_chapter_on_show_and_goes_back_to_it(
 
 @pytest.mark.shows("page/shelf | ? and F1: Help on this page")
 def test_the_keys_open_help_but_a_question_mark_typed_does_not(
-    window: MainWindow, sagas: Path
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
 ):
+    monkeypatch.delitem(help_over.CHAPTER_TOPICS[CharacterSheet], "Manage")
     on_the_sheet(window, sagas, "Manage")
     field = at(QLineEdit(window.page()), "a field")
     field.show()
@@ -143,7 +145,7 @@ def test_the_keys_open_help_but_a_question_mark_typed_does_not(
     window.setFocus()
     QTest.keyClick(window, Qt.Key.Key_Question, Qt.KeyboardModifier.ShiftModifier)
     page = opened(window)
-    # A page with no topic yet opens on Keys.
+    # A page with no topic opens on Keys.
     assert page.topics.item(0).text() == "REFERENCE" and first_line(page) == "Keys"
     QTest.keyClick(window, Qt.Key.Key_F1)
     assert window.page() is page

@@ -50,6 +50,7 @@ from .icon import app_icon
 from .medallions import SeasonHeadpiece
 from .notice import Notice, reason
 from .open_saga import OpenSaga
+from .print_record import exports
 from .saga_page import SagaPage
 from .settings_window import SettingsWindow
 from .slots import SHELL_PAGES
@@ -387,8 +388,9 @@ class MainWindow(QMainWindow):
             assert sheet is not None
             self._head(sheet, sheet.name)
             asks = changes.switch_mode, changes.ask_act, changes.change_portrait
+            writes = exports(self)
             return CharacterSheet(
-                sheet, p, *asks, self.open_worksheet, portrait, before
+                sheet, p, *asks, self.open_worksheet, portrait, writes, before
             )
         self._draft(False)
         self._trail = ["Sagas"]
