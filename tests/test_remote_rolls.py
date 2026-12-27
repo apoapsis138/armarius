@@ -36,12 +36,12 @@ from armarius.commands import (
     SingleWriter,
     SwitchRule,
 )
-from armarius.records import Character
+from armarius.records import Character, Chosen, Covenant, TakenEntry
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.limits import Limits
 from armarius.remote.secure import SecureChannel
-from armarius.seats import Role
+from armarius.seats import FIELDS, Field, Role
 from armarius.store import SagaReader
 from armarius.store.boundary import adapter
 
@@ -628,4 +628,69 @@ async def test_whom_a_roll_is_with_over_wire(
     for bad in ("ghosts", {"character_id": "../x"}, {"character_id": "x", "as": "y"}):
         for answer in await ask(with_whom=bad):
             assert (answer["type"], answer["code"]) == ("error", "malformed")
+    ana_pipe.close_peer()
+
+
+async def test_a_roll_with_a_character_over_wire_leaves_out_what_its_asker_cant_read(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ana's seat isn't sent Ben's faerie blood, nor that they share a hidden
+    covenant. The host's own roll has both."""
+    hidden = Field("storyguide")
+    monkeypatch.setitem(FIELDS[Character].fields, "virtues_and_flaws", hidden)
+    offensive = TakenEntry(
+        id="vf_offensive_to_beings", choices=(Chosen(blank="beings", value="faeries"),)
+    )
+
+    def added(record: Character | Covenant) -> str:
+        create = Create(actor=Desk(), record=record, words="Added.")
+        created = writer.submit(create).result(5)
+        assert isinstance(created, Applied) and created.created_id
+        return created.created_id
+
+    home = added(Covenant(id="", name="Kept from Ana", known=False))
+    edit_ana(
+        writer,
+        saga_path,
+        covenant_id=home,
+        virtues_and_flaws=(TakenEntry(id="vf_the_gift"), offensive),
+    )
+    blood = (TakenEntry(id="vf_faerie_blood"),)
+    ben = added(
+        Character(
+            id="", name="Ben", known=True, covenant_id=home, virtues_and_flaws=blood
+        )
+    )
+    heard: list[RollEvent] = []
+    writer.on_roll(heard.append)
+    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    with SagaReader.open(saga_path) as saga:
+        version = saga.get(Character, "ch-ana").version
+    asked = {
+        **LOOK,
+        "read": {"ch-ana": version},
+        "with_whom": {"character_id": ben},
+    }
+    await send_json(ana_ch, {**asked, "request_id": "r1", "as_role": "player"})
+    answer = await recv_json(ana_ch)
+    (made,) = answer["rolls"]
+    whole = heard[0].roll
+    assert [(line.label, line.amount) for line in whole.lines][-2:] == [
+        ("Gift, used to them", 0),
+        ("Offensive to Faeries", -3),
+    ]
+    sent = [(line["label"], line["amount"]) for line in made["lines"]]
+    assert sent[-1] == ("Gift, doesn't affect them", 0)
+    assert len(sent) == len(whole.lines) - 1
+    assert whole.outcome
+    assert (made["total"], made["margin"]) == (
+        whole.total + 3,
+        whole.outcome.margin + 3,
+    )
+    for told in ("Faeries", "used to them"):
+        assert told not in json.dumps(answer)
     ana_pipe.close_peer()

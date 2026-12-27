@@ -43,7 +43,14 @@ from armarius.commands import (
 )
 from armarius.commands.rolling import With
 from armarius.records import AbilityXp, Character, Chosen, Covenant, TakenEntry
-from armarius.rules import OtherPerson, Roll, RuleContext, gift_line, other_person
+from armarius.rules import (
+    OtherPerson,
+    Roll,
+    RuleContext,
+    base_botch_dice,
+    gift_line,
+    other_person,
+)
 from armarius.rules.context import GiftExcuse
 from armarius.rules.modifiers import standing
 from armarius.seats import FIELDS, Field
@@ -95,8 +102,10 @@ def _line(holder: RuleContext, other: OtherPerson) -> tuple[str, int, int] | Non
             _held("the_gift", "blatant_magical_air"),
             ("Magical Air (Blatant)", -6, 120),
         ),
-        # Neither is felt without The Gift, and a Suppressed Gift still is.
+        # Neither manner of The Gift is felt without it, and a Suppressed Gift
+        # still is.
         (_held("blatant_gift"), None),
+        (_held("gentle_gift"), None),
         (_held("the_gift", "suppressed_gift"), ("Gift", -3, 204)),
     ],
 )
@@ -178,9 +187,10 @@ def _saga(
     path: Path, *people: Character, dice: Any, **options: Any
 ) -> Generator[SingleWriter]:
     """A writer for a saga where Ana plays Flamma, with a covenant kept from
-    the players."""
+    the players and one that isn't."""
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(Covenant(id="cov-hidden", name="Hidden", known=False))
+        tx.put(Covenant(id="cov-known", name="Known", known=True))
         for each in people:
             tx.put(each)
     with writer_on(path, dice=dice, **options) as single:
@@ -205,11 +215,30 @@ def _added(made: Roll) -> list[tuple[str, int]]:
         ((_to("offensive", "animals"),), "animals", [("Offensive to Animals", -3)]),
         ((_to("alluring", "animals"),), "animals", [("Alluring to Animals", 3)]),
         ((_to("offensive", "animals"),), "faeries", []),
-        # Being inoffensive takes nothing but The Gift away (DE p. 86).
+        # Being inoffensive takes The Gift away, and no other penalty (DE p. 86).
         (
-            (GIFT, _to("inoffensive", "animals")),
+            (GIFT, _to("inoffensive", "animals"), *_held("feral_scent")),
             "animals",
-            [("Gift, inoffensive to them", 0)],
+            [("Feral Scent", -1), ("Gift, inoffensive to them", 0)],
+        ),
+        # Nor does what keeps The Gift off keep off any of the others.
+        (
+            (GIFT, _to("unbearable", "demons")),
+            "demons",
+            [("Gift, demons aren't bothered", 0), ("Unbearable to Demons", -3)],
+        ),
+        (
+            (
+                GIFT,
+                _to("offensive", "mundane_humans"),
+                _to("unbearable", "mundane_humans"),
+            ),
+            WithCharacter("ch-unaffected"),
+            [
+                ("Gift, unaffected by it", 0),
+                ("Offensive to Mundane Humans", -3),
+                ("Unbearable to Mundane Humans", -3),
+            ],
         ),
         (
             (
@@ -232,6 +261,11 @@ def _added(made: Roll) -> list[tuple[str, int]]:
                 ("Offensive to Magical Creatures", -3),
             ],
         ),
+        (
+            (_to("alluring", "magical_creatures"),),
+            WithCharacter("ch-magical"),
+            [("Alluring to Magical Beings", 3)],
+        ),
     ],
 )
 def test_what_a_character_holds_counts_only_with_whom_it_names(
@@ -240,22 +274,33 @@ def test_what_a_character_holds_counts_only_with_whom_it_names(
     with_whom: With,
     added: list[tuple[str, int]],
 ) -> None:
-    """DE pp. 69, 80, 86, 129, 139 and 148: each is a line of the roll, and
-    none is there when nobody is named."""
+    """DE pp. 69, 80, 86, 114, 129, 139 and 148: each is a line of the roll,
+    and none is there when nobody is named. The allure is only for Presence and
+    Communication."""
+    blood = _held("magical_blood")
     ben = Character(
-        id="ch-ben",
-        name="Ben",
-        known=True,
-        virtues_and_flaws=_held("magical_blood"),
-        abilities=(PARMA,),
+        id="ch-ben", name="Ben", virtues_and_flaws=blood, abilities=(PARMA,)
     )
-    asked = replace(LOOK, characteristic="presence")
-    with _saga(path, _flamma(*held), ben, dice=Falls(5, 5)) as writer:
-        plain, _ = roll_made(writer, asked)
-        made, _ = roll_made(writer, replace(asked, with_whom=with_whom))
-    assert sorted(_added(made)) == sorted(added)
-    assert _added(plain) == []
-    assert made.total == plain.total + sum(amount for _, amount in added)
+    magical = Character(id="ch-magical", name="Cy", virtues_and_flaws=blood)
+    unaffected = Character(
+        id="ch-unaffected",
+        name="Una",
+        virtues_and_flaws=_held("unaffected_by_the_gift"),
+    )
+    people = (_flamma(*held), ben, magical, unaffected)
+    unallured = [line for line in added if not line[0].startswith("Alluring")]
+    with _saga(path, *people, dice=Falls(*[5] * 6)) as writer:
+        for characteristic, lines in (
+            ("presence", added),
+            ("communication", added),
+            ("stamina", unallured),
+        ):
+            asked = replace(LOOK, characteristic=characteristic)
+            plain, _ = roll_made(writer, asked)
+            made, _ = roll_made(writer, replace(asked, with_whom=with_whom))
+            assert sorted(_added(made)) == sorted(lines)
+            assert _added(plain) == []
+            assert made.total == plain.total + sum(amount for _, amount in lines)
 
 
 @pytest.mark.parametrize(
@@ -264,6 +309,7 @@ def test_what_a_character_holds_counts_only_with_whom_it_names(
         (WithCharacter("ch-unseen"), "There is no such character to make"),
         (WithCharacter("ch-nobody"), "There is no such character to make"),
         (WithCharacter("cov-hidden"), "There is no such character to make"),
+        (WithCharacter("cov-known"), "There is no such character to make"),
         (WithCharacter("ch-flamma"), "can't make a roll with themselves"),
         ("ghosts", "with a character or a kind of being"),
         (5, "with a character or a kind of being"),
@@ -337,8 +383,11 @@ def test_a_hidden_nature_is_in_no_line_or_total_its_asker_is_answered_with(
         again = writer.submit(
             LatestRoll(actor=ANA, character_id="ch-flamma", roll_request_id="r1")
         ).result(10)
-    assert isinstance(base, BotchDice)
     whole = heard[0].roll
+    assert isinstance(base, BotchDice)
+    # How many are thrown would tell it, so nothing of Ben's changes them.
+    for each in (made, whole):
+        assert base.lines == base_botch_dice(each.breakdown, adjustment=0) != ()
     assert _added(made) == [("Gift", -3)]
     assert _added(whole) == [("Gift", -3), ("Offensive to Faeries", -3)]
     assert made.total == whole.total + 3
