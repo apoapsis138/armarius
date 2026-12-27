@@ -69,17 +69,6 @@ SHIPPED = [
 ]
 #: What an entry's name leaves to whoever takes it, with the space before it.
 _BLANK = re.compile(r" ?\(?\{[^}]*\}\)?")
-#: What the app grows to do, in the order it does.
-MOMENTS = {
-    "Make a companion or grog",
-    "Make a magus",
-    "Play a season",
-    "Roll at the table",
-    "A laboratory season",
-    "Familiars and creatures",
-    "Run the saga's world",
-    "Found and run a covenant",
-}
 
 
 def _as_compared(name: str) -> str:
@@ -158,8 +147,6 @@ def test_no_entry_is_silent_about_what_it_does():
             or entry.trait_limit
             or entry.not_applied
         ), entry.id
-        for effect in entry.not_applied:
-            assert effect.at_table or effect.moment in MOMENTS, (entry.id, effect)
 
 
 #: Ids the shipped catalog names before it has an entry for them. An id leaves it

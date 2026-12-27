@@ -14,7 +14,9 @@ from sources_kit import CITED, FEN_LORE, MARSH_BORN, damage, pack
 
 from armarius import port
 from armarius.catalog import (
+    Ability,
     Catalog,
+    NotApplied,
     VirtueOrFlaw,
     copies_held,
     held_by,
@@ -114,7 +116,17 @@ def played(writer: SingleWriter, path: Path) -> Catalog:
 def test_a_source_changes_the_open_sagas_catalog_as_it_is_switched(
     tmp_path: Path, path: Path
 ):
-    folder = pack(tmp_path, {**MARSH_BORN, "verified": True}, FEN_LORE)
+    fen_with_notes = {
+        **FEN_LORE,
+        "not_applied": [
+            {
+                "effect": "Navigating mist by taste",
+                "moment": "Roll at the table",
+                "rules": "Abilities",
+            }
+        ],
+    }
+    folder = pack(tmp_path, {**MARSH_BORN, "verified": True}, fen_with_notes)
     with writer_on(path) as writer:
         books = played(writer, path)
         told = load_pack(folder, base=books).entries["practice:marsh_born"]
@@ -128,7 +140,15 @@ def test_a_source_changes_the_open_sagas_catalog_as_it_is_switched(
         for child in folder.iterdir():
             child.unlink()
         with SagaReader.open(path) as saga, saga.snapshot():
-            assert "practice:fen_lore" in writer.catalog_for(saga)
+            loaded_fen = writer.catalog_for(saga).get("practice:fen_lore")
+            assert isinstance(loaded_fen, Ability)
+            assert loaded_fen.not_applied == (
+                NotApplied(
+                    effect="Navigating mist by taste",
+                    moment="Roll at the table",
+                    rules="Abilities",
+                ),
+            )
             for on in (False, True, False, True, False):
                 switch = SwitchSource(actor=Desk(), source_id=source, in_play=on)
                 answer(writer, switch)
@@ -144,7 +164,20 @@ def test_a_source_changes_the_open_sagas_catalog_as_it_is_switched(
     # Whoever hears of a change finds the catalog already changed.
     assert seen == [True, False, True, False, True, False, True]
     with writer_on(path) as reopened:
-        assert "practice:fen_lore" in played(reopened, path)
+        reopened_fen = played(reopened, path).get("practice:fen_lore")
+        assert isinstance(reopened_fen, Ability)
+        assert reopened_fen.not_applied == (
+            NotApplied(
+                effect="Navigating mist by taste",
+                moment="Roll at the table",
+                rules="Abilities",
+            ),
+        )
+    damage(path, "practice:fen_lore", {**FEN_LORE, "not_applied": [{"effect": "Bad"}]})
+    with SagaReader.open(path) as saga:
+        damaged = saga_catalog(load_definitive_edition(), saga.saga_sources())
+        assert "practice:fen_lore" not in damaged.entries
+        assert any(out.source_id == source for out in damaged.out_of_play)
 
 
 def test_a_source_brought_in_as_the_saga_is_read_is_read_whole_or_not_at_all(

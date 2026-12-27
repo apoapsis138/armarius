@@ -76,13 +76,12 @@ from .grants import (
     RequiredFlaw,
     TraitLimit,
 )
-from .shapes import Authored, CatalogEntry, Citation, EntryRef
+from .shapes import Authored, CatalogEntry, Citation, EntryRef, NotApplied
 from .tables import CitedTable, TableRow
 from .virtues import (
     Blank,
     CitedWords,
     GainAdvice,
-    NotApplied,
     Option,
     VirtueFlawAllowance,
     VirtueOrFlaw,
@@ -186,7 +185,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             Ability: _f(
                 "house",
-                "citation",
+                "citation not_applied",
                 f"{_HEAD} type needs_experience specialties takes_specialization "
                 "realm is_language protects_from_the_gift may_penetrate opened_by_penetrating text summary",
             ),

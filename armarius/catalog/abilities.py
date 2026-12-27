@@ -17,6 +17,7 @@ from .shapes import (
     BadField,
     CatalogEntry,
     EntryRef,
+    NotApplied,
     check_counts,
     check_texts,
     check_trimmed,
@@ -69,6 +70,8 @@ class Ability(CatalogEntry):
     text: str = ""
     #: A short version of a long `text`, in the app's words, to show first.
     summary: str = ""
+    #: What the text says that nothing here applies.
+    not_applied: tuple[NotApplied, ...] = ()
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)

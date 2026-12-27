@@ -288,7 +288,8 @@
         },
         {
           "effect": "When a legatus missus loses it",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Realms"
         },
         {
           "effect": "The aura of a ruler the pope ordained",
@@ -641,7 +642,8 @@
         },
         {
           "effect": "Perception + Awareness against 9 for a craftsman's supernatural item, or 12 for a sorcerer's",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -938,7 +940,8 @@
       "not_applied": [
         {
           "effect": "A Brave roll against 3 + Presence, ignoring any negative sign, for all who witness it, or they flee or are cowed",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "Its Penetration of 0",
@@ -1112,11 +1115,13 @@
       "not_applied": [
         {
           "effect": "The way to as many places as their Intelligence, or to one",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "Intelligence + Concentration against 6 to add a place",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "An Arcane Connection to each place",
@@ -1257,7 +1262,8 @@
         },
         {
           "effect": "Intelligence + (Area) Lore against 9 to know of one nearby",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -1537,7 +1543,8 @@
         },
         {
           "effect": "A vessel's +3 to its owner's rolls with one Ability",
-          "at_table": "The storyguide allows for it as they ask for the roll."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         },
         {
           "effect": "A season to learn each new shape",
@@ -1588,7 +1595,8 @@
         },
         {
           "effect": "The maker's Craft score in place of the drinker's score in one Ability, for a scene",
-          "at_table": "The storyguide allows for it as they ask for the roll."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         },
         {
           "effect": "Warping from a first drink, or from another's vessel",
@@ -1676,7 +1684,8 @@
       "not_applied": [
         {
           "effect": "Free Expression for one other character while they are together, or twice its effect",
-          "at_table": "The storyguide allows for it as they ask for the roll."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         }
       ]
     },
@@ -2411,7 +2420,8 @@
       "not_applied": [
         {
           "effect": "A fortunate coincidence once per story",
-          "at_table": "The storyguide chooses it, and the troupe may veto it."
+          "moment": "Run the saga's world",
+          "rules": "Stories"
         }
       ]
     },
@@ -2433,7 +2443,8 @@
         },
         {
           "effect": "The age they seem",
-          "at_table": "Whoever plays them decides it."
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
         }
       ]
     },
@@ -2450,7 +2461,8 @@
       "not_applied": [
         {
           "effect": "Human speech in any other shape, for spells too",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Roll at the table",
+          "rules": "Casting"
         }
       ]
     },
@@ -2735,7 +2747,8 @@
         },
         {
           "effect": "They look as old as they are, unlike others who have Unaging",
-          "at_table": "Whoever plays them decides it."
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
         },
         {
           "effect": "The Warping to a Pattern Site Hook",
@@ -2823,7 +2836,8 @@
       "not_applied": [
         {
           "effect": "Communication + Guile against 9 to be believed when they tell the truth",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -2871,11 +2885,13 @@
       "not_applied": [
         {
           "effect": "An extra botch die on the stress rolls of those near them",
-          "at_table": "The storyguide adds it to those characters' rolls."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "The amulet or ritual that protects someone",
-          "at_table": "The troupe decides it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -2971,7 +2987,8 @@
         },
         {
           "effect": "A pawn of Muto vis in their corpse",
-          "at_table": "The storyguide adds it."
+          "moment": "Play a season",
+          "rules": "Arts, the Gift, and vis"
         },
         {
           "effect": "The troupe's approval, for a character who is basically human",
@@ -3081,7 +3098,8 @@
       "not_applied": [
         {
           "effect": "+3 to other Criamon magi's rolls to read their stigmata",
-          "at_table": "The storyguide adds it to those characters' rolls."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "The alarm it causes others",

@@ -421,7 +421,7 @@
       "not_applied": [
         {
           "effect": "Vis drawn from a wound they accept",
-          "moment": "Make a magus",
+          "moment": "Play a season",
           "rules": "Arts, the Gift, and vis"
         },
         {
@@ -603,7 +603,8 @@
       "not_applied": [
         {
           "effect": "A fief, its servants and its law",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
         }
       ]
     },
@@ -1614,7 +1615,8 @@
         },
         {
           "effect": "None of the three Abilities may be True Names",
-          "at_table": "The troupe sees that none is."
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
         }
       ]
     },
@@ -2509,7 +2511,8 @@
       "not_applied": [
         {
           "effect": "Latin is spoken only, not read or written, with Arcane or Martial Abilities",
-          "at_table": "The app doesn't record who can read."
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
         }
       ]
     },
@@ -3218,7 +3221,8 @@
       "not_applied": [
         {
           "effect": "A company of 5 to 10 mercenaries, fewer if Poor and about twenty if Wealthy",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Run the saga's world",
+          "rules": "Sketch characters"
         }
       ]
     },
@@ -3279,7 +3283,8 @@
       "not_applied": [
         {
           "effect": "A fief, its servants and its law",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
         }
       ]
     },
@@ -4235,7 +4240,8 @@
         },
         {
           "effect": "A dozen men, six if Poor and two dozen if Wealthy",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Run the saga's world",
+          "rules": "Sketch characters"
         }
       ]
     },
@@ -4929,7 +4935,8 @@
       "not_applied": [
         {
           "effect": "Whether they own the arms they trained with",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Play a season",
+          "rules": "Combat and harm"
         }
       ]
     },
@@ -4994,7 +5001,8 @@
       "not_applied": [
         {
           "effect": "Profession: Marshal treats horses as Medicine and Chirurgy do people",
-          "at_table": "The storyguide chooses the Ability for a roll."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         }
       ]
     },
@@ -6488,7 +6496,8 @@
       "not_applied": [
         {
           "effect": "Rolling a botch die again, once each session",
-          "at_table": "The player describes the plan and throws that die again."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -7578,7 +7587,8 @@
       "not_applied": [
         {
           "effect": "+5 or more to a crowd's Personality Trait rolls for a sin",
-          "at_table": "The storyguide adds it to those characters' rolls."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "No control of the crowd once it is in a frenzy",
@@ -7746,7 +7756,8 @@
       "not_applied": [
         {
           "effect": "–3 to a roll to identify them",
-          "at_table": "The storyguide takes it from the other character's roll."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "Nor any other Virtue of great beauty, charisma or commanding presence",
@@ -7893,11 +7904,13 @@
       "not_applied": [
         {
           "effect": "Hearing news first on a simple roll of 6+",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "Local Reputations count as twice their level",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         },
         {
           "effect": "Giving others a Reputation, and having one as a gossip",
@@ -7929,7 +7942,8 @@
         },
         {
           "effect": "What the angel advises, and whether he stays",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Realms"
         }
       ]
     },
@@ -8050,7 +8064,8 @@
       "not_applied": [
         {
           "effect": "+3 to others' rolls for the Personality Traits they appeal to",
-          "at_table": "The storyguide adds it to those characters' rolls."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -8067,7 +8082,8 @@
       "not_applied": [
         {
           "effect": "The right choice on a simple die of 6+, when luck decides",
-          "at_table": "The storyguide rolls it in secret."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -8084,7 +8100,8 @@
       "not_applied": [
         {
           "effect": "Noticing what is on a room's exposed surfaces without a roll",
-          "at_table": "The storyguide asks for none."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         }
       ]
     },
@@ -8187,7 +8204,8 @@
       "not_applied": [
         {
           "effect": "A bait for a non-player character, once each story or session",
-          "at_table": "It makes stories, which the storyguide tells."
+          "moment": "Run the saga's world",
+          "rules": "Stories"
         }
       ]
     },
@@ -8295,7 +8313,8 @@
         },
         {
           "effect": "What they do when a stress die + Quickness is 3 or more",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
         }
       ]
     },
@@ -8573,7 +8592,8 @@
       "not_applied": [
         {
           "effect": "Always knowing what it is worth, without a roll",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         },
         {
           "effect": "3 x Wealth Multiplier more Labor Points a year, while they trade in that commodity alone",
@@ -8731,7 +8751,8 @@
       "not_applied": [
         {
           "effect": "Others' rolls to stay calm under it, but for faeries and demons",
-          "at_table": "The storyguide asks for them."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -8759,7 +8780,8 @@
         },
         {
           "effect": "It stops working while they are impious",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Realms"
         }
       ]
     },
@@ -8800,7 +8822,8 @@
       "not_applied": [
         {
           "effect": "Two or three servants, and tuition from a private tutor",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Run the saga's world",
+          "rules": "Sketch characters"
         }
       ]
     },
@@ -8974,7 +8997,8 @@
         },
         {
           "effect": "Only once a day",
-          "at_table": "The app doesn't record it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -9061,7 +9085,8 @@
       "not_applied": [
         {
           "effect": "–9 to an Awareness roll to find the one item they hide",
-          "at_table": "The storyguide takes it from the other character's roll."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -9085,7 +9110,8 @@
       "not_applied": [
         {
           "effect": "Someone to contact, on a simple roll of Presence against 6",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },

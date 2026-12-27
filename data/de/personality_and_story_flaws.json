@@ -1079,7 +1079,8 @@
       "not_applied": [
         {
           "effect": "They can't benefit from the sacraments",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Realms"
         }
       ]
     },
@@ -1674,7 +1675,8 @@
       "not_applied": [
         {
           "effect": "An Intelligence stress roll of 9+ to keep a secret",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -1839,7 +1841,8 @@
       "not_applied": [
         {
           "effect": "The demons' evidence for their delusion, with one stroke of luck in each story",
-          "at_table": "It makes stories, which the storyguide tells."
+          "moment": "Run the saga's world",
+          "rules": "Stories"
         }
       ]
     },
@@ -2993,7 +2996,8 @@
       "not_applied": [
         {
           "effect": "They don't benefit from the sacraments",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Realms"
         },
         {
           "effect": "Who finds out, and how they take it",

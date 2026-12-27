@@ -6,7 +6,7 @@
 - Duplicate entry ids within a file, across files, or across folders are
   refused whole, and `CatalogError` never discloses local directory paths.
 - `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*` and every
-  other prefix `CATALOG_ID_LITERAL` has).
+  other prefix `catalog_kit.CATALOG_ID_LITERAL` has).
 - Every structural rule an entry can name is on the approved list, and so is
   every fact found on one entry alone, each with its reason.
 """
@@ -16,16 +16,24 @@ from __future__ import annotations
 import ast
 import re
 from collections import Counter
-from collections.abc import Callable, Collection, Mapping
 from pathlib import Path
 from typing import Any, get_args
 
 import pytest
 from catalog_kit import (
-    FLAW,
-    kind_entry,
-    raises,
-    says,
+    AWAITING_ABILITY_RULES,
+    BAD_PACK_CASES,
+    CANONICAL_MOMENTS,
+    INVALID_ENTRY_CASES,
+    MomentName,
+    at_table_problems,
+    catalog_id_literal_violations,
+    fact_problems,
+    facts_read,
+    handler_problems,
+    load_approved_at_table,
+    long_text_problems,
+    not_applied_moment_problems,
     valid_entry,
     write_entries,
 )
@@ -36,10 +44,8 @@ from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
     FACTS,
-    LONG_TEXT,
     STAGE_TOTALS,
     Ability,
-    AbilityTypeEntry,
     ArtEntry,
     Catalog,
     CatalogError,
@@ -47,20 +53,17 @@ from armarius.catalog import (
     CitedTable,
     FactName,
     HandlerName,
-    HasFact,
     House,
     MythicCompanionKind,
+    NotApplied,
     Spell,
     TotalKind,
-    VirtueFlawAllowance,
     VirtueOrFlaw,
-    leaves,
     load_catalog,
     load_definitive_edition,
 )
 from armarius.commands import CastSpell, Desk, RecordsRead, RollAbility
 from armarius.records import (
-    ARTS,
     Character,
     SagaInfo,
     TakenEntry,
@@ -73,12 +76,6 @@ from armarius.rules.structural import HANDLERS
 
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
-_ART_NAMES = "|".join(ARTS)
-CATALOG_ID_LITERAL = re.compile(
-    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture)_[a-z0-9_-]*"
-    rf"|\bart_(?:{_ART_NAMES})\b|\bart_(?=$)",
-    re.IGNORECASE,
-)
 
 
 #: The totals a roll Command adds a claimed circumstance to.
@@ -117,35 +114,6 @@ def circumstances_no_roll_can_claim(catalog: Catalog) -> list[str]:
     ]
 
 
-def catalog_id_literal_violations(root: Path = RULES_DIR) -> list[str]:
-    """String literals in `root` that name a catalog id prefix, as
-    `CATALOG_ID_LITERAL` has them, including f-string literal parts."""
-    bad: list[str] = []
-    for path in sorted(root.rglob("*.py")):
-        rel = path.relative_to(root.parent).as_posix()
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                for match in CATALOG_ID_LITERAL.finditer(node.value):
-                    bad.append(f"{rel}:{node.lineno} names {match.group(0)!r}")
-    return bad
-
-
-def _gives(type: str, content: str = "Deeds") -> dict[str, Any]:
-    return {"type": type, "score": 2, "content": content, "bad": True}
-
-
-def _not_a(type: str) -> dict[str, Any]:
-    condition = {"kind": "character_type", "type": type}
-    return {"condition": {"kind": "not", "condition": condition}}
-
-
-def _asks(kind: str, **fields: Any) -> dict[str, Any]:
-    """One requirement of that kind of condition, with words for it."""
-    more = {key: fields.pop(key) for key in ("words", "name") if key in fields}
-    return {"condition": {"kind": kind, **fields}, "words": "They must.", **more}
-
-
 def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
     """Shipped `data/de/` loads cleanly with no supplements; every entry carries
     DE book, printed page >= 1, and `verified: true`. A Build ships the folder,
@@ -181,272 +149,7 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
     assert long_text_problems(catalog) == []
 
 
-def _house(**grants: Any) -> dict[str, Any]:
-    """What makes the sample entry a House with these grants."""
-    gone = dict.fromkeys(("size", "category", "modifiers"))
-    return {**gone, "id": "house_sample", "kind": "house", "grants": grants}
-
-
-def _stage(**fields: Any) -> dict[str, Any]:
-    """What makes the sample entry a creation stage with these fields."""
-    gone = dict.fromkeys(("size", "category", "modifiers"))
-    return {**gone, "id": "stage_sample", "kind": "creation_stage", "xp": 45, **fields}
-
-
-def _allowance(**overrides: Any) -> dict[str, Any]:
-    """A second allowance for grogs, as a patch of the sample entry."""
-    gone = dict.fromkeys(("size", "category", "modifiers"))
-    limits = {
-        "character_type": "grog",
-        "flaw_points": 4,
-        "virtue_points_per_flaw_point": 1,
-        "virtue_points": 4,
-    }
-    return {**gone, "id": "allowance_ours", "kind": "allowance", **limits, **overrides}
-
-
-HELD: dict[str, Any] = {"entry": "vf_a", "least": 1}
-HOLDS = {"kind": "holds", **HELD}
-BESIDE = {"condition": HOLDS, "strength": "may_be_held_with"}
-ANY_OF = {"kind": "any_of", "conditions": [HOLDS, {"kind": "kind_virtue"}]}
-GIFTED = {"name": "has_the_gift"}
-TIMID = {"name": "removes_confidence"}
-YEARLY = {"xp": 0, "yearly_xp": 30}
-LAB = {"page": 51, "season_points": 10, "vis_per_score": 5}
-
-
-def _when(condition: dict[str, Any]) -> dict[str, Any]:
-    return {"modifiers": [{"total": "soak", "amount": 1, "when": condition}]}
-
-
-RAGING = {"kind": "character_state", "state": "raging"}
-SLOT = {"key": "gift", "name": "Gift", "kind": "virtue", "size": "minor"}
-
-
-@pytest.mark.parametrize(
-    ("label", "entry_patch"),
-    [
-        ("missing book", {"book": None}),
-        ("blank book", {"book": "   "}),
-        ("unknown book", {"book": "Some Unregistered Book"}),
-        ("missing page", {"page": None}),
-        ("zero page", {"page": 0}),
-        ("negative page", {"page": -5}),
-        ("bool page", {"page": True}),
-        ("missing verified", {"verified": None}),
-        ("unverified", {"verified": False}),
-        ("empty id", {"id": ""}),
-        ("non-plain id", {"id": "VF_Bad!"}),
-        ("path-like id", {"id": "__PATH_LEAK__"}),
-        ("blank name", {"name": "  "}),
-        ("spaces for a name's blank", {"name": "{   }"}),
-        ("two blanks in a name", {"name": "{region} {area}"}),
-        ("unknown kind", {"kind": "monster"}),
-        ("unknown handler", {"handler": "os.system"}),
-        ("unknown extra field", {"rogue": 1}),
-        (
-            "no such Characteristic",
-            {"modifiers": [raises("luck")]},
-        ),
-        (
-            "a Characteristic not named",
-            {"modifiers": [{"total": "characteristic", "amount": 1}]},
-        ),
-        (
-            "a target on a total that has none",
-            {"modifiers": [{"total": "soak", "target": "strength", "amount": 1}]},
-        ),
-        ("taken no times", {"most_copies": 0, "most_alike": 0}),
-        ("alike no times", {"name": "Fond of {thing}", "most_alike": 0}),
-        ("limits that differ with no blank", {"most_copies": 2}),
-        ("no limit in all with no blank", {"most_copies": "__NULL__"}),
-        (
-            "no limit alike and one in all",
-            {"name": "Fond of {thing}", "most_copies": 2, "most_alike": "__NULL__"},
-        ),
-        ("a yes or no for a limit", {"repeatable": True}),
-        (
-            "more alike than in all",
-            {"name": "Fond of {thing}", "most_copies": 2, "most_alike": 3},
-        ),
-        ("path-like extra key", {"__PATH_KEY__": 1}),
-        ("not for a type there is none of", {"requires": [_not_a("wizard")]}),
-        ("an allowance less than none", _allowance(flaw_points=-1)),
-        ("an allowance for no type", _allowance(character_type="wizard")),
-        ("what it opens not a plain id", says("opens", "Not Plain!")),
-        ("a fact no rule reads", says("flies", "sky")),
-        ("a target on a fact that has none", says("removes_confidence", "sky")),
-        ("one fact twice", {"facts": [{"name": "opens", "target": "ab_a"}] * 2}),
-        *(
-            (name, {"facts": [{"name": "may_enter", "target": "a", "when": when}]})
-            for name, when in (
-                ("a fact while another is so", {"kind": "fact", "fact": GIFTED}),
-                ("a fact a roll claims", {"kind": "circumstance", "circumstance": "a"}),
-                ("a way into a state from a state", RAGING),
-                ("a way into one from no state", {"kind": "not", "condition": RAGING}),
-            )
-        ),
-        (
-            "a fact asked for only at times",
-            {"requires": [_asks("fact", fact={**GIFTED, "when": HOLDS})]},
-        ),
-        ("a requirement of no kind", {"requires": [{"condition": {}}]}),
-        *(
-            (name, {"requires": [need]})
-            for name, need in (
-                ("holding neither one nor a sort", _asks("holds", least=1)),
-                ("holding one and a sort", _asks("holds", **HELD, size="minor")),
-                ("holding any number", _asks("holds", entry="vf_a")),
-                ("holding at most less than the least", _asks("holds", **HELD, most=0)),
-                ("holding what is no plain id", _asks("holds", entry="A!", least=1)),
-                ("a requirement with no words", _asks("holds", **HELD, words="")),
-                ("needing a fact no rule reads", _asks("fact", fact={"name": "flies"})),
-                ("any of one", _asks("any_of", conditions=[HOLDS])),
-                ("any of any of", _asks("any_of", conditions=[HOLDS, ANY_OF])),
-                ("not any of", _asks("not", condition=ANY_OF)),
-                ("not at most", _asks("not", condition={**HOLDS, "most": 2})),
-                ("being of a House not named by id", _asks("house", house="A!")),
-                ("being of a House that is none", _asks("house", house="vf_sample")),
-                ("holding a class of no one", _asks("holds", status_class="odd")),
-                ("changing no total", _asks("holds", changes="luck", least=1)),
-                ("a state nobody starts in", _asks("character_state", state="a")),
-                ("a state nobody starts out of", _asks("not", condition=RAGING)),
-                ("what a roll claims", _asks("circumstance", circumstance="a")),
-                ("a Virtue held with another status", BESIDE),
-            )
-        ),
-        *(
-            (name, {"category": "social_status", "requires": [{**BESIDE, **need}]})
-            for name, need in (
-                ("held with two of one", _asks("holds", **HELD, most=2)),
-                ("held with none of one", _asks("not", condition=HOLDS)),
-            )
-        ),
-        ("a class on what is no Social Status", {"status_class": "rights_of_men"}),
-        ("a Tainted one of another realm", {"tainted": True, "realm": "magic"}),
-        ("a realm no power is of", {"realm": "mundane"}),
-        ("a type held with a status", _allowance(requires=[{**BESIDE, "name": "A"}])),
-        ("what a type needs unnamed", _allowance(requires=[_asks("kind_virtue")])),
-        (
-            "two needs of one name",
-            _allowance(requires=[_asks("kind_virtue", name="Ours")] * 2),
-        ),
-        ("a Virtue giving a Flaw that counts", {"grants": {"flaws": [FLAW]}}),
-        ("a House giving a Reputation", _house(reputations=[_gives("table_a")])),
-        *(
-            (f"the retired {name}", {name: value})
-            for name, value in (
-                ("removes_confidence", True),
-                ("opens", ["house_a"]),
-                ("reputations", [_gives("table_a")]),
-                ("not_for", ["grog"]),
-            )
-        ),
-        ("a granted id not plain", _house(entries=[{"id": "Not Plain!"}])),
-        ("one entry granted twice", _house(entries=[{"id": "vf_a"}] * 2)),
-        ("one Ability granted twice", _house(abilities=[{"id": "ab_a"}] * 2)),
-        ("a slot about nothing", _house(slots=[{**SLOT, "about": " "}])),
-        ("two choices with one key", _house(slots=[SLOT, SLOT])),
-        (
-            "a choice of one",
-            _house(picks=[{"key": "a", "name": "A", "options": [{"id": "vf_a"}]}]),
-        ),
-        (
-            "Warping with no condition",
-            {**_house(), "warping": {"points": 1, "condition": " ", "page": 1}},
-        ),
-        ("a slot for none of the Minor", _house(slots=[{**SLOT, "or_minors": -1}])),
-        ("a Minor slot for Minor ones", _house(slots=[{**SLOT, "or_minors": 3}])),
-        ("a kind whose own Virtue isn't free", kind_entry(type_virtue="vf_b")),
-        ("a kind giving one twice", kind_entry(required={"entries": [{"id": "vf_a"}]})),
-        ("a kind's points less than none", kind_entry(points={"flaws_owed": -1})),
-        ("a kind's summary of spaces", kind_entry(summary=" ")),
-        (
-            "a kind's Ability of no score",
-            kind_entry(minimums=[{"id": "ab_a", "score": 0}]),
-        ),
-        (
-            "a kind's least of no Ability",
-            kind_entry(minimums=[{"id": "kind_sample", "score": 1}]),
-        ),
-        (
-            "a kind that is its own Virtue",
-            kind_entry(
-                type_virtue="kind_sample", free={"entries": [{"id": "kind_sample"}]}
-            ),
-        ),
-        ("a House giving itself", _house(entries=[{"id": "house_sample"}])),
-        (
-            "a House with itself for an Ability",
-            _house(abilities=[{"id": "house_sample"}]),
-        ),
-        (
-            "a kind requiring itself as a Flaw",
-            kind_entry(required={"flaws": [{**FLAW, "entry": {"id": "kind_sample"}}]}),
-        ),
-        ("a stage that gives nothing", _stage(xp=0)),
-        ("a stage that takes away", _stage(xp=-1)),
-        ("a stage's Ability not a plain id", _stage(abilities=["Not Plain!"])),
-        ("a stage for no type of Ability", _stage(ability_types=[])),
-        ("a stage apart from itself", _stage(apart_from="stage_sample")),
-        ("a stage that ends at no stage", _stage(until="stage_elsewhere")),
-        ("a stage after no stage", _stage(**YEARLY, follows="stage_elsewhere")),
-        ("a stage by the year with more", _stage(follows="stage_childhood")),
-        ("lab work in no year", _stage(lab_work=LAB, lab_ability="ab_magic_theory")),
-        ("a blank detail refused", _stage(refused_details=[" "])),
-        ("a least score of none", _stage(minimums=[{"id": "ab_ours", "score": 0}])),
-        ("advice with no page", _stage(advice={"recommended": []})),
-        ("an Art's name for an id", {"id": "creo"}),
-        ("a stage that buys nothing", _stage(buys=[])),
-        ("a stage that buys a thing twice", _stage(buys=["arts", "arts"])),
-        ("spells no Ability limits", _stage(buys=["spells"])),
-        ("a stage that buys what isn't sold", _stage(buys=["virtues"])),
-        ("a stage's lab Ability not a plain id", _stage(lab_ability="Not Plain!")),
-        ("a stage's lab Ability in no pack", _stage(lab_ability="ab_elsewhere")),
-        (
-            "a stage's least Ability in no pack",
-            _stage(minimums=[{"id": "ab_elsewhere", "score": 1}]),
-        ),
-        ("a specialty in no Ability", _stage(lab_specialty="inventing spells")),
-        (
-            "more experience for no stage",
-            {"modifiers": [{"total": "creation_xp", "amount": 60}]},
-        ),
-        (
-            "unknown condition kind",
-            {
-                "modifiers": [
-                    {
-                        "total": "soak",
-                        "amount": 2,
-                        "when": {"kind": "__secret_dir/bogus", "state": "berserk"},
-                    }
-                ]
-            },
-        ),
-        (
-            "non-plain condition state",
-            {
-                "modifiers": [
-                    {
-                        "total": "soak",
-                        "amount": 2,
-                        "when": {"kind": "character_state", "state": "Not Plain!"},
-                    }
-                ]
-            },
-        ),
-        ("a condition of no kind", _when({"circumstance": "sight"})),
-        (
-            "non-plain circumstance",
-            _when({"kind": "circumstance", "circumstance": "__secret_dir/x"}),
-        ),
-        (
-            "a state for a circumstance",
-            _when({"kind": "circumstance", "state": "sight"}),
-        ),
-    ],
-)
+@pytest.mark.parametrize(("label", "entry_patch"), INVALID_ENTRY_CASES)
 def test_catalog_gate_refuses_missing_book_page_or_unverified_entry(
     tmp_path: Path, label: str, entry_patch: dict[str, Any]
 ) -> None:
@@ -540,164 +243,7 @@ def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
         load_catalog(dir_a, dir_b)
 
 
-@pytest.mark.parametrize(
-    ("second", "words"),
-    [
-        (
-            {"id": "vf_tough"},
-            "pack.json: duplicate catalog entry id 'vf_tough'.",
-        ),
-        (  # What a character may start with is the book's to say.
-            _allowance(id="allowance_grog"),
-            "pack.json: duplicate catalog entry id 'allowance_grog'.",
-        ),
-        (
-            _allowance(),
-            "pack.json: a grog already has an allowance.",
-        ),
-        (
-            {"id": "vf_house_late", "page": 0},
-            "pack.json: entries.1.virtue.page: "
-            "Input should be greater than or equal to 1",
-        ),
-        (
-            {"id": "vf_house_luck", "modifiers": [raises("luck")]},
-            "pack.json: entries.1.virtue.modifiers.0.target: Value error, "
-            "target should be one of intelligence, perception, presence, "
-            "communication, strength, stamina, dexterity, quickness",
-        ),
-        (
-            {"id": "vf_house_known", "grants": {"reputations": [_gives("table_soak")]}},
-            "pack.json: entry 'vf_house_known' gives a Reputation of a type no "
-            "table has, 'table_soak'.",
-        ),
-        (
-            {
-                "id": "vf_house_known",
-                "grants": {
-                    "reputations": [
-                        _gives("table_reputation_local"),
-                        {**_gives("table_reputation_local"), "bad": False},
-                    ]
-                },
-            },
-            "pack.json: entries.1.virtue.grants.reputations: Value error, "
-            "the same Reputation could be given twice",
-        ),
-        (  # The blank could be filled with the other's words.
-            {
-                "id": "vf_house_known",
-                "grants": {
-                    "reputations": [
-                        _gives("table_reputation_local"),
-                        _gives("table_reputation_local", content="{deed}"),
-                    ]
-                },
-            },
-            "pack.json: entries.1.virtue.grants.reputations: Value error, "
-            "the same Reputation could be given twice",
-        ),
-        (
-            {
-                "id": "vf_house_known",
-                "grants": {
-                    "reputations": [_gives("table_reputation_local", content="{Deed}")]
-                },
-            },
-            "pack.json: entries.1.virtue.grants.reputations.0: Value error, "
-            "may hold one {blank} in lower-case words",
-        ),
-        *(
-            (
-                {
-                    "id": "vf_house_known",
-                    "grants": {
-                        "reputations": [
-                            {
-                                "type": "table_reputation_local",
-                                "score": 2,
-                                "content": "Deeds",
-                                **said,
-                            }
-                        ]
-                    },
-                },
-                f"pack.json: entries.1.virtue.grants.reputations.0{told}",
-            )
-            for said, told in (
-                ({}, ".bad: Field required"),
-                ({"bad": "yes"}, ".bad: Input should be a valid boolean"),
-            )
-        ),
-        (  # An unknown key is the pack's own text, so it isn't repeated.
-            {
-                "id": "vf_house_known",
-                "grants": {
-                    "reputations": [{**_gives("table_reputation_local"), "C:/leak": 1}]
-                },
-            },
-            "pack.json: entries.1.virtue.grants.reputations.0: "
-            "Unexpected keyword argument",
-        ),
-        (
-            {"id": "vf_house_wild", "facts": [{**TIMID, "when": RAGING}]},
-            "pack.json: entry 'vf_house_wild' facts.0.when names a state "
-            "nothing offers.",
-        ),
-        (
-            {
-                "id": "vf_house_wild",
-                "facts": [{**TIMID, "when": {"kind": "not", "condition": RAGING}}],
-            },
-            "pack.json: entry 'vf_house_wild' facts.0.when names a state "
-            "nothing offers.",
-        ),
-        (
-            {"id": "vf_house_which", "grants": {"abilities": [{"id": "ab_area_lore"}]}},
-            "pack.json: entry 'vf_house_which' grants.abilities.0 gives 'ab_area_lore' "
-            "and doesn't say which.",
-        ),
-        (  # Nothing fills a blank in a House's name.
-            {
-                **_house(abilities=[{"id": "ab_area_lore"}]),
-                "name": "House of {place}",
-            },
-            "pack.json: entry 'house_sample' grants.abilities.0 gives 'ab_area_lore' "
-            "and doesn't say which.",
-        ),
-        (  # The kinds are those it could have been.
-            {"id": "vf_house_odd", "facts": [{**GIFTED, "when": {"kind": "C:/leak"}}]},
-            "pack.json: entries.1.virtue.facts.0.when: kind should be one of "
-            "'character_state', 'character_type', 'house', 'fact', 'holds', "
-            "'kind_virtue', 'not', 'any_of'",
-        ),
-        (
-            {"id": "vf_house_wild", **_when(RAGING)},
-            "pack.json: entry 'vf_house_wild' modifiers.0.when names a state "
-            "nothing offers.",
-        ),
-        (
-            {"id": "vf_house_wild", "facts": [{"name": "opens"}]},
-            "pack.json: entries.1.virtue.facts.0: Value error, opens needs a target",
-        ),
-        (
-            {
-                "id": "vf_house_wild",
-                "facts": [{"name": "trained_in", "target": "alchemy"}],
-            },
-            "pack.json: entries.1.virtue.facts.0.target: Input should be "
-            "'hermetic_magic'",
-        ),
-        (
-            {
-                "id": "vf_house_wild",
-                "facts": [{"name": "barred_from", "target": "alchemy"}],
-            },
-            "pack.json: entries.1.virtue.facts.0.target: Input should be "
-            "'hermetic_magic', 'improving_arts' or 'parma_magica'",
-        ),
-    ],
-)
+@pytest.mark.parametrize(("second", "words"), BAD_PACK_CASES)
 def test_a_pack_with_one_bad_entry_is_refused_whole(
     tmp_path: Path, second: dict[str, Any], words: str
 ) -> None:
@@ -775,7 +321,7 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
 
 
 def test_rules_package_contains_no_catalog_id_literals() -> None:
-    bad = catalog_id_literal_violations()
+    bad = catalog_id_literal_violations(RULES_DIR)
     assert not bad, (
         "armarius/rules/ must not hardcode catalog entry ids "
         "(drive effects from catalog data instead):\n" + "\n".join(bad)
@@ -789,18 +335,6 @@ APPROVED_HANDLERS: dict[HandlerName, str] = {
 }
 
 
-def handler_problems(handlers: Mapping[str, Callable[..., Any]]) -> list[str]:
-    """What is wrong with the structural rules an entry may name."""
-    bad = [f"{name} isn't approved" for name in handlers.keys() - APPROVED_HANDLERS]
-    bad += [f"{name} is gone" for name in APPROVED_HANDLERS.keys() - handlers]
-    bad += [
-        f"{name} names no page"
-        for name, rule in handlers.items()
-        if "(DE p. " not in (rule.__doc__ or "")
-    ]
-    return sorted(bad)
-
-
 def test_escape_hatch_holds_only_approved_rules_that_name_their_page() -> None:
     """ADR 0002: a structural rule is code only when a `Modifier` can't say it."""
 
@@ -809,12 +343,12 @@ def test_escape_hatch_holds_only_approved_rules_that_name_their_page() -> None:
 
     assert set(HANDLERS) == set(get_args(HandlerName))
     assert all(reason.strip() for reason in APPROVED_HANDLERS.values())
-    assert handler_problems(HANDLERS) == []
-    assert handler_problems({**HANDLERS, "unasked": unasked}) == [
+    assert handler_problems(HANDLERS, APPROVED_HANDLERS) == []
+    assert handler_problems({**HANDLERS, "unasked": unasked}, APPROVED_HANDLERS) == [
         "unasked isn't approved",
         "unasked names no page",
     ]
-    assert handler_problems({}) == ["lowest_art_again is gone"]
+    assert handler_problems({}, APPROVED_HANDLERS) == ["lowest_art_again is gone"]
 
 
 #: Facts no rule reads yet, each with the rules area that will.
@@ -837,52 +371,6 @@ ONE_OF_A_KIND: dict[FactName, str] = {
 AWAITING_AN_ENTRY: dict[FactName, str] = {}
 
 
-def facts_read(catalog: Catalog, root: Path = RULES_DIR) -> set[str]:
-    """Every fact a rule asks for by its class, or an entry asks for in a condition."""
-    names = {shape.__name__: name for name, shape in FACTS.items()}
-    in_code = {
-        names[asked_for]
-        for path in root.rglob("*.py")
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
-        if isinstance(node, ast.Call)
-        and ast.unparse(node.func).split(".")[-1] in ("facts_in_force", "fact_targets")
-        for asked_for in names.keys() & re.findall(r"\w+", ast.unparse(node))
-    }
-    asked = [
-        need.condition
-        for entry in catalog.entries.values()
-        if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance)
-        for need in entry.requires
-    ]
-    return in_code | {
-        leaf.fact.name
-        for condition in asked
-        for leaf in leaves(condition)
-        if isinstance(leaf, HasFact)
-    }
-
-
-def fact_problems(uses: Mapping[str, int], read: Collection[str]) -> list[str]:
-    """What is wrong with the facts, by how many entries carry each and which
-    are read."""
-    unread = {name for name in FACTS if name not in read}
-    unused = {name for name in FACTS if not uses.get(name)}
-    alone = {name for name in FACTS if uses.get(name) == 1}
-    approved = (ONE_SO_FAR.keys() | ONE_OF_A_KIND.keys()) - AWAITING_AN_ENTRY.keys()
-    return sorted(
-        f"{name} {words}"
-        for names, words in (
-            (unread - AWAITING_A_RULE.keys(), "is read by nothing"),
-            (AWAITING_A_RULE.keys() - unread, "is read, so awaits no rule"),
-            (unused - AWAITING_AN_ENTRY.keys(), "is on no entry, and none is named"),
-            (AWAITING_AN_ENTRY.keys() - unused, "is on an entry, so awaits none"),
-            (alone - approved, "is on one entry and isn't approved"),
-            (approved - alone, "is listed for one entry and isn't on just one"),
-        )
-        for name in names
-    )
-
-
 def test_every_fact_is_read_and_on_several_entries_or_approved(
     tmp_path: Path,
 ) -> None:
@@ -898,19 +386,27 @@ def test_every_fact_is_read_and_on_several_entries_or_approved(
         if isinstance(entry, VirtueOrFlaw)
         for name in {fact.name for fact in entry.facts}
     )
-    read = facts_read(shipped)
-    assert fact_problems(uses, read) == []
+    read = facts_read(shipped, RULES_DIR)
+    approved_lists = {
+        "awaiting_rule": AWAITING_A_RULE,
+        "one_so_far": ONE_SO_FAR,
+        "one_of_a_kind": ONE_OF_A_KIND,
+        "awaiting_entry": AWAITING_AN_ENTRY,
+    }
+    assert fact_problems(uses, read, **approved_lists) == []
 
-    assert fact_problems({**uses, "bars_positive_reputation": 0}, read) == [
-        "bars_positive_reputation is on no entry, and none is named"
-    ]
-    assert fact_problems({**uses, "bars_positive_reputation": 1}, read) == [
-        "bars_positive_reputation is on one entry and isn't approved"
-    ]
-    assert fact_problems({**uses, "may_enter": 2}, read) == [
+    assert fact_problems(
+        {**uses, "bars_positive_reputation": 0}, read, **approved_lists
+    ) == ["bars_positive_reputation is on no entry, and none is named"]
+    assert fact_problems(
+        {**uses, "bars_positive_reputation": 1}, read, **approved_lists
+    ) == ["bars_positive_reputation is on one entry and isn't approved"]
+    assert fact_problems({**uses, "may_enter": 2}, read, **approved_lists) == [
         "may_enter is listed for one entry and isn't on just one"
     ]
-    assert fact_problems(uses, read - {"opens"}) == ["opens is read by nothing"]
+    assert fact_problems(uses, read - {"opens"}, **approved_lists) == [
+        "opens is read by nothing"
+    ]
     # An entry's condition reads a fact as a rule does.
     assert facts_read(shipped, tmp_path) == {"has_the_gift", "opens"}
 
@@ -944,33 +440,6 @@ def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:
     ]
 
 
-def long_text_problems(catalog: Catalog) -> list[str]:
-    """Entries with text/summary fields that lack a summary over `LONG_TEXT`,
-    have a summary over `LONG_TEXT`, or carry a summary on short text."""
-    bad: list[str] = []
-    with_text = (
-        Ability,
-        AbilityTypeEntry,
-        ArtEntry,
-        House,
-        MythicCompanionKind,
-        Spell,
-        VirtueOrFlaw,
-    )
-    for entry in catalog.entries.values():
-        if not isinstance(entry, with_text):
-            continue
-        if len(entry.text) > LONG_TEXT and not entry.summary:
-            bad.append(f"{entry.id}: text over {LONG_TEXT} characters needs a summary")
-        elif len(entry.summary) > LONG_TEXT:
-            bad.append(f"{entry.id}: summary exceeds {LONG_TEXT} characters")
-        elif len(entry.text) <= LONG_TEXT and entry.summary:
-            bad.append(
-                f"{entry.id}: summary given for text within {LONG_TEXT} characters"
-            )
-    return sorted(bad)
-
-
 def test_catalog_gate_refuses_missing_or_oversized_summary_on_long_entry() -> None:
     """An ArtEntry over 750 characters without a summary or with a summary over
     750 characters is caught by the catalog gate."""
@@ -997,3 +466,503 @@ def test_catalog_gate_refuses_missing_or_oversized_summary_on_long_entry() -> No
     ]
     assert long_text_problems(Catalog({just_right.id: just_right})) == []
     assert long_text_problems(load_definitive_edition()) == []
+
+
+#: Count of completed moments from the front of `CANONICAL_MOMENTS`; raise by 1
+#: as each moment closes.
+COMPLETED_MOMENT_COUNT = 1
+COMPLETED_MOMENTS: frozenset[MomentName] = frozenset(
+    CANONICAL_MOMENTS[:COMPLETED_MOMENT_COUNT]
+)
+
+#: Moment whose closing requires `RESCUING_IN_MOMENT_2` to be empty.
+RESCUE_MOMENT: MomentName = "Make a magus"
+
+#: Baseline `(entry_id, effect)` pairs currently kept at the table (includes
+#: provisional rows awaiting final triage sign-off).
+APPROVED_AT_TABLE_FILE = Path(__file__).parent / "approved_at_table.json"
+PINNED_APPROVED_AT_TABLE = 280
+
+#: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
+#: Lower `MAX_RESCUING_IN_MOMENT_2` as entries are wired, and empty the set
+#: before raising `COMPLETED_MOMENT_COUNT` past Moment 2.
+MAX_RESCUING_IN_MOMENT_2 = 93
+RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
+    {
+        (
+            "vf_magister_in_medicina",
+            "If Poor, the calamity behind it and a bad Reputation of 2",
+        ),
+        (
+            "vf_doctor_in_faculty",
+            "If Poor, the calamity behind it and a bad Reputation of 2",
+        ),
+        (
+            "vf_perfectus",
+            "The Vow they should normally take, and the danger from the Church",
+        ),
+        (
+            "vf_troubadour_trobairitz",
+            "A Reputation for their material and for courtly love, which they should have",
+        ),
+        (
+            "vf_ways_of_the_land",
+            "The same on a roll of a Characteristic with no Ability",
+        ),
+        (
+            "vf_arcane_lore",
+            "Parma Magica only with The Gift, and then an Enemy in the Order of Hermes "
+            "unless they are a magus or join it",
+        ),
+        (
+            "vf_forgettable_face",
+            "Nor any other Virtue of great beauty, charisma or commanding presence",
+        ),
+        ("vf_strong_willed", "+3 on a roll of a Personality Trait"),
+        (
+            "vf_true_love_pc",
+            "+3 to appropriate Personality Trait rolls, and up to +3 to reach or save "
+            "their love",
+        ),
+        ("vf_major_outsider", "A bad Reputation of 1 to 3 among the dominant group"),
+        ("vf_minor_outsider", "A bad Reputation of 1 to 3 among the dominant group"),
+        ("vf_companion_animal", "The Personality Trait Loyal to Master"),
+        (
+            "vf_restricted_learning",
+            "That they pick five Abilities, no more and no fewer",
+        ),
+        (
+            "vf_restricted_learning",
+            "They can't use an Ability they have no score in",
+        ),
+        ("vf_uninspirational", "–3 to Personality Rolls to stir or impress people"),
+        ("vf_clan_ilfetu", "Magic Lore specialty in the Great Beasts"),
+        (
+            "vf_demonic_blood",
+            "A Virtue that ties them to a realm other than the Infernal, which they "
+            "can't take",
+        ),
+        ("vf_demonic_might", "No more than half of their Virtues may be this one"),
+        ("vf_demonic_powers", "No more than half of their Virtues may be this one"),
+        (
+            "vf_folk_magic",
+            "No Healing with Infernal Lore, and no Evil Eye with Dominion Lore",
+        ),
+        (
+            "vf_magical_blood",
+            "Magic Animal: up to +3 to suitable activities, or new ones such as flight",
+        ),
+        (
+            "vf_magical_blood",
+            "Magic Human: a good Reputation of 3 among their bloodline",
+        ),
+        (
+            "vf_strong_angelic_heritage",
+            "Supernatural powers of another realm, which they can't have",
+        ),
+        (
+            "vf_corrupted_abilities",
+            "+3 to a selfish or sinful use of those Abilities, and –3 to any other",
+        ),
+        (
+            "vf_major_false_power",
+            "Not for an Infernal Virtue, nor for a Divine one unless the troupe allows it",
+        ),
+        (
+            "vf_major_false_power",
+            "Only for a Supernatural Virtue they have, and once for each",
+        ),
+        (
+            "vf_minor_false_power",
+            "Not for an Infernal Virtue, nor for a Divine one unless the troupe allows it",
+        ),
+        (
+            "vf_minor_false_power",
+            "Only for a Supernatural Virtue they have, and once for each",
+        ),
+        (
+            "vf_monstrous_blood",
+            "Magic Animal: –3 to activities the feature gets in the way of",
+        ),
+        (
+            "vf_monstrous_blood",
+            "Magic Human: a bad Reputation of 3 among other magic beings",
+        ),
+        ("vf_apprentice", "The master's orders, and the troupe's approval"),
+        ("vf_lasiq", "A band of up to six fida'is, and the status they pretend to"),
+        ("vf_lupus_the_wolf", "Artes Liberales above 1 would be rare"),
+        ("vf_religious", "Wealthy and Poor are unlikely to be right for them"),
+        (
+            "vf_rosh_beth_din",
+            "The Reputation holds across their country, and contacts in any Jewish "
+            "community with a yeshivah",
+        ),
+        (
+            "vf_turb_trained",
+            "Another dead language, where the magi speak one in place of Latin",
+        ),
+        ("vf_fidai", "The sect's missions, and the status they pretend to"),
+        ("vf_fidai", "Far from home, they should have a Story Flaw for their mission"),
+        (
+            "vf_lone_redcap",
+            "Only beside a mundane status that leaves them free to work as a Redcap",
+        ),
+        ("vf_priest", "The Vow a western priest would normally take, and canon law"),
+        (
+            "vf_jack_of_all_trades",
+            "Not for an Ability that is never rolled, such as Parma Magica or "
+            "Penetration, or for any other the troupe excepts",
+        ),
+        ("vf_academic_concentration", "Taking it for Philosophiae"),
+        (
+            "vf_alluring_to_beings",
+            "The beings trust or obey them, but for one a Parma Magica protects",
+        ),
+        ("vf_death_prophecy", "Whether it may be taken"),
+        (
+            "vf_educated_hebrew",
+            "Some of the points for Arabic, if they are from Iberia or the East",
+        ),
+        (
+            "vf_hermetic_experience",
+            "Only for a grog, one of the covenfolk, or someone very close to the Order",
+        ),
+        (
+            "vf_magical_mount",
+            "If they can't train it, a Major Story Flaw, and only for a companion or "
+            "a magus",
+        ),
+        ("vf_protection", "A higher score for a particularly great protector"),
+        (
+            "vf_protection",
+            "A Reputation of another type than Local, as a protector in the Church "
+            "may give",
+        ),
+        (
+            "vf_schooled_in_crime",
+            "The points for any other Ability related to thievery",
+        ),
+        ("vf_templar_prestige", "The Reputation holds only among the Templars"),
+        ("vf_necessary_aura", "Whether that aura limits them enough"),
+        ("vf_blind", "What they can't do without sight, such as reading"),
+        (
+            "vf_careless_with_ability",
+            "The Ability should be one that is important to them",
+        ),
+        (
+            "vf_deaf",
+            "What they can't do without hearing, such as understand speech",
+        ),
+        (
+            "vf_enfeebled",
+            "Any other Ability that takes physical exertion is closed to them too",
+        ),
+        (
+            "vf_enfeebled",
+            "They are helpless when rapid movement is needed, and can't make long hikes",
+        ),
+        (
+            "vf_failed_student",
+            "It may not be the faculty of a Social Status they passed for",
+        ),
+        (
+            "vf_feral_upbringing",
+            "Later beginning Abilities only if they could be learned in the wilds",
+        ),
+        (
+            "vf_independent_craftsman",
+            "It is a Personality Flaw if the rules of City & Guild aren't used",
+        ),
+        ("vf_missing_ear", "They can't tell where a sound comes from"),
+        ("vf_mute", "They can't speak, only gesture and grunt"),
+        ("vf_no_hands", "They can't do what needs hands"),
+        (
+            "vf_primitive_equipment",
+            "Only for a character whose profession relies on equipment",
+        ),
+        (
+            "vf_stuck_in_your_ways",
+            "The lower of the Ability and their Lore of the new covenant on stress "
+            "rolls for a Profession, or an Ability about the covenant",
+        ),
+        ("vf_warped_senses", "Any other oversensitivity of the same sort"),
+        (
+            "vf_guest_of_house_criamon",
+            "Politically a member of House Criamon while built using another House's "
+            "rules",
+        ),
+        (
+            "vf_vulnerable_magic",
+            "May not duplicate a Restriction or Necessary Condition with the same or "
+            "an equivalent condition",
+        ),
+        ("vf_weak_personality", "-1 or worse in most social situations"),
+        (
+            "vf_black_sheep",
+            "Only those who respect their family know of the Reputation",
+        ),
+        ("vf_oath_of_fealty", "When they are called on to keep their oath"),
+        ("vf_tragic_life", "A sinful Personality Trait"),
+        ("vf_major_vow", "Whether it is a vow to do something, as it must be"),
+        ("vf_demonic_blood", "No children of their own, and so none as Dependents"),
+        ("vf_feather_messenger", "Only for someone who can take the form of a bird"),
+        (
+            "vf_focus_power",
+            "The realm it belongs to, and powers from another book's system",
+        ),
+        (
+            "vf_frightful_presence",
+            "The Reputation is only among those it has affected",
+        ),
+        ("vf_greater_benediction", "What the blessing does"),
+        (
+            "vf_greater_immunity",
+            "No immunity to aging, which is the Unaging Virtue",
+        ),
+        (
+            "vf_greater_power",
+            "The realm it belongs to, and powers from another book's system",
+        ),
+        ("vf_lesser_benediction", "What the blessing does"),
+        (
+            "vf_lesser_power",
+            "The realm it belongs to, and powers from another book's system",
+        ),
+        (
+            "vf_personal_power",
+            "The realm it belongs to, and powers from another book's system",
+        ),
+        (
+            "vf_ritual_power",
+            "The realm it belongs to, and powers from another book's system",
+        ),
+        (
+            "vf_spiritual_pact",
+            "A spirit of another realm, or a group of spirits",
+        ),
+        (
+            "vf_flawed_powers",
+            "A Major Hermetic Flaw, such as a Restriction, that limits their "
+            "Supernatural Virtues",
+        ),
+        (
+            "vf_form_monstrosity",
+            "The troupe's approval, for a character who is basically human",
+        ),
+        (
+            "vf_major_false_power",
+            "The Flaw lost by repentance and absolution, and the Virtue with it",
+        ),
+        (
+            "vf_minor_false_power",
+            "The Flaw lost by repentance and absolution, and the Virtue with it",
+        ),
+        ("vf_prohibition", "What they must obey, and the curse if they don't"),
+        (
+            "vf_restricted_power",
+            "The ceremony, targets or circumstances that power needs",
+        ),
+        ("vf_viaticarus", "The Outcast Flaw, if their community knows"),
+        ("vf_warped_by_magic", "Warping from another realm"),
+    }
+)
+
+
+def test_no_shipped_not_applied_names_unknown_or_completed_moment() -> None:
+    """Every shipped `NotApplied.moment` on Virtues, Flaws, and Abilities is a
+    canonical moment name, none waits on a completed moment, and every bare
+    Ability awaiting Moment 4 rules declares a moment-tagged `not_applied`."""
+    assert COMPLETED_MOMENT_COUNT >= 1
+    shipped = load_definitive_edition()
+    assert (
+        not_applied_moment_problems(shipped, CANONICAL_MOMENTS, COMPLETED_MOMENTS) == []
+    )
+    abilities_with_moment = {
+        entry.id
+        for entry in shipped.entries.values()
+        if isinstance(entry, Ability) and any(item.moment for item in entry.not_applied)
+    }
+    assert abilities_with_moment == AWAITING_ABILITY_RULES
+
+    cited = Citation(book=DE_BOOK, page=160, verified=True)
+    overdue_vf = VirtueOrFlaw(
+        id="vf_overdue",
+        kind="virtue",
+        name="Overdue",
+        citation=cited,
+        size="minor",
+        category="general",
+        not_applied=(
+            NotApplied(
+                effect="Left behind",
+                moment="Make a companion or grog",
+                rules="Dice and totals",
+            ),
+        ),
+    )
+    typo_ab = Ability(
+        id="ab_typo",
+        name="Typo Sense",
+        citation=cited,
+        type="supernatural",
+        needs_experience=True,
+        not_applied=(
+            NotApplied(
+                effect="Misspelled moment",
+                moment="Roll at the tabel",
+                rules="Supernatural Abilities",
+            ),
+        ),
+    )
+    overdue_ab = Ability(
+        id="ab_overdue",
+        name="Overdue Sense",
+        citation=cited,
+        type="supernatural",
+        needs_experience=True,
+        not_applied=(
+            NotApplied(
+                effect="Missed closing",
+                moment="Make a companion or grog",
+                rules="Abilities",
+            ),
+        ),
+    )
+    sample = Catalog(
+        {overdue_vf.id: overdue_vf, typo_ab.id: typo_ab, overdue_ab.id: overdue_ab}
+    )
+    assert not_applied_moment_problems(
+        sample,
+        CANONICAL_MOMENTS,
+        {"Make a companion or grog", "Not a Moment"},
+    ) == [
+        "COMPLETED_MOMENTS names unknown moment 'Not a Moment'",
+        "ab_overdue: completed moment 'Make a companion or grog' still has "
+        "not_applied 'Missed closing'",
+        "ab_typo: unknown moment 'Roll at the tabel' on 'Misspelled moment'",
+        "vf_overdue: completed moment 'Make a companion or grog' still has "
+        "not_applied 'Left behind'",
+    ]
+    assert not_applied_moment_problems(Catalog({}), CANONICAL_MOMENTS, set()) == [
+        "COMPLETED_MOMENTS must hold at least one completed moment"
+    ]
+    assert not_applied_moment_problems(
+        Catalog({}),
+        CANONICAL_MOMENTS,
+        {"Make a companion or grog", "Play a season"},
+    ) == [
+        "COMPLETED_MOMENTS must be an unbroken prefix of CANONICAL_MOMENTS "
+        "(no moment may be skipped)"
+    ]
+
+
+def test_every_shipped_at_table_matches_baseline_or_rescue_set() -> None:
+    """Every shipped `at_table` row belongs either to `approved_at_table.json`
+    or to `RESCUING_IN_MOMENT_2`, with neither stale, overlapping, nor over cap."""
+    shipped = load_definitive_edition()
+    approved = load_approved_at_table(APPROVED_AT_TABLE_FILE)
+    assert (
+        at_table_problems(
+            shipped,
+            approved,
+            RESCUING_IN_MOMENT_2,
+            canonical=CANONICAL_MOMENTS,
+            completed=COMPLETED_MOMENTS,
+            rescue_moment=RESCUE_MOMENT,
+            max_rescuing=MAX_RESCUING_IN_MOMENT_2,
+            pinned_approved=PINNED_APPROVED_AT_TABLE,
+        )
+        == []
+    )
+
+
+def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows(
+    tmp_path: Path,
+) -> None:
+    """The `at_table` ratchet catches unapproved entries, silent `moment ->
+    at_table` flips beside an approved row, cross-tag duplicates, overlap,
+    overdue Moment 2 rescues, over-cap rescue additions, and stale rows."""
+    cited = Citation(book=DE_BOOK, page=100, verified=True)
+    vf = VirtueOrFlaw(
+        id="vf_mixed",
+        kind="virtue",
+        name="Mixed",
+        citation=cited,
+        size="minor",
+        category="general",
+        not_applied=(
+            NotApplied(effect="Narrative hook", at_table="The storyguide judges it."),
+            NotApplied(
+                effect="Narrative hook", moment="Play a season", rules="Dice and totals"
+            ),
+            NotApplied(effect="Flipped mechanic", at_table="Left at the table."),
+            NotApplied(effect="Being rescued", at_table="Wired soon."),
+        ),
+    )
+    ab = Ability(
+        id="ab_unapproved",
+        name="Sneaky Sense",
+        citation=cited,
+        type="supernatural",
+        needs_experience=True,
+        not_applied=(NotApplied(effect="Sneaky roll", at_table="Left at the table."),),
+    )
+    sample = Catalog({vf.id: vf, ab.id: ab})
+    approved = [
+        ("vf_mixed", "Narrative hook"),
+        ("vf_mixed", "Narrative hook"),
+        ("vf_mixed", "Being rescued"),
+        ("vf_gone", "Wired long ago"),
+    ]
+    rescuing = [("vf_mixed", "Being rescued"), ("vf_old_rescue", "Already wired")]
+    assert at_table_problems(
+        sample,
+        approved,
+        rescuing,
+        canonical=CANONICAL_MOMENTS,
+        completed=CANONICAL_MOMENTS[:2],
+        rescue_moment=RESCUE_MOMENT,
+        max_rescuing=1,
+        pinned_approved=2,
+    ) == [
+        "RESCUING_IN_MOMENT_2 has 2 entries, exceeding MAX_RESCUING_IN_MOMENT_2 (1)",
+        "ab_unapproved: unapproved at_table 'Sneaky roll' "
+        "(wire it, re-tag to a moment, or get maintainer approval)",
+        "approved_at_table.json has 3 entries, expected PINNED_APPROVED_AT_TABLE (2)",
+        "vf_gone: stale approved at_table 'Wired long ago' "
+        "(remove from tests/approved_at_table.json)",
+        "vf_mixed: 'Being rescued' is in both approved at_table and "
+        "RESCUING_IN_MOMENT_2",
+        "vf_mixed: RESCUING_IN_MOMENT_2 still holds 'Being rescued' after "
+        "'Make a magus' closed",
+        "vf_mixed: duplicate approved at_table 'Narrative hook'",
+        "vf_mixed: duplicate shipped not_applied 'Narrative hook'",
+        "vf_mixed: unapproved at_table 'Flipped mechanic' "
+        "(wire it, re-tag to a moment, or get maintainer approval)",
+        "vf_old_rescue: RESCUING_IN_MOMENT_2 still holds 'Already wired' after "
+        "'Make a magus' closed",
+        "vf_old_rescue: stale RESCUING_IN_MOMENT_2 'Already wired' (remove once wired)",
+    ]
+    approved_file = tmp_path / "approved.json"
+    approved_file.write_text('[["vf_a", "Hook"]]', encoding="utf-8")
+    assert load_approved_at_table(approved_file) == [("vf_a", "Hook")]
+    for bad_json, match in (
+        ("{}", "JSON list"),
+        ('[["vf_a", " "]]', r"\[entry_id, effect\]"),
+    ):
+        approved_file.write_text(bad_json, encoding="utf-8")
+        with pytest.raises(ValueError, match=match):
+            load_approved_at_table(approved_file)
+    assert at_table_problems(
+        Catalog({}),
+        [],
+        [],
+        canonical=CANONICAL_MOMENTS,
+        completed=COMPLETED_MOMENTS,
+        rescue_moment="Not a Moment",
+        max_rescuing=1,
+        pinned_approved=0,
+    ) == [
+        "RESCUING_IN_MOMENT_2 has 0 entries: lower MAX_RESCUING_IN_MOMENT_2 to 0",
+        "rescue_moment names unknown moment 'Not a Moment'",
+    ]
