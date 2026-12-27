@@ -214,6 +214,15 @@ Experience a House, a Virtue or a Flaw gave for free can't be taken below what i
 
 The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. Adding a spell comes with a later version.
 
+### Who may cast
+<!-- help: section-who-may-cast -->
+
+To cast a Hermetic spell, a character needs all three:
+
+- **The Gift.** Only people with The Gift can be taught Hermetic magic (p. 203).
+- **Training in Hermetic magic**, which Hermetic Magus (p. 85), Apprentice (p. 70) and Abandoned Apprentice (p. 119) each say they have. An abandoned apprentice can cast though they are not a member of the Order.
+- **Nothing that stops them.** While a character has Suppressed Gift they can't perform Hermetic magic, and they still suffer the social penalties of The Gift (p. 146).
+
 # The Character sheet: Virtues & Flaws
 <!-- help: tab-virtues-flaws -->
 
@@ -325,7 +334,7 @@ Someone who isn't a magus can join only the House a Virtue opens to them: a Redc
 
 Early Childhood and Later Life show the character's Abilities as one table. A row has the experience earlier steps gave, a box for this step's, the total, the score and the Specialty.
 
-**You type** this step's experience and any Specialty. Totals, scores and the points left change as you go, and a score that would change shows as "2 → 3". A box is greyed out where the step's experience can't buy that Ability.
+**You type** this step's experience and any Specialty. To change what an earlier step gave, open that step. Totals, scores and the points left change as you go, and a score that would change shows as "2 → 3". A box is greyed out where the step's experience can't buy that Ability.
 
 - **Add an Ability…** adds a row for one not shown yet. It is kept once you save with some experience in it.
 - **Save** keeps every row at once. If something else changed the character first, nothing is saved, the app says why and what you typed stays. Where the change was to the same experience or Specialty, that box shows what was saved instead.

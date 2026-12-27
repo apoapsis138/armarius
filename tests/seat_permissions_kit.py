@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import MAY_CAST, new_saga, writer_on
 
 from armarius.commands import (
     Actor,
@@ -54,6 +54,7 @@ ANAS = Character(
     secrets=(SECRET,),
     private_notes="Hates Tremere.",
     spells=(PILUM,),
+    virtues_and_flaws=MAY_CAST,
     personality_traits=(BRAVE,),
     reputations=(KNOWN_FOR,),
 )
@@ -65,6 +66,7 @@ BENS = Character(
     owner="ben",
     storyguide_id="sg",
     spells=(PILUM,),
+    virtues_and_flaws=MAY_CAST,
     personality_traits=(BRAVE,),
     reputations=(KNOWN_FOR,),
 )
@@ -72,6 +74,15 @@ OPEN = Character(id="open", name="A grog", known=True)
 #: The magus of a storyguide who also plays, run by another.
 THEIRS = Character(
     id="theirs", name="Merinita", type="magus", owner="other", storyguide_id="sg"
+)
+#: One no player knows of, whose Gift is suppressed, so they can't cast.
+UNSEEN = Character(
+    id="unseen",
+    name="Tremere",
+    type="magus",
+    storyguide_id="sg",
+    spells=(PILUM,),
+    virtues_and_flaws=(*MAY_CAST, TakenEntry(id="vf_suppressed_gift", copy_id="bar")),
 )
 POOLED = Character(
     id="pooled",
@@ -81,6 +92,7 @@ POOLED = Character(
     storyguide_id="sg",
     private_notes="Fears wolves.",
     spells=(PILUM,),
+    virtues_and_flaws=MAY_CAST,
     personality_traits=(BRAVE,),
     reputations=(KNOWN_FOR,),
 )
@@ -116,7 +128,8 @@ SEEDED = 1
 
 @pytest.fixture(name="path")
 def path_fixture(tmp_path: Path) -> Path:
-    return new_saga(tmp_path, KNOWN, HIDDEN, ANAS, BENS, OPEN, THEIRS, MAKING, POOLED)
+    people = (ANAS, BENS, OPEN, THEIRS, UNSEEN, MAKING, POOLED)
+    return new_saga(tmp_path, KNOWN, HIDDEN, *people)
 
 
 @pytest.fixture(name="writer")

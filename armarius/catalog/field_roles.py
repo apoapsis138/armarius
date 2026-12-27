@@ -11,6 +11,7 @@ from ..records import CHARACTERISTICS, Kept
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry, ScoreOf
 from .conditions import (
     AnyOf,
+    BarredFrom,
     BarsPositiveReputation,
     Closes,
     HasCharacteristic,
@@ -29,6 +30,7 @@ from .conditions import (
     Opens,
     RemovesConfidence,
     Requirement,
+    TrainedIn,
     UsesUntrained,
     ZeroAlwaysBotches,
 )
@@ -200,7 +202,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 ),
                 _f(nested=_FACT),
             ),
-            MayEnter: _f(nested=_FACT, plain="target"),
+            **dict.fromkeys(
+                (MayEnter, TrainedIn, BarredFrom), _f(nested=_FACT, plain="target")
+            ),
             Opens: _f("target stage", _FACT, "detail most_score"),
             Closes: _f("target apart_from", _FACT, "detail chosen creation_only"),
             ZeroAlwaysBotches: _f("target", _FACT, "detail chosen"),

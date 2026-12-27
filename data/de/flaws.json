@@ -572,6 +572,20 @@
       "verified": true,
       "text": "The character has The Gift but cannot access its power, having temporarily lost his magical ability through mishap or some other misfortune. While the Gift is suppressed, the character cannot perform Hermetic magic, improve his Arts, or perform the Parma Magica. His Arts do provide him with Magic Resistance and he continues to suffer the negative social penalties of The Gift. Such a character may still use Supernatural Virtues and Abilities. He may be a member of the Order of Hermes, depending on when his Gift was suppressed.\n\nHow The Gift returns should be decided by the storyguide. Examples are surviving a laboratory disaster while assisting another magus (perhaps that was how Suppressed Gift was gained), comprehending a Temporary Twilight while in a powerful regio, visiting the Magic Realm and succeeding in some task, or undergoing a year's instruction from an elder dragon.\n\nThe troupe should consider carefully how the character will fit into the saga. If he replaces a player's magus, he has a very serious Flaw. If he replaces a companion, he will become much more powerful when the Story Flaw is resolved. Either approach can work, with care.",
       "summary": "Has The Gift but cannot use Hermetic magic, advance Arts or perform Parma; keeps Arts' Magic Resistance and Gift social penalties.",
+      "facts": [
+        {
+          "name": "barred_from",
+          "target": "hermetic_magic"
+        },
+        {
+          "name": "barred_from",
+          "target": "improving_arts"
+        },
+        {
+          "name": "barred_from",
+          "target": "parma_magica"
+        }
+      ],
       "requires": [
         {
           "condition": {
@@ -585,9 +599,14 @@
       ],
       "not_applied": [
         {
-          "effect": "No Hermetic magic, and no Art improved",
-          "moment": "Make a magus",
-          "rules": "Arts, the Gift, and vis"
+          "effect": "No Hermetic magic in the laboratory",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        },
+        {
+          "effect": "No Art improved",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
         },
         {
           "effect": "No Parma Magica",

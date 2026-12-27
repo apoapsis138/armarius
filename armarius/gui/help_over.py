@@ -52,6 +52,11 @@ CHAPTER_TOPICS: dict[type[QWidget], dict[str, str]] = {
         "Known": "section-known-secrets",
     },
 }
+#: The chapter a topic is about, where its page of help is another chapter's
+#: and that chapter opens Help on a different topic.
+TOPIC_CHAPTERS: dict[type[QWidget], dict[str, str]] = {
+    CharacterSheet: {"section-who-may-cast": "Hermetic Magic"},
+}
 
 
 def _chapters(page: QWidget) -> dict[str, str]:
@@ -66,13 +71,15 @@ def _places(page: QWidget) -> dict[str, str]:
     """The chapter of `page` each help topic is about: its own, and for one with
     a page of help to itself, every topic on that page but another chapter's."""
     chapters = _chapters(page)
-    others = CHAPTER_TOPICS.get(type(page), {}).values()
+    moved = TOPIC_CHAPTERS.get(type(page), {})
+    others = {*CHAPTER_TOPICS.get(type(page), {}).values(), *moved}
     places = {
         topic.id: title
         for title, own in chapters.items()
         for topic in help_book().topics.values()
         if topic.page_id == own and topic.id not in others
     }
+    places |= {topic: title for topic, title in moved.items() if title in chapters}
     return places | {own: title for title, own in chapters.items()}
 
 
