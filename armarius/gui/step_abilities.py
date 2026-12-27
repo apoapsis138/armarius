@@ -22,18 +22,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..commands import Command
 from ..markup import escape
 from ..port import (
     Act,
     Budget,
     Entry,
-    FormRequest,
     Picked,
     StepView,
     Typed,
     XpRow,
-    XpTable,
+    XpRows,
+    XpTableView,
 )
 from .markup_html import to_html
 from .picks import Pick, Picks
@@ -62,29 +61,37 @@ class Drafts:
 
     #: By the step's key.
     typed: dict[str, Typed]
-    #: Asks a form that saves nothing; None if it was cancelled.
-    pick: Callable[[Callable[[], FormRequest[Picked]]], Picked | None]
-    #: Has the Command applied, or says why not; whether it was.
-    save: Callable[[Command], bool]
+    #: Evaluates what was typed on `stage_id` into updated rows and budget.
+    evaluate: Callable[[str, Typed], XpRows | None]
+    #: Asks which Ability to add to `stage_id`; None if cancelled.
+    add: Callable[[str, Typed], Picked | None]
+    #: Saves what was typed on `stage_id` against `version`; whether applied.
+    save: Callable[[str, int, Typed], bool]
     #: Draws the page again, for rows added or taken away.
     redraw: Callable[[], None]
 
     def of(self, step: str) -> Typed:
         return self.typed.get(step, Typed())
 
-    def refresh(self, step: str, table: XpTable) -> None:
-        """Drop what was typed over anything saved otherwise since."""
-        if step in self.typed:
-            self.typed[step] = table.current(self.typed[step])
+    def rows_for(self, step: str, table: XpTableView) -> XpRows:
+        """Current rows for `table`, dropping stale edits in `typed` when a
+        draft is present."""
+        if step not in self.typed:
+            return XpRows(rows=table.rows, budget=table.budget)
+        evaluated = self.evaluate(table.stage_id, self.typed[step])
+        if evaluated is None:
+            return XpRows(rows=table.rows, budget=table.budget)
+        self.typed[step] = evaluated.typed
+        return evaluated
 
 
-def xp_entries(step: str, table: XpTable, typed: Typed) -> dict[Pick, Entry]:
+def xp_entries(step: str, rows: tuple[XpRow, ...]) -> dict[Pick, Entry]:
     """Each row of a step's table, as the Inspector shows it."""
     return {
         Pick(step, row.key): Entry(
             key=row.key, cells=(row.name,), details=row.details, acts=row.acts
         )
-        for row in table.rows(typed).rows
+        for row in rows
     }
 
 
@@ -118,7 +125,8 @@ class AbilitiesTable(QWidget):
     def __init__(
         self,
         step: StepView,
-        table: XpTable,
+        table: XpTableView,
+        initial: XpRows,
         p: Palette,
         drafts: Drafts,
         picks: Picks,
@@ -132,7 +140,7 @@ class AbilitiesTable(QWidget):
         self.specialties: dict[str, QLineEdit] = {}
         #: Each row's cells for its total and its score, by its key.
         self._sums: dict[str, tuple[QStandardItem, QStandardItem]] = {}
-        self.view = self._rows(picks.chooser(step.key))
+        self.view = self._rows(initial.rows, picks.chooser(step.key))
         picks.listed(step.key, partial(mark_key, self.view))
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
@@ -150,7 +158,7 @@ class AbilitiesTable(QWidget):
         foot.addWidget(_button("Undo changes", self.undo, step.key))
         foot.addWidget(_button("Save", self.save, step.key))
         column.addLayout(foot)
-        self._move()
+        self._apply(initial)
 
     @property
     def typed(self) -> Typed:
@@ -158,11 +166,14 @@ class AbilitiesTable(QWidget):
 
     def _type(self, typed: Typed) -> None:
         self.drafts.typed[self.step.key] = typed
-        self._move()
+        if (shown := self.drafts.evaluate(self.table.stage_id, typed)) is not None:
+            self._apply(shown)
 
-    def _rows(self, choose: Callable[[str], None]) -> QTableView:
+    def _rows(
+        self, rows: tuple[XpRow, ...], choose: Callable[[str], None]
+    ) -> QTableView:
         """The rows, from what is saved and what was typed."""
-        rows, steps = self.table.rows(self.typed).rows, self.table.columns
+        steps = self.table.columns
         columns = [
             "Ability",
             *(each.short for each in steps),
@@ -216,7 +227,7 @@ class AbilitiesTable(QWidget):
             set_plain_tooltip(spin, f"{self.step.title} xp can't buy {row.name}.")
 
         def changed(xp: int) -> None:
-            self._type(self.table.type_xp(self.typed, row.key, xp))
+            self._type(self.typed.with_xp(row.key, row.saved_xp, xp))
 
         spin.valueChanged.connect(changed)
         return spin
@@ -228,15 +239,16 @@ class AbilitiesTable(QWidget):
         line.setEnabled(row.is_known)
 
         def edited(words: str) -> None:
-            self._type(self.table.type_specialty(self.typed, row.key, words))
+            self._type(self.typed.with_specialty(row.key, row.saved_specialty, words))
 
         line.textEdited.connect(edited)
         return line
 
-    def _move(self) -> None:
+    def _apply(self, shown: XpRows) -> None:
         """The totals, scores and points as they would be."""
-        shown = self.table.rows(self.typed)
         for row in shown.rows:
+            if row.key not in self._sums:
+                continue
             total, score = self._sums[row.key]
             total.setText(str(row.total))
             changed = row.score != row.was
@@ -250,8 +262,7 @@ class AbilitiesTable(QWidget):
 
     def save(self) -> None:
         """Save every row typed, as one Command. Refused, it stays typed."""
-        command = self.table.command(self.typed)
-        if command is not None and self.drafts.save(command):
+        if self.drafts.save(self.table.stage_id, self.table.version, self.typed):
             self.drafts.typed.pop(self.step.key, None)
 
     def undo(self) -> None:
@@ -260,8 +271,7 @@ class AbilitiesTable(QWidget):
             self.drafts.redraw()
 
     def _add(self) -> None:
-        typed = self.typed
-        picked = self.drafts.pick(lambda: self.table.add(typed))
+        picked = self.drafts.add(self.table.stage_id, self.typed)
         if picked is not None:
             now = replace(self.typed, added=(*self.typed.added, picked))
             self.drafts.typed[self.step.key] = now

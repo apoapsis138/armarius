@@ -24,6 +24,7 @@ from armarius.commands import (
     Applied,
     Command,
     Desk,
+    Put,
     RecordsRead,
     Refused,
     RenameAbility,
@@ -39,14 +40,20 @@ from armarius.port import (
     MoveToCreationForm,
     MoveToPlayForm,
     OneAbilityForm,
+    Picked,
     SaveBeforePlayForm,
     StepView,
     Told,
     Typed,
     WorksheetView,
+    XpRows,
+    XpTableView,
     character_sheet,
     character_worksheet,
     renamed_rows,
+    xp_table_add,
+    xp_table_command,
+    xp_table_rows,
 )
 from armarius.port.forms import ActForm, Answer
 from armarius.port.xp_table import Edit
@@ -137,10 +144,49 @@ def _asked(
         return form.request(saga, viewer, catalog)
 
 
+def _table_rows(
+    path: Path,
+    viewer: Viewer,
+    step: str,
+    typed: Typed | None = None,
+    catalog: Catalog = CATALOG,
+) -> XpRows:
+    with SagaReader.open(path) as saga:
+        result = xp_table_rows(saga, viewer, "ch-nova", step, catalog, typed)
+    assert result is not None
+    return result
+
+
+def _table_command(
+    path: Path,
+    viewer: Viewer,
+    step: str,
+    typed: Typed,
+    *,
+    version: int | None = None,
+    catalog: Catalog = CATALOG,
+) -> Command | None:
+    with SagaReader.open(path) as saga:
+        return xp_table_command(
+            saga, viewer, "ch-nova", step, catalog, typed, version=version
+        )
+
+
+def _table_add(
+    path: Path,
+    viewer: Viewer,
+    step: str,
+    typed: Typed | None = None,
+    catalog: Catalog = CATALOG,
+) -> FormRequest[Picked]:
+    with SagaReader.open(path) as saga:
+        form = xp_table_add(saga, viewer, "ch-nova", step, catalog, typed)
+    assert form is not None
+    return form
+
+
 def _shown_xp(path: Path, viewer: Viewer, step: str, typed: Typed) -> dict[str, int]:
-    table = _step(path, viewer, step).table
-    assert table is not None
-    return {row.key: row.xp for row in table.rows(typed).rows}
+    return {row.key: row.xp for row in _table_rows(path, viewer, step, typed).rows}
 
 
 def _nova(path: Path) -> Character:
@@ -204,16 +250,18 @@ def _shows(path: Path, viewer: Viewer) -> None:
     table = _step(path, viewer, LATER, plain).table
     assert table is not None
     assert [column.short for column in table.columns] == ["Early Childhood", "Later"]
-    rows = {row.key: row for row in table.rows(Typed()).rows}
+    rows = {row.key: row for row in table.rows}
     language = rows["ab_living_language German"]
     assert (language.earlier, language.xp, language.score) == ((75,), 0, 5)
     lore, twin = rows["ab_area_lore Rhine"], rows["ab_area_lore rhine"]
     assert (lore.xp, twin.xp, lore.total, twin.total) == (5, 0, 5, 5)
     # What the catalog has nothing for is listed, and can't be bought.
     assert not rows["ab_lost"].is_open and not rows["ab_lost"].is_known
-    assert table.command(Typed()) is None
+    assert _table_command(path, viewer, LATER, Typed()) is None
     # All of one taken back is none of it, not the other one's.
-    emptied = table.rows(table.type_xp(Typed(), "ab_area_lore Rhine", 0))
+    emptied = _table_rows(
+        path, viewer, LATER, Typed().with_xp("ab_area_lore Rhine", 5, 0)
+    )
     (lore,) = (row for row in emptied.rows if row.key == "ab_area_lore Rhine")
     assert (lore.was, lore.score, lore.total) == (1, 0, 0)
 
@@ -224,10 +272,10 @@ def _offers(path: Path, viewer: Viewer) -> None:
     assert table is not None
     assert [column.short for column in table.columns] == ["Native", "Child."]
     # The Native Language is seen to by its own points.
-    rows = {row.key: row for row in table.rows(Typed()).rows}
+    rows = {row.key: row for row in table.rows}
     assert not rows["ab_living_language German"].is_open
     assert rows["ab_awareness"].is_open
-    adding = table.add(Typed())
+    adding = _table_add(path, viewer, CHILDHOOD)
     (which,) = adding.asked().questions
     offered = {choice.value for choice in which.choices}
     assert "ab_area_lore" in offered and "ab_awareness" not in offered
@@ -238,27 +286,23 @@ def _offers(path: Path, viewer: Viewer) -> None:
     assert adding.command(answers) == ("ab_area_lore", "Alps")
     # One the table already lists isn't added again, however it is written.
     there = {"ability": "ab_area_lore", "detail:ab_area_lore": "RHINE"}
-    listed = _step(path, viewer, LATER).table
-    assert listed is not None
-    problem = listed.add(Typed()).asked(there).problem
+    problem = _table_add(path, viewer, LATER).asked(there).problem
     assert problem == "Area Lore: Rhine is in the table already."
 
 
 def _saves(path: Path, viewer: Viewer) -> None:
     """What the table and the forms make is what the writer keeps."""
-    table = _step(path, viewer, LATER).table
-    assert table is not None
     # What is typed shows what saving it would make of it.
     typed = Typed(added=(("ab_swim", ""), ("ab_area_lore", "Alps")))
-    for key, xp in (
-        ("ab_area_lore rhine", 25),
-        ("ab_awareness", 0),
-        ("ab_swim", 5),
-        ("ab_area_lore alps", 5),
+    for key, over, xp in (
+        ("ab_area_lore rhine", 0, 25),
+        ("ab_awareness", 5, 0),
+        ("ab_swim", 0, 5),
+        ("ab_area_lore alps", 0, 5),
     ):
-        typed = table.type_xp(typed, key, xp)
-    typed = table.type_specialty(typed, "ab_swim", " diving ")
-    then = table.rows(typed)
+        typed = typed.with_xp(key, over, xp)
+    typed = typed.with_specialty("ab_swim", "", " diving ")
+    then = _table_rows(path, viewer, LATER, typed)
     shown = {row.key: row for row in then.rows}
     changed = shown["ab_area_lore rhine"]
     assert (changed.was, changed.score, changed.total) == (1, 3, 30)
@@ -269,14 +313,12 @@ def _saves(path: Path, viewer: Viewer) -> None:
     assert facts["Spent on it"] == "Early Childhood 10, Later Life 5"
 
     # Typed on both steps, and not saved before the character changes.
-    late = table.type_xp(Typed(), "ab_awareness", 3)
-    childhood = _step(path, viewer, CHILDHOOD).table
-    assert childhood is not None
+    late = Typed().with_xp("ab_awareness", 5, 3)
     kept = Typed(added=(("ab_area_lore", "Alps"),))
-    kept = childhood.type_xp(kept, "ab_area_lore alps", 10)
-    kept = childhood.type_specialty(kept, "ab_area_lore alps", "passes")
+    kept = kept.with_xp("ab_area_lore alps", 0, 10)
+    kept = kept.with_specialty("ab_area_lore alps", "", "passes")
 
-    save = table.command(typed)
+    save = _table_command(path, viewer, LATER, typed)
     assert save is not None
     with writer_on(path) as writer:
         writer.admit("ana", "player")
@@ -290,19 +332,18 @@ def _saves(path: Path, viewer: Viewer) -> None:
         assert (held["ab_swim", ""].xp, held["ab_swim", ""].specialty) == (5, "diving")
 
         # What was typed over something since saved isn't put back over it.
-        table = _step(path, viewer, LATER).table
-        assert table is not None and table.command(late) is None
-        assert {row.key: row.xp for row in table.rows(late).rows}["ab_awareness"] == 0
+        assert _table_command(path, viewer, LATER, late) is None
+        assert _shown_xp(path, viewer, LATER, late)["ab_awareness"] == 0
         # Nor does it move to another row, once its own is gone.
         gone = {"ab_area_lore alps": Edit(over=5, now=10)}
-        assert table.command(Typed(xp=gone)) is None
-        childhood = _step(path, viewer, CHILDHOOD).table
-        assert childhood is not None
+        assert _table_command(path, viewer, LATER, Typed(xp=gone)) is None
         held_once = {"ab_area_lore ALPS": Edit(over=0, now=15)}
-        gone = Typed(added=(("ab_area_lore", "ALPS"),), xp=held_once)
-        assert childhood.command(gone) is None
+        gone_draft = Typed(added=(("ab_area_lore", "ALPS"),), xp=held_once)
+        assert _table_command(path, viewer, CHILDHOOD, gone_draft) is None
         # The rest stays typed, under the name the Ability now has.
-        alps = {row.key: row for row in childhood.rows(kept).rows}["ab_area_lore Alps"]
+        alps = {
+            row.key: row for row in _table_rows(path, viewer, CHILDHOOD, kept).rows
+        }["ab_area_lore Alps"]
         assert (alps.xp, alps.total, alps.specialty) == (10, 15, "passes")
 
 
@@ -376,7 +417,7 @@ def _counts(tmp_path: Path, viewer: Viewer) -> None:
     assert others.entries[0].cells == ("pack:gone", "Not in the catalog")
     # What a lost Ability was given can't be typed over.
     assert later.table is not None
-    rows = {row.key: row for row in later.table.rows(Typed()).rows}
+    rows = {row.key: row for row in later.table.rows}
     assert rows["ab_lost"].xp == 5 and not rows["ab_lost"].is_open
 
     form = OneAbilityForm(character_id="ch-nova", stage=NATIVE)
@@ -506,16 +547,15 @@ def test_what_is_typed_on_every_step_is_told_of_and_saved_before_play(
     # A Virtue no Flaw pays for breaks a rule.
     virtues = (TakenEntry(id="vf_tough"),)
     path = new_saga(tmp_path, replace(NOVA, virtues_and_flaws=virtues))
-    childhood, later = (_step(path, ANA, key).table for key in (CHILDHOOD, LATER))
-    assert childhood is not None and later is not None
     # Swim's Specialty is typed on the step before the one that gives it xp, and
     # Awareness has its xp moved from one step to the other.
     swim = Typed(added=(("ab_swim", ""),))
-    early = childhood.type_specialty(swim, "ab_swim", "diving")
-    early = childhood.type_xp(early, "ab_awareness", 0)
-    late = later.type_xp(swim, "ab_swim", 5)
-    late = later.type_xp(late, "ab_awareness", 15)
-    late = later.type_xp(late, "ab_area_lore Rhine", 0)
+    early = swim.with_specialty("ab_swim", "", "diving").with_xp("ab_awareness", 10, 0)
+    late = (
+        swim.with_xp("ab_swim", 0, 5)
+        .with_xp("ab_awareness", 5, 15)
+        .with_xp("ab_area_lore Rhine", 5, 0)
+    )
 
     def form(typed: Mapping[str, Typed]) -> SaveBeforePlayForm:
         return SaveBeforePlayForm(character_id="ch-nova", typed=typed)
@@ -579,8 +619,7 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
         table = _step(path, viewer, step).table
         assert table is not None
         return {
-            row.key: {act.label: act.form for act in row.acts}
-            for row in table.rows(Typed()).rows
+            row.key: {act.label: act.form for act in row.acts} for row in table.rows
         }
 
     # The language is from another step, nothing paid for the other Rhine, and
@@ -701,3 +740,73 @@ def test_a_rename_moves_only_what_was_typed_in_that_row(tmp_path: Path) -> None:
         "new": kept,
     }
     assert moved["both"].specialties == forests
+
+
+def test_stateless_xp_table_evaluates_drafts_prunes_stale_edits_and_pins_version(
+    tmp_path: Path,
+) -> None:
+    """`XpTableView` holds pure view data; stateless host evaluators compute
+    rows, drop stale edits on `Typed`, and pin the viewed character version on
+    `SetCreationXp` so a save over a newer character is refused as stale."""
+    path = new_saga(tmp_path, NOVA)
+    later = _step(path, ANA, LATER)
+    assert isinstance(later.table, XpTableView)
+    assert (later.table.character_id, later.table.stage_id, later.table.version) == (
+        "ch-nova",
+        LATER,
+        1,
+    )
+    initial = {row.key: row for row in later.table.rows}
+    assert initial["ab_awareness"].saved_xp == 5
+    assert initial["ab_area_lore Rhine"].saved_specialty == "towns"
+
+    draft = Typed(added=(("ab_swim", ""),)).with_xp("ab_swim", 0, 5)
+    draft = draft.with_xp("ab_awareness", 5, 15)
+    with SagaReader.open(path) as saga:
+        evaluated = xp_table_rows(saga, ANA, "ch-nova", LATER, CATALOG, draft)
+        adding = xp_table_add(saga, ANA, "ch-nova", LATER, CATALOG, draft)
+    assert evaluated is not None and adding is not None
+    shown = {row.key: row for row in evaluated.rows}
+    assert (shown["ab_swim"].xp, shown["ab_swim"].score) == (5, 1)
+    assert (shown["ab_awareness"].xp, shown["ab_awareness"].score) == (15, 2)
+    assert evaluated.typed == draft
+    # Unpermitted viewer gets None from every stateless evaluator.
+    with SagaReader.open(path) as saga:
+        assert xp_table_rows(saga, BEN, "ch-nova", LATER, CATALOG, draft) is None
+        assert xp_table_command(saga, BEN, "ch-nova", LATER, CATALOG, draft) is None
+        assert xp_table_add(saga, BEN, "ch-nova", LATER, CATALOG, draft) is None
+
+    # Another seat renames Nova (version 1 -> 2): saving with pinned version 1
+    # must be refused as stale, leaving the saga untouched.
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        renamed = Put(
+            actor=Desk(),
+            read=RecordsRead({"ch-nova": 1}),
+            record=replace(NOVA, name="Nova II"),
+            words="Renamed.",
+        )
+        assert isinstance(writer.submit(renamed).result(10), Applied)
+        with SagaReader.open(path) as saga:
+            stale_cmd = xp_table_command(
+                saga, ANA, "ch-nova", LATER, CATALOG, draft, version=later.table.version
+            )
+            fresh_cmd = xp_table_command(saga, ANA, "ch-nova", LATER, CATALOG, draft)
+        assert stale_cmd is not None and fresh_cmd is not None
+        assert_refused_unchanged(writer, path, stale_cmd, reason="stale")
+        assert isinstance(writer.submit(fresh_cmd).result(10), Applied)
+
+    # Another seat edits Awareness while an older draft edits Awareness over 5:
+    # evaluating the stale draft drops the stale edit, while saving against
+    # version 1 is still refused as stale instead of silently returning None.
+    stale_only = Typed().with_xp("ab_awareness", 5, 20)
+    with SagaReader.open(path) as saga:
+        pruned = xp_table_rows(saga, ANA, "ch-nova", LATER, CATALOG, stale_only)
+        stale_conflict = xp_table_command(
+            saga, ANA, "ch-nova", LATER, CATALOG, stale_only, version=1
+        )
+    assert pruned is not None and not pruned.typed.xp
+    assert stale_conflict is not None
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        assert_refused_unchanged(writer, path, stale_conflict, reason="stale")

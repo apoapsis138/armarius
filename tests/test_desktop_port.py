@@ -6,7 +6,7 @@ from __future__ import annotations
 import ast
 import re
 from collections.abc import Iterator
-from dataclasses import replace
+from dataclasses import fields, is_dataclass, replace
 from pathlib import Path
 
 import pytest
@@ -23,7 +23,7 @@ from armarius.catalog import (
     VirtueOrFlaw,
     load_definitive_edition,
 )
-from armarius.commands import Applied, Desk
+from armarius.commands import Applied, Desk, RecordsRead, SetPortrait
 from armarius.port import (
     SECTIONS,
     Asked,
@@ -40,6 +40,9 @@ from armarius.port import (
     SheetView,
     Summary,
     character_sheet,
+    character_worksheet,
+    saga_content_view,
+    saga_view,
     switch_rule,
 )
 from armarius.port.description import known_secrets
@@ -51,6 +54,7 @@ from armarius.records import (
     Character,
     Chosen,
     Covenant,
+    CreationSpend,
     Grant,
     PersonalityTrait,
     Secret,
@@ -58,7 +62,7 @@ from armarius.records import (
 )
 from armarius.rules import Line, is_on
 from armarius.seats import DESKTOP, FIELDS, Field, Viewer, as_seen
-from armarius.store import SagaReader
+from armarius.store import SagaReader, SagaReads
 
 CATALOG = load_definitive_edition()
 PORT = ROOT / "armarius" / "port"
@@ -794,3 +798,76 @@ def test_the_port_names_nothing_of_how_it_is_drawn() -> None:
                 found.append(f"{path.name}:{getattr(node, 'lineno', 0)}: {said!r}")
 
     assert not found, "\n".join(found)
+
+
+def _live_leaks(value: object, path: str = "root") -> list[str]:
+    """Walk a view object graph and report any callable, `Catalog`, `SagaReads`,
+    `SeenContext`, or non-plain object reachable through its fields."""
+    leaks: list[str] = []
+    if value is None or isinstance(value, (bool, int, float, str, bytes)):
+        return leaks
+    if callable(value):
+        return [f"{path}: callable {value!r}"]
+    if isinstance(value, (Catalog, SagaReads, SeenContext)):
+        return [f"{path}: live {type(value).__name__}"]
+    if is_dataclass(value):
+        for f in fields(value):
+            leaks.extend(_live_leaks(getattr(value, f.name), f"{path}.{f.name}"))
+        return leaks
+    if isinstance(value, (tuple, list, frozenset, set)):
+        for idx, item in enumerate(value):
+            leaks.extend(_live_leaks(item, f"{path}[{idx}]"))
+        return leaks
+    if isinstance(value, dict):
+        for k, v in value.items():
+            leaks.extend(_live_leaks(k, f"{path}.key({k!r})"))
+            leaks.extend(_live_leaks(v, f"{path}[{k!r}]"))
+        return leaks
+    return [f"{path}: unexpected {type(value).__name__}"]
+
+
+def test_page_views_hold_only_pure_serializable_data(tmp_path: Path) -> None:
+    """Every page view (`WorksheetView`, `SheetView`, `SagaView`,
+    `SagaContentView`) is pure frozen data with zero callables, `Catalog`, or
+    `SagaReads` references."""
+    creating = replace(
+        FLAMMA,
+        id="ch-creating",
+        name="Creating",
+        play_state="In Creation",
+        creation_ledger=(
+            CreationSpend(budget="stage_later_life", target="ab_awareness", amount=5),
+        ),
+    )
+    path = new_saga(tmp_path, KNOWN, FLAMMA, creating)
+    # Give `creating` a kept portrait so `PortraitEdits.another` is populated too.
+    png = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\xcf\xc0"
+        b"\x00\x00\x03\x01\x01\x00\x18\xdd\x8d\xb0\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    with writer_on(path) as writer:
+        result = writer.submit(
+            SetPortrait(
+                actor=Desk(),
+                read=RecordsRead({creating.id: 1}),
+                character_id=creating.id,
+                picture=png,
+            )
+        ).result(timeout=10)
+        assert isinstance(result, Applied)
+    with SagaReader.open(path) as reader:
+        views = {
+            "SagaView": saga_view(reader, DESKTOP, CATALOG),
+            "SagaContentView": saga_content_view(reader, DESKTOP, CATALOG),
+            "SheetView(In Play)": character_sheet(reader, DESKTOP, FLAMMA.id, CATALOG),
+            "SheetView(In Creation)": character_sheet(
+                reader, DESKTOP, creating.id, CATALOG
+            ),
+            "WorksheetView": character_worksheet(reader, DESKTOP, creating.id, CATALOG),
+        }
+    leaks: list[str] = []
+    for name, view in views.items():
+        assert view is not None, name
+        leaks.extend(_live_leaks(view, name))
+    assert not leaks, "\n".join(leaks)

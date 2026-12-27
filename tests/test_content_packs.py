@@ -466,12 +466,18 @@ def test_pack_entries_may_reference_shipped_and_other_pack_entries(
             ),
         ),
     )
+    from armarius.port import xp_table_rows
+
     with SagaReader.open(saga_path) as reader:
         made = character_worksheet(reader, DESKTOP, "ch-craft", with_craft)
-    assert made is not None
-    (table,) = [s.table for s in made.steps if s.table and s.title == "Later Life"]
-    typed = table.type_specialty(Typed(), "ab_craft:smith Iron", "hammer")
-    rows = {row.key: row.specialty for row in table.rows(typed).rows}
+        assert made is not None
+        (table,) = [s.table for s in made.steps if s.table and s.title == "Later Life"]
+        typed = Typed().with_specialty("ab_craft:smith Iron", "anvil", "hammer")
+        evaluated = xp_table_rows(
+            reader, DESKTOP, "ch-craft", table.stage_id, with_craft, typed
+        )
+    assert evaluated is not None
+    rows = {row.key: row.specialty for row in evaluated.rows}
     assert rows == {"ab_craft smith:Iron": "tongs", "ab_craft:smith Iron": "hammer"}
 
 

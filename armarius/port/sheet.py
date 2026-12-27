@@ -7,13 +7,17 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Final, Protocol
+from typing import TYPE_CHECKING, Final, Protocol
 
 from ..catalog import Ability, Catalog, Citation, VirtueOrFlaw
-from ..records import Art, Character, Characteristic, PlayState, SagaInfo, Season
+from ..records import Art, Character, PlayState, SagaInfo, Season
 from ..rules import NO_AURA, Breakdown, Mark, Place, RuleContext
 from ..seats import FIELDS, SeenCharacter, Standing
-from .forms import Act, FormRequest
+from .forms import Act
+
+if TYPE_CHECKING:
+    from .identity import ScoreEdits
+    from .portrait import PortraitEdits
 
 #: Above this length, the book's words are read apart from their summary.
 LONG_TEXT: Final = 750
@@ -175,32 +179,6 @@ class Confidence:
     score: int
     #: Those left to spend.
     points: int
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ScoreEdits:
-    """How a Characteristic's score is changed where it is shown."""
-
-    #: The furthest a score may be from 0.
-    most: int
-    act: Callable[[Characteristic, int], Act]
-    #: What the points come to with a score typed; empty when none buy it.
-    points: Callable[[Characteristic, int], tuple[Fact, ...]]
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class PortraitEdits:
-    """How a portrait is changed where it is shown."""
-
-    #: What picking a picture for it is titled.
-    choosing: str
-    #: Has a picture's bytes kept as the portrait, or with None, leaves none.
-    act: Callable[[bytes | None], Act]
-    #: Whether to pick another picture, for one who has a portrait: agreeing
-    #: is to pick one, and it may be removed instead.
-    another: FormRequest[bool] | None = None
-    #: What is said of the portrait they have when a picture won't do.
-    keeps: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

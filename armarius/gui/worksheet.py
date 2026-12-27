@@ -37,6 +37,7 @@ from ..port import (
     SectionView,
     StepView,
     WorksheetView,
+    XpRows,
 )
 from ..rules import Check, Mark
 from .acts import list_buttons, table_section
@@ -75,6 +76,7 @@ class WorksheetPage(QWidget):
         self.codex = Codex(p, sheet.summary)
         entries: dict[Pick, Entry] = {}
         shown: dict[str, Shown] = {}
+        self._tables: dict[str, XpRows] = {}
         for step in sheet.steps:
             for listed in (*step.sections, *filter(None, (step.listed,))):
                 shown[listed.key] = Shown(manner=Manner(bold=True))
@@ -83,8 +85,8 @@ class WorksheetPage(QWidget):
             if step.table is not None:
                 bought = Manner(bold=True, together=2, source="none", under=step.title)
                 shown[step.key] = Shown(manner=bought)
-                drafts.refresh(step.key, step.table)
-                entries |= xp_entries(step.key, step.table, drafts.of(step.key))
+                current = self._tables[step.key] = drafts.rows_for(step.key, step.table)
+                entries |= xp_entries(step.key, current.rows)
         self.picks = Picks(self.codex, entries, shown)
         if (
             isinstance(before, WorksheetPage)
@@ -145,10 +147,12 @@ class WorksheetPage(QWidget):
             parts.append(_lines(review, p))
         buttons = [self._act(step, act) for act in step.acts]
         if step.table is not None:
+            current = self._tables[step.key]
             parts.append(
                 AbilitiesTable(
                     step,
                     step.table,
+                    current,
                     p,
                     self.drafts,
                     self.picks,
@@ -156,7 +160,7 @@ class WorksheetPage(QWidget):
                     self._remove,
                 )
             )
-            rows = xp_entries(step.key, step.table, self.drafts.of(step.key))
+            rows = xp_entries(step.key, current.rows)
             paid = SectionView(
                 key=step.key,
                 title=step.title,

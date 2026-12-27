@@ -29,9 +29,13 @@ from ..port import (
     Told,
     Typed,
     WorksheetView,
+    XpRows,
     bring_in,
     read_picture,
     renamed_rows,
+    xp_table_add,
+    xp_table_command,
+    xp_table_rows,
 )
 from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
@@ -108,9 +112,10 @@ class Changes:
         portrait already, ask first, as they may want none."""
         window, another = self.window, edits.another
         if another is not None:
+            prompt = another.yes_request()
             box = FormWindow[bool, bool](
-                another,
-                lambda: another,
+                prompt,
+                lambda: prompt,
                 lambda agreed: agreed,
                 window.palette_,
                 window,
@@ -252,9 +257,28 @@ class Changes:
     def drafts(self, character_id: str) -> Drafts:
         """What was typed on their Worksheet, and what its tables ask."""
 
-        def pick(make: Callable[[], FormRequest[Picked]]) -> Picked | None:
+        def evaluate(stage_id: str, typed: Typed) -> XpRows | None:
+            return self.window.reading(
+                self._reads(
+                    lambda saga, viewer, catalog: xp_table_rows(
+                        saga, viewer, character_id, stage_id, catalog, typed
+                    )
+                )
+            )
+
+        def add(stage_id: str, typed: Typed) -> Picked | None:
+            make = partial(
+                self.window.reading,
+                self._reads(
+                    lambda saga, viewer, catalog: xp_table_add(
+                        saga, viewer, character_id, stage_id, catalog, typed
+                    )
+                ),
+            )
+            if (request := make()) is None:
+                return None
             box = FormWindow[Picked, Picked](
-                make(),
+                request,
                 make,
                 lambda each: each,
                 self.window.palette_,
@@ -264,7 +288,22 @@ class Changes:
             self.window.ask(box)
             return box.outcome
 
-        def save(command: Command) -> bool:
+        def save(stage_id: str, version: int, typed: Typed) -> bool:
+            command = self.window.reading(
+                self._reads(
+                    lambda saga, viewer, catalog: xp_table_command(
+                        saga,
+                        viewer,
+                        character_id,
+                        stage_id,
+                        catalog,
+                        typed,
+                        version=version,
+                    )
+                )
+            )
+            if command is None:
+                return False
             result = self._submit(command)
             if not isinstance(result, Applied):
                 self.window.tell("These Changes Weren't Saved", result.words)
@@ -272,7 +311,8 @@ class Changes:
 
         return Drafts(
             typed=self.typed.setdefault(character_id, {}),
-            pick=pick,
+            evaluate=evaluate,
+            add=add,
             save=save,
             redraw=self.window.redraw_in_place,
         )

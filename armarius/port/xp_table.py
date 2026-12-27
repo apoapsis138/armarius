@@ -12,7 +12,14 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, replace
 
 from ..catalog import Ability, Catalog, CreationStage
-from ..commands import AbilitySpend, Command, RenameAbility, SetAllCreationXp
+from ..commands import (
+    AbilitySpend,
+    Command,
+    RecordsRead,
+    RenameAbility,
+    SetAllCreationXp,
+    SetCreationXp,
+)
 from ..records import AbilityXp
 from ..rules import (
     RuleContext,
@@ -198,6 +205,10 @@ class XpRow:
     details: Summary
     #: Editing it, and deleting what this step put in it.
     acts: tuple[Act, ...] = ()
+    #: What this step has saved in it, and its saved Specialty, so a front-end
+    #: can record edits against the saved baseline without live domain state.
+    saved_xp: int = 0
+    saved_specialty: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -223,6 +234,16 @@ class Typed:
 
     def specialty_of(self, key: str, saved: str) -> str:
         return edit.now if (edit := self.specialties.get(key)) else saved
+
+    def with_xp(self, key: str, over: int, xp: int) -> Typed:
+        """`self`, with `xp` typed over the saved `over` amount for `key`."""
+        return replace(self, xp={**self.xp, key: Edit(over=over, now=max(0, xp))})
+
+    def with_specialty(self, key: str, over: str, words: str) -> Typed:
+        """`self`, with `words` typed over the saved `over` Specialty for `key`."""
+        return replace(
+            self, specialties={**self.specialties, key: Edit(over=over, now=words)}
+        )
 
     def renamed(self, was: Picked, now: Picked, others: Collection[Picked]) -> Typed:
         """What was typed in the row of an Ability, in the row of its new
@@ -272,6 +293,22 @@ class XpRows:
 
     rows: tuple[XpRow, ...]
     budget: Budget
+    #: What remains of `typed` once stale edits and gone rows are dropped.
+    typed: Typed = field(default_factory=Typed)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class XpTableView:
+    """One step's Abilities table as pure serializable view data: its columns,
+    initial saved rows and budget, with no live `Subject` or `Catalog`."""
+
+    character_id: str
+    stage_id: str
+    #: The character's saved version when the table was read.
+    version: int
+    columns: tuple[XpColumn, ...]
+    rows: tuple[XpRow, ...]
+    budget: Budget
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -289,7 +326,7 @@ class Changed:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class XpTable:
+class _XpTable:
     """One step's table, for the character as they were read."""
 
     found: Subject
@@ -387,17 +424,19 @@ class XpTable:
                     is_known=known,
                     details=_details(self.found.viewed, ability),
                     acts=ability_acts(self.found, stage, ability, was),
+                    saved_xp=was,
+                    saved_specialty=ability.specialty,
                 )
             )
         rows.sort(key=lambda each: each.name)
-        return XpRows(rows=tuple(rows), budget=budget_of(after, self.step))
+        return XpRows(rows=tuple(rows), budget=budget_of(after, self.step), typed=typed)
 
     def add(self, typed: Typed) -> FormRequest[Picked]:
         """Ask for an Ability to add as a row."""
         shown = frozenset(map(self._row, self._held(typed.added).values()))
         return which_ability(self.found, self.step.stage, shown)
 
-    def command(self, typed: Typed) -> Command | None:
+    def command(self, typed: Typed) -> SetCreationXp | None:
         """What saves the rows that were changed, all of them or none; None
         for no change."""
         spends = tuple(
@@ -456,7 +495,7 @@ class XpTable:
         return access.allowed
 
 
-def xp_table(found: Subject, step: XpStep) -> XpTable:
+def _xp_table(found: Subject, step: XpStep) -> _XpTable:
     """The table of a step that `is_typed`."""
     earlier: list[tuple[XpColumn, tuple[CreationStage, ...]]] = []
     for each in xp_steps(found.viewed):
@@ -470,7 +509,108 @@ def xp_table(found: Subject, step: XpStep) -> XpTable:
         for column, stages in earlier
         if any(found.pays(stage) for stage in stages)
     ]
-    return XpTable(found=found, step=step, earlier=tuple(gave))
+    return _XpTable(found=found, step=step, earlier=tuple(gave))
+
+
+def xp_table_view(found: Subject, step: XpStep) -> XpTableView:
+    """Pure serializable view of one typed creation step's Abilities table."""
+    table = _xp_table(found, step)
+    initial = table.rows(Typed())
+    return XpTableView(
+        character_id=found.character.id,
+        stage_id=step.stage.id,
+        version=found.read.versions[found.character.id],
+        columns=table.columns,
+        rows=initial.rows,
+        budget=initial.budget,
+    )
+
+
+def _table_for(
+    saga: SagaReads,
+    viewer: Viewer,
+    character_id: str,
+    stage_id: str,
+    catalog: Catalog,
+) -> _XpTable | None:
+    found = subject(saga, viewer, character_id, catalog)
+    if found is None:
+        return None
+    step = next(
+        (
+            each
+            for each in xp_steps(found.viewed)
+            if each.is_typed and each.stage.id == stage_id
+        ),
+        None,
+    )
+    return _xp_table(found, step) if step is not None else None
+
+
+def xp_table_rows(
+    saga: SagaReads,
+    viewer: Viewer,
+    character_id: str,
+    stage_id: str,
+    catalog: Catalog,
+    typed: Typed | None = None,
+) -> XpRows | None:
+    """Evaluate `typed` against the character's current saved state; None if
+    `viewer` may not edit that step."""
+    table = _table_for(saga, viewer, character_id, stage_id, catalog)
+    return (
+        table.rows(Typed() if typed is None else typed) if table is not None else None
+    )
+
+
+def xp_table_add(
+    saga: SagaReads,
+    viewer: Viewer,
+    character_id: str,
+    stage_id: str,
+    catalog: Catalog,
+    typed: Typed | None = None,
+) -> FormRequest[Picked] | None:
+    """Ask for an Ability to add to the step's table; None if `viewer` may not
+    edit that step."""
+    table = _table_for(saga, viewer, character_id, stage_id, catalog)
+    return table.add(Typed() if typed is None else typed) if table is not None else None
+
+
+def xp_table_command(
+    saga: SagaReads,
+    viewer: Viewer,
+    character_id: str,
+    stage_id: str,
+    catalog: Catalog,
+    typed: Typed,
+    *,
+    version: int | None = None,
+) -> Command | None:
+    """Build the Command saving `typed`, pinning `version` when given so saving
+    a stale table is refused by the writer; None for no change or no access."""
+    table = _table_for(saga, viewer, character_id, stage_id, catalog)
+    if table is None:
+        return None
+    command = table.command(typed)
+    current_version = table.found.read.versions[character_id]
+    if version is None or version == current_version:
+        return command
+    pinned = RecordsRead({character_id: version})
+    if command is not None:
+        return replace(command, read=pinned)
+    has_edits = any(e.now != e.over for e in typed.xp.values()) or any(
+        e.now.strip() != e.over for e in typed.specialties.values()
+    )
+    if not has_edits:
+        return None
+    return SetCreationXp(
+        actor=table.found.actor,
+        read=pinned,
+        character_id=character_id,
+        budget=table.step.stage.id,
+        spends=(),
+    )
 
 
 #: Steps with rows changed and not saved, in their order.
@@ -481,7 +621,7 @@ def unsaved(found: Subject, typed: Mapping[str, Typed]) -> Unsaved:
     """The steps with rows that differ from what is saved, by what was `typed`
     under each one's id."""
     changed = [
-        (step.stage, xp_table(found, step).changed(typed[step.stage.id]))
+        (step.stage, _xp_table(found, step).changed(typed[step.stage.id]))
         for step in xp_steps(found.viewed)
         if step.is_typed and step.stage.id in typed
     ]
