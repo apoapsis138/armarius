@@ -7,7 +7,7 @@ form's box, the saga's single writer and the page to turn to afterwards).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -29,13 +29,18 @@ from ..port import (
     Told,
     Typed,
     WorksheetView,
+    XpRows,
     bring_in,
     read_picture,
     renamed_rows,
+    xp_table_add,
+    xp_table_command,
+    xp_table_rows,
 )
 from ..seats import DESKTOP, Viewer
-from ..store import SagaReads
+from ..store import SagaReads, StoreError
 from . import medallions, motion
+from .eval_seam import sync_eval
 from .form_window import FormWindow
 from .pictures import why_not_drawn
 from .step_abilities import Drafts
@@ -108,9 +113,10 @@ class Changes:
         portrait already, ask first, as they may want none."""
         window, another = self.window, edits.another
         if another is not None:
+            prompt = another.yes_request()
             box = FormWindow[bool, bool](
-                another,
-                lambda: another,
+                prompt,
+                lambda: prompt,
                 lambda agreed: agreed,
                 window.palette_,
                 window,
@@ -249,30 +255,91 @@ class Changes:
             typed.clear()
         return box.outcome is not None
 
-    def drafts(self, character_id: str) -> Drafts:
-        """What was typed on their Worksheet, and what its tables ask."""
-
-        def pick(make: Callable[[], FormRequest[Picked]]) -> Picked | None:
-            box = FormWindow[Picked, Picked](
-                make(),
-                make,
-                lambda each: each,
-                self.window.palette_,
-                self.window,
-                self.window.ask,
+    def evaluate_drafts(
+        self, made: WorksheetView, saga: SagaReads, catalog: Catalog
+    ) -> dict[str, XpRows]:
+        """Evaluate open drafts for `made` inside the caller's snapshot,
+        dropping closed steps and stale edits."""
+        tables = {s.table.stage_id: s.table for s in made.steps if s.table is not None}
+        held = self.typed.get(made.id)
+        if held is not None:
+            for gone in [sid for sid in held if sid not in tables]:
+                held.pop(gone, None)
+        initial: dict[str, XpRows] = {}
+        for sid, t in tables.items():
+            draft = held.get(sid) if held else None
+            ev = (
+                xp_table_rows(saga, DESKTOP, made.id, sid, catalog, draft)
+                if draft
+                else None
             )
-            self.window.ask(box)
-            return box.outcome
+            if ev is not None and held is not None:
+                held[sid], initial[sid] = ev.typed, ev
+            else:
+                initial[sid] = t.initial_rows()
+        return initial
 
-        def save(command: Command) -> bool:
-            result = self._submit(command)
+    def _eval_rows(
+        self, character_id: str, stage_id: str, typed: Typed
+    ) -> XpRows | None:
+        """Evaluate without closing the saga on a read error, keeping drafts."""
+        try:
+            return self._reads(
+                lambda s, v, c: xp_table_rows(s, v, character_id, stage_id, c, typed)
+            )()
+        except StoreError:
+            return None
+
+    def drafts(
+        self, character_id: str, initial: Mapping[str, XpRows] | None = None
+    ) -> Drafts:
+        """What was typed on their Worksheet, and what its tables ask."""
+        win = self.window
+
+        def evaluate(
+            stage_id: str, typed: Typed, deliver: Callable[[XpRows | None], None]
+        ) -> None:
+            sync_eval(partial(self._eval_rows, character_id, stage_id))(typed, deliver)
+
+        def add(
+            stage_id: str, typed: Typed, deliver: Callable[[Picked | None], None]
+        ) -> None:
+            reader = self._reads(
+                lambda s, v, c: xp_table_add(s, v, character_id, stage_id, c, typed)
+            )
+            make = partial(win.reading, reader)
+            if (request := make()) is None:
+                deliver(None)
+                return
+            box = FormWindow[Picked, Picked](
+                request, make, lambda x: x, win.palette_, win, win.ask
+            )
+            win.ask(box)
+            deliver(box.outcome)
+
+        def save(stage_id: str, version: int, typed: Typed) -> bool:
+            reader = self._reads(
+                lambda s, v, c: xp_table_command(
+                    s, v, character_id, stage_id, c, typed, version=version
+                )
+            )
+            if (prepared := win.reading(reader)) is None:
+                return False
+            if prepared.refused is not None:
+                win.tell("These Changes Weren't Saved", prepared.refused.words)
+                return False
+            if prepared.command is None:
+                return False
+            result = self._submit(prepared.command)
             if not isinstance(result, Applied):
-                self.window.tell("These Changes Weren't Saved", result.words)
+                win.tell("These Changes Weren't Saved", result.words)
             return isinstance(result, Applied)
 
         return Drafts(
             typed=self.typed.setdefault(character_id, {}),
-            pick=pick,
+            evaluate=evaluate,
+            add=add,
             save=save,
-            redraw=self.window.redraw_in_place,
+            redraw=win.redraw_in_place,
+            initial={} if initial is None else initial,
         )

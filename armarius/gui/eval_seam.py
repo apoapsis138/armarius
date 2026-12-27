@@ -1,0 +1,245 @@
+"""Evaluation seam for forms and Worksheet tables (Patterns: Strategy, Adapter)."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
+from typing import Any
+
+from PySide6.QtCore import QObject, QTimer
+
+from ..commands import NeedsConfirmation, Refused, store_error_refusal
+from ..port import Answer, Asked, FormRequest, Ticked
+from ..store import StoreError
+from . import motion
+
+DEFAULT_TIMEOUT_MS = 10_000
+
+type Given = Mapping[str, Answer]
+type AsyncEval[Arg, Out] = Callable[[Arg, Callable[[Out], None]], None]
+type TickFn = Callable[
+    [Given, str, str, tuple[Ticked, ...], Callable[[TickForm | None], None]], None
+]
+type OpenBox = Callable[[FormRequest[Ticked], FormEvaluator | None], Ticked | None]
+
+
+def sync_eval[Arg, Out](fn: Callable[[Arg], Out]) -> AsyncEval[Arg, Out]:
+    return lambda arg, deliver: deliver(fn(arg))
+
+
+def _oneshot(owner: QObject, slot: Callable[[], None]) -> QTimer:
+    t = QTimer(owner)
+    t.setSingleShot(True)
+    t.timeout.connect(slot)
+    return t
+
+
+class Coalescer[Arg, Out]:
+    """Debounces and coalesces evaluations for one Qt widget, keeping at most
+    one in flight and dropping stale, timed-out, or cancelled replies."""
+
+    def __init__(
+        self,
+        owner: QObject,
+        evaluate: AsyncEval[Arg, Out],
+        on_result: Callable[[Out], None],
+        *,
+        delay_ms: int = 0,
+        timeout_ms: int | None = None,
+        on_timeout: Callable[[], None] | None = None,
+    ) -> None:
+        self._owner, self._evaluate, self._on_result = owner, evaluate, on_result
+        self._delay_ms = max(0, delay_ms)
+        self._timeout_ms = timeout_ms if timeout_ms and timeout_ms > 0 else None
+        self._on_timeout, self._seq, self.cancelled = on_timeout, 0, False
+        self._pending: tuple[int, Arg] | None = None
+        self._queued: tuple[int, Arg] | None = None
+        self._in_flight: int | None = None
+        self._expired: int | None = None
+        self._timer: QTimer | None = None
+        self._deadline: QTimer | None = None
+        owner.destroyed.connect(self.cancel)
+
+    @property
+    def is_pending(self) -> bool:
+        return bool(self._pending or self._in_flight is not None or self._queued)
+
+    def request(self, arg: Arg) -> None:
+        if self.cancelled:
+            return
+        self._seq += 1
+        delay = 0 if os.environ.get(motion.ENV_VAR) == "off" else self._delay_ms
+        if delay == 0:
+            self._submit(self._seq, arg)
+            return
+        self._pending = (self._seq, arg)
+        self._timer = self._timer or _oneshot(self._owner, self._fire)
+        self._timer.start(delay)
+
+    def flush(self) -> None:
+        if self._timer and self._timer.isActive():
+            self._timer.stop()
+        self._fire()
+
+    def cancel(self) -> None:
+        self.cancelled = True
+        for timer in (self._timer, self._deadline):
+            if timer:
+                timer.stop()
+        self._pending = self._queued = self._in_flight = None
+
+    def _fire(self) -> None:
+        if not self.cancelled and self._pending is not None:
+            seq, arg = self._pending
+            self._pending = None
+            self._submit(seq, arg)
+
+    def _submit(self, seq: int, arg: Arg) -> None:
+        if self._in_flight is not None:
+            self._queued = (seq, arg)
+        else:
+            self._dispatch(seq, arg)
+
+    def _drain(self) -> None:
+        if not self.cancelled and self._in_flight is None and self._queued:
+            next_seq, next_arg = self._queued
+            self._queued = None
+            if next_seq == self._seq:
+                self._dispatch(next_seq, next_arg)
+
+    def _expire(self) -> None:
+        if self.cancelled or self._in_flight is None:
+            return
+        seq, self._in_flight, self._expired = self._in_flight, None, self._in_flight
+        if self._queued:
+            self._drain()
+        elif seq == self._seq and self._on_timeout:
+            self._on_timeout()
+
+    def _dispatch(self, seq: int, arg: Arg) -> None:
+        self._in_flight, delivered = seq, False
+
+        def finish_flight() -> None:
+            if self._in_flight == seq:
+                self._in_flight = None
+                if self._deadline:
+                    self._deadline.stop()
+
+        def deliver(out: Out) -> None:
+            nonlocal delivered
+            delivered = True
+            if seq == self._expired:
+                return
+            finish_flight()
+            if not self.cancelled and seq == self._seq:
+                self._on_result(out)
+            self._drain()
+
+        try:
+            self._evaluate(arg, deliver)
+        except Exception:
+            if not delivered:
+                finish_flight()
+            raise
+        if not delivered and self._in_flight == seq and self._timeout_ms:
+            self._deadline = self._deadline or _oneshot(self._owner, self._expire)
+            self._deadline.start(self._timeout_ms)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TickForm:
+    request: FormRequest[Ticked]
+    evaluator: FormEvaluator | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FormEvaluator:
+    ask: AsyncEval[Given, Asked | None]
+    initial: Asked
+    tick: TickFn | None = None
+    delay_ms: int = 0
+    timeout_ms: int | None = DEFAULT_TIMEOUT_MS
+
+    def coalescer(
+        self, owner: QObject, on_result: Callable[[Asked | None], None]
+    ) -> Coalescer[Given, Asked | None]:
+        d, t = self.delay_ms, self.timeout_ms
+        return Coalescer(
+            owner,
+            self.ask,
+            on_result,
+            delay_ms=d,
+            timeout_ms=t,
+            on_timeout=lambda: on_result(None),
+        )
+
+    def scoped(
+        self, base: Given, initial: Asked, narrow: Callable[[Asked], Asked]
+    ) -> FormEvaluator:
+        def ask(g: Given, done: Callable[[Asked | None], None]) -> None:
+            self.ask({**base, **g}, lambda o: done(None if o is None else narrow(o)))
+
+        p = self.tick
+        tick: TickFn | None = (
+            (lambda g, k, v, t, d: p({**base, **g}, k, v, t, d)) if p else None
+        )
+        return replace(self, ask=ask, tick=tick, initial=initial)
+
+
+def sub_tick(
+    req: FormRequest[Any], ev: FormEvaluator | None, given: Given
+) -> Callable[[Given, str, str, tuple[Ticked, ...]], FormRequest[Ticked]] | None:
+    if ev is not None or req.tick is None:
+        return None
+    return lambda s, k, v, t: req.tick_request({**given, **s}, k, v, t)
+
+
+def send_built[Built, Done](
+    build: Callable[[Given], Built],
+    answers: Given,
+    send: Callable[[Built], Done | NeedsConfirmation | Refused],
+) -> Done | NeedsConfirmation | Refused:
+    try:
+        made = build(answers)
+    except StoreError as error:
+        return store_error_refusal(error)
+    return send(made)
+
+
+def dispatch_tick(
+    req: FormRequest[Any],
+    ev: FormEvaluator | None,
+    given: Given,
+    target: tuple[str, str, tuple[Ticked, ...]],
+    ui: tuple[OpenBox, Callable[[str], None], Callable[[], bool], Callable[[], None]],
+    still: Callable[[], bool],
+    done: Callable[[Ticked | None], None],
+) -> None:
+    open_box, refuse, is_closed, sync_confirm = ui
+
+    def finish(form: TickForm | None) -> None:
+        if form is None or is_closed() or not still():
+            done(None)
+            sync_confirm()
+            return
+        sub = form.evaluator
+        asked = sub.initial if sub is not None else form.request.asked()
+        if asked.questions:
+            picked = open_box(form.request, sub)
+        elif asked.problem:
+            refuse(asked.problem)
+            picked = None
+        else:
+            picked = form.request.build({}) if sub else form.request.command({})
+        done(picked)
+        if picked is None:
+            sync_confirm()
+
+    key, val, ticks = target
+    if ev is not None:
+        if ev.tick is None:
+            raise ValueError(f"{req.title} has nothing to tick.")
+        ev.tick(given, key, val, ticks, finish)
+        return
+    finish(TickForm(request=req.tick_request(given, key, val, ticks)))

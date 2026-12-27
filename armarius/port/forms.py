@@ -6,6 +6,7 @@ submit"). Nothing here mutates a saga, and no question says how it is drawn.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, Literal, Protocol
@@ -53,6 +54,8 @@ _TYPES: Final[Mapping[AnswerKind, type]] = {
 #: What an answer is while nothing is picked or ticked, which leaves the
 #: question open.
 _UNMADE: Final[Mapping[AnswerKind, Answer]] = {"pick": "", "several": ()}
+#: What an answer to an age starts with if it is no age: the words follow it.
+NO_AGE: Final = "?"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -80,9 +83,6 @@ class Question:
     #: What it is made from in place of `choices`, for a long list to search:
     #: each entry's key is the value picked or ticked.
     listing: SectionView | None = None
-    #: What ticking the entry with that key asks first, beside what is ticked
-    #: already. One with no question and a problem says why it can't be.
-    tick: Callable[[str, tuple[Ticked, ...]], FormRequest[Ticked]] | None = None
     #: The keys of the entries that may be ticked once more, beside what is
     #: ticked already.
     again: frozenset[str] = frozenset()
@@ -99,14 +99,24 @@ class Question:
     beside: str = ""
     #: What the field of a short text says; None if that is the answer itself.
     shown: str | None = None
-    #: The answer that words typed in the field of a short text give.
-    reads: Callable[[str], str] = str
+    #: When set, words typed in this short text are read as an age in this saga
+    #: year and stored as a year of birth; None keeps the words as typed.
+    age_year: int | None = None
 
     def __post_init__(self) -> None:
         if not self.fits(self.now) and not self.unmade:
             raise ValueError(f"{self.label} starts from an answer of another kind.")
-        if (self.kind == "several") != (self.tick is not None and bool(self.listing)):
+        if self.kind == "several" and not self.listing:
             raise ValueError(f"{self.label} can't be ticked as it stands.")
+
+    def reads(self, words: str) -> str:
+        """The answer that words typed in a short text field give."""
+        if self.age_year is None:
+            return words
+        said = words.strip()
+        if whole := re.fullmatch(r"0*([0-9]{1,6})", said):
+            return str(self.age_year - int(whole[1]))
+        return f"{NO_AGE}{said}" if said else ""
 
     @property
     def unmade(self) -> bool:
@@ -182,6 +192,16 @@ class FormRequest[Built = Command]:
     #: What answers `command` has checked become: for most forms, a Command.
     #: It may read the saga as it is by then, so raise a StoreError.
     build: Callable[[Mapping[str, Answer]], Built]
+    #: What ticking an entry in a `several` question asks first, given the
+    #: form's answers so far, the question's key, the entry's key, and what is
+    #: ticked already.
+    tick: (
+        Callable[
+            [Mapping[str, Answer], str, str, tuple[Ticked, ...]],
+            FormRequest[Ticked],
+        ]
+        | None
+    ) = None
     #: What agreeing to it is called.
     confirm: str = "OK"
     #: What going on without it is called, where that may be chosen too.
@@ -203,6 +223,8 @@ class FormRequest[Built = Command]:
         keys = [question.key for question in asked.questions]
         if len(set(keys)) != len(keys):
             raise ValueError(f"{self.title} asks two questions under one key.")
+        if self.tick is None and any(q.kind == "several" for q in asked.questions):
+            raise ValueError(f"{self.title} has nothing to tick.")
         questions = tuple(_answered(question, given) for question in asked.questions)
         unmade = next(
             (
@@ -213,6 +235,18 @@ class FormRequest[Built = Command]:
             "",
         )
         return replace(asked, questions=questions, problem=asked.problem or unmade)
+
+    def tick_request(
+        self,
+        given: Mapping[str, Answer],
+        key: str,
+        value: str,
+        others: tuple[Ticked, ...],
+    ) -> FormRequest[Ticked]:
+        """What ticking `value` in question `key` asks first, beside `others`."""
+        if self.tick is None:
+            raise ValueError(f"{self.title} has nothing to tick.")
+        return self.tick(given, key, value, others)
 
     def command(self, answers: Mapping[str, Answer]) -> Built:
         """What `build` makes of `answers`; ValueError unless there is one for
