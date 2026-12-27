@@ -1,6 +1,6 @@
 **Experimental, and untested by a person.** An automatic check opened it and started its host on one of GitHub's Macs, and nobody has used it on their own Mac yet. It may include changes that aren't in a full release. Keep a copy of any saga you care about.
 
-**You need** a Mac with Apple silicon (an M1 or newer) and macOS 14.4 or later. Apple menu › **About This Mac** shows both. It doesn't run on an Intel Mac.
+**You need** a Mac with Apple silicon (an M1 or newer) and macOS 14.4 or later. Apple menu › **About This Mac** shows both. The automatic check ran on macOS 15, so macOS 14 is less certain. It doesn't run on an Intel Mac.
 
 ## Open it the first time
 

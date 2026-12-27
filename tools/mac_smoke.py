@@ -49,6 +49,10 @@ JSON.stringify(ObjC.deepUnwrap(ObjC.castRefToObject(found))
 #: The first bytes of a Mac program or library: 64-bit, or universal.
 _MACH_O = (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
 
+#: Qt for Python's libraries, published for macOS 14 but marked as needing
+#: 26: only opening the app tells whether they load.
+_MISMARKED = {"PySide6", "shiboken6"}
+
 
 def numbers(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
@@ -70,7 +74,7 @@ def too_new(app: Path, oldest: str) -> list[str]:
     which the app says it runs on."""
     found = []
     for path in sorted(app.rglob("*")):
-        if path.is_symlink() or not path.is_file():
+        if path.is_symlink() or not path.is_file() or _MISMARKED & set(path.parts):
             continue
         with path.open("rb") as file:
             if file.read(4) not in _MACH_O:
@@ -188,10 +192,6 @@ def hosts(app: Path, saga_id: str) -> None:
 def main(app: Path) -> None:
     with (app / "Contents" / "Info.plist").open("rb") as file:
         plist = plistlib.load(file)
-    faults = plist_faults(plist) + too_new(app, plist["LSMinimumSystemVersion"])
-    if faults:
-        sys.exit("FAIL  the app's files\n" + "\n".join(faults))
-    print("ok    the app's files")
     # An id of its own, so the key can't be a real saga's.
     saga_id = f"mac-smoke-{secrets.token_hex(8)}"
     covenant = Covenant(id="cov", saga_id=saga_id, name="Keep")
@@ -199,6 +199,10 @@ def main(app: Path) -> None:
     with probe_kit.temp_saga(saga=saga):
         opens(app)
         hosts(app, saga_id)
+    faults = plist_faults(plist) + too_new(app, plist["LSMinimumSystemVersion"])
+    if faults:
+        sys.exit("FAIL  the app's files\n" + "\n".join(faults))
+    print("ok    the app's files")
 
 
 if __name__ == "__main__":
