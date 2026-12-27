@@ -47,7 +47,7 @@ CHAPTER_TOPICS: dict[type[QWidget], dict[str, str]] = {
         "Description": "tab-description",
         "Abilities": "tab-abilities",
         "Virtues & Flaws": "tab-virtues-flaws",
-        "Hermetic Magic": "section-known-spells",
+        "Hermetic Magic": "tab-hermetic",
         "Secrets": "tab-secrets",
         "Known": "section-known-secrets",
     },

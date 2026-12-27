@@ -135,6 +135,9 @@ BY_KIND: Final = ByKind()
 
 DE_BOOK: Final[str] = "Ars Magica Fifth Edition: Definitive Edition"
 
+#: Above this length, an entry carries a short summary beside its full text.
+LONG_TEXT: Final = 750
+
 
 #: Short codes for books, keyed by the exact title a pack writes. A title
 #: not listed here is cited in full.

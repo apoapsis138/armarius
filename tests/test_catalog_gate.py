@@ -36,9 +36,14 @@ from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
     FACTS,
+    LONG_TEXT,
     STAGE_TOTALS,
+    Ability,
+    AbilityTypeEntry,
+    ArtEntry,
     Catalog,
     CatalogError,
+    Citation,
     CitedTable,
     FactName,
     HandlerName,
@@ -53,6 +58,7 @@ from armarius.catalog import (
 )
 from armarius.commands import CastSpell, Desk, RecordsRead, RollAbility
 from armarius.records import (
+    ARTS,
     Character,
     SagaInfo,
     TakenEntry,
@@ -65,8 +71,10 @@ from armarius.rules.structural import HANDLERS
 
 REPO = Path(__file__).resolve().parent.parent
 RULES_DIR = REPO / "armarius" / "rules"
+_ART_NAMES = "|".join(ARTS)
 CATALOG_ID_LITERAL = re.compile(
-    r"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture)_[a-z0-9_-]*",
+    rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture)_[a-z0-9_-]*"
+    rf"|\bart_(?:{_ART_NAMES})\b|\bart_(?=$)",
     re.IGNORECASE,
 )
 
@@ -143,10 +151,12 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         assert entry.citation.page >= 1
         if isinstance(entry, CitedTable):
             assert entry.id.startswith("table_")
-        if isinstance(entry, MythicCompanionKind | VirtueOrFlaw):
+        if isinstance(entry, ArtEntry):
+            assert entry.id == f"art_{entry.art}"
+        if isinstance(entry, ArtEntry | MythicCompanionKind | VirtueOrFlaw):
             # The book's words and nothing of the copy they were taken from.
             assert entry.text and not re.search(r"<|\]\(", entry.text), entry.id
-            assert bool(entry.summary) == (len(entry.text) > 750), entry.id
+    assert long_text_problems(catalog) == []
 
 
 def _house(**grants: Any) -> dict[str, Any]:
@@ -925,8 +935,10 @@ def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:
         'TYPE = "abtype_arcane"\n'
         'SPELL = "spell_pilum"\n'
         'TABLE = "table_ease_factors"\n'
-        "def dynamic(slug: str) -> str:\n"
-        '    return f"vf_{slug}" + f"table_{slug}"\n',
+        'ART = "art_creo"\n'
+        '__all__ = ["art_score", "art_creo"]\n'
+        "def dynamic(slug: str) -> tuple[str, ...]:\n"
+        '    return (f"vf_{slug}", f"table_{slug}", f"art_{slug}")\n',
         encoding="utf-8",
     )
     assert catalog_id_literal_violations(rules) == [
@@ -935,6 +947,60 @@ def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:
         "rules/leaky.py:3 names 'abtype_arcane'",
         "rules/leaky.py:4 names 'spell_pilum'",
         "rules/leaky.py:5 names 'table_ease_factors'",
-        "rules/leaky.py:7 names 'vf_'",
-        "rules/leaky.py:7 names 'table_'",
+        "rules/leaky.py:6 names 'art_creo'",
+        "rules/leaky.py:7 names 'art_creo'",
+        "rules/leaky.py:9 names 'vf_'",
+        "rules/leaky.py:9 names 'table_'",
+        "rules/leaky.py:9 names 'art_'",
     ]
+
+
+def long_text_problems(catalog: Catalog) -> list[str]:
+    """Entries with text/summary fields (`Ability`, `AbilityTypeEntry`,
+    `ArtEntry`, `MythicCompanionKind`, `VirtueOrFlaw`) that lack a summary over
+    `LONG_TEXT`, have a summary over `LONG_TEXT`, or carry a summary on short
+    text."""
+    bad: list[str] = []
+    for entry in catalog.entries.values():
+        if not isinstance(
+            entry,
+            Ability | AbilityTypeEntry | ArtEntry | MythicCompanionKind | VirtueOrFlaw,
+        ):
+            continue
+        if len(entry.text) > LONG_TEXT and not entry.summary:
+            bad.append(f"{entry.id}: text over {LONG_TEXT} characters needs a summary")
+        elif len(entry.summary) > LONG_TEXT:
+            bad.append(f"{entry.id}: summary exceeds {LONG_TEXT} characters")
+        elif len(entry.text) <= LONG_TEXT and entry.summary:
+            bad.append(
+                f"{entry.id}: summary given for text within {LONG_TEXT} characters"
+            )
+    return sorted(bad)
+
+
+def test_catalog_gate_refuses_missing_or_oversized_summary_on_long_entry() -> None:
+    """An ArtEntry over 750 characters without a summary or with a summary over
+    750 characters is caught by the catalog gate."""
+    cited = Citation(book=DE_BOOK, page=207, verified=True)
+    long_body = "x" * 751
+    base: dict[str, Any] = {
+        "name": "Creo",
+        "citation": cited,
+        "art": "creo",
+        "type": "technique",
+        "abbreviation": "Cr",
+        "meaning": "I Create",
+        "pronunciation": "CRAY-oh",
+        "text": long_body,
+    }
+    missing = ArtEntry(id="art_missing", **base, summary="")
+    too_long = ArtEntry(id="art_too_long", **base, summary="y" * 751)
+    just_right = ArtEntry(id="art_ok", **base, summary="Short summary.")
+    assert long_text_problems(Catalog({missing.id: missing})) == [
+        "art_missing: text over 750 characters needs a summary"
+    ]
+    assert long_text_problems(Catalog({too_long.id: too_long})) == [
+        "art_too_long: summary exceeds 750 characters"
+    ]
+    assert long_text_problems(Catalog({just_right.id: just_right})) == []
+    assert long_text_problems(load_definitive_edition()) == []

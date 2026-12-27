@@ -1,0 +1,1 @@
+**The fifteen Hermetic Arts now show their book descriptions in the Inspector.** Choosing any Art on a magus's Character sheet shows its Latin meaning, pronunciation, description and book citation, with a Hermetic Magic Help page for the chapter.

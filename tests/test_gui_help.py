@@ -165,8 +165,8 @@ def test_go_there_turns_the_page_behind_help_to_the_topics_chapter(
     assert window.crumb_names() == ["Sagas", "Durenmar", "Flamma"]
     assert widgets.chapter_of(window.page()) == "Description"
 
-    # Both are on the help page about Abilities, but not that chapter's.
-    for topic in ("section-known-spells", "section-who-may-cast"):
+    # Hermetic Magic topics apply to magi alone and return to that chapter.
+    for topic in ("section-arts", "section-known-spells", "section-who-may-cast"):
         for who, there in ((GROG, False), (FLAMMA, True)):
             window.open_character(who.id)
             window.help.open()

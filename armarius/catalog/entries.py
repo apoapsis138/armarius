@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, fields
 
-from ..records import CHARACTERISTICS, Art, Form, Technique, check_catalog_id
+from ..records import (
+    CHARACTERISTICS,
+    TECHNIQUES,
+    Art,
+    Form,
+    Technique,
+    check_catalog_id,
+)
 from .abilities import ScoreOf
 from .grants import Grants, check_chosen
 from .shapes import (
@@ -16,6 +23,7 @@ from .shapes import (
     check_texts,
     naming,
 )
+from .vocabulary import ArtKind
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -135,6 +143,52 @@ class CharacteristicEntry(CatalogEntry):
         CatalogEntry.__post_init__(self)
         with naming("description"):
             check_non_blank(self.description, "description")
+
+
+def art_kind(art: Art) -> ArtKind:
+    """Whether `art` is a Technique or a Form (DE p. 206)."""
+    return "technique" if art in TECHNIQUES else "form"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ArtEntry(CatalogEntry):
+    """One of the fifteen Hermetic Arts (DE pp. 206-209). Resolved by `art`,
+    never by entry id."""
+
+    art: Art
+    type: ArtKind
+    abbreviation: str
+    meaning: str
+    pronunciation: str
+    text: str
+    summary: str = ""
+
+    def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        expected_name = self.art.capitalize()
+        if self.name != expected_name:
+            with naming("name"):
+                raise ValueError(f"name must be {expected_name!r} for {self.art}")
+        expected_type = art_kind(self.art)
+        if self.type != expected_type:
+            with naming("type"):
+                raise ValueError(f"{self.art} is a {expected_type}, not a {self.type}")
+        expected_abbr = expected_name[:2]
+        if self.abbreviation != expected_abbr:
+            with naming("abbreviation"):
+                raise ValueError(
+                    f"abbreviation must be {expected_abbr!r} for {self.art}"
+                )
+        for field_name in ("meaning", "pronunciation", "text"):
+            with naming(field_name):
+                check_non_blank(getattr(self, field_name), field_name)
+        check_texts(
+            self,
+            "meaning",
+            "pronunciation",
+            "text",
+            "summary",
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
