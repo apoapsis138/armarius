@@ -156,6 +156,17 @@ can hold yet are listed at the end with what will hold them.
   `tests/test_field_classification.py`) as `"entry_id"` (wired into holder or
   dependency extraction), `"nested"`, or `"plain"` (never walked as an entry
   id).
+- **A port question reads one snapshot of the saga**
+  (`tests/test_single_snapshot.py`). A public function or method in
+  `armarius/port/`, or of `SagaReads`, that reads the saga more than once
+  does it inside one `with saga.snapshot():`, so a commit between two reads
+  can't give a page from two sagas.
+- **Catch only the error you expect, never `AttributeError` or `TypeError`**
+  (`tests/test_error_handling.py`): a mistake in the code raises those too.
+- **`assert` only that a value the code made isn't None**
+  (`tests/test_error_handling.py`). Data that came in is refused with an
+  error that says what is wrong. The test lists each exception with its
+  reason.
 - **A saved field is never renamed or dropped without a converter entry.**
 - **No generative-AI art.** Every image, icon, symbol, texture or font is
   drawn in code or taken from a source under a free licence, with its
@@ -246,8 +257,6 @@ Each holds by review until the check named beside it lands.
 
 | Rule | What will hold it |
 | --- | --- |
-| Catch only the error you expect, never `AttributeError` or `TypeError` | The broad-catch scan, with the first core package |
-| `assert` only for values the code made itself | A lint over `assert` on parsed data, with the store |
 | User data lives in the data folder, asked for each time, and tests never touch it | A fixture and an import-time lint, with the store |
 | A behaviour change updates its help in the same change | A pull request check, once help is ported |
 | A user-visible change brings a changelog fragment | A pull request check over the diff |
