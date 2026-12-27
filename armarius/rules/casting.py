@@ -56,7 +56,8 @@ def _casting(
     on_total, _ = collect_modifiers(context, "formulaic_casting")
     return Breakdown(
         total_kind="formulaic_casting",
-        lines=(*lines, *on_score, *on_total),
+        lines=(*lines, *on_score),
+        on_total=on_total,
         ratios=collect_ratios(context, "formulaic_casting"),
         botch_dice=(*stamina.botch_dice, *botch_dice),
         unknown=unknown,

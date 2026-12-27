@@ -343,7 +343,11 @@ def _stacked(found: Sequence[tuple[AmountModifier, Line]]) -> tuple[Line, ...]:
         if isinstance(modifier, Unstacked):
             sets.setdefault(modifier.among, []).append(at)
     best = {
-        among: max(members, key=lambda at: found[at][1].amount)
+        among: max(
+            members,
+            # Of two alike, the one that needs no claim.
+            key=lambda at: (found[at][1].amount, not found[at][1].circumstance),
+        )
         for among, members in sets.items()
     }
     passed = {at for members in sets.values() for at in members} - {*best.values()}

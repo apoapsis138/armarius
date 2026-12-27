@@ -67,6 +67,10 @@ class RatioLine:
     #: The circumstance the roller claimed for it, or "" if it always counts.
     circumstance: str = ""
 
+    def __post_init__(self) -> None:
+        if self.part <= 0:
+            raise ValueError("A ratio must be above 0.")
+
     @property
     def turn(self) -> tuple[bool, Fraction]:
         """When it is worked: what a total is multiplied by first, the least

@@ -271,7 +271,7 @@ class Unstacked(AmountModifier):
     """A bonus that doesn't add to every other."""
 
     kind: ClassVar[Literal["unstacked"]] = "unstacked"
-    #: The bonuses only the best of which counts, as only one Potent Magic does
+    #: The bonuses to that total, or to its score, only the best of which counts, as only one Potent Magic does
     #: (DE p. 104). Empty is one that adds to no other bonus to its total, as
     #: Spell Improvisation's does (DE p. 109): it counts if it is more than all
     #: of them together, and then they don't.
@@ -279,6 +279,8 @@ class Unstacked(AmountModifier):
 
     def __post_init__(self) -> None:
         AmountModifier.__post_init__(self)
+        if self.total in ROLL_TOTALS:
+            raise BadField("what is added to any roll always adds up", "total")
         if self.affects == "botch_dice":
             raise BadField("botch dice always add up", "affects")
         if self.amount < 1:

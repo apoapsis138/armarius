@@ -148,6 +148,7 @@ POTENT = {"kind": "unstacked", "among": "potent_magic", "affects": "score"}
 IMPROVISED = {"kind": "unstacked"}
 MADE_UP = (
     _virtue("potent_minor", _casts(3, **POTENT, **_claimed("potent"))),
+    _virtue("potent_always", _casts(3, **POTENT)),
     _virtue("potent_major", _casts(6, **POTENT)),
     _virtue("improvised", _casts(5, **IMPROVISED), most_copies=2, most_alike=2),
     _virtue("two_more", _casts(2)),
@@ -197,9 +198,23 @@ def test_what_does_not_stack_counts_only_when_it_is_the_best(
 ) -> None:
     for order in permutations(held):
         made = bare_casting_score(_context(tmp_path, *order), "creo", "ignem")
-        changed = {each.label: each.amount for each in made.lines if each.amount}
+        changed = {each.label: each.amount for each in made.terms if each.amount}
         assert changed == added
         assert made.total == sum(added.values())
+
+
+@pytest.mark.parametrize("claimed_first", [True, False])
+def test_of_two_equal_bonuses_the_one_that_needs_no_claim_counts(
+    tmp_path: Path, claimed_first: bool
+) -> None:
+    held = ("potent_minor", "potent_always")
+    context = _context(
+        tmp_path, *(held if claimed_first else held[::-1]), claims=("potent",)
+    )
+    made = bare_casting_score(context, "creo", "ignem")
+    assert {each.label: each.amount for each in made.terms if each.amount} == {
+        "Potent Always": 3
+    }
 
 
 def test_a_claimed_bonus_that_is_passed_over_still_has_its_line(tmp_path: Path) -> None:
@@ -207,7 +222,7 @@ def test_a_claimed_bonus_that_is_passed_over_still_has_its_line(tmp_path: Path) 
     made = bare_casting_score(context, "creo", "ignem")
     assert made.total == 6
     assert ("Potent Minor, with a better one", 0) in [
-        (each.label, each.amount) for each in made.lines
+        (each.label, each.amount) for each in made.terms
     ]
 
 

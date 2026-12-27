@@ -196,7 +196,8 @@ def with_every_roll(
     context: RuleContext, breakdown: Breakdown, mode: DieMode
 ) -> Breakdown:
     """`breakdown` with what the entries they hold add to any roll, and to any
-    asked for with a stress die (DE pp. 115, 130)."""
+    asked for with a stress die (DE pp. 115, 130). It adds to the score, as what
+    "all rolls" have added is said to add to a Casting Score (DE p. 115)."""
     kinds: tuple[TotalKind, ...] = ("every_roll", "stress_roll")
     for kind in kinds if mode == "stress" else kinds[:1]:
         lines, _ = collect_modifiers(context, kind)
