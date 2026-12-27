@@ -9,16 +9,17 @@ handed over, so a sheet a viewer may read part of has a chapter for each part.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import cache, partial
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QVBoxLayout, QWidget
 
 from ..artwork import Concept, art_symbol
 from ..port import Act, Entry, PortraitEdits, SectionView, SheetView
 from .acts import table_section
+from .cards import edit_button
 from .character_magic import SpellsListing, magic_parts
 from .characteristic_cards import (
     CharacterHeader,
@@ -42,11 +43,12 @@ from .places import at
 from .portrait_frame import Frame
 from .season_panel import SeasonPanel
 from .style.pieces import chapter_title, scrolling_page, serif, text
-from .style.tokens import HEADING, L, M, S
+from .style.tokens import HEADING, VALUE, L, M, S
 from .themes import Palette
 from .virtue_cards import virtue_parts
 from .widgets import Codex, Symbol
 from .widgets.inspector import Manner
+from .widgets.layouts import rule
 from .widgets.ledgers import mark_key
 from .xp_table import ability_mark, ability_view
 
@@ -65,14 +67,16 @@ class CharacterSheet(QWidget):
         choose: Callable[[PortraitEdits], None],
         make: Callable[[str], None],
         read: PortraitSource,
+        exports: Mapping[str, Callable[[SheetView], None]],
         before: QWidget | None = None,
     ) -> None:
         """`move` has them moved between In Creation and In Play, `ask` makes a
         change they were handed, `choose` has their portrait changed, `make`
-        opens the Creation Worksheet of the character with that id, and `read`
-        reads their portrait."""
+        opens the Creation Worksheet of the character with that id, `read` reads
+        their portrait, and `exports` writes their sheet to a file, by the
+        `EXPORTS` button that does."""
         super().__init__()
-        self.sheet, self.p, self.ask = sheet, p, ask
+        self.sheet, self.p, self.ask, self.exports = sheet, p, ask, exports
         self.sections = {section.key: section for section in sheet.sections}
         read = cache(read)
         frame = Frame.of_person(p, sheet.portrait, sheet.house, read)
@@ -222,11 +226,38 @@ def _known(page: CharacterSheet) -> list[QWidget]:
     return known_parts(page.sections["known_secrets"], page.p)
 
 
+#: What Manage writes of the sheet: each button, and what it says it does.
+EXPORTS = {
+    "Export as Markdown": "Write its sheet as a Markdown file, for notes, a wiki "
+    "or a message: the same copy and sheet as Print to PDF.",
+    "Print to PDF": "Lay the record out for paper and save it as a PDF to print "
+    "or send: choose US Letter or A4, and for a character short or full spells "
+    "and a parchment or plain white page.",
+}
+
+
+def _exports(page: CharacterSheet) -> QWidget:
+    box, p = QWidget(), page.p
+    grid = QGridLayout(box)
+    grid.setContentsMargins(0, 0, 0, 0)
+    grid.setHorizontalSpacing(L)
+    grid.setVerticalSpacing(M)
+    grid.setColumnStretch(1, 1)
+    for row, (label, does) in enumerate(EXPORTS.items()):
+        write = partial(page.exports[label], page.sheet)
+        button = edit_button(label, p, write, "export")
+        grid.addWidget(button, row, 0, Qt.AlignmentFlag.AlignTop)
+        said = text(does, p["label"], serif(VALUE, italic=True), wrap=True)
+        grid.addWidget(said, row, 1)
+    return box
+
+
 def _manage(page: CharacterSheet) -> list[QWidget]:
     p = page.p
     display = text("Display", p["heading"], serif(HEADING, caps=True))
     display.setAlignment(Qt.AlignmentFlag.AlignLeft)
-    return [chapter_title("Manage", p), display, layout_switch(p, page.header.lay)]
+    switch = layout_switch(p, page.header.lay)
+    return [chapter_title("Manage", p), _exports(page), rule(p), display, switch]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

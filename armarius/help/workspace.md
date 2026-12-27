@@ -317,6 +317,41 @@ Every Secret by its title, or by its first words if it has none, and whether it 
 
 The Secrets that have been revealed, each written out in full, with the season and year. A sheet with none revealed has no such chapter, and nothing says that there might be any.
 
+# The Character sheet: Manage
+<!-- help: tab-manage -->
+
+Writes a character's sheet to a file, and sets how the page shows their Characteristics: in **One row** or **Two rows**.
+
+### Print to PDF
+<!-- help: print-record -->
+
+**Print to PDF** lays the sheet out for paper. It asks a few options, then where to save the file, starting in the exports folder. The options are kept for next time, all but the copy.
+
+- **Copy**, asked only of the storyguide: a **Player copy** holds what the players may read, and a **Storyguide copy** everything, Secrets too. It starts at the Player copy every time, so nothing secret goes out by accident.
+- **Sheet**: a **Play sheet** is a page or two to play from. A **Full record** has everything.
+- **Paper size**: US Letter, or A4 outside North America.
+- **Theme**: a magus prints in their House's colours and anyone else in Scriptorum, or choose one theme for either.
+- **Background**: the theme's paper, light or dark as the app is now, or plain white to save ink. On plain white a dark theme prints in its light colours.
+
+**The play sheet** has the Characteristics, the Virtues and Flaws by name, Personality Traits, Reputations, Abilities, and Combat & Condition. A magus's second page has their Arts, Casting Scores, Raw Vis and a line for each spell.
+
+**The full record** adds the text of each Virtue and Flaw, the Hermetic Background, Biographical Detail, Notes and Secrets, then the Grimoire with each spell's full text.
+
+**Combat & Condition** has a box for each Fatigue Level and Wound, and blank lines for weapons, armor and equipment. A magus's **Raw Vis** has blank lines too. They are for a pencil at the table. Any other part the character has nothing in is left off.
+
+**See also:** [Export as Markdown](help:export-markdown), [Secrets and Known](help:tab-secrets)
+
+### Export as Markdown
+<!-- help: export-markdown -->
+
+**Export as Markdown** writes the same sheet as plain text that a notes app or a wiki shows with its headings and tables.
+
+1. Choose the **Copy**, if you are asked, and the **Sheet**, as for [Print to PDF](help:print-record).
+2. Check the **File**. It starts in the exports folder, named after the character. A name that isn't a full path goes there too.
+3. Choose **Export**. If the file exists, the window says it will be replaced.
+
+The boxes and lines for a pencil are left off.
+
 # Creation Worksheet
 <!-- help: creation-worksheet -->
 
