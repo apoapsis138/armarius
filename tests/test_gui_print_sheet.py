@@ -5,6 +5,7 @@ that write a character's sheet to a file."""
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from dataclasses import replace
 from pathlib import Path
 
@@ -89,8 +90,11 @@ def test_several_sheets_print_as_one_pdf_with_a_bookmark_each(
     assert outline_titles(pdf) == ["Flamma", "Wulf"]
 
 
-def test_words_longer_than_a_page_run_on(app: QApplication):
-    long = " ".join(f"word{n}" for n in range(3000))
+@pytest.mark.parametrize(
+    ("long", "between"),
+    [(" ".join(f"word{n}" for n in range(1800)), " "), ("魔術師" * 3000, "")],
+)
+def test_words_longer_than_a_page_run_on(app: QApplication, long: str, between: str):
     spell = pl.Spell("Long", "CrIg 5", "", "", long)
     for block in (pl.Paragraph(long), spell):
         doc = pl.Document("T", "", [pl.Heading("Secrets"), block])
@@ -105,7 +109,21 @@ def test_words_longer_than_a_page_run_on(app: QApplication):
             assert place.top + tall <= sheet.height
         told = [b for b in sheet.blocks if isinstance(b, pl.Paragraph)]
         said = [b.text for b in told] or sheet._spell_parts(spell, sheet.width)
-        assert " ".join(said) == long
+        assert between.join(said) == long
+
+
+def test_a_spell_that_just_fits_a_page_is_not_broken(app: QApplication):
+    sheet = Sheet(pl.Document("T", "", []), STORYGUIDE, QPdfWriter(QBuffer()))
+
+    def spell(words: int) -> pl.Spell:
+        return pl.Spell("Long", "CrIg 5", "", "", " ".join(["Fire."] * words))
+
+    def too_tall(words: int) -> bool:
+        return sheet._spell_h(spell(words), sheet.width) > sheet.height
+
+    past = bisect_left(range(5000), True, key=too_tall)
+    assert len(sheet._spell_parts(spell(past - 1), sheet.width)) == 1
+    assert len(sheet._spell_parts(spell(past), sheet.width)) == 2
 
 
 SECRET = Secret(id="s-1", title="Lineage", text="Her true master was Tytalus")

@@ -15,7 +15,6 @@ where it was placed, so nothing is drawn past the page's printed area.
 from __future__ import annotations
 
 import html
-import re
 from bisect import bisect_left
 from collections.abc import Callable, Sequence
 from dataclasses import replace
@@ -62,6 +61,8 @@ from .themes import Palette
 LEFT, RIGHT, TOP, BOTTOM = 62.0, 50.0, 58.0, 58.0
 #: Room for a chapter's heading and a section's above what they head.
 UNDER_HEADINGS = 60.0
+#: How many letters back from a page's end to look for a space to break at.
+LAST_WORD = 80
 #: The frame's outer and inner rules, in points from the page's edges.
 OUTER, INNER = 22.0, 26.0
 #: The space after each kind of block.
@@ -235,19 +236,23 @@ class Sheet:
         return metrics.boundingRect(QRectF(0, 0, width, 100000), flags, words).height()
 
     def parts(self, words: str, font: QFont, width: float) -> list[str]:
-        """`words` in parts broken between words, each short enough for one
-        page under its headings; all of them together if they fit."""
+        """`words` in parts broken between words, or between letters where
+        there are no spaces, each short enough for one page under its headings;
+        all of them together if they fit."""
         found: list[str] = []
         room = self.height - UNDER_HEADINGS
         while self.text_height(words, font, width) > room:
-            ends = [match.start() for match in re.finditer(r"\s+|$", words)]
             past = bisect_left(
-                ends,
+                range(1, len(words)),
                 True,
                 key=lambda end: self.text_height(words[:end], font, width) > room,
             )
-            cut = ends[max(past - 1, 0)]
-            found.append(words[:cut])
+            cut = max(past, 1)
+            for back in range(cut, max(cut - LAST_WORD, 0), -1):
+                if words[back].isspace():
+                    cut = back
+                    break
+            found.append(words[:cut].rstrip())
             words = words[cut:].lstrip()
         return [*found, words]
 
@@ -494,10 +499,14 @@ class Sheet:
     SPELL_GAP = 4.0
 
     def _spell_parts(self, block: pl.Spell, width: float) -> list[str]:
-        """A spell's description, paragraph by paragraph."""
+        """A spell's description, paragraph by paragraph, one longer than a
+        page in parts unless the spell fits on one page whole."""
         told = [p.strip() for p in _plain(block.description).split("\n\n")]
-        font = _font(9.5)
-        return [part for p in told if p for part in self.parts(p, font, width - 10)]
+        told, font = [p for p in told if p], _font(9.5)
+        tall = sum(self.SPELL_GAP + self.text_height(p, font, width - 10) for p in told)
+        if self.SPELL_HEAD + tall <= self.height:
+            return told
+        return [part for p in told for part in self.parts(p, font, width - 10)]
 
     def _spell_rows(self, block: pl.Spell, width: float) -> tuple[float, ...]:
         """Each paragraph's height, with the space before it."""
