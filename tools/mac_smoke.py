@@ -49,9 +49,10 @@ JSON.stringify(ObjC.deepUnwrap(ObjC.castRefToObject(found))
 #: The first bytes of a Mac program or library: 64-bit, or universal.
 _MACH_O = (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
 
-#: Qt for Python's libraries, published for macOS 14 but marked as needing
-#: 26: only opening the app tells whether they load.
-_MISMARKED = {"PySide6", "shiboken6"}
+#: The folders of Qt for Python, whose own libraries (*.abi3.*, not Qt's) are
+#: published for macOS 14 but marked as needing 26: only opening the app
+#: tells whether they load.
+_QT_FOR_PYTHON = {"PySide6", "shiboken6"}
 
 
 def numbers(version: str) -> tuple[int, ...]:
@@ -74,7 +75,9 @@ def too_new(app: Path, oldest: str) -> list[str]:
     which the app says it runs on."""
     found = []
     for path in sorted(app.rglob("*")):
-        if path.is_symlink() or not path.is_file() or _MISMARKED & set(path.parts):
+        if path.is_symlink() or not path.is_file():
+            continue
+        if path.parent.name in _QT_FOR_PYTHON and ".abi3." in path.name:
             continue
         with path.open("rb") as file:
             if file.read(4) not in _MACH_O:
