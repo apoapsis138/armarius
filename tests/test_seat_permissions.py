@@ -353,6 +353,8 @@ def test_who_may_advance_the_season_or_switch_a_rule(
         (ANA, "open", "not permitted"),
         (ANA, "bens", "not permitted"),
         (OTHER_SG, "bens", "not permitted"),
+        # Ben can't see them, and learns nothing of whether they could cast.
+        (BEN, "theirs", "not permitted"),
         # Theirs to roll for only while they are a player.
         (OTHER_SG, "theirs", "not permitted"),
         # Hidden, absent and no character at all, answered alike.
@@ -403,7 +405,7 @@ def test_who_may_roll_for_which_character(
         reputation_type=KNOWN_FOR.type,
         step=6,
     )
-    role: Role = "player" if actor == ANA else "storyguide"
+    role: Role = "player" if actor in (ANA, BEN) else "storyguide"
     # The words say nothing of which character, or whether there is one.
     refused = Refused("not permitted", f"A {role} may not make that change.")
     if expected == "revoked":

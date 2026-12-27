@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 from conftest import (
     INFO,
+    MAY_CAST,
     Falls,
     assert_refused_unchanged,
     made_up_pack,
@@ -140,7 +141,10 @@ def _sighted(path: Path, tmp_path: Path, dice: Any) -> Generator[SingleWriter]:
         FLAMMA,
         arts=(*FLAMMA.arts, ArtXp(art="rego", xp=21)),
         spells=(*FLAMMA.spells, TakenEntry(id="spell_steered_fire")),
-        virtues_and_flaws=tuple(TakenEntry(id=f"vf_{each}") for each in held),
+        virtues_and_flaws=(
+            *(TakenEntry(id=f"vf_{each}") for each in held),
+            *MAY_CAST,
+        ),
     )
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(flamma)

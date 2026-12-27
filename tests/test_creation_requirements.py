@@ -679,6 +679,24 @@ def test_the_gift_is_what_their_virtues_say_and_is_missed_once_dropped(
     assert (everything(path) == before) is strict
 
 
+def test_an_abandoned_apprentice_must_have_the_gift(
+    path: Path, asked: SingleWriter
+) -> None:
+    """DE p. 119: they know Hermetic magic, which only the Gifted can be taught
+    (DE p. 203)."""
+    step = "What Abandoned Apprentice requires"
+    holding(asked, path, "companion", "vf_abandoned_apprentice")
+    missing = the(checks_of(asked, path), step)
+    assert (missing.mark, missing.words, missing.citation.page) == (
+        "✘",
+        "An Abandoned Apprentice must have The Gift.",
+        119,
+    )
+    result = take(asked, path, "vf_the_gift")
+    assert isinstance(result, Applied)
+    assert step not in {check.step for check in result.checks}
+
+
 BERSERK = {"kind": "character_state", "state": "berserk"}
 
 

@@ -214,6 +214,15 @@ Experience a House, a Virtue or a Flaw gave for free can't be taken below what i
 
 The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. Adding a spell comes with a later version.
 
+### Who may cast
+<!-- help: section-who-may-cast -->
+
+To cast a Hermetic spell, a character needs all three:
+
+- **The Gift.** Only people with The Gift can be taught Hermetic magic (p. 203).
+- **Training in Hermetic magic**, which Hermetic Magus (p. 85), Apprentice (p. 70) and Abandoned Apprentice (p. 119) each say they have. An abandoned apprentice can cast though they are not a member of the Order.
+- **Nothing that stops them.** While a character has Suppressed Gift they can't perform Hermetic magic, and they still suffer the social penalties of The Gift (p. 146).
+
 # The Character sheet: Virtues & Flaws
 <!-- help: tab-virtues-flaws -->
 

@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import MAY_CAST, new_saga, writer_on
 
 from armarius.commands import (
     Actor,
@@ -54,6 +54,7 @@ ANAS = Character(
     secrets=(SECRET,),
     private_notes="Hates Tremere.",
     spells=(PILUM,),
+    virtues_and_flaws=MAY_CAST,
     personality_traits=(BRAVE,),
     reputations=(KNOWN_FOR,),
 )
@@ -65,6 +66,7 @@ BENS = Character(
     owner="ben",
     storyguide_id="sg",
     spells=(PILUM,),
+    virtues_and_flaws=MAY_CAST,
     personality_traits=(BRAVE,),
     reputations=(KNOWN_FOR,),
 )
@@ -81,6 +83,7 @@ POOLED = Character(
     storyguide_id="sg",
     private_notes="Fears wolves.",
     spells=(PILUM,),
+    virtues_and_flaws=MAY_CAST,
     personality_traits=(BRAVE,),
     reputations=(KNOWN_FOR,),
 )

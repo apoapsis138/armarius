@@ -3,6 +3,7 @@
 Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Major Magical Focus: p. 94
 - Casting Score: p. 213
+- Who may cast: pp. 70, 85, 119, 146 and 203
 - Stress dice left out: p. 524
 """
 
@@ -10,10 +11,12 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, cast, get_args
 
 import pytest
 from conftest import (
+    INFO,
+    MAY_CAST,
     Falls,
     assert_refused_unchanged,
     bare,
@@ -43,6 +46,7 @@ from armarius.catalog import (
     Catalog,
     Citation,
     Spell,
+    Tradition,
     load_definitive_edition,
 )
 from armarius.commands import (
@@ -74,7 +78,10 @@ from armarius.rules import (
     Place,
     RuleContext,
     casting_score,
+    has_the_gift,
+    hindrance,
 )
+from armarius.rules.traditions import TRADITIONS
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader, SagaStore
 
@@ -253,6 +260,91 @@ def test_a_cast_that_cant_be_made_is_refused_and_throws_nothing(
     assert (heard, dice.thrown) == ([], 0)
     with SagaReader.open(path) as saga:
         assert (saga.change_counter, len(saga.diary())) == (1, 1)
+
+
+GIFT, MAGUS = MAY_CAST
+APPRENTICE = TakenEntry(id="vf_apprentice")
+ABANDONED = TakenEntry(id="vf_abandoned_apprentice")
+SUPPRESSED = TakenEntry(id="vf_suppressed_gift")
+UNGIFTED = "Without The Gift, Flamma can't cast a Hermetic spell (DE p. 203)."
+UNTAUGHT = "Flamma has no training in Hermetic magic (DE p. 203)."
+BARRED = "Suppressed Gift bars Flamma from Hermetic magic (DE p. 146)."
+
+
+@pytest.mark.parametrize(
+    ("kind", "held", "words"),
+    [
+        # A member of the Order (DE p. 85), an apprentice (DE p. 70), and one
+        # abandoned, who is no member and casts like other magi (DE p. 119).
+        ("magus", (GIFT, MAGUS), None),
+        ("companion", (GIFT, APPRENTICE), None),
+        ("companion", (GIFT, ABANDONED), None),
+        # Only the Gifted can be taught, and not all of them learn (DE p. 203).
+        ("companion", (), UNGIFTED),
+        ("magus", (MAGUS,), UNGIFTED),
+        ("companion", (ABANDONED,), UNGIFTED),
+        ("companion", (GIFT,), UNTAUGHT),
+        # The Gift is suppressed, whatever they were taught (DE p. 146).
+        ("magus", (GIFT, MAGUS, SUPPRESSED), BARRED),
+        ("companion", (GIFT, SUPPRESSED, ABANDONED), BARRED),
+    ],
+)
+def test_who_may_cast_a_hermetic_spell(
+    path: Path,
+    tens: SingleWriter,
+    dice: Tens,
+    kind: CharacterType,
+    held: tuple[TakenEntry, ...],
+    words: str | None,
+) -> None:
+    heard: list[RollEvent] = []
+    tens.on_roll(heard.append)
+    flamma = replace(FLAMMA, type=kind, virtues_and_flaws=held)
+    put_record(tens, flamma, 1, "Flamma changed.")
+    asked = replace(CAST, read=RecordsRead({"ch-flamma": 2}), within_focus=False)
+    with SagaReader.open(path) as saga:
+        if words is None:
+            assert isinstance(tens.submit(asked).result(10), Applied)
+            # Creo 5, Ignem 10, Stamina 1, the aura's 2 and the die (DE p. 213).
+            assert [event.roll.total for event in heard] == [28]
+            assert isinstance(tens.base_botch_dice(asked, saga), BotchDice)
+            return
+        for asking in (asked, lambda: tens.base_botch_dice(asked, saga)):
+            refused = assert_refused_unchanged(
+                tens, path, asking, reason="invalid", dice=dice
+            )
+            assert refused.words == words
+    assert heard == []
+
+
+def test_a_suppressed_gift_still_bothers_people() -> None:
+    """DE p. 146: they go on suffering The Gift's penalties, so they have it."""
+    context = RuleContext(
+        saga=INFO,
+        character=replace(FLAMMA, virtues_and_flaws=(GIFT, SUPPRESSED)),
+        place=MUNDANE,
+        catalog=load_definitive_edition(),
+    )
+    assert has_the_gift(context)
+
+
+def test_each_tradition_has_a_rule_of_its_own(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Another tradition is a name and a rule, and Hermetic magic's is as it
+    was."""
+    assert set(TRADITIONS) == set(get_args(Tradition))
+    hedge = cast(Tradition, "hedge_magic")
+    monkeypatch.setitem(cast(Any, TRADITIONS), hedge, lambda context: None)
+    context = RuleContext(
+        saga=INFO,
+        character=replace(FLAMMA, virtues_and_flaws=(GIFT,)),
+        place=MUNDANE,
+        catalog=load_definitive_edition(),
+    )
+    assert hindrance(context, hedge) is None
+    stops = hindrance(context, "hermetic_magic")
+    assert stops and stops.citation.page == 203
 
 
 def test_an_ability_roll_is_judged_and_writes_nothing(
@@ -443,7 +535,10 @@ def test_entries_added_as_data_alone_change_a_cast(tens: SingleWriter) -> None:
     learned = replace(
         FLAMMA,
         spells=(TakenEntry(id="spell_palm_of_flame"),),
-        virtues_and_flaws=(taken_as("vf_minor_magical_focus", "candles"),),
+        virtues_and_flaws=(
+            taken_as("vf_minor_magical_focus", "candles"),
+            *MAY_CAST,
+        ),
     )
     put_record(tens, learned, 1, "Flamma studied.")
 

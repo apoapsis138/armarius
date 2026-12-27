@@ -103,6 +103,23 @@
       "verified": true,
       "text": "The character was abandoned by his master midway through his Hermetic training. He knows Hermetic magic and can cast spells and enchant items like other magi. He is not a member of the Order of Hermes, however.\n\nSome Tribunals rule that an apprentice has a year to find another parens before he is hunted down and slain like a Marched magus. Most Tribunals rule that abandoning an apprentice is a low crime, and if the character makes his situation known his parens may face legal action.\n\nDecide at what age the character was abandoned. Create the character as a regular apprentice up until that age, and then give him experience points based on his age and other Virtues for his life past being abandoned. If the character knows the Parma Magica, he must join the Order or be slain.\n\nEven if the character joins the Order, his background continues to cause problems for him.",
       "summary": "Abandoned by their parens partway through apprenticeship, they know Hermetic magic and can cast spells and enchant items like other magi, but aren't a member of the Order of Hermes. Some Tribunals give an apprentice a year to find another parens before they are hunted down and slain. Most rule abandoning one a low crime, so the parens may face legal action if it becomes known. Make them as a regular apprentice up to the age they were abandoned, then give experience points for their age and other Virtues for the life after. If they know the Parma Magica, they must join the Order or be slain. Even if they join, their background goes on causing problems.",
+      "facts": [
+        {
+          "name": "trained_in",
+          "target": "hermetic_magic"
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "fact",
+            "fact": {
+              "name": "has_the_gift"
+            }
+          },
+          "words": "An Abandoned Apprentice must have The Gift."
+        }
+      ],
       "not_applied": [
         {
           "effect": "Hermetic magic up to the age they were abandoned",

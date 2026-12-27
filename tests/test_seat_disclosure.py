@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import assert_refused_unchanged, writer_on
+from conftest import MAY_CAST, assert_refused_unchanged, writer_on
 from seat_permissions_kit import (
     ANA,
     ANAS,
@@ -68,6 +68,7 @@ def test_an_edit_keeps_what_its_player_couldnt_see_or_change(
         secrets=(),
         private_notes="Trusts Tremere.",
         spells=(PILUM,),
+        virtues_and_flaws=MAY_CAST,
         personality_traits=(BRAVE,),
         reputations=(KNOWN_FOR,),
         confidence_gained=9,

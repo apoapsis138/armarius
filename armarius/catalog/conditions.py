@@ -33,10 +33,12 @@ from .shapes import (
     folded,
 )
 from .vocabulary import (
+    Barrable,
     GiftKind,
     StatusClass,
     Strength,
     TotalKind,
+    Tradition,
     VirtueCategory,
     VirtueKind,
     VirtueSize,
@@ -49,6 +51,8 @@ FactName = Literal[
     "closes",
     "may_enter",
     "has_the_gift",
+    "trained_in",
+    "barred_from",
     "bars_positive_reputation",
     "uses_untrained",
     "zero_always_botches",
@@ -101,6 +105,22 @@ class HasTheGift(AnyFact):
     """They have The Gift."""
 
     name: ClassVar[Literal["has_the_gift"]] = "has_the_gift"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TrainedIn(AnyFact):
+    """They have been taught the tradition of magic it names."""
+
+    name: ClassVar[Literal["trained_in"]] = "trained_in"
+    target: Tradition
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class BarredFrom(AnyFact):
+    """They can't do what it names, whatever they were taught."""
+
+    name: ClassVar[Literal["barred_from"]] = "barred_from"
+    target: Barrable
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -229,6 +249,8 @@ Fact = (
     | Closes
     | MayEnter
     | HasTheGift
+    | TrainedIn
+    | BarredFrom
     | BarsPositiveReputation
     | UsesUntrained
     | ZeroAlwaysBotches
