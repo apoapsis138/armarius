@@ -154,6 +154,19 @@ class Spread(QObject):
         self.view.viewport().update()
 
 
+def _text_inset(option: QStyleOptionViewItem) -> int:
+    """How much of a cell's width its style keeps clear of the words, which
+    Qt's own width for a cell leaves out."""
+    view = option.widget
+    if not isinstance(view, QAbstractItemView):
+        return 0
+    cell = QStyleOptionViewItem()
+    cell.initFrom(view)
+    cell.rect = QRect(0, 0, 200, ROW_HEIGHT)
+    part = QStyle.SubElement.SE_ItemViewItemText
+    return cell.rect.width() - view.style().subElementRect(part, cell, view).width()
+
+
 class RuledRows(QStyledItemDelegate):
     """A table's own delegate (`inner`) with the table ruled as a ledger:
     a hairline under every row and a gilt double rule under a heading,
@@ -187,6 +200,8 @@ class RuledRows(QStyledItemDelegate):
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> QSize:
         size = self.inner.sizeHint(option, index)
+        if type(self.inner) is QStyledItemDelegate:
+            size.setWidth(size.width() + _text_inset(option))
         if index.column() == 0:
             size.setWidth(size.width() + self.margin)
         return size

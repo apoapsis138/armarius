@@ -23,7 +23,7 @@ from gui_kit import (
     window_fixture,  # noqa: F401
     words,
 )
-from PySide6.QtCore import QPoint, Qt, QVariantAnimation
+from PySide6.QtCore import QPoint, QRect, Qt, QVariantAnimation
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -31,9 +31,12 @@ from PySide6.QtWidgets import (
     QDialog,
     QLabel,
     QLineEdit,
+    QProxyStyle,
     QPushButton,
     QScrollArea,
     QSpinBox,
+    QStyle,
+    QStyleOption,
     QTableView,
     QTreeView,
     QWidget,
@@ -53,6 +56,7 @@ from armarius.gui.characteristic_cards import CharacterHeader
 from armarius.gui.markup_html import to_html
 from armarius.gui.themes import liveries
 from armarius.gui.widgets import Codex, offer_rows
+from armarius.gui.widgets.ledgers import rows_model, rows_view
 from armarius.gui.window import MainWindow
 from armarius.markup import markdown_text, plain
 from armarius.port import (
@@ -111,6 +115,34 @@ def _assert_codex_retries_and_cleans_rows(
     del holder
     gc.collect()
     assert ref() is None
+
+
+class _Insetting(QProxyStyle):
+    """A style that keeps the words of a cell clear of its sides, as the one
+    Windows 11 draws with does."""
+
+    INSET = 6
+
+    def subElementRect(
+        self,
+        element: QStyle.SubElement,
+        option: QStyleOption,
+        widget: QWidget | None = None,
+    ) -> QRect:
+        rect = super().subElementRect(element, option, widget)
+        if element == QStyle.SubElement.SE_ItemViewItemText:
+            return rect.adjusted(self.INSET, 0, -self.INSET, 0)
+        return rect
+
+
+def test_a_column_has_room_for_its_words_in_a_style_that_insets_them(app: QApplication):
+    model = rows_model(("Name", "Tier"), [("a", ("Wealthy", "Major"))], numeric=())
+    view = rows_view(model, liveries.THEMES[0].palette_for(False), None, stretch=0)
+    before = view.columnWidth(1)
+    style = _Insetting()
+    view.setStyle(style)
+    view.resizeColumnsToContents()
+    assert view.columnWidth(1) >= before + 2 * _Insetting.INSET
 
 
 def _press_and_drag_off(codex: Codex, name: str) -> None:
