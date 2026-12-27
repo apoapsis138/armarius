@@ -201,14 +201,14 @@ def test_a_ritual_from_a_pack_is_known_but_not_cast_as_a_formulaic_spell(
     folder = tmp_path / "practice_pack"
     shutil.copytree(PACKS / "practice_pack", folder)
     entries = folder / "spells.json"
-    text = entries.read_text("utf-8")
+    text = entries.read_text("utf-8").replace("Hasty Turnip", "Hasty {thing}")
     entries.write_text(text.replace('"ritual": false', '"ritual": true'), "utf-8")
     spell = "practice:hasty_turnip"
     magus = replace(
         BO,
         type="magus",
         virtues_and_flaws=MAY_CAST,
-        spells=(TakenEntry(id=spell),),
+        spells=(TakenEntry(id=spell, detail="Turnip"),),
     )
     path = new_saga(tmp_path, magus)
     dice = Falls(5)
@@ -230,8 +230,8 @@ def test_a_ritual_from_a_pack_is_known_but_not_cast_as_a_formulaic_spell(
                 reason="invalid",
             )
             assert refused.words == (
-                "The Hasty Turnip (Practice) is a Ritual, which can't be cast "
-                "yet (DE p. 213)."
+                "The Hasty Turnip (Practice) is a Ritual, and can't be cast as "
+                "a Formulaic spell (DE p. 213)."
             )
     assert dice.left == [5]
 

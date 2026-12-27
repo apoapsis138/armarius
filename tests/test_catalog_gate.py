@@ -36,6 +36,7 @@ from armarius.catalog import (
     DATA_DE,
     DE_BOOK,
     FACTS,
+    SHOWN_AT_FIRST,
     STAGE_TOTALS,
     Catalog,
     CatalogError,
@@ -159,7 +160,7 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
         if isinstance(entry, MythicCompanionKind | Spell | VirtueOrFlaw):
             # The book's words and nothing of the copy they were taken from.
             assert entry.text and not re.search(r"<|\]\(", entry.text), entry.id
-            assert bool(entry.summary) == (len(entry.text) > 750), entry.id
+            assert bool(entry.summary) == (len(entry.text) > SHOWN_AT_FIRST), entry.id
         if isinstance(entry, Spell):
             assert entry.range in PRINTED_RANGES, entry.id
             assert entry.duration in PRINTED_DURATIONS, entry.id

@@ -89,7 +89,6 @@ def test_a_magus_takes_starter_spells_and_casts_them_with_their_requisites(
     """The lowest of an Art and the requisites of its kind counts (DE p. 312)."""
     arts_of = {
         "spell_wind_at_the_back": {"Rego": 1, "Auram": 3},
-        # A Form requisite of Auram, and a Technique one of Rego.
         "spell_lungs_of_the_fish": {"Muto": 4, "Auram (requisite)": 3},
         "spell_the_crystal_dart": {"Rego (requisite)": 1, "Terram": 7},
     }
