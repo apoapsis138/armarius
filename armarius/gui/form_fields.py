@@ -16,15 +16,21 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
     QGridLayout,
+    QHBoxLayout,
+    QLabel,
     QLineEdit,
     QPlainTextEdit,
     QScrollArea,
     QWidget,
 )
 
-from ..port import Answer, AnswerKind, Question
+from ..markup import escape
+from ..port import Answer, AnswerKind, Passage, Question
 from .choices import NarrowingPick
-from .style.tokens import S
+from .markup_html import marked, to_html
+from .style.pieces import serif, text
+from .style.tokens import HINT, LABEL, XS, M, S
+from .themes import Palette
 
 _NONE_PICKED = "(choose one)"
 #: How high a box for words of any length is, in pixels.
@@ -99,18 +105,20 @@ class _ShortLine(QLineEdit):
 
 
 def _short_text_field(question: Question, said: Said) -> Field:
-    line, asked = _ShortLine(), question
+    line, asked, emitted = _ShortLine(), question, question.now
     line.setFixedWidth(_SHORT_TEXT_WIDTH)
 
     def edited(words: str) -> None:
-        if (answer := asked.reads(words)) != asked.now:
+        nonlocal emitted
+        if (answer := asked.reads(words)) != emitted:
+            emitted = answer
             said(answer)
 
     line.textEdited.connect(edited)
 
     def show(now: Question) -> None:
-        nonlocal asked
-        asked = now
+        nonlocal asked, emitted
+        asked, emitted = now, now.now
         line.setPlaceholderText(now.example)
         # What is typed stays as it was typed while it gives that answer.
         if now.reads(line.text()) != now.now:
@@ -217,3 +225,94 @@ FIELDS: dict[AnswerKind, Callable[[Question, Said], Field]] = {
     "yes_no": _yes_no_field,
     "pick": _pick_field,
 }
+
+
+@dataclass(frozen=True, slots=True)
+class FormRow:
+    label: QLabel
+    field: Field
+    note: QLabel
+    #: What the answer to a short text comes to.
+    beside: QLabel | None
+    #: The field with what is beside it, or the field alone.
+    cell: QWidget
+
+    def widgets(self) -> tuple[QWidget, ...]:
+        return self.label, self.cell, self.note
+
+
+def make_row(question: Question, field: Field, p: Palette) -> FormRow:
+    """Wrap `field` with its label, note, and optional beside-text for one row."""
+    label = text("", p["label"], serif(LABEL))
+    label.setBuddy(field.widget)
+    # An underlined letter isn't kerned, so a label draws a little wider
+    # than Qt measures it.
+    label.setContentsMargins(0, 0, XS, 0)
+    if question.kind == "long_text":  # beside its first line
+        label.setAlignment(Qt.AlignmentFlag.AlignTop)
+        label.setContentsMargins(0, S, XS, 0)
+    note = text("", p["label"], serif(HINT, italic=True), wrap=True)
+    note.setTextFormat(Qt.TextFormat.PlainText)
+    beside, cell = None, field.widget
+    if question.kind == "short_text":
+        cell = QWidget()
+        beside = text("", p["label"], serif(HINT, italic=True))
+        across = QHBoxLayout(cell)
+        across.setContentsMargins(0, 0, 0, 0)
+        across.setSpacing(M)
+        across.addWidget(field.widget)
+        across.addWidget(beside, 1)
+    return FormRow(label, field, note, beside, cell)
+
+
+def mnemonic_labels(labels: list[str]) -> list[str]:
+    """Each label with its shortcut letter marked (&): the first letter of it
+    no label before has taken, or none when every letter is taken."""
+    taken: set[str] = set()
+    marked_labels: list[str] = []
+    for label in labels:
+        free = next(
+            (
+                at
+                for at, letter in enumerate(label)
+                if letter.isalpha() and letter.lower() not in taken
+            ),
+            None,
+        )
+        words = label.replace("&", "&&")
+        if free is not None:
+            taken.add(label[free].lower())
+            at = free + label[:free].count("&")
+            words = words[:at] + "&" + words[at:]
+        marked_labels.append(words)
+    return marked_labels
+
+
+def _part(passage: Passage, p: Palette) -> str:
+    """A passage as HTML under its title. If the title starts with the mark of
+    advice, all of it is in that colour, each line in line with the title's
+    words."""
+    title = passage.title.removeprefix("☞ ")
+    opening = f"[b]{escape(title)}[/]{escape(passage.lead)}"
+    words = "\n".join((opening, *map(marked, passage.lines)))
+    if title == passage.title:
+        return _block(words, p)
+    cells = (f"[$text-warning]{each}[/]" for each in ("[b]☞[/]\xa0", words))
+    row = "".join(f"<td>{to_html(each, p)}</td>" for each in cells)
+    return f'<table cellspacing="0" cellpadding="0"><tr>{row}</tr></table>'
+
+
+def _block(words: str, p: Palette) -> str:
+    """Markup as a paragraph of HTML, with no margin so that it sits as a line
+    does."""
+    return f'<p style="margin:0">{to_html(words, p)}</p>'
+
+
+def form_said_html(words: str, passages: tuple[Passage, ...], p: Palette) -> str:
+    """What a form says as HTML: its own markup, then each passage, a blank line
+    between them."""
+    if not passages:
+        return to_html(words, p)
+    blocks = [_block(words, p)] if words else []
+    blocks += [_part(each, p) for each in passages]
+    return _block("\xa0", p).join(blocks)

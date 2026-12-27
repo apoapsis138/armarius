@@ -77,7 +77,9 @@ def _tick_form(offered: tuple[str, ...]) -> FormRequest[dict[str, Answer]]:
         entries=tuple(Entry(key=key, cells=(key,)) for key in offered),
     )
 
-    def tick(key: str, _ticks: tuple[Ticked, ...]) -> FormRequest[Ticked]:
+    def tick(
+        _given: Mapping[str, Answer], _qkey: str, key: str, _ticks: tuple[Ticked, ...]
+    ) -> FormRequest[Ticked]:
         return FormRequest(
             title=key,
             asks=lambda _: Asked(questions=()),
@@ -99,12 +101,13 @@ def _tick_form(offered: tuple[str, ...]) -> FormRequest[dict[str, Answer]]:
                     kind="several",
                     now=kept,
                     listing=listing,
-                    tick=tick,
                 ),
             )
         )
 
-    return FormRequest(title="Add Virtues", asks=asks, build=dict, confirm="Add")
+    return FormRequest(
+        title="Add Virtues", asks=asks, build=dict, tick=tick, confirm="Add"
+    )
 
 
 def _conditional_form(

@@ -459,12 +459,18 @@ def test_takes_drops_and_ui_drafts_collide_case_variants(tmp_path: Path) -> None
         take_entry(ctx2, lower_ref)
     assert len(paid_copies(cat, once, lower_ref)) == 1
 
+    from armarius.port import xp_table_rows
+
     saga_path = new_saga(tmp_path, character)
     with SagaReader.open(saga_path) as saga:
         ws = character_worksheet(saga, DESKTOP, "ch-4", CATALOG)
-    assert ws is not None
-    later = next(s for s in ws.steps if s.key == "stage_later_life")
-    assert later.table is not None
-    draft = Typed(added=(("ab_area_lore", "Alps"), ("ab_area_lore", "alps")))
-    rows = [r for r in later.table.rows(draft).rows if r.key.startswith("ab_area_lore")]
+        assert ws is not None
+        later = next(s for s in ws.steps if s.key == "stage_later_life")
+        assert later.table is not None
+        draft = Typed(added=(("ab_area_lore", "Alps"), ("ab_area_lore", "alps")))
+        evaluated = xp_table_rows(
+            saga, DESKTOP, "ch-4", later.table.stage_id, CATALOG, draft
+        )
+    assert evaluated is not None
+    rows = [r for r in evaluated.rows if r.key.startswith("ab_area_lore")]
     assert len(rows) == 1

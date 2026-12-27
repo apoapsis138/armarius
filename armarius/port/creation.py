@@ -122,7 +122,9 @@ class Subject:
                 paid[row] = paid.get(row, 0) + line.amount
         return paid
 
-    def spend(self, stage: CreationStage, spends: tuple[AbilitySpend, ...]) -> Command:
+    def spend(
+        self, stage: CreationStage, spends: tuple[AbilitySpend, ...]
+    ) -> SetCreationXp:
         return SetCreationXp(
             actor=self.actor,
             read=self.read,

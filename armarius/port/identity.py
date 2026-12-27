@@ -10,6 +10,7 @@ from typing import Final
 from ..catalog import Catalog
 from ..commands import BuyCharacteristics, Command, Put, RecordsRead
 from ..records import (
+    CHARACTERISTICS,
     MOST_CHARACTERISTIC,
     UNNAMED,
     Character,
@@ -33,7 +34,7 @@ from .creation import (
 from .entry_choices import Asking
 from .forms import Act, Answer, Asked, FormRequest
 from .houses import NONE, concept_acts
-from .sheet import Fact, ScoreEdits
+from .sheet import Fact
 
 #: The types one may still change between once In Play, by what each is called.
 _COMPANIONS: Final[Mapping[CharacterType, str]] = {
@@ -178,6 +179,31 @@ def _may_score(found: Subject) -> bool:
     return found.standing == "storyguide"
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ScoreEdits:
+    """How a Characteristic's score is changed where it is shown, as pure
+    serializable view data."""
+
+    character_id: str
+    version: int
+    #: The furthest a score may be from 0.
+    most: int
+    #: Creation point previews keyed by `(characteristic, score)`; empty In Play.
+    previews: tuple[tuple[tuple[Characteristic, int], tuple[Fact, ...]], ...] = ()
+
+    def act(self, name: Characteristic, score: int) -> Act:
+        form = SetScoreForm(
+            character_id=self.character_id,
+            version=self.version,
+            name=name,
+            score=score,
+        )
+        return Act(label="Edit", form=form)
+
+    def points(self, name: Characteristic, score: int) -> tuple[Fact, ...]:
+        return dict(self.previews).get((name, score), ())
+
+
 def score_edits(found: Subject) -> ScoreEdits | None:
     """How each Characteristic is changed where it is shown; None for whoever
     may not."""
@@ -185,17 +211,21 @@ def score_edits(found: Subject) -> ScoreEdits | None:
         return None
     who = found.character
     creating, version = who.play_state == "In Creation", found.read.versions[who.id]
-
-    def act(name: Characteristic, score: int) -> Act:
-        form = SetScoreForm(
-            character_id=who.id, version=version, name=name, score=score
+    previews: tuple[tuple[tuple[Characteristic, int], tuple[Fact, ...]], ...] = (
+        tuple(
+            ((name, score), points_of(found.context, {name: score}))
+            for name in CHARACTERISTICS
+            for score in range(-MOST_CHARACTERISTIC, MOST_CHARACTERISTIC + 1)
         )
-        return Act(label="Edit", form=form)
-
-    def points(name: Characteristic, score: int) -> tuple[Fact, ...]:
-        return points_of(found.context, {name: score}) if creating else ()
-
-    return ScoreEdits(most=MOST_CHARACTERISTIC, act=act, points=points)
+        if creating
+        else ()
+    )
+    return ScoreEdits(
+        character_id=who.id,
+        version=version,
+        most=MOST_CHARACTERISTIC,
+        previews=previews,
+    )
 
 
 def header_acts(found: Subject) -> Iterator[Act]:

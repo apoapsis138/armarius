@@ -29,7 +29,7 @@ from ..rules import (
 from ..seats import SeenCharacter, Viewer, as_seen, readable, seen
 from ..store import SagaReads
 from .creation import Subject, called, character_read, subject
-from .entry_choices import Asking, GivenFor, joined, listed_entry
+from .entry_choices import Asking, GivenFor, joined, listed_entry, tick_from
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary
 
@@ -93,6 +93,9 @@ class EditHouseForm:
             title="Edit House",
             asks=asks,
             build=lambda answers: answered(answers)[1],
+            tick=lambda given, key, value, others: tick_from(
+                answered(given)[0], key, value, others
+            ),
             confirm="Save",
         )
 
@@ -161,6 +164,9 @@ class StatusVirtueForm:
             title="Choose the Mythic Companion status Virtue",
             asks=asks,
             build=lambda answers: answered(answers)[1],
+            tick=lambda given, key, value, others: tick_from(
+                answered(given)[0], key, value, others
+            ),
             confirm="Choose",
         )
 
