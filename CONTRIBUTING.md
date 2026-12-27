@@ -170,7 +170,8 @@ can hold yet are listed at the end with what will hold them.
 - **A saved field is never renamed or dropped without a converter entry.**
 - **No generative-AI art.** Every image, icon, symbol, texture or font is
   drawn in code or taken from a source under a free licence, with its
-  licence file beside it and a credit in [NOTICE.md](NOTICE.md).
+  licence file beside it and a credit in [NOTICE.md](NOTICE.md)
+  (`tests/test_notice.py`).
 
 ## Rules and the books
 
@@ -261,7 +262,6 @@ Each holds by review until the check named beside it lands.
 | A behaviour change updates its help in the same change | A pull request check, once help is ported |
 | A user-visible change brings a changelog fragment | A pull request check over the diff |
 | Labels, hints and Inspector text never say where something is on the screen | Extend `tests/test_help_placement.py` to scan Python screen strings, as `tests/test_neutral_pronouns.py` does, once the desktop is ported |
-| Every asset is credited in NOTICE.md | A scan of `armarius/assets/` against NOTICE.md |
 | A rule family's tests notice a wrong rule | Mutation runs per family, with the first rule family |
 | A UI change is looked at on screen | The offscreen Place walk as a CI job, with the port |
 | Guard performance with counts, not timings, and read a file once per flow | Read and redraw counts per flow, as each flow is built |

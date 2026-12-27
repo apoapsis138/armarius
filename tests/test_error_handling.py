@@ -36,15 +36,15 @@ ALLOWED: Mapping[tuple[str, str], str] = {
         "asserts match is not None",
     ): "callers ask is_aligned of the line first",
     (
-        "armarius/gui/style/pieces.py",
+        "armarius/gui/style/typography.py",
         "asserts not isinstance(size, Role) or size.face == fonts.SERIF",
     ): "the type role is one of the app's own tokens",
     (
-        "armarius/gui/style/pieces.py",
+        "armarius/gui/style/typography.py",
         "asserts role.face == fonts.UI",
     ): "the type role is one of the app's own tokens",
     (
-        "armarius/gui/style/pieces.py",
+        "armarius/gui/style/pills.py",
         "asserts kind == FILTER",
     ): "the kinds of pill are the module's own constants",
     (
