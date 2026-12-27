@@ -618,6 +618,12 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             for name, shape in shapes.FACTS.items()
             if issubclass(shape, shapes.FactOfBlank)
         },
+        (shapes.VirtueOrFlaw, "same_as", "same_as"): {
+            **virtue,
+            "id": "use:vf_same_as",
+            "name": "Same As",
+            "same_as": vf_id,
+        },
         (shapes.VirtueOrFlaw, "replaces_stages", "replaces_stages"): {
             **virtue,
             "id": "use:vf_replaces_stages",

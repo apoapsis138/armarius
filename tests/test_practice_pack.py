@@ -29,6 +29,7 @@ from armarius.commands import (
 )
 from armarius.port import Told, bring_in, character_sheet, character_worksheet
 from armarius.records import Character, Chosen
+from armarius.rules import NO_AURA, RuleContext, soak_total
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
@@ -70,18 +71,22 @@ def _spend_on_bows(writer: SingleWriter, path: Path) -> str:
         return _words(character_worksheet(saga, DESKTOP, BO.id, catalog))
 
 
+def _add_the_pack(writer: SingleWriter) -> None:
+    pack = read_pack(PACKS / "practice_pack")
+    added = AddSource(
+        actor=Desk(),
+        prefix=pack.info.name,
+        abbreviation="PP",
+        title="Practice Pack",
+        entries=source_entries(pack),
+    )
+    assert isinstance(writer.submit(added).result(10), Applied)
+
+
 def test_each_practice_entry_works_on_a_character(tmp_path: Path):
     path = new_saga(tmp_path, BO)
-    pack = read_pack(PACKS / "practice_pack")
     with writer_on(path) as writer:
-        added = AddSource(
-            actor=Desk(),
-            prefix=pack.info.name,
-            abbreviation="PP",
-            title="Practice Pack",
-            entries=source_entries(pack),
-        )
-        assert isinstance(writer.submit(added).result(10), Applied)
+        _add_the_pack(writer)
         closed = _spend_on_bows(writer, path)
 
         _take(writer, path, "turnip_champion")
@@ -106,6 +111,40 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
     needs = "This experience needs a Virtue to be spent on Bows."
     assert needs in closed
     assert needs not in opened
+
+
+def test_practice_entries_change_one_number_in_the_order_of_the_rules(tmp_path: Path):
+    """5 and 5 from the entry that is the same as it, and the better of 2 and 3,
+    are 13. That is halved to 6, rounding down (DE p. 6), and then increased by
+    half to 9."""
+    path = new_saga(tmp_path, BO)
+    with writer_on(path) as writer:
+        _add_the_pack(writer)
+        for name in (
+            "knobbly",
+            "hollow",
+            "bear_fat",
+            "goose_fat",
+            "upholstered",
+            "padded",
+        ):
+            _take(writer, path, name)
+        with SagaReader.open(path) as saga:
+            stored = saga.get(Character, BO.id)
+            assert stored is not None
+            made = soak_total(
+                RuleContext(
+                    saga=saga.info(),
+                    character=stored.record,
+                    place=NO_AURA,
+                    catalog=writer.catalog_for(saga),
+                )
+            )
+    assert made.total == 9
+    assert [(line.label, line.amount) for line in made.terms][-2:] == [
+        ("Hollow (Practice)", -7),
+        ("Knobbly (Practice)", 3),
+    ]
 
 
 _GIVES_NOTHING = (

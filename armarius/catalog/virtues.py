@@ -326,6 +326,9 @@ class VirtueOrFlaw(CatalogEntry):
     #: say, as it is always of the Infernal (DE pp. 64, 66).
     realm: SupernaturalRealm | None = None
     tainted: bool = False
+    #: The entry whose numbers, gifts, facts and handler it has, copied as the
+    #: catalog loads, if it is written as the same as another.
+    same_as: str = ""
     #: The numbers it changes, in any order: the rules fix how they combine.
     modifiers: tuple[NumberChange, ...] = ()
     #: The structural rule that works out what a `Modifier` can't say.

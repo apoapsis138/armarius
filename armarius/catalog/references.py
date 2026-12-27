@@ -345,6 +345,13 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         )
 
 
+def _same_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if isinstance(entry, VirtueOrFlaw) and entry.same_as:
+        yield EntryReference(
+            where="same_as", target_id=entry.same_as, expected_kind=VirtueOrFlaw
+        )
+
+
 def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
     if not isinstance(entry, VirtueOrFlaw):
         return
@@ -424,6 +431,7 @@ REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
     _condition_references,
     _house_references,
     _opening_references,
+    _same_references,
     _creation_xp_references,
     _creation_references,
     _group_references,

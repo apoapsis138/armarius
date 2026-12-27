@@ -242,7 +242,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             CreationRules: _f(nested="xp_increases ability_caps", plain="halves_xp"),
             VirtueOrFlaw: _f(
-                "replaces_stages",
+                "replaces_stages same_as",
                 "citation blanks not_applied modifiers grants facts requires "
                 "creation_xp must_spend trait_limit creation",
                 f"{_HEAD} kind size category and_categories or_categories "
