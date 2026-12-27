@@ -91,6 +91,9 @@ AbilityType = Literal[
 ABILITY_TYPES: Final[tuple[AbilityType, ...]] = get_args(AbilityType)
 
 
+ArtKind = Literal["technique", "form"]
+
+
 VirtueKind = Literal["virtue", "flaw"]
 
 

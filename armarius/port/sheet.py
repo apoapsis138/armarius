@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Final, Protocol
+from typing import TYPE_CHECKING, Protocol
 
-from ..catalog import Ability, Catalog, Citation, VirtueOrFlaw
+from ..catalog import LONG_TEXT, Ability, ArtEntry, Catalog, Citation, VirtueOrFlaw
 from ..records import Art, Character, PlayState, SagaInfo, Season
 from ..rules import NO_AURA, Breakdown, Mark, Place, RuleContext
 from ..seats import FIELDS, SeenCharacter, Standing
@@ -18,9 +18,6 @@ from .forms import Act
 if TYPE_CHECKING:
     from .identity import ScoreEdits
     from .portrait import PortraitEdits
-
-#: Above this length, the book's words are read apart from their summary.
-LONG_TEXT: Final = 750
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -80,7 +77,7 @@ class Summary:
     note: str = ""
 
 
-def with_text(details: Summary, entry: Ability | VirtueOrFlaw) -> Summary:
+def with_text(details: Summary, entry: Ability | ArtEntry | VirtueOrFlaw) -> Summary:
     """`details` with what the book says of `entry`: all of it, or its summary
     with the whole beside it if that is long."""
     if len(entry.text) <= LONG_TEXT or not entry.summary:

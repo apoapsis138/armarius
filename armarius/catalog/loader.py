@@ -20,6 +20,7 @@ from .abilities import Ability, AbilityTypeEntry
 from .conditions import MayEnter, leaves, states_named
 from .contents import Catalog, PackInfo
 from .effects import InCircumstance
+from .entries import ArtEntry
 from .packs import DEFAULT_PACK_LIMITS, PACK_MANIFEST, PackLimits, os_error, read_pack
 from .reading import CatalogError, parse_entries
 from .references import (
@@ -147,16 +148,21 @@ def _check_entry_prefix(raw_id: str, rel: str, expected_prefix: str | None) -> N
         )
 
 
-def _only_one(entry: CatalogEntry) -> str | None:
-    """What to say of a second entry that does the same as `entry`, if there
-    may be only one."""
+def _only_one(entry: CatalogEntry) -> tuple[str, str] | None:
+    """`(slot_key, refusal)` if at most one entry may fill that slot."""
     match entry:
         case CitedTable() if entry.is_only_one:
-            return f"measure {entry.measures!r} already has a table"
+            words = f"measure {entry.measures!r} already has a table"
+            return (words, words)
         case VirtueFlawAllowance():
-            return f"a {entry.character_type} already has an allowance"
+            words = f"a {entry.character_type} already has an allowance"
+            return (words, words)
         case AbilityTypeEntry():
-            return f"the type {entry.type!r} already has an entry"
+            words = f"the type {entry.type!r} already has an entry"
+            return (words, words)
+        case ArtEntry():
+            slot = f"the Art {entry.art!r} already has an entry"
+            return (slot, f"entry {entry.id!r} art: {slot}")
         case _:
             return None
 
@@ -168,8 +174,8 @@ class CatalogBuild:
 
     loaded: dict[str, CatalogEntry]
     packs: dict[str, PackInfo]
-    #: `_only_one` of each entry loaded.
-    taken: set[str | None]
+    #: Unique slot keys taken by loaded entries.
+    taken: set[str]
     new_entries: list[tuple[str, CatalogEntry]]
 
     @classmethod
@@ -179,7 +185,7 @@ class CatalogBuild:
         return cls(
             loaded=loaded,
             packs=packs,
-            taken={_only_one(entry) for entry in loaded.values()},
+            taken={slot[0] for entry in loaded.values() if (slot := _only_one(entry))},
             new_entries=[],
         )
 
@@ -216,9 +222,11 @@ class CatalogBuild:
     def add(self, label: str, entry: CatalogEntry) -> None:
         if entry.id in self.loaded:
             raise CatalogError(f"{label}: duplicate catalog entry id {entry.id!r}.")
-        if (second := _only_one(entry)) and second in self.taken:
-            raise CatalogError(f"{label}: {second}.")
-        self.taken.add(second)
+        if (slot := _only_one(entry)) is not None:
+            key, words = slot
+            if key in self.taken:
+                raise CatalogError(f"{label}: {words}.")
+            self.taken.add(key)
         self.loaded[entry.id] = entry
         self.new_entries.append((label, entry))
 

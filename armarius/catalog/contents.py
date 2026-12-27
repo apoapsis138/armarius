@@ -12,6 +12,7 @@ from types import MappingProxyType
 from ..records import (
     MAX_CHOICE_LENGTH,
     AbilityXp,
+    Art,
     CharacterType,
     Chosen,
     check_int,
@@ -20,6 +21,7 @@ from ..records import (
 )
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
 from .creation import CreationStage, GivenStage
+from .entries import ArtEntry
 from .shapes import NAME_BLANK, Authored, CatalogEntry, EntryRef, Held, folded, naming
 from .tables import CitedTable, measure_spec
 from .virtues import Blank, VirtueFlawAllowance, VirtueOrFlaw, folded_choice, ids_chosen
@@ -92,6 +94,7 @@ class Catalog:
     _ability_types: Mapping[AbilityType, AbilityTypeEntry] = field(
         init=False, repr=False, compare=False
     )
+    _arts: Mapping[Art, ArtEntry] = field(init=False, repr=False, compare=False)
     _ability_groups: tuple[AbilityGroup, ...] = field(
         init=False, repr=False, compare=False
     )
@@ -111,6 +114,7 @@ class Catalog:
                 )
         allowances: dict[CharacterType, VirtueFlawAllowance] = {}
         ability_types: dict[AbilityType, AbilityTypeEntry] = {}
+        arts: dict[Art, ArtEntry] = {}
         by_measure: dict[TableMeasure, list[CitedTable]] = {}
         for key, entry in frozen.items():
             if key != entry.id:
@@ -134,10 +138,15 @@ class Catalog:
                 if entry.type in ability_types:
                     raise ValueError(f"The type {entry.type!r} has only one entry.")
                 ability_types[entry.type] = entry
+            if isinstance(entry, ArtEntry):
+                if entry.art in arts:
+                    raise ValueError(f"The Art {entry.art!r} has only one entry.")
+                arts[entry.art] = entry
         object.__setattr__(self, "entries", frozen)
         object.__setattr__(self, "packs", frozen_packs)
         object.__setattr__(self, "_allowances", MappingProxyType(allowances))
         object.__setattr__(self, "_ability_types", MappingProxyType(ability_types))
+        object.__setattr__(self, "_arts", MappingProxyType(arts))
         groups = tuple(e for e in frozen.values() if isinstance(e, AbilityGroup))
         object.__setattr__(self, "_ability_groups", groups)
         stages = tuple(e for e in frozen.values() if isinstance(e, CreationStage))
@@ -401,6 +410,10 @@ class Catalog:
     def ability_type(self, type: AbilityType) -> AbilityTypeEntry | None:
         """Who may learn that type of Ability, or None if no entry says."""
         return self._ability_types.get(type)
+
+    def art(self, art: Art) -> ArtEntry | None:
+        """The entry for that Hermetic Art, or None if unloaded."""
+        return self._arts.get(art)
 
     def table_for(self, measures: TableMeasure) -> CitedTable | None:
         """The single table for a measure that holds one, or None if unloaded."""
