@@ -118,12 +118,13 @@ SEAT_AUTH_MODULES = frozenset(
     {
         f"{PACKAGE}.store.seats",
         f"{PACKAGE}.store.reader",
+        f"{PACKAGE}.store.writer",
         f"{PACKAGE}.commands.seats",
     }
 )
 
-#: Names under `armarius.store.*` or `armarius.commands.*` that expose seat
-#: credentials, seat-auth readers/writers, or raw SQLite connections.
+#: Names under `armarius.store.*`, `armarius.commands.*`, or `armarius.remote.*`
+#: that expose seat credentials, seat-auth readers/writers, or raw SQLite connections.
 SEAT_AUTH_NAMES = frozenset(
     {
         "seats",
@@ -145,7 +146,12 @@ SEAT_AUTH_NAMES = frozenset(
     }
 )
 
-_SEAT_AUTH_SCOPES = (f"{PACKAGE}.store.", f"{PACKAGE}.commands.")
+_SEAT_AUTH_SCOPES = (
+    f"{PACKAGE}.store.",
+    f"{PACKAGE}.commands.",
+    f"{PACKAGE}.remote.",
+)
+_STORE_CONNECTION_MODULES = frozenset({"reader", "writer"})
 
 
 def _module_name(path: Path, root: Path = ROOT) -> str:
@@ -240,6 +246,8 @@ def _is_seat_auth_target(target: str, *, strict_subpkg: bool) -> bool:
     if target.startswith(_SEAT_AUTH_SCOPES):
         tail = target.rsplit(".", 1)[1]
         if tail == "*" or tail in SEAT_AUTH_NAMES:
+            return True
+        if target.startswith(f"{PACKAGE}.store.") and tail in _STORE_CONNECTION_MODULES:
             return True
     if strict_subpkg:
         if target == f"{PACKAGE}.remote" or target.startswith(f"{PACKAGE}.remote."):
@@ -709,9 +717,10 @@ def test_guard_catches_seat_auth_imports_in_disallowed_packages(tmp_path: Path):
     )
     (pkg / "port" / "bad_reexport.py").write_text(
         "from ..store import SavedPlayer, SagaStore\n"
-        "from ..store.repository import seats, SagaStore as StoreCls\n"
+        "from ..store.repository import seats, writer, SagaStore as StoreCls\n"
         "from ..store.transfer import SavedPlayer as TransferPlayer\n"
         "from ..store.reader import connect_reader\n"
+        "from ..store.writer import open_existing\n"
         "from ..commands import SeatWriter\n"
         "from ..commands.writer import SeatWriter as WSeat, SagaStore as WStore, SingleWriter\n",
         encoding="utf-8",
@@ -726,7 +735,9 @@ def test_guard_catches_seat_auth_imports_in_disallowed_packages(tmp_path: Path):
         encoding="utf-8",
     )
     (pkg / "gui" / "bad_gui.py").write_text(
-        "from ..store import SeatAuthReader\n",
+        "from ..store import SeatAuthReader\n"
+        "from ..remote.host import SavedPlayer\n"
+        "from ..remote.registry import SavedDevice\n",
         encoding="utf-8",
     )
     (pkg / "gui" / "ok_gui.py").write_text(
@@ -752,9 +763,11 @@ def test_guard_catches_seat_auth_imports_in_disallowed_packages(tmp_path: Path):
         f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.SavedPlayer",
         f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.SagaStore",
         f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.repository.seats",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.repository.writer",
         f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.repository.SagaStore",
         f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.transfer.SavedPlayer",
         f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.reader.connect_reader",
+        f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.store.writer.open_existing",
         f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.commands.SeatWriter",
         f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.commands.writer.SeatWriter",
         f"{PACKAGE}.port.bad_reexport imports {PACKAGE}.commands.writer.SagaStore",
@@ -763,6 +776,8 @@ def test_guard_catches_seat_auth_imports_in_disallowed_packages(tmp_path: Path):
         f"{PACKAGE}.seats.bad_alias references {PACKAGE}.store.SeatAuthReader",
         f"{PACKAGE}.seats.bad_alias references {PACKAGE}.store.seats",
         f"{PACKAGE}.gui.bad_gui imports {PACKAGE}.store.SeatAuthReader",
+        f"{PACKAGE}.gui.bad_gui imports {PACKAGE}.remote.host.SavedPlayer",
+        f"{PACKAGE}.gui.bad_gui imports {PACKAGE}.remote.registry.SavedDevice",
     ):
         assert expected in bad
     assert not any(
