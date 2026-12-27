@@ -12,6 +12,7 @@ from conftest import made_up_pack, write_content_pack
 
 from armarius.catalog import (
     DE_BOOK,
+    LONG_TEXT,
     AnyOf,
     ArtEntry,
     Blank,
@@ -52,7 +53,7 @@ from armarius.catalog import (
     load_pack,
     saga_catalog,
 )
-from armarius.records import SagaSource, SourceEntry
+from armarius.records import ARTS, Art, SagaSource, SourceEntry
 
 ADVICE = {"gained": {"size": "major", "most": 0}, "words": "Beware."}
 
@@ -896,3 +897,62 @@ def test_art_entry_loads_by_art_and_refuses_duplicates_and_unknown_art(
         ),
     }
     assert resolved.art("creo") == shipped.art("creo")
+
+
+def test_definitive_edition_has_all_fifteen_arts_matching_the_book() -> None:
+    """All fifteen Hermetic Arts ship in `data/de/` matching DE pp. 206-209:
+    exact type, abbreviation, Latin meaning, pronunciation, printed page, Form
+    bonus wording on all ten Forms, and summaries for the five over 750 chars."""
+    expected: dict[Art, tuple[str, str, str, str, int]] = {
+        "creo": ("technique", "Cr", "I Create", "CRAY-oh", 207),
+        "intellego": ("technique", "In", "I Perceive", "in-TEL-le-go", 207),
+        "muto": ("technique", "Mu", "I Transform", "MOO-toe", 207),
+        "perdo": ("technique", "Pe", "I Destroy", "PARE-doe", 208),
+        "rego": ("technique", "Re", "I Control", "RAY-go", 208),
+        "animal": ("form", "An", "animal", "ah-nee-MAHL", 208),
+        "aquam": ("form", "Aq", "water", "AH-kwahm", 208),
+        "auram": ("form", "Au", "air", "OW-rahm", 209),
+        "corpus": ("form", "Co", "body", "COR-poos", 209),
+        "herbam": ("form", "He", "plant", "HARE-bahm", 209),
+        "ignem": ("form", "Ig", "fire", "IG-nem", 209),
+        "imaginem": ("form", "Im", "image", "ih-MAH-gih-nem", 209),
+        "mentem": ("form", "Me", "mind", "MEN-tem", 209),
+        "terram": ("form", "Te", "earth", "TARE-rahm", 209),
+        "vim": ("form", "Vi", "power", "WEEM", 209),
+    }
+    shipped = load_definitive_edition()
+    assert tuple(expected) == ARTS
+    long_arts: set[Art] = set()
+    for art, (kind, abbr, meaning, pron, page) in expected.items():
+        entry = shipped.art(art)
+        assert entry is not None, f"missing shipped ArtEntry for {art}"
+        assert (
+            entry.id,
+            entry.name,
+            entry.type,
+            entry.abbreviation,
+            entry.meaning,
+            entry.pronunciation,
+            entry.citation.book,
+            entry.citation.page,
+            entry.citation.verified,
+        ) == (
+            f"art_{art}",
+            art.capitalize(),
+            kind,
+            abbr,
+            meaning,
+            pron,
+            DE_BOOK,
+            page,
+            True,
+        )
+        assert ("Form bonus:" in entry.text) == (kind == "form"), art
+        if len(entry.text) > LONG_TEXT:
+            long_arts.add(art)
+            assert entry.summary and len(entry.summary) <= LONG_TEXT, art
+            if kind == "form":
+                assert "Form bonus:" in entry.summary, art
+        else:
+            assert entry.summary == "", art
+    assert long_arts == {"creo", "muto", "perdo", "rego", "imaginem"}
