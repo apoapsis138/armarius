@@ -227,7 +227,7 @@ def _row(**fields: Any) -> dict[str, Any]:
             ("virtue", {"facts": facts}, "facts", "how The Gift is felt")
             for facts in (
                 [GIFTED],
-                [{**GIFTED, "when": COMPANION}, FELT],
+                [GIFTED, {**FELT, "when": COMPANION}],
                 [GIFTED, {**FELT, "manner": "blatant_gift"}],
             )
         ),

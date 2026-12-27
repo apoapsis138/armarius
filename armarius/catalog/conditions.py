@@ -628,12 +628,13 @@ def check_facts(facts: Collection[Fact]) -> None:
         if one.says_as(other) and not never_both(one.if_chosen, other.if_chosen):
             raise ValueError("the same fact is given twice")
     felt = [
-        (fact.when, fact.if_chosen)
-        for fact in facts
-        if isinstance(fact, FeltAs) and fact.manner == "the_gift"
+        fact for fact in facts if isinstance(fact, FeltAs) and fact.manner == "the_gift"
     ]
-    for fact in facts:
-        if isinstance(fact, HasTheGift) and (fact.when, fact.if_chosen) not in felt:
+    for gift in facts:
+        if isinstance(gift, HasTheGift) and not any(
+            fact.when in (None, gift.when) and fact.if_chosen in (None, gift.if_chosen)
+            for fact in felt
+        ):
             raise ValueError("say how The Gift is felt, whenever they have it")
 
 

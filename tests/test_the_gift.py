@@ -530,6 +530,31 @@ def test_a_claim_is_refused_only_for_what_its_asker_can_read(
     assert _added(made) == []
 
 
+def test_a_pack_may_give_the_gift_to_some_and_say_once_how_it_is_felt(
+    tmp_path: Path,
+) -> None:
+    odd = {
+        "id": "vf_odd",
+        "kind": "virtue",
+        "name": "Odd",
+        "size": "minor",
+        "category": "general",
+        "facts": [
+            {
+                "name": "has_the_gift",
+                "when": {"kind": "character_type", "type": "companion"},
+            },
+            {"name": "felt_as", "manner": "the_gift", "amount": -3},
+        ],
+    }
+    pack = made_up_pack(tmp_path / "p", odd, base=load_definitive_edition())
+    human = OtherPerson(kinds=frozenset({"mundane_humans"}))
+    companion = replace(_context(*_held("odd"), type="companion"), catalog=pack)
+    grog = replace(_context(*_held("odd"), type="grog"), catalog=pack)
+    assert _line(companion, human) == ("Gift", -3, 204)
+    assert _line(grog, human) is None
+
+
 def test_allure_is_kept_off_by_a_parma_magica_its_asker_can_read() -> None:
     """DE p. 69. That something bars them from it is for whoever can read that."""
     kinds: frozenset[BeingKind] = frozenset({"magical_creatures"})
