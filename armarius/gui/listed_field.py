@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..markup import escape, markdown_text
-from ..port import Answer, Entry, FormRequest, Question, SectionView, Ticked
+from ..port import Answer, Entry, Question, SectionView, Ticked
 from ..port.filters import nothing_matches
 from .cards import edit_button
 from .filter_bar import FilterBar
@@ -49,8 +49,8 @@ class Asks:
     said: Callable[[Answer], None]
     #: Told why one couldn't be ticked.
     refused: Callable[[str], None]
-    #: Asks what ticking one needs to know; None if that was cancelled.
-    tick: Callable[[FormRequest[Ticked]], Ticked | None]
+    #: Asks what ticking an entry with that key needs to know; None if cancelled.
+    tick: Callable[[str, tuple[Ticked, ...]], Ticked | None]
     #: Agrees to the answers as they stand.
     agree: Callable[[], None]
 
@@ -261,16 +261,7 @@ class ListedField(QWidget):
     def _take(self, key: str) -> bool:
         """Tick the one with that key, once it has been asked what it needs to
         be; whether it was."""
-        assert self.question.tick is not None  # only a ticked list has boxes
-        request = self.question.tick(key, self._ticks)
-        asked = request.asked()
-        if asked.questions:
-            ticked = self.asks.tick(request)
-        elif asked.problem:
-            self.asks.refused(asked.problem)
-            return False
-        else:
-            ticked = request.command({})
+        ticked = self.asks.tick(key, self._ticks)
         if ticked is not None:
             self.asks.said((*self._ticks, ticked))
         return ticked is not None

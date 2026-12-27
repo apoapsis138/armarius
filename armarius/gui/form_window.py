@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import itertools
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import replace
+from functools import partial
 
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QFont
@@ -21,7 +22,6 @@ from PySide6.QtWidgets import (
     QDialog,
     QGridLayout,
     QHBoxLayout,
-    QLabel,
     QPushButton,
     QScrollArea,
     QWidget,
@@ -40,15 +40,24 @@ from ..port import (
     Asked,
     FormBaseline,
     FormRequest,
-    Passage,
     Question,
+    Ticked,
     reconcile,
 )
 from ..store import StoreError
 from .choices import NarrowingPick, PickerButton
-from .form_fields import FIELDS, Field, Rows, Said
+from .eval_seam import Coalescer, FormEvaluator, TickFn
+from .form_fields import (
+    FIELDS,
+    Field,
+    FormRow,
+    Rows,
+    Said,
+    form_said_html,
+    mnemonic_labels,
+)
 from .listed_field import Asks, ListedField
-from .markup_html import marked, to_html
+from .markup_html import marked
 from .style.frame import CLOSE
 from .style.pieces import data_font, serif, text
 from .style.tokens import (
@@ -74,73 +83,6 @@ _SUMMARY = 111
 _TALLEST = 820
 
 
-def _mnemonic_labels(labels: list[str]) -> list[str]:
-    """Each label with its shortcut letter marked (&): the first letter of it
-    no label before has taken, or none when every letter is taken."""
-    taken: set[str] = set()
-    marked: list[str] = []
-    for label in labels:
-        free = next(
-            (
-                at
-                for at, letter in enumerate(label)
-                if letter.isalpha() and letter.lower() not in taken
-            ),
-            None,
-        )
-        words = label.replace("&", "&&")
-        if free is not None:
-            taken.add(label[free].lower())
-            at = free + label[:free].count("&")
-            words = words[:at] + "&" + words[at:]
-        marked.append(words)
-    return marked
-
-
-def _part(passage: Passage, p: Palette) -> str:
-    """A passage as HTML under its title. If the title starts with the mark of
-    advice, all of it is in that colour, each line in line with the title's
-    words."""
-    title = passage.title.removeprefix("☞ ")
-    opening = f"[b]{escape(title)}[/]{escape(passage.lead)}"
-    words = "\n".join((opening, *map(marked, passage.lines)))
-    if title == passage.title:
-        return _block(words, p)
-    cells = (f"[$text-warning]{each}[/]" for each in ("[b]☞[/]\xa0", words))
-    row = "".join(f"<td>{to_html(each, p)}</td>" for each in cells)
-    return f'<table cellspacing="0" cellpadding="0"><tr>{row}</tr></table>'
-
-
-def _block(words: str, p: Palette) -> str:
-    """Markup as a paragraph of HTML, with no margin so that it sits as a line
-    does."""
-    return f'<p style="margin:0">{to_html(words, p)}</p>'
-
-
-def _said(words: str, passages: tuple[Passage, ...], p: Palette) -> str:
-    """What a form says as HTML: its own markup, then each passage, a blank line
-    between them."""
-    if not passages:
-        return to_html(words, p)
-    blocks = [_block(words, p)] if words else []
-    blocks += [_part(each, p) for each in passages]
-    return _block("\xa0", p).join(blocks)
-
-
-@dataclass(frozen=True, slots=True)
-class _Row:
-    label: QLabel
-    field: Field
-    note: QLabel
-    #: What the answer to a short text comes to.
-    beside: QLabel | None
-    #: The field with what is beside it, or the field alone.
-    cell: QWidget
-
-    def widgets(self) -> tuple[QWidget, ...]:
-        return self.label, self.cell, self.note
-
-
 class FormWindow[Built = Command, Done = Applied](Window):
     """One `FormRequest` as a window. It accepts once the change is made."""
 
@@ -152,12 +94,12 @@ class FormWindow[Built = Command, Done = Applied](Window):
         p: Palette,
         parent: QWidget | None,
         ask: Callable[[QDialog], object],
+        *,
+        evaluator: FormEvaluator | None = None,
     ) -> None:
         """`again` asks the form from the saga as it now is, for after a
         refusal; `send` has what the answers became done, and answers what
         came of it or why nothing did. `ask` shows a box this one opens."""
-        # A form that asks nothing is a yes or no: its window has one size, and
-        # its words are in the book face.
         questions = request.asked().questions
         confirming = not questions
         if confirming:
@@ -165,12 +107,18 @@ class FormWindow[Built = Command, Done = Applied](Window):
         super().__init__(request.title, p, parent, as_written=True)
         self.again, self.send, self.ask = again, send, ask
         self._baseline: FormBaseline[Built] = FormBaseline(request=request)
-        #: What was agreed to; nothing until it is made.
+        self._evaluator = evaluator
+        self._draft: dict[str, Answer] | None = None
+        self._pending_edits: dict[str, Answer] = {}
+        self._eval = Coalescer[Mapping[str, Answer], Asked](
+            self,
+            self._run_eval,
+            self._draw_asked,
+            delay_ms=evaluator.delay_ms if evaluator is not None else 0,
+        )
         self.answers: dict[str, Answer] = {}
-        #: What came of agreeing to it; None until it is done.
         self.outcome: Done | None = None
-        #: Each question on show, by its key.
-        self._rows: dict[str, _Row] = {}
+        self._rows: dict[str, FormRow] = {}
         self.add_heading(request.title)
         self.grid = QGridLayout()
         self.grid.setHorizontalSpacing(L)
@@ -259,18 +207,43 @@ class FormWindow[Built = Command, Done = Applied](Window):
 
     @property
     def given(self) -> dict[str, Answer]:
+        if self._draft is not None:
+            return dict(self._draft)
         return self._baseline.given
 
+    def reject(self) -> None:
+        self._eval.cancel()
+        super().reject()
+
+    def _run_eval(
+        self, given: Mapping[str, Answer], deliver: Callable[[Asked], None]
+    ) -> None:
+        if self._evaluator is None or self._baseline.over:
+            deliver(self._baseline.asked())
+            return
+        self._evaluator.ask(given, deliver)
+
     def _answered(self, key: str, answer: Answer) -> None:
-        self._baseline = self._baseline.answer(key, answer)
-        if not self._baseline.over:  # else it is why the button is greyed out
-            self.error.hide()
-        self._draw()
+        if self._evaluator is None or self._baseline.over:
+            self._baseline = self._baseline.answer(key, answer)
+            if not self._baseline.over:
+                self.error.hide()
+            self._eval.request(self._baseline.given)
+            return
+        self._pending_edits[key] = answer
+        self._draft = {**(self._draft or self._baseline.given), key: answer}
+        self.error.hide()
+        self._eval.request(dict(self._draft))
+        if self._eval.is_pending:
+            self.confirm.setEnabled(False)
 
     def _draw(self) -> None:
+        self._draw_asked(self._baseline.asked())
+
+    def _draw_asked(self, asked: Asked) -> None:
         """Draw what the form asks of someone who has answered so far. A
         question still asked keeps its field, and so the focus in it."""
-        asked, given = self._baseline.asked(), self._baseline.given
+        given = self.given
         if self._listing:
             first = next(
                 (q for q in asked.questions if q.key == self._listing_key), None
@@ -289,14 +262,14 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 self.grid.removeWidget(widget)
                 widget.hide()
                 widget.deleteLater()
-        labels = _mnemonic_labels(
+        labels = mnemonic_labels(
             ["" if self._listing else question.label for question in shown]
         )
         for at, (question, words) in enumerate(zip(shown, labels, strict=True)):
             row = self._rows.get(question.key) or self._row(question)
             row.label.setText(words)
             row.field.show(question)
-            if given != self._baseline.given:
+            if given != self.given:
                 return  # It answered as it was shown, and that has been drawn.
             if self._listing:  # nothing more can be asked of a dead list
                 row.field.widget.setDisabled(self._baseline.over)
@@ -322,7 +295,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         words = marked(problem or asked.says)
         if asked.advice:
             words += f"\n[$text-warning]{escape(asked.advice)}[/]"
-        said = _said(words, asked.passages, self.p)
+        said = form_said_html(words, asked.passages, self.p)
         self.says.setText(said)
         self._foot.setVisible(bool(said))
         self.confirm.setText(asked.confirm or self.request.confirm)
@@ -352,7 +325,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self._scrolls.fit(inside, over)
         return now()
 
-    def _row(self, question: Question) -> _Row:
+    def _row(self, question: Question) -> FormRow:
         key = question.key
 
         def said(answer: Answer) -> None:
@@ -364,7 +337,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             asks = Asks(
                 said=said,
                 refused=self._refused,
-                tick=self._asked_first,
+                tick=partial(self._tick, key),
                 agree=self._agree,
             )
             listed = ListedField(question, question.listing, asks, self.p)
@@ -390,7 +363,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             across.setSpacing(M)
             across.addWidget(field.widget)
             across.addWidget(beside, 1)
-        row = self._rows[key] = _Row(label, field, note, beside, cell)
+        row = self._rows[key] = FormRow(label, field, note, beside, cell)
         return row
 
     def _opening(self, question: Question, said: Said) -> Field:
@@ -407,6 +380,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 title=question.opens,
                 asks=asks,
                 build=lambda answers: answers[key],
+                tick=self._nested_tick(),
                 confirm="Choose",
             )
             if picked := self._asked_first(request):
@@ -422,6 +396,26 @@ class FormWindow[Built = Command, Done = Applied](Window):
 
         button.clicked.connect(choose)
         return Field(button, show)
+
+    def _tick_fn(self) -> TickFn | None:
+        return self._evaluator.tick if self._evaluator else self.request.tick
+
+    def _nested_tick(self) -> TickFn | None:
+        if (tick := self._tick_fn()) is None:
+            return None
+        return lambda sub, qk, val, others: tick({**self.given, **sub}, qk, val, others)
+
+    def _tick(self, key: str, value: str, ticks: tuple[Ticked, ...]) -> Ticked | None:
+        if (tick := self._tick_fn()) is None:
+            return None
+        request = tick(self.given, key, value, ticks)
+        asked = request.asked()
+        if asked.questions:
+            return self._asked_first(request)
+        if asked.problem:
+            self._refused(asked.problem)
+            return None
+        return request.command({})
 
     def _asked_first[Picked](self, request: FormRequest[Picked]) -> Picked | None:
         """What a box over this one answers with; None if it was cancelled."""
@@ -452,6 +446,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             title=next(names, self.request.title),
             asks=asks,
             build=dict,
+            tick=self._nested_tick(),
             confirm=self.request.confirm,
         )
         answers = self._asked_first(request)
@@ -460,7 +455,14 @@ class FormWindow[Built = Command, Done = Applied](Window):
         return answers is not None
 
     def _agree(self) -> None:
-        # Settling a drop-down may change which rows there are.
+        if self._eval.is_pending:
+            self._eval.flush()
+            if self._eval.is_pending:
+                return
+        if self._pending_edits:
+            self._baseline = self._baseline.answer_many(self._pending_edits)
+            self._pending_edits.clear()
+            self._draft = None
         for row in tuple(self._rows.values()):
             field = row.field.widget
             if isinstance(field, NarrowingPick) and not field.settle():
@@ -484,10 +486,13 @@ class FormWindow[Built = Command, Done = Applied](Window):
         else:
             result = self.send(made)
         if not isinstance(result, (NeedsConfirmation, Refused)):
+            self._eval.cancel()
             self.outcome, self.answers = result, answers
             self.accept()
             return
         outcome = reconcile(self._baseline, result, self.again())
         self._baseline = outcome.baseline
+        self._pending_edits.clear()
+        self._draft = None
         self._refused(outcome.words)
         self._draw()

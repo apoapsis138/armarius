@@ -10,7 +10,7 @@ buttons do goes back through the window, which draws the page again.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from functools import partial
 
 from PySide6.QtCore import QRectF, Qt
@@ -69,7 +69,6 @@ class WorksheetPage(QWidget):
         ask: Callable[[Act], None],
         drafts: Drafts,
         before: QWidget | None = None,
-        initial_tables: Mapping[str, XpRows] | None = None,
     ) -> None:
         super().__init__()
         self.sheet, self.p, self.ask, self.drafts = sheet, p, ask, drafts
@@ -87,15 +86,11 @@ class WorksheetPage(QWidget):
                 bought = Manner(bold=True, together=2, source="none", under=step.title)
                 shown[step.key] = Shown(manner=bought)
                 stage_id = step.table.stage_id
-                current = (
-                    initial_tables[stage_id]
-                    if initial_tables is not None and stage_id in initial_tables
-                    else XpRows(
-                        rows=step.table.rows,
-                        budget=step.table.budget,
-                        version=step.table.version,
-                        columns=step.table.columns,
-                    )
+                current = drafts.initial.get(stage_id) or XpRows(
+                    rows=step.table.rows,
+                    budget=step.table.budget,
+                    version=step.table.version,
+                    columns=step.table.columns,
                 )
                 self._tables[stage_id] = current
                 entries |= xp_entries(step.key, current.rows)

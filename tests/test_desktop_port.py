@@ -871,3 +871,70 @@ def test_page_views_hold_only_pure_serializable_data(tmp_path: Path) -> None:
         assert view is not None, name
         leaks.extend(_live_leaks(view, name))
     assert not leaks, "\n".join(leaks)
+
+
+def test_asked_and_questions_hold_no_callables(tmp_path: Path) -> None:
+    """`Asked` and every `Question` (including `several` tick lists and
+    `short_text` age fields) hold only pure serializable data; ticking routes
+    through `FormRequest.tick_request`."""
+    from armarius.port.biography import AgeForm, BiographyForm
+    from armarius.port.houses import EditHouseForm
+    from armarius.port.in_play import GainOrLoseForm
+    from armarius.port.new_character import NewCharacterForm
+    from armarius.port.taking import AddVirtuesForm, EditVirtueForm
+
+    block = TakenEntry(
+        id="vf_ability_block",
+        copy_id="c-block",
+        choices=(
+            Chosen(blank="abilities", value="named"),
+            Chosen(blank="name of the group", value="Street"),
+            Chosen(blank="abilities in it", value="ab_guile"),
+        ),
+    )
+    creating = replace(
+        FLAMMA,
+        id="ch-creating",
+        name="Creating",
+        play_state="In Creation",
+        virtues_and_flaws=(block,),
+    )
+    path = new_saga(tmp_path, KNOWN, FLAMMA, creating)
+    with SagaReader.open(path) as reader:
+        forms = {
+            "AddVirtuesForm": AddVirtuesForm(
+                character_id=creating.id, kind="virtue", play_state="In Creation"
+            ).request(reader, DESKTOP, CATALOG),
+            "EditVirtueForm": EditVirtueForm(
+                character_id=creating.id, copy_id="c-block"
+            ).request(reader, DESKTOP, CATALOG),
+            "BiographyForm": BiographyForm(character_id=creating.id).request(
+                reader, DESKTOP, CATALOG
+            ),
+            "AgeForm": AgeForm(character_id=creating.id).request(
+                reader, DESKTOP, CATALOG
+            ),
+            "NewCharacterForm": NewCharacterForm().request(reader, DESKTOP, CATALOG),
+            "EditHouseForm": EditHouseForm(character_id=creating.id).request(
+                reader, DESKTOP, CATALOG
+            ),
+            "GainOrLoseForm": GainOrLoseForm(character_id=FLAMMA.id).request(
+                reader, DESKTOP, CATALOG
+            ),
+        }
+    leaks: list[str] = []
+    for name, form in forms.items():
+        assert form is not None, name
+        leaks.extend(_live_leaks(form.asked(), f"{name}.asked"))
+    assert not leaks, "\n".join(leaks)
+
+    add_virtues = forms["AddVirtuesForm"]
+    assert add_virtues is not None
+    sub = add_virtues.tick_request({}, "entries", "vf_puissant_ability", ())
+    assert not _live_leaks(sub.asked(), "AddVirtuesForm.tick.asked")
+    edit_block = forms["EditVirtueForm"]
+    assert edit_block is not None
+    craft = edit_block.tick_request(
+        {"abilities": "named"}, "abilities in it", "ab_craft", ()
+    )
+    assert not _live_leaks(craft.asked(), "EditVirtueForm.tick.asked")

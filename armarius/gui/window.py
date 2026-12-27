@@ -364,35 +364,33 @@ class MainWindow(QMainWindow):
                     view, page = added.build(self.saga, DESKTOP, self.palette_)
                     self._head(view, added.title)
                     return page
-                p, changes = self.palette_, self.changes
+                p, changes, catalog = self.palette_, self.changes, self.loaded_catalog()
                 portrait = self.saga.portrait
                 if self._slot == SAGA_CONTENT:
-                    content = saga_content_view(reader, DESKTOP, self.loaded_catalog())
+                    content = saga_content_view(reader, DESKTOP, catalog)
                     self._head(content, "Saga Content")
-                    acts = changes.ask_act, changes.bring_in
-                    return SagaContentPage(content, p, *acts, before)
+                    return SagaContentPage(
+                        content, p, changes.ask_act, changes.bring_in, before
+                    )
                 self._slot = None
                 if made is None and sheet is None:
-                    front = saga_view(reader, DESKTOP, self.loaded_catalog())
+                    front = saga_view(reader, DESKTOP, catalog)
                     self._head(front)
+                    open_content = partial(self.open_page, SAGA_CONTENT)
                     return SagaPage(
                         front,
                         p,
                         self.open_character,
                         changes.ask_new,
                         portrait,
-                        partial(self.open_page, SAGA_CONTENT),
+                        open_content,
                     )
-                initial_tables = (
-                    changes.evaluate_drafts(made, reader, self.loaded_catalog())
-                    if made is not None
-                    else {}
-                )
+                tables = changes.evaluate_drafts(made, reader, catalog) if made else {}
             if made is not None:
                 self._head(made, made.name, "Creation Worksheet")
                 ask = partial(changes.ask_making, made)
                 return WorksheetPage(
-                    made, p, ask, changes.drafts(made.id), before, initial_tables
+                    made, p, ask, changes.drafts(made.id, tables), before
                 )
             assert sheet is not None
             self._head(sheet, sheet.name)
@@ -412,8 +410,6 @@ class MainWindow(QMainWindow):
         self.headpiece.date = view.season, view.year
 
     def _worksheet(self) -> WorksheetView | None:
-        """The Worksheet on show as the host may have it now. None on any other
-        page, and once its character is made, which shows their sheet."""
         if self.saga is None or self._character is None or not self._making:
             return None
         made = character_worksheet(
@@ -423,9 +419,6 @@ class MainWindow(QMainWindow):
         return made
 
     def _sheet(self) -> SheetView | None:
-        """The sheet on show as the host may have it now. None on any other
-        page, and once its character is gone or hidden, which shows the
-        saga's page again."""
         if self.saga is None or self._character is None:
             return None
         sheet = character_sheet(

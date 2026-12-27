@@ -77,12 +77,6 @@ def ask_age(
     that the year of birth `born` gives. The answer is the year of birth an age
     gives, so it means the same when it is asked again in another year."""
 
-    def reads(words: str) -> str:
-        said = words.strip()
-        if whole := re.fullmatch(r"0*([0-9]{1,6})", said):
-            return str(year - int(whole[1]))
-        return f"{_NO_AGE}{said}" if said else ""
-
     starts, shown, wrong = written(born), written(now), False
     answer = text(given, "age", starts)
     # A year still to come may stay, but no age gives one.
@@ -100,7 +94,7 @@ def ask_age(
             example=example,
             beside="" if born is None else f"born {born}",
             shown=shown,
-            reads=reads,
+            age_year=year,
         ),
         year_of_birth=born,
         problem="Age is a whole number, or nothing." if wrong else "",

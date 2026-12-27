@@ -16,15 +16,19 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
     QGridLayout,
+    QLabel,
     QLineEdit,
     QPlainTextEdit,
     QScrollArea,
     QWidget,
 )
 
-from ..port import Answer, AnswerKind, Question
+from ..markup import escape
+from ..port import Answer, AnswerKind, Passage, Question
 from .choices import NarrowingPick
+from .markup_html import marked, to_html
 from .style.tokens import S
+from .themes import Palette
 
 _NONE_PICKED = "(choose one)"
 #: How high a box for words of any length is, in pixels.
@@ -217,3 +221,66 @@ FIELDS: dict[AnswerKind, Callable[[Question, Said], Field]] = {
     "yes_no": _yes_no_field,
     "pick": _pick_field,
 }
+
+
+@dataclass(frozen=True, slots=True)
+class FormRow:
+    label: QLabel
+    field: Field
+    note: QLabel
+    beside: QLabel | None
+    cell: QWidget
+
+    def widgets(self) -> tuple[QWidget, ...]:
+        return self.label, self.cell, self.note
+
+
+def mnemonic_labels(labels: list[str]) -> list[str]:
+    """Each label with its shortcut letter marked (&): the first letter of it
+    no label before has taken, or none when every letter is taken."""
+    taken: set[str] = set()
+    marked_labels: list[str] = []
+    for label in labels:
+        free = next(
+            (
+                at
+                for at, letter in enumerate(label)
+                if letter.isalpha() and letter.lower() not in taken
+            ),
+            None,
+        )
+        words = label.replace("&", "&&")
+        if free is not None:
+            taken.add(label[free].lower())
+            at = free + label[:free].count("&")
+            words = words[:at] + "&" + words[at:]
+        marked_labels.append(words)
+    return marked_labels
+
+
+def _part(passage: Passage, p: Palette) -> str:
+    """A passage as HTML under its title. If the title starts with the mark of
+    advice, all of it is in that colour, each line in line with the title's
+    words."""
+    title = passage.title.removeprefix("☞ ")
+    opening = f"[b]{escape(title)}[/]{escape(passage.lead)}"
+    words = "\n".join((opening, *map(marked, passage.lines)))
+    if title == passage.title:
+        return _block(words, p)
+    cells = (f"[$text-warning]{each}[/]" for each in ("[b]☞[/]\xa0", words))
+    row = "".join(f"<td>{to_html(each, p)}</td>" for each in cells)
+    return f'<table cellspacing="0" cellpadding="0"><tr>{row}</tr></table>'
+
+
+def _block(words: str, p: Palette) -> str:
+    return f'<p style="margin:0">{to_html(words, p)}</p>'
+
+
+def form_said_html(words: str, passages: tuple[Passage, ...], p: Palette) -> str:
+    """What a form says as HTML: its own markup, then each passage, a blank line
+    between them."""
+    if not passages:
+        return to_html(words, p)
+    blocks = [_block(words, p)] if words else []
+    blocks += [_part(each, p) for each in passages]
+    return _block("\xa0", p).join(blocks)

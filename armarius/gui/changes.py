@@ -7,7 +7,7 @@ form's box, the saga's single writer and the page to turn to afterwards).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -287,25 +287,30 @@ class Changes:
             )
         return initial
 
-    def drafts(self, character_id: str) -> Drafts:
+    def drafts(
+        self, character_id: str, initial: Mapping[str, XpRows] | None = None
+    ) -> Drafts:
         """What was typed on their Worksheet, and what its tables ask."""
+        read = self.window.reading
 
-        def evaluate(stage_id: str, typed: Typed) -> XpRows | None:
-            return self.window.reading(
-                self._reads(
-                    lambda saga, viewer, catalog: xp_table_rows(
-                        saga, viewer, character_id, stage_id, catalog, typed
+        def evaluate(
+            stage_id: str, typed: Typed, deliver: Callable[[XpRows | None], None]
+        ) -> None:
+            deliver(
+                read(
+                    self._reads(
+                        lambda s, v, c: xp_table_rows(
+                            s, v, character_id, stage_id, c, typed
+                        )
                     )
                 )
             )
 
         def add(stage_id: str, typed: Typed) -> Picked | None:
             make = partial(
-                self.window.reading,
+                read,
                 self._reads(
-                    lambda saga, viewer, catalog: xp_table_add(
-                        saga, viewer, character_id, stage_id, catalog, typed
-                    )
+                    lambda s, v, c: xp_table_add(s, v, character_id, stage_id, c, typed)
                 ),
             )
             if (request := make()) is None:
@@ -313,7 +318,7 @@ class Changes:
             box = FormWindow[Picked, Picked](
                 request,
                 make,
-                lambda each: each,
+                lambda x: x,
                 self.window.palette_,
                 self.window,
                 self.window.ask,
@@ -322,16 +327,10 @@ class Changes:
             return box.outcome
 
         def save(stage_id: str, version: int, typed: Typed) -> bool:
-            prepared = self.window.reading(
+            prepared = read(
                 self._reads(
-                    lambda saga, viewer, catalog: xp_table_command(
-                        saga,
-                        viewer,
-                        character_id,
-                        stage_id,
-                        catalog,
-                        typed,
-                        version=version,
+                    lambda s, v, c: xp_table_command(
+                        s, v, character_id, stage_id, c, typed, version=version
                     )
                 )
             )
@@ -353,4 +352,5 @@ class Changes:
             add=add,
             save=save,
             redraw=self.window.redraw_in_place,
+            initial={} if initial is None else initial,
         )

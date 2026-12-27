@@ -21,7 +21,7 @@ from ..rules import (
 from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
 from .creation import Subject, checks_of, subject
-from .entry_choices import Asking, listing, unfilled
+from .entry_choices import Asking, listing, tick_from, unfilled
 from .forms import Act, Answer, Asked, FormRequest, Question, Ticked
 
 SIDES: Final[Mapping[VirtueKind, str]] = {"virtue": "Virtues", "flaw": "Flaws"}
@@ -124,9 +124,6 @@ class AddVirtuesForm:
                 kind="several",
                 now=now.ticks,
                 listing=listed,
-                tick=lambda value, others: _ticking(
-                    found, offered[value], _taken(found, offered, others).then
-                ),
                 again=frozenset(
                     each.value
                     for each in now.ticks
@@ -143,6 +140,9 @@ class AddVirtuesForm:
             title=f"Add {side}",
             asks=asks,
             build=lambda answers: changing(found, *taken(answers).takes),
+            tick=lambda _given, _key, value, others: _ticking(
+                found, offered[value], _taken(found, offered, others).then
+            ),
         )
 
 
@@ -226,6 +226,9 @@ def _ticking(
         title=unfilled(entry),
         asks=asks,
         build=lambda answers: Ticked(value=entry.id, answers=tuple(answers.items())),
+        tick=lambda given, key, value, others: tick_from(
+            asked_of(context, entry, given)[0], key, value, others
+        ),
         confirm="Tick it",
     )
 
@@ -302,7 +305,12 @@ class EditVirtueForm:
             return changing(found, take)
 
         return FormRequest(
-            title=f"Change {catalog.label(held)}", asks=asks, build=build
+            title=f"Change {catalog.label(held)}",
+            asks=asks,
+            build=build,
+            tick=lambda given, key, value, others: tick_from(
+                asked_of(without, entry, given, held, gave)[0], key, value, others
+            ),
         )
 
 

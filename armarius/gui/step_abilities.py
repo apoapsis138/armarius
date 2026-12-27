@@ -6,8 +6,8 @@ row at once, Undo changes drops what was typed, and Add an Ability… adds a row
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field, replace
 from functools import partial
 
 from PySide6.QtCore import Qt
@@ -34,6 +34,7 @@ from ..port import (
     XpRows,
     XpTableView,
 )
+from .eval_seam import Coalescer
 from .markup_html import to_html
 from .picks import Pick, Picks
 from .places import at
@@ -61,14 +62,19 @@ class Drafts:
 
     #: By the table's `stage_id`.
     typed: dict[str, Typed]
-    #: Evaluates what was typed on `stage_id` into updated rows and budget.
-    evaluate: Callable[[str, Typed], XpRows | None]
+    #: Evaluates what was typed on `stage_id`, delivering updated rows via
+    #: callback (synchronously at the desk, or asynchronously over the wire).
+    evaluate: Callable[[str, Typed, Callable[[XpRows | None], None]], None]
     #: Asks which Ability to add to `stage_id`; None if cancelled.
     add: Callable[[str, Typed], Picked | None]
     #: Saves what was typed on `stage_id` against `version`; whether applied.
     save: Callable[[str, int, Typed], bool]
     #: Draws the page again, for rows added or taken away.
     redraw: Callable[[], None]
+    #: Evaluated rows for each step, read in the same snapshot as the view.
+    initial: Mapping[str, XpRows] = field(default_factory=dict[str, XpRows])
+    #: Debounce window in ms for keystroke-driven table evaluation; 0 at desk.
+    delay_ms: int = 0
 
     def of(self, stage_id: str) -> Typed:
         return self.typed.get(stage_id, Typed())
@@ -127,6 +133,12 @@ class AbilitiesTable(QWidget):
         self._version = initial.version or table.version
         self._columns = initial.columns or table.columns
         self.drafts, self.moved, self.remove = drafts, moved, remove
+        self._eval = Coalescer[Typed, XpRows | None](
+            self,
+            evaluate=partial(drafts.evaluate, table.stage_id),
+            on_result=self._apply,
+            delay_ms=drafts.delay_ms,
+        )
         self.boxes: dict[str, QSpinBox] = {}
         self.specialties: dict[str, QLineEdit] = {}
         #: Each row's cells for its total and its score, by its key.
@@ -157,8 +169,7 @@ class AbilitiesTable(QWidget):
 
     def _type(self, typed: Typed) -> None:
         self.drafts.typed[self.table.stage_id] = typed
-        if (shown := self.drafts.evaluate(self.table.stage_id, typed)) is not None:
-            self._apply(shown)
+        self._eval.request(typed)
 
     def _rows(
         self, rows: tuple[XpRow, ...], choose: Callable[[str], None]
@@ -235,9 +246,9 @@ class AbilitiesTable(QWidget):
         line.textEdited.connect(edited)
         return line
 
-    def _apply(self, shown: XpRows) -> None:
+    def _apply(self, shown: XpRows | None) -> None:
         """The totals, scores and points as they would be."""
-        if shown.columns and shown.columns != self._columns:
+        if shown is None or (shown.columns and shown.columns != self._columns):
             return
         for row in shown.rows:
             if row.key not in self._sums:
@@ -256,11 +267,13 @@ class AbilitiesTable(QWidget):
     def save(self) -> None:
         """Save every row typed, as one Command. Refused, it stays typed."""
         if self.drafts.save(self.table.stage_id, self._version, self.typed):
+            self._eval.cancel()
             self.drafts.typed.pop(self.table.stage_id, None)
 
     def undo(self) -> None:
         """Back to what is saved."""
         if self.drafts.typed.pop(self.table.stage_id, None) is not None:
+            self._eval.cancel()
             self.drafts.redraw()
 
     def _add(self) -> None:
