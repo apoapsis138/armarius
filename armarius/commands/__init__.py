@@ -47,7 +47,7 @@ from .experience import (
 from .permissions import PERMISSIONS, Rule
 from .personality import RollPersonality, RollReputation
 from .questions import BotchDice
-from .rolling import LatestRoll
+from .rolling import LatestRoll, WithCharacter
 from .season import AdvanceSeason, UndoSeason
 from .seats import DeviceRevocation, SeatWriter
 from .sources import AddSource, RemoveSource, ReplaceSource, SwitchSource
@@ -121,5 +121,6 @@ __all__ = [
     "TakeVirtueOrFlaw",
     "UndoSeason",
     "WholeSaga",
+    "WithCharacter",
     "store_error_refusal",
 ]

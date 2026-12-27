@@ -31,7 +31,14 @@ from .confidence import (
     raise_confidence_score,
     spend_confidence,
 )
-from .context import MOST_CLAIMED, NO_AURA, Place, RuleContext, check_claimed
+from .context import (
+    MOST_CLAIMED,
+    NO_AURA,
+    OtherPerson,
+    Place,
+    RuleContext,
+    check_claimed,
+)
 from .counted_xp import (
     ability_score,
     art_score,
@@ -170,6 +177,7 @@ from .taking import (
     with_copy_ids,
     with_realms,
 )
+from .the_gift import gift_line, other_person
 from .totals import soak_total
 from .traditions import Hindrance, hindrance
 from .virtue_points import (
@@ -211,6 +219,7 @@ __all__ = [
     "Hindrance",
     "Line",
     "Mark",
+    "OtherPerson",
     "Outcome",
     "Pick",
     "Place",
@@ -282,6 +291,7 @@ __all__ = [
     "flaw_points",
     "gain_notes",
     "gain_refusal",
+    "gift_line",
     "grant_ability",
     "halvings",
     "has_apprenticeship",
@@ -315,6 +325,7 @@ __all__ = [
     "no_confidence",
     "open_houses",
     "open_kinds",
+    "other_person",
     "personality_roll",
     "points_held",
     "raise_confidence_score",

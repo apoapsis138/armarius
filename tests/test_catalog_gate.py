@@ -207,6 +207,7 @@ HOLDS = {"kind": "holds", **HELD}
 BESIDE = {"condition": HOLDS, "strength": "may_be_held_with"}
 ANY_OF = {"kind": "any_of", "conditions": [HOLDS, {"kind": "kind_virtue"}]}
 GIFTED = {"name": "has_the_gift"}
+TIMID = {"name": "removes_confidence"}
 YEARLY = {"xp": 0, "yearly_xp": 30}
 LAB = {"page": 51, "season_points": 10, "vis_per_score": 5}
 
@@ -636,14 +637,14 @@ def test_catalog_refuses_duplicate_ids_and_bad_folders(tmp_path: Path) -> None:
             "Unexpected keyword argument",
         ),
         (
-            {"id": "vf_house_wild", "facts": [{**GIFTED, "when": RAGING}]},
+            {"id": "vf_house_wild", "facts": [{**TIMID, "when": RAGING}]},
             "pack.json: entry 'vf_house_wild' facts.0.when names a state "
             "nothing offers.",
         ),
         (
             {
                 "id": "vf_house_wild",
-                "facts": [{**GIFTED, "when": {"kind": "not", "condition": RAGING}}],
+                "facts": [{**TIMID, "when": {"kind": "not", "condition": RAGING}}],
             },
             "pack.json: entry 'vf_house_wild' facts.0.when names a state "
             "nothing offers.",
@@ -827,6 +828,7 @@ ONE_OF_A_KIND: dict[FactName, str] = {
     "uses_untrained": "Jack-of-All-Trades alone lifts the untrained rule (DE p. 87)",
     "zero_always_botches": "Careless with alone makes any zero a botch (DE p. 122)",
     "ignores_specialties": "Unspecialized alone takes them away (DE p. 149)",
+    "ignores_the_gift": "Unaffected by The Gift alone says it of its holder (DE p. 114)",
 }
 #: Facts no shipped entry carries, each with the entries that will.
 AWAITING_AN_ENTRY: dict[FactName, str] = {}

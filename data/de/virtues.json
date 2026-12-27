@@ -253,13 +253,22 @@
       "facts": [
         {
           "name": "has_the_gift"
+        },
+        {
+          "name": "felt_as",
+          "manner": "the_gift",
+          "amount": -3
         }
       ],
       "not_applied": [
         {
-          "effect": "How people and animals react to it",
-          "moment": "Make a magus",
-          "rules": "Arts, the Gift, and vis"
+          "effect": "The penalty on a lesson with someone it bothers",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "The distrust and envy it causes, beyond a roll",
+          "at_table": "The storyguide judges it."
         }
       ]
     },
@@ -1488,11 +1497,51 @@
           "words": "It is only for a character who has The Gift or Magical Air."
         }
       ],
-      "not_applied": [
+      "facts": [
         {
-          "effect": "The Gift doesn't bother those beings",
-          "moment": "Make a magus",
-          "rules": "Arts, the Gift, and vis"
+          "name": "felt_as",
+          "manner": "inoffensive",
+          "to": "animals",
+          "if_chosen": {
+            "blank": "beings",
+            "value": "animals"
+          }
+        },
+        {
+          "name": "felt_as",
+          "manner": "inoffensive",
+          "to": "divine_beings",
+          "if_chosen": {
+            "blank": "beings",
+            "value": "divine_beings"
+          }
+        },
+        {
+          "name": "felt_as",
+          "manner": "inoffensive",
+          "to": "faeries",
+          "if_chosen": {
+            "blank": "beings",
+            "value": "faeries"
+          }
+        },
+        {
+          "name": "felt_as",
+          "manner": "inoffensive",
+          "to": "demons",
+          "if_chosen": {
+            "blank": "beings",
+            "value": "demons"
+          }
+        },
+        {
+          "name": "felt_as",
+          "manner": "inoffensive",
+          "to": "magical_creatures",
+          "if_chosen": {
+            "blank": "beings",
+            "value": "magical_creatures"
+          }
         }
       ]
     },
@@ -6480,8 +6529,8 @@
           "target": "presence",
           "amount": 3,
           "when": {
-            "kind": "circumstance",
-            "circumstance": "influencing_animals"
+            "kind": "other_person",
+            "is_a": "animals"
           },
           "if_chosen": {
             "blank": "beings",
@@ -6493,8 +6542,8 @@
           "target": "communication",
           "amount": 3,
           "when": {
-            "kind": "circumstance",
-            "circumstance": "influencing_animals"
+            "kind": "other_person",
+            "is_a": "animals"
           },
           "if_chosen": {
             "blank": "beings",
@@ -6506,8 +6555,8 @@
           "target": "presence",
           "amount": 3,
           "when": {
-            "kind": "circumstance",
-            "circumstance": "influencing_faeries"
+            "kind": "other_person",
+            "is_a": "faeries"
           },
           "if_chosen": {
             "blank": "beings",
@@ -6519,8 +6568,8 @@
           "target": "communication",
           "amount": 3,
           "when": {
-            "kind": "circumstance",
-            "circumstance": "influencing_faeries"
+            "kind": "other_person",
+            "is_a": "faeries"
           },
           "if_chosen": {
             "blank": "beings",
@@ -6532,8 +6581,10 @@
           "target": "presence",
           "amount": 3,
           "when": {
-            "kind": "circumstance",
-            "circumstance": "influencing_magical_beings"
+            "kind": "other_person",
+            "is_a": "magical_creatures",
+            "or_trained_in": "hermetic_magic",
+            "parma_protects": true
           },
           "if_chosen": {
             "blank": "beings",
@@ -6545,8 +6596,10 @@
           "target": "communication",
           "amount": 3,
           "when": {
-            "kind": "circumstance",
-            "circumstance": "influencing_magical_beings"
+            "kind": "other_person",
+            "is_a": "magical_creatures",
+            "or_trained_in": "hermetic_magic",
+            "parma_protects": true
           },
           "if_chosen": {
             "blank": "beings",
@@ -9565,11 +9618,9 @@
       "page": 114,
       "verified": true,
       "text": "The character is not affected by the negative effects of The Gift or Magical Air in others. Even a Blatant Gift does not especially bother the character.",
-      "not_applied": [
+      "facts": [
         {
-          "effect": "The Gift and Magical Air of others have no bad effect on them",
-          "moment": "Make a magus",
-          "rules": "Arts, the Gift, and vis"
+          "name": "ignores_the_gift"
         }
       ]
     },

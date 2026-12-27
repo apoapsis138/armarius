@@ -2,7 +2,7 @@
 
 Book cited: Requisites, Ars Magica Fifth Edition: Definitive Edition, p. 312;
 General Virtues, pp. 73, 88, 91, 92, 100 and 115;
-Supernatural Virtues and Flaws, pp. 80 and 146
+Supernatural Virtues and Flaws, p. 146
 """
 
 from __future__ import annotations
@@ -382,12 +382,6 @@ def _holding(path: Path, *held: TakenEntry, dice: Any) -> Generator[SingleWriter
         (cited_line("vf_keen_vision", "Keen Vision", 3, 88), "sight"),
         (cited_line("vf_sharp_ears", "Sharp Ears", 3, 108), "hearing"),
         (cited_line("vf_perfect_balance", "Perfect Balance", 6, 100), "falling"),
-        (
-            cited_line(
-                "vf_familiarity_with_the_fae", "Familiarity with the Fae", 2, 80
-            ),
-            "social_interaction_with_faeries",
-        ),
         (
             cited_line(
                 "vf_susceptibility_to_sunlight", "Susceptibility to Sunlight", -2, 146

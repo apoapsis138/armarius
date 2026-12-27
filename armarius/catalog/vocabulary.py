@@ -110,6 +110,28 @@ Tradition = Literal["hermetic_magic"]
 Barrable = Literal[Tradition, "improving_arts", "parma_magica"]
 
 
+#: The kinds of being a Virtue or Flaw may be about (DE p. 139).
+BeingKind = Literal[
+    "mundane_humans",
+    "animals",
+    "divine_beings",
+    "faeries",
+    "demons",
+    "magical_creatures",
+]
+
+
+#: How others feel The Gift, first as most have it, or what is like it.
+GiftManner = Literal[
+    "the_gift",
+    "gentle_gift",
+    "blatant_gift",
+    "magical_air",
+    "blatant_magical_air",
+    "inoffensive",
+]
+
+
 VirtueSize = Literal["free", "minor", "major"]
 
 

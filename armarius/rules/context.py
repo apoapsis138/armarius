@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from ..catalog import Catalog, VirtueFlawAllowance
+from ..catalog import BeingKind, Catalog, Citation, Tradition, VirtueFlawAllowance
 from ..records import (
     REALMS,
     Character,
@@ -66,6 +66,48 @@ def check_claimed[C: (tuple[str, ...], list[str])](claimed: C) -> C:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class GiftExcuse:
+    """Why The Gift of another does nothing, and where it is printed."""
+
+    words: str
+    citation: Citation
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OtherPerson:
+    """Whom a character deals with: what of them a rule may turn on, and no
+    more. `the_gift.other_person` reads it from a record."""
+
+    #: Every kind of being they count as.
+    kinds: frozenset[BeingKind]
+    has_the_gift: bool = False
+    #: The ways of working magic they have both The Gift and training for.
+    trained_in: frozenset[Tradition] = frozenset()
+    covenant_id: str | None = None
+    #: What makes The Gift of others nothing to them, whoever has it.
+    protections: tuple[GiftExcuse, ...] = ()
+    #: Whether they have a Parma Magica they can use; ask `kept_by_parma`.
+    has_parma: bool = False
+    #: The same person as whoever asked may read them, if that is less. What
+    #: only the whole record says is then left out of a total.
+    as_read: OtherPerson | None = None
+
+    def is_a(self, kind: BeingKind, or_trained_in: Tradition | None = None) -> bool:
+        """Whether they count as that kind, or have that training, and whoever
+        asked may know it."""
+        so = kind in self.kinds or or_trained_in in self.trained_in
+        return so and (self.as_read is None or self.as_read.is_a(kind, or_trained_in))
+
+    @property
+    def kept_by_parma(self) -> bool:
+        """Whether a Parma Magica protects them, or whoever asked may only
+        know of one that would."""
+        return self.has_parma or (
+            self.as_read is not None and self.as_read.kept_by_parma
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RuleContext:
     """Everything the rule engine reads to compute a total."""
 
@@ -81,6 +123,8 @@ class RuleContext:
     picked_amounts: Mapping[str, int] = field(
         default_factory=dict[str, int], hash=False
     )
+    #: Whom the character deals with, if the total is based on social interaction.
+    other: OtherPerson | None = None
 
     @property
     def allowance(self) -> VirtueFlawAllowance | None:

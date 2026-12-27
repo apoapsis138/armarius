@@ -33,7 +33,7 @@ def ask[A](
     viewer: Viewer,
     saga: SagaReads,
     permissions: Mapping[type[SagaCommand], Rule],
-    answer: Callable[[], A],
+    answer: Callable[[Viewer], A],
 ) -> A | Refused:
     """What `answer` finds in `saga` about `asked`, which `viewer` would send;
     or the refusal `asked` itself would get, in the same words."""
@@ -42,18 +42,21 @@ def ask[A](
             refused = refusal(permissions.get(type(asked)), viewer, asked, saga)
             if refused is not None:
                 return refused
-            return answer()
+            return answer(viewer)
     except Refusal as error:
         return Refused("invalid", str(error))
     except StoreError as error:
         return store_error_refusal(error)
 
 
-def botch_dice_for(asked: RollCommand, saga: SagaReads, catalog: Catalog) -> BotchDice:
-    """The base botch dice of `asked`. Refusal if the roll can't be made."""
-    ready = asked.work_out(saga, catalog)
+def botch_dice_for(
+    asked: RollCommand, saga: SagaReads, catalog: Catalog, viewer: Viewer
+) -> BotchDice:
+    """The base botch dice of `asked`, as `viewer` may read them. Refusal if
+    the roll can't be made."""
+    ready = asked.work_out(saga, catalog, viewer)
     mode = mode_thrown(ready.context.saga, asked.mode)
     return BotchDice(
-        lines=base_botch_dice(ready.breakdown, adjustment=asked.botch_adjustment),
+        lines=base_botch_dice(ready.shown, adjustment=asked.botch_adjustment),
         can_botch=mode == "stress" and not asked.cant_botch,
     )

@@ -71,8 +71,8 @@ def _new_roll_id() -> str:
 @dataclass(frozen=True, slots=True)
 class RollEvent:
     """A roll made on the host, for `SingleWriter.on_roll` listeners alone.
-    Whoever asked is answered with the `Roll`, since the character is whole
-    here, with what the asker may not read of them. No other seat may have
+    Whoever asked is answered with `shown`, since the character is whole here,
+    and so is what `roll` says of whom it was made with. No other seat may have
     the roll before its audience is settled (ADR 0018): reading the character
     isn't enough to see their every roll."""
 
@@ -82,6 +82,9 @@ class RollEvent:
     #: to who may read them, or their id used again, changes nothing here.
     character: Character
     roll: Roll
+    #: `roll` without what its asker may not read of whom it was made with: the
+    #: same throw, with those lines left out of the total too.
+    shown: Roll
     #: Names the roll until its asker rolls for the character again. Random, so it never
     #: names another, even once the app has restarted. A roll heard again
     #: under the same id has been amended.
@@ -175,6 +178,7 @@ class ChangeEvent:
 class Applied:
     #: None for a Command that changed nothing.
     event: ChangeEvent | None
+    #: What was rolled, as whoever asked may read it.
     rolls: tuple[Roll, ...] = ()
     #: The id of each of `rolls`, in the same order.
     roll_ids: tuple[str, ...] = ()

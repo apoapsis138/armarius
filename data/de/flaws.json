@@ -419,11 +419,78 @@
           "words": "It can't be held with Magical Air."
         }
       ],
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "–3 to social interaction rolls with those beings",
-          "moment": "Make a magus",
-          "rules": "Arts, the Gift, and vis"
+          "total": "every_roll",
+          "amount": -3,
+          "when": {
+            "kind": "other_person",
+            "is_a": "animals"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "animals"
+          }
+        },
+        {
+          "total": "every_roll",
+          "amount": -3,
+          "when": {
+            "kind": "other_person",
+            "is_a": "mundane_humans"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "mundane_humans"
+          }
+        },
+        {
+          "total": "every_roll",
+          "amount": -3,
+          "when": {
+            "kind": "other_person",
+            "is_a": "divine_beings"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "divine_beings"
+          }
+        },
+        {
+          "total": "every_roll",
+          "amount": -3,
+          "when": {
+            "kind": "other_person",
+            "is_a": "faeries"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "faeries"
+          }
+        },
+        {
+          "total": "every_roll",
+          "amount": -3,
+          "when": {
+            "kind": "other_person",
+            "is_a": "demons"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "demons"
+          }
+        },
+        {
+          "total": "every_roll",
+          "amount": -3,
+          "when": {
+            "kind": "other_person",
+            "is_a": "magical_creatures"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "magical_creatures"
+          }
         }
       ]
     },
@@ -766,11 +833,42 @@
           "words": "It can't be held with the Blatant Gift."
         }
       ],
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "A further –3 to social interaction rolls with those beings",
-          "moment": "Make a magus",
-          "rules": "Arts, the Gift, and vis"
+          "total": "every_roll",
+          "amount": -3,
+          "when": {
+            "kind": "other_person",
+            "is_a": "mundane_humans"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "mundane_humans"
+          }
+        },
+        {
+          "total": "every_roll",
+          "amount": -3,
+          "when": {
+            "kind": "other_person",
+            "is_a": "demons"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "demons"
+          }
+        },
+        {
+          "total": "every_roll",
+          "amount": -3,
+          "when": {
+            "kind": "other_person",
+            "is_a": "divine_beings"
+          },
+          "if_chosen": {
+            "blank": "beings",
+            "value": "divine_beings"
+          }
         }
       ]
     },
