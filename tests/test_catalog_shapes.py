@@ -106,6 +106,8 @@ LEAST: dict[str, dict[str, Any]] = {
     },
 }
 GIFTED = {"name": "has_the_gift"}
+FELT = {"name": "felt_as", "manner": "the_gift", "amount": -3}
+COMPANION = {"kind": "character_type", "type": "companion"}
 NEED = {"condition": {"kind": "kind_virtue"}, "words": "They must."}
 KNOWN = {"type": "table_a", "score": 1, "content": "Deeds", "bad": True}
 FLAW = {"key": "a", "name": "A", "entry": {"id": "vf_a"}, "size": "major"}
@@ -219,6 +221,14 @@ def _row(**fields: Any) -> dict[str, Any]:
                     "amount",
                     "adds an amount",
                 ),
+            )
+        ),
+        *(
+            ("virtue", {"facts": facts}, "facts", "how The Gift is felt")
+            for facts in (
+                [GIFTED],
+                [{**GIFTED, "when": COMPANION}, FELT],
+                [GIFTED, {**FELT, "manner": "blatant_gift"}],
             )
         ),
         (

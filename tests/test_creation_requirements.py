@@ -747,6 +747,7 @@ def test_a_fact_counts_only_while_its_condition_holds(
         {"name": "removes_confidence"},
         {"name": "opens", "target": "house_mercere"},
         {"name": "has_the_gift"},
+        {"name": "felt_as", "manner": "the_gift", "amount": -3},
     ]
     if "character_state" not in str(when):  # A state can't hang on another.
         named.append({"name": "may_enter", "target": "wild"})
@@ -767,7 +768,7 @@ def test_a_fact_counts_only_while_its_condition_holds(
         assert (confidence_score(context).total == 0) is so
         assert ("house_mercere" in fact_targets(context, Opens)) is so
         assert has_the_gift(context) is so
-        assert ("wild" in fact_targets(context, MayEnter)) is (so and len(named) == 4)
+        assert ("wild" in fact_targets(context, MayEnter)) is (so and len(named) == 5)
         checks = {check.step: check.mark for check in check_requirements(context)}
         assert checks.get("What vf_moody requires") == (None if so else "✘")
 

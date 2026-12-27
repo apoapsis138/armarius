@@ -623,10 +623,18 @@ def houses_named(condition: Asked | Measured) -> tuple[str, ...]:
 
 def check_facts(facts: Collection[Fact]) -> None:
     """ValueError if one copy of an entry could say the same thing twice,
-    whenever it is so."""
+    whenever it is so, or if it gives The Gift and doesn't say what that adds."""
     for one, other in itertools.combinations(facts, 2):
         if one.says_as(other) and not never_both(one.if_chosen, other.if_chosen):
             raise ValueError("the same fact is given twice")
+    felt = [
+        (fact.when, fact.if_chosen)
+        for fact in facts
+        if isinstance(fact, FeltAs) and fact.manner == "the_gift"
+    ]
+    for fact in facts:
+        if isinstance(fact, HasTheGift) and (fact.when, fact.if_chosen) not in felt:
+            raise ValueError("say how The Gift is felt, whenever they have it")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
