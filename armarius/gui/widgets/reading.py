@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...catalog import Citation
-from ...markup import escape, markdown_text
+from ...markup import escape
 from ...port import Summary
 from ..cards import as_written
 from ..markup_html import tabled_html
@@ -88,11 +88,10 @@ def _reading_window(
             )
         )
     outer.addWidget(rule(p))
-    parts = [markdown_text(summary.full_description)]
+    source = ""
     if citation is not None:
-        parts.append("")
-        parts.append(f"[$label]Source:[/] [i]{escape(citation.printed)}[/i]")
-    body = rich_label(tabled_html("\n".join(parts), p))
+        source = f"\n\n[$label]Source:[/] [i]{escape(citation.printed)}[/i]"
+    body = rich_label(tabled_html(summary.full_description, p, closing=source))
     body.setFont(serif(VALUE))
     body.setWordWrap(True)
     body.setAlignment(Qt.AlignmentFlag.AlignTop)
