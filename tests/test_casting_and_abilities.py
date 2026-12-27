@@ -331,8 +331,8 @@ def test_a_suppressed_gift_still_bothers_people() -> None:
 def test_each_tradition_has_a_rule_of_its_own(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Another tradition is a name and a rule, and Hermetic magic's is as it
-    was."""
+    """Another tradition is a name and a rule, and leaves Hermetic magic's
+    alone."""
     assert set(TRADITIONS) == set(get_args(Tradition))
     hedge = cast(Tradition, "hedge_magic")
     monkeypatch.setitem(cast(Any, TRADITIONS), hedge, lambda context: None)

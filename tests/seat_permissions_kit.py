@@ -75,6 +75,15 @@ OPEN = Character(id="open", name="A grog", known=True)
 THEIRS = Character(
     id="theirs", name="Merinita", type="magus", owner="other", storyguide_id="sg"
 )
+#: One no player knows of, whose Gift is suppressed, so they can't cast.
+UNSEEN = Character(
+    id="unseen",
+    name="Tremere",
+    type="magus",
+    storyguide_id="sg",
+    spells=(PILUM,),
+    virtues_and_flaws=(*MAY_CAST, TakenEntry(id="vf_suppressed_gift", copy_id="bar")),
+)
 POOLED = Character(
     id="pooled",
     name="Hugo",
@@ -119,7 +128,8 @@ SEEDED = 1
 
 @pytest.fixture(name="path")
 def path_fixture(tmp_path: Path) -> Path:
-    return new_saga(tmp_path, KNOWN, HIDDEN, ANAS, BENS, OPEN, THEIRS, MAKING, POOLED)
+    people = (ANAS, BENS, OPEN, THEIRS, UNSEEN, MAKING, POOLED)
+    return new_saga(tmp_path, KNOWN, HIDDEN, *people)
 
 
 @pytest.fixture(name="writer")

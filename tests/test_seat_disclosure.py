@@ -144,7 +144,7 @@ def test_a_new_character_takes_no_storyguides_fields_from_its_player(
         assert refused.words == f"{name!r} can't be changed by editing the record."
     with SagaReader.open(path) as saga:
         assert (saga.change_counter, len(saga.diary())) == (SEEDED + 3, 3)
-        assert len(saga.find(Character)) == 6 + 3
+        assert len(saga.find(Character)) == 7 + 3
 
     # A Create carrying an id is refused, and unauthorised Creates are refused.
     carried = Create(

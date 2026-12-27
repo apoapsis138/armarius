@@ -354,7 +354,7 @@ def test_who_may_advance_the_season_or_switch_a_rule(
         (ANA, "bens", "not permitted"),
         (OTHER_SG, "bens", "not permitted"),
         # Ben can't see them, and learns nothing of whether they could cast.
-        (BEN, "theirs", "not permitted"),
+        (BEN, "unseen", "not permitted"),
         # Theirs to roll for only while they are a player.
         (OTHER_SG, "theirs", "not permitted"),
         # Hidden, absent and no character at all, answered alike.
