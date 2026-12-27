@@ -456,7 +456,7 @@ async def test_a_changed_passcode_signs_the_players_other_computers_out(
     for secret in (PASSCODE, NEW_PASSCODE, new.salt, new.digest):
         assert secret not in entries
 
-    # One changed between the challenge and the proof signs out too.
+    # The storyguide's own, between a challenge and its proof, signs out too.
     between, between_pipe = await connect(host, identity.pin)
     challenge = await other.hello(between)
     host.set_passcode("ana", PASSCODE)
@@ -464,10 +464,10 @@ async def test_a_changed_passcode_signs_the_players_other_computers_out(
     await send_json(between, {"type": "prove", "proof": proof})
     refused = await recv_json(between)
     assert (refused["type"], refused["code"]) == ("error", "signed_out")
+    assert refused["message"] == "Your passcode changed on the host."
     between_pipe.close_peer()
 
-    # The storyguide's own choice signs every one of them out.
-    host.set_passcode("ana", PASSCODE)
+    # That choice of the storyguide's signs every one of them out.
     for channel in (laptop, again):
         assert (await recv_json(channel))["code"] == "signed_out"
     back, back_pipe = await connect(host, identity.pin)
@@ -607,6 +607,12 @@ def test_a_new_passcode_clears_every_lock_and_the_request_for_one() -> None:
     assert registry.waiting(waits).seat_id == "ana"
     with pytest.raises(InviteError, match="refused"):
         registry.start_passcode_change(waits, 0)
+    # A revoked computer is refused alike, whatever became of the passcode.
+    early = registry.start_sign_in(SAGA, "ana", "desktop")
+    registry.set_passcode("ana", Passcode.of(NEW_PASSCODE))
+    registry.mark_revoking_computer(early.computer_id)
+    with pytest.raises(InviteError, match="Sign-in refused"):
+        registry.finish_sign_in(early, "0" * 64)
 
 
 @pytest.mark.parametrize("role", ["player", None])

@@ -9,6 +9,7 @@ import asyncio
 import json
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -33,8 +34,10 @@ from armarius.remote.client import (
 )
 from armarius.remote.host import RemoteHost
 from armarius.remote.identity import MemoryStore, NoKeychainError
+from armarius.remote.invites import Passcode
 from armarius.remote.limits import Limits
 from armarius.remote.protocol import PROTOCOL_VERSION
+from armarius.remote.registry import Challenge, SeatState
 from armarius.remote.secure import ChannelError, SecureChannel, Wire, server_context
 from armarius.store import SagaReader
 
@@ -70,6 +73,7 @@ def _restart_host(
     path: Path,
     writer: SingleWriter,
     identity: ident.HostIdentity,
+    before_serving: Callable[[RemoteHost], None] | None = None,
 ) -> RemoteHost:
     if running[0] is not None:
         running[0].stop()
@@ -80,6 +84,8 @@ def _restart_host(
         identity=identity,
         limits=Limits(max_strikes=12, max_per_address=12),
     )
+    if before_serving is not None:
+        before_serving(restarted)
     running[0] = restarted
     return restarted
 
@@ -410,6 +416,29 @@ def test_client_passcode_change_and_forgotten_passcode_flows(
                 ).seat_id
                 == "ana"
             )
+
+        def _change_before_the_proof(host: RemoteHost) -> None:
+            prove = host.registry.finish_sign_in
+
+            def _prove(challenge: Challenge, proof: str) -> SeatState:
+                host.registry.set_passcode("ana", Passcode.of(PASSCODE))
+                return prove(challenge, proof)
+
+            host.registry.finish_sign_in = _prove  # type: ignore[method-assign]
+
+        signed_out_d = threading.Event()
+        with SeatClient(
+            vault=vault_b,
+            opener=wire_opener(lambda: running[0]),
+            callbacks=ClientCallbacks(on_signed_out=lambda _m: signed_out_d.set()),
+            backoff_base=0.02,
+            backoff_max=0.05,
+        ) as client_d:
+            client_d.sign_in(
+                "https://saga.example.org", identity.pin, saga_id, fourth_pass
+            )
+            _restart_host(running, path, writer, identity, _change_before_the_proof)
+            assert signed_out_d.wait(timeout=5.0) and not client_d.has_derived_key
     finally:
         if running[0] is not None:
             running[0].stop()
