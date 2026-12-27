@@ -1674,7 +1674,8 @@
       "not_applied": [
         {
           "effect": "An Intelligence stress roll of 9+ to keep a secret",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },

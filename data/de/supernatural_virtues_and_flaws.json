@@ -641,7 +641,8 @@
         },
         {
           "effect": "Perception + Awareness against 9 for a craftsman's supernatural item, or 12 for a sorcerer's",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -938,7 +939,8 @@
       "not_applied": [
         {
           "effect": "A Brave roll against 3 + Presence, ignoring any negative sign, for all who witness it, or they flee or are cowed",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "Its Penetration of 0",
@@ -1116,7 +1118,8 @@
         },
         {
           "effect": "Intelligence + Concentration against 6 to add a place",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "An Arcane Connection to each place",
@@ -1257,7 +1260,8 @@
         },
         {
           "effect": "Intelligence + (Area) Lore against 9 to know of one nearby",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -2823,7 +2827,8 @@
       "not_applied": [
         {
           "effect": "Communication + Guile against 9 to be believed when they tell the truth",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -2871,7 +2876,8 @@
       "not_applied": [
         {
           "effect": "An extra botch die on the stress rolls of those near them",
-          "at_table": "The storyguide adds it to those characters' rolls."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "The amulet or ritual that protects someone",
@@ -2971,7 +2977,8 @@
         },
         {
           "effect": "A pawn of Muto vis in their corpse",
-          "at_table": "The storyguide adds it."
+          "moment": "Play a season",
+          "rules": "Arts, the Gift, and vis"
         },
         {
           "effect": "The troupe's approval, for a character who is basically human",
@@ -3081,7 +3088,8 @@
       "not_applied": [
         {
           "effect": "+3 to other Criamon magi's rolls to read their stigmata",
-          "at_table": "The storyguide adds it to those characters' rolls."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "The alarm it causes others",

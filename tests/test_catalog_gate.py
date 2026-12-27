@@ -489,6 +489,7 @@ COMPLETED_MOMENTS: frozenset[str] = frozenset(
 
 #: Permanent approved `(entry_id, effect)` pairs that stay at the table.
 APPROVED_AT_TABLE_FILE = Path(__file__).parent / "approved_at_table.json"
+PINNED_APPROVED_AT_TABLE = 313
 
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
 #: Entries leave this set as their rules land; `MAX_RESCUING_IN_MOMENT_2` only
@@ -856,6 +857,24 @@ def test_no_shipped_not_applied_names_unknown_or_completed_moment() -> None:
     ]
 
 
+def test_every_shipped_at_table_is_approved_or_being_rescued() -> None:
+    """Every shipped `at_table` row belongs either to `approved_at_table.json`
+    or to `RESCUING_IN_MOMENT_2`, with neither stale, overlapping, nor over cap."""
+    shipped = load_definitive_edition()
+    approved = load_approved_at_table(APPROVED_AT_TABLE_FILE)
+    assert (
+        at_table_problems(
+            shipped,
+            approved,
+            RESCUING_IN_MOMENT_2,
+            completed=COMPLETED_MOMENTS,
+            max_rescuing=MAX_RESCUING_IN_MOMENT_2,
+            pinned_approved=PINNED_APPROVED_AT_TABLE,
+        )
+        == []
+    )
+
+
 def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows(
     tmp_path: Path,
 ) -> None:
@@ -924,3 +943,10 @@ def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows(
     approved_file = tmp_path / "approved.json"
     approved_file.write_text('[["vf_a", "Hook"]]', encoding="utf-8")
     assert load_approved_at_table(approved_file) == [("vf_a", "Hook")]
+    assert at_table_problems(
+        Catalog({}),
+        [],
+        [],
+        completed=COMPLETED_MOMENTS,
+        max_rescuing=1,
+    ) == ["RESCUING_IN_MOMENT_2 has 0 entries: lower MAX_RESCUING_IN_MOMENT_2 to 0"]

@@ -1614,7 +1614,8 @@
         },
         {
           "effect": "None of the three Abilities may be True Names",
-          "at_table": "The troupe sees that none is."
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
         }
       ]
     },
@@ -4994,7 +4995,8 @@
       "not_applied": [
         {
           "effect": "Profession: Marshal treats horses as Medicine and Chirurgy do people",
-          "at_table": "The storyguide chooses the Ability for a roll."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         }
       ]
     },
@@ -6488,7 +6490,8 @@
       "not_applied": [
         {
           "effect": "Rolling a botch die again, once each session",
-          "at_table": "The player describes the plan and throws that die again."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -7578,7 +7581,8 @@
       "not_applied": [
         {
           "effect": "+5 or more to a crowd's Personality Trait rolls for a sin",
-          "at_table": "The storyguide adds it to those characters' rolls."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "No control of the crowd once it is in a frenzy",
@@ -7746,7 +7750,8 @@
       "not_applied": [
         {
           "effect": "–3 to a roll to identify them",
-          "at_table": "The storyguide takes it from the other character's roll."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "Nor any other Virtue of great beauty, charisma or commanding presence",
@@ -7893,11 +7898,13 @@
       "not_applied": [
         {
           "effect": "Hearing news first on a simple roll of 6+",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "Local Reputations count as twice their level",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         },
         {
           "effect": "Giving others a Reputation, and having one as a gossip",
@@ -8050,7 +8057,8 @@
       "not_applied": [
         {
           "effect": "+3 to others' rolls for the Personality Traits they appeal to",
-          "at_table": "The storyguide adds it to those characters' rolls."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -8067,7 +8075,8 @@
       "not_applied": [
         {
           "effect": "The right choice on a simple die of 6+, when luck decides",
-          "at_table": "The storyguide rolls it in secret."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -8295,7 +8304,8 @@
         },
         {
           "effect": "What they do when a stress die + Quickness is 3 or more",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
         }
       ]
     },
@@ -8731,7 +8741,8 @@
       "not_applied": [
         {
           "effect": "Others' rolls to stay calm under it, but for faeries and demons",
-          "at_table": "The storyguide asks for them."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -8974,7 +8985,8 @@
         },
         {
           "effect": "Only once a day",
-          "at_table": "The app doesn't record it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -9061,7 +9073,8 @@
       "not_applied": [
         {
           "effect": "–9 to an Awareness roll to find the one item they hide",
-          "at_table": "The storyguide takes it from the other character's roll."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -9085,7 +9098,8 @@
       "not_applied": [
         {
           "effect": "Someone to contact, on a simple roll of Presence against 6",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },

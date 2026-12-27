@@ -438,7 +438,8 @@
       "not_applied": [
         {
           "effect": "A joint that locks up on a movement or combat botch, with –6 to rolls with that limb until it has rested a day or two",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
         }
       ]
     },
@@ -1139,7 +1140,8 @@
       "not_applied": [
         {
           "effect": "Whether a convulsion comes during an event",
-          "at_table": "The storyguide rolls it in secret."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "Incapacitated by a convulsion, with a Stamina roll against 9 each round to end it, and Dazed after it",
@@ -1439,7 +1441,8 @@
       "not_applied": [
         {
           "effect": "A stress roll against 9, with their Personality Traits, not to panic",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -1492,11 +1495,13 @@
       "not_applied": [
         {
           "effect": "+1 to +3 to the Guile rolls of whoever lies to them",
-          "at_table": "The storyguide adds it to those characters' rolls."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "An Intelligence + Folk Ken roll against the liar's own, not to fall for it",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -2524,7 +2529,8 @@
       "not_applied": [
         {
           "effect": "A stress roll against 9 each night, less their Fatigue penalty",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "A Long-Term Fatigue level lost to each night of terrors",
@@ -2900,7 +2906,8 @@
         },
         {
           "effect": "Only for a character the covenant doesn't support",
-          "at_table": "The troupe judges it."
+          "moment": "Found and run a covenant",
+          "rules": "Covenant creation"
         },
         {
           "effect": "They can afford only the necessities of life",
@@ -3572,11 +3579,13 @@
       "not_applied": [
         {
           "effect": "A Personality roll not to nod off, with their Fatigue penalty",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "A stress roll with no botch against 6 each night, to sleep well",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "A Long-Term Fatigue level lost to each bad night, until three are lost",
@@ -3846,7 +3855,8 @@
       "not_applied": [
         {
           "effect": "A stress roll against 6 not to use too much power where care is needed",
-          "at_table": "The storyguide asks for it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
