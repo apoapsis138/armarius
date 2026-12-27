@@ -20,7 +20,7 @@ from armarius.commands import ChangeEvent, Command, Refused, SingleWriter, UndoS
 from armarius.commands.command import RefusedFor
 from armarius.records import Chosen, Record, SagaInfo, TakenEntry
 from armarius.rules.dice import SeededDice
-from armarius.store import KINDS, SagaReader, SagaStore
+from armarius.store import KINDS, SagaReader, SagaStore, SeatAuthReader
 from armarius.store.snapshot import snapshot_path
 
 hypothesis_settings.register_profile("armarius", max_examples=25, deadline=None)
@@ -65,7 +65,7 @@ def saga_snapshot(path: Path) -> tuple[object, ...]:
     undo_file = snapshot_path(path)
     undo_bytes = undo_file.read_bytes() if undo_file.is_file() else None
     with SagaReader.open(path) as saga, saga.snapshot():
-        return (
+        domain = (
             saga.change_counter,
             saga.info(),
             saga.diary(),
@@ -73,10 +73,10 @@ def saga_snapshot(path: Path) -> tuple[object, ...]:
             saga.kept_overflow(),
             saga.kept_pictures(),
             saga.saga_sources(),
-            saga.saved_seats(),
-            saga.retired_players(),
-            undo_bytes,
         )
+    with SeatAuthReader.open(path) as auth, auth.snapshot():
+        seats_state = (auth.saved_seats(), auth.retired_players())
+    return (*domain, *seats_state, undo_bytes)
 
 
 def _die_snapshot(dice: object | None) -> object:

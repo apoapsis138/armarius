@@ -43,7 +43,7 @@ from armarius.remote import InviteError, Passcode, RemoteHost, decode_invite
 from armarius.remote.identity import HostIdentity
 from armarius.remote.limits import Limits
 from armarius.seats import HOST, TROUPE
-from armarius.store import LinkError, SagaReader, UnreadableSaga
+from armarius.store import LinkError, SagaReader, SeatAuthReader, UnreadableSaga
 
 LIMITS = Limits(max_strikes=12, max_per_address=8)
 ADDRESS = "wss://example.invalid"
@@ -257,8 +257,8 @@ async def test_saved_invites_and_credentials_store_only_hashes(
     for secret in (PASSCODE, raw_code, computer.credential):
         assert secret.encode("utf-8") not in raw_bytes
 
-    with SagaReader.open(saga_path) as saga:
-        saved = saga.saved_seats()
+    with SeatAuthReader.open(saga_path) as auth:
+        saved = auth.saved_seats()
         assert len(saved.invites) == 1
         assert len(saved.devices) == 1
         assert saved.devices[0].last_seen is not None
@@ -330,8 +330,8 @@ async def test_revoking_one_computer_blocks_its_queued_commands_while_other_cont
         ch_a, pipe_a, comp_a, ch_b, pipe_b, comp_b = await _sign_in_two(
             host, identity.pin, sg.id
         )
-        with SagaReader.open(saga_path) as saga:
-            id_a, id_b = [d.id for d in saga.saved_seats().devices]
+        with SeatAuthReader.open(saga_path) as auth:
+            id_a, id_b = [d.id for d in auth.saved_seats().devices]
         reset_ch, reset_pipe = await connect(host, identity.pin)
         assert (await comp_a.request_reset(reset_ch))["type"] == "reset_requested"
         reset_pipe.close_peer()
@@ -506,12 +506,12 @@ async def test_player_deletion_and_storyguide_demotion_refusals_and_never_reused
     # Retirement and role change survive full host close-and-reopen.
     with open_host(saga_path, identity) as (_, host):
         with SagaReader.open(saga_path) as saga:
-            before_ids = [p.id for p in saga.saved_players()]
-            assert {p.id: p.role for p in saga.saved_players()}[sg.id] == "player"
+            before_ids = [p.id for p in saga.players()]
+            assert {p.id: p.role for p in saga.players()}[sg.id] == "player"
         with pytest.raises(InviteError, match="cannot be reused"):
             host.add_player(ana.id, "player", PASSCODE)
         with SagaReader.open(saga_path) as saga:
-            assert [p.id for p in saga.saved_players()] == before_ids
+            assert [p.id for p in saga.players()] == before_ids
         assert host.create_player("Ana Again", "player").id != ana.id
 
 
@@ -733,8 +733,8 @@ async def test_seat_persist_model_rules_replay_across_host_restart(
         assert (await recv_result(ch_a, "after-reopen"))["status"] == "applied"
 
         # Revoking the last live computer removes writer admission (RevokedCannotAct).
-        with SagaReader.open(saga_path) as saga:
-            id_a = next(d.id for d in saga.saved_seats().devices if not d.revoked)
+        with SeatAuthReader.open(saga_path) as auth:
+            id_a = next(d.id for d in auth.saved_seats().devices if not d.revoked)
         host.revoke_computer(id_a)
         assert (await recv_answer(ch_a))["code"] == "revoked"
         pipe_a.close_peer()
@@ -758,9 +758,9 @@ async def test_revoked_computer_cannot_persist_passcode_change_on_disk(
         ch_a, pipe_a, _comp_a, ch_b, pipe_b, comp_b = await _sign_in_two(
             host, identity.pin, ana.id
         )
-        with SagaReader.open(saga_path) as saga:
-            id_a = saga.saved_seats().devices[0].id
-            old_digest = saga.saved_players()[0].passcode_digest
+        with SeatAuthReader.open(saga_path) as auth:
+            id_a = auth.saved_seats().devices[0].id
+            old_digest = auth.saved_players()[0].passcode_digest
         assert old_digest is not None
 
         # Start change on A, revoke A before A submits its proof.
@@ -804,8 +804,8 @@ async def test_failed_revoke_fails_closed_and_retries_after_storage_recovers(
         ch_a, pipe_a, comp_a, ch_b, pipe_b, comp_b = await _sign_in_two(
             host, identity_a.pin, ana.id
         )
-        with SagaReader.open(saga_path) as saga:
-            id_a = saga.saved_seats().devices[0].id
+        with SeatAuthReader.open(saga_path) as auth:
+            id_a = auth.saved_seats().devices[0].id
 
         from armarius.store import SeatRepository
 
@@ -929,8 +929,8 @@ async def test_host_key_isolates_passcode_requests_and_refused_redeem_keeps_invi
         comp_a = await join(host, identity_a.pin, ana.id, ch_a)
         assert (await comp_a.request_reset(ch_a))["type"] == "reset_requested"
         comp_revoked = await join(host, identity_a.pin, ana.id, ch_a)
-        with SagaReader.open(saga_path) as saga:
-            revoked_id = saga.saved_seats().devices[1].id
+        with SeatAuthReader.open(saga_path) as auth:
+            revoked_id = auth.saved_seats().devices[1].id
         host.revoke_computer(revoked_id)
         unused_invite = host.issue_invite(ana.id, ADDRESS)
         # Reusing a revoked credential fails on disk and leaves the Invite unspent.

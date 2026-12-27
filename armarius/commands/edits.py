@@ -235,7 +235,7 @@ def _refuse_removed_or_demoted_players(
     if not sg_changed and not owner_changed:
         return
     retired = change.saga.retired_players()
-    roles = {p.id: p.role for p in change.saga.saved_players()} if sg_changed else {}
+    roles = {p.id: p.role for p in change.saga.players()} if sg_changed else {}
     problem = player_reference_problem(
         new,
         retired,

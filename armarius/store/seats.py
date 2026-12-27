@@ -17,7 +17,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from sqlite3 import Connection
-from typing import Literal, cast, get_args
+from typing import Literal, Self, cast, get_args
 
 from ..records import (
     NOT_PLAYER_IDS,
@@ -31,7 +31,8 @@ from ..records import (
 from . import kinds as store_kinds
 from .errors import InvalidRecord, LinkError, MissingRecord, UnreadableSaga
 from .kinds import Kind
-from .reader import readable
+from .reader import open_reader, read_snapshot, readable
+from .schema import MIGRATIONS
 
 JoinRequestState = Literal["waiting", "rejected"]
 
@@ -277,7 +278,7 @@ def _record_reference_selects(
     return selects, params
 
 
-def load_players(connection: Connection, path: Path) -> tuple[SavedPlayer, ...]:
+def _load_players(connection: Connection, path: Path) -> tuple[SavedPlayer, ...]:
     """Saved Players ordered by id."""
     with readable(path):
         rows = connection.execute(
@@ -296,17 +297,17 @@ def load_players(connection: Connection, path: Path) -> tuple[SavedPlayer, ...]:
     )
 
 
-def load_retired_players(connection: Connection, path: Path) -> frozenset[str]:
+def _load_retired_players(connection: Connection, path: Path) -> frozenset[str]:
     """Retired Player ids that may never be reused."""
     with readable(path):
         rows = connection.execute("SELECT id FROM retired_player").fetchall()
     return frozenset(cast(str, row[0]) for row in rows)
 
 
-def load_seats(connection: Connection, path: Path) -> SavedSeatsState:
+def _load_seats(connection: Connection, path: Path) -> SavedSeatsState:
     """Active saved-seat tables, with devices, Invites and join requests in
     insertion order and Players and passcode requests ordered by id."""
-    players = load_players(connection, path)
+    players = _load_players(connection, path)
     with readable(path):
         device_rows = connection.execute(
             "SELECT id, player_id, credential_hash, name, words, host_pin, "
@@ -373,16 +374,63 @@ def load_seats(connection: Connection, path: Path) -> SavedSeatsState:
     )
 
 
-class SeatRepository:
-    """Writes saved-seat tables inside one writer's connection without moving
-    `saga.change_counter` or touching game-state tables."""
+class SeatAuthReads:
+    """Read-only access to saved Remote-seat authentication tables (Players
+    with passcode hashes, Device credential hashes, Invites, join requests,
+    passcode requests and retired Player ids), segregated from `SagaReads`."""
 
     def __init__(self, connection: Connection, path: Path) -> None:
         self._connection = connection
         self._path = path
 
+    @contextmanager
+    def snapshot(self) -> Generator[None]:
+        """Every read inside sees one consistent SQLite commit."""
+        with read_snapshot(self._connection, self._path):
+            yield
+
+    def saved_players(self) -> tuple[SavedPlayer, ...]:
+        """Every Player saved in the saga file, including passcode hashes,
+        ordered by id."""
+        return _load_players(self._connection, self._path)
+
+    def retired_players(self) -> frozenset[str]:
+        """Every removed Player id that may never be reused."""
+        return _load_retired_players(self._connection, self._path)
+
+    def saved_seats(self) -> SavedSeatsState:
+        """Active saved Remote-seat tables in the saga file, read from one
+        consistent snapshot (retired Player ids are read via `retired_players()`)."""
+        with self.snapshot():
+            return _load_seats(self._connection, self._path)
+
+
+class SeatAuthReader(SeatAuthReads):
+    """A read-only connection for seat authentication tables, safe beside
+    the single writer."""
+
+    @classmethod
+    def open(cls, path: Path) -> SeatAuthReader:
+        """Open `path` read-only for seat authentication reads. NotASaga,
+        NewerSaga or StoreError as for `SagaReader.open`."""
+        return cls(open_reader(path, len(MIGRATIONS)), path)
+
+    def close(self) -> None:
+        self._connection.close()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+
+class SeatRepository(SeatAuthReads):
+    """Reads and writes saved-seat tables inside one writer's connection without
+    moving `saga.change_counter` or touching game-state tables."""
+
     def load(self) -> SavedSeatsState:
-        return load_seats(self._connection, self._path)
+        return self.saved_seats()
 
     @contextmanager
     def _write(self) -> Generator[Connection]:

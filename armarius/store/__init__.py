@@ -19,6 +19,7 @@ from .kinds import KINDS, id_taken
 from .repository import (
     DiaryEntry,
     Overflow,
+    SagaPlayer,
     SagaReader,
     SagaReads,
     SagaStore,
@@ -33,6 +34,8 @@ from .seats import (
     SavedPasscodeRequest,
     SavedPlayer,
     SavedSeatsState,
+    SeatAuthReader,
+    SeatAuthReads,
     SeatRepository,
     player_reference_problem,
 )
@@ -51,6 +54,7 @@ __all__ = [
     "Overflow",
     "ReadOnlySaga",
     "RevokedDevice",
+    "SagaPlayer",
     "SagaReader",
     "SagaReads",
     "SagaStore",
@@ -60,6 +64,8 @@ __all__ = [
     "SavedPasscodeRequest",
     "SavedPlayer",
     "SavedSeatsState",
+    "SeatAuthReader",
+    "SeatAuthReads",
     "SeatRepository",
     "StoreError",
     "Stored",

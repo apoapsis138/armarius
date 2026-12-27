@@ -22,7 +22,7 @@ from pathlib import Path
 from sqlite3 import Connection
 from typing import Any, Self, cast
 
-from ..records import Record, SagaInfo, SagaSource, Season
+from ..records import ROLES, Record, Role, SagaInfo, SagaSource, Season, choices_text
 from . import boundary, pictures, seats, sources, writer
 from .errors import (
     InvalidRecord,
@@ -32,7 +32,7 @@ from .errors import (
     UnreadableSaga,
 )
 from .kinds import BY_NAME, SAGA, Kind, id_taken, kind_of
-from .reader import connect_reader, readable, saga_version
+from .reader import open_reader, read_snapshot, readable, saga_version
 from .schema import MIGRATIONS
 
 
@@ -73,6 +73,21 @@ class DiaryEntry:
     about: frozenset[str] | None = None
     #: Whether the actor asked in the player role, not the storyguide's.
     as_player: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class SagaPlayer:
+    """A Player's non-credential roster entry: id, display name and role."""
+
+    id: str
+    name: str
+    role: Role
+
+
+def _player_role(value: str) -> Role:
+    if value in ROLES:
+        return value
+    raise InvalidRecord(f"Player role must be {choices_text(Role)}.")
 
 
 def _ids(about: Iterable[str] | None) -> str | None:
@@ -295,18 +310,19 @@ class SagaReads:
         with self.snapshot():
             return sources.load(self._rows)
 
-    def saved_players(self) -> tuple[seats.SavedPlayer, ...]:
-        """Every Player saved in the saga file, ordered by id."""
-        return seats.load_players(self._connection, self.path)
+    def players(self) -> tuple[SagaPlayer, ...]:
+        """Every Player in the saga (id, name and role only, never credentials),
+        ordered by id."""
+        rows = self._rows("SELECT id, name, role FROM player ORDER BY id")
+        return tuple(
+            SagaPlayer(id=row[0], name=row[1], role=_player_role(row[2]))
+            for row in rows
+        )
 
     def retired_players(self) -> frozenset[str]:
         """Every removed Player id that may never be reused."""
-        return seats.load_retired_players(self._connection, self.path)
-
-    def saved_seats(self) -> seats.SavedSeatsState:
-        """Active saved Remote-seat tables in the saga file (retired Player
-        ids are read via `retired_players()`)."""
-        return seats.load_seats(self._connection, self.path)
+        rows = self._rows("SELECT id FROM retired_player")
+        return frozenset(cast(str, row[0]) for row in rows)
 
     def other_storyguide_changed_since(self, change_counter: int, seat_id: str) -> bool:
         """Whether another storyguide (the host or another storyguide seat)
@@ -322,16 +338,8 @@ class SagaReads:
     def snapshot(self) -> Generator[None]:
         """Every read inside sees the saga as one commit left it, whatever
         the writer commits meanwhile."""
-        if self._connection.in_transaction:
+        with read_snapshot(self._connection, self.path):
             yield
-            return
-        self._rows("BEGIN")
-        try:
-            yield
-        finally:
-            # SQLite may have ended it itself, on an error.
-            if self._connection.in_transaction:
-                self._rows("COMMIT")
 
 
 class SagaReader(SagaReads):
@@ -342,12 +350,7 @@ class SagaReader(SagaReads):
         """A reader of the saga at `path`. NotASaga or NewerSaga as for
         `SagaStore.open`; StoreError if the saga is older than this
         Armarius, since only its writer may bring it up to date."""
-        if saga_version(path, len(MIGRATIONS)) < len(MIGRATIONS):
-            raise StoreError(
-                f"{path.name} must be opened for writing first, so it is "
-                "brought up to date."
-            )
-        return cls(connect_reader(path), path)
+        return cls(open_reader(path, len(MIGRATIONS)), path)
 
 
 class Transaction:

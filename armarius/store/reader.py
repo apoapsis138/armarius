@@ -9,7 +9,7 @@ from pathlib import Path
 from sqlite3 import Connection
 from urllib.parse import quote
 
-from .errors import NewerSaga, NotASaga, ReadOnlySaga, UnreadableSaga
+from .errors import NewerSaga, NotASaga, ReadOnlySaga, StoreError, UnreadableSaga
 from .schema import APPLICATION_ID
 
 
@@ -60,3 +60,33 @@ def saga_version(path: Path, known: int) -> int:
             "Update Armarius to open it; the file has been left as it is."
         )
     return user_version
+
+
+def open_reader(path: Path, known: int) -> Connection:
+    """Open `path` read-only after confirming its schema version matches
+    `known`. NotASaga or NewerSaga as for `saga_version`; StoreError if the
+    saga is older than `known`, since only its writer may bring it up to date."""
+    if saga_version(path, known) < known:
+        raise StoreError(
+            f"{path.name} must be opened for writing first, so it is "
+            "brought up to date."
+        )
+    return connect_reader(path)
+
+
+@contextmanager
+def read_snapshot(connection: Connection, path: Path) -> Generator[None]:
+    """Every read inside sees one consistent SQLite commit, whatever the
+    writer commits meanwhile; no-op if already in a transaction."""
+    if connection.in_transaction:
+        yield
+        return
+    with readable(path):
+        connection.execute("BEGIN")
+    try:
+        yield
+    finally:
+        # SQLite may have ended it itself, on an error.
+        if connection.in_transaction:
+            with readable(path):
+                connection.execute("COMMIT")

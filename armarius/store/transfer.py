@@ -148,7 +148,7 @@ def _document_of(saga: SagaReads) -> SagaDocument:
         ],
         pictures=kept,
         players=[
-            PlayerEntry(id=p.id, name=p.name, role=p.role) for p in saga.saved_players()
+            PlayerEntry(id=p.id, name=p.name, role=p.role) for p in saga.players()
         ],
         sources=sources.dump(saga.saga_sources()),
     )
