@@ -435,8 +435,8 @@ checked by screenshots until their checks are ported with the pages.
   chapter in the screen's own words and never says where it is ("at the
   top", "on the left").
 - **Helper text that stays on screen earns its place**, in as few words as
-  it can. Leave out what the page already shows, and rewrite or cut a 5.x
-  hint rather than carry it over.
+  it can. Leave out what the page already shows, and cut or shorten a 5.x
+  hint instead of carrying it over.
 - **Long text is easy to scan**, Help and About this App alike: short
   headed sections, one subject to a paragraph, and a list wherever several
   things are named. Never a wall of text.
