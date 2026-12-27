@@ -45,10 +45,12 @@ from armarius.catalog import Ability, CreationStage, EntryRef, load_definitive_e
 from armarius.commands import (
     Applied,
     BotchDice,
+    ChooseHouse,
     Result,
     SingleWriter,
     TakeVirtueOrFlaw,
 )
+from armarius.port.houses import EditHouseForm
 from armarius.records import CHARACTERISTICS, CharacterType, Chosen, TakenEntry
 from armarius.rules import (
     NO_AURA,
@@ -62,6 +64,7 @@ from armarius.rules import (
     points_held,
     size_total,
 )
+from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
 
@@ -291,6 +294,27 @@ def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
     refused(taking(holiness, realm="magic"), "always of the Divine realm")
     assert isinstance(taking(holiness)(), Applied)
     assert held(path)[0].virtues_and_flaws[-1].realm == "divine"
+
+
+def test_a_gift_saved_with_a_realm_its_entry_has_no_more_can_be_kept(
+    path: Path, writer: SingleWriter, tmp_path: Path
+) -> None:
+    """Sense Holiness and Unholiness is Divine (DE p. 170), and one a House gave
+    may have been saved as Magic."""
+    edit(writer, path, type="magus", virtues_and_flaws=())
+    gift = picked(("virtue", "vf_sense_holiness_and_unholiness", ""))
+    asked = send(writer, path, ChooseHouse, house="house_jerbiton", picks=gift)
+    assert isinstance(asked, Applied)
+    now, _ = held(path)
+    given = tuple(replace(each, realm="magic") for each in now.virtues_and_flaws)
+    (tmp_path / "older").mkdir()
+    older = new_saga(tmp_path / "older", replace(now, virtues_and_flaws=given))
+    catalog = load_definitive_edition()
+    with writer_on(older, catalog=catalog) as again, SagaReader.open(older) as reader:
+        form = EditHouseForm(character_id=now.id).request(reader, DESKTOP, catalog)
+        assert form is not None and not form.asks({}).problem
+        assert isinstance(again.submit(form.build({})).result(10), Applied)
+    assert held(older)[0].virtues_and_flaws == given
 
 
 @pytest.mark.parametrize(

@@ -348,10 +348,11 @@ class Asking:
             held = tuple(map(self._catalog.as_chosen, before(choice.key)))
             # No blank has a "+" in its name, so neither's key can be the other's.
             key = f"{under}+{choice.key}"
-            for ref in self._gift(choice, held, key):
-                same = next((t for t in held if self._catalog.ref_of(t) == ref), None)
-                realm = same.realm if same else None
-                made.append(Pick(choice=choice.key, entry=ref, realm=realm))
+            # A pick that says no realm leaves one they are given again with its own.
+            made += (
+                Pick(choice=choice.key, entry=ref)
+                for ref in self._gift(choice, held, key)
+            )
         return tuple(made)
 
     def _gift(
