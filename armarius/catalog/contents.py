@@ -354,6 +354,17 @@ class Catalog:
             said = [folded_choice(c)[1:] for c in held.choices if c.blank in own]
             if any(said.count(folded_choice(c)[1:]) > 1 for c in new if c.blank in own):
                 raise ValueError("Its choices must differ.")
+        if entry.choice_groups:
+            by_blank = {c.blank: folded_choice(c)[1:] for c in held.choices}
+            touched = {c.blank for c in new}
+            groups = [
+                (g, tuple(by_blank[n] for n in g))
+                for g in entry.choice_groups
+                if all(n in by_blank for n in g)
+            ]
+            values = [v for _, v in groups]
+            if any(values.count(v) > 1 and touched.intersection(g) for g, v in groups):
+                raise ValueError("Its choices must differ.")
         if missing := [name for name in asks if every and name not in given]:
             raise ValueError(
                 f"That Virtue or Flaw needs its {' and its '.join(missing)} chosen."
@@ -380,6 +391,8 @@ class Catalog:
         ability = self.get(chosen.value) if blank.kind == "ability" else None
         if isinstance(ability, Ability):
             if not blank.takes(ability):
+                if blank.no_languages and ability.is_language:
+                    raise ValueError(f"Its {blank.name} can't be a Language.")
                 types = " or ".join(each.capitalize() for each in blank.types)
                 raise ValueError(
                     f"Its {blank.name} must be an Ability of type {types}."

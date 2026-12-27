@@ -183,6 +183,7 @@ def ids_named(catalog: Catalog) -> set[str]:
         flaws = (flaw.entry for flaw in grants.flaws)
         given = (*grants.entries, *grants.abilities, *options, *flaws)
         named.update(ref.id for ref in given)
+        named.update(slot.entry for slot in grants.slots if slot.entry)
 
     for entry in catalog.entries.values():
         if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):

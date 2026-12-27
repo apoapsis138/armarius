@@ -588,6 +588,22 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "name": "Grant Ab",
             "grants": {"abilities": [{"id": target_id}]},
         },
+        (shapes.OpenSlot, "entry", "slot"): {
+            **virtue,
+            "id": "use:vf_slot",
+            "name": "Slot",
+            "grants": {
+                "slots": [
+                    {
+                        "key": "s",
+                        "name": "S",
+                        "kind": "virtue",
+                        "size": "minor",
+                        "entry": vf_id,
+                    }
+                ]
+            },
+        },
         (shapes.Opens, "target", "opens"): {
             **virtue,
             "id": "use:vf_fact_target",

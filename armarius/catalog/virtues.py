@@ -225,6 +225,8 @@ class Blank(Authored):
     options: tuple[Option, ...] = ()
     #: The types of Ability that may fill it, for an Ability; any, if none is said.
     types: tuple[AbilityType, ...] = ()
+    #: Whether Language Abilities are barred from filling an Ability blank.
+    no_languages: bool = False
     #: Whether two copies with different answers to it are different choices.
     tells_apart: bool = True
     #: What must have been chosen for a list before it for this to be asked;
@@ -245,8 +247,12 @@ class Blank(Authored):
                 raise ValueError("a list needs its options, and nothing else has any")
             if len(set(ids)) != len(ids):
                 raise ValueError("each option has an id of its own")
+        with naming("no_languages"):
+            check_bool(self.no_languages, "no_languages")
         if self.types and self.kind != "ability":
             raise BadField("only an Ability has a type", "types")
+        if self.no_languages and self.kind != "ability":
+            raise BadField("only an Ability can be a Language", "no_languages")
         if self.several and self.kind != "ability":
             raise BadField("only an Ability blank takes several", "several")
 
@@ -257,7 +263,9 @@ class Blank(Authored):
 
     def takes(self, ability: Ability) -> bool:
         """Whether an Ability blank may be filled with that one."""
-        return not self.types or ability.type in self.types
+        return (not self.types or ability.type in self.types) and not (
+            self.no_languages and ability.is_language
+        )
 
     @property
     def ids(self) -> tuple[str, ...]:
@@ -312,6 +320,8 @@ class VirtueOrFlaw(CatalogEntry):
     blanks: tuple[Blank, ...] = ()
     #: Whether no two of its blanks may be filled with the same thing.
     choices_differ: bool = False
+    #: Groups of blanks naming interchangeable combinations.
+    choice_groups: tuple[tuple[str, ...], ...] = ()
     #: The book's whole text, word for word, as Markdown, and a short version of
     #: a long one, in the app's words, to show first.
     text: str = ""
@@ -421,6 +431,21 @@ class VirtueOrFlaw(CatalogEntry):
                 raise ValueError(f"each needs a name of its own, not {TYPE_BLANK!r}")
         if self.choices_differ and len(kinds) < 2:
             raise BadField("it has no two blanks to tell apart", "choices_differ")
+        if self.choice_groups:
+            telling = {
+                b.name: (b.kind, b.types, b.no_languages, b.ids)
+                for b in self.blanks
+                if b.tells_apart and not (b.several or b.if_chosen)
+            }
+            flat = [name for group in self.choice_groups for name in group]
+            widths = {len(group) for group in self.choice_groups}
+            with naming("choice_groups"):
+                if len(self.choice_groups) < 2 or widths == {0} or len(widths) != 1:
+                    raise ValueError("needs two or more groups of equal size")
+                if len(flat) != len(set(flat)) or not telling.keys() >= set(flat):
+                    raise ValueError("each blank belongs to one telling group")
+                if len({tuple(telling[n] for n in g) for g in self.choice_groups}) != 1:
+                    raise ValueError("each group must ask for the same kinds")
         written = [("name", self.name)]
         written += [("grants", given.content) for given in self.grants.reputations]
         written += [("grants", given.name) for given in self.grants.traits]
@@ -545,10 +570,18 @@ class VirtueOrFlaw(CatalogEntry):
 
     def are_alike(self, one: Held, other: Held) -> bool:
         """Whether two copies of it count as the same choice."""
+        grouped = {name for group in self.choice_groups for name in group}
 
-        def told(copy: Held) -> list[tuple[str, str, str]]:
+        def told(copy: Held) -> tuple[object, ...]:
             telling = {blank.name for blank in self.asked_of(copy) if blank.tells_apart}
-            return sorted(folded_choice(c) for c in copy.choices if c.blank in telling)
+            by_blank = {c.blank: folded_choice(c)[1:] for c in copy.choices}
+            plain = sorted(
+                folded_choice(c) for c in copy.choices if c.blank in telling - grouped
+            )
+            groups = sorted(
+                tuple(by_blank.get(n, ("", "")) for n in g) for g in self.choice_groups
+            )
+            return tuple(plain), tuple(groups)
 
         return told(one) == told(other)
 

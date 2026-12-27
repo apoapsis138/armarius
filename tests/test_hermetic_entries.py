@@ -46,7 +46,12 @@ from creation_kit import (
 )
 from rules_kit import CAST, FLAMMA, LOOK, MUNDANE, roll_made
 
-from armarius.catalog import CreationStage, EntryRef, load_definitive_edition
+from armarius.catalog import (
+    CreationStage,
+    EntryRef,
+    VirtueOrFlaw,
+    load_definitive_edition,
+)
 from armarius.commands import (
     Applied,
     ChooseHouse,
@@ -56,6 +61,7 @@ from armarius.commands import (
     SpendCreationXp,
     TakeVirtueOrFlaw,
 )
+from armarius.port.entry_choices import Asking
 from armarius.records import (
     AbilityXp,
     Art,
@@ -311,13 +317,28 @@ def test_hermetic_blanks_and_copy_limits_save_and_survive_reload(
     edit(writer, path, type="magus", virtues_and_flaws=())
 
     # Incompatible Arts: four blanks, repeatable for different combinations,
-    # allowing the same Technique across the two pairs (DE p. 134).
+    # allowing the same Technique across the two pairs, refusing swapped
+    # duplicate pairs and identical pairs in one copy (DE p. 134).
     pair_one = _entry(
         "vf_incompatible_arts",
         first_technique="intellego",
         first_form="herbam",
         second_technique="intellego",
         second_form="animal",
+    )
+    pair_swapped = _entry(
+        "vf_incompatible_arts",
+        first_technique="intellego",
+        first_form="animal",
+        second_technique="intellego",
+        second_form="herbam",
+    )
+    pair_same = _entry(
+        "vf_incompatible_arts",
+        first_technique="creo",
+        first_form="ignem",
+        second_technique="creo",
+        second_form="ignem",
     )
     pair_two = _entry(
         "vf_incompatible_arts",
@@ -329,6 +350,12 @@ def test_hermetic_blanks_and_copy_limits_save_and_survive_reload(
     assert isinstance(taking(pair_one)(), Applied)
     assert isinstance(taking(pair_two)(), Applied)
     assert_refused_unchanged(writer, path, taking(pair_one), match="only once for each")
+    assert_refused_unchanged(
+        writer, path, taking(pair_swapped), match="only once for each"
+    )
+    assert_refused_unchanged(
+        writer, path, taking(pair_same), match="choices must differ"
+    )
 
     # Deficient Form saves its Form choice with no effect yet (p. 125).
     assert isinstance(taking(_entry("vf_deficient_form", form="ignem"))(), Applied)
@@ -355,14 +382,19 @@ def test_hermetic_blanks_and_copy_limits_save_and_survive_reload(
     assert isinstance(taking(flawed_aq)(), Applied)
     assert_refused_unchanged(writer, path, taking(flawed_ig), match="only once for")
 
-    # Performance Magic: General/Martial Abilities only, once per Ability (p. 101).
+    # Performance Magic: General/Martial Abilities only, never Languages, once per Ability (p. 101).
     perf_music = _entry("vf_performance_magic", ability="ab_music")
     perf_arcane = _entry("vf_performance_magic", ability="ab_magic_theory")
+    perf_lang = EntryRef(
+        id="vf_performance_magic",
+        choices=(Chosen(blank="ability", value="ab_living_language", detail="French"),),
+    )
     assert isinstance(taking(perf_music)(), Applied)
     assert_refused_unchanged(writer, path, taking(perf_music), match="only once for")
     assert_refused_unchanged(
         writer, path, taking(perf_arcane), match="General or Martial"
     )
+    assert_refused_unchanged(writer, path, taking(perf_lang), match="Language")
 
     # Corrupted Arts records affected Arts in its words blank, once only (p. 123).
     corrupted = _entry("vf_corrupted_arts", arts="Ignem, Perdo")
@@ -580,6 +612,29 @@ def test_hermetic_gifts_grant_and_drop_cleanly(
         saga=INFO, character=now, place=NO_AURA, catalog=load_definitive_edition()
     )
     assert (points_held(context, "virtue"), points_held(context, "flaw")) == points
+    if giver.id == "vf_mythic_blood":
+        mythic = context.catalog.get("vf_mythic_blood")
+        assert isinstance(mythic, VirtueOrFlaw)
+        focus_slot = mythic.grants.slots[0]
+        asking = Asking(context, {})
+        asking.gifts((focus_slot,))
+        assert asking.questions[0].listing is not None
+        assert {e.key for e in asking.questions[0].listing.entries} == {
+            "vf_minor_magical_focus"
+        }
+        assert isinstance(drop(writer, path, giver.id), Applied)
+        wrong_focus = (
+            Pick(choice="minor_focus", entry=_entry("vf_life_boost")),
+            Pick(choice="personality_flaw", entry=_entry("vf_minor_proud")),
+        )
+        assert isinstance(
+            send(writer, path, TakeVirtueOrFlaw, entry=giver, picks=wrong_focus),
+            Applied,
+        )
+        assert any(
+            c.mark == "✘" and "Minor Magical Focus: Life Boost isn't one." in c.words
+            for c in checks_of(writer, path)
+        )
     assert isinstance(drop(writer, path, giver.id), Applied)
     assert held(path)[0].virtues_and_flaws == ()
 

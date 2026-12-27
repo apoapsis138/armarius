@@ -882,6 +882,7 @@
             "kind": "virtue",
             "size": "minor",
             "category": "hermetic",
+            "entry": "vf_minor_magical_focus",
             "about": "a Minor Magical Focus in an area related to their legendary ancestor"
           },
           {
@@ -920,7 +921,8 @@
           "types": [
             "general",
             "martial"
-          ]
+          ],
+          "no_languages": true
         }
       ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -945,10 +947,6 @@
           "effect": "Recognizing Performance Magic adjusts the Ease Factor to determine Form (-3 Hermetic words, +0 Hermetic gestures, +3 both mundane)",
           "moment": "Roll at the table",
           "rules": "Casting"
-        },
-        {
-          "effect": "Language Abilities may not be chosen for Performance Magic",
-          "at_table": "Living Languages are General Abilities and are excluded by the troupe."
         }
       ]
     },
@@ -1955,6 +1953,10 @@
           "name": "second form",
           "kind": "form"
         }
+      ],
+      "choice_groups": [
+        ["first technique", "first form"],
+        ["second technique", "second form"]
       ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 134,

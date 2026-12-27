@@ -617,6 +617,8 @@ def fits_slot(
     or in one of the ways it may be taken."""
     if isinstance(choice, RequiredFlaw):
         return (entry.kind, entry.size) == ("flaw", choice.size)
+    if choice.entry is not None and entry.id != choice.entry:
+        return False
     sizes = {choice.size, "minor"} if choice.or_minors else {choice.size}
     if entry.kind != choice.kind or entry.size not in sizes:
         return False

@@ -212,6 +212,16 @@ def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     may_await=may_await,
                     virtue_kind="flaw" if name == "flaws" else None,
                 )
+        for index, slot in enumerate(grants.slots):
+            if slot.entry is not None:
+                yield EntryReference(
+                    where=f"{where}.slots.{index}.entry",
+                    target_id=slot.entry,
+                    expected_kind=VirtueOrFlaw,
+                    may_await=may_await,
+                    virtue_kind=slot.kind,
+                    category=slot.category,
+                )
         for index, ref in enumerate(grants.abilities):
             yield EntryReference(
                 where=f"{where}.abilities.{index}",

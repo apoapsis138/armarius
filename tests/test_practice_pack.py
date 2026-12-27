@@ -23,13 +23,14 @@ from armarius.commands import (
     AddSource,
     Applied,
     Desk,
+    Refused,
     SingleWriter,
     SpendCreationXp,
     TakeVirtueOrFlaw,
 )
 from armarius.port import Told, bring_in, character_sheet, character_worksheet
 from armarius.records import Character, Chosen
-from armarius.rules import NO_AURA, RuleContext, soak_total
+from armarius.rules import NO_AURA, Pick, RuleContext, soak_total
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
@@ -96,6 +97,58 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
         _take(writer, path, "drill_yard_child")
         _take(writer, path, "extra_chores")
         _take(writer, path, "too_old_for_this")
+        _take(writer, path, "silent_craft", Chosen(blank="ability", value="ab_swim"))
+        lang = Chosen(blank="ability", value="ab_living_language", detail="French")
+        bad_lang = send(
+            writer,
+            path,
+            TakeVirtueOrFlaw,
+            actor=Desk(),
+            entry=EntryRef(id="practice:silent_craft", choices=(lang,)),
+        )
+        assert isinstance(bad_lang, Refused) and "Language" in bad_lang.words
+        lineage = send(
+            writer,
+            path,
+            TakeVirtueOrFlaw,
+            actor=Desk(),
+            entry=EntryRef(id="practice:turnip_lineage"),
+            picks=(
+                Pick(
+                    choice="lineage_gift",
+                    entry=EntryRef(id="practice:padded"),
+                ),
+            ),
+        )
+        assert isinstance(lineage, Applied)
+        pair_one = (
+            Chosen(blank="first technique", value="creo"),
+            Chosen(blank="first form", value="ignem"),
+            Chosen(blank="second technique", value="perdo"),
+            Chosen(blank="second form", value="aquam"),
+        )
+        pair_swapped = (
+            Chosen(blank="first technique", value="perdo"),
+            Chosen(blank="first form", value="aquam"),
+            Chosen(blank="second technique", value="creo"),
+            Chosen(blank="second form", value="ignem"),
+        )
+        pair_same = (
+            Chosen(blank="first technique", value="creo"),
+            Chosen(blank="first form", value="ignem"),
+            Chosen(blank="second technique", value="creo"),
+            Chosen(blank="second form", value="ignem"),
+        )
+        _take(writer, path, "clashing_pairs", *pair_one)
+        for bad_pair in (pair_swapped, pair_same):
+            bad = send(
+                writer,
+                path,
+                TakeVirtueOrFlaw,
+                actor=Desk(),
+                entry=EntryRef(id="practice:clashing_pairs", choices=bad_pair),
+            )
+            assert isinstance(bad, Refused)
 
         opened = _spend_on_bows(writer, path)
         with SagaReader.open(path) as saga:
@@ -108,6 +161,7 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
     assert "Turnip Lore (Practice)" in said
     assert "30 experience points left to spend." in opened
     assert "Not for their type: Too Old for This (Practice)." in opened
+    assert "Oddly Good Characteristic: Well Padded (Practice) isn't one." in opened
     needs = "This experience needs a Virtue to be spent on Bows."
     assert needs in closed
     assert needs not in opened

@@ -154,6 +154,49 @@
       "book": "Practice Pack",
       "page": 13,
       "verified": false
+    },
+    {
+      "id": "practice:silent_craft",
+      "kind": "virtue",
+      "name": "Silent Craft ({ability}) (Practice)",
+      "size": "minor",
+      "category": "general",
+      "text": "You work one General Ability in silence; Languages never qualify.",
+      "blanks": [
+        {
+          "name": "ability",
+          "kind": "ability",
+          "types": ["general"],
+          "no_languages": true
+        }
+      ],
+      "not_applied": [{"effect": "Work in silence", "at_table": "Troupe judges when silence matters."}],
+      "book": "Practice Pack",
+      "page": 14,
+      "verified": false
+    },
+    {
+      "id": "practice:turnip_lineage",
+      "kind": "virtue",
+      "name": "Turnip Lineage (Practice)",
+      "size": "major",
+      "category": "general",
+      "text": "Your family passes down one Oddly Good Characteristic.",
+      "grants": {
+        "slots": [
+          {
+            "key": "lineage_gift",
+            "name": "Oddly Good Characteristic",
+            "kind": "virtue",
+            "size": "minor",
+            "category": "general",
+            "entry": "practice:oddly_gifted"
+          }
+        ]
+      },
+      "book": "Practice Pack",
+      "page": 15,
+      "verified": false
     }
   ]
 }
