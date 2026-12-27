@@ -60,7 +60,7 @@ def print_to_pdf(window: MainWindow, sheet: SheetView) -> None:
     options = replace(box.outcome, dark=window.dark)
     title = f"Print {sheet.name} to PDF"
     start = paths.exports_dir() / f"{file_stem(sheet.name)}.pdf"
-    with suppress(OSError):  # it only starts in another folder
+    with suppress(OSError):  # any folder can be picked without it
         start.parent.mkdir(parents=True, exist_ok=True)
     kinds = "PDF files (*.pdf)"
     chosen, _ = QFileDialog.getSaveFileName(window, title, str(start), kinds)

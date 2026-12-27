@@ -17,7 +17,8 @@ from . import print_layout as pl
 #: What Markdown may read as a mark wherever it stands.
 _MARKS = re.compile(r"[\\`*_\[\]<>~|&]")
 #: What it reads as a heading, a list or a rule only where a line starts.
-_LINE_START = re.compile(r"^(#|\+|-|=|\d+(?=[.)]))", re.MULTILINE)
+#: So does a # that ends a heading.
+_LINE_START = re.compile(r"^(#|\+|-|=|\d+(?=[.)]))|(?<= )#(?=#*$)", re.MULTILINE)
 
 
 def _words(text: str) -> str:
@@ -89,7 +90,8 @@ def _table_block(b: pl.Table) -> str:
 
 def _entry(b: pl.Entry) -> str:
     note = f" ({_line(b.note)})" if b.note else ""
-    summary = f": {b.summary}" if b.summary else ""
+    # Indented, so that each paragraph stays in the list's item.
+    summary = ": " + b.summary.replace("\n\n", "\n\n  ") if b.summary else ""
     return f"- **{_line(b.name)}**{note}{summary}"
 
 
@@ -173,14 +175,13 @@ def _join(blocks: Sequence[pl.Block]) -> str:
     ]
     # A heading with nothing written under it (Raw Vis's pencil lines
     # alone) is left off too.
-    kept = [
-        (block, text)
-        for k, (block, text) in enumerate(written)
-        if not isinstance(block, pl.Heading)
-        or (k + 1 < len(written) and _level(written[k + 1][0]) > block.level)
-    ]
+    kept: list[tuple[pl.Block, str]] = []
+    for block, text in reversed(written):
+        under = _level(kept[-1][0]) if kept else 0
+        if not isinstance(block, pl.Heading) or under > block.level:
+            kept.append((block, text))
     out: list[str] = []
-    for block, text in kept:
+    for block, text in reversed(kept):
         if out and isinstance(block, pl.Entry) and out[-1].startswith("- "):
             out[-1] += "\n" + text
         else:

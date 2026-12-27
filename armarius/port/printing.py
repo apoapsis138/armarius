@@ -9,7 +9,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Final, cast
+from typing import Any, Final, cast
 
 from ..catalog import Catalog, Spell
 from ..print_layout import (
@@ -38,6 +38,7 @@ from .sheet import SeenContext
 from .views import UNKNOWN, character_sheet
 
 type _Answers = Mapping[str, Answer]
+type _Picks = Mapping[str, Any]
 
 _THEMED, _WHITE = "textured", "white"
 
@@ -123,7 +124,7 @@ def _asked(
 
 
 def _options(answers: _Answers) -> PrintOptions:
-    said = {key: str(answer) for key, answer in answers.items()}
+    said = cast("_Picks", answers)  # each one of its question's choices
     return PrintOptions(
         paper=said.get("paper", LETTER),
         textured=said.get("background") != _WHITE,
@@ -134,8 +135,9 @@ def _options(answers: _Answers) -> PrintOptions:
 
 
 def file_stem(name: str) -> str:
-    """`name` as a file's, without the characters Windows refuses."""
-    return re.sub(r'[\\/:*?"<>|]', "", name).strip() or "Untitled"
+    """`name` as a file's, without the characters Windows refuses in one or
+    drops from its end."""
+    return re.sub(r'[\\/:*?"<>|\x00-\x1f]', "", name).strip(" .") or "Untitled"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -207,14 +209,15 @@ class MarkdownForm:
 
     def _path(self, typed: str) -> Path | str:
         """The file `typed` names, or what is wrong with it."""
-        typed = typed.strip().strip('"')
+        typed = typed.strip().strip('"').strip()
         if not typed:
             return "Give the file to write."
         path = self.folder / os.path.expanduser(typed)
         written = path
         if path.suffix.lower() != ".md":
             written = path.parent / f"{path.name}.md"
-        if typed.endswith(("/", "\\")) or path.is_dir() or written.is_dir():
+        ends = re.split(r"[\\/]", typed)[-1]
+        if ends in ("", ".", "..") or path.is_dir() or written.is_dir():
             return "That is a folder: add a file name."
         return written
 

@@ -15,6 +15,8 @@ where it was placed, so nothing is drawn past the page's printed area.
 from __future__ import annotations
 
 import html
+import re
+from bisect import bisect_left
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -58,6 +60,8 @@ from .themes import Palette
 #: The page's printed area, in points from its edges: room for the frame
 #: and the band on the binding (left) side.
 LEFT, RIGHT, TOP, BOTTOM = 62.0, 50.0, 58.0, 58.0
+#: Room for a chapter's heading and a section's above what they head.
+UNDER_HEADINGS = 60.0
 #: The frame's outer and inner rules, in points from the page's edges.
 OUTER, INNER = 22.0, 26.0
 #: The space after each kind of block.
@@ -207,18 +211,16 @@ class Sheet:
             pl.ScoreBoxes: self._boxes,
             pl.Facts: self._facts,
             pl.Paragraph: self._paragraph,
-            pl.Table: self._table,
             pl.Entry: self._entry,
-            pl.Flow: self._flow,
-            pl.Columns: self._columns,
             pl.Condition: self._condition,
             pl.CombatSummary: self._combat,
             pl.Weapons: self._weapons,
             pl.Equipment: self._equipment,
             pl.GrimoireTitle: self._grimoire_title,
-            pl.Spell: self._spell,
             pl.Blanks: self._blanks,
         }
+        #: The document's blocks, a paragraph longer than a page in parts.
+        self.blocks = [part for block in doc.blocks for part in self._parted(block)]
 
     # ------------------------------------------------------------ text
 
@@ -231,6 +233,29 @@ class Sheet:
         metrics = QFontMetricsF(font, self.writer)
         flags = int(Qt.TextFlag.TextWordWrap)
         return metrics.boundingRect(QRectF(0, 0, width, 100000), flags, words).height()
+
+    def parts(self, words: str, font: QFont, width: float) -> list[str]:
+        """`words` in parts broken between words, each short enough for one
+        page under its headings; all of them together if they fit."""
+        found: list[str] = []
+        room = self.height - UNDER_HEADINGS
+        while self.text_height(words, font, width) > room:
+            ends = [match.start() for match in re.finditer(r"\s+|$", words)]
+            past = bisect_left(
+                ends,
+                True,
+                key=lambda end: self.text_height(words[:end], font, width) > room,
+            )
+            cut = ends[max(past - 1, 0)]
+            found.append(words[:cut])
+            words = words[cut:].lstrip()
+        return [*found, words]
+
+    def _parted(self, block: pl.Block) -> list[pl.Block]:
+        if not isinstance(block, pl.Paragraph):
+            return [block]
+        parts = self.parts(block.text, self._paragraph_font(block), self.width)
+        return [replace(block, text=part) for part in parts]
 
     def text(
         self,
@@ -468,15 +493,17 @@ class Sheet:
     #: The space between a spell's paragraphs.
     SPELL_GAP = 4.0
 
-    def _spell_parts(self, block: pl.Spell) -> list[str]:
+    def _spell_parts(self, block: pl.Spell, width: float) -> list[str]:
         """A spell's description, paragraph by paragraph."""
-        return [p.strip() for p in _plain(block.description).split("\n\n") if p.strip()]
+        told = [p.strip() for p in _plain(block.description).split("\n\n")]
+        font = _font(9.5)
+        return [part for p in told if p for part in self.parts(p, font, width - 10)]
 
     def _spell_rows(self, block: pl.Spell, width: float) -> tuple[float, ...]:
         """Each paragraph's height, with the space before it."""
         return tuple(
             self.SPELL_GAP + self.text_height(part, _font(9.5), width - 10)
-            for part in self._spell_parts(block)
+            for part in self._spell_parts(block, width)
         )
 
     def _spell_h(self, block: pl.Spell, width: float) -> float:
@@ -865,7 +892,7 @@ class Sheet:
     ) -> None:
         """A spell: its head, then its paragraphs; a part of one longer than
         a page sets its head again, its name marked continued."""
-        parts = self._spell_parts(block)
+        parts = self._spell_parts(block, w)
         first, last = (part.first, part.last) if part and part.last else (0, len(parts))
         name = block.name + (" (continued)" if first else "")
         self.text(QRectF(x, y, w, 16), name, _font(11.5, bold=True, caps=True))
@@ -966,7 +993,7 @@ class Sheet:
 
     def pieces(self) -> list[pl.Piece]:
         pieces: list[pl.Piece] = []
-        for block in self.doc.blocks:
+        for block in self.blocks:
             if isinstance(block, pl.NewPage):
                 pieces.append(pl.Piece(0, new_page=True, soft=block.soft))
             elif isinstance(block, pl.Table):
@@ -1024,7 +1051,7 @@ class Sheet:
                     self.writer.newPage()
                 self.frame(number)
                 for place in page:
-                    block = self.doc.blocks[place.index]
+                    block = self.blocks[place.index]
                     self.paint(
                         block, self.left, self.top + place.top, self.width, place
                     )

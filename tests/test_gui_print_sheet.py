@@ -89,6 +89,25 @@ def test_several_sheets_print_as_one_pdf_with_a_bookmark_each(
     assert outline_titles(pdf) == ["Flamma", "Wulf"]
 
 
+def test_words_longer_than_a_page_run_on(app: QApplication):
+    long = " ".join(f"word{n}" for n in range(3000))
+    spell = pl.Spell("Long", "CrIg 5", "", "", long)
+    for block in (pl.Paragraph(long), spell):
+        doc = pl.Document("T", "", [pl.Heading("Secrets"), block])
+        sheet = Sheet(doc, STORYGUIDE, QPdfWriter(QBuffer()))
+        pieces = sheet.pieces()
+        pages = pl.paginate(pieces, sheet.height)
+        assert len(pages) > 2 and len(pages[0]) == 2  # the heading isn't alone
+        for place in (place for page in pages for place in page):
+            piece = pieces[place.index]
+            rows = piece.rows[place.first : place.last]
+            tall = piece.header + sum(rows) if rows else piece.height
+            assert place.top + tall <= sheet.height
+        told = [b for b in sheet.blocks if isinstance(b, pl.Paragraph)]
+        said = [b.text for b in told] or sheet._spell_parts(spell, sheet.width)
+        assert " ".join(said) == long
+
+
 SECRET = Secret(id="s-1", title="Lineage", text="Her true master was Tytalus")
 
 

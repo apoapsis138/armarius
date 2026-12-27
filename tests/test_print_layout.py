@@ -13,7 +13,7 @@ from conftest import new_saga
 
 from armarius import print_layout as pl
 from armarius.catalog import load_definitive_edition
-from armarius.port.printing import printed_sheet
+from armarius.port.printing import MarkdownForm, PrintForm, printed_sheet
 from armarius.records import (
     TROUPE,
     AbilityXp,
@@ -35,11 +35,14 @@ MAGUS = Character(
     type="magus",
     house="house_flambeau",
     covenant_id="cov-hidden",
+    sigil_holder_id="ch-hidden",
+    presence=-1,
     stamina=1,
     armor_protection=2,
     encumbrance=1,
     arts=(ArtXp(art="creo", xp=15), ArtXp(art="ignem", xp=55)),
     abilities=(
+        AbilityXp(id="ab_lost", xp=5),
         AbilityXp(id="ab_awareness", xp=30, specialty="searching"),
         AbilityXp(id="ab_magic_theory", xp=30),
     ),
@@ -67,6 +70,7 @@ MAGUS = Character(
 )
 #: Home to a magus, unknown to the players.
 HIDDEN = Covenant(id="cov-hidden", name="Val-Negra")
+HOLDER = Character(id="ch-hidden", name="Quintus", type="magus")
 STORYGUIDE = pl.PrintOptions(copy=pl.STORYGUIDE_COPY)
 
 
@@ -78,8 +82,60 @@ def printed(
 ) -> pl.Document | None:
     fresh = folder / str(len(list(folder.iterdir())))
     fresh.mkdir()
-    with SagaReader.open(new_saga(fresh, HIDDEN, who)) as saga:
+    with SagaReader.open(new_saga(fresh, HIDDEN, HOLDER, who)) as saga:
         return printed_sheet(saga, viewer, who.id, CATALOG, options)
+
+
+def test_what_is_asked_starts_from_the_last_answers_that_still_fit(tmp_path: Path):
+    known = replace(MAGUS, known=True, sigil_holder_id=None)
+    form = PrintForm(character_id=MAGUS.id)
+    bad = {"sheet": 3, "paper": "Legal", "theme": None, "background": []}
+    with SagaReader.open(new_saga(tmp_path, HIDDEN, known)) as saga:
+
+        def asked(kept: object, viewer: Viewer = DESKTOP) -> dict[str, object]:
+            request = replace(form, kept=kept).request(saga, viewer, CATALOG)
+            assert request is not None
+            return {q.key: q.now for q in request.asked().questions}
+
+        first = asked(None)
+        assert first["copy"] == pl.PLAYER_COPY and first["sheet"] == pl.FULL_RECORD
+        for kept in ("A4", ["A4"], bad, {"copy": pl.STORYGUIDE_COPY}):
+            assert asked(kept) == first
+        assert asked({"paper": pl.A4}) == {**first, "paper": pl.A4}
+        # Only a storyguide is asked which copy, and gets a Player copy unasked.
+        player = Viewer("someone-else", "player")
+        assert "copy" not in asked(None, player)
+        request = form.request(saga, player, CATALOG)
+        assert request is not None
+        answers = {q.key: q.now for q in request.asked().questions}
+        assert request.build(answers) == pl.PrintOptions()
+        nobody = replace(form, character_id="ch-none")
+        assert nobody.request(saga, DESKTOP, CATALOG) is None
+
+
+@pytest.mark.parametrize(
+    ("typed", "written"),
+    [
+        ("Flamma", "Flamma.md"),
+        ('"sub/a.b"', "sub/a.b.md"),
+        *((bad, None) for bad in ("", '" "', ".", "..", "sub/", "sub/.", "there")),
+    ],
+)
+def test_the_markdown_file_is_a_file_in_the_exports_folder(
+    tmp_path: Path, typed: str, written: str | None
+):
+    folder = tmp_path / "exports"  # there is none until something is written
+    if typed == "there":
+        (folder / typed).mkdir(parents=True)
+    form = MarkdownForm(character_id=MAGUS.id, folder=folder)
+    with SagaReader.open(new_saga(tmp_path, HIDDEN, HOLDER, MAGUS)) as saga:
+        request = form.request(saga, DESKTOP, CATALOG)
+    assert request is not None
+    answers = {q.key: q.now for q in request.asked().questions} | {"file": typed}
+    asked = request.asks(answers)
+    assert bool(asked.problem) == (written is None)
+    if written:
+        assert request.build(answers).path == folder / written
 
 
 def _every(blocks: list[pl.Block] | tuple[pl.Block, ...]) -> Iterator[pl.Block]:
@@ -120,13 +176,16 @@ def test_a_magus_full_record_follows_the_page_plan(tmp_path: Path):
         pl.GrimoireTitle("Flamma"),
     ]
     abilities = next(t for t in _of(doc, pl.Table) if t.two_up)
-    assert abilities.groups == ((0, "General"), (1, "Arcane"))
-    assert [cell.text for cell in abilities.rows[0]] == [
+    # One the catalog lacks is in no group, and comes first.
+    assert abilities.groups == ((1, "General"), (2, "Arcane"))
+    assert [cell.text for cell in abilities.rows[1]] == [
         "Awareness",
         "searching",
         "3",
         "30/50",
     ]
+    (scores,) = _of(doc, pl.ScoreBoxes)
+    assert ("Presence", "−1") in scores.items
     # One the catalog lacks is still named, before the Virtues.
     assert _of(doc, pl.Entry)[0].name == "Lost"
 
@@ -151,9 +210,16 @@ def test_the_grimoire_gives_each_spell_in_full(tmp_path: Path):
 
 
 def test_a_copy_holds_only_what_its_reader_may_read(tmp_path: Path):
-    """The players know neither the character nor the covenant."""
+    """The players know neither the character, the covenant nor who holds
+    their voting sigil."""
     whole, players = printed(tmp_path), printed(tmp_path, pl.PrintOptions())
-    hidden = ("The Letter", "They burned it.", "Owes the redcap", "Val-Negra")
+    hidden = (
+        "The Letter",
+        "They burned it.",
+        "Owes the redcap",
+        "Val-Negra",
+        "Quintus",
+    )
     assert all(words in repr(whole) for words in hidden)
     assert not any(words in repr(players) for words in hidden)
     assert "Not their own." in repr(players)
@@ -261,6 +327,10 @@ def test_long_tables_and_columns_run_on():
     assert all(a.last == b.first and b.header for a, b in pairwise(parts))
     tall = [p.top + table.header + sum(rows[p.first : p.last]) for p in parts]
     assert max(tall) <= 300
+    # Few rows, but more than a page of them.
+    few = pl.Piece(840, rows=(280.0,) * 3)
+    for piece in (few, replace(few, two_up=True)):
+        assert len(_pages(piece)) == (2 if piece.two_up else 3)
     # A column never ends on a heading.
     run, keeps = (20.0, 60.0, 20.0, 60.0), (True, False, True, False)
     columns = pl.Piece(160, runs=(run, ()), run_keeps=(keeps, ()))

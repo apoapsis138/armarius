@@ -42,11 +42,11 @@ def test_what_someone_typed_is_never_read_as_markdown(tmp_path: Path):
     notes = (
         "# Not a heading\n1. Not a list\n\n- *Nor* [this](x) <b>\n\n    a_b_c \\ `d`"
     )
-    who = replace(MAGUS, name="Fl*mma | Ex", private_notes=notes)
+    who = replace(MAGUS, name="Fl*mma | Ex #", private_notes=notes)
     doc = printed(tmp_path, who=who)
     assert doc is not None
     text = render(doc)
-    assert text.startswith("# Fl\\*mma \\| Ex\n")
+    assert text.startswith("# Fl\\*mma \\| Ex \\#\n")
     assert "\\# Not a heading\n1\\. Not a list\n\n\\- \\*Nor\\* " in text
     assert "\\[this\\](x) \\<b\\>\n\na\\_b\\_c \\\\ \\`d\\`" in text
 
@@ -65,3 +65,12 @@ def test_a_cell_keeps_its_column_and_an_empty_heading_goes():
     )
     assert "| **x\\|y z** |  |" in _written(table)
     assert _written(pl.Heading("Raw Vis"), pl.Blanks(), pl.Heading("Secrets")) == "\n"
+    nothing = pl.Heading("Chapter"), pl.Heading("Raw Vis", 2), pl.Blanks()
+    assert _written(*nothing) == "\n"
+
+
+def test_a_virtue_of_several_paragraphs_stays_one_item_of_the_list():
+    text = _written(
+        pl.Entry("Visions", "", "One.\n\nTwo."), pl.Entry("Tough", "", "+3")
+    )
+    assert text == "- **Visions**: One.\n\n  Two.\n- **Tough**: +3\n"

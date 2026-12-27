@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final, Literal
 
 from .records import FORMS, TECHNIQUES
 from .rules import FATIGUE_LEVELS, in_points, short_arts, wound_ranges
@@ -35,15 +35,25 @@ if TYPE_CHECKING:
 
 # ---------------------------------------------------------------- options
 
-LETTER, A4 = "Letter", "A4"
+type Paper = Literal["Letter", "A4"]
+type Copy = Literal["player", "storyguide"]
+type SheetKind = Literal["play", "full"]
+
+LETTER: Final = "Letter"
+A4: Final = "A4"
 #: Each paper size in points (1/72 inch), portrait.
-PAPER_POINTS = {LETTER: (612.0, 792.0), A4: (595.0, 842.0)}
+PAPER_POINTS: Final[dict[Paper, tuple[float, float]]] = {
+    LETTER: (612.0, 792.0),
+    A4: (595.0, 842.0),
+}
 
 #: Who a copy is for: the table (what the players may read) or the
 #: storyguide (everything).
-PLAYER_COPY, STORYGUIDE_COPY = "player", "storyguide"
+PLAYER_COPY: Final = "player"
+STORYGUIDE_COPY: Final = "storyguide"
 #: A character's sheet: a short one to play from, or the whole record.
-PLAY_SHEET, FULL_RECORD = "play", "full"
+PLAY_SHEET: Final = "play"
+FULL_RECORD: Final = "full"
 #: The theme a sheet is printed in: each in its House's colours (a magus,
 #: their laboratory and familiar in their House's theme; anything else in
 #: Scriptorum), or a theme by name (style.palettes).
@@ -59,10 +69,10 @@ class PrintOptions:
     the desktop, whether the app is dark, the brightness a sheet on the
     theme's paper prints in."""
 
-    paper: str = LETTER
+    paper: Paper = LETTER
     textured: bool = True
-    copy: str = PLAYER_COPY
-    sheet: str = FULL_RECORD
+    copy: Copy = PLAYER_COPY
+    sheet: SheetKind = FULL_RECORD
     theme: str = HOUSE_COLOURS
     dark: bool = False
 
@@ -87,7 +97,7 @@ class Symbol:
     """A symbol drawn beside a word: an Art's ("art", "Creo"), or an
     Ability's mark ("ability", "Magic Theory", "Arcane")."""
 
-    kind: str
+    kind: Literal["art", "ability"]
     name: str
     category: str = ""
 
@@ -98,7 +108,7 @@ class Cell:
     and any symbol before it."""
 
     text: str
-    style: str = ""
+    style: Literal["", "italic", "bold"] = ""
     symbol: Symbol | None = None
 
 
@@ -109,7 +119,7 @@ class Column:
 
     title: str
     width: float
-    align: str = "l"
+    align: Literal["l", "c", "r"] = "l"
 
 
 @dataclass(frozen=True)
@@ -455,10 +465,12 @@ class _Paginator:
 
     def splits(self, piece: Piece) -> bool:
         """Whether a piece may run on to the next page: columns side by
-        side, or a table long enough to leave the fewest rows on each; a
-        piece kept whole only when it is longer than a page."""
+        side, a table long enough to leave the fewest rows on each, or any
+        rows longer than a page."""
+        if piece.rows and piece.height > self.height:
+            return True
         if piece.whole:
-            return bool(piece.rows) and piece.height > self.height
+            return False
         return bool(piece.runs) or len(piece.rows) >= 2 * MIN_ROWS
 
     def first_part(self, piece: Piece) -> float:
@@ -733,7 +745,7 @@ def _abilities(section: SectionView) -> list[Block]:
     rows: list[tuple[Cell, ...]] = []
     groups: list[tuple[int, str]] = []
     for title, entries in _groups(section):
-        groups.append((len(rows), title))
+        groups += [(len(rows), title)] if title else []
         for entry in entries:
             name, specialty, score, xp = _cells(entry, 4)
             rows.append(
@@ -795,13 +807,18 @@ def _virtue_and_flaw_names(section: SectionView) -> list[Block]:
     return [*loose, Columns(left, right)] if names else [*loose]
 
 
+def _named_scores(section: SectionView) -> tuple[tuple[str, str], ...]:
+    """Each entry's name and score, a negative one with a minus sign."""
+    return tuple((e.cells[0], e.cells[1].replace("-", "−")) for e in section.entries)
+
+
 def _characteristics(section: SectionView) -> list[Block]:
-    return [ScoreBoxes(tuple((e.cells[0], e.cells[1]) for e in section.entries))]
+    return [ScoreBoxes(_named_scores(section))]
 
 
 def _scores(section: SectionView) -> list[Block]:
     """Personality Traits or Reputations, with their scores."""
-    pairs = tuple((entry.cells[0], entry.cells[1]) for entry in section.entries)
+    pairs = _named_scores(section)
     return [Heading(section.title, 2), Facts(pairs)] if pairs else []
 
 
@@ -822,8 +839,7 @@ def _arts_table(section: SectionView, kind: str, *, two_up: bool = False) -> Tab
 
 
 def _arts(section: SectionView) -> list[Block]:
-    """The Techniques beside the Forms, which are in two columns. Raw vis has
-    one pencil line, so that it isn't alone on the next page."""
+    """The Techniques beside the Forms, which are in two columns."""
     techniques = (_arts_table(section, "technique"),)
     forms = (_arts_table(section, "form", two_up=True),)
     return [Heading("Hermetic Arts"), Columns(techniques, forms, 1 / 3)]
@@ -887,8 +903,8 @@ def _spell_lines(spells: Sequence[KnownSpell]) -> list[Block]:
 
 
 def _grimoire(owner: str, spells: Sequence[KnownSpell]) -> list[Block]:
-    """The spells by Form, each with its description; a spell is a block, so
-    it is never split between pages."""
+    """The spells by Form, each with its description. A spell is a block,
+    so it is split between pages only when it is longer than one."""
     if not spells:
         return []
     blocks: list[Block] = [NewPage(), GrimoireTitle(owner)]
@@ -987,6 +1003,7 @@ def character_document(
         found = {section.key: section for section in sheet.sections}
         return [b for key in keys if key in found for b in writers[key](found[key])]
 
+    # One pencil line, so that it isn't alone on the next page.
     vis: list[Block] = [Heading("Raw Vis", 2), Blanks(1)]
     magic = parts("arts", "casting_scores")
     blocks = [Title(sheet.name, sheet.subtitle), *parts("characteristics")]
