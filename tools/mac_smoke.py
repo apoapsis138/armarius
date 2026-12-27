@@ -87,11 +87,18 @@ def too_new(app: Path, oldest: str) -> list[str]:
     return found
 
 
-def window_missing(program: Path) -> str:
-    """Why `program` has no window of a real size yet, or "" if it has."""
-    running = subprocess.run(
-        ["pgrep", "-f", str(program)], capture_output=True, text=True, check=False
+def running(program: Path) -> set[int]:
+    """The ids of the processes that run `program`."""
+    said = subprocess.run(
+        ["ps", "-axo", "pid=,comm="], capture_output=True, text=True, check=True
     )
+    rows = (line.split(maxsplit=1) for line in said.stdout.splitlines())
+    return {int(row[0]) for row in rows if row[1:] == [str(program)]}
+
+
+def window_missing(ids: set[int]) -> str:
+    """Why none of the processes has a window of a real size yet, or "" if
+    one has."""
     listed = subprocess.run(
         ["osascript", "-l", "JavaScript", "-e", _WINDOWS],
         capture_output=True,
@@ -101,7 +108,6 @@ def window_missing(program: Path) -> str:
     if listed.returncode:
         return f"the windows couldn't be listed: {listed.stderr.strip()}"
     windows = json.loads(listed.stdout)
-    ids = {int(pid) for pid in running.stdout.split()}
     if any(pid in ids and width > 400 for pid, width in windows):
         return ""
     return f"no window; its processes: {sorted(ids)}, windows on screen: {windows}"
@@ -147,11 +153,17 @@ def opens(app: Path) -> None:
     log = paths.data_dir() / "desktop.log"
     command = ["open", "-n", "-W", "--env", f"{paths.ENV_VAR}={paths.data_dir()}"]
     command += ["--stdout", str(log), "--stderr", str(log), str(app)]
+    before = running(program)
+
+    def missing() -> str:
+        return window_missing(running(program) - before)
+
     try:
-        check("the app opens a window", command, lambda: window_missing(program), log)
+        check("the app opens a window", command, missing, log)
     finally:
         # `open` only waits for the app: ending it leaves the app running.
-        subprocess.run(["pkill", "-9", "-f", str(program)], check=False)
+        for pid in running(program) - before:
+            subprocess.run(["kill", "-9", str(pid)], check=False)
 
 
 def hosts(app: Path, saga_id: str) -> None:
