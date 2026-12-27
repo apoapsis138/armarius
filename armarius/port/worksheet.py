@@ -272,7 +272,7 @@ def _concept(context: SeenContext) -> Iterator[Fact]:
             label="House",
             value=house_marked(house, context.catalog)
             if house is not None
-            else "(none)",
+            else character.house or "(none)",
             citation=house.text_citation if house is not None else None,
             details=house_summary(house, context.catalog)
             if house is not None

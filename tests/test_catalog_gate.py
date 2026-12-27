@@ -48,6 +48,7 @@ from armarius.catalog import (
     FactName,
     HandlerName,
     HasFact,
+    House,
     MythicCompanionKind,
     Spell,
     TotalKind,
@@ -166,7 +167,9 @@ def test_definitive_edition_catalog_passes_gate_with_no_supplements() -> None:
             assert entry.id.startswith("table_")
         if isinstance(entry, ArtEntry):
             assert entry.id == f"art_{entry.art}"
-        if isinstance(entry, ArtEntry | MythicCompanionKind | Spell | VirtueOrFlaw):
+        if isinstance(
+            entry, ArtEntry | House | MythicCompanionKind | Spell | VirtueOrFlaw
+        ):
             # The book's words and nothing of the copy they were taken from.
             assert entry.text and not re.search(r"<|\]\(", entry.text), entry.id
         if isinstance(entry, Spell):
@@ -942,21 +945,20 @@ def test_catalog_id_literal_guard_catches_leak(tmp_path: Path) -> None:
 
 
 def long_text_problems(catalog: Catalog) -> list[str]:
-    """Entries with text/summary fields (`Ability`, `AbilityTypeEntry`,
-    `ArtEntry`, `MythicCompanionKind`, `Spell`, `VirtueOrFlaw`) that lack a
-    summary over `LONG_TEXT`, have a summary over `LONG_TEXT`, or carry a
-    summary on short text."""
+    """Entries with text/summary fields that lack a summary over `LONG_TEXT`,
+    have a summary over `LONG_TEXT`, or carry a summary on short text."""
     bad: list[str] = []
+    with_text = (
+        Ability,
+        AbilityTypeEntry,
+        ArtEntry,
+        House,
+        MythicCompanionKind,
+        Spell,
+        VirtueOrFlaw,
+    )
     for entry in catalog.entries.values():
-        if not isinstance(
-            entry,
-            Ability
-            | AbilityTypeEntry
-            | ArtEntry
-            | MythicCompanionKind
-            | Spell
-            | VirtueOrFlaw,
-        ):
+        if not isinstance(entry, with_text):
             continue
         if len(entry.text) > LONG_TEXT and not entry.summary:
             bad.append(f"{entry.id}: text over {LONG_TEXT} characters needs a summary")

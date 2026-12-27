@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import tempfile
 from dataclasses import replace
 from pathlib import Path
 
@@ -33,9 +35,12 @@ from creation_kit import (
 
 from armarius.catalog import (
     DE_BOOK,
+    LONG_TEXT,
     Catalog,
+    CatalogError,
     EntryRef,
     House,
+    load_catalog,
     load_definitive_edition,
 )
 from armarius.commands import (
@@ -625,3 +630,41 @@ def test_what_a_house_gave_is_known_once_its_pack_is_gone(houses: Catalog):
     # Nor is it the House's, and so taken back with it, unless it says so.
     unsaid = replace(awareness, grants=(replace(grant, by_house=False),))
     assert check(of(replace(joined, abilities=(unsaid,)))) == "✘"
+
+    # Every shipped DE House carries leadership, domus magna, and pp. 13-17 text.
+    de_houses = [e for e in shipped.entries.values() if isinstance(e, House)]
+    assert len(de_houses) == 12
+    for house in de_houses:
+        assert house.leader_title and house.leader, house.id
+        assert house.domus_magna and house.tribunal, house.id
+        assert house.text_page in range(13, 18), house.id
+        assert len(house.text) > LONG_TEXT and 0 < len(house.summary) <= LONG_TEXT
+
+    # House metadata validation refuses mismatched leader, tribunal, or text fields.
+    base = {
+        "id": "house_bad",
+        "kind": "house",
+        "name": "Bad",
+        "book": DE_BOOK,
+        "page": 46,
+        "verified": True,
+        "grants": {},
+    }
+    bad_fields = (
+        {"leader": "Muscaria"},
+        {"leader_title": "Prima"},
+        {"tribunal": "Rhine Tribunal"},
+        {"text_page": 0},
+        {"text": "x" * (LONG_TEXT + 1)},
+        {"text": "x" * (LONG_TEXT + 1), "summary": "y" * (LONG_TEXT + 1)},
+    )
+    with tempfile.TemporaryDirectory() as root:
+        folder = Path(root)
+        for index, patch in enumerate(bad_fields):
+            sub = folder / f"bad_{index}"
+            sub.mkdir()
+            (sub / "houses.json").write_text(
+                json.dumps({"entries": [{**base, **patch}]}), encoding="utf-8"
+            )
+            with pytest.raises(CatalogError):
+                load_catalog(sub, require_verified=True, allowed_books=(DE_BOOK,))

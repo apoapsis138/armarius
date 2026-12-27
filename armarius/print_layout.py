@@ -967,7 +967,13 @@ def _notes(section: SectionView) -> list[Block]:
 
 def _hermetic_background(section: SectionView) -> list[Block]:
     facts = _told(section)
-    return [Heading("Hermetic Background"), Facts(facts, 3)] if facts else []
+    blocks: list[Block] = [Facts(facts, 3)] if facts else []
+    for title, entries in _groups(section):
+        if title:
+            paragraphs = [b for e in entries for b in _paragraphs(e.cells[1])]
+            if paragraphs:
+                blocks += [Heading(title, 2), *paragraphs]
+    return [Heading("Hermetic Background"), *blocks] if blocks else []
 
 
 #: How each section of the sheet is set on the full record, by its key.

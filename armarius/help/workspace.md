@@ -152,9 +152,11 @@ The eight Characteristics, each a card with its score. Choose one to read about 
 ### Hermetic Background
 <!-- help: section-hermetic-background -->
 
-The House of anyone who belongs to the Order, and the age a magus's apprenticeship began. No one else's sheet has it. A House is chosen on the Worksheet, while they are In Creation.
+The House of anyone who belongs to the Order, its Prima or Primus and domus magna, and the age a magus's apprenticeship began. No one else's sheet has it. A House is chosen on the Worksheet, while they are In Creation. Click the House's name to read its description in the Inspector, with [More](help:read-in-full) for the full text.
 
-**Voting sigil** says who holds it. Every member of the Order holds their own unless their storyguide chooses otherwise with **Edit**. Only another member of the Order can hold it for them (DE p. 224).
+**Voting Sigil held by** shows **Self** when they cast their own vote, or the holder's name and House when another member of the Order holds it (DE p. 224). Only the storyguide can change who holds it, with **Edit**.
+
+**Wizard's Sigil**, shown for a magus, holds the distinctive mark left on their magic (DE p. 45). Their player or storyguide writes and changes it with **Edit**.
 
 ### Personality Traits
 <!-- help: section-personality-traits -->
@@ -225,7 +227,7 @@ A player changes their own character's Virtues and Flaws only while the characte
 ### Read in full
 <!-- help: read-in-full -->
 
-A Virtue, a Flaw, an Ability or an Art with a long entry, over 750 characters, shows a summary. **More**, in the Inspector, opens the whole of it in a window of its own. **Close** closes it. It changes nothing, and a player can read it too.
+A Virtue, a Flaw, an Ability, an Art or a House with a long entry, over 750 characters, shows a summary. **More**, in the Inspector, opens the whole of it in a window of its own. **Close** closes it. It changes nothing, and a player can read it too.
 
 A list you add or choose from shows the same text for the highlighted entry, with **Read in full**. Closing the window takes you back to the list as you left it.
 
@@ -384,7 +386,9 @@ The Concept step also has **Edit type** and **Edit Age**. The steps follow the t
 
 Anyone with an apprenticeship ahead of them also has **Edit Age of Apprenticeship** there. Leave it empty if you haven't decided. The years of creation that end or begin at an apprenticeship aren't counted until it is set.
 
-**Edit House**, on the Concept step, chooses a magus's House and what that House lets them choose. Its free Virtue and any Ability it gives are added when you save. If the character had already paid for that Virtue, it becomes the free one and its points come back. Leaving a House takes off what it gave. The window says all of this before you save.
+**Edit House**, on the Concept step, lists the Houses you can join, with each House's Prima or Primus, domus magna and summary, and **Read in full** for the whole book text. Choosing a House with options to pick opens a second window for those choices. Its free Virtue and any Ability it gives are added when you save. If the character had already paid for that Virtue, it becomes the free one and its points come back. Leaving a House takes off what it gave. The window says all of this before you save.
+
+Once a House is chosen, click its name on the Concept step or in [Hermetic Background](help:section-hermetic-background) to read its summary in the Inspector, with [More](help:read-in-full) for the full text.
 
 Someone who isn't a magus can join only the House a Virtue opens to them: a Redcap belongs to House Mercere. They get none of its benefits as a magus would.
 

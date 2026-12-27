@@ -30,7 +30,7 @@ from ..seats import SeenCharacter, Viewer, as_seen, readable, seen
 from ..store import SagaReads
 from .biography import may_write
 from .creation import Subject, called, character_read, subject, text
-from .description import house_summary
+from .description import house_marked, house_summary
 from .entry_choices import Asking, GivenFor, joined, listed_entry, tick_from
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary
@@ -54,12 +54,22 @@ class EditHouseForm:
         context = _with_ids(found.context)
         character = context.character
         houses = {house.id: house for house in open_houses(context)}
+        held_house = character.house
+        unlisted = held_house if held_house and held_house not in houses else None
+        extra: tuple[Entry, ...] = ()
+        if unlisted is not None:
+            known = catalog.known(unlisted)
+            if isinstance(known, House):
+                extra = (_listed_house(catalog, known, marked=True),)
+            else:
+                extra = (Entry(key=unlisted, cells=(unlisted,)),)
         listing = SectionView(
             key="Houses",
             title="Houses",
             columns=("Name",),
             entries=(
                 Entry(key=NONE, cells=("(none selected)",)),
+                *extra,
                 *(_listed_house(catalog, house) for house in houses.values()),
             ),
         )
@@ -72,15 +82,19 @@ class EditHouseForm:
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, ChooseHouse]:
             asking = Asking(room, given)
-            now = character.house or NONE
+            now = held_house or NONE
             question = Question(
                 key="house",
                 label="House",
                 kind="pick",
-                now=now if now in houses else NONE,
+                now=now,
                 listing=listing,
             )
             picked = asking.picked(question)
+            if unlisted is not None and picked == unlisted:
+                asking.wrong(
+                    "Choose an available House, or (none selected) to leave it."
+                )
             house = houses.get(picked)
             choices = choices_of_house(context, house) if house else ()
             picks = asking.gifts(choices, before(picked), picked)
@@ -263,7 +277,11 @@ class HermeticBackgroundForm:
                 casts = holder == NONE
                 new_holder = None if casts else holder
                 voting_changed = holder != (held or NONE)
-                versions = {id: others[id][1] for id in (held, holder) if id in others}
+                versions = (
+                    {id: others[id][1] for id in (held, holder) if id in others}
+                    if voting_changed
+                    else {}
+                )
             who_name = called(found.seen)
             if sigil_changed and voting_changed:
                 words = f"{who_name}'s Hermetic Background changed."
@@ -491,10 +509,11 @@ def _abilities(
     }
 
 
-def _listed_house(catalog: Catalog, house: House) -> Entry:
+def _listed_house(catalog: Catalog, house: House, *, marked: bool = False) -> Entry:
+    label = house_marked(house, catalog) if marked else house.label()
     return Entry(
         key=house.id,
-        cells=(house.label(),),
+        cells=(label,),
         citation=house.text_citation,
         details=house_summary(house, catalog),
     )
