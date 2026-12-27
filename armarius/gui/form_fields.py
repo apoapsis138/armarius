@@ -129,7 +129,8 @@ def _short_text_field(question: Question, said: Said) -> Field:
 
 def _long_text_field(question: Question, said: Said) -> Field:
     box = QPlainTextEdit()
-    box.setFont(serif(VALUE))
+    if question.key == "wizard_sigil":
+        box.setFont(serif(VALUE))
     box.setFixedHeight(_LONG_TEXT)
     box.setTabChangesFocus(True)
 

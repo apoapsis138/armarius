@@ -6,9 +6,9 @@ EB Garamond sets everything but data: a table's figures (each column
 after its first) and typed field text are in the system's UI face
 (Segoe UI on Windows), where figures line up and read quickly.
 
-One named exception: the Chronicle line (#chronicle-line) is typed field
-text set in VALUE's Garamond, since what is typed there becomes a Message,
-and it reads as the Message will.
+Named exceptions: the Chronicle line (`#chronicle-line`) and a magus's
+Wizard's Sigil box are typed prose set in VALUE's Garamond, so they read
+as they will on the page.
 """
 
 from __future__ import annotations

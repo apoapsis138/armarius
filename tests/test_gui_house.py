@@ -262,6 +262,7 @@ def _edit_sigil_as_player(
         assert list(fields) == ["Wizard's Sigil"]
         sigil = fields["Wizard's Sigil"]
         assert isinstance(sigil, QPlainTextEdit)
+        assert sigil.font().family() == "EB Garamond"
         sigil.setPlainText("A scent of lavender and ozone.")
         press(box, "Save")
 
@@ -515,6 +516,42 @@ def _assert_out_unknown_and_bare_houses(
     assert not bare_hb.entries[0].details.abridged
 
 
+def _assert_prefilled_ex_miscellanea(tmp_path: Path, catalog: Catalog) -> None:
+    """Pre-filled House gifts are not repeated in Edit House's 'Next, choose'."""
+    ex_grant = Grant(
+        by="house_ex_miscellanea",
+        by_house=True,
+        reason="House Ex Miscellanea",
+        book="DE",
+        page=46,
+    )
+    ex_magus = replace(
+        PIA,
+        id="ch-ex",
+        name="Ebroin",
+        house="house_ex_miscellanea",
+        virtues_and_flaws=(
+            TakenEntry(
+                id="vf_adept_laboratory_student",
+                grant=replace(ex_grant, choice="minor_virtue"),
+            ),
+            TakenEntry(
+                id="vf_archieunuch",
+                grant=replace(ex_grant, choice="major_virtue"),
+            ),
+        ),
+    )
+    ex_dir = tmp_path / "ex"
+    ex_dir.mkdir()
+    ex_path = saga(ex_dir, records=(ex_magus,))
+    with SagaReader.open(ex_path) as reader:
+        ex_form = EditHouseForm(character_id=ex_magus.id).request(
+            reader, DESKTOP, catalog
+        )
+        assert ex_form is not None
+        assert ex_form.asked().says == "Next, choose: Major Hermetic Flaw."
+
+
 def test_house_edge_cases_and_sigil_concurrency(tmp_path: Path):
     """Edge cases for House display and Wizard's Sigil editing: disputed
     leadership, non-magi, out-of-play/unknown/bare Houses, and concurrent
@@ -615,6 +652,7 @@ def test_house_edge_cases_and_sigil_concurrency(tmp_path: Path):
         assert isinstance(writer.submit(sigil_cmd).result(10), Applied)
     assert _saved(path, held_magus.id).wizard_sigil == "Smell of ozone."
     assert _saved(path, held_magus.id).sigil_holder_id == holder.id
+    _assert_prefilled_ex_miscellanea(tmp_path, catalog)
 
 
 def test_a_player_says_when_their_own_companion_was_apprenticed(tmp_path: Path):

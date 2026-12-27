@@ -118,9 +118,7 @@ class EditHouseForm:
                     yield f"{check.mark} {check.words.rstrip('.')} ({page})."
 
             asked = _asked(asking, says)
-            later = [
-                each.label for each in asked.questions[1:] if not given.get(each.key)
-            ]
+            later = [each.label for each in asking.unanswered if each.key != "house"]
             if later and asking.unmade:
                 return replace(asked, says=f"Next, choose: {', '.join(later)}.")
             return asked
@@ -191,9 +189,7 @@ class StatusVirtueForm:
                 lambda: _told(context, choose_kind(context, kind, chosen.picks), kind),
             )
             # The list is on its own, so it says what its box asks next.
-            later = [
-                each.label for each in asked.questions[1:] if not given.get(each.key)
-            ]
+            later = [each.label for each in asked.questions[1:]]
             if later and asking.unmade:
                 return replace(asked, says=f"Next, choose: {', '.join(later)}.")
             return asked
