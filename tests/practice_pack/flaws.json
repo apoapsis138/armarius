@@ -36,6 +36,30 @@
       "book": "Practice Pack",
       "page": 12,
       "verified": false
+    },
+    {
+      "id": "practice:clashing_pairs",
+      "kind": "flaw",
+      "name": "Clashing Pairs (Practice)",
+      "size": "minor",
+      "category": "general",
+      "text": "Two distinct pairs of Technique and Form refuse to mix.",
+      "blanks": [
+        {"name": "first technique", "kind": "technique"},
+        {"name": "first form", "kind": "form"},
+        {"name": "second technique", "kind": "technique"},
+        {"name": "second form", "kind": "form"}
+      ],
+      "choice_groups": [
+        ["first technique", "first form"],
+        ["second technique", "second form"]
+      ],
+      "most_copies": null,
+      "most_alike": 1,
+      "not_applied": [{"effect": "Two Art pairs refuse to mix", "at_table": "Practice example."}],
+      "book": "Practice Pack",
+      "page": 16,
+      "verified": false
     }
   ]
 }

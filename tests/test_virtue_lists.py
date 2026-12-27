@@ -19,6 +19,7 @@ from conftest import made_up_pack
 
 from armarius.catalog import (
     STAGE_TOTALS,
+    AmountModifier,
     Asked,
     Catalog,
     CatalogError,
@@ -40,7 +41,7 @@ LISTS: dict[str, dict[str, list[str]]] = json.loads(
     (Path(__file__).parent / "printed_virtue_lists.json").read_text("utf-8")
 )
 #: How many printed there have no entry yet. It may only shrink.
-NOT_YET = {"virtue": 48, "flaw": 64}
+NOT_YET = {"virtue": 0, "flaw": 0}
 #: Each printed in one place in a list and another in its own entry, which is
 #: right: where the entry says it belongs, and the entry's page. The lists leave
 #: the last three out, and Folk Magic is a Virtue and no Flaw.
@@ -163,15 +164,7 @@ def test_no_entry_is_silent_about_what_it_does():
 
 #: Ids the shipped catalog names before it has an entry for them. An id leaves it
 #: when its entry ships, and joins it only with the entry that names it.
-AWAITING = {
-    "vf_blatant_gift",
-    "vf_faerie_magic",
-    "vf_gentle_gift",
-    "vf_heartbeast",
-    "vf_life_boost",
-    "vf_the_enigma",
-    "vf_verditius_magic",
-}
+AWAITING: set[str] = set()
 
 
 def ids_in(condition: Asked | None) -> set[str]:
@@ -190,6 +183,7 @@ def ids_named(catalog: Catalog) -> set[str]:
         flaws = (flaw.entry for flaw in grants.flaws)
         given = (*grants.entries, *grants.abilities, *options, *flaws)
         named.update(ref.id for ref in given)
+        named.update(slot.entry for slot in grants.slots if slot.entry)
 
     for entry in catalog.entries.values():
         if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
@@ -204,7 +198,9 @@ def ids_named(catalog: Catalog) -> set[str]:
             named.update(
                 modifier.target
                 for modifier in entry.modifiers
-                if modifier.target and modifier.total in (*STAGE_TOTALS, "ability")
+                if isinstance(modifier, AmountModifier)
+                and modifier.target
+                and modifier.total in (*STAGE_TOTALS, "ability")
             )
         elif isinstance(entry, CreationStage):
             named.update(entry.abilities)

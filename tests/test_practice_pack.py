@@ -38,7 +38,7 @@ from armarius.commands import (
 )
 from armarius.port import Told, bring_in, character_sheet, character_worksheet
 from armarius.records import ArtXp, Character, Chosen, TakenEntry
-from armarius.rules import NO_AURA, RuleContext, soak_total
+from armarius.rules import NO_AURA, Pick, RuleContext, soak_total
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
@@ -105,6 +105,69 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
         _take(writer, path, "drill_yard_child")
         _take(writer, path, "extra_chores")
         _take(writer, path, "too_old_for_this")
+        _take(writer, path, "silent_craft", Chosen(blank="ability", value="ab_swim"))
+        lang = Chosen(blank="ability", value="ab_living_language", detail="French")
+        assert_refused_unchanged(
+            writer,
+            path,
+            lambda: send(
+                writer,
+                path,
+                TakeVirtueOrFlaw,
+                actor=Desk(),
+                entry=EntryRef(id="practice:silent_craft", choices=(lang,)),
+            ),
+            match="Language",
+        )
+        lineage = send(
+            writer,
+            path,
+            TakeVirtueOrFlaw,
+            actor=Desk(),
+            entry=EntryRef(id="practice:turnip_lineage"),
+            picks=(
+                Pick(
+                    choice="lineage_gift",
+                    entry=EntryRef(id="practice:padded"),
+                ),
+            ),
+        )
+        assert isinstance(lineage, Applied)
+        pair_one = (
+            Chosen(blank="first technique", value="creo"),
+            Chosen(blank="first form", value="ignem"),
+            Chosen(blank="second technique", value="perdo"),
+            Chosen(blank="second form", value="aquam"),
+        )
+        pair_swapped = (
+            Chosen(blank="first technique", value="perdo"),
+            Chosen(blank="first form", value="aquam"),
+            Chosen(blank="second technique", value="creo"),
+            Chosen(blank="second form", value="ignem"),
+        )
+        pair_same = (
+            Chosen(blank="first technique", value="creo"),
+            Chosen(blank="first form", value="ignem"),
+            Chosen(blank="second technique", value="creo"),
+            Chosen(blank="second form", value="ignem"),
+        )
+        _take(writer, path, "clashing_pairs", *pair_one)
+        for bad_pair, match in (
+            (pair_swapped, "only once for each"),
+            (pair_same, "choices must differ"),
+        ):
+            assert_refused_unchanged(
+                writer,
+                path,
+                lambda pair=bad_pair: send(
+                    writer,
+                    path,
+                    TakeVirtueOrFlaw,
+                    actor=Desk(),
+                    entry=EntryRef(id="practice:clashing_pairs", choices=pair),
+                ),
+                match=match,
+            )
 
         opened = _spend_on_bows(writer, path)
         with SagaReader.open(path) as saga:
@@ -117,6 +180,7 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
     assert "Turnip Lore (Practice)" in said
     assert "30 experience points left to spend." in opened
     assert "Not for their type: Too Old for This (Practice)." in opened
+    assert "Oddly Good Characteristic: Well Padded (Practice) isn't one." in opened
     needs = "This experience needs a Virtue to be spent on Bows."
     assert needs in closed
     assert needs not in opened
@@ -271,6 +335,76 @@ _GIVES_NOTHING = (
             ),
             _GIVES_NOTHING,
             id="grant",
+        ),
+        pytest.param(
+            "practice_pack_refused/virtues.json",
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"grants": {"slots": [{"key": "s", "name": "S", "kind": "virtue", '
+                '"size": "major", "category": "hermetic", '
+                '"entry": "vf_mythic_blood"}]}',
+            ),
+            "which has a choice to make.",
+            id="slot_with_choices",
+        ),
+        pytest.param(
+            "practice_pack_refused/virtues.json",
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"grants": {"slots": [{"key": "s", "name": "S", "kind": "virtue", '
+                '"size": "major", "category": "hermetic", '
+                '"entry": "vf_minor_magical_focus"}]}',
+            ),
+            "which doesn't fit that slot.",
+            id="slot_wrong_size",
+        ),
+        pytest.param(
+            "practice_pack_refused/virtues.json",
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"grants": {"slots": [{"key": "s", "name": "S", "kind": "virtue", '
+                '"size": "major", "entry": "vf_minor_magical_focus", "or_minors": 2}]}',
+            ),
+            "a slot for one entry can't take Minor ones instead",
+            id="slot_entry_or_minors",
+        ),
+        pytest.param(
+            "practice_pack_refused/virtues.json",
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"blanks": [{"name": "art", "kind": "art", "no_languages": true}]',
+            ),
+            "only an Ability can be a Language",
+            id="no_languages_non_ability",
+        ),
+        pytest.param(
+            "practice_pack_refused/virtues.json",
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"blanks": [{"name": "a", "kind": "art"}], "choice_groups": [["a"]]',
+            ),
+            "needs two or more non-empty groups",
+            id="choice_groups_one",
+        ),
+        pytest.param(
+            "practice_pack_refused/virtues.json",
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"blanks": [{"name": "a", "kind": "art"}, '
+                '{"name": "b", "kind": "art"}], "choice_groups": [["a"], ["a"]]',
+            ),
+            "each blank belongs to one telling group",
+            id="choice_groups_repeated",
+        ),
+        pytest.param(
+            "practice_pack_refused/virtues.json",
+            (
+                '"modifiers": [{"total": "toughness", "amount": 1}]',
+                '"blanks": [{"name": "a", "kind": "technique"}, '
+                '{"name": "b", "kind": "form"}], "choice_groups": [["a"], ["b"]]',
+            ),
+            "each group must ask for the same kinds",
+            id="choice_groups_mismatched_kinds",
         ),
     ],
 )

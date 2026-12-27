@@ -188,7 +188,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             GivenAbility: _f("id", "choices", "detail chosen"),
             PickOne: _f(nested="options", plain="key name"),
             OpenSlot: _f(
-                plain="key name kind size category outside_category or_minors about"
+                "entry",
+                plain="key name kind size category outside_category or_minors about",
             ),
             RequiredFlaw: _f(nested="entry", plain="key name size substitute"),
             Grants: _f(nested="entries picks slots flaws abilities reputations traits"),
@@ -230,7 +231,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             GainAdvice: _f(nested="gained citation", plain="called words"),
             Option: _f(plain="id name"),
             Blank: _f(
-                nested="options if_chosen", plain="name kind types tells_apart several"
+                nested="options if_chosen",
+                plain="name kind types no_languages tells_apart several",
             ),
             NotApplied: _f(plain="effect moment rules at_table"),
             MustSpend: _f(nested="abilities", plain="xp"),
@@ -251,8 +253,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "citation blanks not_applied modifiers grants facts requires "
                 "creation_xp must_spend trait_limit creation",
                 f"{_HEAD} kind size category and_categories or_categories "
-                "choices_differ text summary status_class most_copies most_alike "
-                "realm tainted handler",
+                "choices_differ choice_groups text summary status_class most_copies "
+                "most_alike realm tainted handler",
             ),
             PendingWarping: _f(nested="citation", plain="points condition"),
             House: _f(nested="citation grants warping", plain=_HEAD),

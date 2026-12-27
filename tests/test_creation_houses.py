@@ -104,6 +104,12 @@ HOUSES: dict[
 
 #: The other of the two that some offer.
 OTHER_OPTION = {"bonisagus": "ab_magic_theory", "flambeau": "perdo", "mercere": "muto"}
+#: House Virtues whose own entry also grants the House's free Ability (DE pp. 78, 79, 85).
+HOUSE_VIRTUE_ABILITY_GRANTS: dict[str, tuple[str, str, int]] = {
+    "bjornaer": ("vf_heartbeast", "given by Heartbeast", 85),
+    "criamon": ("vf_the_enigma", "given by The Enigma", 78),
+    "merinita": ("vf_faerie_magic", "given by Faerie Magic", 79),
+}
 
 
 @pytest.mark.parametrize(
@@ -130,9 +136,15 @@ def test_each_house_gives_what_the_book_says_for_free(
     ] == [*(("", *entry) for entry in outright), *picks]
     grants = [taken.grant for taken in now.virtues_and_flaws]
     grants += [grant for held_one in now.abilities for grant in held_one.grants]
+    expected = {
+        (f"house_{name}", f"House {name.replace('_', ' ').title()}", DE_BOOK, 46)
+    }
+    if virtue_grant := HOUSE_VIRTUE_ABILITY_GRANTS.get(name):
+        entry_id, reason, page = virtue_grant
+        expected.add((entry_id, reason, DE_BOOK, page))
     assert {
         (grant.by, grant.reason, grant.book, grant.page) for grant in grants if grant
-    } == {(f"house_{name}", f"House {name.replace('_', ' ').title()}", DE_BOOK, 46)}
+    } == expected
     assert [(held.id, held.xp, held.granted_xp) for held in now.abilities] == (
         [(ability, 5, 5)] if ability else []
     )

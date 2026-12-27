@@ -137,6 +137,8 @@ class OpenSlot(Authored):
     name: str
     kind: VirtueKind
     size: VirtueSize
+    #: The single catalog entry that may fill it, when it has a blank of its own.
+    entry: str | None = None
     #: The category it must be in, or the one it must not be in.
     category: VirtueCategory | None = None
     outside_category: VirtueCategory | None = None
@@ -153,6 +155,11 @@ class OpenSlot(Authored):
         check_int(self.or_minors, "or_minors", minimum=0)
         if self.or_minors and self.size != "major":
             raise ValueError("only a Major slot can take Minor ones instead")
+        if self.entry is not None:
+            with naming("entry"):
+                check_catalog_id(self.entry, "slot entry")
+            if self.or_minors:
+                raise ValueError("a slot for one entry can't take Minor ones instead")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -329,8 +329,7 @@ class Asking:
         found = (
             each
             for each in self._catalog.entries.values()
-            if isinstance(each, Ability)
-            and (not blank.types or each.type in blank.types)
+            if isinstance(each, Ability) and blank.takes(each)
         )
         return {each.id: each for each in sorted(found, key=lambda each: each.name)}
 

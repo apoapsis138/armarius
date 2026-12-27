@@ -342,6 +342,8 @@ def _fits(was: SourceEntry, now: SourceEntry, held: Collection[Copies]) -> bool:
         return next(blanks) == next(blanks)
     if after.choices_differ and not before.choices_differ:
         return False
+    if after.choice_groups and after.choice_groups != before.choice_groups:
+        return False
     if after.own_realm not in (None, before.own_realm) or (
         _may_be_supernatural(before) != _may_be_supernatural(after)
     ):
@@ -391,6 +393,7 @@ def _takes_what(now: Blank, was: Blank) -> bool:
         (now.kind, now.several, now.if_chosen) == (was.kind, was.several, was.if_chosen)
         and set(was.ids) <= set(now.ids)
         and (not now.types or bool(was.types) and set(was.types) <= set(now.types))
+        and (not now.no_languages or was.no_languages)
     )
 
 
