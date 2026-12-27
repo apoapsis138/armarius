@@ -111,10 +111,10 @@ def gift_line(context: RuleContext) -> Line | None:
         return None
     label, amount = felt.manner
     citation = felt.citation
-    if amount and (excuses := list(_excuses(context, other))):
+    if amount and (excuses := tuple(_excuses(context, other))):
         read = excuses if other.as_read is None else _excuses(context, other.as_read)
-        known = set(read)
-        why = next((each for each in excuses if each in known), None)
+        # Theirs alone: that another of them isn't so would tell them why.
+        why = next(iter(read), None)
         words = why.words if why else "doesn't affect them"
         citation = why.citation if why else GIFT_CITATION
         label, amount = f"{label}, {words}", 0

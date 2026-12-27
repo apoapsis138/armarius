@@ -84,7 +84,7 @@ class OtherPerson:
     covenant_id: str | None = None
     #: What makes The Gift of others nothing to them, whoever has it.
     protections: tuple[GiftExcuse, ...] = ()
-    #: Whether they have a Parma Magica they can use.
+    #: Whether they have a Parma Magica they can use; ask `kept_by_parma`.
     has_parma: bool = False
     #: The same person as whoever asked may read them, if that is less. What
     #: only the whole record says is then left out of a total.
@@ -93,6 +93,14 @@ class OtherPerson:
     def is_a(self, kind: BeingKind) -> bool:
         """Whether they count as that kind, and whoever asked may know it."""
         return kind in self.kinds and (self.as_read is None or self.as_read.is_a(kind))
+
+    @property
+    def kept_by_parma(self) -> bool:
+        """Whether a Parma Magica protects them, or whoever asked may only
+        know of one that would."""
+        return self.has_parma or (
+            self.as_read is not None and self.as_read.kept_by_parma
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

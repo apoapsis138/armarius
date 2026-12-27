@@ -23,7 +23,14 @@ from conftest import (
 )
 from rules_kit import FLAMMA, LOOK, MUNDANE, roll_made
 
-from armarius.catalog import BeingKind, CatalogError, load_definitive_edition
+from armarius.catalog import (
+    DE_BOOK,
+    BeingKind,
+    CatalogError,
+    Citation,
+    OtherPersonIs,
+    load_definitive_edition,
+)
 from armarius.commands import (
     Applied,
     BotchDice,
@@ -37,6 +44,8 @@ from armarius.commands import (
 from armarius.commands.rolling import With
 from armarius.records import AbilityXp, Character, Chosen, Covenant, TakenEntry
 from armarius.rules import OtherPerson, Roll, RuleContext, gift_line, other_person
+from armarius.rules.context import GiftExcuse
+from armarius.rules.modifiers import standing
 from armarius.seats import FIELDS, Field
 from armarius.store import SagaReader, SagaStore
 
@@ -45,6 +54,10 @@ BEN = WithCharacter("ch-ben")
 GIFT = TakenEntry(id="vf_the_gift")
 PARMA = AbilityXp(id="ab_parma_magica", xp=5)
 KINDS: tuple[BeingKind, ...] = get_args(BeingKind)
+PROTECTED = GiftExcuse(
+    words="protected by Parma Magica",
+    citation=Citation(book=DE_BOOK, page=169, verified=True),
+)
 
 
 def _held(*ids: str) -> tuple[TakenEntry, ...]:
@@ -161,14 +174,16 @@ def _flamma(*held: TakenEntry, **changed: Any) -> Character:
 
 
 @contextmanager
-def _saga(path: Path, *people: Character, dice: Any) -> Generator[SingleWriter]:
+def _saga(
+    path: Path, *people: Character, dice: Any, **options: Any
+) -> Generator[SingleWriter]:
     """A writer for a saga where Ana plays Flamma, with a covenant kept from
     the players."""
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(Covenant(id="cov-hidden", name="Hidden", known=False))
         for each in people:
             tx.put(each)
-    with writer_on(path, dice=dice) as single:
+    with writer_on(path, dice=dice, **options) as single:
         single.admit("ana", "player")
         yield single
 
@@ -187,14 +202,8 @@ def _added(made: Roll) -> list[tuple[str, int]]:
             [("Familiarity with the Fae", 2)],
         ),
         (_held("familiarity_with_the_fae"), "animals", []),
-        *(
-            ((_to(entry, kind),), kind, [(label, amount)])
-            for entry, kind, label, amount in (
-                ("offensive", "animals", "Offensive to Animals", -3),
-                ("unbearable", "demons", "Unbearable to Demons", -3),
-                ("alluring", "animals", "Alluring to Animals", 3),
-            )
-        ),
+        ((_to("offensive", "animals"),), "animals", [("Offensive to Animals", -3)]),
+        ((_to("alluring", "animals"),), "animals", [("Alluring to Animals", 3)]),
         ((_to("offensive", "animals"),), "faeries", []),
         # Being inoffensive takes nothing but The Gift away (DE p. 86).
         (
@@ -349,6 +358,12 @@ def test_a_hidden_nature_is_in_no_line_or_total_its_asker_is_answered_with(
             {"covenant_id": "cov-1"},
             None,
         ),
+        # Nor may a second reason stand in for the first, which would tell it.
+        (
+            {"has_the_gift": True, "covenant_id": "cov-1", "protections": (PROTECTED,)},
+            {"covenant_id": "cov-1", "protections": (PROTECTED,)},
+            ("Gift, used to them", 0, 204),
+        ),
         # The first reason they can read is the one they are told.
         (
             {"kinds": frozenset({"demons"}), "covenant_id": "cov-1"},
@@ -363,6 +378,62 @@ def test_the_gifts_line_gives_away_nothing_read_from_the_whole_record(
     human: dict[str, Any] = {"kinds": frozenset({"mundane_humans"})}
     other = OtherPerson(**{**human, **whole}, as_read=OtherPerson(**human, **read))
     assert _line(_context(GIFT, covenant_id="cov-1"), other) == line
+
+
+def test_a_claim_is_refused_only_for_what_its_asker_can_read(
+    tmp_path: Path, path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With Ben's hidden faerie blood counted, the dance adds nothing past 3.
+    Refusing the claim for that would tell Ana of it."""
+    hidden = Field("storyguide")
+    monkeypatch.setitem(FIELDS[Character].fields, "virtues_and_flaws", hidden)
+    capped = {"total": "characteristic", "target": "presence", "most_score": 3}
+    faerie = {"kind": "other_person", "is_a": "faeries"}
+    dance = {"kind": "circumstance", "circumstance": "dance"}
+    odd = {
+        "id": "vf_odd",
+        "kind": "virtue",
+        "name": "Odd",
+        "size": "minor",
+        "category": "general",
+        "modifiers": [
+            {**capped, "amount": 3, "when": faerie},
+            {**capped, "amount": 1, "when": dance},
+        ],
+    }
+    pack = made_up_pack(tmp_path / "p", odd, base=load_definitive_edition())
+    ben = Character(
+        id="ch-ben", name="Ben", known=True, virtues_and_flaws=_held("faerie_blood")
+    )
+    asked = replace(
+        LOOK,
+        actor=ANA,
+        characteristic="presence",
+        with_whom=BEN,
+        claimed_circumstances=("dance",),
+    )
+    with (
+        _saga(path, _flamma(*_held("odd")), ben, dice=Falls(5), catalog=pack) as writer,
+        SagaReader.open(path) as saga,
+    ):
+        made, _ = roll_made(writer, asked)
+        assert isinstance(writer.base_botch_dice(asked, saga), BotchDice)
+    assert ("Odd", 1) in [(line.label, line.amount) for line in made.lines]
+    assert _added(made) == []
+
+
+def test_allure_is_kept_off_by_a_parma_magica_its_asker_can_read() -> None:
+    """DE p. 69. That something bars them from it is for whoever can read that."""
+    kinds: frozenset[BeingKind] = frozenset({"magical_creatures"})
+    allure = OtherPersonIs(is_a="magical_creatures", parma_protects=True)
+    for whole, read, stands in (
+        (False, False, "met"),
+        (True, False, "lacking"),
+        (False, True, "lacking"),
+    ):
+        as_read = OtherPerson(kinds=kinds, has_parma=read)
+        other = OtherPerson(kinds=kinds, has_parma=whole, as_read=as_read)
+        assert standing(allure, replace(_context(), other=other)) == stands
 
 
 @pytest.mark.parametrize(

@@ -77,7 +77,7 @@ def standing(condition: Condition | Asked, context: RuleContext) -> Standing:
         case OtherPersonIs(is_a=kind, parma_protects=blocked):
             other = context.other
             deals = other is not None and (kind is None or other.is_a(kind))
-            safe = other is not None and blocked and other.has_parma
+            safe = other is not None and blocked and other.kept_by_parma
             return "met" if deals and not safe else "lacking"
         case IsOfType(type=wanted):
             return "met" if context.character.type == wanted else "broken"

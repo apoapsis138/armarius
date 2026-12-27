@@ -181,22 +181,26 @@ class RollCommand(Command):
             claimed_circumstances=claimed,
             picked_amounts=self.picked_amounts,
         )
-        read = self._other(context, saga, viewer)
-        whole = None if read is None else replace(read, as_read=None)
+        other = self._other(context, saga, viewer)
+        whole = other and replace(other, as_read=None)
+        # What the asker is told, a refusal too, is worked out from this one.
+        askers = replace(context, other=other)
         context = replace(context, other=whole)
         try:
             # First, so a roll the rules don't allow is refused in their words.
             breakdown, target = self._all_terms(context)
-            if claimed and not claimed <= self.claimable(context):
+            if claimed and not claimed <= self.claimable(askers):
                 raise Refusal(
                     "A circumstance claimed on this roll changes nothing on it."
                 )
-            shown = (*breakdown.terms, *breakdown.botch_dice, *breakdown.passed_over)
-            check_picked(self.picked_amounts, shown)
-            if read == whole:
-                return WorkedOut(context, breakdown, target, breakdown)
-            as_read, _ = self._all_terms(replace(context, other=read))
-            return WorkedOut(context, breakdown, target, as_read)
+            lines = (*breakdown.terms, *breakdown.botch_dice, *breakdown.passed_over)
+            check_picked(self.picked_amounts, lines)
+            shown = breakdown
+            # With a character, always: skipping it when they have nothing
+            # hidden would let the time it takes tell so.
+            if isinstance(self.with_whom, WithCharacter):
+                shown, _ = self._all_terms(askers)
+            return WorkedOut(context, breakdown, target, shown)
         except ValueError as error:
             raise Refusal(str(error)) from error
 
