@@ -133,6 +133,8 @@ def check(name: str, command: list[str], missing: Callable[[], str], log: Path) 
     first, or PATIENCE runs out, exit with the reason and with `log`, where
     its output goes."""
     env = {**os.environ, paths.ENV_VAR: str(paths.data_dir())}
+    # probe_kit draws with no screen; the app must draw on the real one.
+    env.pop("QT_QPA_PLATFORM", None)
     why = ""
     with log.open("ab") as out:
         process = subprocess.Popen(command, env=env, stdout=out, stderr=out)

@@ -66,6 +66,12 @@ def test_the_mac_check_says_whether_a_program_ended_or_never_got_ready(
     assert "not ready in 2 s" in stuck.stderr and "no window" in stuck.stderr
     ready = check("import time; time.sleep(60)", "")
     assert ready.returncode == 0, ready.stderr
+    # probe_kit draws with no screen, where the app would never have a window.
+    screen = check(
+        "import os; raise SystemExit(os.environ.get('QT_QPA_PLATFORM', 'a screen'))",
+        "waiting",
+    )
+    assert "a screen" in screen.stderr
 
 
 def test_the_mac_icon_holds_a_png_of_each_size(tmp_path: Path) -> None:
