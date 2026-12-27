@@ -204,8 +204,11 @@ class XpRow:
     #: Whether the catalog has it, so that anything of it can be changed.
     is_known: bool
     details: Summary
+    #: What can be done to this Ability on its own, as the Inspector shows it.
     acts: tuple[Act, ...] = ()
+    #: What this step paid for it when read, matched against `Edit.over`.
     saved_xp: int = 0
+    #: Its Specialty when read, matched against `Edit.over`.
     saved_specialty: str = ""
 
 
@@ -298,8 +301,8 @@ class XpRows:
 
     rows: tuple[XpRow, ...]
     budget: Budget
-    version: int = 0
-    columns: tuple[XpColumn, ...] = ()
+    version: int
+    columns: tuple[XpColumn, ...]
     typed: Typed = field(default_factory=Typed)
 
 
@@ -321,6 +324,14 @@ class XpTableView:
     columns: tuple[XpColumn, ...]
     rows: tuple[XpRow, ...]
     budget: Budget
+
+    def initial_rows(self) -> XpRows:
+        return XpRows(
+            rows=self.rows,
+            budget=self.budget,
+            version=self.version,
+            columns=self.columns,
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -382,21 +393,6 @@ class _XpTable:
                 if key in held and edit.over == held[key].specialty
             },
         )
-
-    def type_xp(self, typed: Typed, key: str, xp: int) -> Typed:
-        """`typed`, with that much of the step's experience typed in a row."""
-        typed = self.current(typed)
-        ability = self._held(typed.added)[key]
-        paid = self.found.pays(self.step.stage).get(self._row(ability), 0)
-        edit = Edit(over=paid, now=max(0, xp))
-        return replace(typed, xp={**typed.xp, key: edit})
-
-    def type_specialty(self, typed: Typed, key: str, words: str) -> Typed:
-        """`typed`, with those words typed as a row's Specialty."""
-        typed = self.current(typed)
-        ability = self._held(typed.added)[key]
-        edit = Edit(over=ability.specialty, now=words)
-        return replace(typed, specialties={**typed.specialties, key: edit})
 
     def rows(self, typed: Typed) -> XpRows:
         typed = self.current(typed)
@@ -533,10 +529,11 @@ def _xp_table(found: Subject, step: XpStep) -> _XpTable:
 def xp_table_view(found: Subject, step: XpStep) -> XpTableView:
     table = _xp_table(found, step)
     initial = table.rows(Typed())
+    cid = found.character.id
     return XpTableView(
-        character_id=found.character.id,
+        character_id=cid,
         stage_id=step.stage.id,
-        version=found.read.versions[found.character.id],
+        version=found.read.versions[cid],
         columns=table.columns,
         rows=initial.rows,
         budget=initial.budget,
@@ -560,7 +557,7 @@ def xp_table_rows(
     catalog: Catalog,
     typed: Typed | None = None,
 ) -> XpRows | None:
-    """Evaluate `typed` against saved state; None if `viewer` lacks access."""
+    """Evaluate `typed`; None if unpermitted, In Play, or closed."""
     table = _table_for(saga, viewer, character_id, stage_id, catalog)
     return table.rows(typed or Typed()) if table else None
 
@@ -573,15 +570,9 @@ def xp_table_add(
     catalog: Catalog,
     typed: Typed | None = None,
 ) -> FormRequest[Picked] | None:
-    """Form asking for an Ability to add; None if `viewer` lacks access."""
+    """Ask for an Ability to add; None if unpermitted, In Play, or closed."""
     table = _table_for(saga, viewer, character_id, stage_id, catalog)
     return table.add(typed or Typed()) if table else None
-
-
-def _has_edits(typed: Typed) -> bool:
-    return any(e.now != e.over for e in typed.xp.values()) or any(
-        e.now.strip() != e.over for e in typed.specialties.values()
-    )
 
 
 def xp_table_command(
@@ -597,8 +588,10 @@ def xp_table_command(
     """Prepare the save Command against `version`, or a stale refusal."""
     table = _table_for(saga, viewer, character_id, stage_id, catalog)
     if table is None or version != table.found.read.versions[character_id]:
-        refused = Refused("stale", OUT_OF_DATE) if _has_edits(typed) else None
-        return XpTableSave(refused=refused)
+        changed = any(e.now != e.over for e in typed.xp.values()) or any(
+            e.now.strip() != e.over for e in typed.specialties.values()
+        )
+        return XpTableSave(refused=Refused("stale", OUT_OF_DATE) if changed else None)
     return XpTableSave(command=table.command(typed))
 
 

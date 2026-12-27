@@ -65,8 +65,8 @@ class Drafts:
     #: Evaluates what was typed on `stage_id`, delivering updated rows via
     #: callback (synchronously at the desk, or asynchronously over the wire).
     evaluate: Callable[[str, Typed, Callable[[XpRows | None], None]], None]
-    #: Asks which Ability to add to `stage_id`; None if cancelled.
-    add: Callable[[str, Typed], Picked | None]
+    #: Asks which Ability to add to `stage_id`; delivers None if cancelled.
+    add: Callable[[str, Typed, Callable[[Picked | None], None]], None]
     #: Saves what was typed on `stage_id` against `version`; whether applied.
     save: Callable[[str, int, Typed], bool]
     #: Draws the page again, for rows added or taken away.
@@ -130,8 +130,8 @@ class AbilitiesTable(QWidget):
     ) -> None:
         super().__init__()
         self.step, self.table, self.p = step, table, p
-        self._version = initial.version or table.version
-        self._columns = initial.columns or table.columns
+        self._version = initial.version
+        self._columns = initial.columns
         self.drafts, self.moved, self.remove = drafts, moved, remove
         self._eval = Coalescer[Typed, XpRows | None](
             self,
@@ -248,7 +248,10 @@ class AbilitiesTable(QWidget):
 
     def _apply(self, shown: XpRows | None) -> None:
         """The totals, scores and points as they would be."""
-        if shown is None or (shown.columns and shown.columns != self._columns):
+        if shown is None or (shown.version, shown.columns) != (
+            self._version,
+            self._columns,
+        ):
             return
         for row in shown.rows:
             if row.key not in self._sums:
@@ -277,8 +280,11 @@ class AbilitiesTable(QWidget):
             self.drafts.redraw()
 
     def _add(self) -> None:
-        picked = self.drafts.add(self.table.stage_id, self.typed)
-        if picked is not None:
-            now = replace(self.typed, added=(*self.typed.added, picked))
-            self.drafts.typed[self.table.stage_id] = now
-            self.drafts.redraw()
+        self.drafts.add(self.table.stage_id, self.typed, self._added)
+
+    def _added(self, picked: Picked | None) -> None:
+        if self._eval.cancelled or picked is None:
+            return
+        now = replace(self.typed, added=(*self.typed.added, picked))
+        self.drafts.typed[self.table.stage_id] = now
+        self.drafts.redraw()

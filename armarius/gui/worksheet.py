@@ -86,12 +86,7 @@ class WorksheetPage(QWidget):
                 bought = Manner(bold=True, together=2, source="none", under=step.title)
                 shown[step.key] = Shown(manner=bought)
                 stage_id = step.table.stage_id
-                current = drafts.initial.get(stage_id) or XpRows(
-                    rows=step.table.rows,
-                    budget=step.table.budget,
-                    version=step.table.version,
-                    columns=step.table.columns,
-                )
+                current = drafts.initial.get(stage_id) or step.table.initial_rows()
                 self._tables[stage_id] = current
                 entries |= xp_entries(step.key, current.rows)
         self.picks = Picks(self.codex, entries, shown)

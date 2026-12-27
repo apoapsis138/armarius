@@ -38,8 +38,9 @@ from ..port import (
     xp_table_rows,
 )
 from ..seats import DESKTOP, Viewer
-from ..store import SagaReads
+from ..store import SagaReads, StoreError
 from . import medallions, motion
+from .eval_seam import sync_eval
 from .form_window import FormWindow
 from .pictures import why_not_drawn
 from .step_abilities import Drafts
@@ -266,19 +267,28 @@ class Changes:
                 held.pop(gone, None)
         initial: dict[str, XpRows] = {}
         for sid, t in tables.items():
-            if (
-                held
-                and sid in held
-                and (
-                    ev := xp_table_rows(saga, DESKTOP, made.id, sid, catalog, held[sid])
-                )
-            ):
+            draft = held.get(sid) if held else None
+            ev = (
+                xp_table_rows(saga, DESKTOP, made.id, sid, catalog, draft)
+                if draft
+                else None
+            )
+            if ev is not None and held is not None:
                 held[sid], initial[sid] = ev.typed, ev
             else:
-                initial[sid] = XpRows(
-                    rows=t.rows, budget=t.budget, version=t.version, columns=t.columns
-                )
+                initial[sid] = t.initial_rows()
         return initial
+
+    def _eval_rows(
+        self, character_id: str, stage_id: str, typed: Typed
+    ) -> XpRows | None:
+        """Evaluate without closing the saga on a read error, keeping drafts."""
+        try:
+            return self._reads(
+                lambda s, v, c: xp_table_rows(s, v, character_id, stage_id, c, typed)
+            )()
+        except StoreError:
+            return None
 
     def drafts(
         self, character_id: str, initial: Mapping[str, XpRows] | None = None
@@ -289,23 +299,23 @@ class Changes:
         def evaluate(
             stage_id: str, typed: Typed, deliver: Callable[[XpRows | None], None]
         ) -> None:
-            reader = self._reads(
-                lambda s, v, c: xp_table_rows(s, v, character_id, stage_id, c, typed)
-            )
-            deliver(win.reading(reader))
+            sync_eval(partial(self._eval_rows, character_id, stage_id))(typed, deliver)
 
-        def add(stage_id: str, typed: Typed) -> Picked | None:
+        def add(
+            stage_id: str, typed: Typed, deliver: Callable[[Picked | None], None]
+        ) -> None:
             reader = self._reads(
                 lambda s, v, c: xp_table_add(s, v, character_id, stage_id, c, typed)
             )
             make = partial(win.reading, reader)
             if (request := make()) is None:
-                return None
+                deliver(None)
+                return
             box = FormWindow[Picked, Picked](
                 request, make, lambda x: x, win.palette_, win, win.ask
             )
             win.ask(box)
-            return box.outcome
+            deliver(box.outcome)
 
         def save(stage_id: str, version: int, typed: Typed) -> bool:
             reader = self._reads(
@@ -313,8 +323,7 @@ class Changes:
                     s, v, character_id, stage_id, c, typed, version=version
                 )
             )
-            prepared = win.reading(reader)
-            if prepared is None:
+            if (prepared := win.reading(reader)) is None:
                 return False
             if prepared.refused is not None:
                 win.tell("These Changes Weren't Saved", prepared.refused.words)
