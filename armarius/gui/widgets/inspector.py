@@ -359,13 +359,3 @@ class Inspector(QFrame):
     def showing(self, title: str, subtitle: str) -> bool:
         """Whether the item shown has this title and line."""
         return (self.title.text(), self.subtitle.text()) == (title, subtitle)
-
-    def clear(self) -> None:
-        """Show nothing, as when the item shown has gone from its list:
-        no ink, and nothing told (`shown`), as nothing new is shown."""
-        self._drop_extras()
-        self.title.setText("")
-        self.subtitle.setText("")
-        self.subtitle.hide()
-        self.body.setText("")
-        self.symbol.hide()

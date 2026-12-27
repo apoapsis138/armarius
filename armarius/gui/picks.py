@@ -105,8 +105,8 @@ class Picks:
             self._showing = False
 
     def clear(self) -> None:
-        """Choose nothing, and show nothing."""
-        self.codex.inspector.clear()
+        """Choose nothing, and show the page's idle summary."""
+        self.codex.show_idle()
         self.forget()
 
     def forget(self) -> None:
