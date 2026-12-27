@@ -74,6 +74,7 @@ from .effects import (
     check_target,
 )
 from .entries import (
+    SHOWN_AT_FIRST,
     CharacteristicEntry,
     Culture,
     House,
@@ -200,6 +201,7 @@ __all__ = [
     "PACK_FORMAT_VERSION",
     "PACK_MANIFEST",
     "REFERENCE_CHECKS",
+    "SHOWN_AT_FIRST",
     "STAGE_TOTALS",
     "TABLE_MEASURES",
     "TARGETS",

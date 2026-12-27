@@ -139,8 +139,8 @@ class CharacteristicEntry(CatalogEntry):
             check_non_blank(self.description, "description")
 
 
-#: The most characters a screen shows of a spell's words at first, which a
-#: longer text needs a summary within.
+#: The most characters a screen shows of the book's words at first. A longer
+#: text is read apart from its summary.
 SHOWN_AT_FIRST: Final = 750
 
 

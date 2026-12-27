@@ -10,7 +10,13 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from conftest import MAY_CAST, Falls, new_saga, writer_on
+from conftest import (
+    MAY_CAST,
+    Falls,
+    assert_refused_unchanged,
+    new_saga,
+    writer_on,
+)
 from creation_kit import send
 
 from armarius.catalog import (
@@ -24,13 +30,14 @@ from armarius.commands import (
     Applied,
     CastSpell,
     Desk,
+    RecordsRead,
     SingleWriter,
     SpendCreationXp,
     TakeStartingSpell,
     TakeVirtueOrFlaw,
 )
 from armarius.port import Told, bring_in, character_sheet, character_worksheet
-from armarius.records import ArtXp, Character, Chosen
+from armarius.records import ArtXp, Character, Chosen, TakenEntry
 from armarius.rules import NO_AURA, RuleContext, soak_total
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
@@ -73,8 +80,8 @@ def _spend_on_bows(writer: SingleWriter, path: Path) -> str:
         return _words(character_worksheet(saga, DESKTOP, BO.id, catalog))
 
 
-def _add_the_pack(writer: SingleWriter) -> None:
-    pack = read_pack(PACKS / "practice_pack")
+def _add_the_pack(writer: SingleWriter, folder: Path = PACKS / "practice_pack") -> None:
+    pack = read_pack(folder)
     added = AddSource(
         actor=Desk(),
         prefix=pack.info.name,
@@ -184,6 +191,49 @@ def test_a_magus_takes_and_casts_the_practice_spell(tmp_path: Path):
         ("Rego (requisite)", 1),
         ("Herbam", 2),
     ]
+
+
+def test_a_ritual_from_a_pack_is_known_but_not_cast_as_a_formulaic_spell(
+    tmp_path: Path,
+):
+    """A Ritual adds two Abilities, spends vis and always rolls a stress die
+    (DE p. 213)."""
+    folder = tmp_path / "practice_pack"
+    shutil.copytree(PACKS / "practice_pack", folder)
+    entries = folder / "spells.json"
+    text = entries.read_text("utf-8")
+    entries.write_text(text.replace('"ritual": false', '"ritual": true'), "utf-8")
+    spell = "practice:hasty_turnip"
+    magus = replace(
+        BO,
+        type="magus",
+        virtues_and_flaws=MAY_CAST,
+        spells=(TakenEntry(id=spell),),
+    )
+    path = new_saga(tmp_path, magus)
+    dice = Falls(5)
+    with writer_on(path, dice=dice) as writer:
+        _add_the_pack(writer, folder)
+        for mode in ("simple", "stress"):
+            refused = assert_refused_unchanged(
+                writer,
+                path,
+                CastSpell(
+                    actor=Desk(),
+                    read=RecordsRead({magus.id: 1}),
+                    character_id=magus.id,
+                    spell_id=spell,
+                    place=NO_AURA,
+                    mode=mode,
+                    within_focus=False,
+                ),
+                reason="invalid",
+            )
+            assert refused.words == (
+                "The Hasty Turnip (Practice) is a Ritual, which can't be cast "
+                "yet (DE p. 213)."
+            )
+    assert dice.left == [5]
 
 
 _GIVES_NOTHING = (

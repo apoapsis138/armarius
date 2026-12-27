@@ -15,6 +15,7 @@ from ..rules import (
     hindrance,
     is_on,
 )
+from ..rules.casting import CASTING_CITATION
 from .command import Refusal
 from .rolling import RollCommand
 
@@ -41,5 +42,10 @@ class CastSpell(RollCommand):
             raise Refusal(f"{character.name} knows no such spell.")
         if stops := hindrance(context, "hermetic_magic"):
             raise Refusal(f"{stops.words} ({stops.citation.printed}).")
+        if spell.ritual:
+            page = CASTING_CITATION.printed
+            raise Refusal(
+                f"{spell.name} is a Ritual, which can't be cast yet ({page})."
+            )
         score = casting_score(context, spell, within_focus=self.within_focus)
         return casting_total(context, score), None

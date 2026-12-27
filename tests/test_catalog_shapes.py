@@ -450,6 +450,8 @@ def _row(**fields: Any) -> dict[str, Any]:
         ("spell", {"requisites": ["rego", "rego"]}, "requisites", "named once"),
         ("spell", {"requisites": ["creo"]}, "requisites", "own Technique or Form"),
         ("spell", {"requisites": ["ignem"]}, "requisites", "own Technique or Form"),
+        ("spell", {"text": "leak "}, "text", "spaces"),
+        ("spell", {"summary": "leak "}, "summary", "spaces"),
         ("spell", {"text": "leak" * 188}, "summary", "over 750 characters needs one"),
         ("spell", {"summary": "leak" * 188}, "summary", "at most 750"),
         ("table", _row(at="0"), "rows.0.at", "integer"),
