@@ -1,0 +1,1 @@
+**Experience can now go into every Supernatural Ability.** Before, only Second Sight could be raised, so a Faerie Doctor or a Nephilim could never reach the scores their kind asks for. Now all 21 are in the catalog with their text and specialties (pp. 159-172, 243-246), and one that may need to Penetrate opens Penetration in creation.

@@ -77,6 +77,7 @@ def _closes(target: str, **more: Any) -> dict[str, Any]:
 MAGUS = {"type": "magus"}
 FIRST = {"blank": "which", "value": "first"}
 SECOND = {"blank": "which", "value": "second"}
+HOLINESS = "ab_sense_holiness_and_unholiness"
 SECOND_ONLY = {
     "name": "which",
     "kind": "list",
@@ -467,6 +468,10 @@ def test_a_condition_asks_for_that_very_fact_or_answer(
         ({"abilities": ("ab_piercing",)}, LATER, "ab_penetration", "unopened", 158),
         # DE p. 170: nothing Second Sight does has to Penetrate.
         ({"given": ("ab_second_sight",)}, LATER, "ab_penetration", "unopened", 158),
+        ({"given": ("ab_entrancement",)}, LATER, "ab_penetration", "opened", 158),
+        ({"holds": ("vf_the_gift",)}, "in play", "ab_dowsing", "gifted", 64),
+        # DE p. 170: the Divine realm grants this one, whoever has it.
+        ({"holds": ("vf_the_gift",)}, "in play", HOLINESS, "supernatural", 159),
     ],
 )
 def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(

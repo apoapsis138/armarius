@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from conftest import INFO, bare, new_saga, value_of
 from creation_kit import (
+    LATER,
     MAKING,
     RANKED,
     checks_of,
@@ -23,6 +24,7 @@ from creation_kit import (
     picked,
     send,
     strict_fixture,  # noqa: F401
+    xp_of,
 )
 
 from armarius.catalog import (
@@ -251,6 +253,16 @@ def test_each_kind_gives_and_asks_for_what_the_book_says(
     assert [(check.mark, check.citation.page) for check in asked] == (
         [(begun, page)] if least else []
     )
+    # What it gives and what it asks for can all be learnt.
+    for target, detail, score in least:
+        spent = xp_of(score, 5) - (5 if target in abilities else 0)
+        if spent:
+            of = detail or ("Provence" if target == "ab_area_lore" else "")
+            spend = {"target": target, "detail": of, "amount": spent}
+            learnt = send(chooser, path, SpendCreationXp, budget=LATER, **spend)
+            assert isinstance(learnt, Applied), learnt
+    reached = [c.mark for c in checks_of(chooser, path) if "least" in c.step]
+    assert reached == (["✔"] if least else [])
 
 
 @pytest.mark.parametrize(
