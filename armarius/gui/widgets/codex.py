@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 
 from PySide6.QtCore import QEvent, QModelIndex, QObject, Qt, Signal
 from PySide6.QtGui import QIcon, QKeyEvent, QResizeEvent, QShowEvent
@@ -61,7 +62,10 @@ class Codex(QSplitter):
         super().__init__()
         self.p = p
         self.inspector = Inspector(p)
-        self.inspector.show_summary(summary, idle=True, problem=problem)
+        self.show_idle = partial(
+            self.inspector.show_summary, summary, idle=True, problem=problem
+        )
+        self.show_idle()
         #: The inspector, folding to a strip via its left-edge grip; as it
         #: was last left on this computer, on every page.
         self.inspector_pane = FoldingPane(p, "Inspector", INSPECTOR_FOLDED)

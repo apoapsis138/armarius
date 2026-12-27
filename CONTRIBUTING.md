@@ -69,8 +69,10 @@ can hold yet are listed at the end with what will hold them.
 
 - **The boundaries are import contracts** (`tests/test_import_contracts.py`):
   the core imports no Qt and no `gui/` module, `aiohttp` only in `remote/`,
-  `sqlite3` only in the store, and the frozen 5.x reader is imported by the
-  converter alone. Logic a screen needs that isn't drawing belongs in the
+  `sqlite3` only in the store, the frozen 5.x reader is imported by the
+  converter alone, and seat-authentication readers, raw store reader openers
+  and credential types are imported only by `store/`, `commands/` and
+  `remote/`. Logic a screen needs that isn't drawing belongs in the
   core, so the desktop only draws.
 - **One module opens a write connection** to a saga, the store's writer;
   every other connection is read-only (the same test).

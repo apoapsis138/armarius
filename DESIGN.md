@@ -55,8 +55,9 @@ are a plain dict by key (`port.SECTIONS`, Strategy), which is where a later
 feature adds its own.
 `tests/test_import_contracts.py` holds the boundaries: no Qt in the core,
 no `aiohttp` outside `remote/`, no `sqlite3` outside the store, the frozen
-5.x reader imported by the converter alone, and one module opening a write
-connection. It also holds the type check to strict for everything in
+5.x reader imported by the converter alone, one module opening a write
+connection, and seat-authentication readers, raw store reader openers and
+credential types imported only by `store/`, `commands/` and `remote/`. It also holds the type check to strict for everything in
 `armarius/` and `tools/` that isn't quarantined: a new module is checked
 strictly from the start.
 
@@ -164,7 +165,7 @@ open transaction and a revoked seat's queued Command never applies.
   (`armarius/commands/creation.py`) runs such a list over anything being
   made. Only the saga's strict switch lets a `✘` or a `○` refuse it, and never
   for points left to spend. A step on the Worksheet wears the worst of its
-  checks' marks.
+  checks' marks, and no better than `○` until anyone has got to it.
 - **Every spend of what a character is made with is a saved fact, and every
   budget is worked out from them.** `SpendCreationXp` puts experience in an Art
   or an Ability, `TakeStartingSpell` adds a spell, each with a line in the
@@ -215,7 +216,12 @@ so entries from unloaded supplements or packs are kept rather than refused by
 a foreign key), checked against the record's schema on every write and read.
 Schema changes are `PRAGMA user_version` migrations; a file from a newer
 Armarius is refused unopened. The store is a Repository: nothing else sees a
-table.
+table. `SagaReads` exposes domain reads and non-credential player roster
+entries (`SagaPlayer`) alone; seat authentication material (passcode hashes,
+Device credential hashes, Invites and requests) is segregated on
+`SeatAuthReads` (`SeatAuthReader` and `SeatRepository` in
+`armarius/store/seats.py`), imported only by `store/`, `commands/` and
+`remote/` (`tests/test_import_contracts.py`, `tests/test_disclosure_guard.py`).
 
 A 5.x `.json` saga converts on first open, through a frozen copy of the 5.x
 reader, into a temporary file that is checked before the original moves to

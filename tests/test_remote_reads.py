@@ -28,7 +28,7 @@ from armarius.remote import host as hosting
 from armarius.remote.host import RemoteHost
 from armarius.remote.identity import HostIdentity
 from armarius.remote.secure import ChannelClosed, SecureChannel
-from armarius.store import SagaReader, SagaReads, SagaStore
+from armarius.store import SagaReader, SagaReads, SagaStore, SeatAuthReader
 
 ANAS = Character(
     id="anas",
@@ -329,8 +329,8 @@ async def test_a_question_waiting_as_another_computer_is_revoked_is_still_answer
 ) -> None:
     """The seat is admitted afresh for the computers it has left."""
     await seat_player(host, identity.pin, "ana")
-    with SagaReader.open(path) as saga:
-        (lost,) = saga.saved_seats().devices
+    with SeatAuthReader.open(path) as auth:
+        (lost,) = auth.saved_seats().devices
     ana, _ = await connect(host, identity.pin)
     await (await join(host, identity.pin, "ana", ana)).sign_in(ana)
     monkeypatch.setattr(hosting, "build_finish", gate.wrap(hosting.build_finish))

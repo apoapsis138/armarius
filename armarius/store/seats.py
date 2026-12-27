@@ -17,21 +17,22 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from sqlite3 import Connection
-from typing import Literal, cast, get_args
+from typing import Literal, Self, cast, get_args
 
 from ..records import (
     NOT_PLAYER_IDS,
-    ROLES,
     Record,
     Role,
     check_plain_id,
     choices_text,
     owner_of,
 )
+from . import boundary
 from . import kinds as store_kinds
 from .errors import InvalidRecord, LinkError, MissingRecord, UnreadableSaga
 from .kinds import Kind
-from .reader import readable
+from .reader import open_reader, read_snapshot, readable
+from .schema import MIGRATIONS
 
 JoinRequestState = Literal["waiting", "rejected"]
 
@@ -62,12 +63,6 @@ def _check_name(value: str, what: str) -> str:
     ):
         raise InvalidRecord(f"{what} must be one short line of plain text.")
     return value
-
-
-def _check_role(value: str) -> Role:
-    if value in ROLES:
-        return value
-    raise InvalidRecord(f"Player role must be {choices_text(Role)}.")
 
 
 def _check_hex(value: str, pattern: re.Pattern[str], what: str) -> str:
@@ -114,7 +109,7 @@ class SavedPlayer:
     def __post_init__(self) -> None:
         _check_player_id(self.id)
         _check_name(self.name, "Player name")
-        _check_role(self.role)
+        boundary.check_role(self.role)
         if (self.passcode_salt is None) != (self.passcode_digest is None):
             raise InvalidRecord("Passcode salt and digest must both be set or absent.")
         if self.passcode_salt is not None:
@@ -277,7 +272,7 @@ def _record_reference_selects(
     return selects, params
 
 
-def load_players(connection: Connection, path: Path) -> tuple[SavedPlayer, ...]:
+def _load_players(connection: Connection, path: Path) -> tuple[SavedPlayer, ...]:
     """Saved Players ordered by id."""
     with readable(path):
         rows = connection.execute(
@@ -288,7 +283,7 @@ def load_players(connection: Connection, path: Path) -> tuple[SavedPlayer, ...]:
         SavedPlayer(
             id=row[0],
             name=row[1],
-            role=_check_role(row[2]),
+            role=boundary.check_role(row[2]),
             passcode_salt=row[3],
             passcode_digest=row[4],
         )
@@ -296,17 +291,10 @@ def load_players(connection: Connection, path: Path) -> tuple[SavedPlayer, ...]:
     )
 
 
-def load_retired_players(connection: Connection, path: Path) -> frozenset[str]:
-    """Retired Player ids that may never be reused."""
-    with readable(path):
-        rows = connection.execute("SELECT id FROM retired_player").fetchall()
-    return frozenset(cast(str, row[0]) for row in rows)
-
-
-def load_seats(connection: Connection, path: Path) -> SavedSeatsState:
+def _load_seats(connection: Connection, path: Path) -> SavedSeatsState:
     """Active saved-seat tables, with devices, Invites and join requests in
     insertion order and Players and passcode requests ordered by id."""
-    players = load_players(connection, path)
+    players = _load_players(connection, path)
     with readable(path):
         device_rows = connection.execute(
             "SELECT id, player_id, credential_hash, name, words, host_pin, "
@@ -373,16 +361,59 @@ def load_seats(connection: Connection, path: Path) -> SavedSeatsState:
     )
 
 
-class SeatRepository:
-    """Writes saved-seat tables inside one writer's connection without moving
-    `saga.change_counter` or touching game-state tables."""
+class SeatAuthReads:
+    """Read-only access to saved Remote-seat authentication tables (Players
+    with passcode hashes, Device credential hashes, Invites, join requests
+    and passcode requests), segregated from `SagaReads`."""
 
     def __init__(self, connection: Connection, path: Path) -> None:
         self._connection = connection
         self._path = path
 
+    @contextmanager
+    def snapshot(self) -> Generator[None]:
+        """Every read inside sees one consistent SQLite commit."""
+        with read_snapshot(self._connection, self._path):
+            yield
+
+    def saved_players(self) -> tuple[SavedPlayer, ...]:
+        """Every Player saved in the saga file, including passcode hashes,
+        ordered by id."""
+        return _load_players(self._connection, self._path)
+
+    def saved_seats(self) -> SavedSeatsState:
+        """Active saved Remote-seat tables in the saga file, read from one
+        consistent snapshot (retired Player ids live on `SagaReads`)."""
+        with self.snapshot():
+            return _load_seats(self._connection, self._path)
+
+
+class SeatAuthReader(SeatAuthReads):
+    """A read-only connection for seat authentication tables, safe beside
+    the single writer."""
+
+    @classmethod
+    def open(cls, path: Path) -> SeatAuthReader:
+        """Open `path` read-only for seat authentication reads. NotASaga,
+        NewerSaga or StoreError as for `SagaReader.open`."""
+        return cls(open_reader(path, len(MIGRATIONS)), path)
+
+    def close(self) -> None:
+        self._connection.close()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+
+class SeatRepository(SeatAuthReads):
+    """Reads and writes saved-seat tables inside one writer's connection without
+    moving `saga.change_counter` or touching game-state tables."""
+
     def load(self) -> SavedSeatsState:
-        return load_seats(self._connection, self._path)
+        return self.saved_seats()
 
     @contextmanager
     def _write(self) -> Generator[Connection]:
@@ -463,7 +494,7 @@ class SeatRepository:
     ) -> SavedPlayer:
         """Create a Player with a fresh writer-minted never-reused id."""
         _check_name(name, "Player name")
-        _check_role(role)
+        boundary.check_role(role)
         with self._write() as conn:
             player_id = self._mint_player_id(conn)
             player = SavedPlayer(
@@ -503,7 +534,7 @@ class SeatRepository:
     def set_role(self, player_id: str, role: Role) -> None:
         """Update a Player's role, refusing storyguide demotion while any
         record names them as `storyguide_id`."""
-        _check_role(role)
+        boundary.check_role(role)
         with self._write() as conn:
             row = conn.execute(
                 "SELECT role FROM player WHERE id = ?", (player_id,)
@@ -787,7 +818,7 @@ class SeatRepository:
             if row is None:
                 raise MissingRecord("That computer is not an active seat.")
             player_id = cast(str, row[0])
-            role = _check_role(row[1])
+            role = boundary.check_role(row[1])
             conn.execute("UPDATE device SET revoked = 1 WHERE id = ?", (computer_id,))
             cleared_reset = (
                 conn.execute(
