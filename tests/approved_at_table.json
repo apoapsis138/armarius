@@ -12,10 +12,6 @@
     "May exceed the normal recommended limits for that Art at creation"
   ],
   [
-    "vf_almogaten",
-    "A dozen men, six if Poor and two dozen if Wealthy"
-  ],
-  [
     "vf_almogavar",
     "The Adalil's rank, and the band's support"
   ],
@@ -84,10 +80,6 @@
     "The Warping to a Pattern Site Hook"
   ],
   [
-    "vf_bound_to_role",
-    "They look as old as they are, unlike others who have Unaging"
-  ],
-  [
     "vf_branded_criminal",
     "How people treat someone with a brand"
   ],
@@ -136,10 +128,6 @@
     "The aura of a ruler the pope ordained"
   ],
   [
-    "vf_commanding_aura",
-    "When a legatus missus loses it"
-  ],
-  [
     "vf_common_sense",
     "A warning when they are about to do something senseless"
   ],
@@ -160,16 +148,8 @@
     "A living from making and selling goods"
   ],
   [
-    "vf_crippled",
-    "They can't walk, only drag themselves or push a trolley around with a stick"
-  ],
-  [
     "vf_curse_of_venus",
     "Who falls in love with them, and whom they fall in love with"
-  ],
-  [
-    "vf_custos",
-    "Latin is spoken only, not read or written, with Arcane or Martial Abilities"
   ],
   [
     "vf_dark_secret",
@@ -246,14 +226,6 @@
   [
     "vf_evil_destiny",
     "What the Infernal is doing to them, which their player isn't told"
-  ],
-  [
-    "vf_evil_eye",
-    "The amulet or ritual that protects someone"
-  ],
-  [
-    "vf_excommunicate",
-    "They can't benefit from the sacraments"
   ],
   [
     "vf_exiled_atlantean",
@@ -376,10 +348,6 @@
     "How they try to outdo their rival"
   ],
   [
-    "vf_guardian_angel",
-    "What the angel advises, and whether he stays"
-  ],
-  [
     "vf_hallucinations",
     "What they see that isn't so, and what they make of it"
   ],
@@ -390,14 +358,6 @@
   [
     "vf_hermetic_patron",
     "What their patron does for them, and asks of them"
-  ],
-  [
-    "vf_hobbled",
-    "Walking only with crutches or the like, at half a mile an hour"
-  ],
-  [
-    "vf_homing_instinct",
-    "The way to as many places as their Intelligence, or to one"
   ],
   [
     "vf_horrifying_appearance_snake_legs",
@@ -436,10 +396,6 @@
     "The alarm it causes others"
   ],
   [
-    "vf_jinxed",
-    "Whom bad luck strikes when chance decides it, half the time them"
-  ],
-  [
     "vf_journeyman",
     "Work in town for a master, under the guild's supervision"
   ],
@@ -448,28 +404,12 @@
     "How others distrust and underestimate them"
   ],
   [
-    "vf_just_an_instant",
-    "Noticing what is on a room's exposed surfaces without a roll"
-  ],
-  [
-    "vf_knows_people",
-    "A bait for a non-player character, once each story or session"
-  ],
-  [
     "vf_laborer",
     "A living from one trade that makes no goods"
   ],
   [
-    "vf_lame",
-    "A base speed of one mile an hour, so that anyone can outrun them"
-  ],
-  [
     "vf_land_regio_network",
     "Travel between any two of those regiones in one Diameter"
-  ],
-  [
-    "vf_landed_noble",
-    "A fief, its servants and its law"
   ],
   [
     "vf_latent_magic_ability",
@@ -648,24 +588,8 @@
     "When they lose their temper"
   ],
   [
-    "vf_maker_of_textured_vessels",
-    "A vessel's +3 to its owner's rolls with one Ability"
-  ],
-  [
-    "vf_maker_of_water_vessels",
-    "The maker's Craft score in place of the drinker's score in one Ability, for a scene"
-  ],
-  [
-    "vf_mamluk",
-    "Whether they own the arms they trained with"
-  ],
-  [
     "vf_manifest_sin",
     "What those with Second Sight or the like perceive"
-  ],
-  [
-    "vf_manufactured_ignorance",
-    "The demons' evidence for their delusion, with one stroke of luck in each story"
   ],
   [
     "vf_many_marriageable_daughters",
@@ -686,10 +610,6 @@
   [
     "vf_mentored_by_demons",
     "Whether they know what their teachers are"
-  ],
-  [
-    "vf_mercenary_captain",
-    "A company of 5 to 10 mercenaries, fewer if Poor and about twenty if Wealthy"
   ],
   [
     "vf_merchant",
@@ -864,14 +784,6 @@
     "A deformity of their own instead"
   ],
   [
-    "vf_muqta",
-    "A fief, its servants and its law"
-  ],
-  [
-    "vf_muse",
-    "Free Expression for one other character while they are together, or twice its effect"
-  ],
-  [
     "vf_natural_leader",
     "Overcoming the social penalty of The Gift for a while"
   ],
@@ -904,10 +816,6 @@
     "Life outside society"
   ],
   [
-    "vf_outlaw_leader",
-    "Three to six followers, and the officials who seek them"
-  ],
-  [
     "vf_paid_rights",
     "What she has paid to do"
   ],
@@ -922,10 +830,6 @@
   [
     "vf_perfect_eye_for_commodity",
     "3 x Wealth Multiplier more Labor Points a year, while they trade in that commodity alone"
-  ],
-  [
-    "vf_perfect_eye_for_commodity",
-    "Always knowing what it is worth, without a roll"
   ],
   [
     "vf_perfectus",
@@ -960,14 +864,6 @@
     "When they can't recall it"
   ],
   [
-    "vf_powerful_relic",
-    "It stops working while they are impious"
-  ],
-  [
-    "vf_prestigious_student",
-    "Two or three servants, and tuition from a private tutor"
-  ],
-  [
     "vf_primitive_equipment",
     "A base Craft Value 1 to 3 higher, and no innovation in their workshop"
   ],
@@ -990,10 +886,6 @@
   [
     "vf_rector_proctor",
     "What trouble their colleagues bring them"
-  ],
-  [
-    "vf_repellent",
-    "The demonic feature itself, and the minor advantage it gives"
   ],
   [
     "vf_secretive",
@@ -1022,10 +914,6 @@
   [
     "vf_short_attention_span",
     "When their attention wanders"
-  ],
-  [
-    "vf_side_effect",
-    "Incidental generally useful side effect when casting, scaling with spell level"
   ],
   [
     "vf_simple_minded",
@@ -1074,10 +962,6 @@
   [
     "vf_sufi",
     "The supernatural powers of some Sufis"
-  ],
-  [
-    "vf_supernatural_beauty",
-    "A fortunate coincidence once per story"
   ],
   [
     "vf_supernatural_nuisance",
@@ -1164,20 +1048,8 @@
     "What the test is, and what failing it brings"
   ],
   [
-    "vf_unaging",
-    "The age they seem"
-  ],
-  [
-    "vf_unbaptized",
-    "They don't benefit from the sacraments"
-  ],
-  [
     "vf_unbaptized",
     "Who finds out, and how they take it"
-  ],
-  [
-    "vf_unbound_tongue",
-    "Human speech in any other shape, for spells too"
   ],
   [
     "vf_uncertain_faith",
@@ -1226,10 +1098,6 @@
   [
     "vf_wanderlust",
     "What comes of it when they can't travel"
-  ],
-  [
-    "vf_warped_magic",
-    "Unpleasant side effect manifests on every spell, scaling with spell level"
   ],
   [
     "vf_ways_of_the_land",

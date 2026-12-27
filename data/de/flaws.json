@@ -1186,7 +1186,8 @@
       "not_applied": [
         {
           "effect": "Three to six followers, and the officials who seek them",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Run the saga's world",
+          "rules": "Sketch characters"
         }
       ]
     },

@@ -777,7 +777,7 @@
       "not_applied": [
         {
           "effect": "Keep a Gauntlet lesser enchanted item designed with creation Lab Totals (ignoring vis costs)",
-          "moment": "Make a magus",
+          "moment": "A laboratory season",
           "rules": "Laboratory work"
         }
       ]
@@ -1031,7 +1031,8 @@
       "not_applied": [
         {
           "effect": "Incidental generally useful side effect when casting, scaling with spell level",
-          "at_table": "The specific side effect and its temporary bonus are agreed with the storyguide."
+          "moment": "Roll at the table",
+          "rules": "Casting"
         }
       ]
     },
@@ -1961,8 +1962,14 @@
         }
       ],
       "choice_groups": [
-        ["first technique", "first form"],
-        ["second technique", "second form"]
+        [
+          "first technique",
+          "first form"
+        ],
+        [
+          "second technique",
+          "second form"
+        ]
       ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 134,
@@ -2635,7 +2642,8 @@
       "not_applied": [
         {
           "effect": "Unpleasant side effect manifests on every spell, scaling with spell level",
-          "at_table": "The specific side effect and how it causes trouble are judged by the storyguide."
+          "moment": "Roll at the table",
+          "rules": "Casting"
         }
       ]
     },

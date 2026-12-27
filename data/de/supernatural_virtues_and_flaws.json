@@ -288,7 +288,8 @@
         },
         {
           "effect": "When a legatus missus loses it",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Realms"
         },
         {
           "effect": "The aura of a ruler the pope ordained",
@@ -1114,7 +1115,8 @@
       "not_applied": [
         {
           "effect": "The way to as many places as their Intelligence, or to one",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         },
         {
           "effect": "Intelligence + Concentration against 6 to add a place",
@@ -1541,7 +1543,8 @@
         },
         {
           "effect": "A vessel's +3 to its owner's rolls with one Ability",
-          "at_table": "The storyguide allows for it as they ask for the roll."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         },
         {
           "effect": "A season to learn each new shape",
@@ -1592,7 +1595,8 @@
         },
         {
           "effect": "The maker's Craft score in place of the drinker's score in one Ability, for a scene",
-          "at_table": "The storyguide allows for it as they ask for the roll."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         },
         {
           "effect": "Warping from a first drink, or from another's vessel",
@@ -1680,7 +1684,8 @@
       "not_applied": [
         {
           "effect": "Free Expression for one other character while they are together, or twice its effect",
-          "at_table": "The storyguide allows for it as they ask for the roll."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         }
       ]
     },
@@ -2415,7 +2420,8 @@
       "not_applied": [
         {
           "effect": "A fortunate coincidence once per story",
-          "at_table": "The storyguide chooses it, and the troupe may veto it."
+          "moment": "Run the saga's world",
+          "rules": "Stories"
         }
       ]
     },
@@ -2437,7 +2443,8 @@
         },
         {
           "effect": "The age they seem",
-          "at_table": "Whoever plays them decides it."
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
         }
       ]
     },
@@ -2454,7 +2461,8 @@
       "not_applied": [
         {
           "effect": "Human speech in any other shape, for spells too",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Roll at the table",
+          "rules": "Casting"
         }
       ]
     },
@@ -2739,7 +2747,8 @@
         },
         {
           "effect": "They look as old as they are, unlike others who have Unaging",
-          "at_table": "Whoever plays them decides it."
+          "moment": "Familiars and creatures",
+          "rules": "Aging, Warping, and Twilight"
         },
         {
           "effect": "The Warping to a Pattern Site Hook",
@@ -2881,7 +2890,8 @@
         },
         {
           "effect": "The amulet or ritual that protects someone",
-          "at_table": "The troupe decides it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },

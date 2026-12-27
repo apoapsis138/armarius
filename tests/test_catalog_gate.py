@@ -481,7 +481,7 @@ RESCUE_MOMENT: MomentName = "Make a magus"
 #: Baseline `(entry_id, effect)` pairs currently kept at the table (includes
 #: provisional rows awaiting final triage sign-off).
 APPROVED_AT_TABLE_FILE = Path(__file__).parent / "approved_at_table.json"
-PINNED_APPROVED_AT_TABLE = 313
+PINNED_APPROVED_AT_TABLE = 280
 
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
 #: Lower `MAX_RESCUING_IN_MOMENT_2` as entries are wired, and empty the set

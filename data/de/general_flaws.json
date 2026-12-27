@@ -870,7 +870,8 @@
       "not_applied": [
         {
           "effect": "They can't walk, only drag themselves or push a trolley around with a stick",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
         }
       ]
     },
@@ -1609,7 +1610,8 @@
       "not_applied": [
         {
           "effect": "Walking only with crutches or the like, at half a mile an hour",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
         },
         {
           "effect": "–6 to Dodge and other combat rolls, and twice the botch dice in combat",
@@ -1882,7 +1884,8 @@
       "not_applied": [
         {
           "effect": "Whom bad luck strikes when chance decides it, half the time them",
-          "at_table": "The storyguide judges it."
+          "moment": "Roll at the table",
+          "rules": "Dice and totals"
         }
       ]
     },
@@ -1973,7 +1976,8 @@
       "not_applied": [
         {
           "effect": "A base speed of one mile an hour, so that anyone can outrun them",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
         },
         {
           "effect": "–3 to Dodge, and –1 to other combat scores",
@@ -3358,7 +3362,8 @@
       "not_applied": [
         {
           "effect": "The demonic feature itself, and the minor advantage it gives",
-          "at_table": "The troupe judges it."
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
         }
       ]
     },

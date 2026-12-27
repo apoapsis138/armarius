@@ -74,6 +74,7 @@ AWAITING_ABILITY_RULES: frozenset[str] = frozenset(
         "ab_legerdemain",
         "ab_living_language",
         "ab_magic_sensitivity",
+        "ab_parma_magica",
         "ab_persona",
         "ab_premonitions",
         "ab_second_sight",
