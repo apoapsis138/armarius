@@ -16,6 +16,26 @@
       "book": "Practice Pack",
       "page": 7,
       "verified": false
+    },
+    {
+      "id": "practice:hollow",
+      "kind": "flaw",
+      "name": "Hollow (Practice)",
+      "size": "minor",
+      "category": "general",
+      "text": "Halve your Soak.",
+      "modifiers": [
+        {
+          "kind": "ratio",
+          "total": "soak",
+          "change": "multiply",
+          "numerator": 1,
+          "denominator": 2
+        }
+      ],
+      "book": "Practice Pack",
+      "page": 12,
+      "verified": false
     }
   ]
 }

@@ -29,6 +29,7 @@ from .references import (
     check_references,
     virtues_given,
 )
+from .same_as import with_copied
 from .shapes import DE_BOOK, CatalogEntry
 from .tables import CitedTable
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw
@@ -234,6 +235,12 @@ class CatalogBuild:
         base: Catalog | None,
         extra_reference_checks: Iterable[ReferenceExtractor] = (),
     ) -> Catalog:
+        # Each from the entries as they are written, so in any order.
+        self.new_entries = [
+            (label, with_copied(label, entry, self.loaded))
+            for label, entry in self.new_entries
+        ]
+        self.loaded |= {entry.id: entry for _, entry in self.new_entries}
         checks = (*REFERENCE_CHECKS, *extra_reference_checks)
         # Base entries are checked as well: a pack may supply what one of them
         # awaits.

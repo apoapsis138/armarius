@@ -97,9 +97,17 @@ def _unlabelled(raw: Mapping[str, object]) -> dict[str, object]:
     return {key: value for key, value in raw.items() if key != "kind"}
 
 
+@dataclass(frozen=True, slots=True)
 class ByKind:
-    """Marks a union of conditions, each written with its class's `kind`. The
-    plain dict it answers with is how pydantic takes a schema."""
+    """Marks a union of shapes, each written with its class's `kind`. The plain
+    dict it answers with is how pydantic takes a schema."""
+
+    #: The kind of one that doesn't say, if it needn't.
+    unsaid: str | None = None
+
+    def _written(self, raw: object) -> str | None:
+        kind = written_kind(raw)
+        return self.unsaid if kind is None and isinstance(raw, dict) else kind
 
     def __get_pydantic_core_schema__(
         self, source: object, handler: Callable[[object], dict[str, Any]]
@@ -114,10 +122,10 @@ class ByKind:
             for shape in shapes
         }
         if len(choices) != len(shapes):
-            raise TypeError("two conditions are written with one kind")
+            raise TypeError("two shapes are written with one kind")
         return {
             "type": "tagged-union",
-            "discriminator": written_kind,
+            "discriminator": self._written,
             "choices": choices,
         }
 

@@ -17,6 +17,15 @@ does, so a house-ruled or user-made entry works the same as a book's.
 All three were rejected because each keeps an entry's effect out of its
 data. This is settled; DESIGN.md section 5 describes the model.
 
+## Amendment: one order, rounded as it goes
+
+Several halvings and increases may reach one total, and the book rounds each
+in turn: a halving down, an Affinity or Linguist up (DE pp. 6, 69, 91). In
+Armarius 6 that rounding is no longer left to the rule that owns the total.
+`Breakdown.worked` holds one order for every total, and DESIGN.md section 5
+lists it. A rule supplies only its own formula, such as a Spontaneous spell's
+division (DE p. 214).
+
 ## Amendment: spells carry effects too
 
 A spell's harm is data the same way. A `Spell` carries `SpellEffect`s

@@ -9,8 +9,8 @@ from .abilities import (
 from .ability_use import ability_score_total, ability_total
 from .access import Access, AccessReason, TimeOfLife, ability_access
 from .arts import art_total
-from .breakdown import Breakdown, Line
-from .casting import bare_casting_score, casting_score, short_arts
+from .breakdown import Breakdown, Line, RatioLine
+from .casting import bare_casting_score, casting_score, casting_total, short_arts
 from .changed_in_play import (
     exchange_refusal,
     gain_notes,
@@ -141,6 +141,7 @@ from .rolls import (
     ease_factor,
     mode_thrown,
     roll,
+    with_every_roll,
 )
 from .scores import ART_STEP, round_down, round_up, score_progress
 from .stage_years import (
@@ -209,6 +210,7 @@ __all__ = [
     "Outcome",
     "Pick",
     "Place",
+    "RatioLine",
     "Roll",
     "RuleContext",
     "RuleKey",
@@ -234,6 +236,7 @@ __all__ = [
     "botch_chance",
     "bought_label",
     "casting_score",
+    "casting_total",
     "characteristic_points",
     "characteristic_roll",
     "characteristic_total",
@@ -343,6 +346,7 @@ __all__ = [
     "touches_abilities",
     "virtue_points",
     "with_copy_ids",
+    "with_every_roll",
     "with_realms",
     "with_reputation",
     "worst",
