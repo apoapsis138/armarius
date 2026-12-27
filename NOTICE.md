@@ -40,9 +40,11 @@ International license 4.0 ("CC-BY-SA 4.0").
   `armarius/book_packs/`: summaries, in the program's own words, of the open
   content of the Tribunal and region sourcebooks under Content pack books.
 
-### Core books
+### Core rules and sourcebooks
 
-- *Ars Magica Fifth Edition* and *Ars Magica Definitive Edition*, the core rules
+The core rules are *Ars Magica Fifth Edition* and *Ars Magica Definitive
+Edition*. The sourcebooks are:
+
 - *Covenants*
 - *Art & Academe*
 - *Houses of Hermes: True Lineages*
@@ -119,10 +121,10 @@ Three parts are given in full:
 
 ### The Technique, Form and House symbols, and the sigil
 
-The symbols in `armarius/assets/symbols/` are adapted from the released images
-on Atlas Games's [Open Ars Magica](https://atlas-games.com/arsmagica/openars)
-page, and the sigil in `armarius/assets/app/` from its
-Order of Hermes sigil.
+The Technique, Form and House symbols in `armarius/assets/symbols/` are adapted
+from the released images on Atlas Games's [Open Ars
+Magica](https://atlas-games.com/arsmagica/openars) page, and the sigil,
+`armarius/assets/app/sigil.png`, from its Order of Hermes sigil.
 
 Based on the material for Ars Magica, ©1993–2024,
 licensed by Trident, Inc. d/b/a Atlas Games®, under Creative Commons
@@ -197,7 +199,7 @@ are the app's own work under its licence:
   (`tools/draw_map_icon.py`)
 - **The faiths' icons** of a character's Religion chapter
   (`tools/draw_faith_icons.py`): a Star of David, a crescent and star, a fire
-  altar and a sacred tree (`star_of_david.svg`, `crescent.svg`,
+  altar and a sacred tree (`star_of_david.svg`, `assets/drawn/crescent.svg`,
   `sacred_fire.svg` and `sacred_tree.svg`)
 - **The ten-sided die** of a Session's Chronicle, `assets/drawn/d10.svg`
   (`tools/draw_d10.py`), as Phosphor has only six-sided dice
