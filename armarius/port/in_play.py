@@ -25,7 +25,7 @@ from ..rules import (
 from ..seats import Viewer
 from ..store import SagaReads
 from .creation import Subject
-from .entry_choices import Asking
+from .entry_choices import Asking, tick_from
 from .forms import Act, Answer, Asked, FormRequest
 from .sheet import SectionView
 from .taking import (
@@ -71,6 +71,9 @@ class GainOrLoseForm:
             title=f"Gain or Lose in Play: {found.character.name}",
             asks=asks,
             build=build,
+            tick=lambda given, key, value, others: tick_from(
+                _InPlay(found, given).asking, key, value, others
+            ),
             confirm="Save",
         )
 

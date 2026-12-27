@@ -198,6 +198,12 @@ class Asking:
     context: RuleContext
     given: Mapping[str, Answer]
     questions: list[Question] = field(default_factory=list[Question])
+    #: Sub-form builders for `several` questions, keyed by question key.
+    ticks: dict[str, Callable[[str, tuple[Ticked, ...]], FormRequest[Ticked]]] = field(
+        default_factory=dict[
+            str, Callable[[str, tuple[Ticked, ...]], FormRequest[Ticked]]
+        ]
+    )
     #: The first thing wrong with the answers; empty while nothing is.
     problem: str = ""
     #: Whether something is still to be picked.
@@ -290,6 +296,9 @@ class Asking:
         ticks = answer if isinstance(answer, tuple) else ()
         ticks = tuple(each for each in ticks if each.value in abilities)
         made = tuple(_ticked(blank, each) for each in ticks)
+        self.ticks[key] = lambda value, others: _ticking(
+            blank, abilities[value], others
+        )
         self.questions.append(
             Question(
                 key=key,
@@ -302,7 +311,6 @@ class Asking:
                     columns=("Name", "Sort"),
                     entries=tuple(map(_listed_ability, abilities.values())),
                 ),
-                tick=lambda value, others: _ticking(blank, abilities[value], others),
                 again=frozenset(
                     each.value for each in ticks if abilities[each.value].has_blank
                 ),
@@ -540,3 +548,12 @@ class Asking:
 
     def wrong(self, words: str) -> None:
         self.problem = self.problem or words
+
+
+def tick_from(
+    asking: Asking, key: str, value: str, others: tuple[Ticked, ...]
+) -> FormRequest[Ticked]:
+    """Sub-form for ticking `value` in `key`, collected by `asking`."""
+    if key not in asking.ticks:
+        raise ValueError(f"{key} has nothing to tick.")
+    return asking.ticks[key](value, others)

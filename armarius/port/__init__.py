@@ -27,9 +27,10 @@ from .forms import (
     Told,
     switch_rule,
 )
+from .identity import ScoreEdits
 from .new_character import NewCharacterForm
 from .new_saga import new_saga_form
-from .portrait import read_picture
+from .portrait import ConfirmPrompt, PortraitEdits, read_picture
 from .saga import NamedView, PersonView, SagaView, byline, saga_view
 from .saga_content import (
     PackForm,
@@ -47,9 +48,7 @@ from .sheet import (
     Group,
     PageView,
     Passage,
-    PortraitEdits,
     Remark,
-    ScoreEdits,
     Section,
     SectionSlot,
     SectionView,
@@ -71,8 +70,12 @@ from .xp_table import (
     XpColumn,
     XpRow,
     XpRows,
-    XpTable,
+    XpTableSave,
+    XpTableView,
     renamed_rows,
+    xp_table_add,
+    xp_table_command,
+    xp_table_rows,
 )
 
 __all__ = [
@@ -87,6 +90,7 @@ __all__ = [
     "Budget",
     "Choice",
     "Confidence",
+    "ConfirmPrompt",
     "DeleteAbilityForm",
     "EditAbilityForm",
     "EditCharacteristicsForm",
@@ -132,7 +136,8 @@ __all__ = [
     "XpColumn",
     "XpRow",
     "XpRows",
-    "XpTable",
+    "XpTableSave",
+    "XpTableView",
     "bring_in",
     "byline",
     "character_sheet",
@@ -145,4 +150,7 @@ __all__ = [
     "saga_view",
     "short_name",
     "switch_rule",
+    "xp_table_add",
+    "xp_table_command",
+    "xp_table_rows",
 ]

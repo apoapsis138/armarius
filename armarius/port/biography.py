@@ -18,7 +18,7 @@ from ..seats.fields import reaches
 from ..store import SagaReads
 from .creation import Subject, called, subject, text
 from .entry_choices import Asking
-from .forms import Act, Answer, Asked, FormRequest, Question
+from .forms import NO_AGE, Act, Answer, Asked, FormRequest, Question
 from .sheet import SectionView
 
 #: The religions offered, as the sheet writes them. One written otherwise
@@ -26,8 +26,6 @@ from .sheet import SectionView
 RELIGIONS: Final = ("Christian", "Muslim", "Jewish", "Mazdean", "Pagan", "Other")
 #: The pick for no religion, which none can be written as: it ends in a space.
 _NO_RELIGION: Final = "none "
-#: What an answer to an age starts with if it is no age: the words follow it.
-_NO_AGE: Final = "?"
 FORMATTING: Final = (
     "Formatting: **bold**, *italic*, ~~struck through~~; start a line with - for "
     "a bullet or 1. for a numbered list."
@@ -77,18 +75,12 @@ def ask_age(
     that the year of birth `born` gives. The answer is the year of birth an age
     gives, so it means the same when it is asked again in another year."""
 
-    def reads(words: str) -> str:
-        said = words.strip()
-        if whole := re.fullmatch(r"0*([0-9]{1,6})", said):
-            return str(year - int(whole[1]))
-        return f"{_NO_AGE}{said}" if said else ""
-
     starts, shown, wrong = written(born), written(now), False
     answer = text(given, "age", starts)
     # A year still to come may stay, but no age gives one.
     if answer != starts:
         is_year = re.fullmatch(r"-?[0-9]+", answer)
-        shown = str(year - int(answer)) if is_year else answer.removeprefix(_NO_AGE)
+        shown = str(year - int(answer)) if is_year else answer.removeprefix(NO_AGE)
         wrong = bool(answer) and not (is_year and int(answer) <= year)
         born = int(answer) if is_year and not wrong else None
     return AgeAsked(
@@ -100,7 +92,7 @@ def ask_age(
             example=example,
             beside="" if born is None else f"born {born}",
             shown=shown,
-            reads=reads,
+            age_year=year,
         ),
         year_of_birth=born,
         problem="Age is a whole number, or nothing." if wrong else "",

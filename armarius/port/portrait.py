@@ -17,7 +17,6 @@ from ..store.pictures import KINDS
 from .biography import may_write
 from .creation import Subject, subject
 from .forms import Act, Answer, Asked, FormRequest, Told
-from .sheet import PortraitEdits
 
 #: What a portrait that wasn't kept is told under.
 NOT_CHANGED: Final = "Portrait Not Changed"
@@ -55,33 +54,66 @@ def _may_change(found: Subject) -> bool:
     return isinstance(found.actor, Desk) and may_write(found, "portrait")
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ConfirmPrompt:
+    """Pure-data confirmation prompt for a yes/no dialog."""
+
+    title: str
+    says: str
+    confirm: str
+
+    def yes_request(self) -> FormRequest[bool]:
+        return FormRequest(
+            title=self.title,
+            asks=lambda _: Asked(questions=(), says=self.says),
+            build=_yes,
+            confirm=self.confirm,
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PortraitEdits:
+    """How a portrait is changed where it is shown, as pure serializable view
+    data."""
+
+    character_id: str
+    version: int
+    #: What picking a picture for it is titled.
+    choosing: str
+    #: Whether to pick another picture, for one who has a portrait: agreeing
+    #: is to pick one, and it may be removed instead.
+    another: ConfirmPrompt | None = None
+    #: What is said of the portrait they have when a picture won't do.
+    keeps: str = ""
+
+    def act(self, picture: bytes | None) -> Act:
+        form = PortraitForm(
+            character_id=self.character_id, version=self.version, picture=picture
+        )
+        return Act(label="Portrait", form=form)
+
+
 def portrait_edits(found: Subject) -> PortraitEdits | None:
     """How their portrait is changed; None for whoever may not."""
     if not _may_change(found):
         return None
     who = found.character
-    name = who.name or UNNAMED
-
-    def act(picture: bytes | None) -> Act:
-        version = found.read.versions[who.id]
-        form = PortraitForm(character_id=who.id, version=version, picture=picture)
-        return Act(label="Portrait", form=form)
-
+    name, version = who.name or UNNAMED, found.read.versions[who.id]
     if not who.portrait:
-        return PortraitEdits(choosing=f"A portrait of {name}", act=act)
+        return PortraitEdits(
+            character_id=who.id, version=version, choosing=f"A portrait of {name}"
+        )
     says = (
         f"Choose another picture for {name}'s portrait (a copy is kept with the "
         "saga), or remove the portrait (the sheet then shows the House symbol)?"
     )
     return PortraitEdits(
+        character_id=who.id,
+        version=version,
         choosing=f"A portrait of {name}",
-        act=act,
         keeps=f"{name} keeps their portrait.",
-        another=FormRequest(
-            title=f"Portrait of {name}",
-            asks=lambda _: Asked(questions=(), says=says),
-            build=_yes,
-            confirm="Choose Another",
+        another=ConfirmPrompt(
+            title=f"Portrait of {name}", says=says, confirm="Choose Another"
         ),
     )
 

@@ -66,12 +66,12 @@ from .xp_table import (
     Phrase,
     Typed,
     Unsaved,
-    XpTable,
+    XpTableView,
     budget_of,
     save_all,
     unsaved,
     xp_steps,
-    xp_table,
+    xp_table_view,
 )
 
 
@@ -93,7 +93,7 @@ class StepView:
     #: What the step itself lists, its buttons among the step's own.
     listed: SectionView | None = None
     #: What the step's points are typed in, if they are.
-    table: XpTable | None = None
+    table: XpTableView | None = None
     acts: tuple[Act, ...] = ()
 
     @property
@@ -247,7 +247,7 @@ def _experience(found: Subject) -> Iterator[StepView]:
             meters=budget.meters,
             facts=budget.facts,
             phrases=budget.phrases,
-            table=xp_table(found, step) if step.is_typed else None,
+            table=xp_table_view(found, step) if step.is_typed else None,
             acts=(
                 Act(
                     label=beside.label(),

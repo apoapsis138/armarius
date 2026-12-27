@@ -123,6 +123,9 @@ def _circumstance_pack(tmp_path: Path) -> Catalog:
             "form": "ignem",
             "requisites": ["rego"],
             "level": 5,
+            "range": "Voice",
+            "duration": "Momentary",
+            "target": "Individual",
         },
     ]
     return made_up_pack(pack, *entries, base=load_definitive_edition())

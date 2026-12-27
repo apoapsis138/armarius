@@ -274,6 +274,9 @@ def drawn() -> Catalog:
             technique="creo",
             form="ignem",
             level=level,
+            range="Voice",
+            duration="Momentary",
+            target="Individual",
         )
         for key, level in LEVELS.items()
     }
@@ -349,6 +352,7 @@ def spells_fixture(tmp_path: Path) -> Catalog:
         *(
             {"id": key, "name": key, "kind": "spell", "technique": "perdo"}
             | {"form": "corpus", "level": level, "requisites": requisites}
+            | {"range": "Voice", "duration": "Momentary", "target": "Individual"}
             for key, level, requisites in (
                 ("spell_limit", 26, []),
                 ("spell_over", 27, []),

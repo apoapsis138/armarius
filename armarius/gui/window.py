@@ -364,29 +364,26 @@ class MainWindow(QMainWindow):
                     view, page = added.build(self.saga, DESKTOP, self.palette_)
                     self._head(view, added.title)
                     return page
-                p, changes = self.palette_, self.changes
+                p, changes, catalog = self.palette_, self.changes, self.loaded_catalog()
                 portrait = self.saga.portrait
                 if self._slot == SAGA_CONTENT:
-                    content = saga_content_view(reader, DESKTOP, self.loaded_catalog())
+                    content = saga_content_view(reader, DESKTOP, catalog)
                     self._head(content, "Saga Content")
                     acts = changes.ask_act, changes.bring_in
                     return SagaContentPage(content, p, *acts, before)
                 self._slot = None
                 if made is None and sheet is None:
-                    front = saga_view(reader, DESKTOP, self.loaded_catalog())
+                    front = saga_view(reader, DESKTOP, catalog)
                     self._head(front)
-                    return SagaPage(
-                        front,
-                        p,
-                        self.open_character,
-                        changes.ask_new,
-                        portrait,
-                        partial(self.open_page, SAGA_CONTENT),
-                    )
+                    acts = self.open_character, changes.ask_new, portrait
+                    to_content = partial(self.open_page, SAGA_CONTENT)
+                    return SagaPage(front, p, *acts, to_content)
+                tables = changes.evaluate_drafts(made, reader, catalog) if made else {}
             if made is not None:
                 self._head(made, made.name, "Creation Worksheet")
                 ask = partial(changes.ask_making, made)
-                return WorksheetPage(made, p, ask, changes.drafts(made.id), before)
+                drafts = changes.drafts(made.id, tables)
+                return WorksheetPage(made, p, ask, drafts, before)
             assert sheet is not None
             self._head(sheet, sheet.name)
             asks = changes.switch_mode, changes.ask_act, changes.change_portrait
