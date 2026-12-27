@@ -15,6 +15,7 @@ from ..rules import (
     hindrance,
     is_on,
 )
+from ..rules.casting import CASTING_CITATION
 from .command import Refusal
 from .rolling import RollCommand
 
@@ -36,10 +37,16 @@ class CastSpell(RollCommand):
             raise Refusal(f"{name} is switched off in this saga.")
         character = context.character
         spell = context.catalog.get(self.spell_id)
-        known = any(each.id == self.spell_id for each in character.spells)
-        if not known or not isinstance(spell, Spell):
+        held = (each for each in character.spells if each.id == self.spell_id)
+        known = next(held, None)
+        if known is None or not isinstance(spell, Spell):
             raise Refusal(f"{character.name} knows no such spell.")
         if stops := hindrance(context, "hermetic_magic"):
             raise Refusal(f"{stops.words} ({stops.citation.printed}).")
+        if spell.ritual:
+            raise Refusal(
+                f"{spell.label(known.detail)} is a Ritual, not a Formulaic spell "
+                f"({CASTING_CITATION.printed})."
+            )
         score = casting_score(context, spell, within_focus=self.within_focus)
         return casting_total(context, score), None

@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "id": "practice:hasty_turnip",
+      "kind": "spell",
+      "name": "The Hasty Turnip (Practice)",
+      "technique": "muto",
+      "form": "herbam",
+      "requisites": ["rego"],
+      "level": 10,
+      "range": "Voice",
+      "duration": "Momentary",
+      "target": "Individual",
+      "ritual": false,
+      "text": "A turnip sharpens itself and flies at whoever you point to. They are more surprised than hurt.",
+      "book": "Practice Pack",
+      "page": 14,
+      "verified": false
+    }
+  ]
+}

@@ -100,6 +100,9 @@ def test_magical_focus_adds_the_lowest_applicable_art_again_after_reopen(
         form="animal",
         requisites=("ignem",),
         level=25,
+        range="Voice",
+        duration="Momentary",
+        target="Individual",
     )
     to_bird = replace(to_flame, requisites=())
     catalog = load_definitive_edition()
