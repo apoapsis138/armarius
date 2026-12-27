@@ -283,9 +283,12 @@ def _only_table(html: str) -> list[list[str]]:
     return [[c.firstCursorPosition().block().text() for c in row] for row in cells]
 
 
-def _read_in_full(within: QWidget, reading: Reading) -> str:
-    """Press Read in full: all that the window it opens says."""
-    press_on(within, "Read in full")
+def _read_in_full(
+    within: QWidget, reading: Reading, button: str = "Read in full"
+) -> str:
+    """Press `button` (More in the Inspector, Read in full in a picker): all
+    that the window it opens says."""
+    press_on(within, button)
     opened = reading.window
     assert opened is not None and opened.isVisible()
     said = " ".join(words(opened))
@@ -339,10 +342,11 @@ def test_a_card_opens_its_text_and_says_what_is_wrong(
         said = _plain(inspector.body)
         assert "Tier: Minor ✘ Magic Items is only for a Redcap. You begin" in said
         assert "greater than Level 30. Source: DE p. 92" in said
-        assert "Read in full" not in buttons_of(inspector)
+        assert "More" not in buttons_of(inspector)
         _choose(window, "Marsh-Born")
-        assert "Fen folk. A long entry:" in _plain(inspector.body)
-        whole = _read_in_full(inspector, inspector.reading)
+        assert "Fen folk." in _plain(inspector.body)
+        assert "A long entry:" not in _plain(inspector.body)
+        whole = _read_in_full(inspector, inspector.reading, "More")
         assert "<far>" in unescape(whole) and "Practice Pack" in whole
         # A line that only looks like a table stays as it is written.
         assert _only_table(whole) == RISK_ROWS and "| Not a table |" in whole

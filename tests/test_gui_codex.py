@@ -106,9 +106,7 @@ def _assert_codex_retries_and_cleans_rows(
     )
     assert codex.inspector.title.text() == "Pilum of Fire"
     assert "Extra note" in words(codex.inspector)
-    assert any(
-        b.text() == "Read in full" for b in codex.inspector.findChildren(QPushButton)
-    )
+    assert any(b.text() == "More" for b in codex.inspector.findChildren(QPushButton))
     holder = offer_rows(QLabel("rows"), "spells", lambda _id: None)
     offer_rows(holder, "spells", lambda _id, w=holder: w)
     ref = weakref.ref(holder)
@@ -354,9 +352,7 @@ def _assert_read_in_full_survives_redraw_and_cleans_up(
     from shiboken6 import isValid
 
     read_button = next(
-        b
-        for b in codex.inspector.findChildren(QPushButton)
-        if b.text() == "Read in full"
+        b for b in codex.inspector.findChildren(QPushButton) if b.text() == "More"
     )
     QTest.mouseClick(read_button, Qt.MouseButton.LeftButton)
     reading = codex.inspector.reading.window
@@ -387,9 +383,7 @@ def _assert_read_in_full_survives_redraw_and_cleans_up(
     assert redrawn is not codex  # and what was chosen still is
     assert redrawn.inspector.title.text() == "Artes Liberales"
     again_button = next(
-        b
-        for b in redrawn.inspector.findChildren(QPushButton)
-        if b.text() == "Read in full"
+        b for b in redrawn.inspector.findChildren(QPushButton) if b.text() == "More"
     )
     for _ in range(3):
         QTest.mouseClick(again_button, Qt.MouseButton.LeftButton)
@@ -432,7 +426,7 @@ def test_sheet_inspector_rules_totals_fold_memory_and_themes(
     click_rail(codex, "Abilities")
     click_row(codex.pages.currentWidget(), "Artes Liberales")
     assert codex.inspector.title.text() == "Artes Liberales"
-    assert "Read in full" in codex.inspector.body.text()
+    assert "A long entry:" not in codex.inspector.body.text()
     _assert_read_in_full_survives_redraw_and_cleans_up(window, codex)
     codex = window.page().findChild(Codex)
     assert codex is not None
@@ -473,7 +467,7 @@ def test_sheet_inspector_rules_totals_fold_memory_and_themes(
     _assert_a_page_turned_to_twice_ends_in_its_place()
     click_rail(reopened, "Abilities")
     click_row(reopened.pages.currentWidget(), "Artes Liberales")
-    press_on(reopened.inspector, "Read in full")
+    press_on(reopened.inspector, "More")
     assert [each.isVisible() for each in window.findChildren(QDialog)] == [True]
     # An entry left open to read goes with its saga.
     window.open_saga(saga(sagas, replace(INFO, name="Semita"), RECORDS))
@@ -748,7 +742,10 @@ def test_characteristics_are_chosen_from_their_cards_and_sit_in_one_row_or_two(
     assert not any(v.selectedIndexes() for v in codex.findChildren(QTreeView))
     codex.open_chapter("Hermetic Magic")
     click_row(codex.pages.currentWidget(), "Creo")
-    assert (told.title.text(), told.subtitle.text()) == ("Creo", "Technique  ·  Cr")
+    assert (told.title.text(), told.subtitle.text()) == (
+        "Creo",
+        "Technique  ·  Cr  ·  \u201cI Create\u201d  ·  said CRAY-oh",
+    )
     codex.open_chapter("Virtues & Flaws")
     (tough,) = (
         card
@@ -885,3 +882,73 @@ def test_picture_script_saves_light_and_dark_pictures_of_fixture_pages(
     assert (out / "saga-light.webp").read_bytes() != (
         out / "character-mag1-light.webp"
     ).read_bytes()
+
+
+@pytest.mark.shows(
+    "tab/character/Hermetic Magic | Inspector: descriptions of the 15 Arts"
+)
+def test_art_inspector_shows_description_and_opens_more_dialog(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Clicking an Art on the Character sheet shows its symbol, Latin meaning,
+    pronunciation, Score/XP, description, citation, and a centred More button
+    at the foot of the Inspector (outside the scroll area) for long Arts."""
+    from armarius.seats import DESKTOP, Viewer
+
+    flamma = replace(FLAMMA, owner="ana")
+    window.resize(1280, 860)
+    window.open_saga(saga(sagas, records=(*RECORDS, flamma)))
+    window.open_character(flamma.id)
+
+    for viewer in (DESKTOP, Viewer("ana", "player")):
+        monkeypatch.setattr("armarius.gui.window.DESKTOP", viewer)
+        window.redraw()
+        codex = _codex(window)
+        codex.open_chapter("Hermetic Magic")
+        page = codex.pages.currentWidget()
+        inspector = codex.inspector
+
+        click_row(page, "Creo")
+        assert inspector.symbol.isVisibleTo(inspector)
+        assert inspector.title.text() == "Creo"
+        assert (
+            inspector.subtitle.text()
+            == "Technique  ·  Cr  ·  \u201cI Create\u201d  ·  said CRAY-oh"
+        )
+        body = inspector.body.text()
+        assert "Creo makes things" in body and "DE p. 207" in body
+        assert "A long entry:" not in body
+        more = next(
+            b for b in inspector.findChildren(QPushButton) if b.text() == "More"
+        )
+        # More sits at the foot of the Inspector outside the scroll area.
+        scroll = inspector.findChild(QScrollArea)
+        assert scroll is not None and not scroll.isAncestorOf(more)
+        assert more.isVisibleTo(inspector)
+
+        QTest.mouseClick(more, Qt.MouseButton.LeftButton)
+        reading = inspector.reading.window
+        assert reading is not None and reading.isVisible()
+        full_text = " ".join(words(reading))
+        assert (
+            "Creo magic makes things that exist independently" in full_text
+            and "DE p. 207" in full_text
+            and len(full_text) > 750
+        )
+        reading.close()
+
+        click_row(page, "Ignem")
+        assert inspector.title.text() == "Ignem"
+        assert (
+            inspector.subtitle.text()
+            == "Form  ·  Ig  ·  \u201cfire\u201d  ·  said IG-nem"
+        )
+        ignem_body = inspector.body.text()
+        assert (
+            "fire, heat, and light" in ignem_body
+            and "Form bonus: Soak against fire and cold." in ignem_body
+            and "DE p. 209" in ignem_body
+        )
+        assert not [
+            b for b in inspector.findChildren(QPushButton) if b.text() == "More"
+        ]

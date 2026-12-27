@@ -514,15 +514,47 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     assert [group.title for group in arts.groups] == ["Technique", "Form"]
     assert [entry.group for entry in arts.entries] == ["technique"] * 5 + ["form"] * 10
     creo = arts.entries[0]
-    assert (creo.key, creo.art, creo.progress) == ("creo", "creo", 0)
-    assert creo.cells == ("Creo", "5", "15 / 21 xp")
-    assert creo.details == Summary(
-        title="Creo",
-        subtitle="Technique  ·  Cr",
-        facts=(
+    ignem = next(entry for entry in arts.entries if entry.key == "ignem")
+    assert (creo.key, creo.art, creo.progress, creo.cells, creo.citation) == (
+        "creo",
+        "creo",
+        0,
+        ("Creo", "5", "15 / 21 xp"),
+        _cited(207),
+    )
+    assert creo.details is not None and ignem.details is not None
+    assert (
+        creo.details.title,
+        creo.details.subtitle,
+        creo.details.facts,
+        creo.details.abridged,
+    ) == (
+        "Creo",
+        "Technique  ·  Cr  ·  \u201cI Create\u201d  ·  said CRAY-oh",
+        (
             Fact(label="Score", value="5"),
             Fact(label="XP", value="15 (score 6 at 21 xp)"),
         ),
+        True,
+    )
+    assert (
+        creo.details.description.startswith("Creo makes things")
+        and len(creo.details.description) <= 750
+        and len(creo.details.full_description) > 750
+    )
+    assert (
+        ignem.citation,
+        ignem.details.title,
+        ignem.details.subtitle,
+        ignem.details.abridged,
+        ignem.details.description,
+    ) == (
+        _cited(209),
+        "Ignem",
+        "Form  ·  Ig  ·  \u201cfire\u201d  ·  said IG-nem",
+        False,
+        "This Form concerns fire, heat, and light.\n\n"
+        "Form bonus: Soak against fire and cold.",
     )
 
     scores = _section(sheet, "casting_scores").entries

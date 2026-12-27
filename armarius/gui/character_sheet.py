@@ -177,7 +177,7 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
         "characteristics": Shown(manner=Manner(bold=True, source="aside")),
         "abilities": Shown(manner=bought, symbol=ability),
         "virtues_and_flaws": plain,
-        "arts": Shown(manner=bought, symbol=art),
+        "arts": Shown(manner=Manner(bold=True, together=2), symbol=art),
         "casting_scores": Shown(manner=Manner(bold=True, total_last=True), symbol=art),
         "spells": Shown(manner=Manner(bold=True), symbol=art),
         "secrets": Shown(shows=False),

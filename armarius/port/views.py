@@ -379,8 +379,22 @@ def arts(context: SeenContext) -> tuple[Entry, ...]:
         score, xp = art_score(rules, art), counted_art_xp(rules, art)
         next_xp = next_art_score_xp(rules, art)
         made = changed(art_total(rules, art, ADVANCEMENT))
+        found = context.catalog.art(art)
         kind = "technique" if art in TECHNIQUES else "form"
         name = art.capitalize()
+        facts = _bought(score, xp, next_xp, made)
+        if found is not None:
+            subtitle = (
+                f"{found.type.capitalize()}  ·  {found.abbreviation}  ·  "
+                f"\u201c{found.meaning}\u201d  ·  said {found.pronunciation}"
+            )
+            details = with_text(
+                Summary(title=found.name, subtitle=subtitle, facts=facts), found
+            )
+        else:
+            details = Summary(
+                title=name, subtitle=f"{kind.capitalize()}  ·  {name[:2]}", facts=facts
+            )
         entries.append(
             Entry(
                 key=art,
@@ -388,12 +402,9 @@ def arts(context: SeenContext) -> tuple[Entry, ...]:
                 art=art,
                 cells=(name, score_cell(score, made), f"{xp} / {next_xp} xp"),
                 progress=score_progress(xp, ART_STEP),
+                citation=found.citation if found is not None else None,
                 breakdown=made,
-                details=Summary(
-                    title=name,
-                    subtitle=f"{kind.capitalize()}  ·  {name[:2]}",
-                    facts=_bought(score, xp, next_xp, made),
-                ),
+                details=details,
             )
         )
     return tuple(entries)
