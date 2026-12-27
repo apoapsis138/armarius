@@ -272,7 +272,7 @@ The fifteen Hermetic Arts are divided into five Techniques (what magic does) and
 - **Terram** — solids, especially earth and stone (DE p. 209).
 - **Vim** — raw magical power and supernatural creatures (DE p. 209).
 
-**Form Bonus.** By the book, each Form score also helps a magus resist spells of that Form and mundane harm tied to it, adding one fifth of the Form score rounded up; Form bonuses do not stack, using only the highest that applies (DE pp. 206–207). Applying the Form Bonus automatically comes with a later version.
+**Form Bonus.** By the book, each Form score also helps a magus resist spells of that Form and mundane harm tied to it, adding one fifth of the Form score rounded up; Form bonuses do not stack, using only the highest that applies (DE pp. 206–207).
 
 **Reading an Art.** Choose any Art to read its abbreviation, Latin meaning, pronunciation, Score, XP, any bonus in use, description and book page in the Inspector. The five longest Arts (Creo, Muto, Perdo, Rego and Imaginem) show a summary with [More](help:read-in-full) for the full text.
 
