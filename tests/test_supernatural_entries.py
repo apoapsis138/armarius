@@ -267,11 +267,11 @@ def test_one_is_marked_with_its_page_while_what_it_asks_is_not_so(
 
 
 def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
-    path: Path, writer: SingleWriter
+    path: Path, writer: SingleWriter, tmp_path: Path
 ) -> None:
     """DE pp. 94-95: the leather version is "a separate version of this Virtue".
     DE pp. 93 and 138: "exposure to the Magic realm". DE p. 170: the Ability is
-    "granted by the Divine realm"."""
+    "granted by the Divine realm", though a House's gift may be saved as Magic."""
 
     def taking(entry: TakenEntry, **asked: str) -> Callable[[], Result]:
         ref = EntryRef(id=entry.id, choices=entry.choices)
@@ -294,13 +294,6 @@ def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
     refused(taking(holiness, realm="magic"), "always of the Divine realm")
     assert isinstance(taking(holiness)(), Applied)
     assert held(path)[0].virtues_and_flaws[-1].realm == "divine"
-
-
-def test_a_gift_saved_with_a_realm_its_entry_has_no_more_can_be_kept(
-    path: Path, writer: SingleWriter, tmp_path: Path
-) -> None:
-    """Sense Holiness and Unholiness is Divine (DE p. 170), and one a House gave
-    may have been saved as Magic."""
     edit(writer, path, type="magus", virtues_and_flaws=())
     gift = picked(("virtue", "vf_sense_holiness_and_unholiness", ""))
     asked = send(writer, path, ChooseHouse, house="house_jerbiton", picks=gift)
