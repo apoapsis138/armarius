@@ -115,12 +115,13 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
 
 def test_practice_entries_change_one_number_in_the_order_of_the_rules(tmp_path: Path):
     """5 and 5 from the entry that is the same as it, and the better of 2 and 3,
-    are 13. That is halved to 6, rounding down (DE p. 6), and then increased by
-    half to 9."""
+    are 13. That is halved to 6, rounding down (DE p. 6), increased by half to 9
+    and then by a quarter, rounding up, to 12."""
     path = new_saga(tmp_path, BO)
     with writer_on(path) as writer:
         _add_the_pack(writer)
         for name in (
+            "gristly",
             "knobbly",
             "hollow",
             "bear_fat",
@@ -140,10 +141,11 @@ def test_practice_entries_change_one_number_in_the_order_of_the_rules(tmp_path: 
                     catalog=writer.catalog_for(saga),
                 )
             )
-    assert made.total == 9
-    assert [(line.label, line.amount) for line in made.terms][-2:] == [
+    assert made.total == 12
+    assert [(line.label, line.amount) for line in made.terms][-3:] == [
         ("Hollow (Practice)", -7),
         ("Knobbly (Practice)", 3),
+        ("Gristly (Practice)", 3),
     ]
 
 

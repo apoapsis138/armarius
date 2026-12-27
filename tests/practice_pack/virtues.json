@@ -134,6 +134,26 @@
       "book": "Practice Pack",
       "page": 11,
       "verified": false
+    },
+    {
+      "id": "practice:gristly",
+      "kind": "virtue",
+      "name": "Gristly (Practice)",
+      "size": "minor",
+      "category": "general",
+      "text": "Increase your Soak by a quarter, rounded up.",
+      "modifiers": [
+        {
+          "kind": "ratio",
+          "total": "soak",
+          "change": "increase",
+          "numerator": 1,
+          "denominator": 4
+        }
+      ],
+      "book": "Practice Pack",
+      "page": 13,
+      "verified": false
     }
   ]
 }
