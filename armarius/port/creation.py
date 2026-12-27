@@ -546,7 +546,7 @@ class MoveToPlayForm:
 
         checks = [each for part in CHECKS_BY_PART for each in checks_of(context, part)]
         left = [_left_unspent(context, each) for each in checks if each.unspent]
-        # What will be refused has no points to warn of.
+        # A move that will be refused is refused at once, with no warning first.
         if not left or (is_on(context.saga, "strict_creation") and is_unmet(checks)):
             return FormRequest(
                 title="Move to In Play",

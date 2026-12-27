@@ -24,6 +24,7 @@ from ..rules import (
     label_of,
     refund_xp,
     rename_ability,
+    renameable,
     set_xp,
     spend_xp,
     spends_of,
@@ -313,8 +314,8 @@ class RenameAbility(CreationCommand):
         # One that differs only in case isn't the one meant.
         if held not in character.abilities or held.detail != self.detail:
             raise Refusal(f"They have no {name}.")
-        if held.grants:
-            raise Refusal(f"{name} is given to them as it is.")
+        if renameable(context, held) is None:
+            raise Refusal(f"{name} can't be given another name.")
         row = held.id, held.detail
         for line in spends_of(character):
             stage = change.catalog.budget(line.budget)

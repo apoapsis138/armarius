@@ -153,19 +153,23 @@ def test_a_magus_must_have_the_least_and_is_advised_of_the_rest(stages: Catalog)
     assert (advice.mark, advice.citation.page) == ("☞", 50)
     assert advice.words.startswith("Recommended, for 90 experience points in all: ")
     assert of(least)[0].mark == "✔"
+    # One of them bought begins the step, whatever is left of the others.
     for each in least:
-        assert of({**least, each: 0})[0].mark == "○"
-        assert of({**least, each: 4})[0].mark == "✘"
+        for xp in (0, 4):
+            assert of({**least, each: xp})[0].mark == "✘"
+    elsewhere = CreationSpend(budget=APPRENTICE, target="creo", amount=5)
+    for ledger, mark in (((), "○"), ((elsewhere,), "✘")):
+        assert of({}, creation_ledger=ledger)[0].mark == mark
     # What adds to an Ability in use doesn't count towards either.
     able = {"virtues_and_flaws": (TakenEntry(id="vf_able"),)}
     assert of({**least, theory: 4}, **able)[0].mark == "✘"
-    assert of({**least, theory: 0}, **able)[0].mark == "○"
+    assert of({}, **able)[0].mark == "○"
     assert of({**least, theory: 5, latin: 50}, **able)[1].words.endswith(
         "Not reached: Artes Liberales 1, Magic Theory 3."
     )
     # Greek is no Latin, whose case says nothing.
     greek = {**least, latin: 0, (latin[0], "Greek"): 50}
-    assert of(greek)[0].mark == "○"
+    assert of(greek)[0].mark == "✘"
     assert of({parma: 5, theory: 5, (latin[0], "latin"): 5})[0].mark == "✔"
 
     whole = {parma: 5, theory: 30, latin: 50, ("ab_artes_liberales", ""): 5}
@@ -364,7 +368,8 @@ def test_renaming_an_ability_keeps_what_every_step_paid_for_in_it(
         (lore, "RHINE", "Elbe", "They have no Area Lore: RHINE."),
         (lore, "Rhine", " Elbe", "can't start or end with a space."),
         ("ab_awareness", "", "Elbe", "is a single Ability, with no kinds."),
-        ("ab_dead_language", "Latin", "Greek", "is given to them as it is."),
+        ("ab_awareness", "", "", "can't be given another name."),
+        ("ab_dead_language", "Latin", "Greek", "can't be given another name."),
         (tongue, "German", "Latin", "Native Language can't be spent on that."),
         ("ab_elsewhere", "Rhine", "Elbe", "no such Art or Ability"),
     ):

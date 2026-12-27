@@ -9,7 +9,14 @@ from dataclasses import dataclass
 from ..catalog import Ability, Catalog, CreationStage
 from ..commands import Command, RenameAbility
 from ..records import AbilityXp
-from ..rules import RuleContext, ability_held, ability_row, label_of, spends_of
+from ..rules import (
+    RuleContext,
+    ability_held,
+    ability_row,
+    label_of,
+    renameable,
+    spends_of,
+)
 from ..seats import Viewer
 from ..store import SagaReads
 from .creation import Subject, called, row_spend, subject, text
@@ -32,7 +39,7 @@ class EditAbilityForm:
         if found is None:
             return None
         held = _meant(found, self.ability, self.detail)
-        ability = _renamed(found, held) if held else None
+        ability = renameable(found.context, held) if held else None
         if ability is None:
             return None
 
@@ -121,7 +128,7 @@ def ability_acts(
         intent="take_off",
     )
     return (
-        *((edit,) if _renamed(found, held) else ()),
+        *((edit,) if renameable(found.context, held) else ()),
         *((delete,) if _deletable(found, held, paid) else ()),
     )
 
@@ -149,15 +156,6 @@ def spent_on(context: RuleContext, held: AbilityXp) -> Iterator[tuple[str, str, 
             stage = context.catalog.budget(line.budget)
             label = stage.label() if stage else "Another step"
             yield line.budget, label, line.amount
-
-
-def _renamed(found: Subject, held: AbilityXp) -> Ability | None:
-    """The catalog's entry for an Ability of theirs, if it may be given another
-    name: one with a blank, which nothing gave them for free."""
-    ability = found.context.catalog.get(held.id)
-    if held not in found.character.abilities or held.grants:
-        return None
-    return ability if isinstance(ability, Ability) and ability.has_blank else None
 
 
 def _what_stays(

@@ -112,7 +112,8 @@ def _part(passage: Passage, p: Palette) -> str:
 
 
 def _block(words: str, p: Palette) -> str:
-    """Markup as a paragraph of HTML."""
+    """Markup as a paragraph of HTML, with no margin so that it sits as a line
+    does."""
     return f'<p style="margin:0">{to_html(words, p)}</p>'
 
 

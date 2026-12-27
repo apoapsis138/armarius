@@ -47,6 +47,7 @@ from .ledger import (
     as_art,
     bought_label,
     count,
+    is_begun,
     is_lost,
     lab_seasons,
     label_of,
@@ -170,6 +171,15 @@ def set_xp(
             "Give it some xp before its Specialty, or clear the Specialty."
         )
     return replace(_with(character, held), creation_ledger=tuple(ledger))
+
+
+def renameable(context: RuleContext, held: AbilityXp) -> Ability | None:
+    """The catalog's entry for an Ability of theirs, if it may be given another
+    name: one with a blank, which nothing gave them for free."""
+    ability = context.catalog.get(held.id)
+    if held not in context.character.abilities or held.grants:
+        return None
+    return ability if isinstance(ability, Ability) and ability.has_blank else None
 
 
 def rename_ability(character: Character, held: AbilityXp, to: str) -> Character:
@@ -378,7 +388,7 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
     elif left < 0:
         parts.append(("✘", f"{points} too many spent."))
     elif left:
-        begun = any(True for _ in spends_from(context, stage.id))
+        begun = is_begun(context.character, stage.id)
         remind = " Spend them all before you finish." if stage.follows else ""
         parts.append(("☞" if begun else "○", f"{points} left to spend.{remind}"))
     else:

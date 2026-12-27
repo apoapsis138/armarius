@@ -25,6 +25,7 @@ from ..rules import (
     count,
     flaw_points,
     has_apprenticeship,
+    is_begun,
     label_of,
     minor_flaws,
     points_held,
@@ -97,7 +98,8 @@ class StepView:
 
     @property
     def mark(self) -> Mark:
-        """How it stands, which is as the worst of its checks does."""
+        """How it stands: as the worst of its checks does, and no better than ○
+        until anyone has got to it."""
         reached: Mark = "✔" if self.begun else "○"
         return worst((reached, *(check.mark for check in self.checks)))
 
@@ -218,20 +220,30 @@ def _steps(found: Subject) -> Iterator[StepView]:
 def _experience(found: Subject) -> Iterator[StepView]:
     """A step for each budget of experience, the checks about no one of them
     on the last."""
-    context = found.context
+    context, character = found.context, found.character
     checks, steps = checks_of(context, "experience"), xp_steps(found.viewed)
+    # Until these are known a step may have no points to spend.
+    ages_set = age(context) is not None and (
+        character.apprenticed_at is not None or not has_apprenticeship(context)
+    )
     for step in steps:
         ids = {stage.id for stage in step.stages}
         if step == steps[-1]:
             ids.add("")
         budget, beside = budget_of(context, step), step.beside
+        touched = any(is_begun(character, stage.id) for stage in step.stages)
+        mine = [check for check in checks if check.stage in ids]
+        if touched:
+            # Points left in one of its budgets are advice once any is spent.
+            mine = [
+                replace(each, mark="☞") if each.unspent and each.mark == "○" else each
+                for each in mine
+            ]
         yield StepView(
             key=step.stage.id,
             title=step.stage.label(),
-            checks=tuple(check for check in checks if check.stage in ids),
-            # Until their age is known a step may have no points to spend.
-            begun=age(context) is not None
-            or any(spend.budget in ids for spend in found.character.creation_ledger),
+            checks=tuple(mine),
+            begun=touched or ages_set,
             meters=budget.meters,
             facts=budget.facts,
             phrases=budget.phrases,

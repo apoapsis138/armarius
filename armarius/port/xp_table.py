@@ -226,15 +226,14 @@ class Typed:
         name, in place of any typed for one added by that name."""
         old, new = ability_key(*was), ability_key(*now)
         added = [now if ability_key(*each) == old else each for each in self.added]
-        mine, theirs = {_key(was)}, {_key(now), _key(new.canonical)}
-        if now in added:
-            # Added here before another step saved it, so keyed as it compares.
-            mine.add(_key(old.canonical))
-        theirs -= mine
+        mine, theirs = _key(was), {_key(now), _key(new.canonical)}
+        # Added here before another step saved it, so keyed as it compares.
+        compared = _key(old.canonical) if now in added else mine
 
         def moved[T](edits: Mapping[str, Edit[T]]) -> dict[str, Edit[T]]:
-            kept = {k: e for k, e in edits.items() if k not in mine | theirs}
-            return kept | {_key(now): e for k, e in edits.items() if k in mine}
+            source = mine if mine in edits else compared
+            left = {k: e for k, e in edits.items() if k not in theirs | {source}}
+            return left | ({_key(now): edits[source]} if source in edits else {})
 
         return Typed(
             xp=moved(self.xp),

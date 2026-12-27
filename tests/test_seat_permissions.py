@@ -41,6 +41,7 @@ from armarius.commands import (
     RecordsRead,
     RefundCreationXp,
     Refused,
+    RenameAbility,
     Result,
     RollAbility,
     RollEvent,
@@ -747,10 +748,8 @@ def test_who_may_buy_check_and_finish_for_which_character(
 ):
     read = RecordsRead({character_id: SEEDED})
     of_them: Any = {"actor": actor, "read": read, "character_id": character_id}
-    buying = BuyCharacteristics(
-        **of_them,
-        scores={"stamina": 1},
-    )
+    buying = BuyCharacteristics(**of_them, scores={"stamina": 1})
+    renaming = RenameAbility(**of_them, target="ab_awareness", detail="", to="b")
     finishing = FinishCreation(**of_them)
     joining = ChooseHouse(**of_them, house=None)
     being = ChooseMythicKind(**of_them, kind=None)
@@ -790,7 +789,7 @@ def test_who_may_buy_check_and_finish_for_which_character(
                 words = f"A {role} may not make that change."
                 assert bought == checklist == Refused("not permitted", words)
             spends = spending, setting, together, learning, working, refunding
-            for step in (joining, being, *spends):
+            for step in (joining, being, renaming, *spends):
                 assert writer.submit(step).result(10) == bought
             assert (saga.change_counter, saga.diary()) == (SEEDED, [])
             return

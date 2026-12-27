@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from conftest import assert_refused_unchanged, made_up_pack, new_saga, writer_on
@@ -47,7 +48,13 @@ from armarius.port import (
 )
 from armarius.port.forms import ActForm, Answer
 from armarius.port.xp_table import Edit
-from armarius.records import AbilityXp, Character, CreationSpend, TakenEntry
+from armarius.records import (
+    AbilityXp,
+    Character,
+    CreationSpend,
+    LabSeasons,
+    TakenEntry,
+)
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
@@ -91,6 +98,18 @@ NOVA = Character(
         _spent(LATER, "ab_area_lore", 5, "Rhine"),
     ),
 )
+
+#: Where they stand, and a Flaw that leaves a point for a Virtue.
+_WEAK = (TakenEntry(id="vf_peasant"), TakenEntry(id="vf_weak_personality"))
+
+AFTER = "stage_after_apprenticeship"
+_MAGUS: dict[str, Any] = {
+    "type": "magus",
+    "year_of_birth": 1180,
+    "apprenticed_at": 10,
+    "creation_ledger": (),
+}
+_WORKED = LabSeasons(budget=AFTER, age=26, seasons=1)
 
 _AWARENESS = {"character_id": "ch-nova", "ability": "ab_awareness", "detail": ""}
 
@@ -396,6 +415,29 @@ def test_a_worksheet_shows_how_creation_stands_and_makes_its_changes(
 
 
 @pytest.mark.parametrize(
+    ("made", "step", "mark"),
+    [
+        ({"creation_ledger": ()}, LATER, "○"),
+        # One of its two budgets begun, and the other not.
+        ({"creation_ledger": NOVA.creation_ledger[1:2]}, CHILDHOOD, "☞"),
+        # Until their apprenticeship has an age its step has no points to spend.
+        ({**_MAGUS, "apprenticed_at": None}, LATER, "○"),
+        (_MAGUS, LATER, "○"),
+        (_MAGUS, AFTER, "○"),
+        # Lab seasons take from a year's points, so they begin the step.
+        ({**_MAGUS, "creation_ledger": (_WORKED,)}, AFTER, "☞"),
+    ],
+)
+def test_a_step_of_experience_is_begun_once_any_of_it_is_spent(
+    tmp_path: Path, made: dict[str, Any], step: str, mark: str
+) -> None:
+    path = new_saga(tmp_path, replace(NOVA, **made))
+    seen = _step(path, DESKTOP, step)
+    assert seen.mark == mark
+    assert mark == "○" or "○" not in {check.mark for check in seen.checks}
+
+
+@pytest.mark.parametrize(
     ("strict", "ranked"),
     [(False, False), (True, False), (True, True)],
     ids=["plain", "strict", "strict with only points left"],
@@ -403,8 +445,7 @@ def test_a_worksheet_shows_how_creation_stands_and_makes_its_changes(
 def test_moving_to_play_is_held_only_by_a_saga_that_enforces_the_rules(
     tmp_path: Path, strict: bool, ranked: bool
 ) -> None:
-    rank = (TakenEntry(id="vf_peasant"),) if ranked else ()
-    path = new_saga(tmp_path, replace(NOVA, virtues_and_flaws=rank))
+    path = new_saga(tmp_path, replace(NOVA, virtues_and_flaws=_WEAK if ranked else ()))
     held_back = strict and not ranked
     desk: Actor = Desk()
     with writer_on(path) as writer:
@@ -426,6 +467,7 @@ def test_moving_to_play_is_held_only_by_a_saga_that_enforces_the_rules(
                 (
                     "☞ Unspent",
                     (
+                        *(("Virtues: 1 point",) if ranked else ()),
                         "Characteristics: 6 points",
                         "Early Childhood: 35 xp",
                         "Later Life: 215 xp",
@@ -584,6 +626,8 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
         theirs = replace(renaming, actor=Seat("ben"))
         assert_refused_unchanged(writer, path, theirs, reason="not permitted")
         assert isinstance(writer.submit(renaming).result(10), Applied)
+        # Read before the name changed.
+        assert_refused_unchanged(writer, path, renaming, reason="stale")
         taking = _asked(path, viewer, DeleteAbilityForm(**_AWARENESS, stage=LATER))
         assert taking is not None and isinstance(
             writer.submit(taking.command({})).result(10), Applied
@@ -619,3 +663,17 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
     # A row someone else has since emptied has nothing to delete.
     assert _asked(path, viewer, DeleteAbilityForm(**_AWARENESS, stage=LATER)) is None
     assert _asked(path, BEN, EditAbilityForm(**_AWARENESS)) is None
+
+
+def test_a_rename_moves_only_what_was_typed_in_that_row() -> None:
+    """The other of two that differ only in case keeps its own."""
+    over = {
+        "ab_area_lore Rhine": Edit(over=5, now=15),
+        "ab_area_lore rhine": Edit(over=0, now=30),
+    }
+    typed = Typed(xp=over, added=(("ab_area_lore", "RHINE"),))
+    typed = typed.renamed(("ab_area_lore", "Rhine"), ("ab_area_lore", "Alps"))
+    assert {key: each.now for key, each in typed.xp.items()} == {
+        "ab_area_lore rhine": 30,
+        "ab_area_lore Alps": 15,
+    }
