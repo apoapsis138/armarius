@@ -7,9 +7,11 @@ from dataclasses import dataclass, replace
 
 from ..catalog import (
     Ability,
+    AbilityFact,
     Citation,
-    Fact,
+    Closes,
     GivenStage,
+    Opens,
     VirtueOrFlaw,
     is_among,
 )
@@ -60,7 +62,7 @@ def opener(
             (fact.target == ability.id, bool(fact.detail), fact.stage is not None),
             _said_by(context, entry, taken),
         )
-        for entry, taken, fact in facts_in_force(context, "opens")
+        for entry, taken, fact in facts_in_force(context, Opens)
         if fact.stage in stages
         and fact.most_score is None
         and is_of(context, fact, ability, detail)
@@ -82,7 +84,7 @@ def openers_so_far(
     first."""
     found = [
         replace(_said_by(context, entry, taken), most_score=fact.most_score)
-        for entry, taken, fact in facts_in_force(context, "opens")
+        for entry, taken, fact in facts_in_force(context, Opens)
         if fact.most_score is not None and is_of(context, fact, ability, detail)
     ]
     found += (
@@ -109,7 +111,7 @@ def closer(
     return next(
         (
             _said_by(context, entry, taken)
-            for entry, taken, fact in facts_in_force(context, "closes")
+            for entry, taken, fact in facts_in_force(context, Closes)
             if is_of(context, fact, ability, detail)
             and not (in_play and fact.creation_only)
             and not (leaving_out and taken.copy_id == leaving_out)
@@ -123,7 +125,7 @@ def closer(
 
 def _learned_apart(
     context: RuleContext,
-    fact: Fact,
+    fact: Closes,
     ability: Ability,
     detail: str,
     *,
@@ -152,7 +154,7 @@ def kinds_named(context: RuleContext, ability: Ability) -> set[str]:
     """Each kind of the Ability that something they hold opens by name."""
     named = {
         fact.detail
-        for *_, fact in facts_in_force(context, "opens")
+        for *_, fact in facts_in_force(context, Opens)
         if fact.target == ability.id
     }
     named |= {
@@ -169,7 +171,7 @@ def _said_by(context: RuleContext, entry: VirtueOrFlaw, taken: TakenEntry) -> Sa
     return SaidBy(label=label, citation=entry.citation, held=taken)
 
 
-def covered(context: RuleContext, fact: Fact) -> tuple[Ability, ...]:
+def covered(context: RuleContext, fact: AbilityFact) -> tuple[Ability, ...]:
     """Every Ability the fact names, by itself, its type or a group it is in, by
     name."""
     found = (
@@ -180,7 +182,9 @@ def covered(context: RuleContext, fact: Fact) -> tuple[Ability, ...]:
     return tuple(sorted(found, key=lambda each: each.name))
 
 
-def is_of(context: RuleContext, fact: Fact, ability: Ability, detail: str) -> bool:
+def is_of(
+    context: RuleContext, fact: AbilityFact, ability: Ability, detail: str
+) -> bool:
     """Whether the fact names that kind of the Ability, its whole type or a
     group it is in."""
     if fact.names(AbilityKey(ability.id, detail)):

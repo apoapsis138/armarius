@@ -11,24 +11,20 @@ import pytest
 from conftest import made_up_pack, write_content_pack
 
 from armarius.catalog import (
-    CatalogError,
-    load_catalog,
-    load_definitive_edition,
-    load_pack,
-)
-from armarius.catalog.models import (
+    DE_BOOK,
     AnyOf,
     Blank,
+    CatalogError,
     Citation,
     CitedTable,
     CreationStage,
     EntryRef,
-    Fact,
     GivenAbility,
     GivenReputation,
     Grants,
     HasFact,
     HasState,
+    HasTheGift,
     Holds,
     HoldsKindVirtue,
     House,
@@ -36,9 +32,11 @@ from armarius.catalog.models import (
     IsOfHouse,
     IsOfType,
     LabWork,
+    MayEnter,
     Modifier,
     Not,
     NotApplied,
+    Opens,
     OpenSlot,
     Option,
     PendingWarping,
@@ -48,7 +46,12 @@ from armarius.catalog.models import (
     StageAdvice,
     TableRow,
     VirtueOrFlaw,
+    load_catalog,
+    load_definitive_edition,
+    load_pack,
 )
+
+ADVICE = {"gained": {"size": "major", "most": 0}, "words": "Beware."}
 
 #: The least an entry of each kind is written with, beside what all are.
 LEAST: dict[str, dict[str, Any]] = {
@@ -142,6 +145,12 @@ def _row(**fields: Any) -> dict[str, Any]:
                 ("stage", "stage_a", "has_the_gift takes no stage"),
                 ("creation_only", True, "is never for creation only"),
             )
+        ),
+        (
+            "virtue",
+            {"facts": [{**GIFTED, "detail": 1}]},
+            "facts.0.detail",
+            "valid string",
         ),
         (
             "virtue",
@@ -285,6 +294,25 @@ def _row(**fields: Any) -> dict[str, Any]:
         ("ability_type", {"language_score": -1}, "language_score", ""),
         ("allowance", {"minor_flaws": -1}, "minor_flaws", ""),
         ("allowance", {"requires": [NEED]}, "requires", "a name of its own"),
+        ("allowance", {"joins_a_house": 1}, "joins_a_house", ""),
+        (
+            "allowance",
+            {"no_confidence": {"words": " ", "page": 1}},
+            "no_confidence.words",
+            "",
+        ),
+        *(
+            ("allowance", {"gain_advice": [{**ADVICE, **odd}]}, where, words)
+            for odd, where, words in (
+                ({"words": ""}, "gain_advice.0.words", "must not be empty"),
+                ({"book": " "}, "gain_advice.0.book", ""),
+                ({"book": None}, "gain_advice.0.book", "valid string"),
+                ({"C:/leak": 1}, "gain_advice.0", ""),
+                ({"gained": {"size": "major", "least": 1}}, "gain_advice.0.gained", ""),
+                ({"gained": {"entry": "vf_a", "most": 0}}, "gain_advice.0.gained", ""),
+                ({"gained": {"size": "major"}}, "gain_advice.0.gained", ""),
+            )
+        ),
         ("characteristic", {"id": "luck"}, "id", "one of the eight Characteristics"),
         ("characteristic", {"description": " "}, "description", "must not be empty"),
         (
@@ -392,6 +420,31 @@ def test_a_bad_entry_of_each_kind_is_refused_at_the_field_its_author_wrote(
     assert message.startswith(f"pack.json: {place}: ")
     assert words in message
     assert "leak" not in message
+
+
+def test_a_shipped_book_quotes_advice_from_a_listed_book_alone(tmp_path: Path) -> None:
+    entry = {
+        "id": "sample",
+        "kind": "allowance",
+        "name": "Sample",
+        "book": DE_BOOK,
+        "page": 1,
+        "verified": True,
+        **LEAST["allowance"],
+    }
+    file = tmp_path / "pack.json"
+    for book in ("Grogs", DE_BOOK):
+        advice = [ADVICE, {**ADVICE, "book": book}]
+        written = {"entries": [{**entry, "gain_advice": advice}]}
+        file.write_text(json.dumps(written), encoding="utf-8")
+        assert len(load_catalog(tmp_path, allowed_books=(DE_BOOK,))) == 1
+
+    advice = [ADVICE, {**ADVICE, "book": "C:/leak"}]
+    written = {"entries": [{**entry, "gain_advice": advice}]}
+    file.write_text(json.dumps(written), encoding="utf-8")
+    with pytest.raises(CatalogError, match=r"gain_advice\.1 names an unlisted") as no:
+        load_catalog(tmp_path, allowed_books=(DE_BOOK,))
+    assert "leak" not in str(no.value)
 
 
 @pytest.mark.parametrize(
@@ -620,9 +673,8 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
                 ),
             ),
             facts=(
-                Fact(name="may_enter", target="raging"),
-                Fact(
-                    name="opens",
+                MayEnter(target="raging"),
+                Opens(
                     target="ab_awareness",
                     when=AnyOf(
                         conditions=(
@@ -662,7 +714,7 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
                 ),
                 Requirement(condition=not_a_grog, citation=on(4)),
                 Requirement(
-                    condition=HasFact(fact=Fact(name="has_the_gift")),
+                    condition=HasFact(fact=HasTheGift()),
                     words="The Gift.",
                     citation=on(4),
                 ),

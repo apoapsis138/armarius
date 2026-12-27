@@ -13,6 +13,7 @@ from ..catalog import (
     CatalogEntry,
     CitedTable,
     House,
+    MayEnter,
     MythicCompanionKind,
     Spell,
     VirtueOrFlaw,
@@ -169,7 +170,7 @@ def _refuse_unoffered_states(
     """Refuse an edit that puts a character in a state nothing they hold lets
     them be in. One saved already may stay, and does nothing."""
     entered = set(new.states) - set(saved.states if saved else ())
-    if entered - fact_targets(_for_rules(new, change), "may_enter"):
+    if entered - fact_targets(_for_rules(new, change), MayEnter):
         raise Refusal("Nothing they hold lets them be in that state.")
 
 

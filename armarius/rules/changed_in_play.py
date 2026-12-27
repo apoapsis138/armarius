@@ -7,10 +7,10 @@ are for the form that asks, and no Command makes them.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import replace
 
-from ..catalog import Held, VirtueCategory, VirtueOrFlaw
+from ..catalog import GainAdvice, Held, VirtueCategory, VirtueOrFlaw
 from ..records import CHARACTERISTICS, Character, TakenEntry
 from .characteristics import characteristic_total
 from .context import RuleContext
@@ -42,18 +42,17 @@ def gain_refusal(context: RuleContext, entry: VirtueOrFlaw, held: Held) -> str:
 
 
 def gain_notes(context: RuleContext, entry: VirtueOrFlaw, held: Held) -> Iterator[str]:
-    """What the books warn of when they gain `entry`."""
-    grog = context.character.type == "grog"
+    """What the books warn of when they gain `entry`: of its size, then of each
+    type it is, and how many that makes last."""
+    advice = context.allowance.gain_advice if context.allowance else ()
+    of_type = [each for each in advice if each.gained.category]
     if entry.kind == "flaw":
         yield (
             "A Flaw only if it affects the game, seeds stories or changes how they "
             "are played (Grogs p. 62)."
         )
-    elif grog and entry.size == "major":
-        yield (
-            "A grog gaining a Major Virtue: the troupe should be cautious, unless "
-            "they're becoming a companion (Grogs p. 63)."
-        )
+    of_size = [each for each in advice if not each.gained.category]
+    yield from _advice(context, of_size, entry, held)
     if is_a("social_status", entry, held):
         for _, taken in social_statuses(context)[0]:
             if _is_given(taken):
@@ -61,24 +60,32 @@ def gain_notes(context: RuleContext, entry: VirtueOrFlaw, held: Held) -> Iterato
                     f"{context.catalog.label(taken)} stays as well: it was given to "
                     "them, so it goes only when its giver does."
                 )
-    if is_a("story", entry, held):
-        if grog:
-            yield (
-                "A grog shouldn't gain a Story Flaw unless it's temporary or they're "
-                "becoming a companion (Grogs p. 62)."
-            )
-        if any(is_a("story", *each) for each in held_entries(context)[0]):
-            yield (
-                "They have a Story Flaw already: more than one needs the whole "
-                "troupe's agreement (DE p. 63)."
-            )
-    if _is_personality_flaw(entry, held):
-        most, who = (1, "a grog") if grog else (2, "a character")
-        if (many := len([*_personality_flaws(context)]) + 1) > most:
-            yield (
-                f"That makes {many} Personality Flaws; {who} should have no more "
-                f"than {most} (DE p. 63)."
-            )
+    uncounted = [each for each in of_type if not each.called]
+    yield from _advice(context, uncounted, entry, held)
+    if is_a("story", entry, held) and any(
+        is_a("story", *each) for each in held_entries(context)[0]
+    ):
+        yield (
+            "They have a Story Flaw already: more than one needs the whole "
+            "troupe's agreement (DE p. 63)."
+        )
+    counted = [each for each in of_type if each.called]
+    yield from _advice(context, counted, entry, held)
+
+
+def _advice(
+    context: RuleContext, advice: Iterable[GainAdvice], entry: VirtueOrFlaw, held: Held
+) -> Iterator[str]:
+    """Each piece of `advice` whose `most` is passed once `entry` is counted with
+    what they hold."""
+    for each in advice:
+        sort = each.gained
+        if sort.most is None or not entry.is_of(sort, held):
+            continue
+        many = 1 + sum(one.is_of(sort, kept) for one, kept in held_entries(context)[0])
+        if many > sort.most:
+            so_many = f"That makes {many} {each.called}; " if each.called else ""
+            yield f"{so_many}{each.words} ({each.citation.printed})."
 
 
 def status_refusal(context: RuleContext, old: Held, new: Held) -> str:

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import ast
+import importlib
 import inspect
 import json
+import pkgutil
 import typing
 from dataclasses import fields, is_dataclass
 from pathlib import Path
@@ -13,18 +15,18 @@ from typing import Any
 import pytest
 from conftest import write_content_pack
 
+from armarius import catalog as shapes
 from armarius import records
 from armarius.catalog import (
     FIELD_ROLES,
+    Authored,
     CatalogError,
     FieldRole,
     held_by,
     load_definitive_edition,
     load_pack,
-    models,
     used_by,
 )
-from armarius.catalog.models import Authored
 from armarius.records import (
     AbilityXp,
     ArtXp,
@@ -45,16 +47,28 @@ from armarius.records import (
 
 PREFIX = "probe"
 
+#: Every module an authored shape may be written in.
+CATALOG_MODULES = [
+    importlib.import_module(f"{shapes.__name__}.{found.name}")
+    for found in pkgutil.iter_modules(shapes.__path__)
+]
+
 #: Never authored or stored as themselves: what `Catalog.budget` works out, and
-#: a base whose subclasses are each classified.
+#: each base whose subclasses are classified.
 NEVER_AUTHORED: frozenset[type[Kept | Authored]] = frozenset(
-    {models.GivenStage, models.CreationChange}
+    {
+        shapes.GivenStage,
+        shapes.CreationChange,
+        shapes.AnyFact,
+        shapes.AbilityFact,
+        shapes.FactOfBlank,
+    }
 )
 
 #: Entry own-id fields validated with `check_catalog_id` that identify the entry
 #: itself rather than referencing another catalog entry.
 OWN_ID_FIELDS: frozenset[tuple[type[Kept | Authored], str]] = frozenset(
-    {(models.CatalogEntry, "id"), (SourceEntry, "id")}
+    {(shapes.CatalogEntry, "id"), (SourceEntry, "id")}
 )
 
 
@@ -162,15 +176,15 @@ def _contains_classified_model(annotation: object, classified: set[type[Any]]) -
 
 def test_every_record_and_entry_field_is_classified() -> None:
     """Every Kept dataclass in armarius.records and authored Authored dataclass
-    in armarius.catalog.models has every init field classified in FIELD_ROLES,
+    in armarius.catalog has every init field classified in FIELD_ROLES,
     with nested types and check_catalog_id validations consistent."""
     valid_roles = set(closed_words(FieldRole))
     discovered: set[type[Kept | Authored]] = set()
-    for module, base in ((records, Kept), (models, Authored)):
+    for module in (records, *CATALOG_MODULES):
         for value in vars(module).values():
             if (
                 isinstance(value, type)
-                and issubclass(value, base)
+                and issubclass(value, Kept | Authored)
                 and is_dataclass(value)
                 and value not in NEVER_AUTHORED
             ):
@@ -182,18 +196,20 @@ def test_every_record_and_entry_field_is_classified() -> None:
     if missing_classes:
         problems.append(
             "Unclassified dataclasses (add to FIELD_ROLES in "
-            f"armarius/catalog/sources.py): {', '.join(missing_classes)}"
+            f"armarius/catalog/field_roles.py): {', '.join(missing_classes)}"
         )
     if stale_classes:
         problems.append(
             "Stale dataclasses in FIELD_ROLES (remove from "
-            f"armarius/catalog/sources.py): {', '.join(stale_classes)}"
+            f"armarius/catalog/field_roles.py): {', '.join(stale_classes)}"
         )
 
     checked_ids = {
-        **_checked_catalog_id_fields(records),
-        **_checked_catalog_id_fields(models),
+        name: found
+        for module in (records, *CATALOG_MODULES)
+        for name, found in _checked_catalog_id_fields(module).items()
     }
+    assert {"Character", "AbilityFact", "Opens", "Holds"} <= checked_ids.keys()
     classified_set: set[type[Any]] = set(FIELD_ROLES)
 
     for cls in sorted(discovered & FIELD_ROLES.keys(), key=lambda c: c.__name__):
@@ -203,12 +219,12 @@ def test_every_record_and_entry_field_is_classified() -> None:
         for name in sorted(actual - declared.keys()):
             problems.append(
                 f"{cls.__name__}.{name}: unclassified field "
-                "(classify in FIELD_ROLES in armarius/catalog/sources.py)"
+                "(classify in FIELD_ROLES in armarius/catalog/field_roles.py)"
             )
         for name in sorted(declared.keys() - actual):
             problems.append(
                 f"{cls.__name__}.{name}: stale field in FIELD_ROLES "
-                "(remove from armarius/catalog/sources.py)"
+                "(remove from armarius/catalog/field_roles.py)"
             )
         hints = typing.get_type_hints(cls, include_extras=True)
         for name, role in sorted(declared.items()):
@@ -229,9 +245,13 @@ def test_every_record_and_entry_field_is_classified() -> None:
                         f"{cls.__name__}.{name}: holds a classified dataclass and "
                         "must be marked 'nested' in FIELD_ROLES"
                     )
-        for field_name in sorted(checked_ids.get(cls.__name__, ())):
-            if (cls, field_name) in OWN_ID_FIELDS:
-                continue
+        checked = {
+            name
+            for base in cls.__mro__
+            for name in checked_ids.get(base.__name__, ())
+            if (base, name) not in OWN_ID_FIELDS
+        }
+        for field_name in sorted(checked):
             if declared.get(field_name) != "entry_id":
                 problems.append(
                     f"{cls.__name__}.{field_name}: validated by check_catalog_id "
@@ -459,6 +479,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
     fields naming a source's entry id do not create a dependency."""
     catalog = load_definitive_edition()
     head: dict[str, Any] = {"book": "House Rules", "page": 1, "verified": False}
+    virtue = {**head, "kind": "virtue", "size": "minor", "category": "general"}
     target_id = f"{PREFIX}:ab_target"
     stage_id = f"{PREFIX}:stage_target"
     vf_id = f"{PREFIX}:vf_target"
@@ -486,44 +507,32 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
 
     # Keyed by (model, field, variant) so covered fields are derived directly.
     cases: dict[tuple[type[Authored], str, str], dict[str, Any]] = {
-        (models.Modifier, "target", "ability"): {
-            **head,
+        (shapes.Modifier, "target", "ability"): {
+            **virtue,
             "id": "use:vf_mod_ab",
-            "kind": "virtue",
             "name": "Mod Ab",
-            "size": "minor",
-            "category": "general",
             "modifiers": [{"total": "ability", "target": target_id, "amount": 1}],
         },
-        (models.Modifier, "target", "stage"): {
-            **head,
+        (shapes.Modifier, "target", "stage"): {
+            **virtue,
             "id": "use:vf_mod_stage",
-            "kind": "virtue",
             "name": "Mod Stage",
-            "size": "minor",
-            "category": "general",
             "modifiers": [{"total": "creation_xp", "target": stage_id, "amount": 15}],
         },
-        (models.GivenReputation, "type", "reputation"): {
-            **head,
+        (shapes.GivenReputation, "type", "reputation"): {
+            **virtue,
             "id": "use:vf_rep",
-            "kind": "virtue",
             "name": "Rep",
-            "size": "minor",
-            "category": "general",
             "grants": {
                 "reputations": [
                     {"type": rep_table_id, "bad": False, "score": 1, "content": "Known"}
                 ]
             },
         },
-        (models.EntryRef, "id", "pick"): {
-            **head,
+        (shapes.EntryRef, "id", "pick"): {
+            **virtue,
             "id": "use:vf_pick",
-            "kind": "virtue",
             "name": "Pick",
-            "size": "minor",
-            "category": "general",
             "grants": {
                 "picks": [
                     {
@@ -534,13 +543,10 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 ]
             },
         },
-        (models.EntryRef, "id", "grant_choice"): {
-            **head,
+        (shapes.EntryRef, "id", "grant_choice"): {
+            **virtue,
             "id": "use:vf_grant_choice",
-            "kind": "virtue",
             "name": "Grant Choice",
-            "size": "minor",
-            "category": "general",
             "grants": {
                 "entries": [
                     {
@@ -550,7 +556,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 ]
             },
         },
-        (models.EntryRef, "id", "required_flaw"): {
+        (shapes.EntryRef, "id", "required_flaw"): {
             **head,
             "id": "use:house_flaw",
             "kind": "house",
@@ -561,61 +567,53 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 ]
             },
         },
-        (models.GivenAbility, "id", "grant_ability"): {
-            **head,
+        (shapes.GivenAbility, "id", "grant_ability"): {
+            **virtue,
             "id": "use:vf_ab",
-            "kind": "virtue",
             "name": "Grant Ab",
-            "size": "minor",
-            "category": "general",
             "grants": {"abilities": [{"id": target_id}]},
         },
-        (models.Fact, "target", "opens"): {
-            **head,
+        (shapes.Opens, "target", "opens"): {
+            **virtue,
             "id": "use:vf_fact_target",
-            "kind": "virtue",
             "name": "Fact Target",
-            "size": "minor",
-            "category": "general",
             "facts": [{"name": "opens", "target": target_id}],
         },
-        (models.Fact, "stage", "opens_stage"): {
-            **head,
+        (shapes.Opens, "stage", "opens_stage"): {
+            **virtue,
             "id": "use:vf_fact_stage",
-            "kind": "virtue",
             "name": "Fact Stage",
-            "size": "minor",
-            "category": "general",
             "facts": [{"name": "opens", "target": "ab_awareness", "stage": stage_id}],
         },
-        (models.Fact, "apart_from", "closes_apart_from"): {
-            **head,
+        (shapes.Closes, "apart_from", "closes_apart_from"): {
+            **virtue,
             "id": "use:vf_fact_apart_from",
-            "kind": "virtue",
             "name": "Fact Apart From",
-            "size": "minor",
-            "category": "general",
             "facts": [
                 {"name": "closes", "target": "ab_awareness", "apart_from": stage_id}
             ],
         },
-        (models.VirtueOrFlaw, "replaces_stages", "replaces_stages"): {
-            **head,
+        **{
+            (shape, "target", name): {
+                **virtue,
+                "id": f"use:vf_{name}",
+                "name": "Shuts",
+                "facts": [{"name": name, "target": target_id}],
+            }
+            for name, shape in shapes.FACTS.items()
+            if issubclass(shape, shapes.FactOfBlank)
+        },
+        (shapes.VirtueOrFlaw, "replaces_stages", "replaces_stages"): {
+            **virtue,
             "id": "use:vf_replaces_stages",
-            "kind": "virtue",
             "name": "Replaces Stages",
-            "size": "minor",
-            "category": "general",
             "creation_xp": {"xp": 5, "abilities": [{"id": "ab_awareness"}]},
             "replaces_stages": [stage_id],
         },
-        (models.Holds, "entry", "holds"): {
-            **head,
+        (shapes.Holds, "entry", "holds"): {
+            **virtue,
             "id": "use:vf_holds",
-            "kind": "virtue",
             "name": "Holds",
-            "size": "minor",
-            "category": "general",
             "requires": [
                 {
                     "condition": {"kind": "holds", "entry": vf_id, "least": 1},
@@ -623,13 +621,10 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 }
             ],
         },
-        (models.Answer, "value", "holds_if_chosen"): {
-            **head,
+        (shapes.Answer, "value", "holds_if_chosen"): {
+            **virtue,
             "id": "use:vf_holds_chosen",
-            "kind": "virtue",
             "name": "Holds Chosen",
-            "size": "minor",
-            "category": "general",
             "requires": [
                 {
                     "condition": {
@@ -642,13 +637,10 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 }
             ],
         },
-        (models.Fact, "target", "has_fact"): {
-            **head,
+        (shapes.Opens, "target", "has_fact"): {
+            **virtue,
             "id": "use:vf_has_fact",
-            "kind": "virtue",
             "name": "Has Fact",
-            "size": "minor",
-            "category": "general",
             "requires": [
                 {
                     "condition": {
@@ -659,45 +651,33 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 }
             ],
         },
-        (models.IsOfHouse, "house", "house"): {
-            **head,
+        (shapes.IsOfHouse, "house", "house"): {
+            **virtue,
             "id": "use:vf_house_cond",
-            "kind": "virtue",
             "name": "House Cond",
-            "size": "minor",
-            "category": "general",
             "requires": [
                 {"condition": {"kind": "house", "house": house_id}, "words": "Need."}
             ],
         },
-        (models.EntryRef, "id", "creation_xp"): {
-            **head,
+        (shapes.EntryRef, "id", "creation_xp"): {
+            **virtue,
             "id": "use:vf_cxp_ab",
-            "kind": "virtue",
             "name": "Cxp Ab",
-            "size": "minor",
-            "category": "general",
             "creation_xp": {"xp": 15, "abilities": [{"id": target_id}]},
         },
-        (models.CreationXp, "ability_groups", "group"): {
-            **head,
+        (shapes.CreationXp, "ability_groups", "group"): {
+            **virtue,
             "id": "use:vf_cxp_grp",
-            "kind": "virtue",
             "name": "Cxp Grp",
-            "size": "minor",
-            "category": "general",
             "creation_xp": {"xp": 15, "ability_groups": [group_id]},
         },
-        (models.EntryRef, "id", "must_spend"): {
-            **head,
+        (shapes.EntryRef, "id", "must_spend"): {
+            **virtue,
             "id": "use:vf_ms_ab",
-            "kind": "virtue",
             "name": "Ms Ab",
-            "size": "minor",
-            "category": "general",
             "must_spend": {"xp": 5, "abilities": [{"id": target_id}]},
         },
-        (models.Ability, "house", "house"): {
+        (shapes.Ability, "house", "house"): {
             **head,
             "id": "use:ab_house",
             "kind": "ability",
@@ -706,14 +686,14 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "needs_experience": False,
             "house": house_id,
         },
-        (models.AbilityGroup, "abilities", "abilities"): {
+        (shapes.AbilityGroup, "abilities", "abilities"): {
             **head,
             "id": "use:grp_ab",
             "kind": "ability_group",
             "name": "Grp Ab",
             "abilities": [target_id],
         },
-        (models.AbilityGroup, "adds_to", "adds_to"): {
+        (shapes.AbilityGroup, "adds_to", "adds_to"): {
             **head,
             "id": "use:grp_adds",
             "kind": "ability_group",
@@ -721,14 +701,14 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "abilities": ["ab_awareness"],
             "adds_to": group_id,
         },
-        (models.Culture, "statuses", "statuses"): {
+        (shapes.Culture, "statuses", "statuses"): {
             **head,
             "id": "use:culture_st",
             "kind": "culture",
             "name": "Culture",
             "statuses": [vf_id],
         },
-        (models.MythicCompanionKind, "type_virtue", "type_virtue"): {
+        (shapes.MythicCompanionKind, "type_virtue", "type_virtue"): {
             **head,
             "id": "use:kind_tv",
             "kind": "mythic_companion_kind",
@@ -736,7 +716,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "type_virtue": vf_id,
             "free": {"entries": [{"id": vf_id}]},
         },
-        (models.ScoreOf, "id", "kind_minimums"): {
+        (shapes.ScoreOf, "id", "kind_minimums"): {
             **head,
             "id": "use:kind_min",
             "kind": "mythic_companion_kind",
@@ -745,7 +725,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "free": {"entries": [{"id": "vf_tough"}]},
             "minimums": [{"id": target_id, "score": 1}],
         },
-        (models.CreationStage, "abilities", "abilities"): {
+        (shapes.CreationStage, "abilities", "abilities"): {
             **head,
             "id": "use:stage_ab",
             "kind": "creation_stage",
@@ -753,7 +733,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "xp": 45,
             "abilities": [target_id],
         },
-        (models.CreationStage, "until", "until"): {
+        (shapes.CreationStage, "until", "until"): {
             **head,
             "id": "use:stage_until",
             "kind": "creation_stage",
@@ -761,7 +741,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "xp": 45,
             "until": stage_id,
         },
-        (models.CreationStage, "follows", "follows"): {
+        (shapes.CreationStage, "follows", "follows"): {
             **head,
             "id": "use:stage_follows",
             "kind": "creation_stage",
@@ -769,7 +749,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "yearly_xp": 30,
             "follows": stage_id,
         },
-        (models.CreationStage, "interrupts", "interrupts"): {
+        (shapes.CreationStage, "interrupts", "interrupts"): {
             **head,
             "id": "use:stage_interrupts",
             "kind": "creation_stage",
@@ -778,26 +758,20 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "years": 3,
             "interrupts": stage_id,
         },
-        (models.XpIncrease, "ability_groups", "ability_groups"): {
-            **head,
+        (shapes.XpIncrease, "ability_groups", "ability_groups"): {
+            **virtue,
             "id": "use:vf_inc_grp",
-            "kind": "virtue",
             "name": "Inc Grp",
-            "size": "minor",
-            "category": "general",
             "creation": {
                 "xp_increases": [
                     {"numerator": 1, "denominator": 2, "ability_groups": [group_id]}
                 ]
             },
         },
-        (models.XpIncrease, "apart_from", "increase_apart_from"): {
-            **head,
+        (shapes.XpIncrease, "apart_from", "increase_apart_from"): {
+            **virtue,
             "id": "use:vf_inc_apart",
-            "kind": "virtue",
             "name": "Inc Apart",
-            "size": "minor",
-            "category": "general",
             "creation": {
                 "xp_increases": [
                     {
@@ -809,22 +783,16 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 ]
             },
         },
-        (models.AbilityCap, "ability_groups", "ability_groups"): {
-            **head,
+        (shapes.AbilityCap, "ability_groups", "ability_groups"): {
+            **virtue,
             "id": "use:vf_cap_grp",
-            "kind": "virtue",
             "name": "Cap Grp",
-            "size": "minor",
-            "category": "general",
             "creation": {"ability_caps": [{"most": 3, "ability_groups": [group_id]}]},
         },
-        (models.AbilityCap, "apart_from", "cap_apart_from"): {
-            **head,
+        (shapes.AbilityCap, "apart_from", "cap_apart_from"): {
+            **virtue,
             "id": "use:vf_cap_apart",
-            "kind": "virtue",
             "name": "Cap Apart",
-            "size": "minor",
-            "category": "general",
             "creation": {
                 "ability_caps": [
                     {
@@ -835,7 +803,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 ]
             },
         },
-        (models.CreationStage, "apart_from", "apart_from"): {
+        (shapes.CreationStage, "apart_from", "apart_from"): {
             **head,
             "id": "use:stage_apart",
             "kind": "creation_stage",
@@ -843,7 +811,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "xp": 45,
             "apart_from": stage_id,
         },
-        (models.CreationStage, "lab_ability", "lab_ability"): {
+        (shapes.CreationStage, "lab_ability", "lab_ability"): {
             **head,
             "id": "use:stage_lab_ab",
             "kind": "creation_stage",
@@ -851,13 +819,10 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "xp": 45,
             "lab_ability": target_id,
         },
-        (models.ScoreOf, "id", "required_score"): {
-            **head,
+        (shapes.ScoreOf, "id", "required_score"): {
+            **virtue,
             "id": "use:vf_score",
-            "kind": "virtue",
             "name": "Score",
-            "size": "minor",
-            "category": "general",
             "requires": [
                 {
                     "condition": {
@@ -868,7 +833,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 }
             ],
         },
-        (models.ScoreOf, "id", "stage_minimums"): {
+        (shapes.ScoreOf, "id", "stage_minimums"): {
             **head,
             "id": "use:stage_min",
             "kind": "creation_stage",
@@ -876,7 +841,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "xp": 45,
             "minimums": [{"id": target_id, "score": 1}],
         },
-        (models.ScoreOf, "id", "advice_recommended"): {
+        (shapes.ScoreOf, "id", "advice_recommended"): {
             **head,
             "id": "use:stage_rec",
             "kind": "creation_stage",
@@ -884,7 +849,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "xp": 45,
             "advice": {"page": 1, "recommended": [{"id": target_id, "score": 1}]},
         },
-        (models.ScoreOf, "id", "advice_seldom_above"): {
+        (shapes.ScoreOf, "id", "advice_seldom_above"): {
             **head,
             "id": "use:stage_seldom",
             "kind": "creation_stage",
@@ -915,12 +880,9 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
         "plain",
         [
             {
-                **head,
+                **virtue,
                 "id": "plain:vf_words",
-                "kind": "virtue",
                 "name": f"Mentions {target_id}",
-                "size": "minor",
-                "category": "general",
                 "text": f"See {target_id} and {vf_id}.",
                 "summary": f"Summary {target_id}.",
                 "not_applied": [{"effect": target_id, "at_table": vf_id}],
