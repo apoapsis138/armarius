@@ -648,8 +648,11 @@ def test_a_sheet_drawn_again_keeps_the_keyboard_and_the_spells_as_they_were(
     search.setText("pilum")  # which lists none of those listed before
     assert _spells(codex) == [NAMES["Pilum"]] and told.text() == NAMES["Pilum"]
     QTest.keyClicks(search, "x")
-    assert {"Nothing matches.", "0 of 5"} <= set(words(codex)) and not told.text()
+    assert {"Nothing matches.", "0 of 5"} <= set(words(codex))
+    assert told.text() == "Flamma the Bold"
+    assert "Choose anything" in codex.inspector.body.text()
     search.clear()
+    assert told.text() == "Flamma the Bold"
     click_row(codex.pages.currentWidget(), NAMES["Terram"])
 
     _renamed(window, "Flamma the Bolder", 2)
