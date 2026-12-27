@@ -230,8 +230,8 @@ def test_a_ritual_from_a_pack_is_known_but_not_cast_as_a_formulaic_spell(
                 reason="invalid",
             )
             assert refused.words == (
-                "The Hasty Turnip (Practice) is a Ritual, and can't be cast as "
-                "a Formulaic spell (DE p. 213)."
+                "The Hasty Turnip (Practice) is a Ritual, not a Formulaic spell "
+                "(DE p. 213)."
             )
     assert dice.left == [5]
 

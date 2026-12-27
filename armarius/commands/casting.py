@@ -45,8 +45,8 @@ class CastSpell(RollCommand):
             raise Refusal(f"{stops.words} ({stops.citation.printed}).")
         if spell.ritual:
             raise Refusal(
-                f"{spell.label(known.detail)} is a Ritual, and can't be cast as a "
-                f"Formulaic spell ({CASTING_CITATION.printed})."
+                f"{spell.label(known.detail)} is a Ritual, not a Formulaic spell "
+                f"({CASTING_CITATION.printed})."
             )
         score = casting_score(context, spell, within_focus=self.within_focus)
         return casting_total(context, score), None
