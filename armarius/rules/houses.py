@@ -34,16 +34,16 @@ def may_join(context: RuleContext, house_id: str) -> bool:
     """Whether everyone of their type is of a House, as a magus is, or they hold
     a Virtue or Flaw that opens this one to them, as Redcap does House Mercere
     (DE p. 105)."""
-    return _is_of_one_by_type(context) or is_opened(context, house_id)
+    return _type_joins_a_house(context) or is_opened(context, house_id)
 
 
 def is_of_the_order(context: RuleContext) -> bool:
     """Whether they are a member of the Order of Hermes: a magus, or someone
     who may join a House without being one, as a Redcap may (DE pp. 15, 105)."""
-    return _is_of_one_by_type(context) or _is_let_into_a_house(context)
+    return _type_joins_a_house(context) or _is_let_into_a_house(context)
 
 
-def _is_of_one_by_type(context: RuleContext) -> bool:
+def _type_joins_a_house(context: RuleContext) -> bool:
     allowed = context.allowance
     return allowed is not None and allowed.joins_a_house
 
@@ -94,7 +94,7 @@ def check_house(context: RuleContext) -> Check | None:
     if character.house is None:
         if holds_a_stray(context, (), _by_house):
             return _check(_STRAY)
-        if _is_of_one_by_type(context):
+        if _type_joins_a_house(context):
             mark = left_empty(begun=concept_begun(character))
             return _check((mark, "None chosen yet."))
         if _is_let_into_a_house(context):
@@ -118,7 +118,7 @@ def check_house(context: RuleContext) -> Check | None:
     gifts = _gifts(context, known)
     if holds_a_stray(context, gifts, _by_house):
         parts.append(_STRAY)
-    if not _is_of_one_by_type(context):
+    if not _type_joins_a_house(context):
         return _check(*parts, house=known)
     parts.extend(how_gifts_stand(context, "House", gifts))
     warping = known.warping
@@ -138,7 +138,7 @@ def _by_house(grant: Grant) -> bool:
 def _gifts(context: RuleContext, house: House | None) -> tuple[Gift, ...]:
     """What the House gives them: nothing unless everyone of their
     type is of one."""
-    if house is None or not _is_of_one_by_type(context):
+    if house is None or not _type_joins_a_house(context):
         return ()
     mark = Grant(
         by=house.id,

@@ -9,23 +9,27 @@ import pytest
 from conftest import INFO
 
 from armarius.catalog import (
+    DE_BOOK,
     Catalog,
     EntryRef,
+    House,
     VirtueFlawAllowance,
     VirtueOrFlaw,
     load_definitive_edition,
 )
-from armarius.records import AbilityXp, Character, CharacterType, TakenEntry
+from armarius.records import AbilityXp, Character, CharacterType, Grant, TakenEntry
 from armarius.rules import (
     NO_AURA,
     RuleContext,
     check_house,
     check_mythic_kind,
     check_supernatural_abilities,
+    choices_of_house,
     confidence_points,
     confidence_score,
     gain_notes,
     is_of_the_order,
+    join_house,
     open_houses,
     open_kinds,
 )
@@ -76,6 +80,18 @@ def _rules_of(catalog: Catalog, type: CharacterType) -> tuple[object, ...]:
     plain = being()
     in_a_house = check_house(plain) is not None
     assert in_a_house == is_of_the_order(plain) == bool(open_houses(plain))
+    chosen, given = catalog.get("house_bonisagus"), catalog.get("house_tremere")
+    assert isinstance(chosen, House) and isinstance(given, House)
+    assert bool(choices_of_house(plain, chosen)) == in_a_house
+    if in_a_house:
+        joined = join_house(plain, given, ())
+        assert joined.house == given.id and joined.virtues_and_flaws
+        check = check_house(replace(plain, character=joined))
+        assert check is not None and check.mark == "✔"
+    # Whoever a Virtue lets into a House is given nothing by it.
+    redcap = being("vf_redcap", house="house_mercere")
+    check = check_house(redcap)
+    assert check is not None and (check.mark == "✔") != in_a_house
     of_a_kind = check_mythic_kind(plain) is not None
     assert of_a_kind == bool(open_kinds(plain))
     gifted = being("vf_the_gift", abilities=(AbilityXp(id="ab_second_sight", xp=5),))
@@ -116,3 +132,18 @@ def test_each_type_has_the_rules_its_allowance_says_and_no_others(
     other: CharacterType = "companion" if type == "grog" else "grog"
     moved = {**others, allowed.id: replace(allowed, character_type=other)}
     assert _rules_of(replace(shipped, entries=moved), other) == TYPES[type]
+
+
+def test_a_grog_is_warned_of_a_major_virtue_before_what_else_they_keep() -> None:
+    catalog = load_definitive_edition()
+    given = Grant(by="house_tremere", reason="House", book=DE_BOOK, page=46)
+    knight = TakenEntry(id="vf_knight", grant=given)
+    character = Character(id="c", name="Ada", type="grog", virtues_and_flaws=(knight,))
+    context = RuleContext(
+        saga=INFO, character=character, place=NO_AURA, catalog=catalog
+    )
+    noble = catalog.get("vf_landed_noble")
+    assert isinstance(noble, VirtueOrFlaw)
+    caution, keeps = gain_notes(context, noble, EntryRef(id=noble.id))
+    assert caution.startswith("A grog gaining a Major Virtue")
+    assert keeps.startswith("Knight stays as well")
