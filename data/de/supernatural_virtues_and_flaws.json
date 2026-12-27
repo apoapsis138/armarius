@@ -1885,6 +1885,7 @@
       "page": 107,
       "verified": true,
       "text": "You are able to feel the presence of good and evil. In auras of particularly strong divine or infernal influence, your sensitivity may overwhelm you. Choosing this Virtue confers the Ability Sense Holiness and Unholiness 1 (page 170).",
+      "realm": "divine",
       "grants": {
         "abilities": [
           {

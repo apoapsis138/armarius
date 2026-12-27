@@ -5,6 +5,7 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Demonic Blood, Demonic Might and Demonic Powers: pp. 75-76
 - Faerie Blood, Folk Magic and Magical Blood: pp. 79, 81-82 and 93
 - Maker of Textured Vessels and Maker of Water Vessels: pp. 94-95
+- Sense Holiness and Unholiness: pp. 107 and 170
 - Strong Angelic Heritage and Strong Faerie Blood: pp. 109 and 110
 - Bound to (Role), Cursed Guile and False Power: pp. 121, 124 and 128-129
 - Flawed Powers, Manifest Sin and Monstrous Blood: pp. 130, 136 and 138
@@ -44,10 +45,12 @@ from armarius.catalog import Ability, CreationStage, EntryRef, load_definitive_e
 from armarius.commands import (
     Applied,
     BotchDice,
+    ChooseHouse,
     Result,
     SingleWriter,
     TakeVirtueOrFlaw,
 )
+from armarius.port.houses import EditHouseForm
 from armarius.records import CHARACTERISTICS, CharacterType, Chosen, TakenEntry
 from armarius.rules import (
     NO_AURA,
@@ -61,6 +64,7 @@ from armarius.rules import (
     points_held,
     size_total,
 )
+from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
 
@@ -263,10 +267,11 @@ def test_one_is_marked_with_its_page_while_what_it_asks_is_not_so(
 
 
 def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
-    path: Path, writer: SingleWriter
+    path: Path, writer: SingleWriter, tmp_path: Path
 ) -> None:
     """DE pp. 94-95: the leather version is "a separate version of this Virtue".
-    DE pp. 93 and 138: "exposure to the Magic realm"."""
+    DE pp. 93 and 138: "exposure to the Magic realm". DE p. 170: the Ability is
+    "granted by the Divine realm", though a House's gift may be saved as Magic."""
 
     def taking(entry: TakenEntry, **asked: str) -> Callable[[], Result]:
         ref = EntryRef(id=entry.id, choices=entry.choices)
@@ -285,6 +290,24 @@ def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
         human = _taken(blood, being="magic_human", characteristic="stamina")
         refused(taking(human, realm="infernal"), "always of the Magic realm")
         assert isinstance(taking(human)(), Applied)
+    holiness = _taken("vf_sense_holiness_and_unholiness")
+    refused(taking(holiness, realm="magic"), "always of the Divine realm")
+    assert isinstance(taking(holiness)(), Applied)
+    assert held(path)[0].virtues_and_flaws[-1].realm == "divine"
+    edit(writer, path, type="magus", virtues_and_flaws=())
+    gift = picked(("virtue", "vf_sense_holiness_and_unholiness", ""))
+    asked = send(writer, path, ChooseHouse, house="house_jerbiton", picks=gift)
+    assert isinstance(asked, Applied)
+    now, _ = held(path)
+    given = tuple(replace(each, realm="magic") for each in now.virtues_and_flaws)
+    (tmp_path / "older").mkdir()
+    older = new_saga(tmp_path / "older", replace(now, virtues_and_flaws=given))
+    catalog = load_definitive_edition()
+    with writer_on(older, catalog=catalog) as again, SagaReader.open(older) as reader:
+        form = EditHouseForm(character_id=now.id).request(reader, DESKTOP, catalog)
+        assert form is not None and not form.asks({}).problem
+        assert isinstance(again.submit(form.build({})).result(10), Applied)
+    assert held(older)[0].virtues_and_flaws == given
 
 
 @pytest.mark.parametrize(
