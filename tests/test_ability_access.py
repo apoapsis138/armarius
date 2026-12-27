@@ -78,6 +78,7 @@ MAGUS = {"type": "magus"}
 FIRST = {"blank": "which", "value": "first"}
 SECOND = {"blank": "which", "value": "second"}
 HOLINESS = "ab_sense_holiness_and_unholiness"
+WIND = "ab_whistle_up_the_wind"
 SECOND_ONLY = {
     "name": "which",
     "kind": "list",
@@ -469,6 +470,8 @@ def test_a_condition_asks_for_that_very_fact_or_answer(
         # DE p. 170: nothing Second Sight does has to Penetrate.
         ({"given": ("ab_second_sight",)}, LATER, "ab_penetration", "unopened", 158),
         ({"given": ("ab_entrancement",)}, LATER, "ab_penetration", "opened", 158),
+        # DE pp. 221, 246: its wind is made by magic, and can knock someone over.
+        ({"given": (WIND,)}, LATER, "ab_penetration", "opened", 158),
         ({"holds": ("vf_the_gift",)}, "in play", "ab_dowsing", "gifted", 64),
         # DE p. 170: the Divine realm grants this one, whoever has it.
         ({"holds": ("vf_the_gift",)}, "in play", HOLINESS, "supernatural", 159),

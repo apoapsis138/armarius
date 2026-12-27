@@ -1,0 +1,1 @@
+**Read in full now draws the book's tables.** Before, a table in a long entry, such as the fluency levels of Living Language, showed as rows of dashes and bars. Now it has columns, with its headings in bold and a thin line under each row.

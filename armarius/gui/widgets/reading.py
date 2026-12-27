@@ -17,7 +17,7 @@ from ...catalog import Citation
 from ...markup import escape, markdown_text
 from ...port import Summary
 from ..cards import as_written
-from ..markup_html import to_html
+from ..markup_html import tabled_html
 from ..plain_text import rich_label
 from ..style.pieces import heading as heading_font
 from ..style.pieces import serif, text
@@ -92,7 +92,7 @@ def _reading_window(
     if citation is not None:
         parts.append("")
         parts.append(f"[$label]Source:[/] [i]{escape(citation.printed)}[/i]")
-    body = rich_label(to_html("\n".join(parts), p))
+    body = rich_label(tabled_html("\n".join(parts), p))
     body.setFont(serif(VALUE))
     body.setWordWrap(True)
     body.setAlignment(Qt.AlignmentFlag.AlignTop)

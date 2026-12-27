@@ -93,6 +93,43 @@ def to_html(text: str, palette: Palette, *, pre: bool = False) -> str:
     return body.replace("\n", "<br>")
 
 
+#: A Markdown table: its headings, the line of dashes under them, its rows.
+_TABLE = re.compile(
+    r"^(\|.*\|[ \t]*\n\|(?=.*-)[ \t:|-]+\|[ \t]*(?:\n\|.*\|[ \t]*)*)$", re.MULTILINE
+)
+
+
+def tabled_html(text: str, palette: Palette) -> str:
+    """`text` (app markup) as HTML, with its Markdown tables drawn as tables."""
+    parts = _TABLE.split(text)
+    if len(parts) == 1:
+        return to_html(text, palette)
+    return "".join(
+        _table(part, palette) if index % 2 else to_html(part.strip("\n"), palette)
+        for index, part in enumerate(parts)
+    )
+
+
+def _table(text: str, palette: Palette) -> str:
+    """A Markdown table with its headings in bold and a thin line under each row."""
+    headings, _, *lines = (
+        [cell.strip() for cell in line.strip().strip("|").split("|")]
+        for line in text.split("\n")
+    )
+    shown = [[f"[b $label]{cell}[/]" for cell in headings], *lines]
+    style = f"padding:3px 14px 3px 0; border-bottom:1px solid {palette['rule']}"
+    drawn = "".join(
+        "<tr>"
+        + "".join(f'<td style="{style}">{to_html(cell, palette)}</td>' for cell in row)
+        + "</tr>"
+        for row in shown
+    )
+    return (
+        '<table cellspacing="0" style="border-collapse:collapse; '
+        f'margin-top:6px; margin-bottom:10px">{drawn}</table>'
+    )
+
+
 #: How far each level of a nested list (two spaces before its marker)
 #: sits in, in pixels.
 _NEST = 22
