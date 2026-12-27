@@ -23,6 +23,7 @@ from ..records import check_int, check_plain_id
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
 from .conditions import FACT_TAG, FACTS
 from .creation import CreationStage
+from .effects import Modifier
 from .entries import CharacteristicEntry, Culture, House, MythicCompanionKind, Spell
 from .shapes import BadField, CatalogEntry, Citation, naming, written_kind
 from .tables import CitedTable
@@ -202,6 +203,10 @@ def problem_in(error: ValidationError) -> str:
         loc = loc[:-1]
     # Which of the facts it is in says nothing an author wrote.
     loc = tuple(part for part in loc if part not in _FACT_TAGS)
+    # Nor does the kind of a modifier that needn't say, but for a field so named.
+    unknown = loc[-1:] if first["type"] in _UNKNOWN_FIELD else ()
+    known = loc[: len(loc) - len(unknown)]
+    loc = (*(part for part in known if part != Modifier.kind), *unknown)
     if first["type"] == "union_tag_invalid":
         words = f"kind should be one of {first.get('ctx', {}).get('expected_tags')}"
     elif first["type"] == "union_tag_not_found":

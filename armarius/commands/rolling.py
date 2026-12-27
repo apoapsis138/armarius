@@ -27,6 +27,7 @@ from ..rules import (
     check_throw,
     declared_circumstances,
     roll,
+    with_every_roll,
 )
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, RollEvent
@@ -76,6 +77,11 @@ class RollCommand(Command):
         """What is added to the die, and what the total has to reach, if
         anything. ValueError or Refusal if there is no such roll."""
 
+    def _all_terms(self, context: RuleContext) -> tuple[Breakdown, Line | None]:
+        """`terms`, with what is added to any roll."""
+        breakdown, target = self.terms(context)
+        return with_every_roll(context, breakdown, self.mode), target
+
     def own_circumstances(self, context: RuleContext) -> frozenset[str]:
         """The circumstances this kind of roll declares by itself, beside
         those of the held Virtues and Flaws. Each names the line `terms` adds
@@ -101,7 +107,7 @@ class RollCommand(Command):
         self, context: RuleContext, claimed: frozenset[str]
     ) -> tuple[Breakdown, Line | None] | None:
         try:
-            return self.terms(replace(context, claimed_circumstances=claimed))
+            return self._all_terms(replace(context, claimed_circumstances=claimed))
         except Refusal, ValueError:
             return None
 
@@ -130,12 +136,12 @@ class RollCommand(Command):
         )
         try:
             # First, so a roll the rules don't allow is refused in their words.
-            breakdown, target = self.terms(context)
+            breakdown, target = self._all_terms(context)
             if claimed and not claimed <= self.claimable(context):
                 raise Refusal(
                     "A circumstance claimed on this roll changes nothing on it."
                 )
-            shown = (*breakdown.lines, *breakdown.botch_dice, *breakdown.passed_over)
+            shown = (*breakdown.terms, *breakdown.botch_dice, *breakdown.passed_over)
             check_picked(self.picked_amounts, shown)
             return WorkedOut(context, breakdown, target)
         except ValueError as error:

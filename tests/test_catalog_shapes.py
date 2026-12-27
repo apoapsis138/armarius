@@ -41,10 +41,12 @@ from armarius.catalog import (
     Option,
     PendingWarping,
     PickOne,
+    Ratio,
     Requirement,
     ScoreOf,
     StageAdvice,
     TableRow,
+    Unstacked,
     VirtueOrFlaw,
     load_catalog,
     load_definitive_edition,
@@ -52,6 +54,15 @@ from armarius.catalog import (
 )
 
 ADVICE = {"gained": {"size": "major", "most": 0}, "words": "Beware."}
+
+HALVED = {
+    "kind": "ratio",
+    "total": "soak",
+    "change": "multiply",
+    "numerator": 1,
+    "denominator": 2,
+}
+ALONE = {"kind": "unstacked", "total": "soak", "amount": 1}
 
 #: The least an entry of each kind is written with, beside what all are.
 LEAST: dict[str, dict[str, Any]] = {
@@ -137,6 +148,41 @@ def _row(**fields: Any) -> dict[str, Any]:
             {"modifiers": [{"total": "soak", "amount": 1, "detail": "x"}]},
             "modifiers.0.detail",
             "takes no detail",
+        ),
+        *(
+            ("virtue", {"modifiers": [{**written, **fields}]}, where, words)
+            for written, fields, where, words in (
+                (HALVED, {"total": "ability"}, "modifiers.0.ratio.total", "no ratio"),
+                (HALVED, {"numerator": 0}, "modifiers.0.ratio.numerator", "positive"),
+                (
+                    HALVED,
+                    {"denominator": 11},
+                    "modifiers.0.ratio.denominator",
+                    "10 at most",
+                ),
+                (HALVED, {"numerator": 2}, "modifiers.0.ratio", "changes nothing"),
+                (HALVED, {"amount": 1}, "modifiers.0.ratio.amount", "Unexpected"),
+                (HALVED, {"kind": "halve"}, "modifiers.0", "kind should be one of"),
+                (ALONE, {"amount": -1}, "modifiers.0.unstacked.amount", "above 0"),
+                (
+                    ALONE,
+                    {"total": "every_roll"},
+                    "modifiers.0.unstacked.total",
+                    "always adds up",
+                ),
+                (
+                    ALONE,
+                    {"among": "Not Plain!"},
+                    "modifiers.0.unstacked.among",
+                    "among",
+                ),
+                (
+                    ALONE,
+                    {"affects": "score"},
+                    "modifiers.0.unstacked.affects",
+                    "has no score",
+                ),
+            )
         ),
         *(
             ("virtue", {"facts": [{**GIFTED, key: value}]}, "facts.0", words)
@@ -380,6 +426,7 @@ def _row(**fields: Any) -> dict[str, Any]:
                 ("mythic_companion_kind", "required"),
             )
         ),
+        ("virtue", {"same_as": "C:/leak"}, "same_as", "a catalog id"),
         ("spell", {"level": 0}, "level", ""),
         ("spell", {"form": "fire"}, "form", "Input should be 'animal'"),
         ("table", _row(at="0"), "rows.0.at", "integer"),
@@ -545,6 +592,8 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
                     "amount": -1,
                     "when": {"kind": "circumstance", "circumstance": "sight"},
                 },
+                HALVED,
+                {**ALONE, "among": "grease"},
             ],
             "facts": [
                 {"name": "may_enter", "target": "raging"},
@@ -671,6 +720,8 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
                     amount=-1,
                     when=InCircumstance(circumstance="sight"),
                 ),
+                Ratio(total="soak", change="multiply", numerator=1, denominator=2),
+                Unstacked(total="soak", amount=1, among="grease"),
             ),
             facts=(
                 MayEnter(target="raging"),

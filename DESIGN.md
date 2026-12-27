@@ -238,8 +238,12 @@ the total accepts it), and optionally a declarative `when` condition
 (`armarius/rules/modifiers.py`) against a frozen `RuleContext` holding the
 saga, character, place, loaded `Catalog` and the circumstances a roller
 claims (ADR 0002, ADR 0053). A condition is a state the character holds or a
-circumstance, such as a roll that involves sight; multipliers
-and `activity` join the shape as rules need them. An amount the book prints as
+circumstance, such as a roll that involves sight; `activity` joins the shape
+as rules need it. The `every_roll` and `stress_roll` totals reach any roll
+made. A bonus that doesn't add to every other is `Unstacked`: only the best
+`among` a named group counts, or, with none named, it counts only if it is more
+than all the other bonuses together, and then they don't. A `Ratio` multiplies
+or increases a whole total. An amount the book prints as
 a range names its far end in `amount_to`, botch dice taken away may leave a
 `floor`, and `if_chosen` limits a Modifier to one answer to its entry's blank.
 `TARGETS`
@@ -249,9 +253,13 @@ optional catalog entry `target` and `detail` (such as `"ability"`, checked
 by `REFERENCE_CHECKS` in `armarius/catalog/references.py`), and which accept
 `botch_dice` modifiers; a pack naming anything else is refused. Every rule reads a Characteristic through
 `characteristic_total` (`armarius/rules/characteristics.py`), so a child's
-age or an entry that changes it reaches every total that uses it. Flat
-amounts add to the base first, then multipliers multiply the sum; rounding
-is the owning rule's call. Nothing looks an entry up by name or id to decide
+age or an entry that changes it reaches every total that uses it. `Breakdown.worked` holds the one order every total is worked in: what is added
+to the score, the rule's own formula, what is added to the total, what
+multiplies it (the least first, each rounded down), what increases it (the
+largest first, each rounded up), then the most a roll may come to. An entry
+may be written `same_as` another, whose numbers, gifts, facts and handler are
+copied as the catalog loads (`armarius/catalog/same_as.py`); it never counts
+as holding that other. Nothing looks an entry up by name or id to decide
 what it does (`tests/test_catalog_gate.py` enforces this for
 `armarius/rules/` by refusing `vf_*`, `ab_*`, `spell_*` and `table_*`
 literals). A

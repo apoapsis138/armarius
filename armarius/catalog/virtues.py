@@ -14,6 +14,7 @@ from ..records import (
     CharacterType,
     Chosen,
     SupernaturalRealm,
+    check_catalog_id,
     check_int,
     check_plain_id,
 )
@@ -28,7 +29,14 @@ from .conditions import (
     check_facts,
 )
 from .creation import CreationRules, CreationXp, MustSpend, XpIncrease
-from .effects import AIMED_BY, Answer, Modifier
+from .effects import (
+    AIMED_BY,
+    AmountModifier,
+    Answer,
+    AnyModifier,
+    Modifier,
+    NumberChange,
+)
 from .grants import GivenReputation, Grants, TraitLimit
 from .shapes import (
     NAME_BLANK,
@@ -319,7 +327,11 @@ class VirtueOrFlaw(CatalogEntry):
     #: say, as it is always of the Infernal (DE pp. 64, 66).
     realm: SupernaturalRealm | None = None
     tainted: bool = False
-    modifiers: tuple[Modifier, ...] = ()
+    #: The entry whose numbers, gifts, facts and handler it has, copied as the
+    #: catalog loads, if it is written as the same as another.
+    same_as: str = ""
+    #: The numbers it changes, in any order: the rules fix how they combine.
+    modifiers: tuple[NumberChange, ...] = ()
     #: The structural rule that works out what a `Modifier` can't say.
     handler: HandlerName | None = None
     #: What it gives its holder for free, for as long as they hold it.
@@ -337,6 +349,9 @@ class VirtueOrFlaw(CatalogEntry):
 
     def __post_init__(self) -> None:
         CatalogEntry.__post_init__(self)
+        if self.same_as:
+            with naming("same_as"):
+                check_catalog_id(self.same_as, "same_as")
         with naming("grants"):
             if self.grants.flaws:
                 raise ValueError(
@@ -435,7 +450,11 @@ class VirtueOrFlaw(CatalogEntry):
                     raise ValueError("the entry has no such blank")
                 if kinds[given.chosen] != "words":
                     raise ValueError("that blank doesn't take the player's own words")
-        ranges = {m.amounts for m in self.modifiers if m.amount_to is not None}
+        ranges = {
+            each.amounts
+            for each in self.modifiers
+            if isinstance(each, Modifier) and each.amount_to is not None
+        }
         if len(ranges) > 1:
             raise BadField("one range is picked from for all of them", "modifiers")
         answers: set[tuple[str, str]] = set()
@@ -470,7 +489,7 @@ class VirtueOrFlaw(CatalogEntry):
         while it counts, or that can't be what its total is of."""
         aims = {blank.name: blank for blank in self.blanks if not blank.several}
         for index, modifier in enumerate(self.modifiers):
-            if not modifier.chosen:
+            if not isinstance(modifier, AmountModifier) or not modifier.chosen:
                 continue
             with naming("modifiers", index, "chosen"):
                 blank = aims.get(modifier.chosen)
@@ -567,11 +586,11 @@ class VirtueOrFlaw(CatalogEntry):
 
     @property
     def always_changes(self) -> frozenset[TotalKind]:
-        """Each total it adds to or takes from whatever else is so."""
+        """Each total it changes whatever else is so."""
         return frozenset(
             each.total
             for each in self.modifiers
-            if each.when is None and each.affects == "total" and not each.if_chosen
+            if each.when is None and each.affects != "botch_dice" and not each.if_chosen
         )
 
     def was_chosen(self, asked: Answer | None, held: Held) -> bool:
@@ -582,9 +601,14 @@ class VirtueOrFlaw(CatalogEntry):
         led = next((b.if_chosen for b in self.asks if b.name == asked.blank), None)
         return asked.was_given(held) and self.was_chosen(led, held)
 
-    def modifiers_of(self, held: Held) -> tuple[Modifier, ...]:
-        """Its Modifiers that are for what was chosen, as it is held so."""
-        return tuple(m for m in self.modifiers if self.was_chosen(m.if_chosen, held))
+    def modifiers_of[M: AnyModifier](self, held: Held, shape: type[M]) -> tuple[M, ...]:
+        """Its modifiers of that shape that are for what was chosen, as it is
+        held so."""
+        return tuple(
+            each
+            for each in self.modifiers
+            if isinstance(each, shape) and self.was_chosen(each.if_chosen, held)
+        )
 
     def reputations(self, held: Held) -> tuple[GivenReputation, ...]:
         """The Reputations it gives while it is held so."""

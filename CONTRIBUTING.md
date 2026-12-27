@@ -178,7 +178,8 @@ invent a list or a figure to fill a gap.
 1. Its numbers are data that cite book and printed page.
 2. The roll engine throws its dice, from the saga's injected die source.
 3. Flat amounts add to the base first, then multipliers multiply the sum
-   (ADR 0002). The rule that owns the total rounds it.
+   (ADR 0002), each rounded in its turn, in the one order that
+   `Breakdown.worked` holds.
 4. A change the rule works out is made by one rules function.
 5. Its tests take their expected values from the book, citing the page.
 6. A Virtue's effect is a Modifier or declared field on its catalog entry,
