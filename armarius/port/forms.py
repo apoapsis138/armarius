@@ -54,6 +54,8 @@ _TYPES: Final[Mapping[AnswerKind, type]] = {
 #: What an answer is while nothing is picked or ticked, which leaves the
 #: question open.
 _UNMADE: Final[Mapping[AnswerKind, Answer]] = {"pick": "", "several": ()}
+#: What an answer to an age starts with if it is no age: the words follow it.
+NO_AGE: Final = "?"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -114,7 +116,7 @@ class Question:
         said = words.strip()
         if whole := re.fullmatch(r"0*([0-9]{1,6})", said):
             return str(self.age_year - int(whole[1]))
-        return f"?{said}" if said else ""
+        return f"{NO_AGE}{said}" if said else ""
 
     @property
     def unmade(self) -> bool:
@@ -221,6 +223,8 @@ class FormRequest[Built = Command]:
         keys = [question.key for question in asked.questions]
         if len(set(keys)) != len(keys):
             raise ValueError(f"{self.title} asks two questions under one key.")
+        if self.tick is None and any(q.kind == "several" for q in asked.questions):
+            raise ValueError(f"{self.title} has nothing to tick.")
         questions = tuple(_answered(question, given) for question in asked.questions)
         unmade = next(
             (

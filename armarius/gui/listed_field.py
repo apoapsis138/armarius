@@ -49,8 +49,8 @@ class Asks:
     said: Callable[[Answer], None]
     #: Told why one couldn't be ticked.
     refused: Callable[[str], None]
-    #: Asks what ticking an entry with that key needs to know; None if cancelled.
-    tick: Callable[[str, tuple[Ticked, ...]], Ticked | None]
+    #: Asks what ticking an entry with that key needs to know; delivers None if cancelled.
+    tick: Callable[[str, tuple[Ticked, ...], Callable[[Ticked | None], None]], None]
     #: Agrees to the answers as they stand.
     agree: Callable[[], None]
 
@@ -79,8 +79,12 @@ class ListedField(QWidget):
     ) -> None:
         super().__init__()
         self.question, self.listing, self.asks, self.p = question, listing, asks, p
-        self._picks = question.kind == "pick"
-        self._on_show = False
+        self._picks, self._on_show, self._alive = question.kind == "pick", False, True
+        self._draft_pick: Answer = question.now
+        self._draft_ticks: tuple[Ticked, ...] = (
+            question.now if isinstance(question.now, tuple) else ()
+        )
+        self.destroyed.connect(lambda: setattr(self, "_alive", False))
         self.column = QVBoxLayout(self)
         self.column.setContentsMargins(0, 0, 0, 0)
         self.bar = self._bar(listing)
@@ -150,6 +154,8 @@ class ListedField(QWidget):
         """Show the question as it now stands, its list drawn again only if
         that has changed."""
         self.question, self._on_show = question, True
+        self._draft_pick = question.now
+        self._draft_ticks = question.now if isinstance(question.now, tuple) else ()
         if question.listing is not None and question.listing != self.listing:
             words = self.bar.search.text()
             self.listing = question.listing
@@ -163,6 +169,9 @@ class ListedField(QWidget):
         if self._picks:
             self._say_picked()
             return
+        self._sync_checks()
+
+    def _sync_checks(self) -> None:
         with QSignalBlocker(self.list):
             for item in self._items():
                 item.setCheckState(self._state(str(item.data(_KEY))))
@@ -172,7 +181,7 @@ class ListedField(QWidget):
         """List what the search and filters let through, those with the words
         in their name first."""
         asked, before = self.bar.asked, self._highlighted()
-        was = before.key if before else self.question.now
+        was = before.key if before else self._draft_pick
         words = asked.words.lower().split()
         entries = sorted(
             filter(asked.lets_through, self.listing.entries),
@@ -201,8 +210,7 @@ class ListedField(QWidget):
 
     @property
     def _ticks(self) -> tuple[Ticked, ...]:
-        now = self.question.now
-        return now if isinstance(now, tuple) else ()
+        return self._draft_ticks
 
     def _state(self, key: str) -> Qt.CheckState:
         return _TICKED if any(t.value == key for t in self._ticks) else _UNTICKED
@@ -232,7 +240,8 @@ class ListedField(QWidget):
         question."""
         entry = self._highlighted()
         picked = entry.key if entry else ""
-        if self._on_show and picked != self.question.now:
+        if self._on_show and picked != self._draft_pick:
+            self._draft_pick = picked
             self.asks.said(picked)
 
     def _show_again(self) -> None:
@@ -249,22 +258,29 @@ class ListedField(QWidget):
     def _tick(self, item: QListWidgetItem) -> None:
         key = str(item.data(_KEY))
         if item.checkState() == _UNTICKED:
-            self.asks.said(tuple(t for t in self._ticks if t.value != key))
-        elif self._state(key) == _UNTICKED and not self._take(key):
-            with QSignalBlocker(self.list):
-                item.setCheckState(_UNTICKED)
+            self._draft_ticks = tuple(t for t in self._draft_ticks if t.value != key)
+            self.asks.said(self._draft_ticks)
+            self._show_again()
+        elif self._state(key) == _UNTICKED:
+            self._take(key)
 
     def _tick_again(self) -> None:
         if (entry := self._highlighted()) is not None:
             self._take(entry.key)
 
-    def _take(self, key: str) -> bool:
+    def _take(self, key: str) -> None:
         """Tick the one with that key, once it has been asked what it needs to
-        be; whether it was."""
-        ticked = self.asks.tick(key, self._ticks)
-        if ticked is not None:
-            self.asks.said((*self._ticks, ticked))
-        return ticked is not None
+        be."""
+
+        def done(ticked: Ticked | None) -> None:
+            if not self._alive:
+                return
+            if ticked is not None:
+                self._draft_ticks = (*self._draft_ticks, ticked)
+                self.asks.said(self._draft_ticks)
+            self._sync_checks()
+
+        self.asks.tick(key, self._ticks, done)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Up, Down, PgUp and PgDn typed in the search box move the list, so the

@@ -11,7 +11,7 @@ question its field).
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
 
@@ -45,17 +45,10 @@ from ..port import (
     reconcile,
 )
 from ..store import StoreError
+from . import eval_seam, form_fields
 from .choices import NarrowingPick, PickerButton
-from .eval_seam import Coalescer, FormEvaluator, TickFn
-from .form_fields import (
-    FIELDS,
-    Field,
-    FormRow,
-    Rows,
-    Said,
-    form_said_html,
-    mnemonic_labels,
-)
+from .eval_seam import FormEvaluator
+from .form_fields import FIELDS, Field, FormRow, Rows, Said
 from .listed_field import Asks, ListedField
 from .markup_html import marked
 from .style.frame import CLOSE
@@ -100,24 +93,24 @@ class FormWindow[Built = Command, Done = Applied](Window):
         """`again` asks the form from the saga as it now is, for after a
         refusal; `send` has what the answers became done, and answers what
         came of it or why nothing did. `ask` shows a box this one opens."""
-        questions = request.asked().questions
-        confirming = not questions
+        # A form that asks nothing is a yes or no: its window has one size, and
+        # its words are in the book face.
+        ev = evaluator
+        initial = ev.initial if ev and ev.initial is not None else request.asked()
+        confirming = not (questions := initial.questions)
         if confirming:
             self.controls = (CLOSE,)
         super().__init__(request.title, p, parent, as_written=True)
         self.again, self.send, self.ask = again, send, ask
         self._baseline: FormBaseline[Built] = FormBaseline(request=request)
-        self._evaluator = evaluator
-        self._draft: dict[str, Answer] | None = None
-        self._pending_edits: dict[str, Answer] = {}
-        self._eval = Coalescer[Mapping[str, Answer], Asked](
-            self,
-            self._run_eval,
-            self._draw_asked,
-            delay_ms=evaluator.delay_ms if evaluator is not None else 0,
-        )
+        self._evaluator, self._asked, self._eval_failed = ev, initial, False
+        self._draft: dict[str, Answer] = {}
+        self._eval = ev.coalescer(self, self._on_eval) if ev else None
+        #: What was agreed to; nothing until it is made.
         self.answers: dict[str, Answer] = {}
+        #: What came of agreeing to it; None until it is done.
         self.outcome: Done | None = None
+        #: Each question on show, by its key.
         self._rows: dict[str, FormRow] = {}
         self.add_heading(request.title)
         self.grid = QGridLayout()
@@ -207,69 +200,59 @@ class FormWindow[Built = Command, Done = Applied](Window):
 
     @property
     def given(self) -> dict[str, Answer]:
-        if self._draft is not None:
-            return dict(self._draft)
-        return self._baseline.given
+        return dict(self._draft) if self._evaluator else self._baseline.given
 
     def reject(self) -> None:
-        self._eval.cancel()
+        if self._eval:
+            self._eval.cancel()
         super().reject()
 
-    def _run_eval(
-        self, given: Mapping[str, Answer], deliver: Callable[[Asked], None]
-    ) -> None:
-        if self._evaluator is None or self._baseline.over:
-            deliver(self._baseline.asked())
-            return
-        self._evaluator.ask(given, deliver)
-
     def _answered(self, key: str, answer: Answer) -> None:
-        if self._evaluator is None or self._baseline.over:
+        if self._eval is None or self._baseline.over:
             self._baseline = self._baseline.answer(key, answer)
-            if not self._baseline.over:
+            if not self._baseline.over:  # else it is why the button is greyed out
                 self.error.hide()
-            self._eval.request(self._baseline.given)
+            self._draw()
             return
-        self._pending_edits[key] = answer
-        self._draft = {**(self._draft or self._baseline.given), key: answer}
+        self._draft[key] = answer
         self.error.hide()
         self._eval.request(dict(self._draft))
         if self._eval.is_pending:
             self.confirm.setEnabled(False)
 
     def _draw(self) -> None:
-        self._draw_asked(self._baseline.asked())
+        self._draw_asked(self._asked if self._evaluator else self._baseline.asked())
+
+    def _on_eval(self, asked: Asked | None) -> None:
+        if asked is None:
+            self._eval_failed = True
+            self.confirm.setEnabled(False)
+            self._refused("Could not check these answers.")
+            return
+        self._draw_asked(asked)
 
     def _draw_asked(self, asked: Asked) -> None:
         """Draw what the form asks of someone who has answered so far. A
         question still asked keeps its field, and so the focus in it."""
-        given = self.given
+        self._asked, self._eval_failed, given = asked, False, self.given
         if self._listing:
-            first = next(
-                (q for q in asked.questions if q.key == self._listing_key), None
-            )
-            shown = (first,) if first is not None else ()
-            later = (
-                tuple(q for q in asked.questions if q.key != self._listing_key)
-                if first is not None
-                else ()
-            )
+            found = [q for q in asked.questions if q.key == self._listing_key]
+            shown, later = (tuple(found[:1]), len(asked.questions) > 1 and bool(found))
         else:
-            shown, later = asked.questions, ()
+            shown, later = asked.questions, False
         keys = [question.key for question in shown]
         for key in [key for key in self._rows if key not in keys]:
             for widget in self._rows.pop(key).widgets():
                 self.grid.removeWidget(widget)
                 widget.hide()
                 widget.deleteLater()
-        labels = mnemonic_labels(
-            ["" if self._listing else question.label for question in shown]
-        )
+        raw = ["" if self._listing else question.label for question in shown]
+        labels = form_fields.mnemonic_labels(raw)
         for at, (question, words) in enumerate(zip(shown, labels, strict=True)):
             row = self._rows.get(question.key) or self._row(question)
             row.label.setText(words)
             row.field.show(question)
-            if given != self.given:
+            if given != self.given and not (self._eval and self._eval.is_pending):
                 return  # It answered as it was shown, and that has been drawn.
             if self._listing:  # nothing more can be asked of a dead list
                 row.field.widget.setDisabled(self._baseline.over)
@@ -288,20 +271,19 @@ class FormWindow[Built = Command, Done = Applied](Window):
             row.cell.show()
             row.note.setVisible(bool(question.note))
         order = [self._rows[key].field.widget for key in keys]
-        order += [self.cancel, self.confirm]
-        for first, then in itertools.pairwise(order):
+        for first, then in itertools.pairwise([*order, self.cancel, self.confirm]):
             QWidget.setTabOrder(first, then)
         problem = "" if later else asked.problem
         words = marked(problem or asked.says)
         if asked.advice:
             words += f"\n[$text-warning]{escape(asked.advice)}[/]"
-        said = form_said_html(words, asked.passages, self.p)
+        said = form_fields.form_said_html(words, asked.passages, self.p)
         self.says.setText(said)
         self._foot.setVisible(bool(said))
         self.confirm.setText(asked.confirm or self.request.confirm)
-        unmade = any(question.unmade for question in shown)
-        waits = self._listing and (bool(problem) or unmade)
-        self.confirm.setEnabled(not (self._baseline.over or waits))
+        waits = self._listing and (bool(problem) or any(q.unmade for q in shown))
+        pending = bool(self._eval and self._eval.is_pending)
+        self.confirm.setEnabled(not (self._baseline.over or waits or pending))
         if self.isVisible() and not self.isMaximized() and not self._listing:
             self.page.updateGeometry()
             QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
@@ -371,19 +353,21 @@ class FormWindow[Built = Command, Done = Applied](Window):
         it."""
         button, key = PickerButton(), question.key
 
-        def asks(given: Mapping[str, Answer]) -> Asked:
-            asked = self.request.asked({**self.given, **given})
+        def only(asked: Asked) -> Asked:
             return Asked(questions=tuple(q for q in asked.questions if q.key == key))
 
         def choose() -> None:
+            cur = next((q for q in self._asked.questions if q.key == key), question)
+            ev, given = self._evaluator, self.given
             request = FormRequest[Answer](
                 title=question.opens,
-                asks=asks,
+                asks=lambda g: only(self.request.asked({**given, **g})),
                 build=lambda answers: answers[key],
-                tick=self._nested_tick(),
+                tick=eval_seam.sub_tick(self.request, ev, given),
                 confirm="Choose",
             )
-            if picked := self._asked_first(request):
+            sub = ev.scoped(given, Asked(questions=(cur,)), only) if ev else None
+            if picked := self._asked_first(request, sub):
                 said(picked)
 
         def show(now: Question) -> None:
@@ -397,30 +381,23 @@ class FormWindow[Built = Command, Done = Applied](Window):
         button.clicked.connect(choose)
         return Field(button, show)
 
-    def _tick_fn(self) -> TickFn | None:
-        return self._evaluator.tick if self._evaluator else self.request.tick
+    def _tick(
+        self,
+        key: str,
+        value: str,
+        ticks: tuple[Ticked, ...],
+        done: Callable[[Ticked | None], None],
+    ) -> None:
+        args = (self.request, self._evaluator, self.given, (key, value, ticks))
+        eval_seam.dispatch_tick(*args, self._asked_first, self._refused, done)
 
-    def _nested_tick(self) -> TickFn | None:
-        if (tick := self._tick_fn()) is None:
-            return None
-        return lambda sub, qk, val, others: tick({**self.given, **sub}, qk, val, others)
-
-    def _tick(self, key: str, value: str, ticks: tuple[Ticked, ...]) -> Ticked | None:
-        if (tick := self._tick_fn()) is None:
-            return None
-        request = tick(self.given, key, value, ticks)
-        asked = request.asked()
-        if asked.questions:
-            return self._asked_first(request)
-        if asked.problem:
-            self._refused(asked.problem)
-            return None
-        return request.command({})
-
-    def _asked_first[Picked](self, request: FormRequest[Picked]) -> Picked | None:
+    def _asked_first[Picked](
+        self, request: FormRequest[Picked], evaluator: FormEvaluator | None = None
+    ) -> Picked | None:
         """What a box over this one answers with; None if it was cancelled."""
+        p, ask = self.p, self.ask
         box = FormWindow[Picked, Picked](
-            request, lambda: request, lambda picked: picked, self.p, self, self.ask
+            request, lambda: request, lambda x: x, p, self, ask, evaluator=evaluator
         )
         self.ask(box)
         return box.outcome
@@ -429,45 +406,73 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.error.setText(words)
         self.error.show()
 
-    def _ask_the_rest(self) -> bool:
+    def _ask_the_rest(self) -> dict[str, Answer] | None:
         """Ask, in a box of its own, what the one picked in a long list asks in
-        turn; whether each question then has an answer."""
-        first, *rest = self.request.asked(self.given).questions
+        turn; None if cancelled."""
+        ev, given = self._evaluator, self.given
+        asked = self._asked if ev else self.request.asked(given)
+        first, *rest = asked.questions
         if not rest:
-            return True
+            return {}
 
-        def asks(given: Mapping[str, Answer]) -> Asked:
-            asked = self.request.asked({**self.given, **given})
-            return replace(asked, questions=asked.questions[1:])
+        def tail(a: Asked) -> Asked:
+            return replace(a, questions=a.questions[1:])
 
         entries = first.listing.entries if first.listing else ()
         names = (entry.cells[0] for entry in entries if entry.key == first.now)
         request = FormRequest[dict[str, Answer]](
             title=next(names, self.request.title),
-            asks=asks,
+            asks=lambda g: tail(self.request.asked({**given, **g})),
             build=dict,
-            tick=self._nested_tick(),
+            tick=eval_seam.sub_tick(self.request, ev, given),
             confirm=self.request.confirm,
         )
-        answers = self._asked_first(request)
-        if answers:
+        rest_asked = replace(asked, questions=tuple(rest))
+        sub = ev.scoped(given, rest_asked, tail) if ev else None
+        if (answers := self._asked_first(request, sub)) is None:
+            return None
+        if ev is None:
             self._baseline = self._baseline.answer_many(answers)
-        return answers is not None
+        else:
+            self._draft.update(answers)
+        return answers
+
+    def _accept(self, answers: dict[str, Answer], outcome: Done) -> None:
+        if self._eval:
+            self._eval.cancel()
+        self.outcome, self.answers = outcome, answers
+        self.accept()
+
+    def _agree_remote(self, rest: dict[str, Answer]) -> None:
+        if self._eval_failed or self._asked.problem:
+            return
+        qs = self._asked.questions
+        answers = {qs[0].key: qs[0].now, **rest} if rest else {q.key: q.now for q in qs}
+        result = self.send(self.request.build(answers))
+        if not isinstance(result, (NeedsConfirmation, Refused)):
+            self._accept(answers, result)
+            return
+        self._refused(result.words)
+        if self.again() is None:
+            self._baseline = replace(self._baseline, over=True)
+            self.confirm.setEnabled(False)
+        elif self._eval:
+            self._eval.request(dict(self._draft))
 
     def _agree(self) -> None:
-        if self._eval.is_pending:
-            self._eval.flush()
-            if self._eval.is_pending:
-                return
-        if self._pending_edits:
-            self._baseline = self._baseline.answer_many(self._pending_edits)
-            self._pending_edits.clear()
-            self._draft = None
+        # Settling a drop-down may change which rows there are.
         for row in tuple(self._rows.values()):
             field = row.field.widget
             if isinstance(field, NarrowingPick) and not field.settle():
                 return
-        if self._listing and not self._ask_the_rest():
+        if self._eval and self._eval.is_pending:
+            self._eval.flush()
+            if self._eval.is_pending:
+                return
+        if (rest := self._ask_the_rest() if self._listing else {}) is None:
+            return
+        if self._evaluator is not None:
+            self._agree_remote(rest)
             return
         asked = self._baseline.asked()
         if asked.problem:
@@ -486,13 +491,9 @@ class FormWindow[Built = Command, Done = Applied](Window):
         else:
             result = self.send(made)
         if not isinstance(result, (NeedsConfirmation, Refused)):
-            self._eval.cancel()
-            self.outcome, self.answers = result, answers
-            self.accept()
+            self._accept(answers, result)
             return
         outcome = reconcile(self._baseline, result, self.again())
         self._baseline = outcome.baseline
-        self._pending_edits.clear()
-        self._draft = None
         self._refused(outcome.words)
         self._draw()

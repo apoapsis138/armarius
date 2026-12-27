@@ -4,8 +4,13 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
+from pathlib import Path
 
+import pytest
+from conftest import INFO, new_saga
 from gui_kit import (
+    FLAMMA,
     app_fixture,  # noqa: F401
     press,
     rows,
@@ -14,9 +19,12 @@ from gui_kit import (
 )
 from PySide6.QtCore import QEventLoop, QObject, Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QLineEdit, QListWidget, QPushButton
+from PySide6.QtWidgets import QDialog, QLineEdit, QListWidget, QPushButton
 
-from armarius.gui.eval_seam import Coalescer, FormEvaluator, sync_eval
+from armarius.catalog import load_definitive_edition
+from armarius.commands import Applied, Desk, Put, RecordsRead
+from armarius.gui.choices import NarrowingPick
+from armarius.gui.eval_seam import Coalescer, FormEvaluator, TickForm, sync_eval
 from armarius.gui.form_window import FormWindow
 from armarius.gui.picks import Picks
 from armarius.gui.step_abilities import AbilitiesTable, Drafts
@@ -26,9 +34,11 @@ from armarius.port import (
     Answer,
     Asked,
     Budget,
+    Choice,
     Entry,
     FormRequest,
     Meter,
+    Picked,
     Question,
     SectionView,
     StepView,
@@ -39,18 +49,20 @@ from armarius.port import (
     XpRow,
     XpRows,
     XpTableView,
+    character_worksheet,
 )
+from armarius.records import CreationSpend, TakenEntry
+from armarius.seats import DESKTOP
+from armarius.store import SagaReader, StoreError
 
 
 def _wait_until(predicate: Callable[[], bool], timeout_ms: int = 2000) -> None:
-    """Spin Qt's event loop until `predicate()` is True or `timeout_ms` elapses."""
     if predicate():
         return
     loop = QEventLoop()
-    deadline = QTimer()
+    deadline, poll = QTimer(), QTimer()
     deadline.setSingleShot(True)
     deadline.timeout.connect(loop.quit)
-    poll = QTimer()
     poll.setInterval(10)
 
     def check() -> None:
@@ -66,32 +78,280 @@ def _wait_until(predicate: Callable[[], bool], timeout_ms: int = 2000) -> None:
     assert predicate(), "Timed out waiting for async evaluation."
 
 
-def test_coalescer_debounces_coalesces_and_drops_stale_and_cancelled_replies(
-    app: object,
+def _check_pick_and_short_text(window: MainWindow) -> None:
+    # NarrowingPick settles before submit when using an evaluator.
+    pick_req = FormRequest[dict[str, Answer]](
+        title="Pick Form",
+        asks=lambda g: Asked(
+            questions=(
+                Question(
+                    key="k",
+                    label="Kind",
+                    kind="pick",
+                    now=str(g.get("k", "x")),
+                    choices=(
+                        Choice(value="x", label="Xray"),
+                        Choice(value="y", label="Yarn"),
+                    ),
+                ),
+            )
+        ),
+        build=dict,
+        confirm="Save",
+    )
+    pick_box = FormWindow[dict[str, Answer], dict[str, Answer]](
+        pick_req,
+        lambda: pick_req,
+        lambda made: made,
+        window.palette_,
+        window,
+        window.ask,
+        evaluator=FormEvaluator(ask=sync_eval(pick_req.asked)),
+    )
+    combo = rows(pick_box)["Kind"]
+    assert isinstance(combo, NarrowingPick)
+    QTest.keyClicks(combo, "Yarn")
+    press(pick_box, "Save")
+    assert pick_box.outcome == {"k": "y"}
+
+    # Short-text revert before async reply sends the reverted value.
+    age_initial = Asked(
+        questions=(
+            Question(key="age", label="Age", kind="short_text", now="", age_year=1220),
+        )
+    )
+    age_req = FormRequest[dict[str, Answer]](
+        title="Age", asks=lambda _: age_initial, build=dict, confirm="Save"
+    )
+    age_box = FormWindow[dict[str, Answer], dict[str, Answer]](
+        age_req,
+        lambda: age_req,
+        lambda made: made,
+        window.palette_,
+        window,
+        window.ask,
+        evaluator=FormEvaluator(
+            ask=lambda _g, _d: None, initial=age_initial, delay_ms=0
+        ),
+    )
+    age_line = rows(age_box)["Age"]
+    assert isinstance(age_line, QLineEdit)
+    QTest.keyClicks(age_line, "3")
+    assert age_box.given == {"age": "1217"}
+    QTest.keyClick(age_line, Qt.Key.Key_Backspace)
+    assert age_box.given == {"age": ""}
+
+
+def _check_async_tick_and_pick_list(window: MainWindow) -> None:
+    listing = SectionView(
+        key="virtues",
+        title="Virtues",
+        columns=("Virtue",),
+        entries=(Entry(key="a", cells=("Alpha",)), Entry(key="b", cells=("Beta",))),
+    )
+    nested_evals: list[Mapping[str, Answer]] = []
+
+    def answer_sub_box(dialog: QDialog) -> int:
+        assert isinstance(dialog, FormWindow)
+        note_line = rows(dialog)["Note"]
+        assert isinstance(note_line, QLineEdit)
+        QTest.keyClicks(note_line, "hi")
+        press(dialog, "OK")
+        return 1
+
+    def remote_tick(
+        _given: Mapping[str, Answer],
+        _qkey: str,
+        value: str,
+        _others: tuple[Ticked, ...],
+        deliver: Callable[[TickForm | None], None],
+    ) -> None:
+        if value == "a":
+            sub_initial = Asked(
+                questions=(Question(key="note", label="Note", kind="text", now=""),)
+            )
+            sub_req = FormRequest[Ticked](
+                title="Detail",
+                asks=lambda _: sub_initial,
+                build=lambda ans: Ticked(value=value, answers=(("note", ans["note"]),)),
+            )
+
+            def sub_ask(
+                g: Mapping[str, Answer], done: Callable[[Asked | None], None]
+            ) -> None:
+                nested_evals.append(dict(g))
+                done(
+                    Asked(
+                        questions=(
+                            Question(
+                                key="note",
+                                label="Note",
+                                kind="text",
+                                now=str(g.get("note", "")),
+                            ),
+                        )
+                    )
+                )
+
+            deliver(
+                TickForm(
+                    request=sub_req,
+                    evaluator=FormEvaluator(ask=sub_ask, initial=sub_initial),
+                )
+            )
+            return
+        deliver(
+            TickForm(
+                request=FormRequest(
+                    title="Tick",
+                    asks=lambda _: Asked(questions=()),
+                    build=lambda _: Ticked(value=value),
+                )
+            )
+        )
+
+    tick_initial = Asked(
+        questions=(
+            Question(
+                key="items", label="Virtues", kind="several", now=(), listing=listing
+            ),
+        )
+    )
+    tick_req = FormRequest[dict[str, Answer]](
+        title="Tick Form", asks=lambda _: tick_initial, build=dict
+    )
+    tick_box = FormWindow[dict[str, Answer], dict[str, Answer]](
+        tick_req,
+        lambda: tick_req,
+        lambda made: made,
+        window.palette_,
+        window,
+        answer_sub_box,
+        evaluator=FormEvaluator(
+            ask=lambda _g, _d: None, tick=remote_tick, initial=tick_initial, delay_ms=0
+        ),
+    )
+    lst = tick_box.findChild(QListWidget)
+    assert lst is not None
+    lst.item(0).setCheckState(Qt.CheckState.Checked)
+    lst.item(1).setCheckState(Qt.CheckState.Checked)
+    assert nested_evals and nested_evals[-1] == {"note": "hi"}
+    assert tick_box.given["items"] == (
+        Ticked(value="a", answers=(("note", "hi"),)),
+        Ticked(value="b"),
+    )
+    lst.item(0).setCheckState(Qt.CheckState.Unchecked)
+    assert tick_box.given["items"] == (Ticked(value="b"),)
+
+    # Pick list: highlighting B then returning to A before reply reverts the draft.
+    pick_initial = Asked(
+        questions=(
+            Question(key="pick", label="Pick", kind="pick", now="a", listing=listing),
+        )
+    )
+    pick_req = FormRequest[dict[str, Answer]](
+        title="Pick List", asks=lambda _: pick_initial, build=dict
+    )
+    pick_box = FormWindow[dict[str, Answer], dict[str, Answer]](
+        pick_req,
+        lambda: pick_req,
+        lambda made: made,
+        window.palette_,
+        window,
+        window.ask,
+        evaluator=FormEvaluator(
+            ask=lambda _g, _d: None, initial=pick_initial, delay_ms=0
+        ),
+    )
+    pick_list = pick_box.findChild(QListWidget)
+    assert pick_list is not None
+    pick_list.setCurrentRow(1)
+    assert pick_box.given == {"pick": "b"}
+    pick_list.setCurrentRow(0)
+    assert pick_box.given == {"pick": "a"}
+
+
+def _check_closed_stage_and_store_error(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # Immediate mode (`delay_ms=0` + sync): zero timer, synchronous delivery.
+    catalog = load_definitive_edition()
+    creating = replace(
+        FLAMMA,
+        id="ch-prune",
+        name="Prune",
+        play_state="In Creation",
+        type="companion",
+        year_of_birth=1200,
+        virtues_and_flaws=(TakenEntry(id="vf_educated"),),
+        creation_ledger=(
+            CreationSpend(budget="stage_later_life", target="ab_awareness", amount=5),
+        ),
+    )
+    path = new_saga(tmp_path, creating, info=INFO)
+    window.open_saga(path)
+    assert window.saga is not None
+    window.changes.typed["ch-prune"] = {
+        "stage_later_life": Typed().with_xp("ab_awareness", 5, 15),
+        "stage_educated": Typed().with_xp("ab_latin", 0, 15),
+    }
+    res = window.saga.writer.submit(
+        Put(
+            actor=Desk(),
+            read=RecordsRead({"ch-prune": 1}),
+            record=replace(creating, virtues_and_flaws=()),
+            words="drop",
+        )
+    ).result(timeout=10)
+    assert isinstance(res, Applied)
+    with SagaReader.open(path) as reader:
+        made = character_worksheet(reader, DESKTOP, "ch-prune", catalog)
+        assert made is not None
+        window.changes.evaluate_drafts(made, reader, catalog)
+    assert "stage_educated" not in window.changes.typed["ch-prune"]
+    assert "stage_later_life" in window.changes.typed["ch-prune"]
+
+    monkeypatch.setattr(
+        window.saga.reader,
+        "snapshot",
+        lambda: (_ for _ in ()).throw(StoreError("disk")),
+    )
+    results: list[XpRows | None] = []
+    window.changes.drafts("ch-prune").evaluate(
+        "stage_later_life", Typed().with_xp("ab_awareness", 5, 20), results.append
+    )
+    assert results == [None]
+    assert window.saga is not None
+    assert "stage_later_life" in window.changes.typed["ch-prune"]
+
+
+def test_coalescer_debounces_coalesces_and_drops_stale_and_cancelled_replies(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
     owner = QObject()
     seen: list[str] = []
-    immediate = Coalescer[str, str](
-        owner,
-        evaluate=sync_eval(lambda x: x.upper()),
-        on_result=seen.append,
-        delay_ms=0,
+    # ARMARIUS_MOTION=off (active by default in tests) forces zero timer delay.
+    still = Coalescer[str, str](
+        owner, evaluate=sync_eval(str.upper), on_result=seen.append, delay_ms=25
     )
-    immediate.request("a")
-    immediate.request("b")
-    assert seen == ["A", "B"] and not immediate.is_pending
+    still.request("a")
+    still.request("b")
+    assert seen == ["A", "B"] and not still.is_pending
 
-    # Debounced + async mode: rapid calls collapse into one dispatch; an
-    # in-flight request holds at most one queued successor and drops stale replies.
+    monkeypatch.delenv("ARMARIUS_MOTION", raising=False)
     dispatched: list[tuple[str, Callable[[str], None]]] = []
     delivered: list[str] = []
+    timeouts: list[str] = []
 
     def async_eval(arg: str, deliver: Callable[[str], None]) -> None:
         dispatched.append((arg, deliver))
 
     debounced = Coalescer[str, str](
-        owner, evaluate=async_eval, on_result=delivered.append, delay_ms=25
+        owner,
+        evaluate=async_eval,
+        on_result=delivered.append,
+        delay_ms=25,
+        timeout_ms=40,
+        on_timeout=lambda: timeouts.append("timed_out"),
     )
     debounced.request("1")
     debounced.request("15")
@@ -99,8 +359,6 @@ def test_coalescer_debounces_coalesces_and_drops_stale_and_cancelled_replies(
     _wait_until(lambda: len(dispatched) == 1)
     assert dispatched[0][0] == "15"
 
-    # While "15" is in flight, rapid edits "150" -> "155" coalesce into one queued
-    # successor; completing "15" drops its stale reply and dispatches "155".
     debounced.request("150")
     debounced.request("155")
     debounced.flush()
@@ -111,129 +369,118 @@ def test_coalescer_debounces_coalesces_and_drops_stale_and_cancelled_replies(
     dispatched[1][1]("result-155")
     assert delivered == ["result-155"] and not debounced.is_pending
 
-    # Cancel drops late replies for in-flight requests.
-    debounced.request("99")
+    # Timeout clears a hung in-flight request, dispatches queued work, and ignores late replies.
+    debounced.request("hung")
+    debounced.flush()
+    debounced.request("after-hung")
     debounced.flush()
     assert len(dispatched) == 3
+    _wait_until(lambda: len(dispatched) == 4)
+    assert dispatched[3][0] == "after-hung"
+    dispatched[2][1]("late-hung")
+    assert delivered == ["result-155"]
+    _wait_until(lambda: len(timeouts) == 1)
+    assert not debounced.is_pending
+
+    debounced.request("99")
+    debounced.flush()
+    assert len(dispatched) == 5
     debounced.cancel()
-    dispatched[2][1]("result-99")
+    dispatched[4][1]("result-99")
     assert delivered == ["result-155"] and not debounced.is_pending
 
 
 def test_form_window_uses_debounced_async_evaluator_seam_and_drops_stale_replies(
-    window: MainWindow,
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def asks(given: Mapping[str, Answer]) -> Asked:
+    monkeypatch.delenv("ARMARIUS_MOTION", raising=False)
+    local_req = FormRequest[dict[str, Answer]](
+        title="Async Form",
+        asks=lambda g: Asked(
+            questions=(
+                Question(
+                    key="name", label="Name", kind="text", now=str(g.get("name", ""))
+                ),
+            )
+        ),
+        build=dict,
+        confirm="Save",
+    )
+
+    def host_asks(given: Mapping[str, Answer]) -> Asked:
         name = str(given.get("name", ""))
-        problem = "Name required." if not name.strip() else ""
+        extra = str(given.get("extra", ""))
+        qs: list[Question] = [Question(key="name", label="Name", kind="text", now=name)]
+        if name == "Alysia":
+            qs.append(Question(key="extra", label="Extra", kind="text", now=extra))
+        problem = "No" if name == "Blocked" else ""
         return Asked(
-            questions=(Question(key="name", label="Name", kind="text", now=name),),
-            says=f"Hello {name}" if name else "",
+            questions=tuple(qs),
+            says=f"Hello {name}" if name and not problem else "",
             problem=problem,
         )
 
-    request = FormRequest[dict[str, Answer]](
-        title="Async Form", asks=asks, build=dict, confirm="Save"
-    )
-    in_flight: list[tuple[Mapping[str, Answer], Callable[[Asked], None]]] = []
+    in_flight: list[tuple[Mapping[str, Answer], Callable[[Asked | None], None]]] = []
 
     def remote_ask(
-        given: Mapping[str, Answer], deliver: Callable[[Asked], None]
+        given: Mapping[str, Answer], deliver: Callable[[Asked | None], None]
     ) -> None:
         in_flight.append((dict(given), deliver))
 
-    evaluator = FormEvaluator(ask=remote_ask, delay_ms=20)
     box = FormWindow[dict[str, Answer], dict[str, Answer]](
-        request,
-        lambda: request,
+        local_req,
+        lambda: local_req,
         lambda made: made,
         window.palette_,
         window,
         window.ask,
-        evaluator=evaluator,
+        evaluator=FormEvaluator(ask=remote_ask, initial=host_asks({}), delay_ms=20),
     )
     field = rows(box)["Name"]
     assert isinstance(field, QLineEdit)
 
-    # Rapid typing coalesces into one remote evaluation and disables Save while
-    # awaiting the host reply.
     QTest.keyClicks(field, "Alys")
     assert in_flight == [] and not box.confirm.isEnabled()
     _wait_until(lambda: len(in_flight) == 1)
     assert in_flight[0][0]["name"] == "Alys"
 
-    # Typing more before the first reply arrives supersedes it; delivering the
-    # stale reply must not paint "Hello Alys" or re-enable Save prematurely.
     QTest.keyClicks(field, "ia")
     _wait_until(lambda: box.given["name"] == "Alysia")
-    in_flight[0][1](asks(in_flight[0][0]))
+    in_flight[0][1](host_asks(in_flight[0][0]))
     assert "Hello Alys" not in box.says.text()
     _wait_until(lambda: len(in_flight) == 2)
-    assert in_flight[1][0]["name"] == "Alysia"
-    in_flight[1][1](asks(in_flight[1][0]))
-    assert "Hello Alysia" in box.says.text() and box.confirm.isEnabled()
+    in_flight[1][1](host_asks(in_flight[1][0]))
+    assert "Hello Alysia" in box.says.text() and "Extra" in rows(box)
 
+    extra_field = rows(box)["Extra"]
+    assert isinstance(extra_field, QLineEdit)
+    QTest.keyClicks(extra_field, "ok")
+    _wait_until(lambda: len(in_flight) == 3)
+    in_flight[2][1](None)
+    assert not box.confirm.isEnabled() and not box.error.isHidden()
+
+    field.clear()
+    QTest.keyClicks(field, "Blocked")
+    _wait_until(lambda: len(in_flight) == 4)
+    in_flight[3][1](host_asks(in_flight[3][0]))
     press(box, "Save")
-    assert box.outcome == {"name": "Alysia"}
+    assert box.outcome is None
 
-    # Tick sub-forms route through FormEvaluator.tick (no Question.tick closure).
-    listing = SectionView(
-        key="virtues",
-        title="Virtues",
-        columns=("Virtue",),
-        entries=(Entry(key="vf_tough", cells=("Tough",)),),
-    )
-    tick_calls: list[tuple[str, str]] = []
+    field.clear()
+    QTest.keyClicks(field, "Alysia")
+    _wait_until(lambda: len(in_flight) == 5)
+    in_flight[4][1](host_asks(in_flight[4][0]))
+    press(box, "Save")
+    assert box.outcome == {"name": "Alysia", "extra": "ok"}
 
-    def remote_tick(
-        _given: Mapping[str, Answer],
-        qkey: str,
-        value: str,
-        _others: tuple[Ticked, ...],
-    ) -> FormRequest[Ticked]:
-        tick_calls.append((qkey, value))
-        return FormRequest(
-            title="Tick",
-            asks=lambda _: Asked(questions=()),
-            build=lambda _: Ticked(value=value),
-        )
-
-    tick_req = FormRequest[dict[str, Answer]](
-        title="Tick Form",
-        asks=lambda g: Asked(
-            questions=(
-                Question(
-                    key="items",
-                    label="Virtues",
-                    kind="several",
-                    now=g.get("items", ()),
-                    listing=listing,
-                ),
-            )
-        ),
-        build=dict,
-    )
-    tick_box = FormWindow[dict[str, Answer], dict[str, Answer]](
-        tick_req,
-        lambda: tick_req,
-        lambda made: made,
-        window.palette_,
-        window,
-        window.ask,
-        evaluator=FormEvaluator(
-            ask=sync_eval(tick_req.asked), tick=remote_tick, delay_ms=0
-        ),
-    )
-    lst = tick_box.findChild(QListWidget)
-    assert lst is not None
-    lst.item(0).setCheckState(Qt.CheckState.Checked)
-    assert tick_calls == [("items", "vf_tough")]
-    assert tick_box.given["items"] == (Ticked(value="vf_tough"),)
+    _check_pick_and_short_text(window)
+    _check_async_tick_and_pick_list(window)
 
 
 def test_abilities_table_uses_debounced_async_evaluator_seam_and_preserves_drafts(
-    window: MainWindow,
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    monkeypatch.delenv("ARMARIUS_MOTION", raising=False)
     col = XpColumn(title="Later Life", short="Later")
     base_row = XpRow(
         key="ab_swim",
@@ -262,109 +509,85 @@ def test_abilities_table_uses_debounced_async_evaluator_seam_and_preserves_draft
     step = StepView(
         key="stage_later_life", title="Later Life", checks=(), table=table_view
     )
-    initial = XpRows(rows=(base_row,), budget=base_budget, version=7, columns=(col,))
-
     in_flight: list[tuple[str, Typed, Callable[[XpRows | None], None]]] = []
+    add_callbacks: list[Callable[[Picked | None], None]] = []
     saved: list[tuple[str, int, Typed]] = []
     budgets_seen: list[Budget] = []
-
-    def async_eval(
-        stage_id: str, draft: Typed, deliver: Callable[[XpRows | None], None]
-    ) -> None:
-        in_flight.append((stage_id, draft, deliver))
-
-    def fake_save(stage_id: str, version: int, draft: Typed) -> bool:
-        saved.append((stage_id, version, draft))
-        return True
-
+    redraws: list[bool] = []
     drafts = Drafts(
         typed={},
-        evaluate=async_eval,
-        add=lambda _s, _t: None,
-        save=fake_save,
-        redraw=lambda: None,
+        evaluate=lambda s, d, cb: in_flight.append((s, d, cb)),
+        add=lambda _s, _d, cb: add_callbacks.append(cb),
+        save=lambda s, v, d: (saved.append((s, v, d)), True)[1],
+        redraw=lambda: redraws.append(True),
         delay_ms=20,
     )
     codex = Codex(window.palette_, Summary(title="Test"))
-    picks = Picks(codex, {}, {})
     widget = AbilitiesTable(
         step,
         table_view,
-        initial,
+        table_view.initial_rows(),
         window.palette_,
         drafts,
-        picks,
+        Picks(codex, {}, {}),
         budgets_seen.append,
-        lambda _act: press_btn(),
+        lambda _act: QPushButton("x"),
     )
 
-    def press_btn() -> QPushButton:
-        raise AssertionError("not called")
-
-    # Rapid edits coalesce into a single async evaluation.
     box = widget.boxes["ab_swim"]
     box.setValue(10)
     box.setValue(15)
-    assert in_flight == []
-    assert drafts.typed["stage_later_life"].xp["ab_swim"].now == 15
+    assert in_flight == [] and drafts.typed["stage_later_life"].xp["ab_swim"].now == 15
     _wait_until(lambda: len(in_flight) == 1)
     assert in_flight[0][1].xp["ab_swim"].now == 15
 
-    # Superseding while in flight drops the stale reply.
     box.setValue(30)
-    stale_row = XpRow(
-        key="ab_swim",
-        name="Swim",
-        earlier=(),
-        xp=15,
-        total=15,
-        was=1,
-        score=2,
-        specialty="",
-        is_open=True,
-        is_known=True,
-        details=Summary(title="Swim"),
-        saved_xp=5,
-        saved_specialty="",
-    )
     in_flight[0][2](
         XpRows(
-            rows=(stale_row,),
+            rows=(replace(base_row, xp=15, total=15, score=2),),
             budget=Budget(meters=(Meter(label="Later Life", spent=15, total=50),)),
             version=7,
             columns=(col,),
         )
     )
-    # Stale 15-xp budget must not have been applied.
     assert budgets_seen[-1].meters[0].spent == 5
     _wait_until(lambda: len(in_flight) == 2)
-    fresh_row = XpRow(
-        key="ab_swim",
-        name="Swim",
-        earlier=(),
-        xp=30,
-        total=30,
-        was=1,
-        score=3,
-        specialty="",
-        is_open=True,
-        is_known=True,
-        details=Summary(title="Swim"),
-        saved_xp=5,
-        saved_specialty="",
-    )
+    # Reply from a newer version must be ignored while pinned at version 7.
     in_flight[1][2](
         XpRows(
-            rows=(fresh_row,),
+            rows=(replace(base_row, xp=30, total=30, score=3),),
             budget=Budget(meters=(Meter(label="Later Life", spent=30, total=50),)),
+            version=8,
+            columns=(col,),
+        )
+    )
+    assert budgets_seen[-1].meters[0].spent == 5
+
+    box.setValue(35)
+    _wait_until(lambda: len(in_flight) == 3)
+    in_flight[2][2](
+        XpRows(
+            rows=(replace(base_row, xp=35, total=35, score=3),),
+            budget=Budget(meters=(Meter(label="Later Life", spent=35, total=50),)),
             version=7,
             columns=(col,),
         )
     )
-    assert budgets_seen[-1].meters[0].spent == 30
+    assert budgets_seen[-1].meters[0].spent == 35
+
+    add_btn = next(
+        b for b in widget.findChildren(QPushButton) if b.text() == "Add an Ability…"
+    )
+    add_btn.click()
+    assert len(add_callbacks) == 1
+    add_callbacks[0](("ab_brawl", ""))
+    assert drafts.typed["stage_later_life"].added == (("ab_brawl", ""),)
+    assert redraws == [True]
 
     widget.save()
     assert len(saved) == 1
     assert saved[0][0] == "stage_later_life" and saved[0][1] == 7
-    assert saved[0][2].xp["ab_swim"].now == 30
+    assert saved[0][2].xp["ab_swim"].now == 35
     assert "stage_later_life" not in drafts.typed
+
+    _check_closed_stage_and_store_error(window, monkeypatch, tmp_path)

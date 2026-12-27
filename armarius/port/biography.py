@@ -18,7 +18,7 @@ from ..seats.fields import reaches
 from ..store import SagaReads
 from .creation import Subject, called, subject, text
 from .entry_choices import Asking
-from .forms import Act, Answer, Asked, FormRequest, Question
+from .forms import NO_AGE, Act, Answer, Asked, FormRequest, Question
 from .sheet import SectionView
 
 #: The religions offered, as the sheet writes them. One written otherwise
@@ -26,8 +26,6 @@ from .sheet import SectionView
 RELIGIONS: Final = ("Christian", "Muslim", "Jewish", "Mazdean", "Pagan", "Other")
 #: The pick for no religion, which none can be written as: it ends in a space.
 _NO_RELIGION: Final = "none "
-#: What an answer to an age starts with if it is no age: the words follow it.
-_NO_AGE: Final = "?"
 FORMATTING: Final = (
     "Formatting: **bold**, *italic*, ~~struck through~~; start a line with - for "
     "a bullet or 1. for a numbered list."
@@ -82,7 +80,7 @@ def ask_age(
     # A year still to come may stay, but no age gives one.
     if answer != starts:
         is_year = re.fullmatch(r"-?[0-9]+", answer)
-        shown = str(year - int(answer)) if is_year else answer.removeprefix(_NO_AGE)
+        shown = str(year - int(answer)) if is_year else answer.removeprefix(NO_AGE)
         wrong = bool(answer) and not (is_year and int(answer) <= year)
         born = int(answer) if is_year and not wrong else None
     return AgeAsked(

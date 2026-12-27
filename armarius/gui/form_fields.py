@@ -103,18 +103,20 @@ class _ShortLine(QLineEdit):
 
 
 def _short_text_field(question: Question, said: Said) -> Field:
-    line, asked = _ShortLine(), question
+    line, asked, emitted = _ShortLine(), question, question.now
     line.setFixedWidth(_SHORT_TEXT_WIDTH)
 
     def edited(words: str) -> None:
-        if (answer := asked.reads(words)) != asked.now:
+        nonlocal emitted
+        if (answer := asked.reads(words)) != emitted:
+            emitted = answer
             said(answer)
 
     line.textEdited.connect(edited)
 
     def show(now: Question) -> None:
-        nonlocal asked
-        asked = now
+        nonlocal asked, emitted
+        asked, emitted = now, now.now
         line.setPlaceholderText(now.example)
         # What is typed stays as it was typed while it gives that answer.
         if now.reads(line.text()) != now.now:
@@ -228,7 +230,9 @@ class FormRow:
     label: QLabel
     field: Field
     note: QLabel
+    #: What the answer to a short text comes to.
     beside: QLabel | None
+    #: The field with what is beside it, or the field alone.
     cell: QWidget
 
     def widgets(self) -> tuple[QWidget, ...]:
@@ -273,6 +277,8 @@ def _part(passage: Passage, p: Palette) -> str:
 
 
 def _block(words: str, p: Palette) -> str:
+    """Markup as a paragraph of HTML, with no margin so that it sits as a line
+    does."""
     return f'<p style="margin:0">{to_html(words, p)}</p>'
 
 
