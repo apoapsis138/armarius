@@ -15,6 +15,7 @@ from ..catalog import (
     Ability,
     Blank,
     Catalog,
+    Closes,
     EntryRef,
     Held,
     OpenSlot,
@@ -269,10 +270,8 @@ class Asking:
         """Which Abilities that answer alone closes to them, if it does any."""
         closing = [
             fact
-            for fact in entry.facts
-            if fact.name == "closes"
-            and fact.if_chosen
-            and fact.if_chosen.key == (blank.name, picked)
+            for fact in entry.facts_of(Closes)
+            if fact.if_chosen and fact.if_chosen.key == (blank.name, picked)
         ]
         names = [_bare(each) for f in closing for each in covered(self.context, f)]
         if not names:

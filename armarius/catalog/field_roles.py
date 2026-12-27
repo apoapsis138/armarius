@@ -1,0 +1,264 @@
+"""Which fields of a kept record or an authored shape name a catalog entry."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from types import MappingProxyType
+from typing import Final, Literal
+
+from .. import records
+from ..records import CHARACTERISTICS, Kept
+from .abilities import Ability, AbilityGroup, AbilityTypeEntry, ScoreOf
+from .conditions import (
+    AnyOf,
+    BarsPositiveReputation,
+    Closes,
+    HasCharacteristic,
+    HasFact,
+    HasScore,
+    HasTheGift,
+    Holds,
+    HoldsKindVirtue,
+    IgnoresSpecialties,
+    IsAged,
+    IsOfHouse,
+    IsOfType,
+    JudgedAtTable,
+    MayEnter,
+    Not,
+    Opens,
+    RemovesConfidence,
+    Requirement,
+    UsesUntrained,
+    ZeroAlwaysBotches,
+)
+from .contents import PackInfo
+from .creation import (
+    AbilityCap,
+    CreationRules,
+    CreationStage,
+    CreationXp,
+    LabWork,
+    MustSpend,
+    StageAdvice,
+    XpIncrease,
+)
+from .effects import Answer, HasState, InCircumstance, Modifier
+from .entries import (
+    CharacteristicEntry,
+    Culture,
+    House,
+    KindPoints,
+    MythicCompanionKind,
+    PendingWarping,
+    Spell,
+)
+from .grants import (
+    GivenAbility,
+    GivenReputation,
+    GivenTrait,
+    Grants,
+    OpenSlot,
+    PickOne,
+    RequiredFlaw,
+    TraitLimit,
+)
+from .shapes import Authored, CatalogEntry, Citation, EntryRef
+from .tables import CitedTable, TableRow
+from .virtues import Blank, NotApplied, Option, VirtueFlawAllowance, VirtueOrFlaw
+
+#: How each field on a kept record or authored catalog model relates to catalog
+#: entry ids: `"entry_id"` is wired into holder/dependency extraction, `"nested"`
+#: holds classified sub-models, and `"plain"` is never walked as an entry id.
+FieldRole = Literal["entry_id", "nested", "plain"]
+
+_HEAD: Final = "id name"
+_FACT: Final = "when if_chosen"
+
+
+def _f(
+    entry_id: str = "", nested: str = "", plain: str = ""
+) -> Mapping[str, FieldRole]:
+    roles: dict[str, FieldRole] = {}
+    pairs: tuple[tuple[FieldRole, str], ...] = (
+        ("entry_id", entry_id),
+        ("nested", nested),
+        ("plain", plain),
+    )
+    for role, names in pairs:
+        for name in names.split():
+            roles[name] = role
+    return MappingProxyType(roles)
+
+
+#: Single-source classification for every `Kept` record dataclass in
+#: `armarius/records.py` and every authored `Authored` catalog dataclass in
+#: `armarius/catalog/`.
+FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
+    MappingProxyType(
+        {
+            records.RuleChoice: _f(plain="key on"),
+            records.SagaInfo: _f(
+                nested="rule_choices", plain="name year season storyguide description"
+            ),
+            records.SourceEntry: _f(plain="id entry delivered"),
+            records.SagaSource: _f(
+                nested="entries", plain="id prefix title abbreviation in_play"
+            ),
+            records.Secret: _f(plain="id title text revealed_year revealed_season"),
+            records.Covenant: _f(nested="secrets", plain="id name known storyguide_id"),
+            records.Grant: _f(
+                "by",
+                plain="gained by_house by_kind by_copy choice reason book page",
+            ),
+            records.Chosen: _f("value", plain="blank detail"),
+            records.TakenEntry: _f("id", "choices grant", "detail copy_id realm"),
+            records.ArtXp: _f(plain="art xp"),
+            records.AbilityXp: _f("id", "grants", "detail xp specialty granted_xp"),
+            records.CreationSpend: _f(
+                "budget target", plain="buys detail amount age note"
+            ),
+            records.LabSeasons: _f("budget", plain="age seasons"),
+            records.PersonalityTrait: _f(plain="name score"),
+            records.Reputation: _f(
+                "type replaces_type", plain="content bad xp reach replaces"
+            ),
+            records.Character: _f(
+                "house mythic_kind",
+                "arts abilities creation_ledger spells virtues_and_flaws "
+                "personality_traits reputations secrets",
+                f"id name covenant_id owner portrait concept type play_state "
+                f"year_of_birth apprenticed_at {' '.join(CHARACTERISTICS)} "
+                "armor_protection encumbrance sigil_holder_id confidence_gained "
+                "confidence_spent confidence_raises states known storyguide_id "
+                "private_notes player_name birth_name race_nationality "
+                "place_of_origin religion title_profession height weight hair "
+                "eyes handedness appearance biography",
+            ),
+            Citation: _f(plain="book page verified"),
+            HasState: _f(plain="state"),
+            InCircumstance: _f(plain="circumstance"),
+            Answer: _f("value", plain="blank"),
+            Modifier: _f(
+                "target",
+                "when if_chosen",
+                "total detail affects amount amount_to floor chosen least_score most_score",
+            ),
+            CatalogEntry: _f(nested="citation", plain=_HEAD),
+            GivenReputation: _f("type", "if_chosen", "bad score content"),
+            GivenTrait: _f(plain="name score or_more"),
+            TraitLimit: _f(plain="least most most_roll"),
+            VirtueFlawAllowance: _f(
+                nested="citation requires",
+                plain=f"{_HEAD} character_type flaw_points minor_flaws "
+                "virtue_points_per_flaw_point virtue_points tainted_flaw_points "
+                "tainted_virtue_points barred_sizes barred_categories",
+            ),
+            Ability: _f(
+                "house",
+                "citation",
+                f"{_HEAD} type needs_experience specialties takes_specialization "
+                "realm is_language may_penetrate opened_by_penetrating text summary",
+            ),
+            AbilityTypeEntry: _f(
+                nested="citation",
+                plain=f"{_HEAD} type character_types languages language_score "
+                "takes_specialization text summary",
+            ),
+            AbilityGroup: _f("abilities adds_to", "citation", _HEAD),
+            EntryRef: _f("id", "choices", "detail"),
+            GivenAbility: _f("id", "choices", "detail chosen"),
+            PickOne: _f(nested="options", plain="key name"),
+            OpenSlot: _f(
+                plain="key name kind size category outside_category or_minors about"
+            ),
+            RequiredFlaw: _f(nested="entry", plain="key name size substitute"),
+            Grants: _f(nested="entries picks slots flaws abilities reputations traits"),
+            **dict.fromkeys(
+                (
+                    RemovesConfidence,
+                    HasTheGift,
+                    BarsPositiveReputation,
+                    UsesUntrained,
+                    IgnoresSpecialties,
+                ),
+                _f(nested=_FACT),
+            ),
+            MayEnter: _f(nested=_FACT, plain="target"),
+            Opens: _f("target stage", _FACT, "detail most_score"),
+            Closes: _f("target apart_from", _FACT, "detail chosen creation_only"),
+            ZeroAlwaysBotches: _f("target", _FACT, "detail chosen"),
+            IsOfType: _f(plain="type"),
+            HasFact: _f(nested="fact"),
+            Holds: _f(
+                "entry",
+                "if_chosen",
+                "of_kind size category outside_category status_class changes gives least most",
+            ),
+            IsOfHouse: _f("house"),
+            HoldsKindVirtue: _f(),
+            Not: _f(nested="condition"),
+            AnyOf: _f(nested="conditions"),
+            IsAged: _f(plain="least most less"),
+            HasScore: _f(nested="any_of"),
+            HasCharacteristic: _f(plain="characteristic least"),
+            JudgedAtTable: _f(),
+            Requirement: _f(
+                nested="condition if_chosen citation", plain="strength words name"
+            ),
+            Option: _f(plain="id name"),
+            Blank: _f(
+                nested="options if_chosen", plain="name kind types tells_apart several"
+            ),
+            NotApplied: _f(plain="effect moment rules at_table"),
+            MustSpend: _f(nested="abilities", plain="xp"),
+            CreationXp: _f(
+                "ability_groups",
+                "abilities",
+                "xp yearly_xp years years_chosen ability_types",
+            ),
+            XpIncrease: _f(
+                "ability_groups apart_from", plain="numerator denominator chosen"
+            ),
+            AbilityCap: _f(
+                "ability_groups apart_from", plain="most halved lifted chosen"
+            ),
+            CreationRules: _f(nested="xp_increases ability_caps", plain="halves_xp"),
+            VirtueOrFlaw: _f(
+                "replaces_stages",
+                "citation blanks not_applied modifiers grants facts requires "
+                "creation_xp must_spend trait_limit creation",
+                f"{_HEAD} kind size category and_categories or_categories "
+                "choices_differ text summary status_class most_copies most_alike "
+                "realm tainted handler",
+            ),
+            PendingWarping: _f(nested="citation", plain="points condition"),
+            House: _f(nested="citation grants warping", plain=_HEAD),
+            ScoreOf: _f("id", "choices", "detail score"),
+            KindPoints: _f(
+                plain="free_virtue_points flaws_owed further_flaws virtue_points_per_flaw_point"
+            ),
+            MythicCompanionKind: _f(
+                "type_virtue",
+                "citation free required minimums points",
+                f"{_HEAD} text summary",
+            ),
+            Culture: _f("statuses", "citation", _HEAD),
+            StageAdvice: _f(nested="citation recommended seldom_above"),
+            LabWork: _f(nested="citation", plain="season_points vis_per_score"),
+            CreationStage: _f(
+                "until follows interrupts abilities apart_from lab_ability",
+                "citation lab_work minimums advice",
+                f"{_HEAD} character_types only_if_opened short buys xp yearly_xp "
+                "after_age years ability_types one_ability refused_details lab_specialty",
+            ),
+            CharacteristicEntry: _f(nested="citation", plain=f"{_HEAD} description"),
+            Spell: _f(
+                nested="citation", plain=f"{_HEAD} technique form requisites level"
+            ),
+            TableRow: _f(plain="low high values"),
+            CitedTable: _f(nested="citation rows", plain=f"{_HEAD} measures columns"),
+            PackInfo: _f(plain="name format_version"),
+        }
+    )
+)

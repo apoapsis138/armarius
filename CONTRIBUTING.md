@@ -146,7 +146,7 @@ can hold yet are listed at the end with what will hold them.
   with exact title lookup in `BOOK_CODES`.
 - **Every record and catalog field classifies entry-id references vs plain data.**
   Classify every field on `Kept` records and `Authored` catalog models in
-  `FIELD_ROLES` (`armarius/catalog/sources.py`,
+  `FIELD_ROLES` (`armarius/catalog/field_roles.py`,
   `tests/test_field_classification.py`) as `"entry_id"` (wired into holder or
   dependency extraction), `"nested"`, or `"plain"` (never walked as an entry
   id).

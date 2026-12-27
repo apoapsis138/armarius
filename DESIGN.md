@@ -237,10 +237,10 @@ and `activity` join the shape as rules need them. An amount the book prints as
 a range names its far end in `amount_to`, botch dice taken away may leave a
 `floor`, and `if_chosen` limits a Modifier to one answer to its entry's blank.
 `TARGETS`
-(`armarius/catalog/models.py`) declares which `TotalKind`s take a required
+(`armarius/catalog/effects.py`) declares which `TotalKind`s take a required
 `target` from a closed list (such as `"characteristic"`), which take an
 optional catalog entry `target` and `detail` (such as `"ability"`, checked
-by `REFERENCE_CHECKS` in `armarius/catalog/loader.py`), and which accept
+by `REFERENCE_CHECKS` in `armarius/catalog/references.py`), and which accept
 `botch_dice` modifiers; a pack naming anything else is refused. Every rule reads a Characteristic through
 `characteristic_total` (`armarius/rules/characteristics.py`), so a child's
 age or an entry that changes it reaches every total that uses it. Flat

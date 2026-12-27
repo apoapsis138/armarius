@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ..catalog import DE_BOOK, Citation
+from ..catalog import DE_BOOK, Citation, RemovesConfidence
 from ..records import Character, check_int
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
@@ -29,7 +29,7 @@ def no_confidence(context: RuleContext) -> Line | None:
             amount=0,
             citation=GROG_CITATION,
         )
-    for entry, taken, _ in facts_in_force(context, "removes_confidence"):
+    for entry, taken, _ in facts_in_force(context, RemovesConfidence):
         return entry_line(entry, f"{context.catalog.label(taken)}: no Confidence", 0)
     return None
 

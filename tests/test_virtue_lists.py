@@ -27,6 +27,7 @@ from armarius.catalog import (
     Grants,
     House,
     MythicCompanionKind,
+    Opens,
     VirtueFlawAllowance,
     VirtueOrFlaw,
     entries_named,
@@ -198,7 +199,7 @@ def ids_named(catalog: Catalog) -> set[str]:
             named.update(*(ids_in(fact.when) for fact in entry.facts))
             for spent in (entry.creation_xp, entry.must_spend):
                 named.update(each.id for each in (spent.abilities if spent else ()))
-            opened = entry.facts_named("opens")
+            opened = entry.facts_of(Opens)
             named.update(fact.target for fact in opened if fact.target)
             named.update(
                 modifier.target

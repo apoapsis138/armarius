@@ -17,6 +17,7 @@ from ..catalog import (
     AbilityType,
     AbilityTypeEntry,
     Citation,
+    Closes,
     CreationStage,
     GivenStage,
     House,
@@ -171,9 +172,9 @@ def check_closed_classes(
     shut = {
         taken: False
         for entry, taken in held_entries(context)[0]
-        if any(fact.chosen or fact.if_chosen for fact in entry.facts_named("closes"))
+        if any(fact.chosen or fact.if_chosen for fact in entry.facts_of(Closes))
     }
-    for _, taken, fact in facts_in_force(context, "closes"):
+    for _, taken, fact in facts_in_force(context, Closes):
         if shut.get(taken) is False:
             shut[taken] = any(
                 may_ever_learn(

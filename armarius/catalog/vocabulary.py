@@ -1,0 +1,201 @@
+"""The closed sets of words catalog data is written in."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Final, Literal, get_args
+
+from ..records import ARTS, CHARACTERISTICS, FORMS, SUPERNATURAL_REALMS, TECHNIQUES
+
+#: The furthest an Ease Factor may be from 0. The book has no limit; this keeps
+#: a mistyped number from being used.
+MOST_EASE_FACTOR: Final = 1000
+
+
+TotalKind = Literal[
+    "soak",
+    "attack",
+    "defense",
+    "formulaic_casting",
+    "art",
+    "ability",
+    "characteristic",
+    "size",
+    "characteristic_points",
+    "confidence_score",
+    "confidence_points",
+    "creation_xp",
+    "creation_yearly_xp",
+    "creation_ability_cap",
+    "specialty_bonus",
+    "starting_spell_limit",
+    "virtue_points",
+    "flaw_points",
+]
+
+
+ModifierAim = Literal["total", "botch_dice"]
+
+
+#: Bounds a single `botch_dice` Modifier at load so a pack cannot ask the roll
+#: engine to throw an unbounded number of botch dice.
+MOST_BOTCH_MODIFIER: Final[int] = 100
+
+
+#: The kinds of total worked out once for each creation stage, whose target is
+#: the stage's catalog id.
+STAGE_TOTALS: Final[frozenset[TotalKind]] = frozenset(
+    {"creation_xp", "creation_yearly_xp"}
+)
+
+
+AbilityType = Literal[
+    "general",
+    "academic",
+    "arcane",
+    "martial",
+    "spell_mastery",
+    "supernatural",
+]
+
+
+ABILITY_TYPES: Final[tuple[AbilityType, ...]] = get_args(AbilityType)
+
+
+VirtueKind = Literal["virtue", "flaw"]
+
+
+#: The structural rules an entry may name; `rules/structural.py` holds each.
+HandlerName = Literal["lowest_art_again"]
+
+
+VirtueSize = Literal["free", "minor", "major"]
+
+
+#: Whether the book says "must" or "should" (ADR 0052), or that a Social Status
+#: may be held with another, where one is otherwise the most (DE p. 63).
+Strength = Literal["must", "should", "may_be_held_with"]
+
+
+VirtueCategory = Literal[
+    "general",
+    "hermetic",
+    "supernatural",
+    "social_status",
+    "personality",
+    "story",
+    "special",
+    "mythic_companion",
+]
+
+
+#: What a blank asks for: the id of one of these, one of a list the book prints,
+#: or words of the player's own.
+BlankKind = Literal[
+    "ability",
+    "art",
+    "form",
+    "technique",
+    "characteristic",
+    "realm",
+    "list",
+    "words",
+]
+
+
+#: The ids that fill a blank of each kind whose ids are the same everywhere.
+BLANK_IDS: Final[Mapping[BlankKind, tuple[str, ...]]] = MappingProxyType(
+    {
+        "art": ARTS,
+        "form": FORMS,
+        "technique": TECHNIQUES,
+        "characteristic": CHARACTERISTICS,
+        "realm": SUPERNATURAL_REALMS,
+    }
+)
+
+
+#: The blank that asks which type an entry the book prints as "one or the other"
+#: is taken as. No entry declares it, since its types say so.
+TYPE_BLANK: Final = "type"
+
+
+#: What sort of Social Status the book speaks of as one: those normally kept to
+#: men that a woman can pay for the right to (DE p. 100). One the book says she
+#: can't pay for isn't of it, such as a Templar's or an office of the Church's.
+StatusClass = Literal["rights_of_men"]
+
+
+ColumnType = Literal["text", "number"]
+
+
+TableCell = str | int
+
+
+TableMeasure = Literal[
+    "ease_factor",
+    "characteristic_benchmark",
+    "ability_benchmark",
+    "personality_ease_factor",
+    "reputation_type",
+    "creation_ability_cap",
+]
+
+
+TableMultiplicity = Literal["one", "several"]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TableMeasureSpec:
+    """How many tables a measure holds, and what each must declare."""
+
+    multiplicity: TableMultiplicity
+    required_columns: Mapping[str, ColumnType] = MappingProxyType({})
+    #: Whether each row is one Ease Factor a roll may be made against, and so
+    #: a single number and never a range.
+    ease_factors: bool = False
+    #: Whether one may have no rows, for what the book names and gives none.
+    may_be_empty: bool = False
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "required_columns", MappingProxyType(dict(self.required_columns))
+        )
+
+
+#: Known table measures: single-table measures are found by what they measure
+#: (`Catalog.table_for`), never by entry id; multi-table measures are found by
+#: id (`Catalog.table`).
+TABLE_MEASURES: Final[Mapping[TableMeasure, TableMeasureSpec]] = MappingProxyType(
+    {
+        "ease_factor": TableMeasureSpec(
+            multiplicity="one", required_columns={"label": "text"}
+        ),
+        "characteristic_benchmark": TableMeasureSpec(
+            multiplicity="one", required_columns={"label": "text"}
+        ),
+        "ability_benchmark": TableMeasureSpec(
+            multiplicity="one", required_columns={"label": "text"}
+        ),
+        "personality_ease_factor": TableMeasureSpec(
+            multiplicity="one", required_columns={"general": "text"}, ease_factors=True
+        ),
+        # Its rows are by age.
+        "creation_ability_cap": TableMeasureSpec(
+            multiplicity="one", required_columns={"cap": "number"}
+        ),
+        # One table for each type of Reputation, its rows by Ease Factor.
+        "reputation_type": TableMeasureSpec(
+            multiplicity="several",
+            required_columns={"distance": "text"},
+            ease_factors=True,
+            may_be_empty=True,
+        ),
+    }
+)
+
+
+#: What a condition may ask that a Virtue or Flaw gives.
+GiftKind = Literal["personality_trait", "bad_reputation"]

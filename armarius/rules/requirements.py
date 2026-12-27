@@ -14,6 +14,7 @@ from typing import Final
 
 from ..catalog import (
     DE_BOOK,
+    BarsPositiveReputation,
     Citation,
     HasCharacteristic,
     HasScore,
@@ -191,7 +192,7 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
     if not giving:
         return ()
     found: list[Check] = []
-    for entry, taken, _ in facts_in_force(created, "bars_positive_reputation"):
+    for entry, taken, _ in facts_in_force(created, BarsPositiveReputation):
         words = (
             f"{context.catalog.label(taken)} lets no one have a good Reputation, "
             f"as they have from {', '.join(giving)}."
@@ -228,7 +229,7 @@ def _lets(one: _Status, other: _Status, *, by_class: bool = False) -> bool:
     `by_class`."""
     return any(
         need.allows_beside
-        and need.condition.is_of(*other)
+        and other[0].is_of(need.condition, other[1])
         and (need.condition.status_class is not None or not by_class)
         for need in one[0].requires
         if isinstance(need.condition, Holds)

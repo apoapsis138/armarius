@@ -44,10 +44,10 @@ from armarius.catalog import (
     TotalKind,
     VirtueFlawAllowance,
     VirtueOrFlaw,
+    leaves,
     load_catalog,
     load_definitive_edition,
 )
-from armarius.catalog.models import leaves
 from armarius.commands import CastSpell, Desk, RecordsRead, RollAbility
 from armarius.records import (
     CHARACTERISTICS,
@@ -973,15 +973,15 @@ AWAITING_AN_ENTRY: dict[FactName, str] = {}
 
 
 def facts_read(catalog: Catalog, root: Path = RULES_DIR) -> set[str]:
-    """Every fact a rule asks for by name, or an entry asks for in a condition."""
+    """Every fact a rule asks for by its class, or an entry asks for in a condition."""
+    names = {shape.__name__: name for name, shape in FACTS.items()}
     in_code = {
-        named.value
+        names[asked_for]
         for path in root.rglob("*.py")
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
         if isinstance(node, ast.Call)
         and ast.unparse(node.func).split(".")[-1] in ("facts_in_force", "fact_targets")
-        for named in node.args
-        if isinstance(named, ast.Constant) and isinstance(named.value, str)
+        for asked_for in names.keys() & map(ast.unparse, node.args)
     }
     asked = [
         need.condition

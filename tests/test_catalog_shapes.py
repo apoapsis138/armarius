@@ -11,24 +11,19 @@ import pytest
 from conftest import made_up_pack, write_content_pack
 
 from armarius.catalog import (
-    CatalogError,
-    load_catalog,
-    load_definitive_edition,
-    load_pack,
-)
-from armarius.catalog.models import (
     AnyOf,
     Blank,
+    CatalogError,
     Citation,
     CitedTable,
     CreationStage,
     EntryRef,
-    Fact,
     GivenAbility,
     GivenReputation,
     Grants,
     HasFact,
     HasState,
+    HasTheGift,
     Holds,
     HoldsKindVirtue,
     House,
@@ -36,9 +31,11 @@ from armarius.catalog.models import (
     IsOfHouse,
     IsOfType,
     LabWork,
+    MayEnter,
     Modifier,
     Not,
     NotApplied,
+    Opens,
     OpenSlot,
     Option,
     PendingWarping,
@@ -48,6 +45,9 @@ from armarius.catalog.models import (
     StageAdvice,
     TableRow,
     VirtueOrFlaw,
+    load_catalog,
+    load_definitive_edition,
+    load_pack,
 )
 
 #: The least an entry of each kind is written with, beside what all are.
@@ -620,9 +620,8 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
                 ),
             ),
             facts=(
-                Fact(name="may_enter", target="raging"),
-                Fact(
-                    name="opens",
+                MayEnter(target="raging"),
+                Opens(
                     target="ab_awareness",
                     when=AnyOf(
                         conditions=(
@@ -662,7 +661,7 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
                 ),
                 Requirement(condition=not_a_grog, citation=on(4)),
                 Requirement(
-                    condition=HasFact(fact=Fact(name="has_the_gift")),
+                    condition=HasFact(fact=HasTheGift()),
                     words="The Gift.",
                     citation=on(4),
                 ),

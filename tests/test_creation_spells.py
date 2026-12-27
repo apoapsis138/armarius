@@ -31,8 +31,8 @@ from creation_kit import (
 from armarius.catalog import (
     Catalog,
     CreationStage,
-    Fact,
     Modifier,
+    Opens,
     Spell,
     load_definitive_edition,
 )
@@ -685,7 +685,7 @@ def test_a_magus_has_later_years_only_before_and_after_apprenticeship(spells: Ca
     gives = replace(spells.entries["vf_taught"], facts=(), modifiers=(more,))
     opened = replace(
         spells.entries["vf_taught"],
-        facts=(Fact(name="opens", target=AFTER),),
+        facts=(Opens(target=AFTER),),
         id="vf_after",
         name="vf_after",
     )

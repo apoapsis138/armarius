@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
-from ..catalog import DE_BOOK, Choice, Citation, House
+from ..catalog import DE_BOOK, Choice, Citation, House, Opens
 from ..records import Character, Grant
 from .breakdown import Line
 from .context import RuleContext
@@ -46,7 +46,7 @@ def _is_let_into_a_house(context: RuleContext) -> bool:
     """Whether a Virtue or Flaw they hold opens any House to them. What a House
     gave them can't."""
     character = remove_grants(context.character, _by_house)
-    opened = fact_targets(replace(context, character=character), "opens")
+    opened = fact_targets(replace(context, character=character), Opens)
     return any(isinstance(context.catalog.get(key), House) for key in opened)
 
 

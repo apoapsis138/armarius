@@ -38,6 +38,8 @@ from armarius.catalog import (
     CatalogError,
     CreationStage,
     EntryRef,
+    MayEnter,
+    Opens,
     load_definitive_edition,
 )
 from armarius.commands import (
@@ -929,11 +931,9 @@ def test_a_fact_counts_only_while_its_condition_holds(
             saga=INFO, character=character, place=NO_AURA, catalog=catalog
         )
         assert (confidence_score(context).total == 0) is so
-        assert ("house_mercere" in fact_targets(context, "opens")) is so
+        assert ("house_mercere" in fact_targets(context, Opens)) is so
         assert has_the_gift(context) is so
-        assert ("wild" in fact_targets(context, "may_enter")) is (
-            so and len(named) == 4
-        )
+        assert ("wild" in fact_targets(context, MayEnter)) is (so and len(named) == 4)
         checks = {check.step: check.mark for check in check_requirements(context)}
         assert checks.get("What vf_moody requires") == (None if so else "✘")
 

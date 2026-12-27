@@ -1,0 +1,516 @@
+"""Which entries each entry names, and the check that each is there and of the
+right kind."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from dataclasses import dataclass
+from typing import Final
+
+from .abilities import Ability, AbilityGroup, AbilityTypeEntry
+from .conditions import (
+    AbilityFact,
+    Asked,
+    Closes,
+    Fact,
+    HasFact,
+    HasScore,
+    Holds,
+    Measured,
+    Opens,
+    ZeroAlwaysBotches,
+    entries_named,
+    houses_named,
+    leaves,
+)
+from .creation import CreationStage
+from .effects import TARGETS, Answer
+from .entries import Culture, House, MythicCompanionKind
+from .grants import Grants
+from .reading import CatalogError
+from .shapes import CatalogEntry, EntryRef
+from .tables import CitedTable
+from .virtues import VirtueFlawAllowance, VirtueOrFlaw
+from .vocabulary import STAGE_TOTALS, VirtueCategory, VirtueKind
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EntryReference:
+    """One cross-reference declared on a catalog entry, checked after all
+    files in a `load_catalog` call have been loaded."""
+
+    #: Where on the entry the reference sits, such as `"modifiers.0.target"`.
+    where: str
+    target_id: str
+    #: Catalog entry type the referenced entry must have, or any of several.
+    expected_kind: type[CatalogEntry] | tuple[type[CatalogEntry], ...]
+    #: Optional detail that requires the referenced entry to have a `{blank}`.
+    detail: str = ""
+    #: The field under `where` that gave the detail; empty to name only `where`.
+    detail_field: str = ""
+    #: Whether an id no file has an entry for yet is allowed.
+    may_await: bool = False
+    #: Which of the two a Virtue or Flaw must be, if only one will do.
+    virtue_kind: VirtueKind | None = None
+    #: The type a Virtue or Flaw must be of, or be able to be of.
+    category: VirtueCategory | None = None
+    #: Whether nothing else can fill the referenced entry's blank.
+    needs_detail: bool = False
+    #: The answer one of its blanks must be able to have.
+    answer: Answer | None = None
+    #: Whether a creation stage must give its points a year at a time from an
+    #: age, so that another can break into its years.
+    counts_from_an_age: bool = False
+
+    @property
+    def expected(self) -> str:
+        kinds = self.expected_kind
+        kinds = kinds if isinstance(kinds, tuple) else (kinds,)
+        return " or ".join(
+            "entry" if kind is CatalogEntry else kind.__name__ for kind in kinds
+        )
+
+
+ReferenceExtractor = Callable[[CatalogEntry], Iterable[EntryReference]]
+
+
+def _modifier_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, VirtueOrFlaw):
+        return ()
+    refs: list[EntryReference] = []
+    for index, mod in enumerate(entry.modifiers):
+        if mod.total in STAGE_TOTALS and mod.target is not None:
+            refs.append(
+                EntryReference(
+                    where=f"modifiers.{index}.target",
+                    target_id=mod.target,
+                    expected_kind=(CreationStage, VirtueOrFlaw),
+                    may_await=True,
+                )
+            )
+        spec = TARGETS.get(mod.total)
+        if spec is not None and spec.entry_kind is not None and mod.target is not None:
+            refs.append(
+                EntryReference(
+                    where=f"modifiers.{index}.target",
+                    target_id=mod.target,
+                    expected_kind=spec.entry_kind,
+                    detail=mod.detail,
+                )
+            )
+    return tuple(refs)
+
+
+def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, CreationStage):
+        return ()
+    named = [("minimums", need) for need in entry.minimums]
+    if entry.advice:
+        named += [("advice.recommended", need) for need in entry.advice.recommended]
+        named += [("advice.seldom_above", need) for need in entry.advice.seldom_above]
+    refs = [
+        EntryReference(
+            where=where, target_id=need.id, expected_kind=Ability, detail=need.detail
+        )
+        for where, need in named
+    ]
+    if entry.lab_ability:
+        refs.append(
+            EntryReference(
+                where="lab_ability", target_id=entry.lab_ability, expected_kind=Ability
+            )
+        )
+    refs += [
+        EntryReference(
+            where=where,
+            target_id=stage,
+            expected_kind=CreationStage,
+            counts_from_an_age=where == "interrupts",
+        )
+        for where, stage in (
+            ("until", entry.until),
+            ("follows", entry.follows),
+            ("interrupts", entry.interrupts),
+        )
+        if stage
+    ]
+    refs += [
+        EntryReference(
+            where="abilities", target_id=each, expected_kind=Ability, may_await=True
+        )
+        for each in entry.abilities
+    ]
+    if entry.apart_from:
+        refs.append(
+            EntryReference(
+                where="apart_from",
+                target_id=entry.apart_from,
+                expected_kind=CreationStage,
+                may_await=True,
+            )
+        )
+    return refs
+
+
+def given_by(entry: CatalogEntry) -> dict[str, Grants]:
+    """What `entry` gives whoever has it, by where it says so."""
+    match entry:
+        case House() | VirtueOrFlaw():
+            return {"grants": entry.grants}
+        case MythicCompanionKind():
+            return {"free": entry.free, "required": entry.required}
+        case _:
+            return {}
+
+
+def virtues_given(entry: CatalogEntry) -> Iterator[tuple[str, EntryRef]]:
+    """Each Virtue or Flaw `entry` gives or offers, after where it says so."""
+    for where, grants in given_by(entry).items():
+        for name, refs in (
+            ("entries", grants.entries),
+            ("flaws", [flaw.entry for flaw in grants.flaws]),
+            ("picks", [ref for pick in grants.picks for ref in pick.options]),
+        ):
+            for ref in refs:
+                yield f"{where}.{name}", ref
+
+
+def _grant_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    """What is given, and what is offered to pick from."""
+    # A book may grant what isn't written yet. A pack, the only source of a
+    # prefixed id, has all of it to hand, so an unknown one is its mistake.
+    may_await = ":" not in entry.id
+    for where, grants in given_by(entry).items():
+        for given in grants.reputations:
+            yield EntryReference(
+                where=f"{where}.reputations",
+                target_id=given.type,
+                expected_kind=CitedTable,
+                may_await=True,
+            )
+        # An option is judged as it is picked.
+        for ref in (ref for pick in grants.picks for ref in pick.options):
+            yield EntryReference(
+                where=f"{where}.picks",
+                target_id=ref.id,
+                expected_kind=CatalogEntry,
+                may_await=may_await,
+            )
+        flaws = [flaw.entry for flaw in grants.flaws]
+        for name, refs, expected in (
+            ("entries", grants.entries, VirtueOrFlaw),
+            ("flaws", flaws, VirtueOrFlaw),
+        ):
+            for ref in refs:
+                yield EntryReference(
+                    where=f"{where}.{name}",
+                    target_id=ref.id,
+                    expected_kind=expected,
+                    detail=ref.detail,
+                    may_await=may_await,
+                    virtue_kind="flaw" if name == "flaws" else None,
+                )
+        for index, ref in enumerate(grants.abilities):
+            yield EntryReference(
+                where=f"{where}.abilities.{index}",
+                target_id=ref.id,
+                expected_kind=Ability,
+                # A blank of the entry's says which kind, as a detail would.
+                detail=ref.detail or ref.chosen,
+                detail_field="chosen" if ref.chosen else "",
+                may_await=may_await,
+                needs_detail=True,
+            )
+
+
+def _kind_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, MythicCompanionKind):
+        return ()
+    return (
+        EntryReference(
+            where="type_virtue",
+            target_id=entry.type_virtue,
+            expected_kind=VirtueOrFlaw,
+            may_await=True,
+            virtue_kind="virtue",
+        ),
+        *(
+            EntryReference(
+                where="minimums",
+                target_id=need.id,
+                expected_kind=Ability,
+                detail=need.detail,
+                may_await=True,
+            )
+            for need in entry.minimums
+        ),
+    )
+
+
+def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    asked: list[tuple[str, Asked | Measured]] = []
+    if isinstance(entry, VirtueOrFlaw | VirtueFlawAllowance):
+        asked += ((f"requires.{i}", n.condition) for i, n in enumerate(entry.requires))
+    if isinstance(entry, VirtueOrFlaw):
+        asked += (
+            (f"facts.{i}.when", fact.when)
+            for i, fact in enumerate(entry.facts)
+            if fact.when
+        )
+    for where, condition in asked:
+        if isinstance(condition, HasScore):
+            for need in condition.any_of:
+                yield EntryReference(
+                    where=where,
+                    target_id=need.id,
+                    expected_kind=Ability,
+                    detail=need.detail,
+                    may_await=True,
+                )
+        for ids, expected in (
+            (entries_named(condition), VirtueOrFlaw),
+            (houses_named(condition), House),
+        ):
+            for named in ids:
+                yield EntryReference(
+                    where=where, target_id=named, expected_kind=expected, may_await=True
+                )
+        for leaf in leaves(condition):
+            if isinstance(leaf, Holds) and leaf.entry and leaf.if_chosen:
+                yield EntryReference(
+                    where=where,
+                    target_id=leaf.entry,
+                    expected_kind=VirtueOrFlaw,
+                    may_await=True,
+                    answer=leaf.if_chosen,
+                )
+            elif isinstance(leaf, HasFact):
+                yield from _fact_references(f"{where}.fact", leaf.fact, may_await=True)
+
+
+def _house_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if isinstance(entry, Ability) and entry.house:
+        yield EntryReference(where="house", target_id=entry.house, expected_kind=House)
+
+
+def _fact_references(
+    where: str, fact: Fact, *, may_await: bool = False
+) -> Iterable[EntryReference]:
+    """What a fact opens, closes or botches, and the stages it names."""
+    if not isinstance(fact, AbilityFact):
+        return
+    field, stage = (
+        ("stage", fact.stage)
+        if isinstance(fact, Opens)
+        else ("apart_from", fact.apart_from if isinstance(fact, Closes) else None)
+    )
+    if stage:
+        yield EntryReference(
+            where=f"{where}.{field}",
+            target_id=stage,
+            expected_kind=CreationStage,
+            may_await=may_await,
+        )
+    if fact.target is None:
+        return
+    expected: tuple[type[CatalogEntry], ...] = (Ability,)
+    if not fact.detail and not isinstance(fact, ZeroAlwaysBotches):
+        expected += (AbilityTypeEntry, AbilityGroup)
+        if isinstance(fact, Opens) and not fact.stage and not fact.most_score:
+            expected += (House, MythicCompanionKind, CreationStage)
+    yield EntryReference(
+        where=f"{where}.target",
+        target_id=fact.target,
+        expected_kind=expected,
+        detail=fact.detail,
+        may_await=may_await,
+    )
+
+
+def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    """What an entry's facts open, close and botch, and the stages its own
+    experience replaces. Only an Ability has kinds, and only one, or a whole type
+    or group of them, is learned at a stage."""
+    if not isinstance(entry, VirtueOrFlaw):
+        return
+    for index, fact in enumerate(entry.facts):
+        yield from _fact_references(f"facts.{index}", fact)
+    for index, stage in enumerate(entry.replaces_stages):
+        yield EntryReference(
+            where=f"replaces_stages.{index}",
+            target_id=stage,
+            expected_kind=CreationStage,
+        )
+
+
+def _creation_xp_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, VirtueOrFlaw):
+        return
+    for field, spent in (
+        ("creation_xp", entry.creation_xp),
+        ("must_spend", entry.must_spend),
+    ):
+        for index, ref in enumerate(spent.abilities if spent else ()):
+            yield EntryReference(
+                where=f"{field}.abilities.{index}",
+                target_id=ref.id,
+                expected_kind=Ability,
+                detail=ref.detail,
+            )
+    if entry.creation_xp is None:
+        return
+    for index, group in enumerate(entry.creation_xp.ability_groups):
+        yield EntryReference(
+            where=f"creation_xp.ability_groups.{index}",
+            target_id=group,
+            expected_kind=AbilityGroup,
+        )
+
+
+def _creation_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    """What the rules of creation an entry changes are about."""
+    if not isinstance(entry, VirtueOrFlaw):
+        return
+    for name, index, change in entry.creation.changes:
+        where = f"creation.{name}.{index}"
+        for at, group in enumerate(change.ability_groups):
+            yield EntryReference(
+                where=f"{where}.ability_groups.{at}",
+                target_id=group,
+                expected_kind=AbilityGroup,
+            )
+        if change.apart_from:
+            yield EntryReference(
+                where=f"{where}.apart_from",
+                target_id=change.apart_from,
+                expected_kind=CreationStage,
+            )
+
+
+def _group_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, AbilityGroup):
+        return
+    for index, ability in enumerate(entry.abilities):
+        yield EntryReference(
+            where=f"abilities.{index}", target_id=ability, expected_kind=Ability
+        )
+    if entry.adds_to:
+        yield EntryReference(
+            where="adds_to", target_id=entry.adds_to, expected_kind=AbilityGroup
+        )
+
+
+def _culture_references(entry: CatalogEntry) -> Iterable[EntryReference]:
+    if not isinstance(entry, Culture):
+        return
+    for index, status in enumerate(entry.statuses):
+        yield EntryReference(
+            where=f"statuses.{index}",
+            target_id=status,
+            expected_kind=VirtueOrFlaw,
+            category="social_status",
+        )
+
+
+#: Built-in cross-reference extractors run by `load_catalog`. New entry fields
+#: that reference another catalog entry add their extractor here.
+REFERENCE_CHECKS: Final[tuple[ReferenceExtractor, ...]] = (
+    _modifier_references,
+    _stage_references,
+    _grant_references,
+    _kind_references,
+    _condition_references,
+    _house_references,
+    _opening_references,
+    _creation_xp_references,
+    _creation_references,
+    _group_references,
+    _culture_references,
+)
+
+
+def _may_answer(
+    entry: VirtueOrFlaw, answer: Answer, loaded: Mapping[str, CatalogEntry]
+) -> bool:
+    """Whether a blank of `entry` may have that answer. One in the player's own
+    words is none that can be asked for."""
+    for blank in entry.asks:
+        if blank.name == answer.blank:
+            if blank.asks_for_an_entry:
+                ability = loaded.get(answer.value)
+                return isinstance(ability, Ability) and blank.takes(ability)
+            return answer.value in blank.ids
+    return False
+
+
+def check_references(
+    entries: Iterable[tuple[str, CatalogEntry]],
+    loaded: Mapping[str, CatalogEntry],
+    checks: tuple[ReferenceExtractor, ...],
+    new_sources: Mapping[str, str] = {},
+) -> None:
+    for source, entry in entries:
+        for check in checks:
+            for ref in check(entry):
+                found = loaded.get(ref.target_id)
+                if found is None and ref.may_await:
+                    continue
+                where_source = (
+                    new_sources.get(ref.target_id, source)
+                    if source == "<base>"
+                    else source
+                )
+                if not isinstance(found, ref.expected_kind):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} names "
+                        f"unknown {ref.expected} {ref.target_id!r}."
+                    )
+                if (
+                    ref.virtue_kind
+                    and isinstance(found, VirtueOrFlaw)
+                    and found.kind != ref.virtue_kind
+                ):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} names "
+                        f"{found.id!r}, which is no {ref.virtue_kind.capitalize()}."
+                    )
+                if (
+                    ref.category
+                    and isinstance(found, VirtueOrFlaw)
+                    and ref.category not in found.all_categories
+                ):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} names "
+                        f"{found.id!r}, which is no "
+                        f"{ref.category.replace('_', ' ').title()}."
+                    )
+                if ref.detail and not found.has_blank:
+                    at = ".".join(filter(None, (ref.where, ref.detail_field)))
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {at} names a "
+                        f"detail for {found.id!r}, which has no blank."
+                    )
+                if (
+                    ref.answer
+                    and isinstance(found, VirtueOrFlaw)
+                    and not _may_answer(found, ref.answer, loaded)
+                ):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} asks for an "
+                        f"answer that {found.id!r} can't have."
+                    )
+                if (
+                    ref.counts_from_an_age
+                    and isinstance(found, CreationStage)
+                    and (found.follows or not found.yearly_xp)
+                ):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} names "
+                        f"{found.id!r}, which doesn't give points for each year "
+                        "from an age."
+                    )
+                if ref.needs_detail and found.has_blank and not ref.detail:
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} gives "
+                        f"{found.id!r} and doesn't say which."
+                    )

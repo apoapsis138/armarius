@@ -16,22 +16,26 @@ from typing import Literal
 from ..catalog import (
     TARGETS,
     Ability,
+    AbilityFact,
+    AnyFact,
     AnyOf,
     Asked,
     Condition,
-    Fact,
-    FactName,
+    FactOfBlank,
     HasFact,
     HasState,
+    HasTheGift,
     Holds,
     HoldsKindVirtue,
     InCircumstance,
     IsOfHouse,
     IsOfType,
+    MayEnter,
     Modifier,
     ModifierAim,
     MythicCompanionKind,
     Not,
+    Opens,
     TotalKind,
     VirtueOrFlaw,
     check_modifier_aim,
@@ -60,25 +64,20 @@ def standing(condition: Condition | Asked, context: RuleContext) -> Standing:
         case HasState(state=state):
             # It counts only while something they hold lets them be in it.
             entered = state in context.character.states
-            allowed = entered and state in fact_targets(context, "may_enter")
+            allowed = entered and state in fact_targets(context, MayEnter)
             return "met" if allowed else "lacking"
         case InCircumstance(circumstance=circumstance):
             claimed = circumstance in context.claimed_circumstances
             return "met" if claimed else "lacking"
-        case IsOfType(type=type):
-            return "met" if context.character.type == type else "broken"
+        case IsOfType(type=wanted):
+            return "met" if context.character.type == wanted else "broken"
         case IsOfHouse(house=house):
             theirs = context.character.house
             return "met" if theirs == house else "broken" if theirs else "lacking"
         case HasFact(fact=asked):
             # An entry the catalog lacks makes no fact so, for any rule.
-            facts = (fact for *_, fact in facts_in_force(context, asked.name))
-            so = any(
-                fact.said == asked.said
-                and fact.creation_only == asked.creation_only
-                and fact.most_score == asked.most_score
-                for fact in facts
-            )
+            facts = (fact for *_, fact in facts_in_force(context, type(asked)))
+            so = any(fact.says_as(asked, as_far=True) for fact in facts)
             return "met" if so else "lacking"
         case Holds():
             return _how_many(condition, context)
@@ -98,7 +97,7 @@ def standing(condition: Condition | Asked, context: RuleContext) -> Standing:
 
 def _how_many(asked: Holds, context: RuleContext) -> Standing:
     held, unknown = held_entries(context)
-    count = sum(asked.is_of(entry, taken) for entry, taken in held)
+    count = sum(entry.is_of(asked, taken) for entry, taken in held)
     if asked.entry in unknown:
         # One the catalog has yet to have is still known by its id, and by
         # what was chosen for it.
@@ -181,19 +180,19 @@ def declared_circumstances(context: RuleContext) -> frozenset[str]:
     )
 
 
-def facts_in_force(
-    context: RuleContext, name: FactName
-) -> Iterator[tuple[VirtueOrFlaw, TakenEntry, Fact]]:
-    """Each fact called `name` that a Virtue or Flaw they hold makes so now,
+def facts_in_force[F: AnyFact](
+    context: RuleContext, shape: type[F]
+) -> Iterator[tuple[VirtueOrFlaw, TakenEntry, F]]:
+    """Each fact of that shape that a Virtue or Flaw they hold makes so now,
     after which of them does. One about what fills a blank is a fact for each
     of its answers."""
     for entry, taken in held_entries(context)[0]:
-        for fact in entry.facts_named(name):
+        for fact in entry.facts_of(shape):
             if not entry.was_chosen(fact.if_chosen, taken):
                 continue
             if not matches(fact.when, context):
                 continue
-            if not fact.chosen:
+            if not isinstance(fact, FactOfBlank) or not fact.chosen:
                 yield entry, taken, fact
                 continue
             for each in context.catalog.all_aimed_at(entry, taken, fact.chosen):
@@ -201,21 +200,23 @@ def facts_in_force(
                 yield entry, taken, named
 
 
-def fact_targets(context: RuleContext, name: FactName) -> frozenset[str]:
-    """What the facts called `name` that are so of them name."""
-    targets = (fact.target for *_, fact in facts_in_force(context, name))
+def fact_targets(
+    context: RuleContext, shape: type[MayEnter | AbilityFact]
+) -> frozenset[str]:
+    """What the facts of that shape that are so of them name."""
+    targets = (fact.target for *_, fact in facts_in_force(context, shape))
     return frozenset(target for target in targets if target is not None)
 
 
 def has_the_gift(context: RuleContext) -> bool:
     """Whether a Virtue they hold gives them The Gift (DE p. 83)."""
-    return any(True for _ in facts_in_force(context, "has_the_gift"))
+    return any(True for _ in facts_in_force(context, HasTheGift))
 
 
 def is_opened(context: RuleContext, entry_id: str) -> bool:
     """Whether a Virtue or Flaw they hold opens that entry to them, as Redcap
     does House Mercere (DE p. 105)."""
-    return entry_id in fact_targets(context, "opens")
+    return entry_id in fact_targets(context, Opens)
 
 
 def _matches_target(

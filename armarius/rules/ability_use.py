@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ..catalog import DE_BOOK, Ability, Citation
+from ..catalog import DE_BOOK, Ability, Citation, UsesUntrained, ZeroAlwaysBotches
 from ..records import AbilityKey, AbilityXp, Characteristic
 from .abilities import USE_CITATION, ability_held, specialty_in_use
 from .access import may_ever_learn
@@ -54,7 +54,7 @@ def _resolve_held_ability(
 def _uses_untrained(context: RuleContext) -> bool:
     """Whether something they hold lets them use Abilities they have no
     experience in as Jack-of-All-Trades does (DE p. 87)."""
-    return any(True for _ in facts_in_force(context, "uses_untrained"))
+    return any(True for _ in facts_in_force(context, UsesUntrained))
 
 
 def _may_try(context: RuleContext, ability: Ability, detail: str) -> bool:
@@ -107,7 +107,7 @@ def ability_score_total(
     )
     careless = (
         entry_line(entry, context.catalog.label(taken), 0)
-        for entry, taken, fact in facts_in_force(context, "zero_always_botches")
+        for entry, taken, fact in facts_in_force(context, ZeroAlwaysBotches)
         if fact.names(key)
     )
     return Breakdown(
