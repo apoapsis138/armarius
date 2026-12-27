@@ -35,7 +35,6 @@ from ..rules import (
     CHARACTERISTIC_COSTS,
     CHECKS_BY_PART,
     NO_AURA,
-    UNMET,
     Check,
     CreationPart,
     RuleContext,
@@ -43,13 +42,16 @@ from ..rules import (
     ability_held,
     ability_row,
     characteristic_points,
+    count,
     experience_left,
+    is_on,
+    is_unmet,
     spends_from,
 )
 from ..seats import SeenCharacter, Standing, Viewer, as_seen, seen
 from ..store import SagaReads
 from .forms import Answer, Asked, Choice, FormRequest, Question, Told, actor_for
-from .sheet import Fact, SeenContext
+from .sheet import Fact, Passage, SeenContext
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -376,7 +378,7 @@ class OneAbilityForm:
                     label="Specialty",
                     kind="text",
                     now=held.specialty,
-                    example="(optional) e.g. Swabian",
+                    example="e.g. Swabian",
                 ),
             )
             problem = ""
@@ -510,7 +512,8 @@ def called(seen_character: SeenCharacter) -> str:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MoveToPlayForm:
     """Whether to end a character's creation, which is done as soon as it is
-    asked. A saga that enforces the creation rules says what is still to do."""
+    asked unless that leaves points unspent. A saga that enforces the creation
+    rules says what is still to do."""
 
     character_id: str
 
@@ -520,7 +523,7 @@ class MoveToPlayForm:
         found = subject(saga, viewer, self.character_id, catalog)
         if found is None:
             return None
-        name = found.character.name
+        name, context = found.character.name, found.context
         command = FinishCreation(
             actor=found.actor, read=found.read, character_id=self.character_id
         )
@@ -529,7 +532,7 @@ class MoveToPlayForm:
             unmet = [
                 f"{check.mark} {check.step}: {check.words}"
                 for check in result.checks
-                if check.mark in UNMET
+                if check.is_unmet
             ]
             if not unmet:
                 return None
@@ -542,12 +545,36 @@ class MoveToPlayForm:
                 words="\n".join((why, "", *unmet)),
             )
 
+        checks = [each for part in CHECKS_BY_PART for each in checks_of(context, part)]
+        left = [_left_unspent(context, each) for each in checks if each.unspent]
+        # What will be refused has no points to warn of.
+        if not left or (is_on(context.saga, "strict_creation") and is_unmet(checks)):
+            return FormRequest(
+                title="Move to In Play",
+                asks=lambda _: Asked(questions=()),
+                build=lambda _: command,
+                refused=refused,
+            )
+        unspent = Passage(
+            title="☞ Unspent",
+            lines=(*left, "Moving to In Play leaves them unspent."),
+        )
         return FormRequest(
-            title="Move to In Play",
-            asks=lambda _: Asked(questions=()),
+            title=f"Move {called(found.seen)} to In Play?",
+            asks=lambda _: Asked(questions=(), passages=(unspent,)),
             build=lambda _: command,
+            confirm="Move Anyway",
             refused=refused,
         )
+
+
+def _left_unspent(context: RuleContext, check: Check) -> str:
+    """As "Later Life: 400 xp"."""
+    stage = context.catalog.budget(check.stage)
+    unit = stage.unit if stage else "point"
+    is_xp = unit == "experience point"
+    left = f"{check.unspent} xp" if is_xp else count(check.unspent, unit)
+    return f"{check.step}: {left}"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

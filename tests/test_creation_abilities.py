@@ -254,7 +254,7 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
         result = send(writer, path, FinishCreation)
         check = step_of(result, "After Apprenticeship")
         assert isinstance(result, Applied) and check
-        assert (check.mark, check.words[:15]) == ("☞", "150 points left")
+        assert (check.mark, check.words[:15]) == ("○", "150 points left")
     finally:
         writer.close()
 
@@ -361,6 +361,8 @@ def test_renaming_an_ability_keeps_what_every_step_paid_for_in_it(
         (lore, "Rhine", "alps", "They have Area Lore: alps already."),
         (lore, "rhine", "RHINE", "They have Area Lore: RHINE already."),
         (lore, "Provence", "Elbe", "They have no Area Lore: Provence."),
+        (lore, "RHINE", "Elbe", "They have no Area Lore: RHINE."),
+        (lore, "Rhine", " Elbe", "can't start or end with a space."),
         ("ab_awareness", "", "Elbe", "is a single Ability, with no kinds."),
         ("ab_dead_language", "Latin", "Greek", "is given to them as it is."),
         (tongue, "German", "Latin", "Native Language can't be spent on that."),

@@ -753,7 +753,7 @@ def put_entries(
 def marked(checks: tuple[Check, ...]) -> set[str]:
     """The steps on Virtues and Flaws marked as broken, out of all of them."""
     on_points = {c.step: c.mark for c in checks if c.step in ON_POINTS}
-    assert tuple(on_points) == ON_POINTS and set(on_points.values()) <= {"✔", "✘"}
+    assert tuple(on_points) == ON_POINTS and "○" not in on_points.values()
     return {step for step, mark in on_points.items() if mark == "✘"}
 
 
@@ -960,7 +960,7 @@ def test_what_was_free_or_gained_later_is_outside_the_points(sorts: Catalog):
 
     assert standing_now(entries) == [
         ("✔", "Room for 7 points more."),
-        ("✔", "2 points left to spend."),
+        ("☞", "2 points left to spend."),
     ]
     # One of their own that can't be priced is advice, and isn't named.
     uncounted = "Something the catalog doesn't have isn't counted."

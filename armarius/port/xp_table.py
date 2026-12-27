@@ -223,15 +223,23 @@ class Typed:
 
     def renamed(self, was: Picked, now: Picked) -> Typed:
         """What was typed in the row of an Ability, in the row of its new
-        name."""
-        keys, old = {_key(was): _key(now)}, ability_key(*was)
-        said = self.specialties.items()
+        name, in place of any typed for one added by that name."""
+        old, new = ability_key(*was), ability_key(*now)
+        added = [now if ability_key(*each) == old else each for each in self.added]
+        mine, theirs = {_key(was)}, {_key(now), _key(new.canonical)}
+        if now in added:
+            # Added here before another step saved it, so keyed as it compares.
+            mine.add(_key(old.canonical))
+        theirs -= mine
+
+        def moved[T](edits: Mapping[str, Edit[T]]) -> dict[str, Edit[T]]:
+            kept = {k: e for k, e in edits.items() if k not in mine | theirs}
+            return kept | {_key(now): e for k, e in edits.items() if k in mine}
+
         return Typed(
-            xp={keys.get(key, key): edit for key, edit in self.xp.items()},
-            specialties={keys.get(key, key): edit for key, edit in said},
-            added=tuple(
-                now if ability_key(*each) == old else each for each in self.added
-            ),
+            xp=moved(self.xp),
+            specialties=moved(self.specialties),
+            added=tuple(dict.fromkeys(added)),
         )
 
 

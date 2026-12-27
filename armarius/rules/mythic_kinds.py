@@ -9,7 +9,7 @@ from typing import Final
 from ..catalog import DE_BOOK, Catalog, Choice, Citation, MythicCompanionKind
 from ..records import Character, Grant, TakenEntry
 from .context import RuleContext
-from .creation import Check, Mark, worst
+from .creation import Check, Mark, concept_begun, left_empty, worst
 from .grants import (
     Gift,
     Pick,
@@ -80,7 +80,8 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
         if holds_a_stray(context, (), _by_kind):
             return (_check(_STRAY),)
         if character.type == "Mythic Companion":
-            return (_check(("○", "None chosen yet.")),)
+            mark = left_empty(begun=concept_begun(character))
+            return (_check((mark, "None chosen yet.")),)
         return None
     kind = context.catalog.get(character.mythic_kind)
     parts: list[tuple[Mark, str]] = []

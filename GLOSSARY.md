@@ -458,7 +458,7 @@ _Avoid_: Spell cap, maximum spell level
 How one creation step stands, with its book and page: done (✔), breaking
 something the book says must be so (✘), not begun (○), or advice (☞). Only a
 saga that enforces the creation rules strictly holds a record In Creation for
-a ✘ or a ○.
+a ✘ or a ○, and never for points left to spend.
 _Avoid_: Validation, error, warning
 
 **Interest**:

@@ -377,12 +377,10 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
         parts.append(("✘", words))
     elif left < 0:
         parts.append(("✘", f"{points} too many spent."))
-    elif left and stage.follows:
-        # Advice only: points left after the last year are kept.
-        remind = f"{points} left to spend. Spend them all before you finish."
-        parts.append(("☞", remind))
     elif left:
-        parts.append(("✔", f"{points} left to spend."))
+        begun = any(True for _ in spends_from(context, stage.id))
+        remind = " Spend them all before you finish." if stage.follows else ""
+        parts.append(("☞" if begun else "○", f"{points} left to spend.{remind}"))
     else:
         parts.append(("✔", ""))
     if not is_open_to(context, stage):
@@ -394,6 +392,7 @@ def _check_stage(context: RuleContext, stage: CreationStage) -> Check:
         words=" ".join(words for _, words in parts if words),
         citation=stage.citation,
         budget=budget,
+        unspent=0 if instead else max(0, left),
     )
 
 

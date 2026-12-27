@@ -116,6 +116,12 @@ def _asked(
         return form.request(saga, viewer, catalog)
 
 
+def _shown_xp(path: Path, viewer: Viewer, step: str, typed: Typed) -> dict[str, int]:
+    table = _step(path, viewer, step).table
+    assert table is not None
+    return {row.key: row.xp for row in table.rows(typed).rows}
+
+
 def _nova(path: Path) -> Character:
     with SagaReader.open(path) as saga:
         return saga.get(Character, "ch-nova").record
@@ -138,8 +144,10 @@ def _shows(path: Path, viewer: Viewer) -> None:
         "Later Life",
         "Finishing Touches",
     ]
-    # The book's checks all have a step: none is lost between them.
-    assert made.subtitle.startswith("Creation Worksheet · In Creation · ")
+    # Some of what each step gives is spent, but for the Virtues and Flaws.
+    assert "".join(step.mark for step in made.steps) == "✔○☞☞☞○"
+    begun = "Creation Worksheet · In Creation · 1 of 6 steps done · "
+    assert made.subtitle.startswith(begun)
     # Only who runs or plays them has it, or is asked anything.
     assert _worksheet(path, BEN) is None
     for form in (
@@ -290,6 +298,7 @@ def _forms(path: Path, viewer: Viewer) -> None:
         native = _asked(path, viewer, language_form)
         assert native is not None
         assert _answers(native) == {"detail": "German", "specialty": "slang"}
+        assert native.asked().questions[1].example == "e.g. Swabian"
         assert native.asked({"detail": " "}).problem == "Say which language."
         latin = native.asked({"detail": "Latin"})
         assert latin.problem == "Latin cannot be the Native Language."
@@ -378,12 +387,25 @@ def test_a_worksheet_shows_how_creation_stands_and_makes_its_changes(
     later = _step(new_saga(tmp_path / "savant", savant), viewer, LATER)
     assert later.phrases[1].words == "Ability cap: 3"
 
+    # Nobody has got to any step of one just made.
+    (tmp_path / "new").mkdir()
+    new = Character(id="ch-nova", name="Nova", owner="ana", play_state="In Creation")
+    made = _worksheet(new_saga(tmp_path / "new", new), viewer)
+    assert made is not None and "0 of 6 steps done" in made.subtitle
+    assert {step.mark for step in made.steps} == {"○"}
 
-@pytest.mark.parametrize("strict", [False, True], ids=["plain", "strict"])
+
+@pytest.mark.parametrize(
+    ("strict", "ranked"),
+    [(False, False), (True, False), (True, True)],
+    ids=["plain", "strict", "strict with only points left"],
+)
 def test_moving_to_play_is_held_only_by_a_saga_that_enforces_the_rules(
-    tmp_path: Path, strict: bool
+    tmp_path: Path, strict: bool, ranked: bool
 ) -> None:
-    path = new_saga(tmp_path, NOVA)
+    rank = (TakenEntry(id="vf_peasant"),) if ranked else ()
+    path = new_saga(tmp_path, replace(NOVA, virtues_and_flaws=rank))
+    held_back = strict and not ranked
     desk: Actor = Desk()
     with writer_on(path) as writer:
         switch = SwitchRule(actor=desk, key="strict_creation", on=strict)
@@ -394,11 +416,26 @@ def test_moving_to_play_is_held_only_by_a_saga_that_enforces_the_rules(
         assert sheet.move.label == "Move to In Play"
         request = _asked(path, DESKTOP, sheet.move.form)
         assert request is not None
-        # Nothing to ask and nothing to say: it is done at once.
         asked = request.asked()
         assert (asked.questions, asked.says) == ((), "")
+        # What will be refused is refused at once, with no warning first.
+        assert [(each.title, each.lines) for each in asked.passages] == (
+            []
+            if held_back
+            else [
+                (
+                    "☞ Unspent",
+                    (
+                        "Characteristics: 6 points",
+                        "Early Childhood: 35 xp",
+                        "Later Life: 215 xp",
+                        "Moving to In Play leaves them unspent.",
+                    ),
+                )
+            ]
+        )
         result = writer.submit(request.command({})).result(10)
-        if strict:
+        if held_back:
             assert isinstance(result, Refused)
             told = request.refused(result)
             assert isinstance(told, Told)
@@ -513,18 +550,13 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
         "ab_lost": (),
     }
 
-    def asked(form: ActForm) -> FormRequest:
-        request = _asked(path, viewer, form)
-        assert request is not None
-        return request
-
-    edit = asked(later["ab_area_lore Rhine"]["Edit…"])
-    assert edit.title == "Edit Area Lore (Rhine)"
+    edit = _asked(path, viewer, later["ab_area_lore Rhine"]["Edit…"])
+    assert edit is not None and edit.title == "Edit Area Lore (Rhine)"
     (region,) = edit.asked().questions
     assert (region.label, region.now) == ("Region", "Rhine")
     assert edit.asked({"detail": " "}).problem == "Say which region."
-    delete = asked(later["ab_awareness"]["Delete"])
-    assert (delete.title, delete.asked().says) == (
+    delete = _asked(path, viewer, later["ab_awareness"]["Delete"])
+    assert delete is not None and (delete.title, delete.asked().says) == (
         "Delete Awareness?",
         "Nova loses Later Life's 5 xp in it. Early Childhood's 10 xp stays.",
     )
@@ -535,7 +567,14 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
         "ab_swim": Edit(over=0, now=5),
     }
     typed = Typed(xp=over, added=(("ab_swim", ""), ("ab_area_lore", "RHINE")))
-    typed = typed.renamed(("ab_area_lore", "Rhine"), ("ab_area_lore", "Alps"))
+    rhine, alps = ("ab_area_lore", "Rhine"), ("ab_area_lore", "Alps")
+    typed = typed.renamed(rhine, alps)
+    # On the other step both were added, before either was saved.
+    over = {
+        "ab_area_lore rhine": Edit(over=0, now=10),
+        "ab_area_lore alps": Edit(over=0, now=20),
+    }
+    early = Typed(xp=over, added=(("ab_area_lore", "RHINE"), alps)).renamed(rhine, alps)
 
     with writer_on(path) as writer:
         writer.admit("ana", "player")
@@ -545,8 +584,10 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
         theirs = replace(renaming, actor=Seat("ben"))
         assert_refused_unchanged(writer, path, theirs, reason="not permitted")
         assert isinstance(writer.submit(renaming).result(10), Applied)
-        taking = asked(DeleteAbilityForm(**_AWARENESS, stage=LATER))
-        assert isinstance(writer.submit(taking.command({})).result(10), Applied)
+        taking = _asked(path, viewer, DeleteAbilityForm(**_AWARENESS, stage=LATER))
+        assert taking is not None and isinstance(
+            writer.submit(taking.command({})).result(10), Applied
+        )
 
         # The steps pay for what they have, whatever it is called.
         nova = _nova(path)
@@ -559,14 +600,18 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
             _spent(LATER, "ab_area_lore", 5, "Alps"),
         )
         # Every other row typed in stays, and the one deleted is as saved.
-        table = _step(path, viewer, LATER).table
-        assert table is not None
-        xp = {row.key: row.xp for row in table.rows(typed).rows}
+        xp = _shown_xp(path, viewer, LATER, typed)
         assert xp["ab_area_lore Alps"] == 15 and xp["ab_swim"] == 5
         assert (xp["ab_awareness"], xp["ab_area_lore rhine"]) == (0, 0)
+        xp = _shown_xp(path, viewer, CHILDHOOD, early)
+        assert xp["ab_area_lore Alps"] == 10 and "ab_area_lore alps" not in xp
+        # The one still called rhine isn't the one the old row was about.
+        for form in later["ab_area_lore Rhine"].values():
+            assert _asked(path, viewer, form) is None
 
         # The last step to pay for it takes the Ability with it.
-        gone = asked(DeleteAbilityForm(**_AWARENESS, stage=CHILDHOOD))
+        gone = _asked(path, viewer, DeleteAbilityForm(**_AWARENESS, stage=CHILDHOOD))
+        assert gone is not None
         assert gone.asked().says == "Nova loses Early Childhood's 10 xp in it."
         assert isinstance(writer.submit(gone.command({})).result(10), Applied)
         assert "ab_awareness" not in {a.id for a in _nova(path).abilities}

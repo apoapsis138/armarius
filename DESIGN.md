@@ -162,7 +162,9 @@ open transaction and a revoked seat's queued Command never applies.
   `FinishCreation` runs an ordered list, every check and then every effect,
   in one transaction and moves the character In Play; `run_finish`
   (`armarius/commands/creation.py`) runs such a list over anything being
-  made. Only the saga's strict switch lets a `✘` or a `○` refuse it.
+  made. Only the saga's strict switch lets a `✘` or a `○` refuse it, and never
+  for points left to spend. A step on the Worksheet wears the worst of its
+  checks' marks.
 - **Every spend of what a character is made with is a saved fact, and every
   budget is worked out from them.** `SpendCreationXp` puts experience in an Art
   or an Ability, `TakeStartingSpell` adds a spell, each with a line in the

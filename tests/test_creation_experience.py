@@ -94,10 +94,12 @@ from armarius.store import SagaReader
 
 def standing(scores: dict[str, int]) -> tuple[Mark, int]:
     """The mark for `scores` with 7 points to spend, and the points left."""
-    spent = sum(PRICE[score] for score in scores.values())
-    if spent > 7:
-        return "✘", 7 - spent
-    return "✔" if any(scores.values()) else "○", 7 - spent
+    left = 7 - sum(PRICE[score] for score in scores.values())
+    return left_over(left, begun=any(scores.values())), left
+
+
+def left_over(left: int, *, begun: bool) -> Mark:
+    return ("☞" if begun else "○") if left > 0 else "✘" if left else "✔"
 
 
 SPELL_LEVELS = 120
@@ -197,12 +199,12 @@ class Worksheet:
         found: list[tuple[Mark, int | None]] = [("✔", None), standing(self.scores)]
         for budget, (gives, _) in XP.items():
             left = gives - self.paid(budget)
-            found.append(("✘" if left < 0 else "✔", left))
+            found.append((left_over(left, begun=bool(self.paid(budget))), left))
         # They have the least a magus must, and not all that is recommended.
         found += [("✔", None), ("☞", None)]
         paid_for = [name for name, _ in self.spends if name in LEVELS]
         left = SPELL_LEVELS - sum(LEVELS[spell] for spell in paid_for)
-        found.append(("✘" if left < 0 else "✔", left))
+        found.append((left_over(left, begun=bool(paid_for)), left))
         # No Creo, 1 in Magic Theory, and 3 (DE p. 44).
         ignem = max(n for n in range(200) if xp_of(n, 1) <= self.xp[APPRENTICE])
         limit = ignem + self.scores["intelligence"] + 1 + 3
@@ -325,7 +327,7 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
                 if check.step not in (*ON_POINTS, *ASKED, *ADVICE)
             ]
             assert stands == expected.marks()
-            if strict and any(mark in "✘○" for mark, _ in stands):
+            if strict and any(mark == "✘" for mark, _ in stands):
                 assert isinstance(result, Refused)
                 assert everything(path) == before
             else:
@@ -539,7 +541,7 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
         note="Watching the road",
         target="ab_awareness",
     )
-    assert isinstance(bought, Applied) and marks(bought) == UNSPENT
+    assert isinstance(bought, Applied) and marks(bought) == ["○", "☞", "○", "✔"]
     now, _ = held(path)
     assert now.abilities == (replace(given, xp=35),)
     assert now.creation_ledger == (
@@ -611,7 +613,7 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
     assert isinstance(ask(NATIVE, row(tongue, 75, "Occitan")), Applied)
     # Another native language, in one move.
     result = ask(NATIVE, row(tongue, 0, "occitan"), row(tongue, 75, "Greek"))
-    assert isinstance(result, Applied) and marks(result) == UNSPENT
+    assert isinstance(result, Applied) and marks(result) == ["✔", "○", "○", "✔"]
     ask(CHILDHOOD, row("ab_swim", 10, words="Rivers"), row("ab_awareness", 35))
     given = Grant(reason="Taught by a friend", book="House Rules", page=9)
     swim = AbilityXp(id="ab_swim", xp=15, granted_xp=5, grants=(given,))
@@ -764,7 +766,13 @@ def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
         detail=detail,
     )
     assert isinstance(result, Applied)
-    assert marks(result) == ["✘" if at == marked else "✔" for at in range(4)]
+    # The first step gives 75, of which 60 were spent already.
+    stands: list[Mark] = ["☞", *UNSPENT[1:]]
+    at = (NATIVE, CHILDHOOD, LATER).index(budget)
+    stands[at] = "☞" if at else "✔"
+    if marked is not None:
+        stands[marked] = "✘"
+    assert marks(result) == stands
     if marked is not None:
         assert result.checks[marked].words.count(words) == 1
         assert result.checks[marked].citation.page == (49 if marked == 2 else 48)
@@ -832,7 +840,7 @@ def test_experience_spent_is_over_once_what_paid_for_it_has_gone(
                 amount=amount,
                 target=target,
             )
-        assert marks(paid) == ["✔", *UNSPENT]
+        assert marks(paid) == ["○", "○", "✔", "○", "✔"]
         if change == "younger":
             edit(writer, path, year_of_birth=1201)
         else:
@@ -918,7 +926,7 @@ def test_a_packs_budget_is_spent_like_the_books_and_told_of_once_it_is_gone(
             amount=20,
             target="ab_ours",
         )
-        assert isinstance(within, Applied) and marks(within) == ["✔", *UNSPENT]
+        assert marks(within) == [*UNSPENT[:3], "✔", "✔"]
         over = send(
             writer,
             path,

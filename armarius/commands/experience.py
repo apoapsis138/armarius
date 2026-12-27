@@ -304,11 +304,14 @@ class RenameAbility(CreationCommand):
         context = self.subject(change.saga, change.catalog)
         if _purchase(change.catalog, self.target, self.to) != "abilities":
             raise Refusal("An Art can't be given another name.")
+        if self.to != self.to.strip():
+            raise Refusal("The new name can't start or end with a space.")
         character = context.character
         held = ability_held(character, self.target, self.detail)
-        name = label_of(context, "abilities", held.id, held.detail)
+        name = label_of(context, "abilities", self.target, self.detail)
         now = label_of(context, "abilities", held.id, self.to)
-        if held not in character.abilities:
+        # One that differs only in case isn't the one meant.
+        if held not in character.abilities or held.detail != self.detail:
             raise Refusal(f"They have no {name}.")
         if held.grants:
             raise Refusal(f"{name} is given to them as it is.")

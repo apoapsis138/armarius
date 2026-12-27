@@ -282,10 +282,12 @@ A character's header says whether they are **In Creation** or **In Play**. While
 
 The rail lists the steps: Concept, Virtues and Flaws, Characteristics, Early Childhood, Later Life and Finishing Touches. Each wears the mark of the worst of its checks, which are listed under **Creation Checks** with the page each comes from.
 
-- **✔** every check passes.
-- **✘** a rule is broken, such as more points spent than there are. It is saved all the same.
-- **○** not done yet, such as no Native Language.
-- **☞** advice, which holds nothing up.
+- **✔** done: every check passes and nothing is left to spend.
+- **☞** something can still be finished, such as experience or Virtue points left to spend, or Abilities with no specialty. It holds nothing up.
+- **○** still to be done: nobody has got to it yet. Finishing Touches keeps it until the character moves to In Play.
+- **✘** a rule is broken, such as more points spent than there are, or a step was begun without something it must have, such as a Social Status. It is saved all the same.
+
+The page's header counts the steps marked ✔ as done.
 
 **Rules broken** names each step with a rule broken. Click a name to go to that step. While nothing is chosen, the Inspector names the **Next step**. Choose a Virtue, a Flaw or an Ability to read its details there.
 
@@ -316,7 +318,7 @@ Someone who isn't a magus can join only the House a Virtue opens to them: a Redc
 
 **Edit Characteristics**, on Characteristics, asks all eight scores at once and shows what they cost as you type. A score is from -3 to +3, and none past that is saved for anyone. Spending more points than there are is saved and marked.
 
-**Native Language**, on Early Childhood, asks which language it is, and a Specialty if you want one. All of the step's experience for it goes into that language.
+**Native Language**, on Early Childhood, asks which language it is and its Specialty. All of the step's experience for it goes into that language.
 
 ### Abilities on a step
 <!-- help: creation-worksheet-abilities -->
@@ -328,6 +330,10 @@ Early Childhood and Later Life show the character's Abilities as one table. A ro
 - **Add an Ability…** adds a row for one not shown yet. It is kept once you save with some experience in it.
 - **Save** keeps every row at once. If something else changed the character first, nothing is saved, the app says why and what you typed stays. Where the change was to the same experience or Specialty, that box shows what was saved instead.
 - **Undo changes** drops what you typed.
+- **Edit…** changes the area, language or other name of the row you have chosen, such as Area Lore: Rhine. It is one Ability however many steps paid for it, so every step shows the new name and the experience stays. A Virtue or Flaw that names the Ability keeps the old name until you edit it too. An Ability with no such name, or one a Virtue gave for free, can't be edited here.
+- A row's **×** deletes the Ability from this step, once you agree. Only this step's experience goes, and the app says what other steps put in it, which stays.
+
+An Ability should have a specialty, so the last experience step lists those without one. Spell Mastery takes none.
 
 What you type and don't save stays while you visit other steps and pages, until you close the saga.
 
@@ -343,7 +349,9 @@ The book gives a new character a Reputation only through a Virtue or Flaw. One a
 ### In Creation and In Play
 <!-- help: creation-worksheet-modes -->
 
-**Move to In Play**, on Finishing Touches, ends a character's creation at once. So does clicking **In Creation** on their sheet. Rules still broken don't stop it, unless the saga enforces the creation rules. Then the app lists each check marked ✘ or ○, and the character stays In Creation.
+**Move to In Play**, on Finishing Touches, ends a character's creation. So does clicking **In Creation** on their sheet. If they have experience, Characteristic points or Virtue points left, the app lists them and asks first, as they stay unspent. **Move Anyway** goes ahead.
+
+Rules still broken don't stop it, unless the saga enforces the creation rules. Then the app lists each rule broken and each choice still to be made, and the character stays In Creation. Points left to spend never hold a character back.
 
 If you typed something in a step's table and haven't saved it, the app asks first, as moving to In Play drops it. It names what isn't saved, then what breaks a rule or isn't done yet, as last saved. **Save and Move** saves every step's table, then moves the character. **Move Without Saving** drops what you typed.
 

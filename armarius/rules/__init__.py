@@ -41,11 +41,11 @@ from .counted_xp import (
 )
 from .creation import (
     CHARACTERISTIC_COSTS,
-    UNMET,
     Check,
     Mark,
     characteristic_points,
     check_characteristics,
+    concept_begun,
     in_points,
     is_unmet,
     worst,
@@ -191,7 +191,6 @@ __all__ = [
     "OPTIONS",
     "PERSONALITY_CITATION",
     "SIZE_POINTS",
-    "UNMET",
     "VIRTUE_AND_FLAW_CHECKS",
     "Access",
     "AccessReason",
@@ -252,6 +251,7 @@ __all__ = [
     "choices_of_kind",
     "choose_kind",
     "collect_modifiers",
+    "concept_begun",
     "confidence_points",
     "confidence_score",
     "count",

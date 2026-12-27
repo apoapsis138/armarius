@@ -42,7 +42,7 @@ WAITING = {
 PART_KINDS = {
     "section": 651,
     "action": 251,
-    "control": 753,
+    "control": 757,
     "dialog-part": 95,
     "inspector": 99,
 }

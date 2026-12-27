@@ -120,12 +120,8 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     def buying(name: str, score: object) -> dict[str, Any]:
         return {"scores": {name: score}}
 
-    # The strict saga holds back a creation nobody has begun, and says why.
-    held_back = await command("finish_creation", "f1")
     asked = await question("q1")
-    assert (held_back["status"], held_back["reason"]) == ("refused", "invalid")
     assert asked["type"] == "creation_checks"
-    assert held_back["checks"] == asked["checks"]
     check, traits, known = (
         next(check for check in asked["checks"] if check["step"] == step)
         for step in ("Characteristics", "Personality Traits", "Reputations")
@@ -140,6 +136,10 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     check = over["checks"][0]
     assert (over["status"], check["mark"]) == ("applied", "✘")
     assert check["words"] == "2 points too many spent."
+    # The strict saga holds them back, and says why.
+    held_back = await command("finish_creation", "f1")
+    assert (held_back["status"], held_back["reason"]) == ("refused", "invalid")
+    assert held_back["checks"] == (await question("q3"))["checks"]
     assert [(line["label"], line["amount"]) for line in check["budget"]["lines"]] == [
         ("Points to spend", 7),
         ("Presence +2", -3),
@@ -181,7 +181,7 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     finished = await command("finish_creation", "f2")
     # What the catalog lacks can't be priced, which is only advice.
     assert finished["status"] == "applied"
-    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔☞✔✔✔✔✔☞☞☞✔☞")
+    assert "".join(check["mark"] for check in finished["checks"]) == ("☞☞✔☞✔✔✔○○☞☞☞✔☞")
     # In Play there is nothing to check, and the role is judged before that.
     for role, reason in (("player", "invalid"), ("storyguide", "stale")):
         refused = await question(f"q-{role}", as_role=role)

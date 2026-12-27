@@ -224,7 +224,7 @@ def test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed(
     assert window.crumb_names() == ["Sagas", "Durenmar", "Nova", "Creation Worksheet"]
     page = _worksheet(window)
     header = page.header.findChildren(QLabel)[-1].text()
-    assert header.startswith("Creation Worksheet · In Creation · 5 of 6 steps done")
+    assert header.startswith("Creation Worksheet · In Creation · 1 of 6 steps done")
     assert not any(page.codex.rail.item(row).icon().isNull() for row in range(6))
     assert "Virtues and Flaws" in words(page.codex.inspector)[1]  # the next step
 
@@ -232,7 +232,7 @@ def test_the_worksheet_opens_from_the_sheet_and_each_step_is_shown_and_changed(
     (broken,) = [
         each for each in page.findChildren(QLabel) if "Rules br" in each.text()
     ]
-    assert "Virtues and Flaws (1)" in broken.text()
+    assert "Virtues and Flaws (2)" in broken.text()
     broken.linkActivated.emit("Virtues and Flaws")
     assert page.codex.chapters()[page.codex.rail.currentRow()] == "Virtues and Flaws"
     assert {"Virtue points", "1 (allowed 0)", "Flaw points", "Tough", "DE p. 63"} <= {
@@ -458,6 +458,12 @@ def _edits(window: MainWindow) -> list[QPushButton]:
     return [each for each in every if each.text().strip() == "Edit…"]
 
 
+def _removes(window: MainWindow) -> dict[str, QPushButton]:
+    """The × of each row on the step that has one, by its accessible name."""
+    every = _step(window).findChildren(QPushButton)
+    return {each.accessibleName(): each for each in every if each.text() == "×"}
+
+
 @pytest.mark.shows("tab/worksheet/Virtues and Flaws | Add Flaws…")
 @pytest.mark.shows("tab/worksheet/Virtues and Flaws | Edit…")
 @pytest.mark.shows("tab/worksheet/Virtues and Flaws | Remove (×)")
@@ -520,11 +526,7 @@ def test_a_virtue_is_chosen_differently_and_one_taken_off(
     click_row(_step(window), "Sufi")
     _edits(window)[0].click()
     QApplication.processEvents()
-    removes = {
-        each.accessibleName(): each
-        for each in _step(window).findChildren(QPushButton)
-        if each.text() == "×"
-    }
+    removes = _removes(window)
     assert "Remove Paid Rights" in removes
     assert "Remove Primogeniture Lineage" not in removes
     removes["Remove Tough"].click()
@@ -544,6 +546,74 @@ def test_a_virtue_is_chosen_differently_and_one_taken_off(
     assert [each.id for each in held[4:]] == ["vf_visions"]
     assert held[1].choices == (Chosen(blank="type", value="supernatural"),)
     assert {"Puissant Swim", "Visions"} <= {*words(_step(window))}
+
+
+@pytest.mark.shows("tab/worksheet/Early Childhood | Edit…")
+@pytest.mark.shows("tab/worksheet/Early Childhood | Remove (×)")
+@pytest.mark.shows("tab/worksheet/Later Life | Edit…")
+@pytest.mark.shows("tab/worksheet/Later Life | Remove (×)")
+def test_an_ability_is_edited_and_deleted_from_its_row(window: MainWindow, sagas: Path):
+    def spend(budget: str, target: str, amount: int, detail: str = "") -> CreationSpend:
+        return CreationSpend(budget=budget, target=target, detail=detail, amount=amount)
+
+    childhood, lore = "stage_childhood", "ab_area_lore"
+    nova = replace(
+        NOVA,
+        abilities=(*NOVA.abilities, AbilityXp(id=lore, detail="Rhine", xp=20)),
+        creation_ledger=(
+            *NOVA.creation_ledger,
+            spend(childhood, lore, 15, "Rhine"),
+            spend(LATER, lore, 5, "Rhine"),
+        ),
+    )
+    path = _sheet_of(window, sagas, nova)
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Later Life")
+    (rhine,) = [key for key in _table(window).boxes if "rhine" in key.casefold()]
+    _type_xp(window, rhine, "9")
+
+    def rename(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        typed(box, "Region", "Danube")
+        press(box, "Save")
+
+    def no(box: QDialog) -> None:
+        QTest.keyClick(box, Qt.Key.Key_Return)
+
+    def yes(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert "Later Life's 5 xp stays." in unescape(box.says.text())
+        press(box, "Delete")
+
+    asked = answers(window, rename, no, yes)
+    click_rail(_worksheet(window).codex, "Early Childhood")
+    (edit,) = _edits(window)
+    click_row(_step(window), "Awareness")
+    assert not edit.isEnabled() and edit.toolTip() == "Not for Awareness."
+    click_row(_step(window), "Area Lore: Rhine")
+    edit.click()
+    QApplication.processEvents()
+    assert "Area Lore: Danube" in words(_step(window))
+    # What was typed on another step is there under the new name, unsaved.
+    click_rail(_worksheet(window).codex, "Later Life")
+    assert "Area Lore: Danube" in words(_step(window))
+    assert "9" in [box.text() for box in _table(window).boxes.values()]
+    paid = {each.detail for each in _saved(path).creation_ledger}
+    assert paid == {"", "German", "Danube"}
+
+    click_rail(_worksheet(window).codex, "Early Childhood")
+    assert sorted(_removes(window)) == ["Remove Area Lore: Danube", "Remove Awareness"]
+    for _ in range(2):  # Enter cancels the first time.
+        _removes(window)["Remove Area Lore: Danube"].click()
+        QApplication.processEvents()
+    assert asked == [
+        "Edit Area Lore (Rhine)",
+        "Delete Area Lore: Danube?",
+        "Delete Area Lore: Danube?",
+    ]
+    held = {each.id: each.xp for each in _saved(path).abilities}
+    assert held[lore] == 5
+    assert list(_removes(window)) == ["Remove Awareness"]
 
 
 def test_a_tick_let_go_of_after_a_refusal_never_comes_back(
@@ -639,12 +709,12 @@ def test_they_move_to_in_play_unless_the_saga_holds_them_and_back_when_agreed(
         assert box.says.height() >= box.says.heightForWidth(box.says.width())
         press(box, "Yes")
 
-    asked = answers(window, refused, stray, agree)
+    asked = answers(window, refused, stray, _move_anyway, stray, agree)
     window.open_worksheet("ch-nova")
     click_rail(_worksheet(window).codex, "Finishing Touches")
     said = unescape(" ".join(words(_step(window))))
     assert "1, 3 points" in said and "Brave: +3" in said
-    assert "Virtues and Flaws: 1 rule broken" in said
+    assert "Virtues and Flaws: 2 rules broken" in said
 
     # Held by a saga that enforces the rules, and told why.
     hold(True)
@@ -652,17 +722,21 @@ def test_they_move_to_in_play_unless_the_saga_holds_them_and_back_when_agreed(
     assert asked == ["Nova can't move to In Play yet"]
     assert _saved(path).play_state == "In Creation"
 
-    # Otherwise it is done at once, and their sheet is shown.
+    # Otherwise what is unspent is asked about, a stray Enter leaving them be;
+    # then it is done, and their sheet is shown.
     hold(False)
     press_on(_step(window), "Move to In Play")
-    assert len(asked) == 1 and _saved(path).play_state == "In Play"
+    assert _saved(path).play_state == "In Creation"
+    press_on(_step(window), "Move to In Play")
+    assert asked[1:] == ["Move Nova to In Play?"] * 2
+    assert _saved(path).play_state == "In Play"
     assert window.crumb_names() == ["Sagas", "Durenmar", "Nova"]
 
     # Back is asked first: a stray Enter leaves them be.
     press_on(window.page(), "In Play")
     assert _saved(path).play_state == "In Play"
     press_on(window.page(), "In Play")
-    assert asked[1] == asked[2] and _saved(path).play_state == "In Creation"
+    assert asked[3] == asked[4] and _saved(path).play_state == "In Creation"
     assert window.crumb_names()[-1] == "Creation Worksheet"
 
 
@@ -698,13 +772,14 @@ def test_what_is_typed_and_not_saved_is_asked_about_before_in_play(
             assert _saved(path).play_state == "In Creation"
             assert _awareness(path) == 30
 
-    # Both at once, with nothing more to ask.
+    # Saved, they are still asked about what is left unspent.
     _type_awareness(window, "5")
-    assert len(_moved(window, _choose("Save and Move"))) == 1
+    assert len(_moved(window, _choose("Save and Move"), _move_anyway)) == 2
     assert _saved(path).play_state == "In Play" and _awareness(path) == 15
 
     # From the sheet's own switch too, and what isn't saved is gone for good.
-    answers(window, lambda box: press(box, "Yes"), _choose("Move Without Saving"))
+    unsaved = _choose("Move Without Saving")
+    answers(window, lambda box: press(box, "Yes"), unsaved, _move_anyway)
     press_on(window.page(), "In Play")
     _type_awareness(window, "40")
     window.open_character("ch-nova")
@@ -730,6 +805,13 @@ def _moved(window: MainWindow, *drives: Callable[[QDialog], Any]) -> list[str]:
     click_rail(_worksheet(window).codex, "Finishing Touches")
     press_on(_step(window), "Move to In Play")
     return titles
+
+
+def _move_anyway(box: QDialog) -> None:
+    assert isinstance(box, FormWindow)
+    said = box.says.text()
+    assert "Later Life: 2" in said and "leaves them unspent" in said
+    press(box, "Move Anyway")
 
 
 def _choose(button: str) -> Callable[[QDialog], None]:
@@ -770,7 +852,7 @@ def test_a_record_in_creation_is_drawn_on_drafting_vellum(
     def pill(of: SettingsWindow) -> QWidget:
         return of.brightness.dark_button if dark else of.brightness.light_button
 
-    answers(window, agree)
+    answers(window, _move_anyway, agree)
     window.open_saga(saga(sagas, records=(NOVA,)))
     assert drawn_on() == usual
     window.open_character("ch-nova")

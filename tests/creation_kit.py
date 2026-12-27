@@ -109,7 +109,7 @@ PRICE = {-3: -6, -2: -3, -1: -1, 0: 0, 1: 1, 2: 3, 3: 6}
 
 #: How the three steps that give experience, and the highest Ability, stand
 #: before any is spent.
-UNSPENT: list[Mark] = ["✔"] * 4
+UNSPENT: list[Mark] = ["○", "○", "○", "✔"]
 
 
 def saga_at(folder: Path, *, strict: bool) -> Path:

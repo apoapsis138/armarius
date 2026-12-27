@@ -19,6 +19,7 @@ from ..rules import (
     age,
     as_created,
     characteristic_total,
+    concept_begun,
     confidence_points,
     confidence_score,
     count,
@@ -80,6 +81,8 @@ class StepView:
     key: str
     title: str
     checks: tuple[Check, ...]
+    #: Whether anyone has got to it, where its checks can't say.
+    begun: bool = True
     meters: tuple[Meter, ...] = ()
     facts: tuple[Fact, ...] = ()
     phrases: tuple[Phrase, ...] = ()
@@ -94,8 +97,9 @@ class StepView:
 
     @property
     def mark(self) -> Mark:
-        """How it stands, which is well for a step with no checks."""
-        return worst(("✔", *(check.mark for check in self.checks)))
+        """How it stands, which is as the worst of its checks does."""
+        reached: Mark = "✔" if self.begun else "○"
+        return worst((reached, *(check.mark for check in self.checks)))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -117,9 +121,9 @@ def character_worksheet(
     found = subject(saga, viewer, character_id, catalog)
     if found is None:
         return None
-    steps = (*_steps(found),)
-    steps = (*steps, _finishing(found, steps))
-    done = sum(step.mark in ("✔", "☞") for step in steps)
+    before = (*_steps(found),)
+    steps = (*before, _finishing(found, before))
+    done = sum(step.mark == "✔" for step in steps)
     name = found.character.name
     return WorksheetView(
         saga_name=found.viewed.saga.name,
@@ -137,7 +141,7 @@ def character_worksheet(
         ),
         summary=Summary(
             title=called(found.seen),
-            facts=(Fact(label="Next step", value=_next_step(steps)),),
+            facts=(Fact(label="Next step", value=_next_step(before)),),
         ),
         steps=steps,
     )
@@ -169,6 +173,8 @@ def _steps(found: Subject) -> Iterator[StepView]:
         key="concept",
         title="Concept",
         checks=(*checks_of(context, "concept"), *still_to_come(context)),
+        begun=concept_begun(character)
+        or bool(character.house or character.mythic_kind),
         facts=(*_concept(found.viewed),),
         acts=(*concept_step_acts(found),),
     )
@@ -176,6 +182,7 @@ def _steps(found: Subject) -> Iterator[StepView]:
         key="virtues",
         title="Virtues and Flaws",
         checks=checks_of(context, "virtues"),
+        begun=bool(character.virtues_and_flaws),
         facts=(*_points(found.viewed),),
         sections=(*_virtues_and_flaws(found),),
     )
@@ -222,6 +229,9 @@ def _experience(found: Subject) -> Iterator[StepView]:
             key=step.stage.id,
             title=step.stage.label(),
             checks=tuple(check for check in checks if check.stage in ids),
+            # Until their age is known a step may have no points to spend.
+            begun=age(context) is not None
+            or any(spend.budget in ids for spend in found.character.creation_ledger),
             meters=budget.meters,
             facts=budget.facts,
             phrases=budget.phrases,
@@ -330,6 +340,8 @@ def _finishing(found: Subject, steps: tuple[StepView, ...]) -> StepView:
         key="finishing",
         title="Finishing Touches",
         checks=checks_of(context, "finishing"),
+        # Its last act ends the Worksheet, so it is never behind them.
+        begun=False,
         facts=(
             Fact(
                 label="Confidence",

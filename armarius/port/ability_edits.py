@@ -31,8 +31,8 @@ class EditAbilityForm:
         found = subject(saga, viewer, self.character_id, catalog)
         if found is None:
             return None
-        held = ability_held(found.character, self.ability, self.detail)
-        ability = _renamed(found, held)
+        held = _meant(found, self.ability, self.detail)
+        ability = _renamed(found, held) if held else None
         if ability is None:
             return None
 
@@ -85,11 +85,11 @@ class DeleteAbilityForm:
         stage = catalog.budget(self.stage)
         if found is None or stage is None:
             return None
+        held = _meant(found, self.ability, self.detail)
         row = ability_row(found.character, self.ability, self.detail)
         paid = found.pays(stage).get(row, 0)
-        if not paid:
+        if held is None or not _deletable(found, held, paid):
             return None
-        held = ability_held(found.character, self.ability, self.detail)
         name = label_of(found.context, "abilities", held.id, held.detail)
         lost = f"{called(found.seen)} loses {stage.label()}'s {paid} xp in it."
         says = f"{lost} {_what_stays(found.context, held, stage, paid)}".strip()
@@ -122,8 +122,21 @@ def ability_acts(
     )
     return (
         *((edit,) if _renamed(found, held) else ()),
-        *((delete,) if paid else ()),
+        *((delete,) if _deletable(found, held, paid) else ()),
     )
+
+
+def _meant(found: Subject, ability: str, detail: str) -> AbilityXp | None:
+    """The Ability of that very name, whether or not anything is left in it;
+    None if all they have is one that differs in case."""
+    held = ability_held(found.character, ability, detail)
+    return held if held.detail == detail else None
+
+
+def _deletable(found: Subject, held: AbilityXp, paid: int) -> bool:
+    """Whether a step that `paid` that much for it can take it back, which it
+    can't from one the catalog no longer has."""
+    return paid > 0 and isinstance(found.context.catalog.known(held.id), Ability)
 
 
 def spent_on(context: RuleContext, held: AbilityXp) -> Iterator[tuple[str, str, int]]:

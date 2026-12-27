@@ -310,6 +310,7 @@ def check_years(context: RuleContext, stage: CreationStage) -> Iterator[Check]:
         mark: Mark = "✔"
         words = ""
         if left and years and at_age == years.last:
+            mark = "☞"
             words = f"{points} left to spend."
         elif left:
             words = f"{points} left, which go into the next year."
