@@ -31,7 +31,7 @@
       "verified": true,
       "not_applied": [
         {
-          "effect": "Communicate with animals as a fluent language and use Animal Handling for social Abilities with animals",
+          "effect": "Treat Animal Ken score as fluency in a language animals speak fluently, and use Animal Handling for social Abilities with animals",
           "moment": "Roll at the table",
           "rules": "Supernatural Abilities"
         }
@@ -323,7 +323,7 @@
       "verified": true,
       "not_applied": [
         {
-          "effect": "Casting Total (Communication + Corpse Magic + aura + stress die) vs 9–18 to question or animate a corpse, and Commanding roll (Communication + Leadership, capped by Language) with Penetration",
+          "effect": "Casting Total (Communication + Corpse Magic + aura + stress die) vs 9–18 with Penetration against the corpse's Might to leave its grave, and Commanding roll (Communication + Leadership + stress die; Leadership capped by Language below score 5)",
           "moment": "Roll at the table",
           "rules": "Supernatural Abilities"
         }
