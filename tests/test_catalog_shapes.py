@@ -106,6 +106,8 @@ LEAST: dict[str, dict[str, Any]] = {
     },
 }
 GIFTED = {"name": "has_the_gift"}
+FELT = {"name": "felt_as", "manner": "the_gift", "amount": -3}
+COMPANION = {"kind": "character_type", "type": "companion"}
 NEED = {"condition": {"kind": "kind_virtue"}, "words": "They must."}
 KNOWN = {"type": "table_a", "score": 1, "content": "Deeds", "bad": True}
 FLAW = {"key": "a", "name": "A", "entry": {"id": "vf_a"}, "size": "major"}
@@ -206,6 +208,27 @@ def _row(**fields: Any) -> dict[str, Any]:
                 ("detail", "x", "has_the_gift takes no detail"),
                 ("stage", "stage_a", "has_the_gift takes no stage"),
                 ("creation_only", True, "is never for creation only"),
+            )
+        ),
+        *(
+            ("virtue", {"facts": [{"name": "felt_as", **said}]}, f"facts.0.{at}", words)
+            for said, at, words in (
+                ({"manner": "inoffensive"}, "to", "so to one kind"),
+                ({"manner": "magical_air", "to": "demons"}, "to", "so to one kind"),
+                ({"manner": "magical_air"}, "amount", "adds an amount"),
+                (
+                    {"manner": "inoffensive", "to": "demons", "amount": -3},
+                    "amount",
+                    "adds an amount",
+                ),
+            )
+        ),
+        *(
+            ("virtue", {"facts": facts}, "facts", "how The Gift is felt")
+            for facts in (
+                [GIFTED],
+                [GIFTED, {**FELT, "when": COMPANION}],
+                [GIFTED, {**FELT, "manner": "blatant_gift"}],
             )
         ),
         (

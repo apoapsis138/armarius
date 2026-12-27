@@ -27,7 +27,7 @@ from pydantic import (
     model_validator,
 )
 
-from ..catalog import EntryRef
+from ..catalog import BeingKind, EntryRef
 from ..commands import (
     AbilitySpend,
     AdvanceSeason,
@@ -60,7 +60,7 @@ from ..commands import (
     WholeSaga,
 )
 from ..commands.confidence import MOST_NOTE
-from ..commands.rolling import RollCommand
+from ..commands.rolling import RollCommand, With, WithCharacter
 from ..commands.writer import Request
 from ..records import (
     Characteristic,
@@ -291,6 +291,10 @@ class SwitchRuleMsg(_WireModel):
     as_role: Role
 
 
+class _WithCharacter(_WireModel):
+    character_id: PlainId
+
+
 class _RollChoices(_WireModel):
     """What someone rolling chooses, whatever they roll."""
 
@@ -302,6 +306,9 @@ class _RollChoices(_WireModel):
     cant_botch: bool = False
     #: The circumstances the roller says the roll is made in.
     claimed_circumstances: Claimed = Field(default_factory=list[str])
+    #: Whom a roll based on social interaction is with: a kind of being, or a
+    #: character. None for any other roll, and in a message that doesn't say.
+    with_whom: BeingKind | _WithCharacter | None = None
 
 
 class _PlacedChoices(_RollChoices):
@@ -694,9 +701,16 @@ def _record(message: CreateRecordMsg | PutRecordMsg, record_id: str) -> Record:
 def build_roll(choices: AnyRollChoices, seat_id: str) -> RollCommand:
     """The Command that would make the roll `seat_id` chose, with what every
     kind of roll claims alike."""
+    other = choices.with_whom
+    with_whom: With = (
+        WithCharacter(other.character_id)
+        if isinstance(other, _WithCharacter)
+        else other
+    )
     return replace(
         _build_kind(choices, seat_id),
         claimed_circumstances=tuple(choices.claimed_circumstances),
+        with_whom=with_whom,
     )
 
 

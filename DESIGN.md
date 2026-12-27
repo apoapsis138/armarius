@@ -236,10 +236,11 @@ changes the total itself or its stress-roll `botch_dice` (`affects`, where
 the total accepts it), and optionally a declarative `when` condition
 (`Condition`) evaluated by the data-driven `Modifier` Interpreter
 (`armarius/rules/modifiers.py`) against a frozen `RuleContext` holding the
-saga, character, place, loaded `Catalog` and the circumstances a roller
-claims (ADR 0002, ADR 0053). A condition is a state the character holds or a
-circumstance, such as a roll that involves sight; `activity` joins the shape
-as rules need it. The `every_roll` and `stress_roll` totals reach any roll
+saga, character, place, loaded `Catalog`, the circumstances a roller
+claims and the other person, whom a roll is with (ADR 0002, ADR 0053). A
+condition is a state the character holds, a circumstance, such as a roll that
+involves sight, or the other person, of one kind of being or any; `activity`
+joins the shape as rules need it. The `every_roll` and `stress_roll` totals reach any roll
 made. A bonus that doesn't add to every other is `Unstacked`: only the best
 `among` a named group counts, or, with none named, it counts only if it is more
 than all the other bonuses together, and then they don't. A `Ratio` multiplies
@@ -302,6 +303,15 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   Where the claimed amount is a range, the character's own storyguide picks
   within it for each roll (`picked_amounts`), and no seat's message carries
   the pick. Unlike copies of one entry in one circumstance count once.
+- **A roll may be with someone** (`RollCommand.with_whom`): a kind of being, or
+  a character the asker can read. The rules see an `OtherPerson`, a Value
+  Object of what a rule may ask of them, and never the record.
+  `gift_line` (`armarius/rules/the_gift.py`) is the one function that says what
+  The Gift adds between two people, for whatever is based on social
+  interaction. A roll's terms are worked out from the whole record and again
+  from what the asker may read of it (`OtherPerson.as_read`), so `Roll`s of one
+  throw differ only by the lines that would tell them more: `RollEvent.roll`
+  is the host's, and `RollEvent.shown` answers the asker.
 - **Rules a saga can switch** are one list, `armarius/rules/options.py`
   (ADR 0053). Each says whether it starts on, and whatever applies the rule
   asks `is_on`, so off leaves no effect. Counting the years after

@@ -518,6 +518,16 @@ which a Modifier may need before it counts. Whether it is so is the troupe's
 call.
 _Avoid_: Condition, situation, tag
 
+**With**:
+Whom a roll based on social interaction is made with: a character, or one of
+six kinds of being. A roll with nobody is not a social one.
+_Avoid_: Target, audience, recipient
+
+**The other person**:
+Whoever a character deals with, as a rule sees them: what kind of being they
+are, and whether The Gift bothers them.
+_Avoid_: Target, opponent
+
 ### Seasons and time
 
 **Season plan**:

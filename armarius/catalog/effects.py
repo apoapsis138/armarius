@@ -36,10 +36,12 @@ from .vocabulary import (
     ROLL_TOTALS,
     SCORED_TOTALS,
     STAGE_TOTALS,
+    BeingKind,
     BlankKind,
     ModifierAim,
     RatioChange,
     TotalKind,
+    Tradition,
 )
 
 
@@ -117,6 +119,18 @@ class HasState(Authored):
             check_plain_id(self.state, "state")
 
 
+#: Circumstances that only say who the other person is, which a roll's With does.
+SAID_BY_WITH: Final = frozenset(
+    {
+        "social_interaction",
+        "social_interaction_with_faeries",
+        "influencing_animals",
+        "influencing_faeries",
+        "influencing_magical_beings",
+    }
+)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class InCircumstance(Authored):
     """True on a roll whose roller claims `circumstance` (a plain id), such as
@@ -128,10 +142,30 @@ class InCircumstance(Authored):
     def __post_init__(self) -> None:
         with naming("circumstance"):
             check_plain_id(self.circumstance, "circumstance")
+            if self.circumstance in SAID_BY_WITH:
+                raise ValueError("who a roll is with is an other_person condition")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OtherPersonIs(Authored):
+    """True on a roll made with another person, or with a being of kind `is_a`
+    alone (DE p. 139)."""
+
+    kind: ClassVar[Literal["other_person"]] = "other_person"
+    is_a: BeingKind | None = None
+    #: Whoever has The Gift and that training counts as well: Alluring to
+    #: Magical Beings can affect Hermetic magi (DE p. 69).
+    or_trained_in: Tradition | None = None
+    #: Whether a Parma Magica of theirs protects them from it (DE p. 69).
+    parma_protects: bool = False
+
+    def __post_init__(self) -> None:
+        if self.or_trained_in and self.is_a is None:
+            raise BadField("it is for anyone without an is_a", "or_trained_in")
 
 
 #: When a `Modifier` counts.
-Condition = HasState | InCircumstance
+Condition = HasState | InCircumstance | OtherPersonIs
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -193,6 +227,9 @@ class AmountModifier(AnyModifier):
             check_modifier_aim(self.total, self.affects)
         with naming("amount"):
             check_modifier_amount(self.affects, self.amount)
+        # How many are thrown would tell the roller what they may not read.
+        if self.affects == "botch_dice" and isinstance(self.when, OtherPersonIs):
+            raise BadField("botch dice don't turn on the other person", "when")
 
     def _check_chosen(self) -> None:
         if self.total not in AIMED_BY:

@@ -37,10 +37,11 @@ class SpendConfidence(Command):
             raise Refusal("That roll can no longer have Confidence spent on it.")
         try:
             after, amended = spend_confidence(context, held.roll, self.points)
+            shown = replace(held.shown, confidence_points=amended.confidence_points)
         except ValueError as error:
             raise Refusal(str(error)) from error
         change.write.put(after)
-        change.rolls.append(replace(held, roll=amended))
+        change.rolls.append(replace(held, roll=amended, shown=shown))
         return f"{after.name} spent {_points(self.points)} on a roll."
 
 

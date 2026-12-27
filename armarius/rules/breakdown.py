@@ -31,6 +31,8 @@ class Line:
     floor: int = 0
     #: Every amount the storyguide may pick for it, if the book prints a range.
     picked_from: range | None = None
+    #: Whether it counts only for whom the roll is made with.
+    for_other_person: bool = False
 
     def __post_init__(self) -> None:
         check_catalog_id(self.source_id, "source id")

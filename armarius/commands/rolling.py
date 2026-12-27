@@ -11,26 +11,41 @@ from abc import abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
-from typing import ClassVar
+from typing import ClassVar, get_args
 
-from ..catalog import Catalog
+from ..catalog import BeingKind, Catalog
 from ..records import Character
 from ..rules import (
     NO_AURA,
     Breakdown,
     DieMode,
     Line,
+    OtherPerson,
     Place,
     RuleContext,
     check_claimed,
     check_picked,
     check_throw,
     declared_circumstances,
+    other_person,
     roll,
     with_every_roll,
 )
+from ..seats import Viewer, as_seen, seen
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal, RollEvent
+
+
+@dataclass(frozen=True, slots=True)
+class WithCharacter:
+    """A character of the saga a roll is made with, apart from the kinds, since
+    a record's id may be any plain word."""
+
+    character_id: str
+
+
+#: Whom a roll based on social interaction is with; None for any other roll.
+With = BeingKind | WithCharacter | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +55,9 @@ class WorkedOut:
     context: RuleContext
     breakdown: Breakdown
     target: Line | None
+    #: `breakdown` as whoever asked may read it: without what only a part they
+    #: can't read of whom the roll is with adds to it.
+    shown: Breakdown
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -61,6 +79,7 @@ class RollCommand(Command):
     cant_botch: bool = False
     #: The circumstances the roller says the roll is made in.
     claimed_circumstances: tuple[str, ...] = ()
+    with_whom: With = None
     #: What the storyguide picks for each held entry whose claimed amount the
     #: book prints as a range, by entry id. No seat's message carries it.
     picked_amounts: Mapping[str, int] = field(default_factory=dict[str, int])
@@ -111,7 +130,35 @@ class RollCommand(Command):
         except Refusal, ValueError:
             return None
 
-    def work_out(self, saga: SagaReads, catalog: Catalog) -> WorkedOut:
+    def _other(
+        self, context: RuleContext, saga: SagaReads, viewer: Viewer
+    ) -> OtherPerson | None:
+        """Whom the roll is with, whole and as `viewer` may read them. One they
+        can't read is refused as one that isn't there."""
+        match self.with_whom:
+            case None:
+                return None
+            case WithCharacter(character_id=other_id):
+                pass
+            case kind:
+                if kind not in get_args(BeingKind):
+                    raise Refusal("A roll is with a character or a kind of being.")
+                return OtherPerson(kinds=frozenset({kind}))
+        if other_id == self.character_id:
+            raise Refusal("A character can't make a roll with themselves.")
+        found = seen(viewer, saga, other_id)
+        if found is None or not isinstance(record := found.record, Character):
+            raise Refusal("There is no such character to make the roll with.")
+        read = as_seen(
+            record,
+            viewer.standing(record),
+            lambda linked: seen(viewer, saga, linked) is not None,
+        )
+        whole = other_person(replace(context, character=record))
+        as_read = other_person(replace(context, character=read.character))
+        return replace(whole, as_read=as_read)
+
+    def work_out(self, saga: SagaReads, catalog: Catalog, viewer: Viewer) -> WorkedOut:
         """Everything about the roll but the die, for a caller that has
         already asked `checks.refusal`. Refusal if the rules don't allow it."""
         if self.character_id not in self.read.versions:
@@ -134,21 +181,33 @@ class RollCommand(Command):
             claimed_circumstances=claimed,
             picked_amounts=self.picked_amounts,
         )
+        other = self._other(context, saga, viewer)
+        whole = other and replace(other, as_read=None)
+        # A refusal is an answer too, so a claim is judged by what the asker may
+        # read and by nothing else.
+        as_read = replace(context, other=other and (other.as_read or other))
+        askers = replace(context, other=other)
+        context = replace(context, other=whole)
         try:
             # First, so a roll the rules don't allow is refused in their words.
             breakdown, target = self._all_terms(context)
-            if claimed and not claimed <= self.claimable(context):
+            if claimed and not claimed <= self.claimable(as_read):
                 raise Refusal(
                     "A circumstance claimed on this roll changes nothing on it."
                 )
-            shown = (*breakdown.terms, *breakdown.botch_dice, *breakdown.passed_over)
-            check_picked(self.picked_amounts, shown)
-            return WorkedOut(context, breakdown, target)
+            lines = (*breakdown.terms, *breakdown.botch_dice, *breakdown.passed_over)
+            check_picked(self.picked_amounts, lines)
+            shown = breakdown
+            # With a character, always: skipping it when they have nothing
+            # hidden would let the time it takes tell so.
+            if isinstance(self.with_whom, WithCharacter):
+                shown, _ = self._all_terms(askers)
+            return WorkedOut(context, breakdown, target, shown)
         except ValueError as error:
             raise Refusal(str(error)) from error
 
     def apply(self, change: Change) -> str:
-        ready = self.work_out(change.saga, change.catalog)
+        ready = self.work_out(change.saga, change.catalog, change.viewer)
         character = ready.context.character
         made = roll(
             change.dice,
@@ -162,7 +221,13 @@ class RollCommand(Command):
             claimed_circumstances=ready.context.claimed_circumstances,
         )
         change.rolls.append(
-            RollEvent(change.viewer, character, made, request_id=self.request_id)
+            RollEvent(
+                change.viewer,
+                character,
+                made,
+                shown=replace(made, breakdown=ready.shown),
+                request_id=self.request_id,
+            )
         )
         return f"A roll was made for {character.name}."
 

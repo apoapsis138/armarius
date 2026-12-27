@@ -30,17 +30,18 @@ from seat_kit import (
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
     Applied,
+    Create,
     Desk,
     RollEvent,
     SingleWriter,
     SwitchRule,
 )
-from armarius.records import Character
+from armarius.records import Character, Chosen, Covenant, TakenEntry
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.limits import Limits
 from armarius.remote.secure import SecureChannel
-from armarius.seats import Role
+from armarius.seats import FIELDS, Field, Role
 from armarius.store import SagaReader
 from armarius.store.boundary import adapter
 
@@ -572,3 +573,124 @@ async def test_claimed_circumstances_over_wire(
             ana_pipe.close_peer()
         finally:
             host.stop()
+
+
+async def test_whom_a_roll_is_with_over_wire(
+    host: RemoteHost, writer: SingleWriter, identity: ident.HostIdentity
+) -> None:
+    """A kind of being or a character, in the roll and in its base botch dice.
+    One the seat can't read is refused as one that isn't there, and anything
+    else is malformed."""
+    unseen = Character(id="", name="Unseen", known=False)
+    created = writer.submit(Create(actor=Desk(), record=unseen, words="Added.")).result(
+        5
+    )
+    assert isinstance(created, Applied) and created.created_id
+    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+
+    async def ask(**changed: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+        roll = {**LOOK, **changed}
+        whole = {**roll, "request_id": "r1", "as_role": "player"}
+        question = {
+            "type": "base_botch_dice",
+            "request_id": "q1",
+            "roll": roll,
+            "as_role": "player",
+        }
+        answers: list[dict[str, Any]] = []
+        for message in (whole, question):
+            await send_json(ana_ch, message)
+            answers.append(await recv_json(ana_ch))
+        return answers[0], answers[1]
+
+    def gift(answer: dict[str, Any]) -> list[tuple[str, int, int]]:
+        (made,) = answer["rolls"]
+        lines = [
+            (each["label"], each["amount"], each["page"]) for each in made["lines"]
+        ]
+        return [line for line in lines if line[0].startswith("Gift")]
+
+    made, base = await ask(with_whom="mundane_humans")
+    assert (gift(made), base["type"]) == ([("Gift", -3, 204)], "botch_dice")
+    for nobody in ({}, {"with_whom": None}):
+        assert gift((await ask(**nobody))[0]) == []
+
+    refused = [
+        await ask(with_whom={"character_id": each})
+        for each in (created.created_id, "nobody", "cov-hidden")
+    ]
+    words = {(each["reason"], each["words"]) for pair in refused for each in pair}
+    assert words == {("invalid", "There is no such character to make the roll with.")}
+    own = await ask(with_whom={"character_id": "ch-ana"})
+    assert {each["words"] for each in own} == {
+        "A character can't make a roll with themselves."
+    }
+    for bad in ("ghosts", {"character_id": "../x"}, {"character_id": "x", "as": "y"}):
+        for answer in await ask(with_whom=bad):
+            assert (answer["type"], answer["code"]) == ("error", "malformed")
+    ana_pipe.close_peer()
+
+
+async def test_a_roll_with_a_character_over_wire_leaves_out_what_its_asker_cant_read(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ana's seat isn't sent Ben's faerie blood, nor that they share a hidden
+    covenant. The host's own roll has both."""
+    hidden = Field("storyguide")
+    monkeypatch.setitem(FIELDS[Character].fields, "virtues_and_flaws", hidden)
+    offensive = TakenEntry(
+        id="vf_offensive_to_beings", choices=(Chosen(blank="beings", value="faeries"),)
+    )
+
+    def added(record: Character | Covenant) -> str:
+        create = Create(actor=Desk(), record=record, words="Added.")
+        created = writer.submit(create).result(5)
+        assert isinstance(created, Applied) and created.created_id
+        return created.created_id
+
+    home = added(Covenant(id="", name="Kept from Ana", known=False))
+    edit_ana(
+        writer,
+        saga_path,
+        covenant_id=home,
+        virtues_and_flaws=(TakenEntry(id="vf_the_gift"), offensive),
+    )
+    blood = (TakenEntry(id="vf_faerie_blood"),)
+    ben = added(
+        Character(
+            id="", name="Ben", known=True, covenant_id=home, virtues_and_flaws=blood
+        )
+    )
+    heard: list[RollEvent] = []
+    writer.on_roll(heard.append)
+    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    with SagaReader.open(saga_path) as saga:
+        version = saga.get(Character, "ch-ana").version
+    asked = {
+        **LOOK,
+        "read": {"ch-ana": version},
+        "with_whom": {"character_id": ben},
+    }
+    await send_json(ana_ch, {**asked, "request_id": "r1", "as_role": "player"})
+    answer = await recv_json(ana_ch)
+    (made,) = answer["rolls"]
+    whole = heard[0].roll
+    assert [(line.label, line.amount) for line in whole.lines][-2:] == [
+        ("Gift, used to them", 0),
+        ("Offensive to Faeries", -3),
+    ]
+    sent = [(line["label"], line["amount"]) for line in made["lines"]]
+    assert sent[-1] == ("Gift, doesn't affect them", 0)
+    assert len(sent) == len(whole.lines) - 1
+    assert whole.outcome
+    assert (made["total"], made["margin"]) == (
+        whole.total + 3,
+        whole.outcome.margin + 3,
+    )
+    for told in ("Faeries", "used to them"):
+        assert told not in json.dumps(answer)
+    ana_pipe.close_peer()

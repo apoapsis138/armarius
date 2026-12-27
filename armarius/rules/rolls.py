@@ -18,6 +18,7 @@ from .context import RuleContext
 from .dice import DieSource
 from .modifiers import collect_modifiers
 from .options import is_on
+from .the_gift import gift_line
 
 DieMode = Literal["simple", "stress"]
 
@@ -197,9 +198,12 @@ class Roll:
 def with_every_roll(
     context: RuleContext, breakdown: Breakdown, mode: DieMode
 ) -> Breakdown:
-    """`breakdown` with what the entries they hold add to any roll, and to any
-    thrown with a stress die (DE pp. 115, 130). It adds to the score, as what
+    """`breakdown` with what The Gift adds to a roll with someone (DE p. 204),
+    and what the entries they hold add to any roll, and to any thrown with a
+    stress die (DE pp. 115, 130). It adds to the score, as what
     "all rolls" have added is said to add to a Casting Score (DE p. 115)."""
+    if felt := gift_line(context):
+        breakdown = replace(breakdown, lines=(*breakdown.lines, felt))
     thrown = mode_thrown(context.saga, mode)
     kinds: tuple[TotalKind, ...] = ("every_roll", "stress_roll")
     for kind in kinds if thrown == "stress" else kinds[:1]:

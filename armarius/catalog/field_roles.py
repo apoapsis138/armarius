@@ -14,6 +14,7 @@ from .conditions import (
     BarredFrom,
     BarsPositiveReputation,
     Closes,
+    FeltAs,
     HasCharacteristic,
     HasFact,
     HasScore,
@@ -21,6 +22,7 @@ from .conditions import (
     Holds,
     HoldsKindVirtue,
     IgnoresSpecialties,
+    IgnoresTheGift,
     IsAged,
     IsOfHouse,
     IsOfType,
@@ -45,7 +47,15 @@ from .creation import (
     StageAdvice,
     XpIncrease,
 )
-from .effects import Answer, HasState, InCircumstance, Modifier, Ratio, Unstacked
+from .effects import (
+    Answer,
+    HasState,
+    InCircumstance,
+    Modifier,
+    OtherPersonIs,
+    Ratio,
+    Unstacked,
+)
 from .entries import (
     ArtEntry,
     CharacteristicEntry,
@@ -149,6 +159,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             Citation: _f(plain="book page verified"),
             HasState: _f(plain="state"),
             InCircumstance: _f(plain="circumstance"),
+            OtherPersonIs: _f(plain="is_a or_trained_in parma_protects"),
             Answer: _f("value", plain="blank"),
             Modifier: _f(
                 "target",
@@ -176,7 +187,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "house",
                 "citation",
                 f"{_HEAD} type needs_experience specialties takes_specialization "
-                "realm is_language may_penetrate opened_by_penetrating text summary",
+                "realm is_language protects_from_the_gift may_penetrate opened_by_penetrating text summary",
             ),
             AbilityTypeEntry: _f(
                 nested="citation",
@@ -200,12 +211,14 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                     BarsPositiveReputation,
                     UsesUntrained,
                     IgnoresSpecialties,
+                    IgnoresTheGift,
                 ),
                 _f(nested=_FACT),
             ),
             **dict.fromkeys(
                 (MayEnter, TrainedIn, BarredFrom), _f(nested=_FACT, plain="target")
             ),
+            FeltAs: _f(nested=_FACT, plain="manner amount to"),
             Opens: _f("target stage", _FACT, "detail most_score"),
             Closes: _f("target apart_from", _FACT, "detail chosen creation_only"),
             ZeroAlwaysBotches: _f("target", _FACT, "detail chosen"),

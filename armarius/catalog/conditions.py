@@ -31,10 +31,13 @@ from .shapes import (
     check_counts,
     check_trimmed,
     folded,
+    naming,
 )
 from .vocabulary import (
     Barrable,
+    BeingKind,
     GiftKind,
+    GiftManner,
     StatusClass,
     Strength,
     TotalKind,
@@ -57,6 +60,8 @@ FactName = Literal[
     "uses_untrained",
     "zero_always_botches",
     "ignores_specialties",
+    "felt_as",
+    "ignores_the_gift",
 ]
 #: What says when a fact is so, and what says only how far it goes.
 _WHENEVER: Final = frozenset({"when", "if_chosen", "apart_from"})
@@ -142,6 +147,38 @@ class IgnoresSpecialties(AnyFact):
     """No specialty of theirs counts."""
 
     name: ClassVar[Literal["ignores_specialties"]] = "ignores_specialties"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FeltAs(AnyFact):
+    """Others feel The Gift in them in that `manner`, or feel it though they
+    have none."""
+
+    name: ClassVar[Literal["felt_as"]] = "felt_as"
+    manner: GiftManner
+    #: What it adds to a total based on social interaction; None for what is
+    #: inoffensive, which only takes another's away.
+    amount: int | None = None
+    #: The one kind of being an inoffensive one doesn't bother.
+    to: BeingKind | None = None
+
+    def __post_init__(self) -> None:
+        inoffensive = self.manner == "inoffensive"
+        if (self.to is None) == inoffensive:
+            raise BadField("only what is inoffensive is so to one kind", "to")
+        if (self.amount is None) != inoffensive:
+            raise BadField("all but what is inoffensive adds an amount", "amount")
+        if self.amount is not None:
+            with naming("amount"):
+                check_int(self.amount, "amount")
+        AnyFact.__post_init__(self)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IgnoresTheGift(AnyFact):
+    """The Gift in others doesn't affect them."""
+
+    name: ClassVar[Literal["ignores_the_gift"]] = "ignores_the_gift"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -255,6 +292,8 @@ Fact = (
     | UsesUntrained
     | ZeroAlwaysBotches
     | IgnoresSpecialties
+    | FeltAs
+    | IgnoresTheGift
 )
 
 
@@ -584,10 +623,19 @@ def houses_named(condition: Asked | Measured) -> tuple[str, ...]:
 
 def check_facts(facts: Collection[Fact]) -> None:
     """ValueError if one copy of an entry could say the same thing twice,
-    whenever it is so."""
+    whenever it is so, or if it gives The Gift and doesn't say what that adds."""
     for one, other in itertools.combinations(facts, 2):
         if one.says_as(other) and not never_both(one.if_chosen, other.if_chosen):
             raise ValueError("the same fact is given twice")
+    felt = [
+        fact for fact in facts if isinstance(fact, FeltAs) and fact.manner == "the_gift"
+    ]
+    for gift in facts:
+        if isinstance(gift, HasTheGift) and not any(
+            fact.when in (None, gift.when) and fact.if_chosen in (None, gift.if_chosen)
+            for fact in felt
+        ):
+            raise ValueError("say how The Gift is felt, whenever they have it")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
