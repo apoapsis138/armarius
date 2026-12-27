@@ -6,7 +6,7 @@
 - Duplicate entry ids within a file, across files, or across folders are
   refused whole, and `CatalogError` never discloses local directory paths.
 - `armarius/rules/` holds zero catalog-id literals (`vf_*`, `ab_*` and every
-  other prefix `CATALOG_ID_LITERAL` has).
+  other prefix `catalog_kit.CATALOG_ID_LITERAL` has).
 - Every structural rule an entry can name is on the approved list, and so is
   every fact found on one entry alone, each with its reason.
 """
@@ -21,9 +21,11 @@ from typing import Any, get_args
 
 import pytest
 from catalog_kit import (
+    AWAITING_ABILITY_RULES,
     BAD_PACK_CASES,
-    CATALOG_ID_LITERAL,  # noqa: F401
+    CANONICAL_MOMENTS,
     INVALID_ENTRY_CASES,
+    MomentName,
     at_table_problems,
     catalog_id_literal_violations,
     fact_problems,
@@ -466,34 +468,24 @@ def test_catalog_gate_refuses_missing_or_oversized_summary_on_long_entry() -> No
     assert long_text_problems(load_definitive_edition()) == []
 
 
-#: The canonical moment names in plan order, matching the progress history
-#: scoreboard. A `NotApplied.moment` outside this tuple is refused as a typo.
-CANONICAL_MOMENTS: tuple[str, ...] = (
-    "Make a companion or grog",
-    "Make a magus",
-    "Play a season",
-    "Roll at the table",
-    "A laboratory season",
-    "Familiars and creatures",
-    "Run the saga's world",
-    "Found and run a covenant",
-    "Open an old 5.x saga",
-)
-
-#: Number of completed moments from the front of `CANONICAL_MOMENTS` (monotonic;
-#: never lowered and never skipping an earlier moment).
+#: Count of completed moments from the front of `CANONICAL_MOMENTS`; raise by 1
+#: as each moment closes.
 COMPLETED_MOMENT_COUNT = 1
-COMPLETED_MOMENTS: frozenset[str] = frozenset(
+COMPLETED_MOMENTS: frozenset[MomentName] = frozenset(
     CANONICAL_MOMENTS[:COMPLETED_MOMENT_COUNT]
 )
 
-#: Permanent approved `(entry_id, effect)` pairs that stay at the table.
+#: Moment whose closing requires `RESCUING_IN_MOMENT_2` to be empty.
+RESCUE_MOMENT: MomentName = "Make a magus"
+
+#: Baseline `(entry_id, effect)` pairs currently kept at the table (includes
+#: provisional rows awaiting final triage sign-off).
 APPROVED_AT_TABLE_FILE = Path(__file__).parent / "approved_at_table.json"
 PINNED_APPROVED_AT_TABLE = 313
 
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
-#: Entries leave this set as their rules land; `MAX_RESCUING_IN_MOMENT_2` only
-#: shrinks, and the whole set must be empty once Moment 2 completes.
+#: Lower `MAX_RESCUING_IN_MOMENT_2` as entries are wired, and empty the set
+#: before raising `COMPLETED_MOMENT_COUNT` past Moment 2.
 MAX_RESCUING_IN_MOMENT_2 = 93
 RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
     {
@@ -778,12 +770,19 @@ RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
 
 def test_no_shipped_not_applied_names_unknown_or_completed_moment() -> None:
     """Every shipped `NotApplied.moment` on Virtues, Flaws, and Abilities is a
-    canonical moment name and none waits on a completed moment."""
+    canonical moment name, none waits on a completed moment, and every bare
+    Ability awaiting Moment 4 rules declares a moment-tagged `not_applied`."""
     assert COMPLETED_MOMENT_COUNT >= 1
     shipped = load_definitive_edition()
     assert (
         not_applied_moment_problems(shipped, CANONICAL_MOMENTS, COMPLETED_MOMENTS) == []
     )
+    abilities_with_moment = {
+        entry.id
+        for entry in shipped.entries.values()
+        if isinstance(entry, Ability) and any(item.moment for item in entry.not_applied)
+    }
+    assert abilities_with_moment == AWAITING_ABILITY_RULES
 
     cited = Citation(book=DE_BOOK, page=160, verified=True)
     overdue_vf = VirtueOrFlaw(
@@ -857,7 +856,7 @@ def test_no_shipped_not_applied_names_unknown_or_completed_moment() -> None:
     ]
 
 
-def test_every_shipped_at_table_is_approved_or_being_rescued() -> None:
+def test_every_shipped_at_table_matches_baseline_or_rescue_set() -> None:
     """Every shipped `at_table` row belongs either to `approved_at_table.json`
     or to `RESCUING_IN_MOMENT_2`, with neither stale, overlapping, nor over cap."""
     shipped = load_definitive_edition()
@@ -867,7 +866,9 @@ def test_every_shipped_at_table_is_approved_or_being_rescued() -> None:
             shipped,
             approved,
             RESCUING_IN_MOMENT_2,
+            canonical=CANONICAL_MOMENTS,
             completed=COMPLETED_MOMENTS,
+            rescue_moment=RESCUE_MOMENT,
             max_rescuing=MAX_RESCUING_IN_MOMENT_2,
             pinned_approved=PINNED_APPROVED_AT_TABLE,
         )
@@ -918,7 +919,9 @@ def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows(
         sample,
         approved,
         rescuing,
+        canonical=CANONICAL_MOMENTS,
         completed=CANONICAL_MOMENTS[:2],
+        rescue_moment=RESCUE_MOMENT,
         max_rescuing=1,
         pinned_approved=2,
     ) == [
@@ -930,23 +933,36 @@ def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows(
         "(remove from tests/approved_at_table.json)",
         "vf_mixed: 'Being rescued' is in both approved at_table and "
         "RESCUING_IN_MOMENT_2",
-        "vf_mixed: RESCUING_IN_MOMENT_2 still holds 'Being rescued' after Moment 2 "
-        "closed",
+        "vf_mixed: RESCUING_IN_MOMENT_2 still holds 'Being rescued' after "
+        "'Make a magus' closed",
         "vf_mixed: duplicate approved at_table 'Narrative hook'",
         "vf_mixed: duplicate shipped not_applied 'Narrative hook'",
         "vf_mixed: unapproved at_table 'Flipped mechanic' "
         "(wire it, re-tag to a moment, or get maintainer approval)",
         "vf_old_rescue: RESCUING_IN_MOMENT_2 still holds 'Already wired' after "
-        "Moment 2 closed",
+        "'Make a magus' closed",
         "vf_old_rescue: stale RESCUING_IN_MOMENT_2 'Already wired' (remove once wired)",
     ]
     approved_file = tmp_path / "approved.json"
     approved_file.write_text('[["vf_a", "Hook"]]', encoding="utf-8")
     assert load_approved_at_table(approved_file) == [("vf_a", "Hook")]
+    for bad_json, match in (
+        ("{}", "JSON list"),
+        ('[["vf_a", " "]]', r"\[entry_id, effect\]"),
+    ):
+        approved_file.write_text(bad_json, encoding="utf-8")
+        with pytest.raises(ValueError, match=match):
+            load_approved_at_table(approved_file)
     assert at_table_problems(
         Catalog({}),
         [],
         [],
+        canonical=CANONICAL_MOMENTS,
         completed=COMPLETED_MOMENTS,
+        rescue_moment="Not a Moment",
         max_rescuing=1,
-    ) == ["RESCUING_IN_MOMENT_2 has 0 entries: lower MAX_RESCUING_IN_MOMENT_2 to 0"]
+        pinned_approved=0,
+    ) == [
+        "RESCUING_IN_MOMENT_2 has 0 entries: lower MAX_RESCUING_IN_MOMENT_2 to 0",
+        "rescue_moment names unknown moment 'Not a Moment'",
+    ]

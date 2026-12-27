@@ -8,7 +8,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, get_args
 
 from armarius.catalog import (
     DE_BOOK,
@@ -33,6 +33,57 @@ CATALOG_ID_LITERAL = re.compile(
     rf"\b(?:vf|ab|abtype|abgroup|spell|table|house|kind|stage|allowance|culture)_[a-z0-9_-]*"
     rf"|\bart_(?:{_ART_NAMES})\b|\bart_(?=$)",
     re.IGNORECASE,
+)
+
+MomentName = Literal[
+    "Make a companion or grog",
+    "Make a magus",
+    "Play a season",
+    "Roll at the table",
+    "A laboratory season",
+    "Familiars and creatures",
+    "Run the saga's world",
+    "Found and run a covenant",
+    "Open an old 5.x saga",
+]
+
+#: The canonical moment names in plan order. A `NotApplied.moment` outside this
+#: tuple is refused as a typo.
+CANONICAL_MOMENTS: tuple[MomentName, ...] = get_args(MomentName)
+
+#: Shipped Abilities whose Moment 4 rules are not yet built; each must carry at
+#: least one moment-tagged `not_applied` row so it does not score as finished.
+#: Remove an id once its rules land.
+AWAITING_ABILITY_RULES: frozenset[str] = frozenset(
+    {
+        "ab_animal_ken",
+        "ab_art_of_memory",
+        "ab_artes_liberales",
+        "ab_corpse_magic",
+        "ab_crafters_healing",
+        "ab_curse_throwing",
+        "ab_dead_language",
+        "ab_dowsing",
+        "ab_embitterment",
+        "ab_enchanting",
+        "ab_entrancement",
+        "ab_font_of_knowledge",
+        "ab_guile",
+        "ab_hex",
+        "ab_induction",
+        "ab_legerdemain",
+        "ab_living_language",
+        "ab_magic_sensitivity",
+        "ab_persona",
+        "ab_premonitions",
+        "ab_second_sight",
+        "ab_sense_holiness_and_unholiness",
+        "ab_sense_passions",
+        "ab_shapeshifter",
+        "ab_summon_animals",
+        "ab_whistle_up_the_wind",
+        "ab_wilderness_sense",
+    }
 )
 
 FLAW: dict[str, Any] = {"key": "flaw", "name": "Flaw", "size": "major"}
@@ -84,19 +135,16 @@ def _not_a(type: str) -> dict[str, Any]:
 
 
 def _asks(kind: str, **fields: Any) -> dict[str, Any]:
-    """One requirement of that kind of condition, with words for it."""
     more = {key: fields.pop(key) for key in ("words", "name") if key in fields}
     return {"condition": {"kind": kind, **fields}, "words": "They must.", **more}
 
 
 def _house(**grants: Any) -> dict[str, Any]:
-    """What makes the sample entry a House with these grants."""
     gone = dict.fromkeys(("size", "category", "modifiers"))
     return {**gone, "id": "house_sample", "kind": "house", "grants": grants}
 
 
 def _stage(**fields: Any) -> dict[str, Any]:
-    """What makes the sample entry a creation stage with these fields."""
     gone = dict.fromkeys(("size", "category", "modifiers"))
     return {**gone, "id": "stage_sample", "kind": "creation_stage", "xp": 45, **fields}
 
@@ -664,13 +712,17 @@ def at_table_problems(
     approved: Collection[tuple[str, str]],
     rescuing: Collection[tuple[str, str]],
     *,
+    canonical: Sequence[str],
     completed: Collection[str],
-    max_rescuing: int | None = None,
-    pinned_approved: int | None = None,
+    rescue_moment: str,
+    max_rescuing: int,
+    pinned_approved: int,
 ) -> list[str]:
     """Every unapproved, duplicated, overlapping, overdue-rescue, over-cap, or
     stale `at_table` row across shipped Virtues, Flaws, and Abilities."""
     bad: list[str] = []
+    if rescue_moment not in canonical:
+        bad.append(f"rescue_moment names unknown moment {rescue_moment!r}")
     approved_counts = Counter(approved)
     rescuing_counts = Counter(rescuing)
     bad += [
@@ -689,25 +741,25 @@ def at_table_problems(
         f"{eid}: {effect!r} is in both approved at_table and RESCUING_IN_MOMENT_2"
         for eid, effect in sorted(approved_set & rescuing_set)
     ]
-    if max_rescuing is not None:
-        if len(rescuing_set) > max_rescuing:
-            bad.append(
-                f"RESCUING_IN_MOMENT_2 has {len(rescuing_set)} entries, "
-                f"exceeding MAX_RESCUING_IN_MOMENT_2 ({max_rescuing})"
-            )
-        elif len(rescuing_set) < max_rescuing:
-            bad.append(
-                f"RESCUING_IN_MOMENT_2 has {len(rescuing_set)} entries: "
-                f"lower MAX_RESCUING_IN_MOMENT_2 to {len(rescuing_set)}"
-            )
-    if pinned_approved is not None and len(approved_set) != pinned_approved:
+    if len(rescuing_set) > max_rescuing:
+        bad.append(
+            f"RESCUING_IN_MOMENT_2 has {len(rescuing_set)} entries, "
+            f"exceeding MAX_RESCUING_IN_MOMENT_2 ({max_rescuing})"
+        )
+    elif len(rescuing_set) < max_rescuing:
+        bad.append(
+            f"RESCUING_IN_MOMENT_2 has {len(rescuing_set)} entries: "
+            f"lower MAX_RESCUING_IN_MOMENT_2 to {len(rescuing_set)}"
+        )
+    if len(approved_set) != pinned_approved:
         bad.append(
             f"approved_at_table.json has {len(approved_set)} entries, "
             f"expected PINNED_APPROVED_AT_TABLE ({pinned_approved})"
         )
-    if "Make a magus" in completed:
+    if rescue_moment in completed:
         bad += [
-            f"{eid}: RESCUING_IN_MOMENT_2 still holds {effect!r} after Moment 2 closed"
+            f"{eid}: RESCUING_IN_MOMENT_2 still holds {effect!r} after "
+            f"{rescue_moment!r} closed"
             for eid, effect in sorted(rescuing_set)
         ]
     all_counts: Counter[tuple[str, str]] = Counter()

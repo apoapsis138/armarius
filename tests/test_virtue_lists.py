@@ -16,7 +16,6 @@ from pathlib import Path
 
 import pytest
 from conftest import made_up_pack
-from test_catalog_gate import CANONICAL_MOMENTS
 
 from armarius.catalog import (
     STAGE_TOTALS,
@@ -148,11 +147,6 @@ def test_no_entry_is_silent_about_what_it_does():
             or entry.trait_limit
             or entry.not_applied
         ), entry.id
-        for effect in entry.not_applied:
-            assert effect.at_table or effect.moment in CANONICAL_MOMENTS, (
-                entry.id,
-                effect,
-            )
 
 
 #: Ids the shipped catalog names before it has an entry for them. An id leaves it
