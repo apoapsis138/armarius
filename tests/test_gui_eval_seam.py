@@ -26,6 +26,7 @@ from armarius.commands import Applied, Desk, Put, RecordsRead, store_error_refus
 from armarius.gui.choices import NarrowingPick
 from armarius.gui.eval_seam import Coalescer, FormEvaluator, TickForm, sync_eval
 from armarius.gui.form_window import FormWindow
+from armarius.gui.listed_field import ListedField
 from armarius.gui.picks import Picks
 from armarius.gui.step_abilities import AbilitiesTable, Drafts
 from armarius.gui.widgets import Codex
@@ -319,21 +320,62 @@ def _check_async_tick_races_and_followup_retry(window: MainWindow) -> None:
     lst.item(0).setCheckState(Qt.CheckState.Checked)
     assert not box.confirm.isEnabled() and len(pending) == 1
     lst.item(0).setCheckState(Qt.CheckState.Unchecked)
+    # Superseded tick with a follow-up question must not open a dialog.
     pending[0][1](
         TickForm(
             request=FormRequest(
-                title="T",
+                title="Unticked Follow-up",
+                asks=lambda _: Asked(
+                    questions=(Question(key="n", label="N", kind="text", now=""),)
+                ),
+                build=lambda _: Ticked(value="a"),
+            )
+        )
+    )
+    assert opened == [] and box.given.get("items", ()) == ()
+
+    # Cancelled tick must not overwrite pending draft ticks or clear _eval_failed.
+    ask_cbs: list[Callable[[Asked | None], None]] = []
+    fail_req = FormRequest[dict[str, Answer]](
+        title="Fail", asks=lambda _: tick_initial, build=dict
+    )
+    fail_box = FormWindow[dict[str, Answer], dict[str, Answer]](
+        fail_req,
+        lambda: fail_req,
+        lambda x: x,
+        window.palette_,
+        window,
+        lambda _d: 0,
+        evaluator=FormEvaluator(
+            ask=lambda _g, cb: ask_cbs.append(cb),
+            tick=defer_tick,
+            initial=tick_initial,
+        ),
+    )
+    flst = fail_box.findChild(QListWidget)
+    assert flst is not None
+    flst.item(0).setCheckState(Qt.CheckState.Checked)
+    pending[-1][1](
+        TickForm(
+            request=FormRequest(
+                title="A",
                 asks=lambda _: Asked(questions=()),
                 build=lambda _: Ticked(value="a"),
             )
         )
     )
-    assert box.given.get("items", ()) == ()
+    assert fail_box.given["items"] == (Ticked(value="a"),)
+    ask_cbs[-1](None)  # evaluation fails -> Save disabled
+    assert not fail_box.confirm.isEnabled()
+    flst.item(1).setCheckState(Qt.CheckState.Checked)
+    pending[-1][1](None)  # cancelled tick must keep A and keep Save disabled
+    assert fail_box.given["items"] == (Ticked(value="a"),)
+    assert not fail_box.confirm.isEnabled()
+
     # Cancel before follow-up tick arrives must not open the child box.
     lst.item(1).setCheckState(Qt.CheckState.Checked)
-    assert len(pending) == 2
     box.reject()
-    pending[1][1](
+    pending[-1][1](
         TickForm(
             request=FormRequest(
                 title="Late",
@@ -345,6 +387,60 @@ def _check_async_tick_races_and_followup_retry(window: MainWindow) -> None:
         )
     )
     assert opened == []
+
+    # "Tick another copy" clicked twice before reply preserves both copies.
+    again_initial = Asked(
+        questions=(
+            Question(
+                key="items",
+                label="Virtues",
+                kind="several",
+                now=(Ticked(value="a"),),
+                listing=listing,
+                again=frozenset({"a"}),
+            ),
+        )
+    )
+    again_req = FormRequest[dict[str, Answer]](
+        title="Again", asks=lambda _: again_initial, build=dict
+    )
+    again_box = FormWindow[dict[str, Answer], dict[str, Answer]](
+        again_req,
+        lambda: again_req,
+        lambda x: x,
+        window.palette_,
+        window,
+        lambda _d: 0,
+        evaluator=FormEvaluator(
+            ask=lambda _g, _cb: None, tick=defer_tick, initial=again_initial
+        ),
+    )
+    listed = again_box.findChild(ListedField)
+    assert listed is not None
+    before_again = len(pending)
+    listed.again.click()
+    listed.again.click()
+    assert len(pending) == before_again + 2
+    for idx in (before_again, before_again + 1):
+        pending[idx][1](
+            TickForm(
+                request=FormRequest(
+                    title="Copy",
+                    asks=lambda _: Asked(questions=()),
+                    build=lambda _: Ticked(value="a"),
+                )
+            )
+        )
+    assert len(again_box.given["items"]) == 3
+
+
+def _check_followup_and_stale_retry(window: MainWindow) -> None:
+    listing = SectionView(
+        key="virtues",
+        title="Virtues",
+        columns=("Virtue",),
+        entries=(Entry(key="a", cells=("Alpha",)), Entry(key="b", cells=("Beta",))),
+    )
 
     # 2. Long-list form with required follow-up submits cleanly + stale retry adopts again() + StoreError caught.
     def follow_asks(g: Mapping[str, Answer]) -> Asked:
@@ -651,6 +747,7 @@ def test_form_window_uses_debounced_async_evaluator_seam_and_drops_stale_replies
     _check_pick_and_short_text(window)
     _check_async_tick_and_pick_list(window)
     _check_async_tick_races_and_followup_retry(window)
+    _check_followup_and_stale_retry(window)
 
 
 def test_abilities_table_uses_debounced_async_evaluator_seam_and_preserves_drafts(

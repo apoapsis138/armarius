@@ -213,15 +213,15 @@ def dispatch_tick(
     given: Given,
     target: tuple[str, str, tuple[Ticked, ...]],
     ui: tuple[OpenBox, Callable[[str], None], Callable[[], bool], Callable[[], None]],
+    still: Callable[[], bool],
     done: Callable[[Ticked | None], None],
 ) -> None:
-    open_box, refuse, is_cancelled, redraw = ui
+    open_box, refuse, is_closed, sync_confirm = ui
 
     def finish(form: TickForm | None) -> None:
-        if form is None or is_cancelled():
+        if form is None or is_closed() or not still():
             done(None)
-            if not is_cancelled():
-                redraw()
+            sync_confirm()
             return
         sub = form.evaluator
         asked = sub.initial if sub is not None else form.request.asked()
@@ -233,8 +233,8 @@ def dispatch_tick(
         else:
             picked = form.request.build({}) if sub else form.request.command({})
         done(picked)
-        if picked is None and not is_cancelled():
-            redraw()
+        if picked is None:
+            sync_confirm()
 
     key, val, ticks = target
     if ev is not None:

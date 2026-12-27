@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
     QGridLayout,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QPlainTextEdit,
@@ -27,7 +28,8 @@ from ..markup import escape
 from ..port import Answer, AnswerKind, Passage, Question
 from .choices import NarrowingPick
 from .markup_html import marked, to_html
-from .style.tokens import S
+from .style.pieces import serif, text
+from .style.tokens import HINT, LABEL, XS, M, S
 from .themes import Palette
 
 _NONE_PICKED = "(choose one)"
@@ -237,6 +239,30 @@ class FormRow:
 
     def widgets(self) -> tuple[QWidget, ...]:
         return self.label, self.cell, self.note
+
+
+def make_row(question: Question, field: Field, p: Palette) -> FormRow:
+    """Wrap `field` with its label, note, and optional beside-text for one row."""
+    label = text("", p["label"], serif(LABEL))
+    label.setBuddy(field.widget)
+    # An underlined letter isn't kerned, so a label draws a little wider
+    # than Qt measures it.
+    label.setContentsMargins(0, 0, XS, 0)
+    if question.kind == "long_text":  # beside its first line
+        label.setAlignment(Qt.AlignmentFlag.AlignTop)
+        label.setContentsMargins(0, S, XS, 0)
+    note = text("", p["label"], serif(HINT, italic=True), wrap=True)
+    note.setTextFormat(Qt.TextFormat.PlainText)
+    beside, cell = None, field.widget
+    if question.kind == "short_text":
+        cell = QWidget()
+        beside = text("", p["label"], serif(HINT, italic=True))
+        across = QHBoxLayout(cell)
+        across.setContentsMargins(0, 0, 0, 0)
+        across.setSpacing(M)
+        across.addWidget(field.widget)
+        across.addWidget(beside, 1)
+    return FormRow(label, field, note, beside, cell)
 
 
 def mnemonic_labels(labels: list[str]) -> list[str]:

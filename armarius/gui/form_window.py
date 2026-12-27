@@ -40,7 +40,6 @@ from ..port import (
 )
 from . import eval_seam, form_fields
 from .choices import NarrowingPick, PickerButton
-from .eval_seam import FormEvaluator
 from .form_fields import FIELDS, Field, FormRow, Rows, Said
 from .listed_field import Asks, ListedField
 from .markup_html import marked
@@ -48,14 +47,11 @@ from .style.frame import CLOSE
 from .style.pieces import data_font, serif, text
 from .style.tokens import (
     DATA,
-    HINT,
-    LABEL,
     NARROW,
     PICKER_HEIGHT,
     PICKER_WIDTH,
     VALUE,
     WIDE,
-    XS,
     L,
     M,
     S,
@@ -81,7 +77,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         parent: QWidget | None,
         ask: Callable[[QDialog], object],
         *,
-        evaluator: FormEvaluator | None = None,
+        evaluator: eval_seam.FormEvaluator | None = None,
     ) -> None:
         """`again` asks the form from the saga as it now is, for after a
         refusal; `send` has what the answers became done, and answers what
@@ -97,7 +93,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.again, self.send, self.ask = again, send, ask
         self._baseline: FormBaseline[Built] = FormBaseline(request=request)
         self._evaluator, self._asked = ev, initial
-        self._eval_failed = self._closed = False
+        self._eval_failed = self._closed = self._waits = False
         self._draft: dict[str, Answer] = {}
         self._eval = ev.coalescer(self, self._on_eval) if ev else None
         #: What was agreed to; nothing until it is made.
@@ -232,6 +228,17 @@ class FormWindow[Built = Command, Done = Applied](Window):
             return
         self._draw_asked(asked)
 
+    def _sync_confirm(self) -> None:
+        if not self._closed:
+            self.confirm.setEnabled(
+                not (
+                    self._baseline.over
+                    or self._eval_failed
+                    or self._waits
+                    or self._busy()
+                )
+            )
+
     def _draw_asked(self, asked: Asked) -> None:
         """Draw what the form asks of someone who has answered so far. A
         question still asked keeps its field, and so the focus in it."""
@@ -283,8 +290,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.says.setText(said)
         self._foot.setVisible(bool(said))
         self.confirm.setText(asked.confirm or self.request.confirm)
-        waits = self._listing and (bool(problem) or any(q.unmade for q in shown))
-        self.confirm.setEnabled(not (self._baseline.over or waits or self._busy()))
+        self._waits = self._listing and (bool(problem) or any(q.unmade for q in shown))
+        self._sync_confirm()
         if self.isVisible() and not self.isMaximized() and not self._listing:
             self.page.updateGeometry()
             QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
@@ -327,26 +334,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             field = Field(listed, listed.show_question)
         else:
             field = self._opening(question, said)
-        label = text("", self.p["label"], serif(LABEL))
-        label.setBuddy(field.widget)
-        # An underlined letter isn't kerned, so a label draws a little wider
-        # than Qt measures it.
-        label.setContentsMargins(0, 0, XS, 0)
-        if question.kind == "long_text":  # beside its first line
-            label.setAlignment(Qt.AlignmentFlag.AlignTop)
-            label.setContentsMargins(0, S, XS, 0)
-        note = text("", self.p["label"], serif(HINT, italic=True), wrap=True)
-        note.setTextFormat(Qt.TextFormat.PlainText)
-        beside, cell = None, field.widget
-        if question.kind == "short_text":
-            cell = QWidget()
-            beside = text("", self.p["label"], serif(HINT, italic=True))
-            across = QHBoxLayout(cell)
-            across.setContentsMargins(0, 0, 0, 0)
-            across.setSpacing(M)
-            across.addWidget(field.widget)
-            across.addWidget(beside, 1)
-        row = self._rows[key] = FormRow(label, field, note, beside, cell)
+        row = self._rows[key] = form_fields.make_row(question, field, self.p)
         return row
 
     def _opening(self, question: Question, said: Said) -> Field:
@@ -388,15 +376,23 @@ class FormWindow[Built = Command, Done = Applied](Window):
         key: str,
         value: str,
         ticks: tuple[Ticked, ...],
+        still: Callable[[], bool],
         done: Callable[[Ticked | None], None],
     ) -> None:
         self.confirm.setEnabled(False)
         args = (self.request, self._evaluator, self.given, (key, value, ticks))
-        ui = (self._asked_first, self._refused, lambda: self._closed, self._draw)
-        eval_seam.dispatch_tick(*args, ui, done)
+        ui = (
+            self._asked_first,
+            self._refused,
+            lambda: self._closed,
+            self._sync_confirm,
+        )
+        eval_seam.dispatch_tick(*args, ui, still, done)
 
     def _asked_first[Picked](
-        self, request: FormRequest[Picked], evaluator: FormEvaluator | None = None
+        self,
+        request: FormRequest[Picked],
+        evaluator: eval_seam.FormEvaluator | None = None,
     ) -> Picked | None:
         """What a box over this one answers with; None if it was cancelled."""
         p, ask = self.p, self.ask

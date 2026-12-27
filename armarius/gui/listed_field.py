@@ -49,8 +49,17 @@ class Asks:
     said: Callable[[Answer], None]
     #: Told why one couldn't be ticked.
     refused: Callable[[str], None]
-    #: Asks what ticking an entry with that key needs to know; delivers None if cancelled.
-    tick: Callable[[str, tuple[Ticked, ...], Callable[[Ticked | None], None]], None]
+    #: Asks what ticking an entry with that key needs to know; checks `still`
+    #: before opening a follow-up and delivers None if cancelled.
+    tick: Callable[
+        [
+            str,
+            tuple[Ticked, ...],
+            Callable[[], bool],
+            Callable[[Ticked | None], None],
+        ],
+        None,
+    ]
     #: Agrees to the answers as they stand.
     agree: Callable[[], None]
 
@@ -84,7 +93,7 @@ class ListedField(QWidget):
         self._draft_ticks: tuple[Ticked, ...] = (
             question.now if isinstance(question.now, tuple) else ()
         )
-        self._pending_ticks: dict[str, int] = {}
+        self._pending_ticks: dict[str, set[int]] = {}
         self._tick_gen = 0
         self.destroyed.connect(lambda: setattr(self, "_alive", False))
         self.column = QVBoxLayout(self)
@@ -256,7 +265,7 @@ class ListedField(QWidget):
         self.again.setVisible(
             entry is not None
             and entry.key in self.question.again
-            and self._state(entry.key) == _TICKED
+            and any(t.value == entry.key for t in self._ticks)
         )
 
     def _agree(self, _item: QListWidgetItem) -> None:
@@ -281,18 +290,24 @@ class ListedField(QWidget):
         be."""
         self._tick_gen += 1
         gen = self._tick_gen
-        self._pending_ticks[key] = gen
+        self._pending_ticks.setdefault(key, set()).add(gen)
+
+        def still() -> bool:
+            return self._alive and gen in self._pending_ticks.get(key, ())
 
         def done(ticked: Ticked | None) -> None:
-            if not self._alive or self._pending_ticks.get(key) != gen:
+            if not still():
                 return
-            self._pending_ticks.pop(key, None)
+            gens = self._pending_ticks[key]
+            gens.discard(gen)
+            if not gens:
+                self._pending_ticks.pop(key, None)
             if ticked is not None:
                 self._draft_ticks = (*self._draft_ticks, ticked)
                 self.asks.said(self._draft_ticks)
             self._sync_checks()
 
-        self.asks.tick(key, self._ticks, done)
+        self.asks.tick(key, self._ticks, still, done)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Up, Down, PgUp and PgDn typed in the search box move the list, so the
