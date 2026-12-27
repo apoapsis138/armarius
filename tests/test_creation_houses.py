@@ -36,6 +36,7 @@ from armarius.catalog import (
     Catalog,
     EntryRef,
     House,
+    VirtueOrFlaw,
     load_definitive_edition,
 )
 from armarius.commands import (
@@ -130,9 +131,19 @@ def test_each_house_gives_what_the_book_says_for_free(
     ] == [*(("", *entry) for entry in outright), *picks]
     grants = [taken.grant for taken in now.virtues_and_flaws]
     grants += [grant for held_one in now.abilities for grant in held_one.grants]
+    expected = {
+        (f"house_{name}", f"House {name.replace('_', ' ').title()}", DE_BOOK, 46)
+    }
+    # A House Virtue that grants the Ability itself leaves its own mark alongside.
+    for entry_id, _ in outright:
+        entry = houses.get(entry_id)
+        if isinstance(entry, VirtueOrFlaw) and entry.grants.abilities:
+            expected.add(
+                (entry.id, f"given by {entry.name}", DE_BOOK, entry.citation.page)
+            )
     assert {
         (grant.by, grant.reason, grant.book, grant.page) for grant in grants if grant
-    } == {(f"house_{name}", f"House {name.replace('_', ' ').title()}", DE_BOOK, 46)}
+    } == expected
     assert [(held.id, held.xp, held.granted_xp) for held in now.abilities] == (
         [(ability, 5, 5)] if ability else []
     )

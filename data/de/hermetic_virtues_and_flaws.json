@@ -1,0 +1,1392 @@
+{
+  "entries": [
+    {
+      "id": "vf_affinity_with_art",
+      "kind": "virtue",
+      "name": "Affinity with {art}",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "art",
+          "kind": "art"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 69,
+      "verified": true,
+      "text": "Your Advancement Totals for one Hermetic Art are increased by one half, rounded up. At character creation, any experience points you put into that Art are also increased by one half (rounded up), and you may exceed the normal recommended limits. You may take this Virtue twice, for two different Arts.",
+      "most_copies": 2,
+      "most_alike": 1,
+      "creation": {
+        "xp_increases": [
+          {
+            "numerator": 1,
+            "denominator": 2,
+            "chosen": "art"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Half as much again, rounded up, to Advancement Totals for the Art",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        },
+        {
+          "effect": "May exceed the normal recommended limits for that Art at creation",
+          "at_table": "Those limits are advice, which the player judges at creation."
+        }
+      ]
+    },
+    {
+      "id": "vf_clan_ilfetu",
+      "kind": "virtue",
+      "name": "Clan Ilfetu",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 73,
+      "verified": true,
+      "text": "The character is a member of Clan Ilfetu within House Bjornaer, and has received extra training in the rituals of the House. You receive 50 extra experience points that may be spent on House Bjornaer Lore, Magic Lore (with a specialty in the Great Beasts), and Gothic, the dead language that the House uses for all of its rituals. It is possible that the magus has also been Initiated into the Esoteric Mystery of Divination and Augury (see *The Mysteries Revised Edition*, page 58); if so, that Virtue must be purchased with the normal allowance of ten points of Virtues and Flaws. Clan Ilfetu teaches the Divination method of haemagmomancy, which is divination by observing the blood splatters of wounded animals; this gives the following bonuses to Divination: +5 family, +3 Corpus. See *Houses of Hermes: Mystery Cults*, page 12, for more details on House Bjornaer and the role of Clan Ilfetu.",
+      "summary": "+50 xp for House Bjornaer Lore, Magic Lore (Great Beasts) and Gothic; haemagmomancy Divination bonuses +5 family, +3 Corpus.",
+      "creation_xp": {
+        "xp": 50,
+        "abilities": [
+          {
+            "id": "ab_organization_lore",
+            "detail": "House Bjornaer"
+          },
+          {
+            "id": "ab_magic_lore"
+          },
+          {
+            "id": "ab_dead_language",
+            "detail": "Gothic"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "house",
+            "house": "house_bjornaer"
+          },
+          "words": "Clan Ilfetu is only for a magus of House Bjornaer."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Haemagmomancy Divination bonuses (+5 family, +3 Corpus)",
+          "moment": "Familiars and creatures",
+          "rules": "Mysteries and Initiation"
+        },
+        {
+          "effect": "Magic Lore specialty in the Great Beasts",
+          "at_table": "The player writes the specialty when spending the experience."
+        }
+      ]
+    },
+    {
+      "id": "vf_cyclic_magic_positive",
+      "kind": "virtue",
+      "name": "Cyclic Magic (positive)",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "cycle",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 75,
+      "verified": true,
+      "text": "Your magic is attuned to some cycle of nature (solar, lunar, or seasonal, for example) and as such, is more potent at specific times. At those times, you receive a +3 bonus to all Casting Scores. The bonus also applies to Lab Totals if the positive part of the cycle covers the whole season. The cycle of your magic must be regular and approved by the storyguide. Furthermore, the length of time when the bonus applies must be equal to the amount of time when it does not.",
+      "modifiers": [
+        {
+          "total": "formulaic_casting",
+          "affects": "score",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "positive_magic_cycle"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "+3 to Spontaneous and Ritual Casting Scores during the positive part of the cycle",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "+3 to Lab Totals when the positive part of the cycle covers the whole season",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_deft_form",
+      "kind": "virtue",
+      "name": "Deft {form}",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "form",
+          "kind": "form"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 75,
+      "verified": true,
+      "text": "You are particularly skilled with one Form. You suffer no penalty to the Casting Total casting spells in that Form when using non-standard voicings/gestures (see page 216), including using no voice or gestures because you are in a non-human form. Voice Range spells still have a Range based on how loudly you are speaking.",
+      "not_applied": [
+        {
+          "effect": "No penalty to Casting Totals for spells in that Form when using non-standard voicings or gestures",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_diedne_magic",
+      "kind": "virtue",
+      "name": "Diedne Magic",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 76,
+      "verified": true,
+      "text": "Your magic lineage and traditions are from the druids and the vanquished former house of Diedne, making you especially skilled with Spontaneous magic. When you cast a Spontaneous spell without expending Fatigue, you may choose to divide by 5 or by 2. If you choose to divide by 5, you need not roll a stress die, and cannot botch, just as normal. If you choose to divide by 2, you must roll a stress die, and may botch.\n\nWhen you expend Fatigue on casting a spontaneous spell, the lowest applicable Art is doubled before the whole total is divided by two. You still roll a stress die, and may botch.\n\nYou must keep your lineage hidden from the Order, giving you a Major Story Flaw — Dark Secret is an obvious choice, but you may choose a different one with troupe approval. This is in addition to your normal allowance of Flaws, and does not grant you any points with which to buy Virtues.",
+      "summary": "Fatigueless Spontaneous spells may divide by 2 (stress die) instead of 5; with Fatigue, lowest Art doubled before halving.",
+      "grants": {
+        "slots": [
+          {
+            "key": "story_flaw",
+            "name": "Major Story Flaw",
+            "kind": "flaw",
+            "size": "major",
+            "category": "story",
+            "about": "hiding their Diedne lineage, such as Dark Secret"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "Fatigueless Spontaneous spells may divide by 2 with a stress die; Fatiguing Spontaneous spells double the lowest applicable Art before halving",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_the_enigma",
+      "kind": "virtue",
+      "name": "The Enigma",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 78,
+      "verified": true,
+      "text": "You have been initiated into the Outer Mystery of The Enigma (see page 235), and thus are a member of House Criamon. You have a score of 1 in Enigmatic Wisdom. Note that all Criamon magi get this Virtue free at character creation.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_enigmatic_wisdom"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "house",
+            "house": "house_criamon"
+          },
+          "words": "The Enigma is for a magus of House Criamon."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Outer Mystery of The Enigma",
+          "moment": "Familiars and creatures",
+          "rules": "Mysteries and Initiation"
+        }
+      ]
+    },
+    {
+      "id": "vf_extractor_of_form_vis",
+      "kind": "virtue",
+      "name": "Extractor of {form} Vis",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "form",
+          "kind": "form"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 78,
+      "verified": true,
+      "text": "The magus can extract (Form) vis from a Magic aura, but only if the features of the aura exemplify the Form. For example, an aura on the shores of a lake might exemplify Aquam, an aura at a burial-site exemplifies Corpus, etc. Extracting vis in this way is a Laboratory activity; the magus extracts a number of pawns of Vis equal to a tenth of his Creo Vim (Form) Lab Total (round up). Obviously, he needs to have a Laboratory in the aura too, and, of course, the magus can choose to extract Vim vis instead (see page 250). This Virtue may be taken multiple times (once for each Form).",
+      "most_copies": null,
+      "most_alike": 1,
+      "not_applied": [
+        {
+          "effect": "Extract pawns of that Form's vis equal to a tenth of Creo Vim (Form) Lab Total, rounded up, from an aura exemplifying it",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_faerie_magic",
+      "kind": "virtue",
+      "name": "Faerie Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 79,
+      "verified": true,
+      "text": "You have been initiated into the Outer Mystery of Faerie Magic (see page 236), and thus are a member of House Merinita. You have the Ability Faerie Magic 1. Note that all Merinita magi gain this Virtue for free at character generation.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_faerie_magic"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "house",
+            "house": "house_merinita"
+          },
+          "words": "Faerie Magic is for a magus of House Merinita."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Outer Mystery of Faerie Magic",
+          "moment": "Familiars and creatures",
+          "rules": "Mysteries and Initiation"
+        }
+      ]
+    },
+    {
+      "id": "vf_faerie_raised_magic",
+      "kind": "virtue",
+      "name": "Faerie-Raised Magic",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 79,
+      "verified": true,
+      "text": "The character's experience with faeries and the Faerie realm has conditioned him to invent spells very quickly; to him, Formulaic spells seem like inherent powers that you can learn through observation and experimentation. Because of this, he can teach himself spells outside of the laboratory. You may spend experience points from Exposure, Adventure, and Practice on spells you could normally invent that mimic faerie powers or other supernatural effects your character has observed that season.\n\nTo invent a spell in this way, the magus's Technique + Form + Intelligence + Magic Theory must at least equal (the spell's level – 10), and you must spend a number of experience points equal to (the spell magnitude + 4). Spells of level 5 or less cost their level in experience points (but always at least 1). For example, a level 2 spell costs 2 experience points, and a Level 15 spell costs 7 experience points. The magus cannot invent Ritual spells in this way.\n\nIf the magus already knows a spell that is similar to one he wishes to invent (see Similar Spells, page 260), any experience points you spend towards learning that spell are increased by one-half, rounded up. This means that a level 25 spell would cost 6 experience points instead of 9, for example.\n\nThis Virtue also includes the Virtue Spell Improvisation. That is, you may add the magnitude of a known Formulaic spell as a bonus to your character's Casting Total when spontaneously casting a spell that is similar to it.\n\nIf you take this Virtue during character creation, you should normally take the Faerie Upbringing Flaw. Because the magus's master also had to teach him about human society, he probably had less time to teach him Hermetic magic. It is possible that the apprentice invented Formulaic spells quickly enough on his own to compensate for this, but you might take the Weak Parens Flaw to suggest this limitation of his apprenticeship.",
+      "summary": "Invent spells mimicking observed supernatural effects using Exposure, Adventure or Practice xp (magnitude + 4 xp each); includes Spell Improvisation.",
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_spell_improvisation"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_faerie_upbringing",
+            "least": 1
+          },
+          "strength": "should",
+          "words": "Normally taken with Faerie Upbringing during character creation."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Learn non-Ritual Formulaic spells mimicking observed supernatural effects from Exposure, Adventure, or Practice experience outside the laboratory",
+          "moment": "Play a season",
+          "rules": "Experience, advancement, and seasonal activities"
+        }
+      ]
+    },
+    {
+      "id": "vf_gentle_gift",
+      "kind": "virtue",
+      "name": "Gentle Gift",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 82,
+      "verified": true,
+      "text": "Unlike other magi, whose Magical nature disturbs normal people and animals, your Gift is subtle and quiet. You do not suffer the usual penalties when interacting with people and animals.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "fact",
+            "fact": {
+              "name": "has_the_gift"
+            }
+          },
+          "words": "Gentle Gift is only for a character who has The Gift."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_blatant_gift",
+              "least": 1
+            }
+          },
+          "words": "No one may have both Gentle Gift and Blatant Gift."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "No social penalties of The Gift with people and animals",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
+        }
+      ]
+    },
+    {
+      "id": "vf_harnessed_magic",
+      "kind": "virtue",
+      "name": "Harnessed Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 85,
+      "verified": true,
+      "text": "You have great control over your spells. You are able to cancel any of your spells simply by concentrating. You can even cancel the magic in magic items which you created. The act of canceling your magic should be treated as if you were casting a spell for timing and concentration purposes. If you are distracted and fail a Concentration roll, another attempt may be made in a later round. Spells and magic items can be canceled out over any distance, but once they have been canceled, you must recast a spell or reinvest a power in a magic item to start the effect again.\n\nThe drawback is that when you die, all of your spells and magic items sputter out.",
+      "not_applied": [
+        {
+          "effect": "Cancel own spells and created magic items at any distance by concentrating; all end at death",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_heartbeast",
+      "kind": "virtue",
+      "name": "Heartbeast",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 85,
+      "verified": true,
+      "text": "You have been initiated into the Outer Mystery of the Heartbeast (see page 233), and thus are a member of House Bjornaer. You start with the Ability Heartbeast 1. Note that all Bjornaer magi gain this Virtue for free at character creation.",
+      "grants": {
+        "abilities": [
+          {
+            "id": "ab_heartbeast"
+          }
+        ]
+      },
+      "requires": [
+        {
+          "condition": {
+            "kind": "house",
+            "house": "house_bjornaer"
+          },
+          "words": "Heartbeast is for a magus of House Bjornaer."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Outer Mystery of the Heartbeast",
+          "moment": "Familiars and creatures",
+          "rules": "Mysteries and Initiation"
+        }
+      ]
+    },
+    {
+      "id": "vf_life_boost",
+      "kind": "virtue",
+      "name": "Life Boost",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 91,
+      "verified": true,
+      "text": "You may boost your Formulaic or Ritual spell casting totals by expending additional Fatigue levels. Each Fatigue level gives you an additional bonus of +5 on the roll, which can yield very impressive Penetration totals. You may burn more Fatigue levels than you possess. If you do, you must Soak damage, without the help of armor. The Damage total is 5 for every additional Fatigue level spent, plus a stress die. Thus, if you spend three additional levels, you must Soak a damage of 15 + stress die, with your Soak (no armor) + stress die. Fatigue levels spent in this way are spent regardless of the success or failure of the casting roll, and any wounds taken are similarly taken even if you fail to cast the spell. You can kill yourself doing this. The total number of Fatigue levels to be used must be committed before the casting roll is made.",
+      "summary": "Spend extra Fatigue levels for +5 each to Formulaic/Ritual Casting Totals; beyond your Fatigue, Soak 5 per level + stress die.",
+      "not_applied": [
+        {
+          "effect": "Spend extra Fatigue levels before rolling for +5 each to Formulaic or Ritual Casting Totals",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Soak 5 per overflowing Fatigue level + stress die without armor",
+          "moment": "Roll at the table",
+          "rules": "Combat and harm"
+        }
+      ]
+    },
+    {
+      "id": "vf_method_caster",
+      "kind": "virtue",
+      "name": "Method Caster",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 98,
+      "verified": true,
+      "text": "You are excellent at formulaic spells, as you have perfected a consistent and precise method for casting them. You gain a +3 bonus to the Casting Total of any Formulaic or Ritual spell you cast. However, if you vary at all from your precise method (by altering your gestures or voicing), you do not get this bonus.",
+      "modifiers": [
+        {
+          "total": "formulaic_casting",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "exact_casting_method"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "+3 to Ritual Casting Totals when using the exact casting method",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_mythic_blood",
+      "kind": "virtue",
+      "name": "Mythic Blood",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 99,
+      "verified": true,
+      "text": "You are a blood descendant of either a wizard of legend (possibly one of the Twelve Founders, or some other ancient and powerful sorcerer) or a supernatural being (such as a dragon).\n\nYour potent Gift means that you do not lose Fatigue levels if your Casting Total falls short of the level of a formulaic spell by ten points or less, although you do lose Fatigue if the spell fails completely. When casting Ritual spells, lose three fewer Fatigue levels than normal. This means that you lose no Fatigue levels if you succeed, or fail by ten points or less. You must expend Fatigue normally to cast Spontaneous magic, and if you fail to cast a Formulaic spell you lose the normal number of Fatigue levels.\n\nAdditionally, you may choose one special magic feat which you can invoke at will and cancel at will, as often as you like. Invoking this feat takes as long as fast-casting a Mastered Formulaic spell (see page 213), and requires the same level of concentration. The effect should be designed as a non-Ritual Hermetic effect, with a level + Penetration limited as below. The Penetration of the effect is not modified by the magus's Penetration Ability score, and cannot be negative, so that the highest possible level of the effect is 30.\n\n| Invocation | Level + Penetration |\n| --- | --- |\n| Neither speak nor gesture | 15 |\n| Gesture | 20 |\n| Speak | 25 |\n| Speak and gesture | 30 |\n\nThis Virtue includes a Minor Magical Focus in an area related to your legendary ancestor and a hereditary Minor Personality Flaw (both at no extra cost). Mythic Blood is not particularly uncommon in the Order of Hermes, so this Virtue does not grant any Reputation.",
+      "summary": "No Fatigue loss if Formulaic spells fall short by 10 or less; Rituals cost 3 fewer Fatigue; one at-will magic feat (level+Penetration up to 30).",
+      "grants": {
+        "slots": [
+          {
+            "key": "minor_focus",
+            "name": "Minor Magical Focus",
+            "kind": "virtue",
+            "size": "minor",
+            "category": "hermetic",
+            "about": "a Minor Magical Focus in an area related to their legendary ancestor"
+          },
+          {
+            "key": "personality_flaw",
+            "name": "Minor Personality Flaw",
+            "kind": "flaw",
+            "size": "minor",
+            "category": "personality",
+            "about": "hereditary, from their legendary ancestor"
+          }
+        ]
+      },
+      "not_applied": [
+        {
+          "effect": "No Fatigue loss when a Formulaic spell falls short by 10 or less, and 3 fewer Fatigue levels on Ritual spells",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "At-will non-Ritual Hermetic feat with level + Penetration up to 15–30 by invocation",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_quiet_magic",
+      "kind": "virtue",
+      "name": "Quiet Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 105,
+      "verified": true,
+      "text": "You can cast spells using only a soft voice at no penalty, and at only a –5 penalty if you do not speak at all. You gain no benefits from using your voice normally but gain the normal benefit for using a booming voice. The range of Voice Range spells is determined normally, based on how loud your voice is.\n\nYou may take this Virtue twice, and eliminate the penalty altogether.",
+      "most_copies": 2,
+      "most_alike": 2,
+      "not_applied": [
+        {
+          "effect": "Soft voice at no penalty and silent casting at –5, or no penalty when taken twice",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_skilled_parens",
+      "kind": "virtue",
+      "name": "Skilled Parens",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 108,
+      "verified": true,
+      "text": "Your parens was more powerful, or a better teacher, than is common. You gain an additional 60 experience points and 30 spell levels during apprenticeship. This Virtue has no effect on your study after apprenticeship, but you still have a close relationship with a powerful magus.",
+      "modifiers": [
+        {
+          "total": "creation_xp",
+          "target": "stage_apprenticeship",
+          "amount": 60
+        },
+        {
+          "total": "creation_xp",
+          "target": "stage_starting_spells",
+          "amount": 30
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Close relationship with a powerful parens",
+          "at_table": "It makes stories, which the storyguide tells."
+        }
+      ]
+    },
+    {
+      "id": "vf_special_circumstances",
+      "kind": "virtue",
+      "name": "Special Circumstances",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "circumstances",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 109,
+      "verified": true,
+      "text": "You are able to perform magic better in certain uncommon situations (such as during a storm or while touching the target), gaining a +3 bonus to your Casting Scores and Magic Resistance. (A character only gains a bonus to Magic Resistance if she has Magic Resistance from another source.) You may take this Virtue more than once, but you only gain a +3 bonus even if more than one set of circumstances applies.",
+      "most_copies": null,
+      "most_alike": 1,
+      "modifiers": [
+        {
+          "kind": "unstacked",
+          "among": "special_circumstances",
+          "total": "formulaic_casting",
+          "affects": "score",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "special_circumstances"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "+3 to Spontaneous and Ritual Casting Scores in those circumstances",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "+3 to Magic Resistance in those circumstances (if they have Magic Resistance from another source)",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        }
+      ]
+    },
+    {
+      "id": "vf_spell_improvisation",
+      "kind": "virtue",
+      "name": "Spell Improvisation",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 109,
+      "verified": true,
+      "text": "The magus may add the magnitude of a Formulaic spell he knows as a bonus to his Casting Total when Spontaneously casting a spell that is similar to it (see Similar Spells, page 260). This includes fast-casting a spell that is the same as or very similar to one of his Formulaic spells, though he does not get this bonus if he has the Fast Cast Ability for a mastered spell, since in that case you add his Mastery Ability instead. This bonus does not stack with other bonuses to his Casting Total, nor does it stack with itself if the magus happens to know several similar spells.",
+      "not_applied": [
+        {
+          "effect": "Add a similar known Formulaic spell's magnitude to Spontaneous Casting Totals (does not stack with other bonuses to the Casting Total or itself)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_tethered_magic",
+      "kind": "virtue",
+      "name": "Tethered Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 113,
+      "verified": true,
+      "text": "You can pass control of your non-Ritual spells to others, just as if they were the caster, \"tethering\" the magic to them for the spell's duration. You may also tether a spell to an object, which can then transfer the spell to an appropriate target when it comes into range. This can even be done whenever you activate an effect in a magic item. However, a side effect of this sort of magic is that all of your spells and the effects of any magic items you activate are Arcane Connections to you.",
+      "not_applied": [
+        {
+          "effect": "Pass control of non-Ritual spells or item effects to others or objects; all spells and activated item effects are Arcane Connections to the caster",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_verditius_magic",
+      "kind": "virtue",
+      "name": "Verditius Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 114,
+      "verified": true,
+      "text": "You have been initiated into the Outer Mystery of Verditius Magic (see page 240), and thus are a member of House Verditius. Note that all Verditius magi gain this Virtue for free at character creation.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "house",
+            "house": "house_verditius"
+          },
+          "words": "Verditius Magic is for a magus of House Verditius."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Outer Mystery of Verditius Magic",
+          "moment": "Familiars and creatures",
+          "rules": "Mysteries and Initiation"
+        }
+      ]
+    },
+    {
+      "id": "vf_blatant_gift",
+      "kind": "flaw",
+      "name": "Blatant Gift",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 120,
+      "verified": true,
+      "text": "People immediately realize that there is something strange about you, even if they do not know you are a magus. Animals are extremely disturbed, frightened, and possibly enraged by your presence. You suffer a –6 penalty on all interaction rolls with normal people and animals, and should see page 203 for further discussion of this Flaw's effects.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "fact",
+            "fact": {
+              "name": "has_the_gift"
+            }
+          },
+          "words": "Blatant Gift is only for a character who has The Gift."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–6 to interaction rolls with normal people and animals, and people immediately sense something strange",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
+        }
+      ]
+    },
+    {
+      "id": "vf_bound_magic",
+      "kind": "flaw",
+      "name": "Bound Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 120,
+      "verified": true,
+      "text": "When you die, all of your spells end abruptly and any magic items that you created cease to function. You cannot take this Flaw with Harnessed Magic (page 85), as that Virtue already includes this effect.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_harnessed_magic",
+              "least": 1
+            }
+          },
+          "words": "No one may have both Bound Magic and Harnessed Magic."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "All spells and created magic items cease to function when the magus dies",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_brutal_artist",
+      "kind": "flaw",
+      "name": "Brutal Artist",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 121,
+      "verified": true,
+      "text": "This Flaw is only available to magi of House Jerbiton. The magus creates and enjoys art that is ugly, according to his Housemates. He suffers a –3 penalty on social rolls with Jerbiton magi, and cannot develop a positive Reputation in the House, because his mind is so obviously disturbed. This restricts his involvement in the leagues (see *Houses of Hermes: Societates*, page 53). Over time, the character might convince his sodales that his work is not ugly, but this requires stories, much as removing any other Flaw.",
+      "modifiers": [
+        {
+          "total": "every_roll",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "social_with_jerbiton_magi"
+          }
+        }
+      ],
+      "requires": [
+        {
+          "condition": {
+            "kind": "house",
+            "house": "house_jerbiton"
+          },
+          "words": "Brutal Artist is only for a magus of House Jerbiton."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Cannot develop a positive Reputation in House Jerbiton, and restricted involvement in the leagues",
+          "moment": "Make a magus",
+          "rules": "Arts, the Gift, and vis"
+        }
+      ]
+    },
+    {
+      "id": "vf_ceremonial_spontaneous_magic",
+      "kind": "flaw",
+      "name": "Ceremonial Spontaneous Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "You need time and effort to focus your Spontaneous magic. You can only cast Spontaneous spells using the rules for Ceremonial Casting (page 217). This Flaw is not compatible with Difficult Spontaneous Magic or Weak Spontaneous Magic.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_difficult_spontaneous_magic",
+              "least": 1
+            }
+          },
+          "words": "No one may have both Ceremonial Spontaneous Magic and Difficult Spontaneous Magic."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_weak_spontaneous_magic",
+              "least": 1
+            }
+          },
+          "words": "No one may have both Ceremonial Spontaneous Magic and Weak Spontaneous Magic."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "May only cast Spontaneous spells using Ceremonial Casting",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_clumsy_magic",
+      "kind": "flaw",
+      "name": "Clumsy Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 122,
+      "verified": true,
+      "text": "You have trouble targeting your spells accurately. Any aiming roll is subject to disastrous failure: an aiming roll of 0 is automatically a botch. (Aiming rolls do not count as mystical rolls for the purposes of gaining Warping Points.) You receive a –3 penalty to any rolls involving Finesse.",
+      "modifiers": [
+        {
+          "total": "ability",
+          "target": "ab_finesse",
+          "amount": -3
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "An aiming roll of 0 is automatically a botch",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_consumed_casting_tools",
+      "kind": "flaw",
+      "name": "Consumed Casting Tools",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 123,
+      "verified": true,
+      "text": "The character's casting tools are magically consumed after he uses them. It takes an hour to make a new casting tool. Regular casting tools do not allow the magus to make multiple copies of them, so he may not stock up on casting tools. Making a casting tool for a spell that already has a casting tool erases the magical connection from the existing tool to the spell. The magus does not need a laboratory to make casting tools. This Flaw may only be taken by Verditius magi.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "house",
+            "house": "house_verditius"
+          },
+          "words": "Consumed Casting Tools is only for a magus of House Verditius."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Casting tools are consumed on use and take an hour to remake, one per spell",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_cyclic_magic_negative",
+      "kind": "flaw",
+      "name": "Cyclic Magic (negative)",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "cycle",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 124,
+      "verified": true,
+      "text": "As with the Hermetic Virtue, your magic is attuned to some cycle of nature and is less potent at specific times. You have a –3 penalty to all Lab Totals and Casting Scores during that time. The penalty applies to Lab Totals even if the negative period does not cover the whole of the season. The length of time during which you are at a disadvantage must be equal to the time when there is no penalty.",
+      "modifiers": [
+        {
+          "total": "formulaic_casting",
+          "affects": "score",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "negative_magic_cycle"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "–3 to Spontaneous and Ritual Casting Scores during the negative part of the cycle",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "–3 to Lab Totals whenever the negative period falls in the season",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_deficient_form",
+      "kind": "flaw",
+      "name": "Deficient {form}",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "form",
+          "kind": "form"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 125,
+      "verified": true,
+      "text": "Almost all totals (including Casting Totals and Lab Totals, but excluding Magic Resistance) to which a particular Form is added are halved. Advancement Totals are not halved. Experience points required are based on the actual value of the Form, before halving.",
+      "not_applied": [
+        {
+          "effect": "Casting Totals using that Form are halved",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Lab Totals using that Form are halved",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_deficient_technique",
+      "kind": "flaw",
+      "name": "Deficient {technique}",
+      "size": "major",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "technique",
+          "kind": "technique"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 125,
+      "verified": true,
+      "text": "All totals, including Lab and Casting totals, including a particular Technique are halved. Advancement Totals are not halved. Experience points required are based on the actual value of the Technique, before halving.",
+      "not_applied": [
+        {
+          "effect": "Casting Totals using that Technique are halved",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Lab Totals using that Technique are halved",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_deleterious_circumstances",
+      "kind": "flaw",
+      "name": "Deleterious Circumstances",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "circumstances",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 125,
+      "verified": true,
+      "text": "All your magic totals, excluding Magic Resistance, are halved under certain uncommon circumstances. This can be your state, such as sitting or wet, the target of the magic, such as wild animals or iron, or the place where you are casting the magic, such as a city or high up a mountain.",
+      "modifiers": [
+        {
+          "kind": "ratio",
+          "total": "formulaic_casting",
+          "change": "multiply",
+          "numerator": 1,
+          "denominator": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "deleterious_circumstances"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Spontaneous and Ritual Casting Totals halved in those circumstances",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Lab Totals halved in those circumstances",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_difficult_spontaneous_magic",
+      "kind": "flaw",
+      "name": "Difficult Spontaneous Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 126,
+      "verified": true,
+      "text": "Spontaneous magic is always an effort for you. You cannot cast Spontaneous spells without exerting yourself. However, when you do exert yourself, you cast spells as any other magus.\n\nThis Flaw may be combined with Weak Spontaneous Magic (page 153) to create a magus who cannot use Spontaneous magic at all.",
+      "not_applied": [
+        {
+          "effect": "Cannot cast Spontaneous spells without exerting Fatigue",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_environmental_magic_condition",
+      "kind": "flaw",
+      "name": "Environmental Magic Condition",
+      "size": "major",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "condition",
+          "kind": "words"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 127,
+      "verified": true,
+      "text": "All of the character's Casting and Lab Totals are halved in certain common conditions related to his environment, for example, whenever he is inside. Note that this should be significantly more restrictive than the Hermetic Flaw Deleterious Circumstances.",
+      "modifiers": [
+        {
+          "kind": "ratio",
+          "total": "formulaic_casting",
+          "change": "multiply",
+          "numerator": 1,
+          "denominator": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "environmental_magic_condition"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Spontaneous and Ritual Casting Totals halved in that condition",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Lab Totals halved in that condition",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_fettered_magic",
+      "kind": "flaw",
+      "name": "Fettered Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 130,
+      "verified": true,
+      "text": "All of your spells and the effects of any magic items you activate are Arcane Connections to you. You cannot take this with the Virtue Tethered Magic, as the Virtue already includes this effect.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_tethered_magic",
+              "least": 1
+            }
+          },
+          "words": "No one may have both Fettered Magic and Tethered Magic."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "All spells and activated magic item effects are Arcane Connections to the caster",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_flawed_parma_magica",
+      "kind": "flaw",
+      "name": "Flawed Parma Magica ({form})",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "form",
+          "kind": "form"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 130,
+      "verified": true,
+      "text": "Your Parma Magica is defective and provides only half the normal Magic Resistance against a certain Form. You may purchase this Flaw more than once for different Forms.",
+      "most_copies": null,
+      "most_alike": 1,
+      "not_applied": [
+        {
+          "effect": "Parma Magica gives only half normal Magic Resistance against that Form",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        }
+      ]
+    },
+    {
+      "id": "vf_hedge_wizard",
+      "kind": "flaw",
+      "name": "Hedge Wizard",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 132,
+      "verified": true,
+      "text": "Because of your esoteric magic, other magi distrust you, and more importantly, grant you no respect. You start with a negative Reputation within the Order of Hermes at level 3 as a hedge wizard, even though you are a member of the Order.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_hermetic",
+            "bad": true,
+            "score": 3,
+            "content": "Hedge Wizard"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_incompatible_arts",
+      "kind": "flaw",
+      "name": "Incompatible Arts",
+      "size": "minor",
+      "category": "hermetic",
+      "blanks": [
+        {
+          "name": "first technique",
+          "kind": "technique"
+        },
+        {
+          "name": "first form",
+          "kind": "form"
+        },
+        {
+          "name": "second technique",
+          "kind": "technique"
+        },
+        {
+          "name": "second form",
+          "kind": "form"
+        }
+      ],
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 134,
+      "verified": true,
+      "text": "For some reason you are completely unable to use two combinations of Techniques and Forms. For example, you may be unable to use Intellego Herbam and Intellego Animal. You may not use these Arts together even if one or both are requisites. This Flaw may be taken repeatedly with different combinations, but may not be combined with a Deficiency (see page 125).",
+      "most_copies": null,
+      "most_alike": 1,
+      "requires": [
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_deficient_form",
+              "least": 1
+            }
+          },
+          "words": "Incompatible Arts can't be combined with a Deficient Form."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_deficient_technique",
+              "least": 1
+            }
+          },
+          "words": "Incompatible Arts can't be combined with a Deficient Technique."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Cannot use those two Technique and Form combinations together, even as requisites",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_inconstant_magic",
+      "kind": "flaw",
+      "name": "Inconstant Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 134,
+      "verified": true,
+      "text": "The character's magic is easily distracted, and it stutters and starts. Spells that require his guidance (e.g. concentration, or aimed spells) after being cast are not immediately responsive, as if the character must focus the spell's attention, and spells that are triggered by a condition (such as Waiting Spells or enchanted devices) take about two minutes to activate, as if the magic had wandered off when the caster was not watching it carefully. Any magic items he creates with constant effects are interrupted at sunrise and sunset; the magic is not seamless. The character suffers a –3 penalty to all Finesse rolls.",
+      "modifiers": [
+        {
+          "total": "ability",
+          "target": "ab_finesse",
+          "amount": -3
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Guided spells lag, triggered spells take about two minutes to activate, and constant magic items break at sunrise and sunset",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_infamous_master",
+      "kind": "flaw",
+      "name": "Infamous Master",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 134,
+      "verified": true,
+      "text": "Your master was a diabolist, bumbler, fool, widely despised, or held in contempt for some other reason. Most magi expect little better from you. Even if you've done nothing wrong, you are treated as though you don't deserve to be a member of the Order. You have a bad Reputation of the appropriate type at level 3 among magi.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_hermetic",
+            "bad": true,
+            "score": 3,
+            "content": "Infamous Master"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vf_poor_formulaic_magic",
+      "kind": "flaw",
+      "name": "Poor Formulaic Magic",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 141,
+      "verified": true,
+      "text": "You are simply not very good at Formulaic magic. Subtract 5 from every roll that you make to cast Formulaic spells. This does not apply to Ritual spells.",
+      "modifiers": [
+        {
+          "total": "formulaic_casting",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "vf_short_ranged_magic",
+      "kind": "flaw",
+      "name": "Short-Ranged Magic",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 144,
+      "verified": true,
+      "text": "Halve your Casting Totals whenever you are not touching the target of the spell. Halve your Lab Total when designing an effect or spell that has a range greater than Touch, including Eye.",
+      "modifiers": [
+        {
+          "kind": "ratio",
+          "total": "formulaic_casting",
+          "change": "multiply",
+          "numerator": 1,
+          "denominator": 2,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "not_touching_the_target"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Spontaneous and Ritual Casting Totals halved when not touching the target",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        },
+        {
+          "effect": "Lab Total halved when designing a spell or effect with Range greater than Touch, including Eye",
+          "moment": "A laboratory season",
+          "rules": "Laboratory work"
+        }
+      ]
+    },
+    {
+      "id": "vf_spontaneous_casting_tools",
+      "kind": "flaw",
+      "name": "Spontaneous Casting Tools",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 145,
+      "verified": true,
+      "text": "The character must use casting tools to cast spontaneous spells just as he does for casting formulaic spells. He has 15 individual tools, one for each Art, which he must use in various combinations to cast spontaneous spells. This Flaw can only be taken by Verditius magi.",
+      "requires": [
+        {
+          "condition": {
+            "kind": "house",
+            "house": "house_verditius"
+          },
+          "words": "Spontaneous Casting Tools is only for a magus of House Verditius."
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Must use 15 Art casting tools to cast Spontaneous spells",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    },
+    {
+      "id": "vf_susceptibility_to_infernal_power",
+      "kind": "flaw",
+      "name": "Susceptibility to Infernal Power",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 146,
+      "verified": true,
+      "text": "You are especially vulnerable to the dark powers. Whenever you enter an area of Infernal influence, you must make a Stamina roll equal to or greater than the aura rating or become ill (–1 on all rolls). You get only half your normal Magic Resistance score against infernal effects, though if someone else's Parma Magica is protecting you, it counts normally.",
+      "modifiers": [
+        {
+          "total": "every_roll",
+          "amount": -1,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "ill_from_infernal_aura"
+          }
+        }
+      ],
+      "not_applied": [
+        {
+          "effect": "Stamina roll vs Infernal aura rating on entry or become ill",
+          "moment": "Roll at the table",
+          "rules": "Realms"
+        },
+        {
+          "effect": "Own Magic Resistance halved against infernal effects",
+          "moment": "Roll at the table",
+          "rules": "Penetration and resistance"
+        }
+      ]
+    },
+    {
+      "id": "vf_weak_parens",
+      "kind": "flaw",
+      "name": "Weak Parens",
+      "size": "minor",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 152,
+      "verified": true,
+      "text": "Your parens was less powerful or a worse teacher than normal. You gain 60 fewer experience points and 30 fewer spell levels from apprenticeship, for a total of 180 experience points and 90 levels of spells.",
+      "modifiers": [
+        {
+          "total": "creation_xp",
+          "target": "stage_apprenticeship",
+          "amount": -60
+        },
+        {
+          "total": "creation_xp",
+          "target": "stage_starting_spells",
+          "amount": -30
+        }
+      ]
+    },
+    {
+      "id": "vf_weak_spontaneous_magic",
+      "kind": "flaw",
+      "name": "Weak Spontaneous Magic",
+      "size": "major",
+      "category": "hermetic",
+      "book": "Ars Magica Fifth Edition: Definitive Edition",
+      "page": 153,
+      "verified": true,
+      "text": "You may not exert yourself when casting spontaneous magic, so you always divide your Casting Score by five. In stressful conditions you must still roll a stress die to see if you botch, but the die roll does not add to your casting total. You may still use ceremonial casting.\n\nThis Flaw may be combined with Difficult Spontaneous Magic (page 126) to create a magus who cannot use Spontaneous magic at all.",
+      "not_applied": [
+        {
+          "effect": "Cannot exert Fatigue for Spontaneous magic (always divide Casting Score by 5; stress die checks botch only)",
+          "moment": "Roll at the table",
+          "rules": "Casting"
+        }
+      ]
+    }
+  ]
+}
