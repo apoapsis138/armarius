@@ -23,7 +23,14 @@ from ..records import check_int, check_plain_id
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
 from .conditions import FACT_TAG, FACTS
 from .creation import CreationStage
-from .entries import CharacteristicEntry, Culture, House, MythicCompanionKind, Spell
+from .entries import (
+    ArtEntry,
+    CharacteristicEntry,
+    Culture,
+    House,
+    MythicCompanionKind,
+    Spell,
+)
 from .shapes import BadField, CatalogEntry, Citation, naming, written_kind
 from .tables import CitedTable
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw
@@ -150,6 +157,7 @@ _AnyEntry = Annotated[
     | Annotated[Ability, _kept(Ability), Tag("ability")]
     | Annotated[AbilityGroup, _kept(AbilityGroup), Tag("ability_group")]
     | Annotated[AbilityTypeEntry, _kept(AbilityTypeEntry), Tag("ability_type")]
+    | Annotated[ArtEntry, _kept(ArtEntry), Tag("art")]
     | Annotated[VirtueFlawAllowance, _kept(VirtueFlawAllowance), Tag("allowance")]
     | Annotated[CharacteristicEntry, _kept(CharacteristicEntry), Tag("characteristic")]
     | Annotated[CreationStage, _kept(CreationStage), Tag("creation_stage")]

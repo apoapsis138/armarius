@@ -13,6 +13,7 @@ from conftest import made_up_pack, write_content_pack
 from armarius.catalog import (
     DE_BOOK,
     AnyOf,
+    ArtEntry,
     Blank,
     CatalogError,
     Citation,
@@ -58,6 +59,14 @@ LEAST: dict[str, dict[str, Any]] = {
     "virtue": {"size": "minor", "category": "general"},
     "ability": {"type": "general", "needs_experience": False},
     "ability_type": {"type": "general"},
+    "art": {
+        "art": "creo",
+        "type": "technique",
+        "abbreviation": "Cr",
+        "meaning": "I Create",
+        "pronunciation": "CRAY-oh",
+        "text": "Creo creates and heals.",
+    },
     "allowance": {
         "character_type": "grog",
         "flaw_points": 3,
@@ -292,6 +301,21 @@ def _row(**fields: Any) -> dict[str, Any]:
         ),
         ("ability_type", {"languages": ["Latin"]}, "", "languages need a score"),
         ("ability_type", {"language_score": -1}, "language_score", ""),
+        ("art", {"id": "creo"}, "id", "can't be the name of an Art"),
+        ("art", {"art": "aether"}, "art", "Input should be 'creo'"),
+        ("art", {"type": "form"}, "type", "creo is a technique, not a form"),
+        ("art", {"abbreviation": " "}, "abbreviation", "must not be empty"),
+        ("art", {"meaning": " "}, "meaning", "must not be empty"),
+        ("art", {"pronunciation": " "}, "pronunciation", "must not be empty"),
+        ("art", {"text": " "}, "text", "must not be empty"),
+        ("art", {"summary": " leading"}, "summary", "start or end with spaces"),
+        ("art", {"form_bonus": "Soak."}, "form_bonus", "only a Form has a form_bonus"),
+        (
+            "art",
+            {"art": "ignem", "type": "form", "form_bonus": ""},
+            "form_bonus",
+            "must not be empty",
+        ),
         ("allowance", {"minor_flaws": -1}, "minor_flaws", ""),
         ("allowance", {"requires": [NEED]}, "requires", "a name of its own"),
         ("allowance", {"joins_a_house": 1}, "joins_a_house", ""),
@@ -755,3 +779,84 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
             ),
         ),
     ]
+
+
+def test_art_entry_loads_by_art_and_refuses_duplicates_and_unknown_art(
+    tmp_path: Path,
+) -> None:
+    """An `art` entry is resolved by its `art` field (never by id); a second
+    entry for the same Art or an Art outside the fifteen is refused naming
+    file, entry and field, leaving `base` untouched."""
+    creo = {
+        "id": "arts:first_creo",
+        "kind": "art",
+        "name": "Creo",
+        "art": "creo",
+        "type": "technique",
+        "abbreviation": "Cr",
+        "meaning": "I Create",
+        "pronunciation": "CRAY-oh",
+        "text": "Creo makes things into better things of their kind.",
+        "book": "House Rules",
+        "page": 207,
+        "verified": False,
+    }
+    standalone = write_content_pack(
+        tmp_path / "arts", {"arts.json": [creo]}, name="arts"
+    )
+    loaded = load_pack(standalone)
+    found = loaded.art("creo")
+    assert found == ArtEntry(
+        id="arts:first_creo",
+        name="Creo",
+        citation=Citation(book="House Rules", page=207, verified=False),
+        art="creo",
+        type="technique",
+        abbreviation="Cr",
+        meaning="I Create",
+        pronunciation="CRAY-oh",
+        text="Creo makes things into better things of their kind.",
+    )
+    assert loaded.art("ignem") is None
+
+    # A second entry for the same Art in one pack is refused whole.
+    dup_pack = write_content_pack(
+        tmp_path / "dup2",
+        {
+            "arts.json": [
+                {**creo, "id": "dup2:first_creo"},
+                {**creo, "id": "dup2:second_creo"},
+            ]
+        },
+        name="dup2",
+    )
+    with pytest.raises(CatalogError) as dup_err:
+        load_pack(dup_pack)
+    assert str(dup_err.value) == (
+        "dup2/arts.json: entry 'dup2:second_creo' art: "
+        "the Art 'creo' already has an entry."
+    )
+
+    # A pack adding a second entry for a shipped Art is refused, base untouched.
+    shipped = load_definitive_edition()
+    before = dict(shipped.entries)
+    assert shipped.art("creo") is not None
+    with pytest.raises(CatalogError) as base_dup:
+        load_pack(standalone, base=shipped)
+    assert str(base_dup.value) == (
+        "arts/arts.json: entry 'arts:first_creo' art: "
+        "the Art 'creo' already has an entry."
+    )
+    assert dict(shipped.entries) == before
+
+    # An unknown Art outside the fifteen is refused naming file, entry, field.
+    unknown = write_content_pack(
+        tmp_path / "badart",
+        {"arts.json": [{**creo, "id": "badart:aether", "art": "aether"}]},
+        name="badart",
+    )
+    with pytest.raises(CatalogError) as bad_err:
+        load_pack(unknown)
+    msg = str(bad_err.value)
+    assert msg.startswith("badart/arts.json: entries.0.art.art: ")
+    assert "creo" in msg and "aether" not in msg

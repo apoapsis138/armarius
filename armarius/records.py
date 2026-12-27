@@ -61,7 +61,7 @@ Form = Literal[
     "vim",
 ]
 FORMS: tuple[Form, ...] = get_args(Form)
-Art = Technique | Form
+Art = Literal[Technique, Form]
 ARTS: tuple[Art, ...] = (*TECHNIQUES, *FORMS)
 
 #: The realms a power comes from (DE p. 64).

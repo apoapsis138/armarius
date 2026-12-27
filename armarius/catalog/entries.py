@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, fields
 
-from ..records import CHARACTERISTICS, Art, Form, Technique, check_catalog_id
+from ..records import (
+    CHARACTERISTICS,
+    TECHNIQUES,
+    Art,
+    Form,
+    Technique,
+    check_catalog_id,
+)
 from .abilities import ScoreOf
 from .grants import Grants, check_chosen
 from .shapes import (
@@ -16,6 +23,7 @@ from .shapes import (
     check_texts,
     naming,
 )
+from .vocabulary import ArtKind
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -135,6 +143,46 @@ class CharacteristicEntry(CatalogEntry):
         CatalogEntry.__post_init__(self)
         with naming("description"):
             check_non_blank(self.description, "description")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ArtEntry(CatalogEntry):
+    """One of the fifteen Hermetic Arts (DE pp. 206-209). Resolved by `art`,
+    never by entry id."""
+
+    art: Art
+    type: ArtKind
+    abbreviation: str
+    meaning: str
+    pronunciation: str
+    text: str
+    summary: str = ""
+    form_bonus: str = ""
+
+    def __post_init__(self) -> None:
+        CatalogEntry.__post_init__(self)
+        expected: ArtKind = "technique" if self.art in TECHNIQUES else "form"
+        if self.type != expected:
+            with naming("type"):
+                raise ValueError(f"{self.art} is a {expected}, not a {self.type}")
+        for field_name in ("abbreviation", "meaning", "pronunciation", "text"):
+            with naming(field_name):
+                check_non_blank(getattr(self, field_name), field_name)
+        check_texts(
+            self,
+            "abbreviation",
+            "meaning",
+            "pronunciation",
+            "text",
+            "summary",
+            "form_bonus",
+        )
+        if self.type == "form":
+            with naming("form_bonus"):
+                check_non_blank(self.form_bonus, "form_bonus")
+        elif self.form_bonus:
+            with naming("form_bonus"):
+                raise ValueError("only a Form has a form_bonus")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

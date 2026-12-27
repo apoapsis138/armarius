@@ -68,6 +68,7 @@ from .effects import (
     check_target,
 )
 from .entries import (
+    ArtEntry,
     CharacteristicEntry,
     Culture,
     House,
@@ -102,6 +103,7 @@ from .references import REFERENCE_CHECKS, EntryReference, ReferenceExtractor
 from .shapes import (
     BOOK_CODES,
     DE_BOOK,
+    LONG_TEXT,
     NAME_BLANK,
     Authored,
     CatalogEntry,
@@ -159,6 +161,7 @@ from .vocabulary import (
     TABLE_MEASURES,
     TYPE_BLANK,
     AbilityType,
+    ArtKind,
     BlankKind,
     ColumnType,
     HandlerName,
@@ -183,6 +186,7 @@ __all__ = [
     "FACTS",
     "FIELD_ROLES",
     "HIDDEN_HOLDER",
+    "LONG_TEXT",
     "MAX_PACK_NAME_LENGTH",
     "MOST_BOTCH_MODIFIER",
     "MOST_EASE_FACTOR",
@@ -204,6 +208,8 @@ __all__ = [
     "Answer",
     "AnyFact",
     "AnyOf",
+    "ArtEntry",
+    "ArtKind",
     "Asked",
     "Authored",
     "BarsPositiveReputation",

@@ -45,6 +45,7 @@ from .creation import (
 )
 from .effects import Answer, HasState, InCircumstance, Modifier
 from .entries import (
+    ArtEntry,
     CharacteristicEntry,
     Culture,
     House,
@@ -264,6 +265,11 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "after_age years ability_types one_ability refused_details lab_specialty",
             ),
             CharacteristicEntry: _f(nested="citation", plain=f"{_HEAD} description"),
+            ArtEntry: _f(
+                nested="citation",
+                plain=f"{_HEAD} art type abbreviation meaning pronunciation text "
+                "summary form_bonus",
+            ),
             Spell: _f(
                 nested="citation", plain=f"{_HEAD} technique form requisites level"
             ),

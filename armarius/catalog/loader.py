@@ -20,6 +20,7 @@ from .abilities import Ability, AbilityTypeEntry
 from .conditions import MayEnter, leaves, states_named
 from .contents import Catalog, PackInfo
 from .effects import InCircumstance
+from .entries import ArtEntry
 from .packs import DEFAULT_PACK_LIMITS, PACK_MANIFEST, PackLimits, os_error, read_pack
 from .reading import CatalogError, parse_entries
 from .references import (
@@ -156,6 +157,8 @@ def _only_one(entry: CatalogEntry) -> str | None:
             return f"a {entry.character_type} already has an allowance"
         case AbilityTypeEntry():
             return f"the type {entry.type!r} already has an entry"
+        case ArtEntry():
+            return f"the Art {entry.art!r} already has an entry"
         case _:
             return None
 
@@ -216,6 +219,8 @@ class CatalogBuild:
         if entry.id in self.loaded:
             raise CatalogError(f"{label}: duplicate catalog entry id {entry.id!r}.")
         if (second := _only_one(entry)) and second in self.taken:
+            if isinstance(entry, ArtEntry):
+                raise CatalogError(f"{label}: entry {entry.id!r} art: {second}.")
             raise CatalogError(f"{label}: {second}.")
         self.taken.add(second)
         self.loaded[entry.id] = entry
