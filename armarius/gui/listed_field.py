@@ -84,6 +84,8 @@ class ListedField(QWidget):
         self._draft_ticks: tuple[Ticked, ...] = (
             question.now if isinstance(question.now, tuple) else ()
         )
+        self._pending_ticks: dict[str, int] = {}
+        self._tick_gen = 0
         self.destroyed.connect(lambda: setattr(self, "_alive", False))
         self.column = QVBoxLayout(self)
         self.column.setContentsMargins(0, 0, 0, 0)
@@ -212,8 +214,13 @@ class ListedField(QWidget):
     def _ticks(self) -> tuple[Ticked, ...]:
         return self._draft_ticks
 
+    @property
+    def is_tick_pending(self) -> bool:
+        return bool(self._pending_ticks)
+
     def _state(self, key: str) -> Qt.CheckState:
-        return _TICKED if any(t.value == key for t in self._ticks) else _UNTICKED
+        held = any(t.value == key for t in self._ticks) or key in self._pending_ticks
+        return _TICKED if held else _UNTICKED
 
     def _highlighted(self) -> Entry | None:
         item = self.list.currentItem()
@@ -258,6 +265,7 @@ class ListedField(QWidget):
     def _tick(self, item: QListWidgetItem) -> None:
         key = str(item.data(_KEY))
         if item.checkState() == _UNTICKED:
+            self._pending_ticks.pop(key, None)
             self._draft_ticks = tuple(t for t in self._draft_ticks if t.value != key)
             self.asks.said(self._draft_ticks)
             self._show_again()
@@ -271,10 +279,14 @@ class ListedField(QWidget):
     def _take(self, key: str) -> None:
         """Tick the one with that key, once it has been asked what it needs to
         be."""
+        self._tick_gen += 1
+        gen = self._tick_gen
+        self._pending_ticks[key] = gen
 
         def done(ticked: Ticked | None) -> None:
-            if not self._alive:
+            if not self._alive or self._pending_ticks.get(key) != gen:
                 return
+            self._pending_ticks.pop(key, None)
             if ticked is not None:
                 self._draft_ticks = (*self._draft_ticks, ticked)
                 self.asks.said(self._draft_ticks)

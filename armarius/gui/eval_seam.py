@@ -9,8 +9,12 @@ from typing import Any
 
 from PySide6.QtCore import QObject, QTimer
 
+from ..commands import NeedsConfirmation, Refused, store_error_refusal
 from ..port import Answer, Asked, FormRequest, Ticked
+from ..store import StoreError
 from . import motion
+
+DEFAULT_TIMEOUT_MS = 10_000
 
 type Given = Mapping[str, Answer]
 type AsyncEval[Arg, Out] = Callable[[Arg, Callable[[Out], None]], None]
@@ -115,9 +119,6 @@ class Coalescer[Arg, Out]:
 
     def _dispatch(self, seq: int, arg: Arg) -> None:
         self._in_flight, delivered = seq, False
-        if self._timeout_ms:
-            self._deadline = self._deadline or _oneshot(self._owner, self._expire)
-            self._deadline.start(self._timeout_ms)
 
         def finish_flight() -> None:
             if self._in_flight == seq:
@@ -141,6 +142,9 @@ class Coalescer[Arg, Out]:
             if not delivered:
                 finish_flight()
             raise
+        if not delivered and self._in_flight == seq and self._timeout_ms:
+            self._deadline = self._deadline or _oneshot(self._owner, self._expire)
+            self._deadline.start(self._timeout_ms)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -152,10 +156,10 @@ class TickForm:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FormEvaluator:
     ask: AsyncEval[Given, Asked | None]
+    initial: Asked
     tick: TickFn | None = None
-    initial: Asked | None = None
     delay_ms: int = 0
-    timeout_ms: int | None = None
+    timeout_ms: int | None = DEFAULT_TIMEOUT_MS
 
     def coalescer(
         self, owner: QObject, on_result: Callable[[Asked | None], None]
@@ -191,28 +195,46 @@ def sub_tick(
     return lambda s, k, v, t: req.tick_request({**given, **s}, k, v, t)
 
 
+def send_built[Built, Done](
+    build: Callable[[Given], Built],
+    answers: Given,
+    send: Callable[[Built], Done | NeedsConfirmation | Refused],
+) -> Done | NeedsConfirmation | Refused:
+    try:
+        made = build(answers)
+    except StoreError as error:
+        return store_error_refusal(error)
+    return send(made)
+
+
 def dispatch_tick(
     req: FormRequest[Any],
     ev: FormEvaluator | None,
     given: Given,
     target: tuple[str, str, tuple[Ticked, ...]],
-    open_box: OpenBox,
-    refuse: Callable[[str], None],
+    ui: tuple[OpenBox, Callable[[str], None], Callable[[], bool], Callable[[], None]],
     done: Callable[[Ticked | None], None],
 ) -> None:
+    open_box, refuse, is_cancelled, redraw = ui
+
     def finish(form: TickForm | None) -> None:
-        if form is None:
+        if form is None or is_cancelled():
             done(None)
+            if not is_cancelled():
+                redraw()
             return
         sub = form.evaluator
-        asked = sub.initial if sub and sub.initial is not None else form.request.asked()
+        asked = sub.initial if sub is not None else form.request.asked()
         if asked.questions:
-            done(open_box(form.request, sub))
+            picked = open_box(form.request, sub)
         elif asked.problem:
             refuse(asked.problem)
-            done(None)
+            picked = None
         else:
-            done(form.request.build({}) if sub else form.request.command({}))
+            picked = form.request.build({}) if sub else form.request.command({})
+        done(picked)
+        if picked is None and not is_cancelled():
+            redraw()
 
     key, val, ticks = target
     if ev is not None:

@@ -27,13 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..commands import (
-    Applied,
-    Command,
-    NeedsConfirmation,
-    Refused,
-    store_error_refusal,
-)
+from ..commands import Applied, Command, NeedsConfirmation, Refused
 from ..markup import escape
 from ..port import (
     Answer,
@@ -44,7 +38,6 @@ from ..port import (
     Ticked,
     reconcile,
 )
-from ..store import StoreError
 from . import eval_seam, form_fields
 from .choices import NarrowingPick, PickerButton
 from .eval_seam import FormEvaluator
@@ -96,14 +89,15 @@ class FormWindow[Built = Command, Done = Applied](Window):
         # A form that asks nothing is a yes or no: its window has one size, and
         # its words are in the book face.
         ev = evaluator
-        initial = ev.initial if ev and ev.initial is not None else request.asked()
+        initial = ev.initial if ev is not None else request.asked()
         confirming = not (questions := initial.questions)
         if confirming:
             self.controls = (CLOSE,)
         super().__init__(request.title, p, parent, as_written=True)
         self.again, self.send, self.ask = again, send, ask
         self._baseline: FormBaseline[Built] = FormBaseline(request=request)
-        self._evaluator, self._asked, self._eval_failed = ev, initial, False
+        self._evaluator, self._asked = ev, initial
+        self._eval_failed = self._closed = False
         self._draft: dict[str, Answer] = {}
         self._eval = ev.coalescer(self, self._on_eval) if ev else None
         #: What was agreed to; nothing until it is made.
@@ -203,9 +197,16 @@ class FormWindow[Built = Command, Done = Applied](Window):
         return dict(self._draft) if self._evaluator else self._baseline.given
 
     def reject(self) -> None:
+        self._closed = True
         if self._eval:
             self._eval.cancel()
         super().reject()
+
+    def _busy(self) -> bool:
+        return bool(self._eval and self._eval.is_pending) or any(
+            isinstance(w := r.field.widget, ListedField) and w.is_tick_pending
+            for r in self._rows.values()
+        )
 
     def _answered(self, key: str, answer: Answer) -> None:
         if self._eval is None or self._baseline.over:
@@ -246,8 +247,9 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 self.grid.removeWidget(widget)
                 widget.hide()
                 widget.deleteLater()
-        raw = ["" if self._listing else question.label for question in shown]
-        labels = form_fields.mnemonic_labels(raw)
+        labels = form_fields.mnemonic_labels(
+            ["" if self._listing else q.label for q in shown]
+        )
         for at, (question, words) in enumerate(zip(shown, labels, strict=True)):
             row = self._rows.get(question.key) or self._row(question)
             row.label.setText(words)
@@ -282,8 +284,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self._foot.setVisible(bool(said))
         self.confirm.setText(asked.confirm or self.request.confirm)
         waits = self._listing and (bool(problem) or any(q.unmade for q in shown))
-        pending = bool(self._eval and self._eval.is_pending)
-        self.confirm.setEnabled(not (self._baseline.over or waits or pending))
+        self.confirm.setEnabled(not (self._baseline.over or waits or self._busy()))
         if self.isVisible() and not self.isMaximized() and not self._listing:
             self.page.updateGeometry()
             QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
@@ -358,6 +359,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
 
         def choose() -> None:
             cur = next((q for q in self._asked.questions if q.key == key), question)
+            cur = replace(cur, now=self._draft[key]) if key in self._draft else cur
             ev, given = self._evaluator, self.given
             request = FormRequest[Answer](
                 title=question.opens,
@@ -388,8 +390,10 @@ class FormWindow[Built = Command, Done = Applied](Window):
         ticks: tuple[Ticked, ...],
         done: Callable[[Ticked | None], None],
     ) -> None:
+        self.confirm.setEnabled(False)
         args = (self.request, self._evaluator, self.given, (key, value, ticks))
-        eval_seam.dispatch_tick(*args, self._asked_first, self._refused, done)
+        ui = (self._asked_first, self._refused, lambda: self._closed, self._draw)
+        eval_seam.dispatch_tick(*args, ui, done)
 
     def _asked_first[Picked](
         self, request: FormRequest[Picked], evaluator: FormEvaluator | None = None
@@ -438,25 +442,28 @@ class FormWindow[Built = Command, Done = Applied](Window):
         return answers
 
     def _accept(self, answers: dict[str, Answer], outcome: Done) -> None:
+        self._closed = True
         if self._eval:
             self._eval.cancel()
         self.outcome, self.answers = outcome, answers
         self.accept()
 
     def _agree_remote(self, rest: dict[str, Answer]) -> None:
-        if self._eval_failed or self._asked.problem:
+        if self._eval_failed or (not rest and self._asked.problem):
             return
         qs = self._asked.questions
         answers = {qs[0].key: qs[0].now, **rest} if rest else {q.key: q.now for q in qs}
-        result = self.send(self.request.build(answers))
+        result = eval_seam.send_built(self.request.build, answers, self.send)
         if not isinstance(result, (NeedsConfirmation, Refused)):
             self._accept(answers, result)
             return
         self._refused(result.words)
-        if self.again() is None:
+        if (newer := self.again()) is None:
             self._baseline = replace(self._baseline, over=True)
             self.confirm.setEnabled(False)
-        elif self._eval:
+            return
+        self._baseline = FormBaseline(request=newer)
+        if self._eval:
             self._eval.request(dict(self._draft))
 
     def _agree(self) -> None:
@@ -467,13 +474,12 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 return
         if self._eval and self._eval.is_pending:
             self._eval.flush()
-            if self._eval.is_pending:
-                return
+        if self._busy():
+            return
         if (rest := self._ask_the_rest() if self._listing else {}) is None:
             return
         if self._evaluator is not None:
-            self._agree_remote(rest)
-            return
+            return self._agree_remote(rest)
         asked = self._baseline.asked()
         if asked.problem:
             return
@@ -484,12 +490,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self._baseline = self._baseline.reveal(answers)
             self._draw()
             return
-        try:
-            made = self.request.command(answers)
-        except StoreError as error:
-            result = store_error_refusal(error)
-        else:
-            result = self.send(made)
+        result = eval_seam.send_built(self.request.command, answers, self.send)
         if not isinstance(result, (NeedsConfirmation, Refused)):
             self._accept(answers, result)
             return

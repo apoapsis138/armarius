@@ -22,7 +22,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialog, QLineEdit, QListWidget, QPushButton
 
 from armarius.catalog import load_definitive_edition
-from armarius.commands import Applied, Desk, Put, RecordsRead
+from armarius.commands import Applied, Desk, Put, RecordsRead, Refused
 from armarius.gui.choices import NarrowingPick
 from armarius.gui.eval_seam import Coalescer, FormEvaluator, TickForm, sync_eval
 from armarius.gui.form_window import FormWindow
@@ -106,7 +106,9 @@ def _check_pick_and_short_text(window: MainWindow) -> None:
         window.palette_,
         window,
         window.ask,
-        evaluator=FormEvaluator(ask=sync_eval(pick_req.asked)),
+        evaluator=FormEvaluator(
+            ask=sync_eval(pick_req.asked), initial=pick_req.asked()
+        ),
     )
     combo = rows(pick_box)["Kind"]
     assert isinstance(combo, NarrowingPick)
@@ -269,6 +271,175 @@ def _check_async_tick_and_pick_list(window: MainWindow) -> None:
     assert pick_box.given == {"pick": "b"}
     pick_list.setCurrentRow(0)
     assert pick_box.given == {"pick": "a"}
+
+
+def _check_async_tick_races_and_followup_retry(window: MainWindow) -> None:
+    listing = SectionView(
+        key="virtues",
+        title="Virtues",
+        columns=("Virtue",),
+        entries=(Entry(key="a", cells=("Alpha",)), Entry(key="b", cells=("Beta",))),
+    )
+    # 1. Async tick untick race + pending tick disables Save + cancel drops late follow-up.
+    pending: list[tuple[str, Callable[[TickForm | None], None]]] = []
+    opened: list[QDialog] = []
+    tick_initial = Asked(
+        questions=(
+            Question(
+                key="items", label="Virtues", kind="several", now=(), listing=listing
+            ),
+        )
+    )
+    tick_req = FormRequest[dict[str, Answer]](
+        title="Race", asks=lambda _: tick_initial, build=dict
+    )
+
+    def defer_tick(
+        _g: Mapping[str, Answer],
+        _k: str,
+        val: str,
+        _ts: tuple[Ticked, ...],
+        deliver: Callable[[TickForm | None], None],
+    ) -> None:
+        pending.append((val, deliver))
+
+    box = FormWindow[dict[str, Answer], dict[str, Answer]](
+        tick_req,
+        lambda: tick_req,
+        lambda x: x,
+        window.palette_,
+        window,
+        lambda d: (opened.append(d), 0)[1],
+        evaluator=FormEvaluator(
+            ask=sync_eval(lambda g: tick_initial), tick=defer_tick, initial=tick_initial
+        ),
+    )
+    lst = box.findChild(QListWidget)
+    assert lst is not None
+    lst.item(0).setCheckState(Qt.CheckState.Checked)
+    assert not box.confirm.isEnabled() and len(pending) == 1
+    lst.item(0).setCheckState(Qt.CheckState.Unchecked)
+    pending[0][1](
+        TickForm(
+            request=FormRequest(
+                title="T",
+                asks=lambda _: Asked(questions=()),
+                build=lambda _: Ticked(value="a"),
+            )
+        )
+    )
+    assert box.given.get("items", ()) == ()
+    # Cancel before follow-up tick arrives must not open the child box.
+    lst.item(1).setCheckState(Qt.CheckState.Checked)
+    assert len(pending) == 2
+    box.reject()
+    pending[1][1](
+        TickForm(
+            request=FormRequest(
+                title="Late",
+                asks=lambda _: Asked(
+                    questions=(Question(key="n", label="N", kind="text", now=""),)
+                ),
+                build=lambda _: Ticked(value="b"),
+            )
+        )
+    )
+    assert opened == []
+
+    # 2. Long-list form with required follow-up submits cleanly + stale retry adopts again() + StoreError caught.
+    def follow_asks(g: Mapping[str, Answer]) -> Asked:
+        k = str(g.get("k", ""))
+        return Asked(
+            questions=(
+                Question(key="p", label="Pick", kind="pick", now="a", listing=listing),
+                Question(
+                    key="k",
+                    label="Kind",
+                    kind="pick",
+                    now=k,
+                    choices=(Choice(value="x", label="X"),),
+                ),
+            ),
+            problem="Kind: choose one." if not k else "",
+        )
+
+    def pick_followup(dialog: QDialog) -> int:
+        assert isinstance(dialog, FormWindow)
+        combo = rows(dialog)["Kind"]
+        assert isinstance(combo, NarrowingPick)
+        combo.setCurrentIndex(combo.findData("x"))
+        press(dialog, "Save")
+        return 1
+
+    attempts: list[int] = []
+    ver = [1]
+
+    def make_req(v: int) -> FormRequest[tuple[int, dict[str, Answer]]]:
+        def build(ans: Mapping[str, Answer]) -> tuple[int, dict[str, Answer]]:
+            if v == 1 and not attempts:
+                attempts.append(0)
+                raise StoreError("boom")
+            return v, dict(ans)
+
+        return FormRequest(
+            title="Follow", asks=follow_asks, build=build, confirm="Save"
+        )
+
+    def send_ver(
+        made: tuple[int, dict[str, Answer]],
+    ) -> tuple[int, dict[str, Answer]] | Refused:
+        attempts.append(made[0])
+        if made[0] == 1:
+            ver[0] = 2
+            return Refused("stale", "out of date")
+        return made
+
+    fbox = FormWindow[tuple[int, dict[str, Answer]], tuple[int, dict[str, Answer]]](
+        make_req(1),
+        lambda: make_req(ver[0]),
+        send_ver,
+        window.palette_,
+        window,
+        pick_followup,
+        evaluator=FormEvaluator(ask=sync_eval(follow_asks), initial=follow_asks({})),
+    )
+    press(fbox, "Save")  # StoreError caught -> refusal shown
+    assert fbox.outcome is None and not fbox.error.isHidden()
+    press(fbox, "Save")  # v1 stale -> adopts v2 via again()
+    assert fbox.outcome is None and attempts == [0, 1]
+    press(fbox, "Save")  # v2 succeeds with follow-up answer
+    assert fbox.outcome == (2, {"p": "a", "k": "x"}) and attempts == [0, 1, 2]
+
+
+def _check_table_timeout(
+    window: MainWindow, step: StepView, table_view: XpTableView
+) -> None:
+    dropped: list[tuple[str, Typed, Callable[[XpRows | None], None]]] = []
+    drafts = Drafts(
+        typed={},
+        evaluate=lambda s, d, cb: dropped.append((s, d, cb)),
+        add=lambda _s, _d, _cb: None,
+        save=lambda _s, _v, _d: True,
+        redraw=lambda: None,
+        delay_ms=0,
+        timeout_ms=35,
+    )
+    codex = Codex(window.palette_, Summary(title="Test"))
+    widget = AbilitiesTable(
+        step,
+        table_view,
+        table_view.initial_rows(),
+        window.palette_,
+        drafts,
+        Picks(codex, {}, {}),
+        lambda _b: None,
+        lambda _act: QPushButton("x"),
+    )
+    widget.boxes["ab_swim"].setValue(10)
+    widget.boxes["ab_swim"].setValue(20)
+    assert len(dropped) == 1
+    _wait_until(lambda: len(dropped) == 2)
+    assert dropped[1][1].xp["ab_swim"].now == 20
 
 
 def _check_closed_stage_and_store_error(
@@ -475,6 +646,7 @@ def test_form_window_uses_debounced_async_evaluator_seam_and_drops_stale_replies
 
     _check_pick_and_short_text(window)
     _check_async_tick_and_pick_list(window)
+    _check_async_tick_races_and_followup_retry(window)
 
 
 def test_abilities_table_uses_debounced_async_evaluator_seam_and_preserves_drafts(
@@ -521,6 +693,7 @@ def test_abilities_table_uses_debounced_async_evaluator_seam_and_preserves_draft
         save=lambda s, v, d: (saved.append((s, v, d)), True)[1],
         redraw=lambda: redraws.append(True),
         delay_ms=20,
+        timeout_ms=40,
     )
     codex = Codex(window.palette_, Summary(title="Test"))
     widget = AbilitiesTable(
@@ -575,19 +748,23 @@ def test_abilities_table_uses_debounced_async_evaluator_seam_and_preserves_draft
     )
     assert budgets_seen[-1].meters[0].spent == 35
 
-    add_btn = next(
-        b for b in widget.findChildren(QPushButton) if b.text() == "Add an Ability…"
-    )
-    add_btn.click()
-    assert len(add_callbacks) == 1
-    add_callbacks[0](("ab_brawl", ""))
-    assert drafts.typed["stage_later_life"].added == (("ab_brawl", ""),)
-    assert redraws == [True]
-
     widget.save()
     assert len(saved) == 1
     assert saved[0][0] == "stage_later_life" and saved[0][1] == 7
     assert saved[0][2].xp["ab_swim"].now == 35
     assert "stage_later_life" not in drafts.typed
 
+    add_btn = next(
+        b for b in widget.findChildren(QPushButton) if b.text() == "Add an Ability…"
+    )
+    add_btn.click()
+    assert len(add_callbacks) == 1
+    # Destroying the table (e.g. from a background redraw) must not drop the add pick.
+    widget.deleteLater()
+    QTest.qWait(10)
+    add_callbacks[0](("ab_brawl", ""))
+    assert drafts.typed["stage_later_life"].added == (("ab_brawl", ""),)
+    assert redraws == [True]
+
+    _check_table_timeout(window, step, table_view)
     _check_closed_stage_and_store_error(window, monkeypatch, tmp_path)

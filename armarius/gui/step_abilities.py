@@ -34,7 +34,7 @@ from ..port import (
     XpRows,
     XpTableView,
 )
-from .eval_seam import Coalescer
+from .eval_seam import DEFAULT_TIMEOUT_MS, Coalescer
 from .markup_html import to_html
 from .picks import Pick, Picks
 from .places import at
@@ -75,6 +75,8 @@ class Drafts:
     initial: Mapping[str, XpRows] = field(default_factory=dict[str, XpRows])
     #: Debounce window in ms for keystroke-driven table evaluation; 0 at desk.
     delay_ms: int = 0
+    #: Deadline in ms before an unanswered async evaluation expires.
+    timeout_ms: int | None = DEFAULT_TIMEOUT_MS
 
     def of(self, stage_id: str) -> Typed:
         return self.typed.get(stage_id, Typed())
@@ -138,6 +140,7 @@ class AbilitiesTable(QWidget):
             evaluate=partial(drafts.evaluate, table.stage_id),
             on_result=self._apply,
             delay_ms=drafts.delay_ms,
+            timeout_ms=drafts.timeout_ms,
         )
         self.boxes: dict[str, QSpinBox] = {}
         self.specialties: dict[str, QLineEdit] = {}
@@ -280,11 +283,13 @@ class AbilitiesTable(QWidget):
             self.drafts.redraw()
 
     def _add(self) -> None:
-        self.drafts.add(self.table.stage_id, self.typed, self._added)
+        drafts, stage_id = self.drafts, self.table.stage_id
 
-    def _added(self, picked: Picked | None) -> None:
-        if self._eval.cancelled or picked is None:
-            return
-        now = replace(self.typed, added=(*self.typed.added, picked))
-        self.drafts.typed[self.table.stage_id] = now
-        self.drafts.redraw()
+        def added(picked: Picked | None) -> None:
+            if picked is None:
+                return
+            current = drafts.of(stage_id)
+            drafts.typed[stage_id] = replace(current, added=(*current.added, picked))
+            drafts.redraw()
+
+        drafts.add(stage_id, self.typed, added)
