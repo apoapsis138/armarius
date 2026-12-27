@@ -21,7 +21,7 @@ from .grants import (
     why_unchecked,
 )
 from .modifiers import held_entries, is_opened
-from .stage_abilities import check_minimums
+from .stage_abilities import check_minimums, knows_any
 from .taking import as_created, remove_grants
 
 STEP: Final = "Mythic Companion kind"
@@ -107,7 +107,10 @@ def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
     if not kind.minimums:
         return (chosen,)
     step = f"{STEP}: least Abilities"
-    return chosen, check_minimums(context, step, kind.minimums, kind.citation)
+    begun = knows_any(context, kind.minimums)
+    return chosen, check_minimums(
+        context, step, kind.minimums, kind.citation, begun=begun
+    )
 
 
 def kind_in_force(context: RuleContext) -> MythicCompanionKind | None:

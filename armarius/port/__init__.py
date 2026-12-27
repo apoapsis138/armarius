@@ -64,7 +64,16 @@ from .worksheet import (
     WorksheetView,
     character_worksheet,
 )
-from .xp_table import Budget, Phrase, Typed, XpColumn, XpRow, XpRows, XpTable
+from .xp_table import (
+    Budget,
+    Phrase,
+    Typed,
+    XpColumn,
+    XpRow,
+    XpRows,
+    XpTable,
+    renamed_rows,
+)
 
 __all__ = [
     "OUT_OF_DATE",
@@ -131,6 +140,7 @@ __all__ = [
     "new_saga_form",
     "read_picture",
     "reconcile",
+    "renamed_rows",
     "saga_content_view",
     "saga_view",
     "short_name",

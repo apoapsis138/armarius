@@ -153,23 +153,25 @@ def test_a_magus_must_have_the_least_and_is_advised_of_the_rest(stages: Catalog)
     assert (advice.mark, advice.citation.page) == ("☞", 50)
     assert advice.words.startswith("Recommended, for 90 experience points in all: ")
     assert of(least)[0].mark == "✔"
-    # One of them bought begins the step, whatever is left of the others.
+    # Whatever of apprenticeship's points is spent begins it, and what another
+    # step paid for one of them doesn't.
+    begun, early = (
+        CreationSpend(budget=budget, target=target, detail=detail, amount=5)
+        for budget, (target, detail) in ((APPRENTICE, ("creo", "")), (LATER, latin))
+    )
     for each in least:
-        for xp in (0, 4):
-            assert of({**least, each: xp})[0].mark == "✘"
-    elsewhere = CreationSpend(budget=APPRENTICE, target="creo", amount=5)
-    for ledger, mark in (((), "○"), ((elsewhere,), "✘")):
-        assert of({}, creation_ledger=ledger)[0].mark == mark
+        for xp, ledger, mark in ((0, early, "○"), (4, early, "○"), (0, begun, "✘")):
+            short = {**least, each: xp}
+            assert of(short, creation_ledger=(ledger,))[0].mark == mark
     # What adds to an Ability in use doesn't count towards either.
     able = {"virtues_and_flaws": (TakenEntry(id="vf_able"),)}
-    assert of({**least, theory: 4}, **able)[0].mark == "✘"
-    assert of({}, **able)[0].mark == "○"
+    assert of({**least, theory: 4}, **able)[0].mark == "○"
     assert of({**least, theory: 5, latin: 50}, **able)[1].words.endswith(
         "Not reached: Artes Liberales 1, Magic Theory 3."
     )
     # Greek is no Latin, whose case says nothing.
     greek = {**least, latin: 0, (latin[0], "Greek"): 50}
-    assert of(greek)[0].mark == "✘"
+    assert of(greek)[0].mark == "○"
     assert of({parma: 5, theory: 5, (latin[0], "latin"): 5})[0].mark == "✔"
 
     whole = {parma: 5, theory: 30, latin: 50, ("ab_artes_liberales", ""): 5}
@@ -186,7 +188,7 @@ def test_a_magus_must_have_the_least_and_is_advised_of_the_rest(stages: Catalog)
     # What a later year paid for came too late for either, its year said or not.
     for age in (28, None):
         late = replace(paid, budget=AFTER, target=theory[0], amount=26, age=age)
-        must, advice = of(whole, creation_ledger=(late,))
+        must, advice = of(whole, creation_ledger=(begun, late))
         assert (must.mark, advice.mark) == ("✘", "☞")
         assert must.words == (
             "They must have at least Magic Theory 1 before any later years."
@@ -224,10 +226,14 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
         )
         edit(writer, path, virtues_and_flaws=SUITED)
         least = "Apprenticeship: least Abilities"
-        begun = replace(parma, xp=4, granted_xp=4)
-        for mark, held_now in (("○", ()), ("✘", (begun,))):
-            result = finished(mark, least, *held_now)
+        spend = {"budget": APPRENTICE, "amount": 5, "target": "creo"}
+        for mark in ("○", "✘"):
+            result = finished(mark, least)
             assert isinstance(result, Refused if strict else Applied)
+            edit(writer, path, play_state="In Creation")
+            assert isinstance(send(writer, path, SpendCreationXp, **spend), Applied)
+        for _ in range(2):
+            send(writer, path, RefundCreationXp, line=0)
         # Too much Parma Magica, and less than is recommended.
         edit(writer, path, play_state="In Creation", abilities=LEAST)
         more = replace(parma, xp=20)

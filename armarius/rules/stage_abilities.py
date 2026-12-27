@@ -51,22 +51,17 @@ def check_minimums(
     citation: Citation,
     when: str = "",
     *,
-    begun: bool = False,
+    begun: bool,
 ) -> Check:
     """Whether they have at least the score of each, nothing that adds to a
     score in use counted. `when` ends the words, for a check of an earlier
-    time than now. One still missing breaks the rule once its step is `begun`,
-    once it has any experience, or once any of the others has more than it was
-    given for free."""
+    time than now. One still missing breaks the rule once what asks for it is
+    `begun`."""
     missing = [need for need in needs if not meets(context, need)]
     mark: Mark = "✔"
     words = ""
     if missing:
-        bought = any(
-            held.xp > held.granted_xp for held in (_held(context, n) for n in needs)
-        )
-        started = any(_held(context, need).xp for need in missing)
-        mark = left_empty(begun=begun or bought or started)
+        mark = left_empty(begun=begun)
         words = f"They must have at least {_scores(context, missing)}{when}."
     return Check(step=step, mark=mark, words=words, citation=citation)
 
@@ -99,6 +94,11 @@ def _held(context: RuleContext, need: ScoreOf) -> AbilityXp:
     alike = (held for held in context.character.abilities if wanted.matches(held.key))
     none = AbilityXp(id=need.id, detail=need.detail, xp=0)
     return max(alike, key=lambda held: counted_xp(context, held), default=none)
+
+
+def knows_any(context: RuleContext, needs: tuple[ScoreOf, ...]) -> bool:
+    """Whether they have any experience in one of these, given or spent."""
+    return any(_held(context, need).xp for need in needs)
 
 
 def meets(context: RuleContext, need: ScoreOf) -> bool:

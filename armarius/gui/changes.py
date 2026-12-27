@@ -31,6 +31,7 @@ from ..port import (
     WorksheetView,
     bring_in,
     read_picture,
+    renamed_rows,
 )
 from ..seats import DESKTOP, Viewer
 from ..store import SagaReads
@@ -191,10 +192,9 @@ class Changes:
         if isinstance(result, Refused) and result.reason == "stale":
             return replace(result, words=OUT_OF_DATE)
         if isinstance(command, RenameAbility) and isinstance(result, Applied):
-            was = command.target, command.detail
-            now = command.target, command.to
             typed = self.typed.get(command.character_id, {})
-            typed |= {step: each.renamed(was, now) for step, each in typed.items()}
+            moved = partial(renamed_rows, command, typed)
+            typed |= self.window.reading(self._reads(moved)) or {}
         return result
 
     def switch_mode(self, sheet: SheetView) -> None:

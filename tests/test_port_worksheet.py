@@ -24,6 +24,7 @@ from armarius.commands import (
     Applied,
     Command,
     Desk,
+    RecordsRead,
     Refused,
     RenameAbility,
     Seat,
@@ -45,6 +46,7 @@ from armarius.port import (
     WorksheetView,
     character_sheet,
     character_worksheet,
+    renamed_rows,
 )
 from armarius.port.forms import ActForm, Answer
 from armarius.port.xp_table import Edit
@@ -610,13 +612,15 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
     }
     typed = Typed(xp=over, added=(("ab_swim", ""), ("ab_area_lore", "RHINE")))
     rhine, alps = ("ab_area_lore", "Rhine"), ("ab_area_lore", "Alps")
-    typed = typed.renamed(rhine, alps)
+    typed = typed.renamed(rhine, alps, ())
     # On the other step both were added, before either was saved.
     over = {
         "ab_area_lore rhine": Edit(over=0, now=10),
         "ab_area_lore alps": Edit(over=0, now=20),
     }
-    early = Typed(xp=over, added=(("ab_area_lore", "RHINE"), alps)).renamed(rhine, alps)
+    early = Typed(xp=over, added=(("ab_area_lore", "RHINE"), alps)).renamed(
+        rhine, alps, ()
+    )
 
     with writer_on(path) as writer:
         writer.admit("ana", "player")
@@ -665,15 +669,35 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
     assert _asked(path, BEN, EditAbilityForm(**_AWARENESS)) is None
 
 
-def test_a_rename_moves_only_what_was_typed_in_that_row() -> None:
-    """The other of two that differ only in case keeps its own."""
-    over = {
-        "ab_area_lore Rhine": Edit(over=5, now=15),
-        "ab_area_lore rhine": Edit(over=0, now=30),
+def test_a_rename_moves_only_what_was_typed_in_that_row(tmp_path: Path) -> None:
+    """The other of two that differ only in case keeps its own, whatever was
+    typed or added on the step."""
+    path = new_saga(tmp_path, NOVA)
+    renaming = RenameAbility(
+        actor=Desk(),
+        read=RecordsRead({"ch-nova": 1}),
+        character_id="ch-nova",
+        target="ab_area_lore",
+        detail="Rhine",
+        to="Alps",
+    )
+    lore = "ab_area_lore"
+    own, twin = Edit(over=5, now=15), Edit(over=0, now=30)
+    both = {f"{lore} Rhine": own, f"{lore} rhine": twin}
+    forests = {f"{lore} rhine": Edit(over="", now="forests")}
+    typed = {
+        "both": Typed(xp=both, specialties=forests, added=((lore, "RHINE"),)),
+        "twin": Typed(xp={f"{lore} rhine": twin}, added=((lore, "RHINE"),)),
+        "new": Typed(xp={f"{lore} rhine": twin}, added=((lore, "Alps"),)),
     }
-    typed = Typed(xp=over, added=(("ab_area_lore", "RHINE"),))
-    typed = typed.renamed(("ab_area_lore", "Rhine"), ("ab_area_lore", "Alps"))
-    assert {key: each.now for key, each in typed.xp.items()} == {
-        "ab_area_lore rhine": 30,
-        "ab_area_lore Alps": 15,
+    with writer_on(path) as writer:
+        assert isinstance(writer.submit(renaming).result(10), Applied)
+    with SagaReader.open(path) as saga:
+        moved = renamed_rows(renaming, typed, saga, DESKTOP, CATALOG)
+    kept = {f"{lore} rhine": twin}
+    assert {step: each.xp for step, each in moved.items()} == {
+        "both": {**kept, f"{lore} Alps": own},
+        "twin": kept,
+        "new": kept,
     }
+    assert moved["both"].specialties == forests

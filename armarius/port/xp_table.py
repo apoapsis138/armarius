@@ -8,11 +8,11 @@ for the rows afresh after each change.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, replace
 
-from ..catalog import Ability, CreationStage
-from ..commands import AbilitySpend, Command, SetAllCreationXp
+from ..catalog import Ability, Catalog, CreationStage
+from ..commands import AbilitySpend, Command, RenameAbility, SetAllCreationXp
 from ..records import AbilityXp
 from ..rules import (
     RuleContext,
@@ -36,6 +36,8 @@ from ..rules import (
     yearly_xp,
     years_given,
 )
+from ..seats import Viewer
+from ..store import SagaReads
 from .ability_edits import ability_acts, spent_on
 from .creation import (
     Meter,
@@ -44,6 +46,7 @@ from .creation import (
     goes_into_one,
     row_spend,
     stage_meter,
+    subject,
     which_ability,
 )
 from .forms import Act, FormRequest
@@ -221,14 +224,18 @@ class Typed:
     def specialty_of(self, key: str, saved: str) -> str:
         return edit.now if (edit := self.specialties.get(key)) else saved
 
-    def renamed(self, was: Picked, now: Picked) -> Typed:
+    def renamed(self, was: Picked, now: Picked, others: Collection[Picked]) -> Typed:
         """What was typed in the row of an Ability, in the row of its new
-        name, in place of any typed for one added by that name."""
+        name, in place of any typed for one added by that name. `others` are
+        the names of the rest of their Abilities."""
         old, new = ability_key(*was), ability_key(*now)
         added = [now if ability_key(*each) == old else each for each in self.added]
         mine, theirs = _key(was), {_key(now), _key(new.canonical)}
-        # Added here before another step saved it, so keyed as it compares.
-        compared = _key(old.canonical) if now in added else mine
+        # Added here before another step saved it, it is keyed as it compares,
+        # unless that is the name of another.
+        was_added = old in {ability_key(*each) for each in self.added}
+        is_free = old.canonical not in others
+        compared = _key(old.canonical) if was_added and is_free else mine
 
         def moved[T](edits: Mapping[str, Edit[T]]) -> dict[str, Edit[T]]:
             source = mine if mine in edits else compared
@@ -240,6 +247,23 @@ class Typed:
             specialties=moved(self.specialties),
             added=tuple(dict.fromkeys(added)),
         )
+
+
+def renamed_rows(
+    command: RenameAbility,
+    typed: Mapping[str, Typed],
+    saga: SagaReads,
+    viewer: Viewer,
+    catalog: Catalog,
+) -> dict[str, Typed]:
+    """What was typed on each step, once `command` has given an Ability
+    another name."""
+    found = subject(saga, viewer, command.character_id, catalog)
+    if found is None:
+        return {}
+    was, now = (command.target, command.detail), (command.target, command.to)
+    others = {(a.id, a.detail) for a in found.character.abilities} - {now}
+    return {step: each.renamed(was, now, others) for step, each in typed.items()}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
