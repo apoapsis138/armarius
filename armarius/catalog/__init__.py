@@ -74,6 +74,7 @@ from .effects import (
     check_target,
 )
 from .entries import (
+    ArtEntry,
     CharacteristicEntry,
     Culture,
     House,
@@ -81,6 +82,7 @@ from .entries import (
     MythicCompanionKind,
     PendingWarping,
     Spell,
+    art_kind,
 )
 from .field_roles import FIELD_ROLES, FieldRole
 from .grants import (
@@ -108,6 +110,7 @@ from .references import REFERENCE_CHECKS, EntryReference, ReferenceExtractor
 from .shapes import (
     BOOK_CODES,
     DE_BOOK,
+    LONG_TEXT,
     NAME_BLANK,
     Authored,
     CatalogEntry,
@@ -165,6 +168,7 @@ from .vocabulary import (
     TABLE_MEASURES,
     TYPE_BLANK,
     AbilityType,
+    ArtKind,
     Barrable,
     BlankKind,
     ColumnType,
@@ -192,6 +196,7 @@ __all__ = [
     "FACTS",
     "FIELD_ROLES",
     "HIDDEN_HOLDER",
+    "LONG_TEXT",
     "MAX_PACK_NAME_LENGTH",
     "MOST_BOTCH_MODIFIER",
     "MOST_EASE_FACTOR",
@@ -215,6 +220,8 @@ __all__ = [
     "AnyFact",
     "AnyModifier",
     "AnyOf",
+    "ArtEntry",
+    "ArtKind",
     "Asked",
     "Authored",
     "Barrable",
@@ -317,6 +324,7 @@ __all__ = [
     "XpIncrease",
     "ZeroAlwaysBotches",
     "abbreviation_problem",
+    "art_kind",
     "bulleted",
     "catalog_ids",
     "catalog_problem",

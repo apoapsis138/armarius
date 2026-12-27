@@ -514,15 +514,47 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     assert [group.title for group in arts.groups] == ["Technique", "Form"]
     assert [entry.group for entry in arts.entries] == ["technique"] * 5 + ["form"] * 10
     creo = arts.entries[0]
-    assert (creo.key, creo.art, creo.progress) == ("creo", "creo", 0)
-    assert creo.cells == ("Creo", "5", "15 / 21 xp")
-    assert creo.details == Summary(
-        title="Creo",
-        subtitle="Technique  ·  Cr",
-        facts=(
+    ignem = next(entry for entry in arts.entries if entry.key == "ignem")
+    assert (creo.key, creo.art, creo.progress, creo.cells, creo.citation) == (
+        "creo",
+        "creo",
+        0,
+        ("Creo", "5", "15 / 21 xp"),
+        _cited(207),
+    )
+    assert creo.details is not None and ignem.details is not None
+    assert (
+        creo.details.title,
+        creo.details.subtitle,
+        creo.details.facts,
+        creo.details.abridged,
+    ) == (
+        "Creo",
+        "Technique  ·  Cr  ·  \u201cI Create\u201d  ·  said CRAY-oh",
+        (
             Fact(label="Score", value="5"),
             Fact(label="XP", value="15 (score 6 at 21 xp)"),
         ),
+        True,
+    )
+    assert (
+        creo.details.description.startswith("Creo makes things")
+        and len(creo.details.description) <= 750
+        and len(creo.details.full_description) > 750
+    )
+    assert (
+        ignem.citation,
+        ignem.details.title,
+        ignem.details.subtitle,
+        ignem.details.abridged,
+        ignem.details.description,
+    ) == (
+        _cited(209),
+        "Ignem",
+        "Form  ·  Ig  ·  \u201cfire\u201d  ·  said IG-nem",
+        False,
+        "This Form concerns fire, heat, and light.\n\n"
+        "Form bonus: Soak against fire and cold.",
     )
 
     scores = _section(sheet, "casting_scores").entries
@@ -530,8 +562,7 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
     cast = next(entry for entry in scores if entry.key == "creo ignem")
     assert (cast.cells, cast.art) == (("Creo", "Ignem", "16"), "ignem")
     assert cast.breakdown is not None and cast.breakdown.total == 16
-    assert cast.details is not None
-    assert (cast.details.title, cast.details.subtitle) == (
+    assert cast.details is not None and (cast.details.title, cast.details.subtitle) == (
         "Creo Ignem",
         "CrIg Casting Score",
     )
@@ -560,14 +591,18 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
         odos = character_sheet(reader, DESKTOP, "ch-odd", CATALOG)
         keens = character_sheet(reader, DESKTOP, KEEN.id, KEENS_CATALOG)
     assert theirs is not None and odos is not None and keens is not None
-    for key, name, cell, score in (
-        ("abilities", "Awareness", "3 (5)", "3+2"),
-        ("arts", "Creo", "5 (8)", "5+3"),
+    for key, name, cell, score, used_at in (
+        ("abilities", "Awareness", "3 (5)", "3+2", "5 (+2 from Keen)"),
+        ("arts", "Creo", "5 (8)", "5+3", "8 (+3 from Keen)"),
     ):
         used = _section(keens, key).entries[0]
         assert used.cells[0] == name and cell in used.cells
         assert used.details is not None and used.breakdown is not None
-        assert used.details.facts[0] == Fact(label="Score", value=score)
+        assert (used.details.facts[0], used.details.facts[2]) == (
+            Fact(label="Score", value=score),
+            Fact(label="Used at", value=used_at),
+        )
+        assert used.details.description
     (awareness,) = _section(odos, "abilities").entries
     assert awareness.cells[0] == "Awareness" and awareness.breakdown is None
     assert theirs.subtitle == "Companion  ·  no covenant  ·  Spring 1220"

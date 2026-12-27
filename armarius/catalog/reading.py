@@ -24,7 +24,14 @@ from .abilities import Ability, AbilityGroup, AbilityTypeEntry
 from .conditions import FACT_TAG, FACTS
 from .creation import CreationStage
 from .effects import Modifier
-from .entries import CharacteristicEntry, Culture, House, MythicCompanionKind, Spell
+from .entries import (
+    ArtEntry,
+    CharacteristicEntry,
+    Culture,
+    House,
+    MythicCompanionKind,
+    Spell,
+)
 from .shapes import BadField, CatalogEntry, Citation, naming, written_kind
 from .tables import CitedTable
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw
@@ -151,6 +158,7 @@ _AnyEntry = Annotated[
     | Annotated[Ability, _kept(Ability), Tag("ability")]
     | Annotated[AbilityGroup, _kept(AbilityGroup), Tag("ability_group")]
     | Annotated[AbilityTypeEntry, _kept(AbilityTypeEntry), Tag("ability_type")]
+    | Annotated[ArtEntry, _kept(ArtEntry), Tag("art")]
     | Annotated[VirtueFlawAllowance, _kept(VirtueFlawAllowance), Tag("allowance")]
     | Annotated[CharacteristicEntry, _kept(CharacteristicEntry), Tag("characteristic")]
     | Annotated[CreationStage, _kept(CreationStage), Tag("creation_stage")]
@@ -259,7 +267,9 @@ def parse_entry(text: str, label: str) -> CatalogEntry:
         if first["type"] in _UNKNOWN_FIELD:
             says = " has something this version doesn't know."
         elif first["type"] == "literal_error" and isinstance(first["loc"][-1], str):
-            says = f" has a {first['loc'][-1]} this version doesn't know."
+            word = first["loc"][-1]
+            article = "an" if word[:1].lower() in "aeiou" else "a"
+            says = f" has {article} {word} this version doesn't know."
         else:
             says = f": {problem_in(error)}"
         raise CatalogError(f"{label}{says}") from None
