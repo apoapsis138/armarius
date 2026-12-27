@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, assert_refused_unchanged, made_up_pack
+from conftest import INFO, assert_refused_unchanged, made_up_pack, writer_on
 from creation_kit import (
     ANA,
     MAKING,
@@ -64,7 +64,6 @@ from armarius.rules import (
     RuleContext,
     characteristic_points,
 )
-from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader, SagaStore
 
 
@@ -93,16 +92,15 @@ def pack(tmp_path: Path) -> Catalog:
 def test_taking_away_an_entry_that_paid_for_a_score_leaves_it_over(
     pack: Catalog, path: Path, strict: bool
 ):
-    writer = SingleWriter(path, dice=SeededDice(1220), catalog=pack)
-    writer.admit("ana", "player")
+    with writer_on(path, catalog=pack) as writer:
+        writer.admit("ana", "player")
 
-    def hold(*entries: TakenEntry) -> None:
-        now, read = held(path)
-        edited = replace(now, virtues_and_flaws=entries)
-        asked = Put(actor=Desk(), read=read, record=edited, words="Set.")
-        assert isinstance(writer.submit(asked).result(10), Applied)
+        def hold(*entries: TakenEntry) -> None:
+            now, read = held(path)
+            edited = replace(now, virtues_and_flaws=entries)
+            asked = Put(actor=Desk(), read=read, record=edited, words="Set.")
+            assert isinstance(writer.submit(asked).result(10), Applied)
 
-    try:
         hold(TakenEntry(id="vf_more"))
         send(writer, path, BuyCharacteristics, scores={"stamina": 3})
         assert bought(
@@ -114,8 +112,6 @@ def test_taking_away_an_entry_that_paid_for_a_score_leaves_it_over(
         assert bought(result) == ("✘", -2)
         assert isinstance(result, Refused if strict else Applied)
         assert (everything(path) == before) == strict
-    finally:
-        writer.close()
 
 
 @pytest.mark.parametrize(
@@ -142,11 +138,8 @@ def test_finishing_a_character_changed_or_deleted_since_does_nothing(
         else:
             tx.put(replace(MAKING, concept="Bold"))
     before = everything(path)
-    writer = SingleWriter(path, dice=SeededDice(1220))
-    try:
+    with writer_on(path) as writer:
         result = writer.submit(asked).result(10)
-    finally:
-        writer.close()
     assert isinstance(result, Refused) and result.reason == reason
     assert (ran, everything(path)) == ([], before)
 
@@ -235,14 +228,11 @@ def test_a_trait_beyond_three_is_advice_without_a_major_personality_flaw(
             PersonalityTrait(name="Calm", score=-6),
         ),
     )
-    writer = SingleWriter(path, dice=SeededDice(1220), catalog=pack)
-    writer.admit("ana", "player")
-    try:
+    with writer_on(path, catalog=pack) as writer:
+        writer.admit("ana", "player")
         put = Put(actor=Desk(), read=read, record=edited, words="Set.")
         assert isinstance(writer.submit(put).result(10), Applied)
         result = send(writer, path, FinishCreation)
-    finally:
-        writer.close()
     assert isinstance(result, Applied)
     assert marks(result) == ["☞", mark, "✔"]
     if mark == "☞":

@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, new_saga, taken_as
+from conftest import INFO, new_saga, taken_as, writer_on
 
 from armarius import ROOT
 from armarius.catalog import (
@@ -23,7 +23,7 @@ from armarius.catalog import (
     VirtueOrFlaw,
     load_definitive_edition,
 )
-from armarius.commands import Applied, Desk, SingleWriter
+from armarius.commands import Applied, Desk
 from armarius.port import (
     SECTIONS,
     Asked,
@@ -56,7 +56,7 @@ from armarius.records import (
     Secret,
     TakenEntry,
 )
-from armarius.rules import Line, SeededDice, is_on
+from armarius.rules import Line, is_on
 from armarius.seats import DESKTOP, FIELDS, Field, Viewer, as_seen
 from armarius.store import SagaReader
 
@@ -726,11 +726,8 @@ def test_a_forms_answers_become_one_command_the_writer_applies(
             request.command(answers)
     with pytest.raises(ValueError, match="Magical Focus"):
         request.build({"on": "yes"})
-    writer = SingleWriter(saga.path, dice=SeededDice(1220))
-    try:
+    with writer_on(saga.path) as writer:
         result = writer.submit(request.command({"on": False})).result(timeout=10)
-    finally:
-        writer.close()
 
     assert isinstance(result, Applied)
     assert not is_on(saga.info(), "magical_focus")

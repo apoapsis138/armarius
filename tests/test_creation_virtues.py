@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 import tempfile
-from contextlib import closing
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -85,7 +84,6 @@ from armarius.rules import (
     take_entry,
     virtue_points,
 )
-from armarius.rules.dice import SeededDice
 from armarius.store import SagaReader
 
 
@@ -353,7 +351,7 @@ def test_one_is_taken_as_often_as_its_entry_says_and_no_more(
         lines = soak_total(context).lines
         return [line.label for line in lines if line.source_id == "vf_fond"]
 
-    with closing(SingleWriter(path, dice=SeededDice(1220), catalog=catalog)) as writer:
+    with writer_on(path, catalog=catalog) as writer:
         writer.admit("ana", "player")
         for value, words in tries.items():
             before = everything(path)
@@ -509,7 +507,7 @@ def test_a_copy_dropped_takes_with_it_all_it_gave_and_what_that_gave(
 
     for goes in (dropped, edited, left_house):
         seed(path, held_all)
-        with closing(SingleWriter(path, dice=SeededDice(1220))) as writer:
+        with writer_on(path) as writer:
             writer.admit("ana", "player")
             assert isinstance(goes(writer), Applied)
         now, _ = held(path)
@@ -519,7 +517,7 @@ def test_a_copy_dropped_takes_with_it_all_it_gave_and_what_that_gave(
             replace(twice, grants=(own,)),
         )
         assert now.spells == ()
-    with closing(SingleWriter(path, dice=SeededDice(1220))) as writer:
+    with writer_on(path) as writer:
         own_copy, loop, _ = held(path)[0].virtues_and_flaws
         edit(writer, path, virtues_and_flaws=(own_copy, loop))
     assert [t.copy_id for t in held(path)[0].virtues_and_flaws] == ["own"]
@@ -582,7 +580,7 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
     before = everything(path)
     now, read = held(path)
     of_second = from_copy(second.copy_id, "vf_sight")
-    with closing(SingleWriter(path, dice=SeededDice(1220))) as writer:
+    with writer_on(path) as writer:
         for changed in (
             {"virtues_and_flaws": (first, second, lost, replace(lost, copy_id=""))},
             {"virtues_and_flaws": (first, second, replace(lost, copy_id=""))},
@@ -803,12 +801,11 @@ def test_a_limit_the_book_sets_on_a_type_is_marked_where_it_is_broken(
         else:
             entries += [TakenEntry(id=f"vf_{word}")] * count
             count = 1
-    writer = SingleWriter(path, dice=SeededDice(1220), catalog=sorts)
-    writer.admit("ana", "player")
-    steps = {step.split()[-1]: step for step in ON_POINTS}
-    expected = {steps[word] for word in broken.split()}
-    assert broken_limits(kind, tuple(entries)) == expected
-    try:
+    with writer_on(path, catalog=sorts) as writer:
+        writer.admit("ana", "player")
+        steps = {step.split()[-1]: step for step in ON_POINTS}
+        expected = {steps[word] for word in broken.split()}
+        assert broken_limits(kind, tuple(entries)) == expected
         *there, last = entries
         edit(
             writer,
@@ -827,8 +824,6 @@ def test_a_limit_the_book_sets_on_a_type_is_marked_where_it_is_broken(
         assert pages == {63}
         before = everything(path)
         finished = send(writer, path, FinishCreation, steps=OF_NO_KIND)
-    finally:
-        writer.close()
     assert isinstance(finished, Refused if strict and expected else Applied)
     assert marked(finished.checks) == expected
     assert (everything(path) == before) == (strict and bool(expected))
@@ -862,10 +857,9 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
     it changes anything, and a storyguide's edit by hand, which isn't."""
     with tempfile.TemporaryDirectory() as folder:
         path = saga_at(Path(folder), strict=strict)
-        writer = SingleWriter(path, dice=SeededDice(1220), catalog=sorts)
-        writer.admit("ana", "player")
-        own = {"type": kind, "house": "house_plain" if kind == "magus" else None}
-        try:
+        with writer_on(path, catalog=sorts) as writer:
+            writer.admit("ana", "player")
+            own = {"type": kind, "house": "house_plain" if kind == "magus" else None}
             edit(writer, path, **own, year_of_birth=SERVED, stamina=1, abilities=LEAST)
             for who, entries in steps:
                 before, now = everything(path), held(path)[0].virtues_and_flaws
@@ -914,8 +908,6 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
             else:
                 assert isinstance(result, Applied)
                 assert held(path)[0] == replace(now, play_state="In Play")
-        finally:
-            writer.close()
 
 
 def test_what_was_free_or_gained_later_is_outside_the_points(sorts: Catalog):

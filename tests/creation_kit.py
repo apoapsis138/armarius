@@ -38,6 +38,7 @@ from armarius.catalog import (
     DE_BOOK,
     Catalog,
     Citation,
+    EntryRef,
     House,
     Spell,
     VirtueFlawAllowance,
@@ -59,6 +60,7 @@ from armarius.commands import (
     Seat,
     SingleWriter,
     SwitchRule,
+    TakeVirtueOrFlaw,
 )
 from armarius.records import (
     AbilityXp,
@@ -531,3 +533,19 @@ def drop(
 
 def from_copy(copy_id: str, by: str = "vf_tough") -> Grant:
     return Grant(by=by, by_copy=copy_id, reason="Given", book="House Rules", page=9)
+
+
+def vf_entry(key: str, kind: str, size: str) -> dict[str, object]:
+    return {"id": key, "name": key, "kind": kind, "size": size, "category": "general"}
+
+
+def take(
+    writer: SingleWriter, path: Path, entry: str, *picks: tuple[str, str, str]
+) -> Result:
+    return send(
+        writer, path, TakeVirtueOrFlaw, entry=EntryRef(id=entry), picks=picked(*picks)
+    )
+
+
+def the(checks: tuple[Check, ...], step: str) -> Check:
+    return next(check for check in checks if check.step == step)
