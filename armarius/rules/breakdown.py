@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Literal
+from fractions import Fraction
+from types import MappingProxyType
+from typing import Final, Literal
 
-from ..catalog import CatalogEntry, Citation, TotalKind
+from ..catalog import CatalogEntry, Citation, RatioChange, TotalKind
 from ..records import check_catalog_id, check_int, check_plain_id
+from .scores import increased, multiplied
 
 #: What a `Breakdown` can be of: a total a `Modifier` may change, or one that
 #: has nothing else added to it.
@@ -45,13 +49,59 @@ def entry_line(entry: CatalogEntry, label: str, amount: int) -> Line:
     return Line(source_id=entry.id, label=label, amount=amount, citation=entry.citation)
 
 
+#: What each kind of ratio makes of a total.
+_CHANGED: Final[Mapping[RatioChange, Callable[[int, Fraction], int]]] = (
+    MappingProxyType({"multiply": multiplied, "increase": increased})
+)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RatioLine:
+    """One change by a ratio to a whole total."""
+
+    source_id: str
+    label: str
+    change: RatioChange
+    part: Fraction
+    citation: Citation
+    #: The circumstance the roller claimed for it, or "" if it always counts.
+    circumstance: str = ""
+
+    @property
+    def turn(self) -> tuple[bool, Fraction]:
+        """When it is worked: what a total is multiplied by first, the least
+        first, then its increases, the largest first."""
+        grows = self.change == "increase"
+        return grows, -self.part if grows else self.part
+
+    def worked(self, total: int) -> Line:
+        """What it adds to that `total`, or takes from it."""
+        return Line(
+            source_id=self.source_id,
+            label=self.label,
+            amount=_CHANGED[self.change](total, self.part) - total,
+            citation=self.citation,
+            circumstance=self.circumstance,
+        )
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Breakdown:
     """A worked-out total: each term that counted, its sum, and any saved
     catalog entry ids not present in the loaded catalog."""
 
     total_kind: BreakdownKind
+    #: What is added to the score. A part of it, such as the aura, is already as
+    #: whatever changes that part leaves it, and a Characteristic within its
+    #: limits.
     lines: tuple[Line, ...]
+    #: What the rule itself makes of the score and the die, as a Spontaneous
+    #: spell halves them (DE p. 214).
+    formula: RatioLine | None = None
+    #: What is added after that `formula`, which leaves it whole.
+    on_total: tuple[Line, ...] = ()
+    #: What changes the whole total by a ratio, in any order.
+    ratios: tuple[RatioLine, ...] = ()
     #: Botch dice a rule adds to the base one if this is rolled with a stress
     #: die.
     botch_dice: tuple[Line, ...] = ()
@@ -66,6 +116,28 @@ class Breakdown:
     #: What makes any stress roll of it that falls on a 0 botch at least once.
     always_botches: Line | None = None
 
+    def worked(self, die: int = 0, more: tuple[Line, ...] = ()) -> tuple[Line, ...]:
+        """Every term in the order it counts: the score, the rule's `formula`,
+        what is added to the total, `more` of that included, and each ratio in
+        its turn. A `die` is part of what is worked on and has no line. The most
+        that a roll may come to is held to afterwards."""
+        terms = list(self.lines)
+
+        def change(ratio: RatioLine) -> None:
+            terms.append(ratio.worked(die + sum(line.amount for line in terms)))
+
+        if self.formula:
+            change(self.formula)
+        terms += (*self.on_total, *more)
+        for ratio in sorted(self.ratios, key=lambda each: each.turn):
+            change(ratio)
+        return tuple(terms)
+
+    @property
+    def terms(self) -> tuple[Line, ...]:
+        """Every term of it before any die is thrown."""
+        return self.worked()
+
     @property
     def total(self) -> int:
-        return sum(line.amount for line in self.lines)
+        return sum(line.amount for line in self.terms)

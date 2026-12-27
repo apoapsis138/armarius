@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from fractions import Fraction
 from types import MappingProxyType
 from typing import Annotated, ClassVar, Final, Literal, get_args
 
@@ -20,6 +21,7 @@ from .shapes import (
     BY_KIND,
     Authored,
     BadField,
+    ByKind,
     CatalogEntry,
     Held,
     check_counts,
@@ -29,9 +31,14 @@ from .shapes import (
 )
 from .vocabulary import (
     MOST_BOTCH_MODIFIER,
+    MOST_IN_RATIO,
+    RATIO_TOTALS,
+    ROLL_TOTALS,
+    SCORED_TOTALS,
     STAGE_TOTALS,
     BlankKind,
     ModifierAim,
+    RatioChange,
     TotalKind,
 )
 
@@ -80,10 +87,12 @@ def check_modifier_aim(total: TotalKind, affects: ModifierAim) -> None:
     """Require `affects` to be a valid aim supported by `total`."""
     if affects not in get_args(ModifierAim):
         raise ValueError(f"affects should be {choices_text(ModifierAim)}")
-    if affects == "botch_dice":
+    if affects == "botch_dice" and total not in ROLL_TOTALS:
         spec = TARGETS.get(total)
         if spec is None or not spec.allows_botch_dice:
             raise ValueError("this total takes no botch_dice modifier")
+    if affects == "score" and total not in SCORED_TOTALS:
+        raise ValueError("this total has no score apart from it")
 
 
 def check_modifier_amount(affects: ModifierAim, amount: int) -> None:
@@ -146,25 +155,67 @@ class Answer(Authored):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Modifier(Authored):
-    """One data-driven numeric effect carried by a catalog entry (ADR 0002)."""
+class AnyModifier(Authored):
+    """What each way an entry may change a number has (ADR 0002)."""
 
     total: TotalKind
+    when: Annotated[Condition, BY_KIND] | None = None
+    #: What must have been chosen as the entry was taken; anything, if None.
+    if_chosen: Answer | None = None
+
+    @property
+    def circumstance(self) -> str:
+        """The circumstance a roller must claim for it, or "" for none."""
+        return self.when.circumstance if isinstance(self.when, InCircumstance) else ""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AmountModifier(AnyModifier):
+    """What each that adds an amount has."""
+
     #: Which of that kind it changes, such as a Characteristic or an Ability.
     target: str | None = None
     #: Which kind of a blanked entry it matches, such as a region for Area Lore.
     detail: str = ""
-    #: Whether it changes the total itself or its stress-roll botch dice.
+    #: The blank whose answer is what it changes, in place of a `target`.
+    chosen: str = ""
+    #: Whether it changes the total itself, the score that total is worked out
+    #: from or its stress-roll botch dice.
     affects: ModifierAim = "total"
     amount: int
+
+    def __post_init__(self) -> None:
+        if self.chosen:
+            self._check_chosen()
+        else:
+            check_target(self.total, self.target, self.detail)
+        with naming("affects"):
+            check_modifier_aim(self.total, self.affects)
+        with naming("amount"):
+            check_modifier_amount(self.affects, self.amount)
+
+    def _check_chosen(self) -> None:
+        if self.total not in AIMED_BY:
+            raise BadField("this total takes no target", "chosen")
+        if self.target is not None or self.detail:
+            raise BadField("use 'chosen' or 'target', not both", "chosen")
+
+    @property
+    def limit(self) -> int | None:
+        """The furthest score it raises, lowers or holds a Characteristic to."""
+        return None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Modifier(AmountModifier):
+    """An amount that adds to every other. It is written with no `kind`."""
+
+    kind: ClassVar[Literal["add"]] = "add"
     #: The end furthest from 0 of an amount the book prints as a range, which
     #: starts at `amount`: the storyguide picks within it for each roll.
     amount_to: int | None = None
     #: The fewest botch dice that one taking some away may leave.
     floor: int = 0
-    when: Annotated[Condition, BY_KIND] | None = None
-    #: The blank whose answer is what it changes, in place of a `target`.
-    chosen: str = ""
     #: Its limits on a Characteristic. One that raises it is for a saved score of
     #: at least `least_score`, and raises it to `most_score` at most, counting
     #: what others with a limit add. One that lowers it is for at most
@@ -172,21 +223,12 @@ class Modifier(Authored):
     #: whole Characteristic to `most_score`.
     least_score: int | None = None
     most_score: int | None = None
-    #: What must have been chosen as the entry was taken; anything, if None.
-    if_chosen: Answer | None = None
 
     def __post_init__(self) -> None:
-        if self.chosen:
-            self._check_chosen()
-        else:
-            check_target(self.total, self.target, self.detail)
+        AmountModifier.__post_init__(self)
         for name in ("least_score", "most_score"):
             if getattr(self, name) is not None and self.total != "characteristic":
                 raise BadField("this total has no saved score", name)
-        with naming("affects"):
-            check_modifier_aim(self.total, self.affects)
-        with naming("amount"):
-            check_modifier_amount(self.affects, self.amount)
         least, most = self.least_score, self.most_score
         holds = most is not None and least is None and not (self.chosen or self.when)
         if self.amount == 0 and not holds:
@@ -213,15 +255,8 @@ class Modifier(Authored):
             if self.floor:
                 raise ValueError("a range takes no floor")
 
-    def _check_chosen(self) -> None:
-        if self.total not in AIMED_BY:
-            raise BadField("this total takes no target", "chosen")
-        if self.target is not None or self.detail:
-            raise BadField("use 'chosen' or 'target', not both", "chosen")
-
     @property
     def limit(self) -> int | None:
-        """The furthest score it raises, lowers or holds a Characteristic to."""
         return self.least_score if self.amount < 0 else self.most_score
 
     @property
@@ -230,10 +265,57 @@ class Modifier(Authored):
         ends = self.amount, self.amount if self.amount_to is None else self.amount_to
         return range(min(ends), max(ends) + 1)
 
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Unstacked(AmountModifier):
+    """A bonus that doesn't add to every other."""
+
+    kind: ClassVar[Literal["unstacked"]] = "unstacked"
+    #: The bonuses only the best of which counts, as only one Potent Magic does
+    #: (DE p. 104). Empty is one that adds to no other bonus to its total, as
+    #: Spell Improvisation's does (DE p. 109): it counts if it is more than all
+    #: of them together, and then they don't.
+    among: str = ""
+
+    def __post_init__(self) -> None:
+        AmountModifier.__post_init__(self)
+        if self.affects == "botch_dice":
+            raise BadField("botch dice always add up", "affects")
+        if self.amount < 1:
+            raise BadField("it is a bonus, so above 0", "amount")
+        if self.among:
+            with naming("among"):
+                check_plain_id(self.among, "among")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Ratio(AnyModifier):
+    """A part that a whole total is brought to, as a Deficiency halves it (DE
+    p. 125), or that it is increased by, as an Affinity does by half (DE p. 69)."""
+
+    kind: ClassVar[Literal["ratio"]] = "ratio"
+    affects: ClassVar[ModifierAim] = "total"
+    change: RatioChange
+    numerator: int
+    denominator: int
+
+    def __post_init__(self) -> None:
+        if self.total not in RATIO_TOTALS:
+            raise BadField("no ratio changes this total", "total")
+        check_counts(self, "numerator", "denominator", least=1)
+        for name in ("numerator", "denominator"):
+            if getattr(self, name) > MOST_IN_RATIO:
+                raise BadField(f"it is {MOST_IN_RATIO} at most", name)
+        if self.change == "multiply" and self.numerator == self.denominator:
+            raise ValueError("it changes nothing")
+
     @property
-    def circumstance(self) -> str:
-        """The circumstance a roller must claim for it, or "" for none."""
-        return self.when.circumstance if isinstance(self.when, InCircumstance) else ""
+    def part(self) -> Fraction:
+        return Fraction(self.numerator, self.denominator)
+
+
+#: Each way an entry may change a number, by the `kind` it is written with.
+NumberChange = Annotated[Modifier | Unstacked | Ratio, ByKind(unsaid=Modifier.kind)]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

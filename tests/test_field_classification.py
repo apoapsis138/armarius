@@ -62,6 +62,8 @@ NEVER_AUTHORED: frozenset[type[Kept | Authored]] = frozenset(
         shapes.AnyFact,
         shapes.AbilityFact,
         shapes.FactOfBlank,
+        shapes.AnyModifier,
+        shapes.AmountModifier,
     }
 )
 
@@ -512,6 +514,19 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "id": "use:vf_mod_ab",
             "name": "Mod Ab",
             "modifiers": [{"total": "ability", "target": target_id, "amount": 1}],
+        },
+        (shapes.Unstacked, "target", "ability"): {
+            **virtue,
+            "id": "use:vf_unstacked",
+            "name": "Unstacked",
+            "modifiers": [
+                {
+                    "kind": "unstacked",
+                    "total": "ability",
+                    "target": target_id,
+                    "amount": 1,
+                }
+            ],
         },
         (shapes.Modifier, "target", "stage"): {
             **virtue,

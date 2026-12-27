@@ -14,7 +14,9 @@ from typing import Literal, NamedTuple, get_args
 from ..catalog import DE_BOOK, MOST_EASE_FACTOR, Catalog, Citation, TotalKind
 from ..records import SagaInfo, check_int, choices_text
 from .breakdown import Breakdown, Line, entry_line
+from .context import RuleContext
 from .dice import DieSource
+from .modifiers import collect_modifiers
 from .options import is_on
 
 DieMode = Literal["simple", "stress"]
@@ -137,14 +139,14 @@ class Roll:
     def lines(self) -> tuple[Line, ...]:
         """Everything added to the die, Confidence included."""
         if not self.confidence_points:
-            return self.breakdown.lines
+            return self.breakdown.worked(self.die.result)
         confidence = Line(
             source_id="confidence",
             label=f"Confidence Points spent: {self.confidence_points}",
             amount=CONFIDENCE_BONUS * self.confidence_points,
             citation=CONFIDENCE_CITATION,
         )
-        return (*self.breakdown.lines, confidence)
+        return self.breakdown.worked(self.die.result, (confidence,))
 
     @property
     def stress_switched_off(self) -> bool:
@@ -188,6 +190,23 @@ class Roll:
         """Whether it reached its target; None with nothing to reach. A
         botched 0 does reach a target of 0 or less, so ask `botched` first."""
         return None if self.target is None else against(self.total, self.target)
+
+
+def with_every_roll(
+    context: RuleContext, breakdown: Breakdown, mode: DieMode
+) -> Breakdown:
+    """`breakdown` with what the entries they hold add to any roll, and to any
+    asked for with a stress die (DE pp. 115, 130)."""
+    kinds: tuple[TotalKind, ...] = ("every_roll", "stress_roll")
+    for kind in kinds if mode == "stress" else kinds[:1]:
+        lines, _ = collect_modifiers(context, kind)
+        botch_dice, _ = collect_modifiers(context, kind, affects="botch_dice")
+        breakdown = replace(
+            breakdown,
+            lines=(*breakdown.lines, *lines),
+            botch_dice=(*breakdown.botch_dice, *botch_dice),
+        )
+    return breakdown
 
 
 def base_botch_dice(breakdown: Breakdown, *, adjustment: int) -> tuple[Line, ...]:

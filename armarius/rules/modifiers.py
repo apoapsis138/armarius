@@ -16,6 +16,8 @@ from typing import Literal
 from ..catalog import (
     TARGETS,
     Ability,
+    AmountModifier,
+    AnyModifier,
     AnyOf,
     Asked,
     Closes,
@@ -36,14 +38,16 @@ from ..catalog import (
     MythicCompanionKind,
     Not,
     Opens,
+    Ratio,
     TotalKind,
+    Unstacked,
     VirtueOrFlaw,
     check_modifier_aim,
     check_target,
     folded,
 )
 from ..records import CHARACTERISTICS, AbilityKey, Chosen, TakenEntry, is_whole_number
-from .breakdown import Line, entry_line
+from .breakdown import Line, RatioLine, entry_line
 from .context import RuleContext
 
 #: How a condition stands: it is so; only something they have yet to take
@@ -175,7 +179,7 @@ def declared_circumstances(context: RuleContext) -> frozenset[str]:
     return frozenset(
         modifier.circumstance
         for entry, taken in held_entries(context)[0]
-        for modifier in entry.modifiers_of(taken)
+        for modifier in entry.modifiers_of(taken, AnyModifier)
         if modifier.circumstance
     )
 
@@ -220,7 +224,7 @@ def is_opened(context: RuleContext, entry_id: str) -> bool:
 
 
 def _matches_target(
-    modifier: Modifier,
+    modifier: AmountModifier,
     total_kind: TotalKind,
     target: str | None,
     detail: str,
@@ -255,7 +259,7 @@ def saved_score(context: RuleContext, characteristic: str | None) -> int:
     return getattr(context.character, characteristic)
 
 
-def amounts_added(modifiers: Sequence[Modifier], score: int) -> list[int]:
+def amounts_added(modifiers: Sequence[AmountModifier], score: int) -> list[int]:
     """What each adds to that saved score. One with a limit adds or takes what
     there is room for, the nearest limit first, so the order they were taken in
     changes no total. What raises a score and what lowers it count from the
@@ -288,7 +292,7 @@ def held_down(
     ceilings = [
         (most, at, entry, taken)
         for at, (entry, taken) in enumerate(held_entries(context)[0])
-        for modifier in entry.modifiers_of(taken)
+        for modifier in entry.modifiers_of(taken, Modifier)
         if modifier.target == characteristic
         and modifier.amount == 0
         and (most := modifier.limit) is not None
@@ -301,14 +305,14 @@ def held_down(
     return (entry_line(entry, context.catalog.label(taken), most - reached),)
 
 
-def _one_of_unlike_copies(
-    found: Sequence[tuple[VirtueOrFlaw, TakenEntry, Modifier]],
-) -> list[tuple[VirtueOrFlaw, TakenEntry, Modifier]]:
+def _one_of_unlike_copies[M: AnyModifier](
+    found: Sequence[tuple[VirtueOrFlaw, TakenEntry, M]],
+) -> list[tuple[VirtueOrFlaw, TakenEntry, M]]:
     """`found` with each claimed Modifier of an entry counted for one choice
     alone, the one most copies have: a roll is made in one of the lands, or
     tempted by one of the sins, that unlike copies are for (DE pp. 70, 115).
     Nothing says which, so that copy is named with no choice."""
-    choices: dict[tuple[str, Modifier], list[list[TakenEntry]]] = {}
+    choices: dict[tuple[str, M], list[list[TakenEntry]]] = {}
     for entry, taken, modifier in found:
         if modifier.circumstance:
             groups = choices.setdefault((entry.id, modifier), [])
@@ -318,7 +322,7 @@ def _one_of_unlike_copies(
                     break
             else:
                 groups.append([taken])
-    kept: list[tuple[VirtueOrFlaw, TakenEntry, Modifier]] = []
+    kept: list[tuple[VirtueOrFlaw, TakenEntry, M]] = []
     for entry, taken, modifier in found:
         groups = choices.get((entry.id, modifier), [])
         if len(groups) < 2:
@@ -326,6 +330,38 @@ def _one_of_unlike_copies(
         elif any(taken is each for each in max(groups, key=len)):
             kept.append((entry, replace(taken, choices=()), modifier))
     return kept
+
+
+def _stacked(found: Sequence[tuple[AmountModifier, Line]]) -> tuple[Line, ...]:
+    """The line of each that counts once those that don't add up are compared:
+    the best of each set only one of which does (DE p. 104), and then either the
+    best that adds to no other bonus or all the others, whichever is more (DE
+    p. 109). A claimed one that is passed over keeps a line that adds nothing,
+    so whoever claimed it sees why."""
+    sets: dict[str, list[int]] = {}
+    for at, (modifier, _) in enumerate(found):
+        if isinstance(modifier, Unstacked):
+            sets.setdefault(modifier.among, []).append(at)
+    best = {
+        among: max(members, key=lambda at: found[at][1].amount)
+        for among, members in sets.items()
+    }
+    passed = {at for members in sets.values() for at in members} - {*best.values()}
+    if (alone := best.get("")) is not None:
+        others = {
+            at
+            for at, (_, line) in enumerate(found)
+            if at != alone and at not in passed and line.amount > 0
+        }
+        together = sum(found[at][1].amount for at in others)
+        passed |= others if found[alone][1].amount > together else {alone}
+    return tuple(
+        replace(line, label=f"{line.label}, with a better one", amount=0)
+        if at in passed
+        else line
+        for at, (_, line) in enumerate(found)
+        if at not in passed or line.circumstance
+    )
 
 
 def collect_modifiers(
@@ -343,9 +379,9 @@ def collect_modifiers(
     check_target(total_kind, target, detail)
     check_modifier_aim(total_kind, affects)
     held, unknown = held_entries(context)
-    found: list[tuple[VirtueOrFlaw, TakenEntry, Modifier]] = []
+    found: list[tuple[VirtueOrFlaw, TakenEntry, AmountModifier]] = []
     for entry, taken in held:
-        for modifier in entry.modifiers_of(taken):
+        for modifier in entry.modifiers_of(taken, AmountModifier):
             aim = modifier.chosen
             chosen = context.catalog.aimed_at(entry, taken, aim) if aim else None
             if (
@@ -356,24 +392,46 @@ def collect_modifiers(
                 found.append((entry, taken, modifier))
     found = _one_of_unlike_copies(found)
     score = saved_score(context, target) if total_kind == "characteristic" else 0
-    lines: list[Line] = []
+    lines: list[tuple[AmountModifier, Line]] = []
     for (entry, taken, modifier), amount in zip(
         found, amounts_added([each[2] for each in found], score), strict=True
     ):
-        ranged = modifier.amount_to is not None
-        if ranged:
+        picked_from: range | None = None
+        if isinstance(modifier, Modifier) and modifier.amount_to is not None:
+            picked_from = modifier.amounts
             amount = context.picked_amounts.get(entry.id, amount)
         if amount or modifier.limit is None:
-            line = entry_line(entry, context.catalog.label(taken), amount)
-            lines.append(
-                replace(
-                    line,
-                    circumstance=modifier.circumstance,
-                    floor=modifier.floor,
-                    picked_from=modifier.amounts if ranged else None,
-                )
+            line = replace(
+                entry_line(entry, context.catalog.label(taken), amount),
+                circumstance=modifier.circumstance,
+                floor=modifier.floor if isinstance(modifier, Modifier) else 0,
+                picked_from=picked_from,
             )
-    return tuple(lines), unknown
+            lines.append((modifier, line))
+    return _stacked(lines), unknown
+
+
+def collect_ratios(
+    context: RuleContext, total_kind: TotalKind
+) -> tuple[RatioLine, ...]:
+    """Each ratio that what they hold changes that whole total by."""
+    found = [
+        (entry, taken, ratio)
+        for entry, taken in held_entries(context)[0]
+        for ratio in entry.modifiers_of(taken, Ratio)
+        if ratio.total == total_kind and matches(ratio.when, context)
+    ]
+    return tuple(
+        RatioLine(
+            source_id=entry.id,
+            label=context.catalog.label(taken),
+            change=ratio.change,
+            part=ratio.part,
+            citation=entry.citation,
+            circumstance=ratio.circumstance,
+        )
+        for entry, taken, ratio in _one_of_unlike_copies(found)
+    )
 
 
 def check_picked(picked: Mapping[str, int], lines: Iterable[Line]) -> None:

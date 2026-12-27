@@ -104,7 +104,7 @@ def summary_markup(
     facts += [marked(f"{each.mark} {each.words}") for each in summary.remarks]
     terms: list[str] = []
     if breakdown is not None:
-        for term in breakdown.lines:
+        for term in breakdown.terms:
             where = escape(term.citation.printed)
             terms.append(
                 f"[$label]{escape(term.label)}:[/] {term.amount:+d} [dim]({where})[/]"

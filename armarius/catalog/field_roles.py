@@ -43,7 +43,7 @@ from .creation import (
     StageAdvice,
     XpIncrease,
 )
-from .effects import Answer, HasState, InCircumstance, Modifier
+from .effects import Answer, HasState, InCircumstance, Modifier, Ratio, Unstacked
 from .entries import (
     CharacteristicEntry,
     Culture,
@@ -151,6 +151,12 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "target",
                 "when if_chosen",
                 "total detail affects amount amount_to floor chosen least_score most_score",
+            ),
+            Unstacked: _f(
+                "target", "when if_chosen", "total detail affects amount chosen among"
+            ),
+            Ratio: _f(
+                nested="when if_chosen", plain="total change numerator denominator"
             ),
             CatalogEntry: _f(nested="citation", plain=_HEAD),
             GivenReputation: _f("type", "if_chosen", "bad score content"),

@@ -9,7 +9,7 @@ from .auras import aura_on_magic
 from .breakdown import Breakdown, Line
 from .characteristics import characteristic_total
 from .context import RuleContext
-from .modifiers import collect_modifiers
+from .modifiers import collect_modifiers, collect_ratios
 from .structural import magical_focus
 
 CASTING_CITATION = Citation(book=DE_BOOK, page=213, verified=True)
@@ -52,10 +52,12 @@ def _casting(
     lines += aura
     if within_focus:
         lines += magical_focus(context, arts)
-    modifiers, unknown = collect_modifiers(context, "formulaic_casting")
+    on_score, unknown = collect_modifiers(context, "formulaic_casting", affects="score")
+    on_total, _ = collect_modifiers(context, "formulaic_casting")
     return Breakdown(
         total_kind="formulaic_casting",
-        lines=(*lines, *modifiers),
+        lines=(*lines, *on_score, *on_total),
+        ratios=collect_ratios(context, "formulaic_casting"),
         botch_dice=(*stamina.botch_dice, *botch_dice),
         unknown=unknown,
         passed_over=tuple(line for art in arts for line in art.passed_over),
