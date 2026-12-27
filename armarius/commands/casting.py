@@ -6,7 +6,15 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from ..catalog import Spell
-from ..rules import OPTIONS, Breakdown, RuleContext, casting_score, casting_total, is_on
+from ..rules import (
+    OPTIONS,
+    Breakdown,
+    RuleContext,
+    casting_score,
+    casting_total,
+    hindrance,
+    is_on,
+)
 from .command import Refusal
 from .rolling import RollCommand
 
@@ -14,7 +22,7 @@ from .rolling import RollCommand
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CastSpell(RollCommand):
     """Roll the Casting Total of a Formulaic spell the character knows (DE
-    p. 213)."""
+    p. 213), if they may work Hermetic magic (DE pp. 146, 203)."""
 
     action: ClassVar[str] = "the spell was cast"
 
@@ -31,5 +39,7 @@ class CastSpell(RollCommand):
         known = any(each.id == self.spell_id for each in character.spells)
         if not known or not isinstance(spell, Spell):
             raise Refusal(f"{character.name} knows no such spell.")
+        if stops := hindrance(context, "hermetic_magic"):
+            raise Refusal(f"{stops.words} ({stops.citation.printed}).")
         score = casting_score(context, spell, within_focus=self.within_focus)
         return casting_total(context, score), None

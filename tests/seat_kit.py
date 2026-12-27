@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, writer_on
+from conftest import INFO, MAY_CAST, writer_on
 
 from armarius.commands import Applied, Desk, Put, RecordsRead, SingleWriter
 from armarius.records import (
@@ -286,7 +286,7 @@ def saga_path_fixture(tmp_path: Path) -> Path:
                 owner="ana",
                 covenant_id="cov-1",
                 spells=(TakenEntry(id="spell_pilum_of_fire"),),
-                virtues_and_flaws=(TakenEntry(id="vf_from_elsewhere"),),
+                virtues_and_flaws=(TakenEntry(id="vf_from_elsewhere"), *MAY_CAST),
                 personality_traits=(PersonalityTrait(name="Brave", score=3),),
                 reputations=(
                     Reputation(
