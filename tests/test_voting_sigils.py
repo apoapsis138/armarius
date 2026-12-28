@@ -94,8 +94,11 @@ def test_only_members_of_the_order_have_a_voting_sigil_or_hold_one(tmp_path: Pat
             (lent, "chosen"),
             (lender, "other"),
         ):
-            for ask in asks(record, holder):
-                assert_refused_unchanged(writer, path, ask, match="member of the Order")
+            put, create = asks(record, holder)
+            assert_refused_unchanged(writer, path, put, match="member of the Order")
+            # A new character can't say what gave them something.
+            words = "what gave" if record is given else "member of the Order"
+            assert_refused_unchanged(writer, path, create, match=words)
         for record, holder in (
             *((magus, holder) for holder in ("redcap", "courier", "other", None)),
             *((record, "magus") for record in (redcap, courier)),

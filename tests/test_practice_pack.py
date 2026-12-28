@@ -17,7 +17,7 @@ from conftest import (
     new_saga,
     writer_on,
 )
-from creation_kit import send
+from creation_kit import send, take_one
 
 from armarius.catalog import (
     EntryRef,
@@ -35,7 +35,6 @@ from armarius.commands import (
     SingleWriter,
     SpendCreationXp,
     TakeStartingSpell,
-    TakeVirtueOrFlaw,
 )
 from armarius.port import Told, bring_in, character_sheet, character_worksheet
 from armarius.records import ArtXp, Character, Chosen, TakenEntry
@@ -60,7 +59,7 @@ def _words(view: object) -> str:
 
 def _take(writer: SingleWriter, path: Path, name: str, *chosen: Chosen) -> None:
     entry = EntryRef(id=f"practice:{name}", choices=chosen)
-    done = send(writer, path, TakeVirtueOrFlaw, actor=Desk(), entry=entry)
+    done = send(writer, path, take_one, actor=Desk(), entry=entry)
     assert isinstance(done, Applied), done
 
 
@@ -114,7 +113,7 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
             lambda: send(
                 writer,
                 path,
-                TakeVirtueOrFlaw,
+                take_one,
                 actor=Desk(),
                 entry=EntryRef(id="practice:silent_craft", choices=(lang,)),
             ),
@@ -123,7 +122,7 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
         lineage = send(
             writer,
             path,
-            TakeVirtueOrFlaw,
+            take_one,
             actor=Desk(),
             entry=EntryRef(id="practice:turnip_lineage"),
             picks=(
@@ -163,7 +162,7 @@ def test_each_practice_entry_works_on_a_character(tmp_path: Path):
                 lambda pair=bad_pair: send(
                     writer,
                     path,
-                    TakeVirtueOrFlaw,
+                    take_one,
                     actor=Desk(),
                     entry=EntryRef(id="practice:clashing_pairs", choices=pair),
                 ),

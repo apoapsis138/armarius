@@ -636,7 +636,7 @@ def _assert_house_inspector(
     assert codex.inspector.subtitle.text() == "Hermetic House"
     body = codex.inspector.body.text()
     assert "Muscaria" in body and "Greater Alps Tribunal" in body
-    assert "DE p. 13" in body
+    assert "Ars Magica Definitive Edition, p. 13" in body
     more = next(
         b for b in codex.inspector.findChildren(QPushButton) if b.text() == "More"
     )
@@ -646,7 +646,7 @@ def _assert_house_inspector(
         reading = codex.inspector.reading.window
         assert reading is not None and reading.isVisible()
         full = " ".join(label.text() for label in reading.findChildren(QLabel))
-        assert "Empedocles" in full and "DE p. 13" in full
+        assert "Empedocles" in full and "Ars Magica Definitive Edition, p. 13" in full
         reading.close()
 
 
@@ -695,7 +695,10 @@ def test_house_text_is_readable_in_picker_sheet_and_worksheet(
         picker_full = " ".join(
             label.text() for label in picker_reading.findChildren(QLabel)
         )
-        assert "Empedocles" in picker_full and "DE p. 13" in picker_full
+        assert (
+            "Empedocles" in picker_full
+            and "Ars Magica Definitive Edition, p. 13" in picker_full
+        )
         picker_reading.close()
         press(box, "Cancel")
 

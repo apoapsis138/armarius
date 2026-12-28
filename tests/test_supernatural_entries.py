@@ -37,6 +37,7 @@ from creation_kit import (
     picked,
     send,
     strict_fixture,  # noqa: F401
+    take_one,
     writer_fixture,  # noqa: F401
 )
 from rules_kit import FLAMMA, LOOK, MUNDANE, cited_line, roll_made
@@ -54,7 +55,6 @@ from armarius.commands import (
     ChooseHouse,
     Result,
     SingleWriter,
-    TakeVirtueOrFlaw,
 )
 from armarius.port.houses import EditHouseForm
 from armarius.records import CHARACTERISTICS, CharacterType, Chosen, TakenEntry
@@ -134,7 +134,7 @@ def test_what_one_gives_is_held_for_nothing_until_it_is_dropped(
 ) -> None:
     edit(writer, path, type="grog", virtues_and_flaws=())
     entry = EntryRef(id=giver.id, choices=giver.choices)
-    taken = send(writer, path, TakeVirtueOrFlaw, entry=entry, picks=picks)
+    taken = send(writer, path, take_one, entry=entry, picks=picks)
     assert isinstance(taken, Applied)
     now, _ = held(path)
     (given,) = (e for e in now.virtues_and_flaws if e.id == gift)
@@ -294,7 +294,7 @@ def test_one_is_marked_with_its_page_while_what_it_asks_is_not_so(
         edit(writer, path, type=kind, virtues_and_flaws=())
         for each in taken:
             entry = EntryRef(id=each.id, choices=each.choices)
-            asked = send(writer, path, TakeVirtueOrFlaw, entry=entry)
+            asked = send(writer, path, take_one, entry=entry)
             assert isinstance(asked, Applied)
         checks = checks_of(writer, path)
         assert (page in {c.citation.page for c in checks if c.mark == "✘"}) is marked
@@ -318,7 +318,7 @@ def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
 
     def taking(entry: TakenEntry, **asked: str) -> Callable[[], Result]:
         ref = EntryRef(id=entry.id, choices=entry.choices)
-        return lambda: send(writer, path, TakeVirtueOrFlaw, entry=ref, **asked)
+        return lambda: send(writer, path, take_one, entry=ref, **asked)
 
     def refused(command: Callable[[], Result], words: str) -> None:
         assert_refused_unchanged(writer, path, command, match=words)

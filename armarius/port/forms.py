@@ -195,7 +195,7 @@ class FormRequest[Built = Command]:
     #: hang on the answers given to earlier ones.
     asks: Callable[[Mapping[str, Answer]], Asked]
     #: What answers `command` has checked become: for most forms, a Command.
-    #: It may read the saga as it is by then, so raise a StoreError.
+    #: It reads no saga, only what the form was made from.
     build: Callable[[Mapping[str, Answer]], Built]
     #: What ticking an entry in a `several` question asks first, given the
     #: form's answers so far, the question's key, the entry's key, and what is

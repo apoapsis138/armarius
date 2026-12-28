@@ -33,6 +33,7 @@ from creation_kit import (
     send,
     step_of,
     strict_fixture,  # noqa: F401
+    take_one,
     writer_fixture,  # noqa: F401
 )
 
@@ -43,7 +44,6 @@ from armarius.commands import (
     FinishSteps,
     Refused,
     SingleWriter,
-    TakeVirtueOrFlaw,
 )
 from armarius.records import CharacterType, Chosen, TakenEntry
 from armarius.rules import NO_AURA, Mark, RuleContext, held_reputations
@@ -120,9 +120,7 @@ def test_an_entry_gives_what_the_book_says_until_it_is_dropped(
         )
 
     before = given()
-    taken = send(
-        writer, path, TakeVirtueOrFlaw, entry=EntryRef(id=status, choices=choices)
-    )
+    taken = send(writer, path, take_one, entry=EntryRef(id=status, choices=choices))
     assert isinstance(taken, Applied)
     assert given() == (
         before[0] | set(gives),
@@ -192,7 +190,7 @@ def test_more_than_one_social_status_only_where_the_book_says_so(
     step = "Social Statuses together"
     assert all(check.step != step for check in checks_of(writer, path))
     for key in ids[1:]:
-        result = send(writer, path, TakeVirtueOrFlaw, entry=ref(key))
+        result = send(writer, path, take_one, entry=ref(key))
         assert isinstance(result, Applied)
     found = next(c for c in checks_of(writer, path) if c.step == step)
     assert (found.mark, found.citation.page) == ("✘" if apart else "✔", 63)

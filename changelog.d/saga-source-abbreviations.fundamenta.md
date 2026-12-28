@@ -1,0 +1,1 @@
+**Saga source abbreviations now appear in citations and Book filters.** Before, Breakdowns, Creation Checks, and Book filters printed a Saga source's full title, and Abilities showed no source. Now compact citations and Book filters use each source's abbreviation, and the Inspector shows full book and source titles with page numbers, Abilities included.

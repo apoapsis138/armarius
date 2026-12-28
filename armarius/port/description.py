@@ -227,7 +227,7 @@ def hermetic_background(context: SeenContext) -> tuple[Entry, ...]:
 def _given(catalog: Catalog, ref: EntryRef) -> tuple[str, str]:
     """That a held entry gives a thing, and that it goes with that entry."""
     entry = catalog.known(ref.id)
-    page = f" ({entry.citation.printed})" if entry else ""
+    page = f" ({catalog.cite(entry.citation)})" if entry else ""
     kind = entry.kind.capitalize() if isinstance(entry, VirtueOrFlaw) else "entry"
     return (
         f"Given by: {catalog.label(ref)}{page}",

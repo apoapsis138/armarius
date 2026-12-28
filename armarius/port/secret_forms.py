@@ -224,8 +224,7 @@ class RevealSecretForm:
             if not self.reveal:
                 made = replace(held, revealed_year=None, revealed_season=None)
                 return _put(found, held.id, (made,), did)
-            # The season it is as they agree, not as they were asked.
-            now = saga.info()
+            now = found.context.saga
             made = replace(held, revealed_year=now.year, revealed_season=now.season)
             return _put(found, held.id, (made,), did)
 

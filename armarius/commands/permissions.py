@@ -55,7 +55,7 @@ from .sources import (
     SwitchTradition,
 )
 from .switches import SwitchRule
-from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw, TakeVirtueOrFlaw
+from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw
 
 #: Whether the viewer may ask for the Command, on the saga as it stands.
 Rule = Callable[[Viewer, Any, SagaReads], bool]
@@ -133,10 +133,7 @@ def _runs_the_character(
 
 def _may_take(
     viewer: Viewer,
-    asked: TakeVirtueOrFlaw
-    | DropVirtueOrFlaw
-    | ChangeVirtuesAndFlaws
-    | ChooseTradition,
+    asked: DropVirtueOrFlaw | ChangeVirtuesAndFlaws | ChooseTradition,
     saga: SagaReads,
 ) -> bool:
     """Whoever runs or plays a character In Creation, and only their
@@ -179,7 +176,6 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     TakeStartingSpells: _may_act_for,
     DeclareLabSeasons: _may_act_for,
     FinishCreation: _may_act_for,
-    TakeVirtueOrFlaw: _may_take,
     DropVirtueOrFlaw: _may_take,
     ChangeVirtuesAndFlaws: _may_take,
     CastSpell: _may_roll,
@@ -190,4 +186,30 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SpendConfidence: _may_act_for,
     AwardConfidence: _runs_the_character,
     RaiseConfidenceScore: _runs_the_character,
+}
+
+#: The Commands only the host's own app may ever ask for, and why. No seat's
+#: message carries one.
+HOST_ONLY_COMMANDS: Mapping[type[SagaCommand], str] = {
+    SetPortrait: "It reads the picture from the host's own disk.",
+}
+
+_PACK = "It carries a whole Content pack's entries, which need limits of their own."
+_SOURCE = "It waits for Saga Content to be opened from a seat."
+_HOUSE_RULE = "It carries an entry's own text, which needs limits of its own."
+
+#: The Commands a seat's role permits that no message carries yet, and why each
+#: waits. One leaves the list when its message and its limits are written.
+PENDING_REMOTE_WIRE: Mapping[type[SagaCommand], str] = {
+    AddSource: _PACK,
+    ReplaceSource: _PACK,
+    AddEmptySource: _SOURCE,
+    EditSource: _SOURCE,
+    SwitchSource: _SOURCE,
+    SwitchTradition: _SOURCE,
+    RemoveSource: _SOURCE,
+    SaveHouseRule: _HOUSE_RULE,
+    DeleteHouseRule: _HOUSE_RULE,
+    MoveHouseRules: "It moves a list of entries, which needs a limit of its own.",
+    TakeStartingSpells: "A seat takes starting spells one at a time.",
 }

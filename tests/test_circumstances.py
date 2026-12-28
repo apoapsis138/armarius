@@ -28,6 +28,7 @@ from conftest import (
 from rules_kit import CAST, FLAMMA, LOOK, MUNDANE, cited_line, roll_made
 
 from armarius.catalog import (
+    SHIPPED_CODES,
     Catalog,
     load_definitive_edition,
 )
@@ -361,9 +362,9 @@ def test_a_claim_on_an_art_a_spell_compares_is_shown_though_another_is_used(
         replace(cited_line(f"vf_{at}", at.title(), 3, 8, **house), circumstance=at)
         for at in passed_over
     )
-    assert [line.label for line in RollSummary.of(made, "r1").passed_over] == [
-        at.title() for at in passed_over
-    ]
+    assert [
+        line.label for line in RollSummary.of(made, "r1", SHIPPED_CODES).passed_over
+    ] == [at.title() for at in passed_over]
 
 
 @contextmanager
@@ -585,7 +586,9 @@ def test_a_floor_stops_only_the_entry_that_prints_one(
     assert isinstance(base, BotchDice)
     assert [line.amount for line in base.lines] == lines
     assert len(made.die.botch_faces) == thrown
-    assert [line.amount for line in RollSummary.of(made, "r1").botch_dice] == lines
+    assert [
+        line.amount for line in RollSummary.of(made, "r1", SHIPPED_CODES).botch_dice
+    ] == lines
     of_a_land = [line.label for line in made.lines if line.amount == 3]
     assert of_a_land == {
         1: ["Ways of the Forest"],

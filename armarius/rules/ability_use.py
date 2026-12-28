@@ -59,7 +59,7 @@ def _resolve_held_ability(
             raise ValueError(
                 f"{character.name} has no score in {label}, and "
                 f"{context.catalog.label(taken)} lets them use none without one "
-                f"({entry.citation.printed})."
+                f"({context.catalog.cite(entry.citation)})."
             )
     if specialty and not specialty_in_use(context, held):
         raise ValueError(f"{character.name} has no specialty in {label}.")

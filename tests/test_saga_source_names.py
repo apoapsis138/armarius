@@ -21,7 +21,14 @@ from sources_kit import (
 )
 
 from armarius.catalog import load_definitive_edition, load_pack
-from armarius.commands import AddEmptySource, Applied, Desk, EditSource, SwitchSource
+from armarius.commands import (
+    AddEmptySource,
+    AddSource,
+    Applied,
+    Desk,
+    EditSource,
+    SwitchSource,
+)
 from armarius.records import SagaSource, TakenEntry
 from armarius.store import (
     InvalidRecord,
@@ -52,13 +59,29 @@ def test_a_new_source_is_empty_and_in_play_under_a_prefix_no_other_has(
             ("規", "規則"),
             ("則", ""),
             ("L1", "l" * 90),
-            ("L2", "l" * 90),
+            ("L2", "l" * 64 + "b"),
         ):
             made = AddEmptySource(actor=Desk(), abbreviation=abbreviation, title=title)
             assert isinstance(answer(writer, made), Applied)
         for abbreviation in ("hr", "DE", " ", "a;b"):
             again = AddEmptySource(actor=Desk(), abbreviation=abbreviation, title="New")
             assert_refused_unchanged(writer, path, again)
+        for title in (
+            "house rules",
+            "Covenants",
+            "Ars Magica Definitive Edition",
+            "Ars Magica Fifth Edition: Definitive Edition",
+        ):
+            dup = AddEmptySource(actor=Desk(), abbreviation="ZZ", title=title)
+            assert_refused_unchanged(writer, path, dup)
+            dup_pack = AddSource(
+                actor=Desk(),
+                prefix="dup_pack",
+                abbreviation="ZZ",
+                title=title,
+                entries=(),
+            )
+            assert_refused_unchanged(writer, path, dup_pack)
         catalog = played(writer, path)
     _, *made = own_sources(path)
     assert [(each.prefix, each.title) for each in made] == [
@@ -69,7 +92,7 @@ def test_a_new_source_is_empty_and_in_play_under_a_prefix_no_other_has(
         ("source", "規則"),
         ("source_2", "則"),
         ("l" * 64, "l" * 90),
-        ("l" * 62 + "_2", "l" * 90),
+        ("l" * 62 + "_2", "l" * 64 + "b"),
     ]
     assert all(each.in_play and not each.entries for each in made)
     assert {each.prefix for each in made} <= catalog.packs.keys()
@@ -110,6 +133,8 @@ def test_editing_a_source_changes_only_its_names_and_what_cited_them(
     with writer_on(path) as writer:
         for abbreviation in ("vu", "DE", ""):
             assert_refused_unchanged(writer, path, edit(abbreviation, "Usk"))
+        for bad_title in ("vale", "Covenants"):
+            assert_refused_unchanged(writer, path, edit("P9", bad_title))
         gone = replace(edit("X", "X"), source_id="source-gone")
         assert_refused_unchanged(writer, path, gone, match="no longer has")
 

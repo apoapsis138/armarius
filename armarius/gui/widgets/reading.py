@@ -90,7 +90,7 @@ def _reading_window(
     outer.addWidget(rule(p))
     source = ""
     if citation is not None:
-        source = f"\n\n[$label]Source:[/] [i]{escape(citation.printed)}[/i]"
+        source = f"\n\n[$label]Source:[/] [i]{escape(citation.in_full)}[/i]"
     body = rich_label(tabled_html(summary.full_description, p, closing=source))
     body.setFont(serif(VALUE))
     body.setWordWrap(True)

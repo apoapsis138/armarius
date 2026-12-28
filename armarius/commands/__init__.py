@@ -60,7 +60,7 @@ from .house_rules import (
     draft_of,
     draft_rules_changed,
 )
-from .permissions import PERMISSIONS, Rule
+from .permissions import HOST_ONLY_COMMANDS, PENDING_REMOTE_WIRE, PERMISSIONS, Rule
 from .personality import RollPersonality, RollReputation
 from .questions import BotchDice
 from .rolling import LatestRoll, WithCharacter
@@ -81,7 +81,6 @@ from .taking import (
     ChangeVirtuesAndFlaws,
     DropVirtueOrFlaw,
     Take,
-    TakeVirtueOrFlaw,
 )
 from .tradition_drafts import (
     TraditionDraft,
@@ -112,8 +111,10 @@ __all__ = [
     "DEFAULT_ABBREVIATION",
     "DEFAULT_TITLE",
     "EDITABLE_TOTALS",
+    "HOST_ONLY_COMMANDS",
     "LEFT_TO_HOST",
     "OPENABLE_TYPES",
+    "PENDING_REMOTE_WIRE",
     "PERMISSIONS",
     "AbilityDraft",
     "Actor",
@@ -191,7 +192,6 @@ __all__ = [
     "Take",
     "TakeStartingSpell",
     "TakeStartingSpells",
-    "TakeVirtueOrFlaw",
     "TraditionDraft",
     "TraditionGiftDraft",
     "UndoSeason",

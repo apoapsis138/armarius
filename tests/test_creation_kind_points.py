@@ -16,6 +16,7 @@ from creation_kit import (
     houses_fixture,  # noqa: F401
     path_fixture,  # noqa: F401
     picked,
+    place,
     send,
     stands,
     strict_fixture,  # noqa: F401
@@ -164,7 +165,7 @@ def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
             else t
             for t in now.virtues_and_flaws
         )
-        edit(writer, path, virtues_and_flaws=later)
+        place(writer, path, virtues_and_flaws=later)
         assert points() == [(10, 10), (0, -4)]
         # Flaws could still pay for 21 points of Virtues and no more, whatever
         # they hold: with what the kind requires, and with none of it.
@@ -195,7 +196,7 @@ def test_a_kinds_points_are_for_whoever_is_of_it_and_holds_what_it_requires(
             found = stands(without, **of_kind, virtues_and_flaws=listed)
             budget = found["Virtues"].budget
             assert budget and budget.total == left
-        edit(writer, path, mythic_kind=None)
+        place(writer, path, mythic_kind=None)
         assert points() == [(10, 7), (6, 1)]
-        edit(writer, path, mythic_kind=now.mythic_kind, type="grog")
+        place(writer, path, mythic_kind=now.mythic_kind, type="grog")
         assert points() == [(3, 0), (3, -2)]

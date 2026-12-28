@@ -445,9 +445,13 @@ def test_prefixed_catalog_ids_cross_the_wire_while_record_ids_refuse_colons() ->
     for payload in (
         {
             **base,
-            "type": "take_virtue_or_flaw",
-            "id": "mypack:vf_iron_hide",
-            "picks": [{"choice": "gift", "id": "mypack:vf_bonus"}],
+            "type": "change_virtues_and_flaws",
+            "takes": [
+                {
+                    "id": "mypack:vf_iron_hide",
+                    "picks": [{"choice": "gift", "id": "mypack:vf_bonus"}],
+                }
+            ],
         },
         {
             **base,
@@ -533,26 +537,34 @@ def test_prefixed_catalog_ids_cross_the_wire_while_record_ids_refuse_colons() ->
         {
             **base,
             "request_id": "mypack:req",
-            "type": "take_virtue_or_flaw",
-            "id": "vf_tough",
+            "type": "change_virtues_and_flaws",
+            "takes": [{"id": "vf_tough"}],
         },
         {
             **base,
             "character_id": "mypack:ch",
-            "type": "take_virtue_or_flaw",
-            "id": "vf_tough",
+            "type": "change_virtues_and_flaws",
+            "takes": [{"id": "vf_tough"}],
         },
         {
             **base,
-            "type": "take_virtue_or_flaw",
-            "id": "mypack:vf_iron_hide",
-            "picks": [{"choice": "mypack:gift", "id": "mypack:vf_bonus"}],
+            "type": "change_virtues_and_flaws",
+            "takes": [
+                {
+                    "id": "mypack:vf_iron_hide",
+                    "picks": [{"choice": "mypack:gift", "id": "mypack:vf_bonus"}],
+                }
+            ],
         },
         {
             **base,
-            "type": "take_virtue_or_flaw",
-            "id": "mypack:vf_iron_hide",
-            "picks": [{"choice": "gift", "id": "a:b:c"}],
+            "type": "change_virtues_and_flaws",
+            "takes": [
+                {
+                    "id": "mypack:vf_iron_hide",
+                    "picks": [{"choice": "gift", "id": "a:b:c"}],
+                }
+            ],
         },
         {**base, "type": "drop_virtue_or_flaw", "copy_id": "mypack:copy"},
         {
@@ -586,7 +598,7 @@ def test_prefixed_catalog_ids_cross_the_wire_while_record_ids_refuse_colons() ->
             "as_role": "storyguide",
         },
         {**base, "type": "spend_confidence", "roll_id": "mypack:roll", "points": 1},
-        {**base, "type": "take_virtue_or_flaw", "id": "a:b:c"},
+        {**base, "type": "change_virtues_and_flaws", "takes": [{"id": "a:b:c"}]},
     ):
         with pytest.raises(WireProtocolError) as raised:
             decode_client_message(json.dumps(bad).encode("utf-8"))

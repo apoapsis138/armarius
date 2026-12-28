@@ -33,6 +33,7 @@ from ..catalog import (
     read_pack,
     replacement,
     source_entries,
+    title_problem,
     titled,
     told_of,
     unfit_holdings,
@@ -136,6 +137,7 @@ def saga_content_view(
         saga_name=info.name,
         season=info.season,
         year=info.year,
+        book_codes=catalog.codes,
         subtitle=subtitle,
         summary=Summary(
             title="Saga Content",
@@ -287,9 +289,11 @@ def _naming(
     def asks(given: Mapping[str, Answer]) -> Asked:
         # One not given yet is not wrong yet.
         said = given.get("abbreviation")
-        wrong = (
-            "" if said is None else abbreviation_problem(str(said), sources, editing)
-        )
+        abbr = "" if said is None else str(said)
+        wrong = "" if said is None else abbreviation_problem(abbr, sources, editing)
+        if not wrong and (said is not None or "title" in given):
+            titled_as = str(given.get("title", editing.title if editing else ""))
+            wrong = title_problem(titled_as, abbr, sources, editing)
         return Asked(
             questions=questions, says=says, problem=f"✘ {wrong}" if wrong else ""
         )

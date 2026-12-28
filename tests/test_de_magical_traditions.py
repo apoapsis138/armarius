@@ -17,6 +17,7 @@ from conftest import (
     write_content_pack,
     writer_on,
 )
+from creation_kit import take_one
 
 from armarius.catalog import (
     CatalogError,
@@ -43,7 +44,6 @@ from armarius.commands import (
     SourceSnapshot,
     SwitchSource,
     SwitchTradition,
-    TakeVirtueOrFlaw,
 )
 from armarius.records import Character, Chosen, Grant, TakenEntry
 from armarius.rules import (
@@ -147,7 +147,7 @@ def test_beast_masters_package_points_and_incompatibility(tmp_path: Path) -> Non
 
         # Taking 1 Minor Flaw balances Virtues and Flaws, leaving 8 pts of each.
         flaw_res = writer.submit(
-            TakeVirtueOrFlaw(
+            take_one(
                 actor=Desk(),
                 read=RecordsRead({"ch-m": v}),
                 character_id="ch-m",
@@ -166,7 +166,7 @@ def test_beast_masters_package_points_and_incompatibility(tmp_path: Path) -> Non
 
         # Taking Deficient Technique clashes with Incompatible Arts (DE p. 243).
         bad_flaw = writer.submit(
-            TakeVirtueOrFlaw(
+            take_one(
                 actor=Desk(),
                 read=RecordsRead({"ch-m": v}),
                 character_id="ch-m",
@@ -234,7 +234,7 @@ def test_nemthengacha_and_tempestaria_including_or_similar_swap(tmp_path: Path) 
         # Buy a Major Supernatural Virtue BEFORE switching to Tempestaria, then
         # swap Whistle Up The Wind for it so the House makes that copy free.
         bought = writer.submit(
-            TakeVirtueOrFlaw(
+            take_one(
                 actor=Desk(),
                 read=RecordsRead({"ch-m": v}),
                 character_id="ch-m",
@@ -407,7 +407,7 @@ def test_guest_of_house_criamon_from_ex_miscellanea_keeps_tradition(
         _, vg = _read_version(path, "ch-g")
         assert isinstance(
             writer.submit(
-                TakeVirtueOrFlaw(
+                take_one(
                     actor=Desk(),
                     read=RecordsRead({"ch-g": vg}),
                     character_id="ch-g",
@@ -861,7 +861,7 @@ def test_required_no_room_switch_off_and_older_save_compatibility(
         # Already holds Minor Magical Focus (bears) -> leaves no room for wolves!
         assert isinstance(
             writer.submit(
-                TakeVirtueOrFlaw(
+                take_one(
                     actor=Desk(),
                     read=RecordsRead({"ch-m": v}),
                     character_id="ch-m",
