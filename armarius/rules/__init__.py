@@ -105,6 +105,7 @@ from .ledger import (
 )
 from .magical_traditions import (
     belongs_to_tradition,
+    character_tradition,
     check_tradition,
     choose_house_with_tradition,
     choose_tradition,
@@ -113,7 +114,6 @@ from .magical_traditions import (
     offered_traditions,
     resolve_house_picks,
     switch_tradition,
-    tradition_of,
 )
 from .modifiers import (
     check_picked,
@@ -274,6 +274,7 @@ __all__ = [
     "bought_label",
     "casting_score",
     "casting_total",
+    "character_tradition",
     "characteristic_points",
     "characteristic_roll",
     "characteristic_total",
@@ -401,7 +402,6 @@ __all__ = [
     "take_starting_spell",
     "take_with_gifts",
     "touches_abilities",
-    "tradition_of",
     "virtue_points",
     "with_copy_ids",
     "with_every_roll",

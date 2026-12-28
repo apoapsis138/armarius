@@ -188,6 +188,10 @@ class ChooseHouse(CreationCommand):
     #: Optional quick tradition typed name; mutually exclusive with
     #: `tradition_id`.
     tradition_name: str = ""
+    #: True to leave the character's current tradition when choosing a House
+    #: that declares traditions; False with neither id nor name leaves
+    #: tradition membership unchanged.
+    clear_tradition: bool = False
     #: Picks answering the chosen tradition's required choices or realms.
     tradition_picks: tuple[Pick, ...] = ()
     #: Optional paid Virtues or Flaws offered by the chosen tradition.
@@ -220,6 +224,7 @@ class ChooseHouse(CreationCommand):
                 named(self.origin),
                 tradition=tradition,
                 tradition_name=self.tradition_name,
+                clear_tradition=self.clear_tradition,
                 tradition_picks=self.tradition_picks,
                 suggested=self.suggested,
             )
@@ -250,7 +255,11 @@ class ChooseTradition(Command):
     character_id: str
     tradition_id: str | None = None
     tradition_name: str = ""
+    #: Picks answering the tradition's required choices or realms.
     picks: tuple[Pick, ...] = ()
+    #: House slot picks: `'or similar'` overrides, or manual picks when leaving
+    #: or choosing a quick tradition.
+    house_picks: tuple[Pick, ...] = ()
     suggested: tuple[Pick, ...] = ()
 
     def apply(self, change: Change) -> str:
@@ -269,6 +278,7 @@ class ChooseTradition(Command):
                 tradition,
                 tradition_name=self.tradition_name,
                 picks=self.picks,
+                house_picks=self.house_picks,
                 suggested=self.suggested,
             )
         except ValueError as error:

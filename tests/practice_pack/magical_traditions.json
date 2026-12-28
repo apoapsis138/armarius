@@ -1,0 +1,41 @@
+{
+  "entries": [
+    {
+      "id": "practice:turnip_herbalists",
+      "kind": "magical_tradition",
+      "name": "Turnip Herbalists (Practice)",
+      "text": "Hedge wizards of the root cellar who turn turnip lore into Hermetic craft.",
+      "founder": "Aldric the Root-Keeper",
+      "history": "Gathered in the Rhine lowlands around 1140 and admitted to House Ex Miscellanea.",
+      "year_founded": "1140",
+      "culture": "Rhine lowlands",
+      "favored_tribunals": "Rhine",
+      "house_gifts": [
+        {
+          "slot": "minor_virtue",
+          "entry": {"id": "vf_subtle_magic"}
+        },
+        {
+          "slot": "major_virtue",
+          "entry": {"id": "vf_summon_animals"},
+          "or_similar": "a root or field Virtue"
+        },
+        {
+          "slot": "major_flaw",
+          "entry": {"id": "vf_study_requirement"}
+        }
+      ],
+      "required": {
+        "entries": [
+          {"id": "practice:turnip_farmer"}
+        ]
+      },
+      "suggested": [
+        {"id": "practice:turnip_champion"}
+      ],
+      "book": "Practice Pack",
+      "page": 17,
+      "verified": false
+    }
+  ]
+}

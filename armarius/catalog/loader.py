@@ -28,8 +28,7 @@ from .conditions import (
 )
 from .contents import Catalog, PackInfo
 from .effects import InCircumstance, OtherPersonIs
-from .entries import ArtEntry, House, MagicalTradition
-from .grants import OpenSlot
+from .entries import TRADITION_HOUSE_SLOTS, ArtEntry, House, MagicalTradition
 from .packs import DEFAULT_PACK_LIMITS, PACK_MANIFEST, PackLimits, os_error, read_pack
 from .reading import CatalogError, citations_in, parse_entries
 from .references import (
@@ -43,7 +42,6 @@ from .same_as import with_copied
 from .shapes import DE_BOOK, CatalogEntry
 from .tables import CitedTable
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw
-from .vocabulary import HouseSlotKey
 
 DATA_DE = DATA_DIR / "de"
 #: The books whose advice on what is gained in play an entry may quote, though
@@ -338,31 +336,6 @@ def _check_gifts(catalog: Catalog, new_sources: Mapping[str, str]) -> None:
                     raise CatalogError(f"{said}, which doesn't fit that slot.")
 
 
-_TRADITION_SLOTS: Final[Mapping[HouseSlotKey, OpenSlot]] = {
-    "minor_virtue": OpenSlot(
-        key="minor_virtue",
-        name="Minor Hermetic Virtue",
-        kind="virtue",
-        size="minor",
-        category="hermetic",
-    ),
-    "major_virtue": OpenSlot(
-        key="major_virtue",
-        name="Major non-Hermetic Virtue",
-        kind="virtue",
-        size="major",
-        outside_category="hermetic",
-    ),
-    "major_flaw": OpenSlot(
-        key="major_flaw",
-        name="Major Hermetic Flaw",
-        kind="flaw",
-        size="major",
-        category="hermetic",
-    ),
-}
-
-
 def _check_tradition_entries(
     catalog: Catalog,
     tradition: MagicalTradition,
@@ -374,7 +347,7 @@ def _check_tradition_entries(
         given = catalog.get(gift.entry.id)
         if not isinstance(given, VirtueOrFlaw):
             continue
-        slot = _TRADITION_SLOTS[gift.slot]
+        slot = TRADITION_HOUSE_SLOTS[gift.slot]
         if not given.fits_slot(slot, gift.entry):
             source = new_sources.get(tradition.id) or new_sources.get(
                 given.id, "<base>"

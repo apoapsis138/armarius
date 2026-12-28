@@ -807,3 +807,141 @@ async def test_abandoned_at_wire_validation_and_in_play_closure(
     assert "'abandoned_at'" in closed["words"]
     assert saga_snapshot(saga_path) == before
     ana_pipe.close_peer()
+
+
+async def test_magical_tradition_is_chosen_over_wire(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Over the wire, a player chooses House Ex Miscellanea + Beast Masters,
+    switches to Tempestaria with an 'or similar' swap, leaves with
+    clear_tradition, is refused In Play while storyguide changes membership
+    only, and switch_tradition has no wire message."""
+    edit_ana(writer, saga_path, play_state="In Creation", type="magus")
+    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    sg_ch, sg_pipe, _ = await join_and_sign_in(
+        host, identity.pin, "sg", role="storyguide"
+    )
+    monkeypatch.setattr(host, "_limits", Limits(max_message=99_999, max_strikes=99))
+
+    async def send_as(
+        ch: SecureChannel, role: str, message: dict[str, Any]
+    ) -> dict[str, Any]:
+        with SagaReader.open(saga_path) as saga:
+            ver = saga.get(Character, "ch-ana").version
+        await send_json(
+            ch,
+            {
+                "request_id": "t",
+                "character_id": "ch-ana",
+                "read": {"ch-ana": ver},
+                "as_role": role,
+                **message,
+            },
+        )
+        return await recv_answer(ch)
+
+    # 1. Choose House Ex Miscellanea + Beast Masters over wire.
+    joined = await send_as(
+        ana_ch,
+        "player",
+        {
+            "type": "choose_house",
+            "house": "house_ex_miscellanea",
+            "tradition_id": "tradition_beast_masters",
+            "tradition_picks": [
+                {
+                    "choice": "focus",
+                    "id": "vf_minor_magical_focus",
+                    "choices": [{"blank": "focus", "value": "wolves"}],
+                }
+            ],
+        },
+    )
+    assert joined["status"] == "applied"
+    assert any(c["step"] == "Tradition" for c in joined["checks"])
+
+    # 2. Switch to Tempestaria with 'or similar' swap over wire.
+    swapped = await send_as(
+        ana_ch,
+        "player",
+        {
+            "type": "choose_tradition",
+            "tradition_id": "tradition_tempestaria",
+            "house_picks": [{"choice": "major_virtue", "id": "vf_shapeshifter"}],
+        },
+    )
+    assert swapped["status"] == "applied"
+    with SagaReader.open(saga_path) as saga:
+        ana = saga.get(Character, "ch-ana").record
+    assert ana.tradition_id == "tradition_tempestaria"
+    assert any(t.id == "vf_shapeshifter" for t in ana.virtues_and_flaws)
+
+    # 3. Clear tradition via choose_house clear_tradition=True, then pick quick name.
+    cleared = await send_as(
+        ana_ch,
+        "player",
+        {
+            "type": "choose_house",
+            "house": "house_ex_miscellanea",
+            "clear_tradition": True,
+        },
+    )
+    assert cleared["status"] == "applied"
+    quick = await send_as(
+        ana_ch,
+        "player",
+        {"type": "choose_tradition", "tradition_name": "Witches of the Fen"},
+    )
+    assert quick["status"] == "applied"
+
+    # 4. switch_tradition has no wire message (malformed).
+    before = saga_snapshot(saga_path)
+    await send_json(
+        sg_ch,
+        {
+            "type": "switch_tradition",
+            "request_id": "bad",
+            "tradition_id": "tradition_beast_masters",
+            "offered": False,
+            "as_role": "storyguide",
+        },
+    )
+    mal = await recv_answer(sg_ch)
+    assert (mal["type"], mal["code"]) == ("error", "malformed")
+    assert saga_snapshot(saga_path) == before
+
+    # 5. Finish creation: player is refused In Play; storyguide changes membership only.
+    with SagaReader.open(saga_path) as saga:
+        ver = saga.get(Character, "ch-ana").version
+    assert isinstance(
+        writer.submit(
+            FinishCreation(
+                actor=Desk(), read=RecordsRead({"ch-ana": ver}), character_id="ch-ana"
+            )
+        ).result(5),
+        Applied,
+    )
+    before = saga_snapshot(saga_path)
+    denied = await send_as(
+        ana_ch,
+        "player",
+        {"type": "choose_tradition", "tradition_id": "tradition_nemthengacha"},
+    )
+    assert (denied["status"], denied["reason"]) == ("refused", "not permitted")
+    assert saga_snapshot(saga_path) == before
+
+    sg_ok = await send_as(
+        sg_ch,
+        "storyguide",
+        {"type": "choose_tradition", "tradition_id": "tradition_nemthengacha"},
+    )
+    assert sg_ok["status"] == "applied"
+    with SagaReader.open(saga_path) as saga:
+        ana = saga.get(Character, "ch-ana").record
+    assert ana.tradition_id == "tradition_nemthengacha"
+    ana_pipe.close_peer()
+    sg_pipe.close_peer()

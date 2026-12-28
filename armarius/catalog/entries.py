@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
+from typing import Final
 
 from ..records import (
     CHARACTERISTICS,
@@ -13,7 +15,7 @@ from ..records import (
     check_catalog_id,
 )
 from .abilities import ScoreOf
-from .grants import Grants, check_chosen
+from .grants import Grants, OpenSlot, check_chosen
 from .shapes import (
     LONG_TEXT,
     Authored,
@@ -54,6 +56,44 @@ def _check_summary(text: str, summary: str) -> None:
             raise ValueError(f"summary given for text within {LONG_TEXT} characters")
 
 
+#: The exact three open slots a House declaring `has_traditions` must offer,
+#: shared with the loader check for `MagicalTradition.house_gifts`.
+TRADITION_HOUSE_SLOTS: Final[Mapping[HouseSlotKey, OpenSlot]] = {
+    "minor_virtue": OpenSlot(
+        key="minor_virtue",
+        name="Minor Hermetic Virtue",
+        kind="virtue",
+        size="minor",
+        category="hermetic",
+    ),
+    "major_virtue": OpenSlot(
+        key="major_virtue",
+        name="Major non-Hermetic Virtue",
+        kind="virtue",
+        size="major",
+        outside_category="hermetic",
+    ),
+    "major_flaw": OpenSlot(
+        key="major_flaw",
+        name="Major Hermetic Flaw",
+        kind="flaw",
+        size="major",
+        category="hermetic",
+    ),
+}
+
+
+def _slot_matches(actual: OpenSlot, expected: OpenSlot) -> bool:
+    return (
+        actual.kind == expected.kind
+        and actual.size == expected.size
+        and actual.category == expected.category
+        and actual.outside_category == expected.outside_category
+        and actual.or_minors == expected.or_minors
+        and actual.entry == expected.entry
+    )
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class House(CatalogEntry):
     """A Hermetic House (DE pp. 13-17, 45-46). Its `name` leaves out "House"."""
@@ -86,10 +126,18 @@ class House(CatalogEntry):
         with naming("has_traditions"):
             check_bool(self.has_traditions, "has_traditions")
             if self.has_traditions:
-                slot_keys = {slot.key for slot in self.grants.slots}
-                if not set(HOUSE_SLOT_KEYS) <= slot_keys:
+                slots = {slot.key: slot for slot in self.grants.slots}
+                if (
+                    len(self.grants.choices) != len(TRADITION_HOUSE_SLOTS)
+                    or set(slots) != set(TRADITION_HOUSE_SLOTS)
+                    or any(
+                        not _slot_matches(slots[key], expected)
+                        for key, expected in TRADITION_HOUSE_SLOTS.items()
+                    )
+                ):
                     raise ValueError(
-                        "a House with traditions must declare all three Ex Miscellanea slots"
+                        "a House with traditions must declare exactly the three "
+                        "Ex Miscellanea slots"
                     )
         if bool(self.leader) != bool(self.leader_title):
             with naming("leader" if self.leader_title else "leader_title"):
@@ -188,6 +236,9 @@ class MagicalTradition(CatalogEntry):
                 *self.required.entries,
             )
         )
+        if any(choice.key in HOUSE_SLOT_KEYS for choice in self.required.choices):
+            with naming("required"):
+                raise ValueError("required choice keys must not reuse a House slot key")
 
     def house_gift(self, slot: HouseSlotKey) -> TraditionGift | None:
         """The House entry answering `slot`, if the tradition declares one."""

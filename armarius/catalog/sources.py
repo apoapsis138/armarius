@@ -345,8 +345,11 @@ def _fits(was: SourceEntry, now: SourceEntry, held: Collection[Copies]) -> bool:
     if (
         isinstance(before, MagicalTradition)
         and isinstance(after, MagicalTradition)
-        and {(g.slot, g.entry) for g in before.house_gifts}
-        != {(g.slot, g.entry) for g in after.house_gifts}
+        and (
+            {(g.slot, g.entry, bool(g.or_similar)) for g in before.house_gifts}
+            != {(g.slot, g.entry, bool(g.or_similar)) for g in after.house_gifts}
+            or before.required != after.required
+        )
     ):
         return False
     if not (isinstance(before, VirtueOrFlaw) and isinstance(after, VirtueOrFlaw)):

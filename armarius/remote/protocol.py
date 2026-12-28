@@ -503,6 +503,7 @@ class ChooseHouseMsg(_WireModel):
     #: Optional listed magical tradition catalog id, or quick tradition name.
     tradition_id: CatalogIdStr | None = None
     tradition_name: str = Field(default="", max_length=200)
+    clear_tradition: bool = False
     tradition_picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
     suggested: list[SuggestedPickMsg] = Field(
         default_factory=list[SuggestedPickMsg], max_length=20
@@ -513,6 +514,13 @@ class ChooseHouseMsg(_WireModel):
     def _not_both_traditions(self) -> ChooseHouseMsg:
         if self.tradition_id is not None and self.tradition_name:
             raise ValueError("Choose a listed tradition or type a name, not both.")
+        if self.clear_tradition and (
+            self.tradition_id is not None
+            or self.tradition_name
+            or self.tradition_picks
+            or self.suggested
+        ):
+            raise ValueError("Cannot clear and choose a tradition at the same time.")
         return self
 
 
@@ -524,6 +532,7 @@ class ChooseTraditionMsg(_WireModel):
     tradition_id: CatalogIdStr | None = None
     tradition_name: str = Field(default="", max_length=200)
     picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
+    house_picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
     suggested: list[SuggestedPickMsg] = Field(
         default_factory=list[SuggestedPickMsg], max_length=20
     )
@@ -985,6 +994,7 @@ def _creation_command(
                 origin=message.origin,
                 tradition_id=message.tradition_id,
                 tradition_name=message.tradition_name,
+                clear_tradition=message.clear_tradition,
                 tradition_picks=_pick_list(message.tradition_picks),
                 suggested=_suggested(message.suggested),
             )
@@ -1004,6 +1014,7 @@ def _creation_command(
                 tradition_id=message.tradition_id,
                 tradition_name=message.tradition_name,
                 picks=_picks(message),
+                house_picks=_pick_list(message.house_picks),
                 suggested=_suggested(message.suggested),
             )
         case TakeVirtueOrFlawMsg():
