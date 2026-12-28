@@ -53,6 +53,7 @@ from .house_rules import (
     SaveHouseRule,
     SpellDraft,
     draft_of,
+    draft_rules_changed,
 )
 from .permissions import PERMISSIONS, Rule
 from .personality import RollPersonality, RollReputation
@@ -76,12 +77,29 @@ from .taking import (
     Take,
     TakeVirtueOrFlaw,
 )
+from .virtue_drafts import (
+    AUTHORED_BLANK_KINDS,
+    EDITABLE_TOTALS,
+    OPENABLE_TYPES,
+    AuthoredBlankKind,
+    BlankDraft,
+    CreationXpDraft,
+    GivenAbilityDraft,
+    GivenReputationDraft,
+    HermeticFact,
+    ModifierDraft,
+    VirtueFlawDraft,
+    unexposed_virtue_parts,
+)
 from .writer import SingleWriter
 
 __all__ = [
+    "AUTHORED_BLANK_KINDS",
     "DEFAULT_ABBREVIATION",
     "DEFAULT_TITLE",
+    "EDITABLE_TOTALS",
     "LEFT_TO_HOST",
+    "OPENABLE_TYPES",
     "PERMISSIONS",
     "AbilityDraft",
     "AbilitySpend",
@@ -90,7 +108,9 @@ __all__ = [
     "AddSource",
     "AdvanceSeason",
     "Applied",
+    "AuthoredBlankKind",
     "AwardConfidence",
+    "BlankDraft",
     "BotchDice",
     "BuyCharacteristics",
     "CastSpell",
@@ -102,6 +122,7 @@ __all__ = [
     "ChooseTradition",
     "Command",
     "Create",
+    "CreationXpDraft",
     "DeclareLabSeasons",
     "DeleteHouseRule",
     "Desk",
@@ -112,7 +133,11 @@ __all__ = [
     "FinishCreation",
     "FinishEffect",
     "FinishSteps",
+    "GivenAbilityDraft",
+    "GivenReputationDraft",
+    "HermeticFact",
     "LatestRoll",
+    "ModifierDraft",
     "NeedsConfirmation",
     "Put",
     "RaiseConfidenceScore",
@@ -148,8 +173,11 @@ __all__ = [
     "TakeStartingSpell",
     "TakeVirtueOrFlaw",
     "UndoSeason",
+    "VirtueFlawDraft",
     "WholeSaga",
     "WithCharacter",
     "draft_of",
+    "draft_rules_changed",
     "store_error_refusal",
+    "unexposed_virtue_parts",
 ]

@@ -34,19 +34,40 @@ from armarius.catalog import (
 from armarius.commands import (
     AbilityDraft,
     Applied,
+    BlankDraft,
+    CreationXpDraft,
     DeleteHouseRule,
     Desk,
     Draft,
+    GivenAbilityDraft,
+    GivenReputationDraft,
+    ModifierDraft,
     ReplaceSource,
     SaveHouseRule,
     Seat,
     SingleWriter,
     SpellDraft,
     SwitchSource,
+    VirtueFlawDraft,
     draft_of,
 )
 from armarius.port import Told
-from armarius.records import AbilityXp, Character, SagaSource, SourceEntry, TakenEntry
+from armarius.records import (
+    AbilityXp,
+    Character,
+    Chosen,
+    SagaInfo,
+    SagaSource,
+    SourceEntry,
+    TakenEntry,
+)
+from armarius.rules import (
+    NO_AURA,
+    RuleContext,
+    characteristic_total,
+    check_experience,
+    check_virtues_and_flaws_fit,
+)
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader, SagaStore
 
@@ -217,19 +238,284 @@ def test_an_edit_leaves_what_its_form_does_not_ask_as_the_pack_wrote_it(
         assert_refused_unchanged(writer, path, spell, match="another kind")
 
 
-def test_an_edit_that_would_not_fit_who_has_it_is_refused(path: Path):
+def test_editing_a_live_house_rule_applies_without_rewriting_characters_and_marks_unfit_in_creation(
+    path: Path,
+):
     with writer_on(path) as writer:
         save(writer, replace(NIGHT_LORE, name="Night Lore: {night}"))
+        source = own(path)
+        [lore] = source.entries
+        vf = VirtueFlawDraft(
+            kind="virtue",
+            name="Gift of the {craft}",
+            size="minor",
+            category="supernatural",
+            realm="magic",
+            repeatable=True,
+            different_choice=True,
+            blanks=(BlankDraft(name="craft", kind="ability"),),
+            modifiers=(
+                ModifierDraft(total="characteristic", target="stamina", amount=1),
+            ),
+        )
+        save(writer, vf, source.id)
     source = own(path)
-    [lore] = source.entries
+    lore, gift = source.entries
+    alys_creating = Character(
+        id="alys",
+        name="Alys",
+        play_state="In Creation",
+        abilities=(AbilityXp(id=lore.id, detail="Midsummer", xp=5),),
+        virtues_and_flaws=(
+            TakenEntry(
+                id=gift.id,
+                copy_id="g1",
+                realm="magic",
+                choices=(Chosen(blank="craft", value="ab_awareness"),),
+            ),
+            TakenEntry(
+                id=gift.id,
+                copy_id="g2",
+                realm="magic",
+                choices=(Chosen(blank="craft", value="ab_brawl"),),
+            ),
+        ),
+    )
+    gunnar_playing = replace(
+        alys_creating, id="gunnar", name="Gunnar", play_state="In Play"
+    )
     with SagaStore.open(path) as saga, saga.write() as tx:
-        xp = AbilityXp(id=lore.id, detail="Midsummer", xp=5)
-        tx.put(Character(id="alys", name="Alys", abilities=(xp,)))
+        tx.put(alys_creating)
+        tx.put(gunnar_playing)
     with writer_on(path) as writer:
-        plain = edit(source, lore.id, NIGHT_LORE)
-        assert_refused_unchanged(writer, path, plain, match="no longer fit.\n\n• Alys")
-        dark = replace(NIGHT_LORE, name="Dark Lore: {night}")
-        assert isinstance(answer(writer, edit(source, lore.id, dark)), Applied)
+        # Ability {blank} removed while held: saves (lifting 4176 refusal) and
+        # marks In Creation holding ✘ without rewriting either character.
+        done = answer(writer, edit(own(path), lore.id, NIGHT_LORE))
+        assert isinstance(done, Applied)
+        # Virtue edited: kind flipped, blank dropped, repeatable off, modifier +2.
+        edited = VirtueFlawDraft(
+            kind="flaw",
+            name="Gift of the Fen",
+            size="minor",
+            category="general",
+            repeatable=False,
+            modifiers=(
+                ModifierDraft(total="characteristic", target="stamina", amount=2),
+            ),
+        )
+        done_vf = answer(writer, edit(own(path), gift.id, edited))
+        assert isinstance(done_vf, Applied)
+        catalog = played(writer, path)
+    with SagaReader.open(path) as saga:
+        alys_stored = saga.get(Character, "alys")
+        gunnar_stored = saga.get(Character, "gunnar")
+        diary = [entry.words for entry in saga.diary()]
+    assert alys_stored is not None and gunnar_stored is not None
+    alys_after, gunnar_after = alys_stored.record, gunnar_stored.record
+    assert alys_after.abilities == alys_creating.abilities
+    assert alys_after.virtues_and_flaws == alys_creating.virtues_and_flaws
+    assert gunnar_after.virtues_and_flaws == gunnar_playing.virtues_and_flaws
+    assert "Night Lore was updated in House Rules." in diary
+    assert "Gift of the Fen was updated in House Rules." in diary
+    info = SagaInfo(name="Test", year=1220, season="Spring")
+    # Updated modifier propagates live on Gunnar (In Play, capped to 1 copy × +2).
+    ctx_play = RuleContext(
+        saga=info, character=gunnar_after, place=NO_AURA, catalog=catalog
+    )
+    assert characteristic_total(ctx_play, "stamina").total == 2
+    assert check_virtues_and_flaws_fit(ctx_play) == ()
+    # In Creation checks flag unfitting Ability detail, Virtue choices, realm, and copy count ✘.
+    ctx_create = RuleContext(
+        saga=info, character=alys_after, place=NO_AURA, catalog=catalog
+    )
+    vf_checks = check_virtues_and_flaws_fit(ctx_create)
+    assert len(vf_checks) == 2 and all(c.mark == "✘" for c in vf_checks)
+    assert any("more times" in c.words for c in vf_checks)
+    exp_checks = check_experience(ctx_create)
+    assert any(c.mark == "✘" and "Night Lore" in c.words for c in exp_checks)
+
+
+def test_virtue_and_flaw_draft_builds_working_entries_and_maps_repeatable(path: Path):
+    with writer_on(path) as writer:
+        virtue = VirtueFlawDraft(
+            kind="virtue",
+            name="Fen-Wise {craft}",
+            size="major",
+            category="supernatural",
+            realm="faerie",
+            repeatable=True,
+            different_choice=True,
+            page=9,
+            text="Raised by the fen elders.",
+            blanks=(
+                BlankDraft(
+                    name="craft",
+                    kind="ability",
+                    types=("general", "supernatural"),
+                    no_languages=True,
+                    several=False,
+                ),
+                BlankDraft(name="season", kind="list", options=("Spring", "Winter")),
+                BlankDraft(name="motto", kind="words"),
+            ),
+            modifiers=(
+                ModifierDraft(total="ability", chosen="craft", amount=2),
+                ModifierDraft(total="soak", amount=1),
+            ),
+            granted_abilities=(
+                GivenAbilityDraft(id="ab_awareness"),
+                GivenAbilityDraft(id="ab_area_lore", chosen="motto"),
+            ),
+            granted_entries=("vf_second_sight",),
+            granted_reputations=(
+                GivenReputationDraft(
+                    type="table_reputation_local",
+                    bad=False,
+                    score=2,
+                    content="Friend of the Fen",
+                ),
+            ),
+            creation_xp=CreationXpDraft(xp=50, ability_types=("general", "arcane")),
+            opens=("abtype_martial", "abtype_academic"),
+            hermetic_magic="trained",
+            no_untrained_use=False,
+            bars_positive_reputation=False,
+            allowed_types=("magus", "companion", "Mythic Companion"),
+        )
+        save(writer, virtue)
+        source_id = own(path).id
+        plain_repeat = VirtueFlawDraft(
+            kind="flaw",
+            name="Unlucky",
+            size="minor",
+            category="general",
+            repeatable=True,
+            different_choice=True,
+            hermetic_magic="barred",
+            no_untrained_use=True,
+            bars_positive_reputation=True,
+            allowed_types=("grog",),
+        )
+        save(writer, plain_repeat, source_id)
+        catalog = played(writer, path)
+    source = own(path)
+    raw_v = written(source, "house_rules:vf_fen_wise")
+    raw_f = written(source, "house_rules:vf_unlucky")
+    assert "repeatable" not in raw_v and "repeatable" not in raw_f
+    assert (raw_v.get("most_copies"), raw_v.get("most_alike")) == (None, 1)
+    assert (raw_f.get("most_copies"), raw_f.get("most_alike")) == (None, None)
+    entry_v = catalog.get("house_rules:vf_fen_wise")
+    entry_f = catalog.get("house_rules:vf_unlucky")
+    assert isinstance(entry_v, VirtueOrFlaw) and isinstance(entry_f, VirtueOrFlaw)
+    assert (entry_v.most_copies, entry_v.most_alike) == (None, 1)
+    assert (entry_f.most_copies, entry_f.most_alike) == (None, None)
+    assert draft_of(entry_v) == virtue
+    assert draft_of(entry_f) == replace(plain_repeat, different_choice=False)
+
+
+def test_editing_pack_virtue_preserves_unexposed_fields_and_drops_cleared_sections(
+    tmp_path: Path, path: Path
+):
+    pack_virtue: dict[str, Any] = {
+        **MARSH_BORN,
+        "id": "practice:warden",
+        "name": "Warden of the {pass}",
+        "size": "major",
+        "category": "supernatural",
+        "realm": "magic",
+        "most_copies": None,
+        "most_alike": 1,
+        "choices_differ": True,
+        "blanks": [
+            {"name": "pass", "kind": "words", "starts": "High Pass"},
+            {"name": "foe", "kind": "words"},
+        ],
+        "modifiers": [
+            {"total": "soak", "amount": 1},
+            {
+                "kind": "ratio",
+                "total": "soak",
+                "change": "increase",
+                "numerator": 1,
+                "denominator": 2,
+            },
+            {
+                "total": "attack",
+                "amount": 2,
+                "when": {"kind": "circumstance", "circumstance": "in_the_fen"},
+            },
+        ],
+        "grants": {
+            "abilities": [{"id": "ab_awareness"}],
+            "traits": [{"name": "Protective", "score": 2}],
+        },
+        "facts": [
+            {"name": "opens", "target": "abtype_martial"},
+            {"name": "removes_confidence"},
+        ],
+        "requires": [
+            {"condition": {"kind": "character_type", "type": "magus"}},
+            {
+                "condition": {"kind": "age", "least": 25},
+                "words": "Must be at least 25.",
+            },
+        ],
+        "creation_xp": {"xp": 30, "ability_types": ["general"]},
+        "trait_limit": {"most": 4},
+        "must_spend": {"xp": 15, "abilities": [{"id": "ab_awareness"}]},
+        "not_applied": [{"effect": "The elders watch your oath.", "at_table": "story"}],
+    }
+    with writer_on(path) as writer:
+        bring_in(writer, pack(tmp_path, pack_virtue))
+        source = own(path)
+        entry = played(writer, path).get("practice:warden")
+        assert isinstance(entry, VirtueOrFlaw)
+        draft = draft_of(entry)
+        assert isinstance(draft, VirtueFlawDraft)
+        # Unchanged edit writes nothing.
+        assert isinstance(answer(writer, edit(source, entry.id, draft)), Applied)
+        assert own(path) == source
+
+        # Edit flat modifier, clear creation_xp & opens & allowed_types, keep all pack fields.
+        changed = replace(
+            draft,
+            text="M" * 800,
+            summary="Warden summary.",
+            modifiers=(),
+            granted_abilities=(),
+            creation_xp=None,
+            opens=(),
+            allowed_types=(),
+        )
+        assert isinstance(answer(writer, edit(own(path), entry.id, changed)), Applied)
+        raw = written(own(path), entry.id)
+        assert raw["choices_differ"] is True
+        assert raw["trait_limit"] == {"most": 4}
+        assert raw["must_spend"] == {"xp": 15, "abilities": [{"id": "ab_awareness"}]}
+        assert raw["not_applied"] == [
+            {"effect": "The elders watch your oath.", "at_table": "story"}
+        ]
+        assert raw["grants"] == {"traits": [{"name": "Protective", "score": 2}]}
+        assert raw["facts"] == [{"name": "removes_confidence"}]
+        assert len(raw["modifiers"]) == 2  # ratio + conditional kept, flat dropped
+        assert "creation_xp" not in raw
+        assert (
+            len(raw["requires"]) == 1
+            and raw["requires"][0]["words"] == "Must be at least 25."
+        )
+        assert raw["blanks"][0]["starts"] == "High Pass"
+
+        # Shortening description <= 750 clears summary and leaving Supernatural clears realm.
+        short = replace(
+            changed,
+            category="general",
+            realm=None,
+            text="Short.",
+        )
+        assert isinstance(answer(writer, edit(own(path), entry.id, short)), Applied)
+        after_short = written(own(path), entry.id)
+        assert "summary" not in after_short and "realm" not in after_short
+        assert after_short["choices_differ"] is True
 
 
 def test_a_house_rule_in_use_is_not_deleted_and_names_only_who_may_be_known(

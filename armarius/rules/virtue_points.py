@@ -360,11 +360,53 @@ def check_closed_abilities(context: RuleContext) -> tuple[Check, ...]:
     return tuple(check_closed_classes(created, creation_stages(created)))
 
 
+def check_virtues_and_flaws_fit(context: RuleContext) -> tuple[Check, ...]:
+    """Each held Virtue or Flaw on an In Creation character whose saved
+    choices, realm, or copy count no longer fit its entry in the catalog."""
+    if context.character.play_state != "In Creation":
+        return ()
+    created = as_created(replace(context, character=with_copy_ids(context.character)))
+    seen: dict[str, list[TakenEntry]] = {}
+    found: list[Check] = []
+    for taken in created.character.virtues_and_flaws:
+        entry = created.catalog.get(taken.id)
+        if not isinstance(entry, VirtueOrFlaw):
+            continue
+        label = created.catalog.label(taken)
+        problems: list[str] = []
+        as_chosen = created.catalog.as_chosen(taken)
+        try:
+            created.catalog.check_choices(as_chosen)
+        except ValueError as error:
+            problems.append(str(error))
+        try:
+            entry.realm_for(taken.realm, as_chosen)
+        except ValueError as error:
+            problems.append(str(error))
+        earlier = seen.setdefault(entry.id, [])
+        if not entry.has_room(as_chosen, earlier):
+            problems.append(f"{label} is held more times than the entry allows.")
+        earlier.append(as_chosen)
+        if problems:
+            words = " ".join(problems)
+            found.append(
+                Check(
+                    step=f"Choices for {label}",
+                    mark="✘",
+                    words=words,
+                    citation=entry.citation,
+                    about=(Concern(taken.copy_id, words),),
+                )
+            )
+    return tuple(found)
+
+
 #: In the order the book makes a character.
 VIRTUE_AND_FLAW_CHECKS: tuple[CreationCheck, ...] = (
     check_flaws,
     check_virtues,
     check_barred,
+    check_virtues_and_flaws_fit,
     check_tainted,
     check_requirements,
     check_trait_limits,
