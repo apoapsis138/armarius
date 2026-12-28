@@ -297,13 +297,17 @@ def pytest_addoption(parser):
 
 @functools.cache
 def _left_to_others(number: int, count: int) -> frozenset[Path]:
-    """The test files the other shards run: screen tests first, dealt round
-    the shards a whole file at a time."""
-    files = sorted(
-        {*TESTS.rglob("test_*.py"), *TESTS.rglob("*_test.py")},
-        key=lambda path: (not path.name.startswith("test_gui_"), path.as_posix()),
-    )
-    return frozenset(files) - frozenset(files[number - 1 :: count])
+    """The test files the other shards run, a whole file at a time: screen
+    tests largest first, each to the shard with fewest bytes of them, then the
+    rest round the shards."""
+    files = sorted({*TESTS.rglob("test_*.py"), *TESTS.rglob("*_test.py")})
+    screens = [path for path in files if path.name.startswith("test_gui_")]
+    shards: list[list[Path]] = [[] for _ in range(count)]
+    for path in sorted(screens, key=lambda path: -path.stat().st_size):
+        min(shards, key=lambda shard: sum(p.stat().st_size for p in shard)).append(path)
+    for at, path in enumerate(path for path in files if path not in screens):
+        shards[at % count].append(path)
+    return frozenset(files) - frozenset(shards[number - 1])
 
 
 def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
