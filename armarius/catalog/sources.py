@@ -419,8 +419,15 @@ def _read(source: SagaSource) -> _Read:
     return _Read(tuple(entries), "\n".join(problems))
 
 
-def abbreviation_problem(abbreviation: str, sources: tuple[SagaSource, ...]) -> str:
-    """Why a new source can't be cited by `abbreviation`, or nothing if it can."""
+def abbreviation_problem(
+    abbreviation: str,
+    sources: tuple[SagaSource, ...],
+    editing: SagaSource | None = None,
+) -> str:
+    """Why a new source, or `editing`, can't be cited by `abbreviation`, or
+    nothing if it can. One already cited by it may stay so."""
+    if editing is not None and abbreviation.strip() == editing.abbreviation:
+        return ""
     try:
         asked = NonBlankText(abbreviation)
     except ValueError:
@@ -429,7 +436,7 @@ def abbreviation_problem(abbreviation: str, sources: tuple[SagaSource, ...]) -> 
         return "An abbreviation can't contain ';'."
     if asked in {NonBlankText(code) for code in BOOK_CODES.values()}:
         return f"{asked.text} is already a book's abbreviation."
-    if asked in {NonBlankText(source.abbreviation) for source in sources}:
+    if asked in {NonBlankText(s.abbreviation) for s in sources if s != editing}:
         return f"The saga already has a source called {asked.text}."
     return ""
 

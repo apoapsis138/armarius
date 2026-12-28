@@ -106,22 +106,24 @@ The saga's own sources, each a card. Its switch says whether it is in play, and 
 ### Saga Sources
 <!-- help: section-saga-sources -->
 
-A Saga source is a set of House rules that goes in or out of play at once, such as a troupe's own Virtues or a fan supplement. For now one comes from a Content pack, a folder someone has written. Making one here comes with a later version.
+A Saga source is a set of House rules that goes in or out of play at once, such as a troupe's own Virtues or a fan supplement. Make one here, or bring one in from a Content pack, a folder someone has written.
 
-**Add** asks for the pack's folder, then lists what it adds. **You type:**
+**New Source** makes one with no House rules in it, in play. **Import Pack** asks for a pack's folder, then lists what it adds. **You type:**
 
 - **Abbreviation**, which its entries cite. It is short, like a book's, and not one a sourcebook or another source already uses.
 - **Title**, or nothing to have it go by its abbreviation.
 
+**Edit** changes the abbreviation and title of the source you have clicked. House rules that cite its old title cite the new one. Characters keep what they have from it.
+
 **The app works out** whether the pack can be read and played by. If not, it says why and the saga is left as it was. The saga keeps its own copy, so changing the pack's folder later changes nothing here.
 
-**Add the same pack again** to bring in a newer copy. The app first lists what is new, changed and gone. An entry the pack no longer has stays while a character has it. The app refuses a copy that would no longer fit what a character has.
+**Import the same pack again** to bring in a newer copy. The app first lists what is new, changed and gone. An entry the pack no longer has stays while a character has it. The app refuses a copy that would no longer fit what a character has.
 
 **The switch** puts a source in play or disables it. Use the **Left** and **Right** arrow keys when it has the keyboard. A disabled source's entries aren't offered. A character who has one keeps it, marked **Out of play**: it has no effect, though a Virtue or Flaw still counts its points. A source can't be disabled while another in play uses its entries.
 
 **Remove** takes out the source you have clicked, with everything in it. It can't be removed while a character has an entry from it or another source uses one.
 
-**✘ Doesn't pass this version's checks** marks a source this version of Armarius can't read. It is out of play until you add a mended copy of its pack, and so is any source that uses it. The Inspector says what is wrong.
+**✘ Doesn't pass this version's checks** marks a source this version of Armarius can't read. It is out of play until you import a mended copy of its pack, and so is any source that uses it. The Inspector says what is wrong.
 
 # The Character sheet: Description
 <!-- help: tab-description -->

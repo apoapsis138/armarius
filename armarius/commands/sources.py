@@ -117,14 +117,25 @@ class EditSource(SourceCommand):
     by its title cite the new one."""
 
     source_id: str
+    #: The abbreviation and title whoever asked saw, for them to be asked again
+    #: if they have changed.
+    instead_of: tuple[str, str]
     abbreviation: str
     #: Empty for one known by its abbreviation alone.
     title: str
 
     def apply(self, change: Change) -> str:
         source = _source_called(change.saga, self.source_id)
-        others = tuple(s for s in change.saga.saga_sources() if s.id != source.id)
-        if said := catalog_queries.abbreviation_problem(self.abbreviation, others):
+        if why := catalog_queries.problem_of(source, change.catalog):
+            raise Refusal(
+                f"{source.title} can't be edited while it doesn't pass this "
+                f"version's checks.\n\n{why}"
+            )
+        if (source.abbreviation, source.title) != self.instead_of:
+            raise Refusal(f"{source.title} has changed since. Look it over again.")
+        if said := catalog_queries.abbreviation_problem(
+            self.abbreviation, change.saga.saga_sources(), source
+        ):
             raise Refusal(said)
         abbreviation = self.abbreviation.strip()
         title = self.title.strip() or abbreviation

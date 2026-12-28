@@ -50,7 +50,7 @@ def load(rows: Rows) -> tuple[SagaSource, ...]:
                 "abbreviation": abbreviation,
                 "in_play": bool(in_play),
                 "entries": kept.get(source_id, []),
-                "deleted_ids": json.loads(deleted_ids),
+                "deleted_ids": _ids_in(deleted_ids),
             },
             found_in="saga",
         )
@@ -59,6 +59,15 @@ def load(rows: Rows) -> tuple[SagaSource, ...]:
             "FROM saga_source ORDER BY rowid"
         )
     )
+
+
+def _ids_in(text: str) -> object:
+    try:
+        return json.loads(text)
+    except ValueError:
+        raise InvalidRecord(
+            f"A {SOURCE.name} in the saga is damaged, its deleted ids can't be read."
+        ) from None
 
 
 def keep(connection: Connection, source: SagaSource) -> str:

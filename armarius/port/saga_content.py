@@ -36,8 +36,10 @@ from ..catalog import (
     users_of,
 )
 from ..commands import (
+    AddEmptySource,
     AddSource,
     Command,
+    EditSource,
     RemoveSource,
     ReplaceSource,
     SwitchSource,
@@ -53,7 +55,8 @@ from .sheet import Entry, Fact, PageView, Passage, SectionView, Summary
 SOURCES = "saga_sources"
 OWN: Final = "The saga's own source"
 UNFIT: Final = "✘ Doesn't pass this version's checks"
-NOT_ADDED: Final = "Pack not added"
+NOT_IMPORTED: Final = "Pack not imported"
+NO_RULES: Final = "No House rules"
 KEPT: Final = "No longer in the pack, kept because a character has it"
 
 
@@ -114,7 +117,6 @@ def saga_content_view(
         _source(source, holders(seen, source, catalog), catalog, runs) for source in own
     )
     subtitle = f"What {info.name}'s pickers offer"
-    empty = "No sources of its own yet. Add brings in a Content pack from its folder."
     return SagaContentView(
         saga_name=info.name,
         season=info.season,
@@ -131,8 +133,9 @@ def saga_content_view(
             title=f"Saga Sources ({in_play(own, catalog)})",
             columns=("Title",),
             entries=tuple(source.entry for source in sources),
-            empty=empty if runs else "None.",
-            entry_acts=("Remove",) if runs and own else (),
+            empty="No Saga sources yet.",
+            acts=(Act(label="New Source", form=NewSourceForm()),) if runs else (),
+            entry_acts=("Edit", "Remove") if runs and own else (),
         ),
         may_add=runs,
     )
@@ -160,9 +163,13 @@ def _source(
         lead = ", so it is out of play:"
         parts.append(Passage(title=UNFIT, lead=lead, lines=why, problem=True))
         if runs:
-            mend = "Add a mended copy of the pack to put it back in play."
+            mend = "Import a mended copy of the pack to put it back in play."
             parts.append(Passage(lead=mend))
-    holding = Passage(title="Holds", lines=tuple(map(_line, source.entries)))
+    holding = (
+        Passage(title="Holds", lines=tuple(map(_line, source.entries)))
+        if source.entries
+        else Passage(lead=f"{NO_RULES}.")
+    )
     if playing:
         parts.append(holding)
         if held:
@@ -173,21 +180,24 @@ def _source(
             lead = f" by {people}, {keep}:"
             parts.append(Passage(title="Still held", lead=lead, lines=who))
         parts.append(holding)
-    remove = Act(label="Remove", form=RemoveSourceForm(source_id=source.id))
+    acts = (
+        Act(label="Edit", form=EditSourceForm(source_id=source.id)),
+        Act(label="Remove", form=RemoveSourceForm(source_id=source.id)),
+    )
     switch = SwitchSourceForm(source_id=source.id, in_play=not playing)
     return SourceView(
         entry=Entry(
             key=source.id,
             cells=(source.title,),
             details=Summary(title=source.title, subtitle=OWN, passages=tuple(parts)),
-            acts=(remove,) if runs else (),
+            acts=acts if runs else (),
         ),
         abbreviation=source.abbreviation,
         title=source.title,
         subtitle=OWN,
         in_play=playing,
         problem=UNFIT if problem else "",
-        holds=_tally(source.entries),
+        holds=_tally(source.entries) or NO_RULES,
         still_held=f"Still held by {people}" if held and not playing else "",
         switch=Act(label="Disabled" if playing else "In play", form=switch)
         if runs
@@ -227,6 +237,107 @@ def _everyone(saga: SagaReads) -> list[Character]:
     who holds it."""
     found = [stored.record for stored in saga.find(Character)]
     return sorted(found, key=lambda each: (each.name.casefold(), each.id))
+
+
+def _naming(
+    title: str,
+    confirm: str,
+    sources: tuple[SagaSource, ...],
+    build: Callable[[str, str], Command],
+    *,
+    editing: SagaSource | None = None,
+    says: str = "",
+) -> FormRequest:
+    """A form that asks for the abbreviation and title a source beside
+    `sources` goes by, those `editing` has to start from. `build` makes the
+    change from them."""
+    questions = (
+        Question(
+            key="abbreviation",
+            label="Abbreviation",
+            kind="text",
+            now=editing.abbreviation if editing else "",
+            example="e.g. HR",
+            note="What its entries cite, as books are cited (DE, HoH:TL...).",
+        ),
+        Question(
+            key="title",
+            label="Title",
+            kind="text",
+            now=editing.title if editing else "",
+            example="e.g. Our house rules",
+        ),
+    )
+
+    def asks(given: Mapping[str, Answer]) -> Asked:
+        # One not given yet is not wrong yet.
+        said = given.get("abbreviation")
+        wrong = (
+            "" if said is None else abbreviation_problem(str(said), sources, editing)
+        )
+        return Asked(
+            questions=questions, says=says, problem=f"✘ {wrong}" if wrong else ""
+        )
+
+    return FormRequest(
+        title=title,
+        asks=asks,
+        build=lambda answers: build(
+            str(answers["abbreviation"]), str(answers["title"])
+        ),
+        confirm=confirm,
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NewSourceForm:
+    """What a new source with no House rules yet is called."""
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        if viewer.role != "storyguide":
+            return None
+        return _naming(
+            "New Source",
+            "Create",
+            saga.saga_sources(),
+            lambda abbreviation, title: AddEmptySource(
+                actor=actor_for(viewer), abbreviation=abbreviation, title=title
+            ),
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EditSourceForm:
+    """What the source is to be called. One that can't be edited is refused at
+    once, before anything is typed."""
+
+    source_id: str
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        with saga.snapshot():
+            source = _found(saga, viewer, self.source_id)
+            if source is None:
+                return None
+            sources = saga.saga_sources()
+
+        def edit(abbreviation: str, title: str) -> EditSource:
+            return EditSource(
+                actor=actor_for(viewer),
+                source_id=source.id,
+                instead_of=(source.abbreviation, source.title),
+                abbreviation=abbreviation,
+                title=title,
+            )
+
+        heading = f"Edit {source.title}"
+        if problem_of(source, catalog):
+            as_it_is = edit(source.abbreviation, source.title)
+            return _agreeing(heading, "", as_it_is, "Save")
+        return _naming(heading, "Save", sources, edit, editing=source)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -288,6 +399,8 @@ class RemoveSourceForm:
             says = (
                 f"{source.title} and its {what} this saga. No character has any of "
                 "them.\n\nThe Content pack it came from isn't touched."
+                if many
+                else f"{source.title} leaves this saga. It has no House rules."
             )
         command = RemoveSource(actor=actor_for(viewer), source_id=source.id)
         return _agreeing(title, says, command, "Remove")
@@ -325,47 +438,22 @@ class PackForm:
         return self._as_new(sources, viewer)
 
     def _as_new(self, sources: tuple[SagaSource, ...], viewer: Viewer) -> FormRequest:
-        questions = (
-            Question(
-                key="abbreviation",
-                label="Abbreviation",
-                kind="text",
-                now="",
-                example="e.g. HR",
-                note="What its entries cite, as books are cited (DE, HoH:TL...).",
-            ),
-            Question(
-                key="title",
-                label="Title",
-                kind="text",
-                now="",
-                example="e.g. Our house rules",
-            ),
-        )
-        says = (
-            f"The pack {self.name} is copied into this saga as a Saga source, in "
-            "play. The saga keeps its own copy, so changing the pack later changes "
-            f"nothing here.\n\nAdds {count(len(self.entries), 'House rule')}\n"
-            f"{bulleted([*map(_line, self.entries)])}"
-        )
-
-        def asks(given: Mapping[str, Answer]) -> Asked:
-            # One not given yet is not wrong yet.
-            said = given.get("abbreviation")
-            wrong = "" if said is None else abbreviation_problem(str(said), sources)
-            return Asked(questions=questions, says=says, problem=wrong)
-
-        return FormRequest(
-            title="Add a Saga Source",
-            asks=asks,
-            build=lambda answers: AddSource(
+        return _naming(
+            "Import Pack",
+            "Import",
+            sources,
+            lambda abbreviation, title: AddSource(
                 actor=actor_for(viewer),
                 prefix=self.name,
-                abbreviation=str(answers["abbreviation"]),
-                title=str(answers["title"]),
+                abbreviation=abbreviation,
+                title=title,
                 entries=self.entries,
             ),
-            confirm="Add",
+            says=(
+                "The saga keeps its own copy, in play.\n\n"
+                f"Adds {count(len(self.entries), 'House rule')}\n"
+                f"{bulleted([*map(_line, self.entries)])}"
+            ),
         )
 
     def _instead_of(
@@ -430,12 +518,12 @@ def bring_in(
         why = _nothing_to_add(pack.info.name, entries, saga, viewer, played_by())
     if why:
         return _not_added(where, why)
-    return Act(label="Add", form=PackForm(name=pack.info.name, entries=entries))
+    return Act(label="Import Pack", form=PackForm(name=pack.info.name, entries=entries))
 
 
 def _not_added(name: str, why: str) -> Told:
     words = f"{name} wasn't added, and nothing has changed.\n\n{why}"
-    return Told(title=NOT_ADDED, words=words)
+    return Told(title=NOT_IMPORTED, words=words)
 
 
 def _nothing_to_add(

@@ -17,10 +17,12 @@ from .plain_text import set_plain_tooltip
 from .sections import section
 from .themes import Palette
 
-#: The icon of a button, by the first word of its label.
+#: The icon of a button, by its label or the first word of it.
 _ICONS: Mapping[str, Concept] = {
     "Add": "add",
     "Delete": "delete",
+    "Import Pack": "import",
+    "New Source": "add",
     "Remove": "delete",
     "Reveal": "open",
     "Hide": "secrets",
@@ -36,7 +38,7 @@ def act_button(
     icon: Concept | None = None,
 ) -> QPushButton:
     """`in_full` is what a screen reader says in place of `label`."""
-    icon = icon or _ICONS.get(label.split()[0], "edit")
+    icon = icon or _ICONS.get(label) or _ICONS.get(label.split()[0], "edit")
     button = at(edit_button(label, p, on_click, icon), section, in_full or label)
     if in_full:
         button.setAccessibleName(in_full)

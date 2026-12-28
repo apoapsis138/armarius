@@ -115,6 +115,11 @@ def told(*said: str) -> Callable[[QDialog], None]:
     return drive
 
 
+def plain(within: QWidget) -> list[str]:
+    """What it says, without its markup."""
+    return [re.sub(r"<[^>]*>", "", each) for each in words(within)]
+
+
 def asked(go: str, *said: str) -> Callable[[QDialog], None]:
     """Reads a yes or no and agrees with `go`, or cancels."""
 
@@ -131,14 +136,14 @@ def asked(go: str, *said: str) -> Callable[[QDialog], None]:
 def from_folder_fixture(
     window: MainWindow, monkeypatch: pytest.MonkeyPatch
 ) -> Callable[[Path], None]:
-    """Presses Add and chooses that folder."""
+    """Presses Import Pack and chooses that folder."""
 
     def bring(folder: Path) -> None:
         def chosen(*_: object) -> str:
             return str(folder)
 
         monkeypatch.setattr(QFileDialog, "getExistingDirectory", chosen)
-        press_on(page(window), "Add")
+        press_on(page(window), "Import Pack")
 
     return bring
 
@@ -160,22 +165,23 @@ def test_a_storyguide_brings_a_pack_in_from_the_sagas_page(
     QTest.mouseClick(card(front, "Saga Content"), Qt.MouseButton.LeftButton)
     assert window.crumb_names() == ["Sagas", "Matrix", "Saga Content"]
     assert "Saga Sources (0)" in words(page(window))
-    assert "Remove" not in buttons_of(page(window))
+    assert "No Saga sources yet." in words(page(window))
+    assert [*buttons_of(page(window), "saga_sources")] == ["New Source", "Import Pack"]
 
     def fill(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
         assert "Adds 2 House rules" in "\n".join(words(box))
         assert list(rows(box)) == ["Abbreviation", "Title"]
         typed(box, "Abbreviation", "DE")
-        press(box, "Add")
+        press(box, "Import")
         assert box.isVisible()
         typed(box, "Abbreviation", "PP")
         typed(box, "Title", "Practice Pack")
-        press(box, "Add")
+        press(box, "Import")
 
     titles = answers(window, fill)
     from_folder(pack(sagas, MARSH_BORN, FEN_LORE))
-    assert titles == ["Add a Saga Source"]
+    assert titles == ["Import Pack"]
     assert "Saga Sources (1 of 1 in play)" in words(page(window))
     shown = words(card(page(window), "Practice Pack"))
     assert {"PP", "In play", "1 Virtue, 1 Ability"} <= {*shown}
@@ -183,6 +189,83 @@ def test_a_storyguide_brings_a_pack_in_from_the_sagas_page(
     assert "Virtue: Marsh-Born" in said and "Held by" not in said
     window.back()
     assert "1 of 1 in play" in words(window.page())
+
+
+def naming(
+    go: str, *tries: tuple[str, str], says: str = ""
+) -> Callable[[QDialog], None]:
+    """Types each abbreviation and title in turn, pressing `go` after each. All
+    but the last are refused in the box, which says `says`."""
+
+    def drive(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        for abbreviation, title in tries:
+            typed(box, "Abbreviation", abbreviation)
+            typed(box, "Title", title)
+            if (abbreviation, title) != tries[-1]:
+                press(box, go)
+                assert box.isVisible()
+                assert says in "\n".join(plain(box))
+        press(box, go)
+
+    return drive
+
+
+@pytest.mark.shows("tab/content/Books | Books > Saga Sources: New Source")
+def test_a_storyguide_makes_a_source_and_removes_it(window: MainWindow, sagas: Path):
+    path = made(sagas)
+    practice(path, sagas)
+    content(window, path)
+    titles = answers(
+        window,
+        asked("Cancel"),
+        naming(
+            "Create",
+            ("PP", "House Rules"),
+            ("HR", "House Rules"),
+            says="✘ The saga already has a source called PP.",
+        ),
+        asked("Remove", "House Rules leaves this saga. It has no House rules."),
+    )
+    press_on(page(window), "New Source")
+    assert [*sources(path)] == ["Practice Pack"]
+    press_on(page(window), "New Source")
+    assert {"HR", "In play", "No House rules"} <= {
+        *words(card(page(window), "House Rules"))
+    }
+    said = choose(window, "House Rules")
+    assert "No House rules." in said and "Holds" not in said
+    press_on(page(window), "Remove")
+    assert titles == ["New Source", "New Source", "Remove House Rules?"]
+    assert [*sources(path)] == ["Practice Pack"]
+
+
+@pytest.mark.shows("tab/content/Books | Books > Saga Sources: Edit")
+def test_a_storyguide_edits_what_a_source_is_called(window: MainWindow, sagas: Path):
+    path = made(sagas, ALYS)
+    practice(path, sagas)
+    with_sources(path, sagas, ("HV", "The Vale", pack(sagas, WARDEN, name="vale")))
+    content(window, path)
+    assert not button_of(page(window), "Edit").isEnabled()
+    choose(window, "Practice Pack")
+    titles = answers(
+        window,
+        asked("Cancel"),
+        naming(
+            "Save",
+            ("HV", "Usk Rules"),
+            ("PP", "Usk Rules"),
+            says="✘ The saga already has a source called HV.",
+        ),
+    )
+    before = sources(path)
+    press_on(page(window), "Edit")
+    assert sources(path) == before
+    press_on(page(window), "Edit")
+    assert titles == ["Edit Practice Pack"] * 2
+    assert sources(path).keys() == {"Usk Rules", "The Vale"}
+    said = inspected(window)  # it stays the one chosen
+    assert "Usk Rules" in said and "Alys: Marsh-Born" in said
 
 
 @pytest.mark.shows("page/saga | Switch a Saga source in or out of play")
@@ -252,7 +335,7 @@ def test_a_pack_brought_in_again_lists_what_changes(
     from_folder(fewer)
     from_folder(fewer)
     from_folder(pack(sagas / "wrong", {**MARSH_BORN, "kind": "flaw"}))
-    ask, no = "Replace Practice Pack?", "Pack not added"
+    ask, no = "Replace Practice Pack?", "Pack not imported"
     assert titles == [ask, ask, no, ask, no, no]
 
 
@@ -301,7 +384,7 @@ def test_a_pack_that_cannot_be_played_by_is_not_added(
         window, told("practice wasn't added, and nothing has changed.", why)
     )
     from_folder(wrong)
-    assert titles == ["Pack not added"] and not sources(path)
+    assert titles == ["Pack not imported"] and not sources(path)
 
 
 def test_a_source_that_does_not_pass_says_so_and_how_to_mend_it(
@@ -314,7 +397,11 @@ def test_a_source_that_does_not_pass_says_so_and_how_to_mend_it(
     assert UNFIT in words(card(page(window), "Practice Pack"))
     said = choose(window, "Practice Pack")
     assert "so it is out of play" in said and "Ability: Fen Lore" in said
-    assert "Add a mended copy" in said and "Alys: Marsh-Born" in said
+    assert "Import a mended copy" in said and "Alys: Marsh-Born" in said
+    before = sources(path)
+    titles = answers(window, told("can't be edited", "Ability: Fen Lore"))
+    press_on(page(window), "Edit")
+    assert titles == ["Edit Practice Pack"] and sources(path) == before
 
 
 def test_a_player_sees_the_sources_and_changes_none(window: MainWindow, sagas: Path):
@@ -330,12 +417,12 @@ def test_a_player_sees_the_sources_and_changes_none(window: MainWindow, sagas: P
             saga_content_view(saga, ana, catalog),
             window.palette_,
             tried.append,
-            lambda: tried.append("Add"),
+            lambda: tried.append("Import Pack"),
         )
         front = saga_view(saga, ana, catalog)
     assert (front.runs, front.saga_sources) == (False, "1 of 1 in play")
     assert shown.codex.open_chapter("Books")
-    assert not {"Add", "Remove"} & {*buttons_of(shown)}
+    assert not buttons_of(shown, "saga_sources")
     one = card(shown, "Practice Pack")
     [switch] = one.findChildren(StateSwitch)
     assert switch.read_only
