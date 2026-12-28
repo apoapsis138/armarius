@@ -52,18 +52,23 @@ class StateSwitch(QWidget):
             self.on_pick(self.stops[stop])
 
     def beside(self, word: QLabel) -> None:
-        """Have a click on `word` flip this two-stop switch."""
-        if self.read_only:
+        """Have a click on `word` flip this switch; nothing unless it has two
+        stops and stands at one."""
+        if self.read_only or not self._two_way():
             return
         word.setCursor(Qt.CursorShape.PointingHandCursor)
         word.installEventFilter(self)
+
+    def _two_way(self) -> bool:
+        return len(self.stops) == 2 and self.state in self.stops
 
     def _flip(self) -> None:
         self._pick(1 - self.stops.index(self.state))
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if not (
-            isinstance(watched, QLabel)
+            self.isEnabled()
+            and isinstance(watched, QLabel)
             and isinstance(event, QMouseEvent)
             and event.type()
             in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease)
@@ -90,7 +95,7 @@ class StateSwitch(QWidget):
         event.accept()
         if not self.rect().contains(event.position().toPoint()):
             return
-        if len(self.stops) == 2 and self.state in self.stops:
+        if self._two_way():
             self._flip()
         else:
             self._pick(int(event.position().x() * len(self.stops) / self.width()))
