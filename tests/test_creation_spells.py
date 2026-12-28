@@ -257,6 +257,9 @@ def test_a_table_sets_what_a_step_or_a_year_of_one_pays_into_arts(
         (APPRENTICE, 26, rows(creo=5), "isn't spent year by year."),
         (AFTER, None, rows(creo=5), "has to be said."),
         (AFTER, -1, rows(creo=5), "age must not be negative"),
+        # Nor is one that changes nothing let through.
+        (AFTER, -1, rows(creo=0), "age must not be negative"),
+        (APPRENTICE, None, rows(Creo=5), "no such Art or Ability"),
     ):
         table = partial(ask, budget=budget_id, age=age, spends=(*rows(ignem=5), *bad))
         assert_refused_unchanged(caster, path, table, reason="invalid", match=words)
@@ -684,7 +687,19 @@ def test_a_saga_may_spend_the_years_after_apprenticeship_as_one_sum(
     checks = found()
     assert checks[f"{after}: no year"].mark == "✘"
     assert checks[f"{after}: age 26"].mark == "✘"
+    # A table can lower what no year paid, and not raise it.
+    table = partial(send, caster, path, SetCreationXp, budget=AFTER)
+    more, less = ((XpSpend(target="creo", amount=xp),) for xp in (101, 99))
+    assert_refused_unchanged(
+        caster,
+        path,
+        partial(table, spends=more),
+        reason="invalid",
+        match="has to be said.",
+    )
+    assert isinstance(table(spends=less), Applied)
     switch(True)
+    assert isinstance(table(spends=(XpSpend(target="creo", amount=100),)), Applied)
     send(caster, path, SpendCreationXp, budget=AFTER, amount=1, target="creo")
     assert found()[after].mark == "✘"
     assert isinstance(

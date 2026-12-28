@@ -9,7 +9,14 @@ from dataclasses import dataclass, replace
 from typing import ClassVar
 
 from ..catalog import Ability, Catalog, CreationStage, Spell
-from ..records import AbilityXp, Character, CreationSpend, LabSeasons, Purchase
+from ..records import (
+    AbilityXp,
+    Character,
+    CreationSpend,
+    LabSeasons,
+    Purchase,
+    check_int,
+)
 from ..rules import (
     RuleContext,
     ability_held,
@@ -134,16 +141,19 @@ def _set_budget(
         if (line.budget, line.age) == (budget, age) and line.buys != "spells":
             row = spend_row(character, line.buys, line.target, line.detail)
             paid[row] += line.amount
+    unopened = unopened or _year_refused(context, stage, age)
     if unopened and not paid:
         raise Refusal(unopened)
-    _check_year(context, stage, age)
     if not spends:
         raise Refusal("No Art or Ability was named.")
     named: set[tuple[str, str, str]] = set()
     for spend in spends:
         art = as_art(spend.target)
         buys: Purchase = "arts" if art else "abilities"
-        key = spend_row(context.character, buys, spend.target, spend.detail)
+        try:
+            key = spend_row(context.character, buys, spend.target, spend.detail)
+        except ValueError as error:
+            raise Refusal("The catalog has no such Art or Ability.") from error
         # One of a source out of play can still be taken back.
         less = spend.amount <= paid[key]
         if (
@@ -372,14 +382,24 @@ def _stage(context: RuleContext, budget: str) -> CreationStage:
     return stage
 
 
+def _year_refused(context: RuleContext, stage: CreationStage, age: int | None) -> str:
+    """What to say if a stage whose years go one by one is given no year, unless
+    the saga spends them as one sum, or if any other stage is given one; empty
+    if neither is so. Refusal of an age nobody can be."""
+    if age is not None:
+        try:
+            check_int(age, "age", minimum=0)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        return "" if stage.follows else f"{stage.label()} isn't spent year by year."
+    if stage.follows and not is_on(context.saga, "lump_sum_years"):
+        return f"Which year of {stage.label()} has to be said."
+    return ""
+
+
 def _check_year(context: RuleContext, stage: CreationStage, age: int | None) -> None:
-    """Refusal if a stage whose years go one by one is given no year, unless
-    the saga spends them as one sum, or if any other stage is given one."""
-    as_one = is_on(context.saga, "lump_sum_years")
-    if stage.follows and age is None and not as_one:
-        raise Refusal(f"Which year of {stage.label()} has to be said.")
-    if age is not None and not stage.follows:
-        raise Refusal(f"{stage.label()} isn't spent year by year.")
+    if refused := _year_refused(context, stage, age):
+        raise Refusal(refused)
 
 
 def _purchase(catalog: Catalog, target: str, detail: str) -> Purchase:
