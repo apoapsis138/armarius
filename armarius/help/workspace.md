@@ -75,7 +75,7 @@ Every character in the saga as a card, by name. A card shows their portrait, or 
 **You type:**
 
 - **Name**, which every new character needs. Two characters may share one.
-- **Type**: companion, Mythic Companion or grog. Magi come with a later version.
+- **Type**: magus, companion, Mythic Companion or grog. A magus begins play with **The Gift** and **Hermetic Magus**, both free (DE p. 63). You can [change the type](help:creation-worksheet-type) until the character moves to In Play.
 - **Covenant**: one of the saga's, or none, which lists them under Unassigned Characters.
 - **Age**, such as 25. The year of birth it gives is shown with it, and is what is saved, so they grow older as the saga's years pass. Leave it empty if you haven't decided.
 
@@ -436,10 +436,29 @@ The page's header counts the steps marked ✔ as done.
 
 See [Apprentices](help:creation-worksheet-apprentices) for current and abandoned apprentices.
 
+### Changing the type
+<!-- help: creation-worksheet-type -->
+
+**Edit type**, on the Concept step, changes what a character In Creation is. So does **Edit** in the header of their sheet. The worksheet's steps follow the type: only a magus has Apprenticeship, Starting Spells and After Apprenticeship, unless a Virtue or Flaw opens one of them for someone else.
+
+**Changing to magus** gives The Gift and Hermetic Magus, free (DE p. 63). If the character had already paid for one of them, it becomes the free one and its points come back. While they are a magus In Creation, neither can be dropped.
+
+**Changing from magus** takes both back, and deletes what was entered on each step the new type doesn't have: the experience spent there on Arts and Abilities, and the spells learned there. The window names those steps before you save.
+
+**What stays:**
+
+- What was entered on the steps they still have. An Ability paid for on two steps keeps the experience from the one that stays.
+- Steps a Virtue or Flaw opens. An [Apprentice or Abandoned Apprentice](help:creation-worksheet-apprentices) keeps what was entered on Apprenticeship.
+- What a Virtue, a House or the storyguide gave, and their House. **Edit House** takes a House off.
+
+Changing back to magus gives the two Virtues again, but not what was deleted. **Cancel** leaves everything as it was.
+
+Once a character is In Play, changing between companion and Mythic Companion gives and deletes nothing.
+
 ### House and status Virtue
 <!-- help: creation-worksheet-house -->
 
-The Concept step also has **Edit type** and **Edit Age**. The steps follow the type. What an earlier type's steps recorded is kept, but no longer counts. **Edit Age** asks for nothing but their age, and shows the year of birth it gives.
+The Concept step also has **Edit type** (see [Changing the type](help:creation-worksheet-type)) and **Edit Age**. **Edit Age** asks for nothing but their age, and shows the year of birth it gives.
 
 Anyone with an apprenticeship ahead of them also has **Edit Age of Apprenticeship** there (an [Abandoned Apprentice](help:creation-worksheet-apprentices) sets both apprenticeship ages on the Apprenticeship step instead). Leave it empty if you haven't decided. The years of creation that end or begin at an apprenticeship aren't counted until it is set.
 

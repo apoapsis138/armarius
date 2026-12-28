@@ -76,6 +76,7 @@ LEANDRO = Character(
     covenant_id="cov-1",
     year_of_birth=1170,
 )
+BEGINS = "A magus begins play with The Gift and Hermetic Magus."
 RED, BLUE = QColor("#ff0000"), QColor("#0000ff")
 
 
@@ -481,7 +482,6 @@ def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas
         assert isinstance(covenants, QComboBox)
         offered = [covenants.itemText(at) for at in range(covenants.count())]
         assert offered == ["(no covenant)", "Durenmar"]
-        assert "Magi come with a later version." in words(box)
         typed(box, "Name", "Gunnar")
         pick(box, "Type", "Mythic Companion")
         pick(box, "Covenant", "in:cov-1")
@@ -533,6 +533,28 @@ def test_new_character_makes_one_and_opens_their_sheet(window: MainWindow, sagas
     assert realms["vf_greater_immunity"] == "divine"
 
 
+@pytest.mark.shows("tab/saga/The Troupe | New Character: magus type")
+def test_a_new_magus_is_given_the_gift_and_hermetic_magus(
+    window: MainWindow, sagas: Path
+):
+    path = saga(sagas, LED, ())
+    window.open_saga(path)
+
+    def drive(box: FormWindow) -> None:
+        assert box.says.text() == BEGINS
+        pick(box, "Type", "companion")
+        assert not box.says.text()
+        pick(box, "Type", "magus")
+        typed(box, "Name", "Darius")
+        press(box, "Create")
+
+    answered(window, drive)
+    [made] = characters(path)
+    assert made.type == "magus"
+    given = {each.id for each in made.virtues_and_flaws if each.grant}
+    assert given == {"vf_the_gift", "vf_hermetic_magus"}
+
+
 @pytest.mark.shows(
     "page/saga | create_character (More action, now the New Character card)"
 )
@@ -546,7 +568,7 @@ def test_new_character_says_what_is_wrong_and_makes_no_one_when_cancelled(
     assert empty in words(chapter(window))
 
     def drive(box: FormWindow) -> None:
-        assert not box.says.text()
+        assert box.says.text() == BEGINS
         press(box, "Create")
         assert box.isVisible() and box.says.text() == "Name: give them one."
         typed(box, "Name", "Gunnar")

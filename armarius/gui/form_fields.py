@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from PySide6.QtCore import QRegularExpression, QSignalBlocker, QSize, Qt
-from PySide6.QtGui import QKeyEvent, QRegularExpressionValidator
+from PySide6.QtGui import QKeyEvent, QRegularExpressionValidator, QResizeEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
@@ -56,15 +56,26 @@ class Rows(QScrollArea):
 
     def fit(self, width: int, less: int = 0) -> None:
         """Be as high as the rows are at `width`, or that much `less`."""
-        body = self._body
         beside = S if less else 0  # clear of the bar
         self._grid.setContentsMargins(0, 0, beside, 0)
         if less:
             width -= self.verticalScrollBar().sizeHint().width()
-        wraps = body.hasHeightForWidth()
-        high = body.heightForWidth(width) if wraps else body.sizeHint().height()
-        self._high = high - less
+        self._high = self._high_at(width) - less
         self.updateGeometry()
+
+    def _high_at(self, width: int) -> int:
+        body = self._body
+        wraps = body.hasHeightForWidth()
+        return body.heightForWidth(width) if wraps else body.sizeHint().height()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        """Rows that all fit put the bar away. Beside it a note may wrap, and
+        then Qt would keep the bar for the line that added."""
+        policy = Qt.ScrollBarPolicy
+        if self.height() >= self._high_at(self.width()):
+            self.setVerticalScrollBarPolicy(policy.ScrollBarAlwaysOff)
+        super().resizeEvent(event)
+        self.setVerticalScrollBarPolicy(policy.ScrollBarAsNeeded)
 
     def sizeHint(self) -> QSize:
         return QSize(super().sizeHint().width(), self._high)
