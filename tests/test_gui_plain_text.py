@@ -12,7 +12,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from ast_kit import REPO, Scope, walk_scopes
+from ast_kit import REPO, Scope, parsed, walk_scopes
 from gui_kit import app_fixture  # noqa: F401
 from PySide6.QtGui import Qt, QTextDocument
 from PySide6.QtWidgets import QWidget
@@ -39,7 +39,7 @@ def plain_text_violations(
         rel = path.relative_to(repo_root).as_posix()
         if rel in quarantined or rel == HELPER_MODULE:
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = parsed(path)
         found: list[tuple[int, str]] = []
         for node, scope in walk_scopes(tree):
             if isinstance(node, ast.Call):

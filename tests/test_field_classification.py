@@ -12,6 +12,8 @@ from dataclasses import fields, is_dataclass
 from pathlib import Path
 from typing import Any
 
+from ast_kit import parsed
+
 from armarius import catalog as shapes
 from armarius import records
 from armarius.catalog import (
@@ -123,7 +125,7 @@ def _self_attr(node: ast.expr) -> str | None:
 def _checked_catalog_id_fields(module: Any) -> dict[str, set[str]]:
     """Return `{ClassName: {field_name, ...}}` for fields validated by
     `check_catalog_id` in `__post_init__`."""
-    tree = ast.parse(Path(inspect.getsourcefile(module) or "").read_text("utf-8"))
+    tree = parsed(Path(inspect.getsourcefile(module) or ""))
     found: dict[str, set[str]] = {}
     for node in tree.body:
         if not isinstance(node, ast.ClassDef):
