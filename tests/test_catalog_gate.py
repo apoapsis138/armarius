@@ -14,6 +14,8 @@
 from __future__ import annotations
 
 import ast
+import importlib
+import pkgutil
 import re
 from collections import Counter
 from pathlib import Path
@@ -64,6 +66,7 @@ from armarius.catalog import (
     load_catalog,
     load_definitive_edition,
     load_pack,
+    saga_catalog,
 )
 from armarius.commands import (
     CastSpell,
@@ -76,6 +79,8 @@ from armarius.records import (
     Character,
     PersonalityTrait,
     SagaInfo,
+    SagaSource,
+    SourceEntry,
     TakenEntry,
 )
 from armarius.rules import (
@@ -711,124 +716,13 @@ def test_at_table_ratchet_catches_unapproved_stale_and_flipped_rows(
     ]
 
 
-def test_shipped_book_gate_requires_printed_page_on_entries_and_nested_citations(
+def _assert_unpaged_pack_and_source(
     tmp_path: Path,
+    base: Catalog,
+    need: list[dict[str, Any]],
+    advice: list[dict[str, Any]],
 ) -> None:
-    """Shipped books refuse missing or null page on the entry and on every
-    nested citation, while Content packs allow omitting page (propagating None)
-    and still refuse invalid page values."""
-    shipped_cases: list[tuple[str, dict[str, Any]]] = [
-        ("top-level omitted", {k: v for k, v in valid_entry().items() if k != "page"}),
-        ("top-level null", valid_entry(page=None)),
-        (
-            "requires inherited unpaged",
-            {
-                k: v
-                for k, v in valid_entry(
-                    requires=[
-                        {
-                            "condition": {"kind": "kind_virtue"},
-                            "words": "Must be a Virtue.",
-                        }
-                    ]
-                ).items()
-                if k != "page"
-            },
-        ),
-        (
-            "gain_advice inherited unpaged",
-            {
-                "id": "allowance_sample",
-                "kind": "allowance",
-                "name": "Sample",
-                "character_type": "grog",
-                "flaw_points": 3,
-                "virtue_points_per_flaw_point": 1,
-                "virtue_points": 3,
-                "gain_advice": [
-                    {
-                        "gained": {"size": "major", "most": 0},
-                        "words": "Beware.",
-                    }
-                ],
-                "book": DE_BOOK,
-                "verified": True,
-            },
-        ),
-        (
-            "no_confidence omitted",
-            {
-                "id": "allowance_sample",
-                "kind": "allowance",
-                "name": "Sample",
-                "character_type": "grog",
-                "flaw_points": 3,
-                "virtue_points_per_flaw_point": 1,
-                "virtue_points": 3,
-                "no_confidence": {"words": "None."},
-                "book": DE_BOOK,
-                "page": 61,
-                "verified": True,
-            },
-        ),
-        (
-            "warping omitted",
-            {
-                "id": "house_sample",
-                "kind": "house",
-                "name": "Sample",
-                "warping": {"points": 1, "condition": "Always."},
-                "book": DE_BOOK,
-                "page": 45,
-                "verified": True,
-            },
-        ),
-        (
-            "advice omitted",
-            {
-                "id": "stage_sample",
-                "kind": "creation_stage",
-                "name": "Sample",
-                "xp": 45,
-                "advice": {"recommended": []},
-                "book": DE_BOOK,
-                "page": 49,
-                "verified": True,
-            },
-        ),
-        (
-            "lab_work omitted",
-            {
-                "id": "stage_sample",
-                "kind": "creation_stage",
-                "name": "Sample",
-                "xp": 0,
-                "yearly_xp": 30,
-                "follows": "stage_childhood",
-                "lab_ability": "ab_awareness",
-                "lab_work": {"season_points": 10, "vis_per_score": 5},
-                "book": DE_BOOK,
-                "page": 51,
-                "verified": True,
-            },
-        ),
-    ]
-    base = load_definitive_edition()
-    for label, entry in shipped_cases:
-        folder = tmp_path / label.replace(" ", "_")
-        folder.mkdir()
-        write_entries(folder / "book.json", [entry])
-        with pytest.raises(CatalogError) as raised:
-            load_catalog(
-                folder,
-                base=base if entry["kind"] == "creation_stage" else None,
-                require_verified=True,
-                allowed_books=(DE_BOOK,),
-            )
-        assert "book.json" in str(raised.value), label
-        assert str(tmp_path) not in str(raised.value), label
-
-    # Content pack entries omit page cleanly across top-level and nested citations.
+    hr = {"book": "House Rules", "verified": False}
     pack_dir = write_content_pack(
         tmp_path / "unpaged_pack",
         {
@@ -840,23 +734,18 @@ def test_shipped_book_gate_requires_printed_page_on_entries_and_nested_citations
                     "size": "minor",
                     "category": "general",
                     "book": "House Rules",
-                    "verified": False,
-                    "requires": [
-                        {
-                            "condition": {"kind": "kind_virtue"},
-                            "words": "Table rule.",
-                        }
-                    ],
+                    "verified": True,
+                    "requires": need,
                 },
                 {
+                    **hr,
                     "id": "mypack:house_custom",
                     "kind": "house",
                     "name": "Custom",
-                    "book": "House Rules",
-                    "verified": False,
                     "warping": {"points": 1, "condition": "Always."},
                 },
                 {
+                    **hr,
                     "id": "mypack:stage_custom",
                     "kind": "creation_stage",
                     "name": "Custom Years",
@@ -866,10 +755,9 @@ def test_shipped_book_gate_requires_printed_page_on_entries_and_nested_citations
                     "lab_ability": "ab_awareness",
                     "advice": {"recommended": []},
                     "lab_work": {"season_points": 10, "vis_per_score": 5},
-                    "book": "House Rules",
-                    "verified": False,
                 },
                 {
+                    **hr,
                     "id": "mypack:allowance_custom",
                     "kind": "allowance",
                     "name": "Custom Allowance",
@@ -878,42 +766,57 @@ def test_shipped_book_gate_requires_printed_page_on_entries_and_nested_citations
                     "virtue_points_per_flaw_point": 1,
                     "virtue_points": 3,
                     "no_confidence": {"words": "None."},
-                    "gain_advice": [
-                        {
-                            "gained": {"size": "major", "most": 0},
-                            "words": "Beware.",
-                        }
-                    ],
+                    "gain_advice": advice,
+                },
+                {
+                    **hr,
+                    "id": "mypack:vf_p",
+                    "kind": "virtue",
+                    "name": "Paged Virtue",
+                    "size": "minor",
+                    "category": "general",
+                    "page": 12,
+                    "requires": need,
+                },
+                {
+                    "id": "mypack:house_p",
+                    "kind": "house",
+                    "name": "Paged House",
                     "book": "House Rules",
-                    "verified": False,
+                    "page": 12,
+                    "verified": True,
+                    "warping": {"points": 1, "condition": "Unpaged warping."},
                 },
             ]
         },
         name="mypack",
     )
-    loaded = load_pack(
-        pack_dir,
-        base=Catalog(
-            {
-                k: v
-                for k, v in base.entries.items()
-                if not (
-                    isinstance(v, VirtueFlawAllowance) and v.character_type == "grog"
-                )
-            }
-        ),
+    without_grog = Catalog(
+        {
+            k: v
+            for k, v in base.entries.items()
+            if not (isinstance(v, VirtueFlawAllowance) and v.character_type == "grog")
+        }
     )
+    loaded = load_pack(pack_dir, base=without_grog)
     vf = loaded.get("mypack:vf_house")
     house = loaded.get("mypack:house_custom")
     stage = loaded.get("mypack:stage_custom")
     allowance = loaded.get("mypack:allowance_custom")
-    assert isinstance(vf, VirtueOrFlaw)
+    paged_vf = loaded.get("mypack:vf_p")
+    paged_house = loaded.get("mypack:house_p")
+    assert isinstance(vf, VirtueOrFlaw) and isinstance(paged_vf, VirtueOrFlaw)
     assert isinstance(house, House) and house.warping is not None
+    assert isinstance(paged_house, House) and paged_house.warping is not None
     assert isinstance(stage, CreationStage)
     assert stage.advice is not None and stage.lab_work is not None
     assert isinstance(allowance, VirtueFlawAllowance)
     assert allowance.no_confidence is not None
-    assert (vf.citation.page, vf.citation.printed) == (None, "House Rules")
+    assert (vf.citation.page, vf.citation.verified, vf.citation.printed) == (
+        None,
+        False,
+        "House Rules",
+    )
     assert vf.requires[0].citation.page is None
     assert (house.citation.page, house.warping.citation.page) == (None, None)
     assert (
@@ -926,69 +829,47 @@ def test_shipped_book_gate_requires_printed_page_on_entries_and_nested_citations
         allowance.no_confidence.citation.page,
         allowance.gain_advice[0].citation.page,
     ) == (None, None, None)
-
-    # Verified citations still require a printed page even outside catalog loading.
-    with pytest.raises(ValueError, match="requires a page"):
-        Citation(book=DE_BOOK, verified=True)
-
-    # Paged pack parents keep their own page; requires inherits it while
-    # warping/advice/lab_work/no_confidence stay unpaged when they omit page.
-    paged_parent_pack = write_content_pack(
-        tmp_path / "paged_parent_pack",
-        {
-            "entries.json": [
-                {
-                    "id": "pagedpack:vf_p",
-                    "kind": "virtue",
-                    "name": "Paged Virtue",
-                    "size": "minor",
-                    "category": "general",
-                    "book": "House Rules",
-                    "page": 12,
-                    "verified": False,
-                    "requires": [
-                        {
-                            "condition": {"kind": "kind_virtue"},
-                            "words": "Inherits 12.",
-                        }
-                    ],
-                },
-                {
-                    "id": "pagedpack:house_p",
-                    "kind": "house",
-                    "name": "Paged House",
-                    "book": "House Rules",
-                    "page": 12,
-                    "verified": False,
-                    "warping": {"points": 1, "condition": "Unpaged warping."},
-                },
-            ]
-        },
-        name="pagedpack",
-    )
-    paged_loaded = load_pack(paged_parent_pack, base=base)
-    paged_vf = paged_loaded.get("pagedpack:vf_p")
-    paged_house = paged_loaded.get("pagedpack:house_p")
-    assert isinstance(paged_vf, VirtueOrFlaw)
-    assert isinstance(paged_house, House) and paged_house.warping is not None
     assert (paged_vf.citation.page, paged_vf.requires[0].citation.page) == (12, 12)
-    assert (paged_house.citation.page, paged_house.warping.citation.page) == (12, None)
+    assert (
+        paged_house.citation.page,
+        paged_house.warping.citation.page,
+        paged_house.warping.citation.verified,
+    ) == (12, None, False)
 
-    # Invalid page values are still refused in Content packs.
+    raw_src = (
+        '{"id":"src:vf_v","kind":"virtue","name":"Source Virtue","size":"minor",'
+        '"category":"general","book":"House Rules","verified":true}'
+    )
+    src_cat = saga_catalog(
+        base,
+        (
+            SagaSource(
+                id="src-1",
+                abbreviation="HR",
+                title="House Rules",
+                prefix="src",
+                in_play=True,
+                entries=(SourceEntry(id="src:vf_v", entry=raw_src, delivered=raw_src),),
+            ),
+        ),
+    )
+    src_vf = src_cat.get("src:vf_v")
+    assert isinstance(src_vf, VirtueOrFlaw)
+    assert (src_vf.citation.page, src_vf.citation.verified) == (None, False)
+
     for index, bad_page in enumerate((0, -2, True, 1.5, "5")):
         bad_pack = write_content_pack(
             tmp_path / f"bad_pack_{index}",
             {
                 "entries.json": [
                     {
+                        **hr,
                         "id": "badpack:vf_bad",
                         "kind": "virtue",
                         "name": "Bad Page",
                         "size": "minor",
                         "category": "general",
-                        "book": "House Rules",
                         "page": bad_page,
-                        "verified": False,
                     }
                 ]
             },
@@ -996,3 +877,118 @@ def test_shipped_book_gate_requires_printed_page_on_entries_and_nested_citations
         )
         with pytest.raises(CatalogError):
             load_pack(bad_pack, base=base)
+
+
+def test_shipped_book_gate_requires_printed_page_on_entries_and_nested_citations(
+    tmp_path: Path,
+) -> None:
+    """Shipped books refuse missing or null page on the entry and on every
+    nested citation, while Content packs and Saga sources allow omitting page
+    (even when authored with `verified: true`) and refuse invalid page values."""
+    allowance_head: dict[str, Any] = {
+        "id": "allowance_sample",
+        "kind": "allowance",
+        "name": "Sample",
+        "character_type": "grog",
+        "flaw_points": 3,
+        "virtue_points_per_flaw_point": 1,
+        "virtue_points": 3,
+        "book": DE_BOOK,
+        "verified": True,
+    }
+    need = [{"condition": {"kind": "kind_virtue"}, "words": "Must be a Virtue."}]
+    advice = [{"gained": {"size": "major", "most": 0}, "words": "Beware."}]
+    unpaged_vf = {k: v for k, v in valid_entry().items() if k != "page"}
+    stage_head: dict[str, Any] = {
+        "id": "stage_sample",
+        "kind": "creation_stage",
+        "name": "Sample",
+        "book": DE_BOOK,
+        "verified": True,
+    }
+    house_head: dict[str, Any] = {
+        "id": "house_sample",
+        "kind": "house",
+        "name": "Sample",
+        "warping": {"points": 1, "condition": "Always."},
+        "book": DE_BOOK,
+        "page": 45,
+        "verified": True,
+    }
+    shipped_cases: list[tuple[str, dict[str, Any], str]] = [
+        ("top-level omitted", unpaged_vf, "entry 'vf_sample' requires a printed page."),
+        (
+            "top-level null",
+            valid_entry(page=None),
+            "entry 'vf_sample' requires a printed page.",
+        ),
+        (
+            "requires inherited unpaged",
+            {**unpaged_vf, "requires": need},
+            "entry 'vf_sample' requires a printed page.",
+        ),
+        (
+            "gain_advice inherited unpaged",
+            {**allowance_head, "gain_advice": advice},
+            "entry 'allowance_sample' requires a printed page.",
+        ),
+        (
+            "no_confidence omitted",
+            {**allowance_head, "page": 61, "no_confidence": {"words": "None."}},
+            "entry 'allowance_sample' no_confidence requires a printed page.",
+        ),
+        (
+            "warping omitted",
+            house_head,
+            "entry 'house_sample' warping requires a printed page.",
+        ),
+        (
+            "unverified warping omitted",
+            {**house_head, "verified": False},
+            "entry 'house_sample' warping requires a printed page.",
+        ),
+        (
+            "advice omitted",
+            {**stage_head, "xp": 45, "page": 49, "advice": {"recommended": []}},
+            "entry 'stage_sample' advice requires a printed page.",
+        ),
+        (
+            "lab_work omitted",
+            {
+                **stage_head,
+                "xp": 0,
+                "yearly_xp": 30,
+                "follows": "stage_childhood",
+                "lab_ability": "ab_awareness",
+                "lab_work": {"season_points": 10, "vis_per_score": 5},
+                "page": 51,
+            },
+            "entry 'stage_sample' lab_work requires a printed page.",
+        ),
+    ]
+    base = load_definitive_edition()
+    for label, entry, expected in shipped_cases:
+        folder = tmp_path / label.replace(" ", "_")
+        folder.mkdir()
+        write_entries(folder / "book.json", [entry])
+        with pytest.raises(CatalogError) as raised:
+            load_catalog(
+                folder,
+                base=base if entry["kind"] == "creation_stage" else None,
+                require_verified=bool(entry["verified"]),
+                allowed_books=(DE_BOOK,),
+            )
+        message = str(raised.value)
+        assert message == f"book.json: {expected}", label
+        assert str(tmp_path) not in message, label
+
+    for mod_info in pkgutil.iter_modules([str(RULES_DIR)]):
+        module = importlib.import_module(f"armarius.rules.{mod_info.name}")
+        for attr, value in vars(module).items():
+            if isinstance(value, Citation):
+                assert value.verified is True, f"{mod_info.name}.{attr}"
+                assert value.page is not None and value.page >= 1, (
+                    f"{mod_info.name}.{attr}"
+                )
+
+    _assert_unpaged_pack_and_source(tmp_path, base, need, advice)

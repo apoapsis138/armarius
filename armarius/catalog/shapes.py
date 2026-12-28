@@ -272,9 +272,6 @@ class Citation(Authored):
         if self.page is not None:
             with naming("page"):
                 check_int(self.page, "Citation page", minimum=1)
-        elif self.verified:
-            with naming("page"):
-                raise ValueError("a verified citation requires a page.")
 
     @property
     def printed(self) -> str:

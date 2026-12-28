@@ -1,18 +1,20 @@
 """Loader for authored catalog data, checked at the boundary (ADR 0049).
 
 Every file is checked whole against the shapes in this package, read strictly,
-before any entry enters the `Catalog`. Any non-blank `book` and boolean `verified` pass the shared
-pack/catalog schema; shipped catalogs additionally require `verified: true`
-and listed sourcebooks via `load_definitive_edition()`. Duplicate entry ids
+before any entry enters the `Catalog`. Any non-blank `book`, optional `page >= 1`,
+and boolean `verified` pass the shared pack/catalog schema; shipped catalogs
+loaded via `load_catalog()` additionally require a printed page (`page >= 1`)
+on every entry and nested citation, and `load_definitive_edition()` requires
+`verified: true` and listed sourcebooks. Duplicate entry ids
 across all loaded files, subfolders and folders are refused.
 """
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Iterator, Mapping
-from dataclasses import dataclass, fields, is_dataclass
+from collections.abc import Collection, Iterable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, cast
+from typing import Final
 
 from .. import DATA_DIR
 from ..records import parse_catalog_id
@@ -22,7 +24,7 @@ from .contents import Catalog, PackInfo
 from .effects import InCircumstance, OtherPersonIs
 from .entries import ArtEntry
 from .packs import DEFAULT_PACK_LIMITS, PACK_MANIFEST, PackLimits, os_error, read_pack
-from .reading import CatalogError, parse_entries
+from .reading import CatalogError, citations_in, parse_entries
 from .references import (
     REFERENCE_CHECKS,
     ReferenceExtractor,
@@ -31,7 +33,7 @@ from .references import (
     virtues_given,
 )
 from .same_as import with_copied
-from .shapes import DE_BOOK, CatalogEntry, Citation
+from .shapes import DE_BOOK, CatalogEntry
 from .tables import CitedTable
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw
 
@@ -39,23 +41,6 @@ DATA_DE = DATA_DIR / "de"
 #: The books whose advice on what is gained in play an entry may quote, though
 #: no entry comes from them.
 ADVISING_BOOKS: Final = frozenset({"Grogs"})
-
-
-def _citations_in(
-    value: object, path: tuple[str | int, ...] = ()
-) -> Iterator[tuple[tuple[str | int, ...], Citation]]:
-    """Every `Citation` on `value`, with the field path leading to it."""
-    if isinstance(value, Citation):
-        yield path, value
-        return
-    if isinstance(value, tuple):
-        for index, item in enumerate(cast("tuple[object, ...]", value)):
-            yield from _citations_in(item, (*path, index))
-        return
-    if not is_dataclass(value) or isinstance(value, type):
-        return
-    for each in fields(value):
-        yield from _citations_in(getattr(value, each.name), (*path, each.name))
 
 
 def _check_source(
@@ -69,7 +54,7 @@ def _check_source(
         raise CatalogError(
             f"{source}: entry {entry.id!r} is not verified (verified: true required)."
         )
-    for path, citation in _citations_in(entry):
+    for path, citation in citations_in(entry):
         if citation.page is None:
             where = ".".join(str(part) for part in path[:-1])
             at = f" {where}" if where else ""
