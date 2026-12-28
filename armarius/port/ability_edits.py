@@ -108,12 +108,12 @@ class DeleteAbilityForm:
         if held is None or not _deletable(found, held, paid):
             return None
         name = label_of(found.context, "abilities", held.id, held.detail)
-        when = (
-            f"age {self.age}"
-            if self.age is not None
-            else ("no year" if self.by_year else stage.label())
-        )
-        lost = f"{called(found.seen)} loses {when}'s {paid} xp in it."
+        if self.age is not None:
+            lost = f"{called(found.seen)} loses {paid} xp from age {self.age} in it."
+        elif self.by_year:
+            lost = f"{called(found.seen)} loses the undated {paid} xp in it."
+        else:
+            lost = f"{called(found.seen)} loses {stage.label()}'s {paid} xp in it."
         says = (
             f"{lost} {_what_stays(found.context, held, stage, paid, self.age, scoped)}"
         ).strip()
@@ -212,7 +212,12 @@ def _what_stays(
             label = "other years"
         others[label] += line.amount
     left = max(held.xp - paid, held.granted_xp)
-    said = [f"{label}'s {amount} xp" for label, amount in others.items()]
+    said = [
+        f"{amount} xp from other years"
+        if label == "other years"
+        else f"{label}'s {amount} xp"
+        for label, amount in others.items()
+    ]
     if held.granted_xp:
         said.append(f"{held.granted_xp} xp given for free")
     if not left:

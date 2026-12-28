@@ -150,7 +150,7 @@ def _set_budget(
         not stage.follows or not takes_no_year(context, stage) or age is not None
     ):
         raise Refusal(
-            f"{stage.label()} is spent year by year now; reload to edit one year."
+            f"{stage.label()} is spent year by year; open the step again to edit one year."
         )
     paid = Counter[tuple[str, str, str]]()
     dated = set[tuple[str, str, str]]()
@@ -183,7 +183,7 @@ def _set_budget(
             and key in dated
         ):
             raise Refusal(
-                f"{stage.label()} is spent as one lump sum now; reload and try again."
+                f"{stage.label()} is spent as one lump sum; open the step again and try again."
             )
         # One of a source out of play can still be taken back.
         less = spend.amount <= paid[key]

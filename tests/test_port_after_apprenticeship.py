@@ -24,6 +24,7 @@ from armarius.commands import (
     Applied,
     DeclareLabSeasons,
     Desk,
+    RecordsRead,
     Refused,
     SetCreationXp,
     SwitchRule,
@@ -359,6 +360,7 @@ def test_per_year_commands_for_xp_delete_spells_and_lab_seasons(
         ),
     )
     assert del_req is not None
+    assert del_req.asked().says == "Tillitus loses 5 xp from age 28 in it."
     del_cmd = del_req.command({})
     assert isinstance(del_cmd, SetCreationXp) and del_cmd.age == 28
 
@@ -423,6 +425,22 @@ def test_all_years_done_opens_on_last_year_and_100_years_scale(tmp_path: Path) -
     assert old_step.years.choices[0].closed_label == "Year 1 of 100, age 26"
     assert old_step.years.choices[-1].closed_label == "Year 100 of 100, age 125"
 
+    # 4 lab seasons floor the year's deduction at 30 points (DE p. 51).
+    lab4_dir = tmp_path / "lab4"
+    lab4_dir.mkdir()
+    lab4_path = new_saga(
+        lab4_dir,
+        _magus(
+            year_of_birth=1193,
+            after_ledger=(LabSeasons(budget=AFTER, age=26, seasons=4),),
+        ),
+    )
+    lab4_step = _after(lab4_path, chosen_years={AFTER: 26})
+    assert lab4_step.years is not None
+    assert lab4_step.years.lab_taken == 30
+    assert lab4_step.years.lab_costs == (0, 10, 20, 30, 30)
+    assert lab4_step.meters[0].left_words == "0 points left"
+
 
 def test_out_of_range_and_no_year_spends_stay_surfaced_for_removal(
     tmp_path: Path,
@@ -430,10 +448,18 @@ def test_out_of_range_and_no_year_spends_stay_surfaced_for_removal(
     ledger = (
         CreationSpend(budget=AFTER, buys="arts", target="creo", amount=10, age=33),
         CreationSpend(budget=AFTER, buys="arts", target="ignem", amount=5, age=None),
+        CreationSpend(budget=AFTER, target="ab_magic_theory", amount=20, age=None),
     )
     path = new_saga(
         tmp_path, _magus(year_of_birth=1193, after_ledger=ledger)
     )  # ages 26-27
+    # Undated spends never leak into a dated year's Before, Score, or vis allowance.
+    y1 = _after(path, chosen_years={AFTER: 26})
+    assert y1.years is not None and y1.years.vis_pawns == 15  # MT 3 (30 xp), not 4 (50)
+    assert y1.table is not None
+    assert _by_key(y1.table.rows)["ab_magic_theory"].earlier == (30,)
+    assert _by_key(y1.table.arts)["ignem"].earlier == (36,)
+
     step = _after(path, chosen_years={AFTER: 33})
     assert step.years is not None
     by_age = {c.age: c for c in step.years.choices}
@@ -477,7 +503,7 @@ def test_lump_sum_years_pools_all_spends_lists_lab_years_and_edits_prior_dated_s
     assert "20 pawns" in step.lab_years.vis_line
     assert step.lab_years.add is not None
 
-    # Editing Creo from 21 to 15 under lump sum replaces prior dated lines (no double-count!).
+    # A pooled edit replaces all prior dated lines for that Art.
     with writer_on(path) as writer:
         with SagaReader.open(path) as saga:
             save = xp_row_command(
@@ -494,9 +520,7 @@ def test_lump_sum_years_pools_all_spends_lists_lab_years_and_edits_prior_dated_s
         assert isinstance(writer.submit(save.command).result(10), Applied)
     with SagaReader.open(path) as saga:
         saved = saga.get(Character, "ch-tillitus").record
-    assert (
-        next(a.xp for a in saved.arts if a.art == "creo") == 70
-    )  # 55 + 15, not 55+21+15!
+    assert next(a.xp for a in saved.arts if a.art == "creo") == 70
 
     # AddLabYearForm offers remaining years (not 29, 30) and builds DeclareLabSeasons.
     add_lab = _asked(path, AddLabYearForm(character_id="ch-tillitus", stage=AFTER))
@@ -584,8 +608,23 @@ def test_mode_flip_specialty_and_out_of_range_guards(tmp_path: Path) -> None:
             ).result(10),
             Applied,
         )
+        with SagaReader.open(path) as saga:
+            before_refusal = saga.get(Character, "ch-tillitus")
         refused = writer.submit(no_year_save.command).result(10)
         assert isinstance(refused, Refused)
+        with SagaReader.open(path) as saga:
+            assert saga.get(Character, "ch-tillitus") == before_refusal
+        # SetCreationXp(all_years=True) with an explicit age is refused.
+        bad_aged = SetCreationXp(
+            actor=Desk(),
+            read=RecordsRead({"ch-tillitus": before_refusal.version}),
+            character_id="ch-tillitus",
+            budget=AFTER,
+            spends=(XpSpend(target="creo", amount=5),),
+            age=28,
+            all_years=True,
+        )
+        assert isinstance(writer.submit(bad_aged).result(10), Refused)
         # DeleteAbilityForm(by_year=True, age=None) refuses to open under lump sum.
         assert (
             _asked(
@@ -601,12 +640,39 @@ def test_mode_flip_specialty_and_out_of_range_guards(tmp_path: Path) -> None:
             )
             is None
         )
-        # Switch back to year-by-year: zeroing age 28 preserves Specialty kept by age 30.
+        # Switch back to year-by-year: all_years=True is refused, delete wording
+        # stays grammatical, and zeroing age 28 preserves Specialty kept by age 30.
         assert isinstance(
             writer.submit(
                 SwitchRule(actor=Desk(), key="lump_sum_years", on=False)
             ).result(10),
             Applied,
+        )
+        bad_lump = SetCreationXp(
+            actor=Desk(),
+            read=RecordsRead({"ch-tillitus": before_refusal.version}),
+            character_id="ch-tillitus",
+            budget=AFTER,
+            spends=(XpSpend(target="creo", amount=5),),
+            age=None,
+            all_years=True,
+        )
+        assert isinstance(writer.submit(bad_lump).result(10), Refused)
+        del_undated = _asked(
+            path,
+            DeleteAbilityForm(
+                character_id="ch-tillitus",
+                stage=AFTER,
+                ability="ab_finesse",
+                detail="",
+                age=None,
+                by_year=True,
+            ),
+        )
+        assert del_undated is not None
+        assert (
+            del_undated.asked().says
+            == "Tillitus loses the undated 5 xp in it. 20 xp from other years stays."
         )
         with SagaReader.open(path) as saga:
             zero_28 = xp_row_command(
@@ -663,6 +729,50 @@ def test_mode_flip_specialty_and_out_of_range_guards(tmp_path: Path) -> None:
     assert out_lab.command is None and out_lab.refused is not None
     assert stale_lab.command is None and stale_lab.refused is not None
 
+    # Case-distinct saved Ability details keep separate Before totals under lump sum.
+    case_dir = tmp_path / "case_details"
+    case_dir.mkdir()
+    base = _magus()
+    distinct = replace(
+        base,
+        abilities=(
+            *base.abilities,
+            AbilityXp(id="ab_area_lore", detail="Rhine", xp=15),
+            AbilityXp(id="ab_area_lore", detail="rhine", xp=10),
+        ),
+        creation_ledger=(
+            *base.creation_ledger,
+            CreationSpend(
+                budget="stage_later_life",
+                target="ab_area_lore",
+                detail="Rhine",
+                amount=10,
+            ),
+            CreationSpend(
+                budget="stage_later_life",
+                target="ab_area_lore",
+                detail="rhine",
+                amount=10,
+            ),
+            CreationSpend(
+                budget=AFTER, target="ab_area_lore", detail="Rhine", amount=5, age=None
+            ),
+        ),
+    )
+    case_path = new_saga(case_dir, distinct)
+    with writer_on(case_path) as writer:
+        assert isinstance(
+            writer.submit(
+                SwitchRule(actor=Desk(), key="lump_sum_years", on=True)
+            ).result(10),
+            Applied,
+        )
+    case_step = _after(case_path)
+    assert case_step.table is not None
+    by_detail = {r.name: r for r in case_step.table.rows}
+    assert by_detail["Area Lore: Rhine"].earlier == (10,)
+    assert by_detail["Area Lore: rhine"].earlier == (10,)
+
 
 def test_closed_stage_lab_removal_long_span_and_carried_overspend(
     tmp_path: Path,
@@ -690,22 +800,35 @@ def test_closed_stage_lab_removal_long_span_and_carried_overspend(
     )
     assert del_lab is not None
     with writer_on(comp_path) as writer:
+        # Raising lab seasons on a closed stage is refused directly as a Command.
+        raise_cmd = DeclareLabSeasons(
+            actor=Desk(),
+            read=RecordsRead({"ch-tillitus": 1}),
+            character_id="ch-tillitus",
+            budget=AFTER,
+            age=29,
+            seasons=3,
+        )
+        assert isinstance(writer.submit(raise_cmd).result(10), Refused)
         assert isinstance(writer.submit(del_lab.command({})).result(10), Applied)
 
-    # 2. Spends past the 500-year drop-down cap still surface and remain selectable.
+    # 2. 501-year span lists every year, and spends past the 2000-year cap still surface.
     long_dir = tmp_path / "long"
     long_dir.mkdir()
     ancient = _magus(
-        year_of_birth=500,
+        year_of_birth=-1000,
         apprenticed_at=10,
         after_ledger=(
-            CreationSpend(budget=AFTER, buys="arts", target="creo", amount=10, age=600),
+            CreationSpend(
+                budget=AFTER, buys="arts", target="creo", amount=10, age=2100
+            ),
         ),
     )
     long_path = new_saga(long_dir, ancient)
-    long_step = _after(long_path, chosen_years={AFTER: 600})
-    assert long_step.years is not None and long_step.years.selected_age == 600
-    assert any(c.age == 600 and c.in_range for c in long_step.years.choices)
+    long_step = _after(long_path, chosen_years={AFTER: 2100})
+    assert long_step.years is not None and long_step.years.selected_age == 2100
+    assert any(c.age == 526 and c.in_range for c in long_step.years.choices)
+    assert any(c.age == 2100 and c.in_range for c in long_step.years.choices)
 
     # 3. Overspend carried from age 26 into age 27 keeps age 27 over even with 0 spent there.
     over_dir = tmp_path / "over"

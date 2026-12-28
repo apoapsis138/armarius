@@ -19,6 +19,7 @@ from ..records import Character, CreationSpend, LabSeasons, check_int
 from ..rules import (
     Mark,
     RuleContext,
+    ability_row,
     as_they_were,
     count,
     is_open_to,
@@ -28,7 +29,14 @@ from ..rules import (
     years_given,
 )
 from ..rules.ledger import lab_seasons
-from ..rules.stage_years import Years, given_once, year_left, yearly_vis
+from ..rules.stage_years import (
+    Years,
+    carried_before,
+    given_once,
+    lab_season_cost,
+    year_left,
+    yearly_vis,
+)
 from ..seats import Viewer
 from ..store import SagaReads
 from .creation import Edit, Meter, Subject, called, number, subject, text
@@ -37,7 +45,7 @@ from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 
 #: Maximum in-range years materialized into the drop-down so an extreme
 #: year of birth never exhausts memory.
-_MAX_LISTED_YEARS = 500
+_MAX_LISTED_YEARS = 2000
 #: Maximum lab seasons in one year.
 _MOST_SEASONS = 4
 
@@ -75,8 +83,10 @@ class YearStripView:
     lab_seasons: int
     lab_taken: int
     lab_editable: bool
-    #: Upper bound for the lab-seasons control (4 when open & in range, else current).
+    #: Upper bound for the lab-seasons control (up to _MOST_SEASONS when open & in range, else current).
     lab_max: int
+    #: Points taken by 0.._MOST_SEASONS lab seasons in this year (for live display).
+    lab_costs: tuple[int, ...] = ()
     vis_pawns: int | None
     vis_text: str
     vis_short: str
@@ -91,7 +101,7 @@ class LabYearRow:
     year_label: str
     in_range: bool
     seasons: int
-    #: Upper bound for the inline spinbox (4 when open & in range, else current).
+    #: Upper bound for the inline spinbox (up to _MOST_SEASONS when open & in range, else current).
     lab_max: int
     points_taken: int
     delete: Act
@@ -131,7 +141,7 @@ def no_years_note(stage: CreationStage) -> str:
     return (
         f"No years {stage.label().lower()} are counted yet. "
         "Set Age and Age of Apprenticeship on Concept if this magus has "
-        "years past Gauntlet."
+        f"years {stage.label().lower()}."
     )
 
 
@@ -144,10 +154,9 @@ def _in_range_choice(
     per_year: int,
     bonus: int,
     seasons: int,
-    season_cost: int,
+    taken: int,
     spent: int,
 ) -> YearChoice:
-    taken = min(per_year, seasons * season_cost)
     left = carried + per_year + bonus - taken - spent
     mark: Mark = "✘" if left < 0 else ("✔" if left == 0 else "☞")
     closed = f"Year {number} of {total_years}, age {at_age}"
@@ -172,13 +181,12 @@ def year_choices(context: RuleContext, stage: CreationStage) -> tuple[YearChoice
     """Every valid year in order (with running carry-over), plus any
     out-of-range or no-year spends/lab seasons marked ✘."""
     years, _ = years_given(context, stage)
-    per_year = max(0, yearly_xp(context, stage).total)
+    per_year = yearly_xp(context, stage).total
     once = sum(line.amount for line in given_once(context, stage))
     spent_by_age: Counter[int | None] = Counter()
     for spend in spends_from(context, stage.id):
         spent_by_age[spend.age] += spend.amount
     lab_by_age = {held.age: held.seasons for held in lab_seasons(context, stage.id)}
-    season_cost = stage.lab_work.season_points if stage.lab_work else 0
 
     choices: list[YearChoice] = []
     total_years = years.count
@@ -190,6 +198,7 @@ def year_choices(context: RuleContext, stage: CreationStage) -> tuple[YearChoice
         for offset in range(listed_count):
             at_age = start + offset
             listed_ages.add(at_age)
+            seasons = lab_by_age.get(at_age, 0)
             choice = _in_range_choice(
                 at_age=at_age,
                 number=offset + 1,
@@ -197,8 +206,8 @@ def year_choices(context: RuleContext, stage: CreationStage) -> tuple[YearChoice
                 carried=running,
                 per_year=per_year,
                 bonus=once if offset == 0 else 0,
-                seasons=lab_by_age.get(at_age, 0),
-                season_cost=season_cost,
+                seasons=seasons,
+                taken=lab_season_cost(context, stage, seasons),
                 spent=spent_by_age.get(at_age, 0),
             )
             running = choice.left
@@ -215,6 +224,7 @@ def year_choices(context: RuleContext, stage: CreationStage) -> tuple[YearChoice
         for at_age in beyond:
             offset = at_age - start
             running += (offset - last_offset - 1) * per_year
+            seasons = lab_by_age.get(at_age, 0)
             choice = _in_range_choice(
                 at_age=at_age,
                 number=offset + 1,
@@ -222,8 +232,8 @@ def year_choices(context: RuleContext, stage: CreationStage) -> tuple[YearChoice
                 carried=running,
                 per_year=per_year,
                 bonus=0,
-                seasons=lab_by_age.get(at_age, 0),
-                season_cost=season_cost,
+                seasons=seasons,
+                taken=lab_season_cost(context, stage, seasons),
                 spent=spent_by_age.get(at_age, 0),
             )
             running = choice.left
@@ -282,14 +292,7 @@ def pick_year_index(
 def year_meter(context: RuleContext, stage: CreationStage, at_age: int | None) -> Meter:
     """The pinned bar for one year, with carry-over note."""
     breakdown = year_left(context, stage, at_age)
-    carried = next(
-        (
-            line.amount
-            for line in breakdown.lines
-            if line.label in ("Left from earlier years", "Over in earlier years")
-        ),
-        0,
-    )
+    carried = carried_before(context, stage, at_age) if at_age is not None else 0
     spent = sum(
         spend.amount for spend in spends_from(context, stage.id) if spend.age == at_age
     )
@@ -364,6 +367,11 @@ def year_strip(
         and selected.lab_seasons > 0
     )
     lab_max = _MOST_SEASONS if can_grow else selected.lab_seasons
+    lab_costs = (
+        tuple(lab_season_cost(context, stage, s) for s in range(_MOST_SEASONS + 1))
+        if stage.lab_work is not None and selected.in_range
+        else ()
+    )
     return YearStripView(
         stage_id=stage.id,
         choices=choices,
@@ -375,6 +383,7 @@ def year_strip(
         lab_taken=selected.lab_taken,
         lab_editable=lab_editable,
         lab_max=lab_max,
+        lab_costs=lab_costs,
         vis_pawns=pawns,
         vis_text=vis_text,
         vis_short=vis_short,
@@ -388,8 +397,6 @@ def lab_years_view(found: Subject, stage: CreationStage) -> LabYearsView | None:
         return None
     context = found.context
     years, _ = years_given(context, stage)
-    per_year = max(0, yearly_xp(context, stage).total)
-    season_cost = stage.lab_work.season_points
     pawns, _, _, _ = _vis_lines(context, stage, None)
     ability = context.catalog.get(stage.lab_ability or "")
     ab_name = ability.label() if isinstance(ability, Ability) else "Magic Theory"
@@ -408,7 +415,7 @@ def lab_years_view(found: Subject, stage: CreationStage) -> LabYearsView | None:
         if in_range:
             number = held.age - years.first + 1
             year_label = f"Year {number} of {years.count}"
-            taken = min(per_year, held.seasons * season_cost)
+            taken = lab_season_cost(context, stage, held.seasons)
         else:
             year_label = "Outside range"
             taken = 0
@@ -545,8 +552,6 @@ class AddLabYearForm:
         )
         if not options:
             return None
-        per_year = max(0, yearly_xp(found.context, stage).total)
-        cost = stage.lab_work.season_points
 
         def asks(given: Mapping[str, Answer]) -> Asked:
             picked = text(given, "age", options[0].value)
@@ -554,7 +559,7 @@ class AddLabYearForm:
             problem = ""
             if not 1 <= seasons <= _MOST_SEASONS:
                 problem = f"Choose from 1 to {_MOST_SEASONS} seasons."
-            deducted = min(per_year, max(0, seasons) * cost)
+            deducted = lab_season_cost(found.context, stage, seasons)
             says = (
                 problem or f"Takes {count(deducted, stage.unit)} from {stage.label()}."
             )
@@ -618,10 +623,9 @@ class DeleteLabYearForm:
         )
         if held is None:
             return None
-        per_year = max(0, yearly_xp(found.context, stage).total)
         years, _ = years_given(found.context, stage)
         returned = (
-            min(per_year, held.seasons * stage.lab_work.season_points)
+            lab_season_cost(found.context, stage, held.seasons)
             if self.age in years
             else 0
         )
@@ -672,7 +676,9 @@ def without_stage_spends(
             if line.buys == "arts":
                 arts_drop[line.target] += line.amount
             else:
-                abs_drop[(line.target, line.detail.casefold())] += line.amount
+                abs_drop[ability_row(character, line.target, line.detail)] += (
+                    line.amount
+                )
             continue
         kept.append(line)
     return replace(
@@ -687,7 +693,7 @@ def without_stage_spends(
                 held,
                 xp=max(
                     held.granted_xp,
-                    held.xp - abs_drop[(held.id, held.detail.casefold())],
+                    held.xp - abs_drop[ability_row(character, held.id, held.detail)],
                 ),
             )
             for held in character.abilities

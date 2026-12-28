@@ -340,15 +340,15 @@ def given_once(context: RuleContext, stage: CreationStage) -> tuple[Line, ...]:
     return (*lines, *halvings(context, stage, lines)) if stage.follows else lines
 
 
-def _from_before(
-    context: RuleContext, stage: CreationStage, at_age: int
-) -> Iterator[Line]:
-    """What the stage's years before that one left, or are over by. Added up
-    and not gone through, as nothing limits how many there are."""
+def carried_before(context: RuleContext, stage: CreationStage, at_age: int) -> int:
+    """Points carried into `at_age` from earlier years of `stage` (negative when
+    earlier years were overspent), or 0 for the first year or an outside age."""
     years, _ = years_given(context, stage)
+    if at_age not in years:
+        return 0
     before = years.before(at_age)
     if not before:
-        return
+        return 0
     left = before.count * yearly_xp(context, stage).total
     left += sum(line.amount for line in given_once(context, stage))
     left += sum(
@@ -357,6 +357,15 @@ def _from_before(
     left -= sum(
         spend.amount for spend in spends_from(context, stage.id) if spend.age in before
     )
+    return left
+
+
+def _from_before(
+    context: RuleContext, stage: CreationStage, at_age: int
+) -> Iterator[Line]:
+    """What the stage's years before that one left, or are over by. Added up
+    and not gone through, as nothing limits how many there are."""
+    left = carried_before(context, stage, at_age)
     if left:
         yield Line(
             source_id=stage.id,
@@ -364,6 +373,15 @@ def _from_before(
             amount=left,
             citation=stage.citation,
         )
+
+
+def lab_season_cost(context: RuleContext, stage: CreationStage, seasons: int) -> int:
+    """Points taken from one year of `stage` by `seasons` of lab work,
+    floored at 0 remaining from that year's own allowance (DE p. 51)."""
+    if stage.lab_work is None or seasons <= 0:
+        return 0
+    gives = max(0, yearly_xp(context, stage).total)
+    return min(gives, seasons * stage.lab_work.season_points)
 
 
 def lab_work_lines(
@@ -374,10 +392,9 @@ def lab_work_lines(
     if stage.lab_work is None:
         return
     years, _ = years_given(context, stage)
-    gives = max(0, yearly_xp(context, stage).total)
     for held in lab_seasons(context, stage.id):
         if held.age in years:
-            taken = min(gives, held.seasons * stage.lab_work.season_points)
+            taken = lab_season_cost(context, stage, held.seasons)
             yield (
                 held.age,
                 Line(
