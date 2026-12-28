@@ -29,11 +29,17 @@ SIDE_WIDTH, LINE_WIDTH = 440, 680
 
 
 def section(
-    title: str, p: Palette, *widgets: QWidget, buttons: Sequence[QWidget] = ()
+    title: str,
+    p: Palette,
+    *widgets: QWidget,
+    buttons: Sequence[QWidget] = (),
+    title_alone: bool = False,
 ) -> QWidget:
     """A titled part of a chapter, with its `buttons` on the title's own line,
     above its rule, so they read as this part's and not the one above. Those
-    there is no room for go on lines under it, so no page scrolls sideways."""
+    there is no room for go on lines under it, so no page scrolls sideways.
+    With `title_alone` they all do, so that a part beside another stays level
+    with it as its buttons come and go."""
     box = QWidget()
     column = QVBoxLayout(box)
     column.setContentsMargins(0, 0, 0, 0)
@@ -44,7 +50,8 @@ def section(
         row = QHBoxLayout()
         row.setSpacing(XS)
         row.addWidget(chapter_title(title, p, rule=False), 1)
-        beside, *under = _lines_of(buttons)
+        lines = _lines_of(buttons)
+        beside, *under = [[], *lines] if title_alone else lines
         for button in beside:
             row.addWidget(button, 0, Qt.AlignmentFlag.AlignBottom)
         head.addLayout(row)

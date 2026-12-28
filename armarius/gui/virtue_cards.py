@@ -80,7 +80,15 @@ def virtue_parts(
         buttons = list_buttons(
             own, p, picks, ask, labels=group.entry_acts, within=column
         )
-        stack.addWidget(section(group.title, p, *(shown or [none]), buttons=buttons))
+        stack.addWidget(
+            section(
+                group.title,
+                p,
+                *(shown or [none]),
+                buttons=buttons,
+                title_alone=True,
+            )
+        )
         stack.addStretch(1)
         return column
 

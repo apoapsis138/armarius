@@ -34,7 +34,7 @@ from gui_kit import (
     window_fixture,  # noqa: F401
     words,
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import (
     QFontMetricsF,
     QTextDocument,
@@ -58,6 +58,7 @@ from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.listed_field import ListedField
 from armarius.gui.style.opening import opening_lines
+from armarius.gui.style.ornaments import FleuronRule
 from armarius.gui.widgets import Codex
 from armarius.gui.widgets.reading import Reading
 from armarius.gui.window import MainWindow
@@ -236,6 +237,60 @@ def test_a_side_of_the_sheet_is_added_to_changed_and_taken_from(
     monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
     window.redraw()
     assert not _chapter(window).findChildren(QPushButton)
+
+
+def _tops(page: QWidget) -> dict[str, list[tuple[int, int]]]:
+    """How far down the page each side's rule and first card are, and how wide
+    each is."""
+    cards = {c.accessibleName(): c for c in page.findChildren(ClickableCard)}
+    shown: dict[str, list[QWidget]] = {
+        "rules": [*page.findChildren(FleuronRule)[:2]],
+        "cards": [cards["Book Learner"], cards["Blatant Gift"]],
+    }
+    return {
+        what: [(each.mapTo(page, QPoint()).y(), each.width()) for each in side]
+        for what, side in shown.items()
+    }
+
+
+@pytest.mark.parametrize("wide", [0, 1280])
+def test_the_two_sides_stay_level_whichever_card_is_chosen(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch, wide: int
+):
+    """At the narrowest the window goes, and at 1280, with ten points a side."""
+    minor = ("book_learner", "good_teacher", "keen_vision", "strong_willed", "large")
+    minor += ("unaffected_by_the_gift", "hermetic_prestige", "keen_sense_of_smell")
+    held = (*minor, "tough", "second_sight")
+    held += ("blatant_gift", "major_driven", "enemies", "poor_eyesight")
+    ida = replace(
+        IDA,
+        virtues_and_flaws=tuple(
+            TakenEntry(id=f"vf_{each}", copy_id=each) for each in held
+        ),
+    )
+    window.open_saga(saga(sagas, records=(ida,)))
+    window.open_character(IDA.id)
+    window.show()
+    _chapter(window)
+    window.resize(wide or window.minimumSizeHint().width(), 720)
+    QApplication.processEvents()
+
+    def level() -> dict[str, list[tuple[int, int]]]:
+        QApplication.processEvents()
+        tops = _tops(_chapter(window))
+        assert all(virtues == flaws for virtues, flaws in tops.values()), tops
+        return tops
+
+    before = level()
+    for name in ("Book Learner", "Blatant Gift"):
+        assert {"Edit", "Delete"} <= {*_choose(window, name)}
+        assert level() == before
+
+    # A player has no buttons there while the character is In Play.
+    monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
+    window.redraw()
+    assert not _chapter(window).findChildren(QPushButton)
+    level()
 
 
 def test_what_an_entry_gives_is_picked_from_a_list_of_its_own(
