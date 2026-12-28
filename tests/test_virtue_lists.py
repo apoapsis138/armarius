@@ -52,6 +52,8 @@ DIFFERS: dict[tuple[str, str], tuple[set[str], int]] = {
     ("flaw", "False Power"): ({"Supernatural, Major", "Supernatural, Minor"}, 128),
     ("flaw", "Weak Personality"): ({"Personality, Minor"}, 153),
     ("flaw", "Vengeful Powers"): ({"Story, Major", "Hermetic, Major"}, 150),
+    # Its entry says so while the rules of City & Guild aren't used.
+    ("flaw", "Independent Craftsman"): ({"Personality, Minor"}, 134),
     ("flaw", "Folk Magic"): (set(), 81),
     ("virtue", "Lupus (the Wolf)"): ({"Social Status, Minor"}, 92),
     ("virtue", "Minor Enchantments"): ({"Supernatural, Minor"}, 98),

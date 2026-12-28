@@ -46,6 +46,7 @@ from .modifiers import (
     social_statuses,
     standing,
 )
+from .reputations import held_reputations
 from .stage_abilities import meets
 from .taking import as_created
 
@@ -203,28 +204,49 @@ def check_social_statuses(context: RuleContext) -> Check | None:
 def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
     """Each Virtue or Flaw that lets them have no good Reputation while another
     gives them one (DE pp. 134-135, 146). A Reputation the storyguide added is
-    the storyguide's ruling, which `check_reputations` speaks of."""
+    the storyguide's ruling, which `check_reputations` speaks of. One barred in a
+    House alone may still be had, so each such, whoever gave it, is only advised
+    on."""
     created = as_created(context)
     good = [taken for _, taken, given in given_reputations(created) if not given.bad]
     giving = [context.catalog.label(taken) for taken in dict.fromkeys(good)]
-    if not giving:
-        return ()
     found: list[Check] = []
-    for entry, taken, _ in facts_in_force(created, BarsPositiveReputation):
-        words = (
+    for entry, taken, fact in facts_in_force(created, BarsPositiveReputation):
+        mark: Mark = "✘"
+        said = [
             f"{context.catalog.label(taken)} lets no one have a good Reputation, "
             f"as they have from {', '.join(giving)}."
-        )
-        found.append(
+        ]
+        if fact.in_house is not None:
+            mark = "☞"
+            said = _unknown_in_house(created, fact.of_type, fact.in_house)
+        elif not giving:
+            continue
+        found.extend(
             Check(
                 step="Good Reputations",
-                mark="✘",
+                mark=mark,
                 words=words,
                 citation=entry.citation,
                 about=(Concern(taken.copy_id, words),),
             )
+            for words in said
         )
     return tuple(found)
+
+
+def _unknown_in_house(
+    context: RuleContext, of_type: str | None, house_id: str
+) -> list[str]:
+    """What to say of each good Reputation of that type that the House can't know."""
+    house = context.catalog.known(house_id)
+    name = house.name if house else house_id
+    return [
+        f"They can't develop a good Reputation in House {name}, so "
+        f"{held.content} can't be known there."
+        for held in held_reputations(context)
+        if held.type == of_type and not held.bad
+    ]
 
 
 def _go_together(one: _Status, other: _Status, held: Iterable[_Status]) -> bool:

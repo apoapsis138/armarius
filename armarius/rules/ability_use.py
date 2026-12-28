@@ -23,6 +23,7 @@ from .experience import creation_stages
 from .modifiers import collect_modifiers, facts_in_force
 
 ROLL_CITATION = Citation(book=DE_BOOK, page=158, verified=True)
+NEVER_ROLLED_CITATION = Citation(book=DE_BOOK, page=87, verified=True)
 
 #: What using an Ability's specialty adds to its effective score (DE p. 157).
 SPECIALTY_BONUS = 1
@@ -142,8 +143,12 @@ def ability_total(
     specialty: bool,
 ) -> Breakdown:
     """Characteristic + Ability (DE p. 158), the Ability as
-    `ability_score_total` has it. ValueError for what that refuses, or no such
-    Characteristic."""
+    `ability_score_total` has it. ValueError for what that refuses, an Ability
+    nobody ever rolls, or no such Characteristic."""
+    if ability.never_rolled:
+        raise ValueError(
+            f"{ability.name} is never rolled ({NEVER_ROLLED_CITATION.printed})."
+        )
     rolled = characteristic_total(context, characteristic, ROLL_CITATION)
     score = ability_score_total(context, ability, detail=detail, specialty=specialty)
     return replace(

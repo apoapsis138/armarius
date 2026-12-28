@@ -524,3 +524,20 @@ def test_bare_characteristic_roll_rules_function(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="not a Characteristic"):
         characteristic_roll(Falls(5), context, cast(Any, "encumbrance"), mode="simple")
+
+
+@pytest.mark.parametrize("name", ["Parma Magica", "Penetration"])
+def test_an_ability_nobody_rolls_is_refused_whoever_has_it(name: str) -> None:
+    """DE p. 87, and its score still counts wherever another total adds it."""
+    ability = _ability(f"ab_{name.lower().replace(' ', '_')}")
+    jack = (TakenEntry(id="vf_jack_of_all_trades"),)
+    for held in ((), (AbilityXp(id=ability.id, xp=15),)):
+        context = _context(
+            Character(id="ch", name="Mus", abilities=held, virtues_and_flaws=jack)
+        )
+        with pytest.raises(ValueError) as refused:
+            ability_total(
+                context, ability, characteristic="intelligence", specialty=False
+            )
+        assert str(refused.value) == f"{name} is never rolled (DE p. 87)."
+    assert ability_score_total(context, ability).total == 2

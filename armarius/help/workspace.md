@@ -176,7 +176,7 @@ A Trait that comes from a Virtue or Flaw can't be edited or deleted here: it goe
 
 What the character is known for, each with its score. A bad Reputation says **(bad)** after its name.
 
-One that grows by experience also shows the experience it has and what its next score needs, such as "7/15". One that comes from a Virtue or Flaw shows none, since its score is the one the Virtue or Flaw gives. It can't be edited or deleted here: it goes when the Virtue or Flaw does.
+One that grows by experience also shows the experience it has and what its next score needs, such as "7/15". One that comes from a Virtue or Flaw shows none, since its score is the one the Virtue or Flaw gives. Where the book says who knows of it, so does its name, such as "Templar Prestige, among the Templars" (DE p. 112). It can't be edited or deleted here: it goes when the Virtue or Flaw does.
 
 **Add**, **Edit** and **Delete** are the storyguide's. A Reputation has a type, which says how far it is likely to be known, and a score of 1 or more. **Reaches** is for anything more exact, such as "the Rhine Tribunal". Choose a Reputation to read all of it in the Inspector.
 
@@ -209,6 +209,8 @@ Every Ability the character has, by category, with its Specialty, its score and 
 
 Experience a House, a Virtue or a Flaw gave for free can't be taken below what it gave, and such an Ability can't be deleted.
 
+Parma Magica and Penetration are never rolled (DE p. 87), so a roll with either is refused.
+
 **While a character is In Creation**, their player buys Abilities on the [Worksheet](help:creation-worksheet-abilities), and changes only a Specialty here. Their storyguide can change everything here, but should take back what was bought on the Worksheet there.
 
 # The Character sheet: Virtues & Flaws
@@ -216,7 +218,7 @@ Experience a House, a Virtue or a Flaw gave for free can't be taken below what i
 
 What marks a character out: their Virtues and Flaws, each with its points. A card shows how its text begins. Choose it to read the rest in the Inspector, which says why one is **Free** and whether it was gained in play.
 
-On a card, **✘** says which rule of creation it breaks, such as "Magic Items is only for a Redcap." **☞** says what the book advises, such as another Virtue to take with it. Neither takes the Virtue or Flaw away. One gained in play isn't held to the rules of creation.
+On a card, **✘** says which rule of creation it breaks, such as "Magic Items is only for a Redcap." **☞** says what the book advises, such as another Virtue to take with it. Advice that only the troupe can judge stays until the character is In Play. Neither takes the Virtue or Flaw away. One gained in play isn't held to the rules of creation.
 
 **Add** lists what the character can still take. Tick as many as you want and add them together. Choose a card for **Edit** and **Delete**: **Edit** changes the choice it asked for, such as which Ability is Puissant, and is greyed out where it asked for none. Neither works on what a House or another Virtue or Flaw gave for free, which goes when its giver does.
 
@@ -400,6 +402,12 @@ Someone who isn't a magus can join only the House a Virtue opens to them: a Redc
 **Add Virtues…** and **Add Flaws…** list what the character can still take. Search the list or narrow it, then tick as many as you want: they are added together. One that needs a choice, such as which Ability is Puissant, asks for it as you tick it. Where the choice is itself a Virtue or Flaw, such as the Story Flaw a Sufi has, its button opens a list of those that fit. **Cancel** there keeps what was chosen before. One that may be taken more than once has **Tick another copy**. The window says the points they would come to, and any rule that would be broken. A broken rule is saved all the same, and marked.
 
 **Edit…** changes the choice of the row you have chosen, and a row's **×** takes that one off. What a House or another Virtue or Flaw gave for free has neither, as it goes when its giver does.
+
+Where the book leaves a rule open, Armarius reads it like this:
+
+- **Enfeebled.** The book closes Martial Abilities and "any other skills involving physical exertion" to someone Enfeebled, and names none (DE p. 127). Armarius reads those as Athletics, Brawl, Ride and Swim.
+- **Failed Student.** The book says that a Failed Student can't be a Doctor in (Faculty) (DE p. 128). Armarius reads that as Magister in Medicina too, since it is a doctorate in medicine.
+- **Independent Craftsman.** The book says to treat Independent Craftsman as a Personality Flaw without the rules of *City & Guild* (DE p. 134). Armarius does so.
 
 ### Characteristics and the Native Language
 <!-- help: creation-worksheet-forms -->

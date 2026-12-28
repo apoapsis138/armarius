@@ -653,7 +653,40 @@ def test_what_a_status_must_have_blocks_a_strict_finish_and_advice_never_does(
 
 
 PARMA = AbilityXp(id="ab_parma_magica", xp=5)
+ARTES_2 = AbilityXp(id="ab_artes_liberales", xp=15)
 type Holder = tuple[CharacterType, tuple[AbilityXp, ...], *tuple[str, ...]]
+#: What stands beside each until they are In Play, as nothing in the app can tell
+#: whether it is so, with the entry's page.
+STANDING = (
+    ("tragic_life", 147, "They should have a sinful Personality Trait."),
+    ("greater_immunity", 83)
+    + ("It can't be immunity to aging. Take the Unaging Virtue instead.",),
+    ("apprentice", 70, "Only with the troupe's approval."),
+    ("lone_redcap", 91)
+    + (
+        "Another Social Status must be a mundane one that leaves them free to work "
+        "as a Redcap.",
+    ),
+    ("death_prophecy", 75, "Only with the agreement of the storyguide or troupe."),
+    ("necessary_aura", 138, "Not for an aura that wouldn't limit them."),
+    ("careless_with_ability", 122)
+    + (
+        "The Ability should be one that is important to them, or the troupe may veto "
+        "it.",
+    ),
+    ("feral_upbringing", 129)
+    + ("They may begin only with Abilities they could have learned in the wilds.",),
+    ("primitive_equipment", 141)
+    + (
+        "Only for someone whose profession relies heavily on equipment, such as a "
+        "smith, mason or soldier.",
+    ),
+    ("major_vow", 150)
+    + ("It must be a vow to do something, rather than refrain from something.",),
+    ("feather_messenger", 80, "Only for someone who can take the form of a bird."),
+    ("form_monstrosity", 131)
+    + ("A character who is basically human needs the troupe's approval.",),
+)
 
 
 @pytest.mark.parametrize(
@@ -686,6 +719,64 @@ type Holder = tuple[CharacterType, tuple[AbilityXp, ...], *tuple[str, ...]]
             ("perfectus", 100, "☞", "A Perfectus should normally take the Vow Flaw.")
             + (("companion", ()), ("companion", (), vow))
             for vow in ("vf_minor_vow", "vf_major_vow")
+        ),
+        *(
+            ("priest", 104, "☞")
+            + (
+                "A priest of the western Church would normally take the Minor Vow "
+                "Flaw, for their vow of celibacy.",
+            )
+            + (("companion", ()), ("companion", (), vow))
+            for vow in ("vf_minor_vow", "vf_major_vow")
+        ),
+        *(
+            ("religious", 106, "☞", f"The {name} is unlikely to be right for them.")
+            + (("companion", (), one), ("companion", (), other))
+            for name, one, other in (
+                ("Wealthy Virtue", "vf_wealthy", "vf_poor"),
+                ("Poor Flaw", "vf_poor", "vf_wealthy"),
+            )
+        ),
+        *(
+            ("vulnerable_magic", 151, "☞")
+            + (
+                f"Its condition can't be the same as their {name}, or equivalent to it.",
+            )
+            + (("magus", (), one), ("magus", (), other))
+            for name, one, other in (
+                ("Restriction", "vf_restriction", "vf_necessary_condition"),
+                ("Necessary Condition", "vf_necessary_condition", "vf_restriction"),
+            )
+        ),
+        ("demonic_blood", 75, "☞", "Their Dependent can't be a child of their own.")
+        + (("companion", (), "vf_dependent"), ("companion", ())),
+        ("viaticarus", 150, "☞")
+        + (
+            "If their community knows what they are, they should take the Outcast "
+            "Flaw.",
+        )
+        + (("companion", ()), ("companion", (), "vf_outcast")),
+        ("failed_student", 128, "✘")
+        + ("Whoever failed their examination can't be a Magister in Medicina.",)
+        + (("companion", (), "vf_magister_in_medicina"), ("companion", ())),
+        ("lupus_the_wolf", 92, "☞")
+        + ("It would be rare for them to have more than 1 in Artes Liberales.",)
+        + (("companion", (ARTES_2,)), ("companion", (replace(ARTES_2, xp=14),))),
+        ("oath_of_fealty", 139, "☞")
+        + ("The Hermetic Code forbids a magus to take an Oath of Fealty.",)
+        + (("magus", ()), ("companion", ())),
+        *(
+            ("hermetic_experience", 85, "☞")
+            + (
+                "Only for a grog, one of the covenfolk, or someone who has been "
+                "exceptionally close to the Order of Hermes.",
+            )
+            + (("companion", ()), well)
+            for well in (("grog", ()), ("companion", (), "vf_covenfolk"))
+        ),
+        *(
+            (id, page, "☞", words, ("companion", ()), None)
+            for id, page, words in STANDING
         ),
         ("troubadour_trobairitz", 113, "☞")
         + (

@@ -191,7 +191,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "house",
                 "citation not_applied",
                 f"{_HEAD} type needs_experience specialties takes_specialization "
-                "realm is_language protects_from_the_gift may_penetrate opened_by_penetrating text summary",
+                "realm is_language never_rolled protects_from_the_gift may_penetrate "
+                "opened_by_penetrating text summary",
             ),
             AbilityTypeEntry: _f(
                 nested="citation",
@@ -212,7 +213,6 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 (
                     RemovesConfidence,
                     HasTheGift,
-                    BarsPositiveReputation,
                     UsesUntrained,
                     NoUntrainedUse,
                     IgnoresSpecialties,
@@ -223,6 +223,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             **dict.fromkeys(
                 (MayEnter, TrainedIn, BarredFrom), _f(nested=_FACT, plain="target")
             ),
+            BarsPositiveReputation: _f("of_type in_house", _FACT),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),
             Opens: _f("target stage", _FACT, "detail most_score share"),
             Closes: _f(

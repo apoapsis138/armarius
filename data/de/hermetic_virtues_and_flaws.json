@@ -450,8 +450,8 @@
       "not_applied": [
         {
           "effect": "Every learned spell starts at Spell Mastery 1 with a chosen special ability",
-          "moment": "Make a magus",
-          "rules": "Character basics and creation"
+          "moment": "Roll at the table",
+          "rules": "Casting"
         },
         {
           "effect": "Double all Advancement Totals for Spell Mastery Abilities",
@@ -755,8 +755,8 @@
       "not_applied": [
         {
           "effect": "50 experience points to spend on mastering known spells",
-          "moment": "Make a magus",
-          "rules": "Character basics and creation"
+          "moment": "Roll at the table",
+          "rules": "Casting"
         }
       ]
     },
@@ -803,8 +803,8 @@
       "not_applied": [
         {
           "effect": "Know Wizard's Vigil at your highest Ritual spell level (upgraded automatically on learning a higher Ritual)",
-          "moment": "Make a magus",
-          "rules": "Character basics and creation"
+          "moment": "A laboratory season",
+          "rules": "Spell design"
         },
         {
           "effect": "Add Mastery scores in the cast spell and Wizard's Vigil to Wizard's Vigil's effective level; Ritual spells cost half the usual vis",
@@ -1363,11 +1363,17 @@
           "words": "Brutal Artist is only for a magus of House Jerbiton."
         }
       ],
+      "facts": [
+        {
+          "name": "bars_positive_reputation",
+          "of_type": "table_reputation_hermetic",
+          "in_house": "house_jerbiton"
+        }
+      ],
       "not_applied": [
         {
-          "effect": "Cannot develop a positive Reputation in House Jerbiton, and restricted involvement in the leagues",
-          "moment": "Make a magus",
-          "rules": "Arts, the Gift, and vis"
+          "effect": "Restricted involvement in the leagues",
+          "at_table": "They are in another book."
         }
       ]
     },
@@ -2594,10 +2600,32 @@
           "effect": "Spells on a target or all your active spells are immediately dispelled when the specified uncommon condition occurs",
           "moment": "Roll at the table",
           "rules": "Casting"
+        }
+      ],
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_restriction",
+              "least": 1
+            }
+          },
+          "words": "Its condition can't be the same as their Restriction, or equivalent to it."
         },
         {
-          "effect": "May not duplicate a Restriction or Necessary Condition with the same or an equivalent condition",
-          "at_table": "Condition equivalence is judged by the troupe."
+          "strength": "should",
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_necessary_condition",
+              "least": 1
+            }
+          },
+          "words": "Its condition can't be the same as their Necessary Condition, or equivalent to it."
         }
       ]
     },

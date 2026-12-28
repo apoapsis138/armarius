@@ -213,6 +213,17 @@ def _added(made: Roll) -> list[tuple[str, int]]:
     ("held", "with_whom", "added"),
     [
         (_held("feral_scent"), "animals", [("Feral Scent", -1)]),
+        (_held("weak_personality"), "demons", [("Weak Personality", -1)]),
+        (
+            (
+                TakenEntry(
+                    id="vf_manifest_sin",
+                    choices=(Chosen(blank="sin", value="Pride"),),
+                ),
+            ),
+            "mundane_humans",
+            [("Manifest Sin (Pride)", -1)],
+        ),
         (
             _held("familiarity_with_the_fae"),
             "faeries",
@@ -307,7 +318,7 @@ def test_what_a_character_holds_counts_only_with_whom_it_names(
     with_whom: With,
     added: list[tuple[str, int]],
 ) -> None:
-    """DE pp. 69, 80, 86, 114, 129, 139 and 148: each is a line of the roll,
+    """DE pp. 69, 80, 86, 114, 129, 136, 139, 148 and 153: each is a line of the roll,
     and none is there when nobody is named. The allure is only for Presence and
     Communication."""
     blood = _held("magical_blood")
@@ -629,6 +640,7 @@ def test_a_condition_on_a_house_tells_nobody_of_one_they_cant_read() -> None:
         "influencing_faeries",
         "influencing_magical_beings",
         "social_interaction_with_faeries",
+        "social_with_jerbiton_magi",
     ],
 )
 def test_a_pack_cant_claim_whom_a_roll_is_with_as_a_circumstance(

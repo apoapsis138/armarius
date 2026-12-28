@@ -990,6 +990,7 @@
       "name": "Parma Magica",
       "type": "arcane",
       "needs_experience": true,
+      "never_rolled": true,
       "protects_from_the_gift": true,
       "not_applied": [
         {
@@ -1013,6 +1014,7 @@
       "specialties": [
         "any one Art"
       ],
+      "never_rolled": true,
       "opened_by_penetrating": true,
       "text": "Getting your spell through the target's Magic Resistance. See page 215 for full Penetration rules.\n\n*Specialties:* any one Art.",
       "book": "Ars Magica Fifth Edition: Definitive Edition",

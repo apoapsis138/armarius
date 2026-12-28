@@ -134,9 +134,21 @@ class BarredFrom(AnyFact):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class BarsPositiveReputation(AnyFact):
-    """They can't have a good Reputation."""
+    """They can't have a good Reputation, or none of one type in one House."""
 
     name: ClassVar[Literal["bars_positive_reputation"]] = "bars_positive_reputation"
+    #: The catalog ids of that type and that House; both None for any at all.
+    of_type: str | None = None
+    in_house: str | None = None
+
+    def __post_init__(self) -> None:
+        if (self.of_type is None) != (self.in_house is None):
+            raise BadField("a type is named with a House, or neither is", "of_type")
+        for field in ("of_type", "in_house"):
+            if (target := getattr(self, field)) is not None:
+                with naming(field):
+                    check_catalog_id(target, field)
+        AnyFact.__post_init__(self)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -1,0 +1,1 @@
+**More Flaws now count in a roll with someone.** Before, Brutal Artist, Manifest Sin and Weak Personality were left out of the total. Now Manifest Sin and Weak Personality each take 1 from a roll with anyone, and Brutal Artist takes 3 with someone of House Jerbiton (DE pp. 121, 136, 153).

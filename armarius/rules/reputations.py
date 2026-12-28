@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from itertools import chain
 
-from ..catalog import DE_BOOK, Catalog, Citation, CitedTable, EntryRef
+from ..catalog import DE_BOOK, NAME_BLANK, Catalog, Citation, CitedTable, EntryRef
 from ..records import Character, NonBlankText, Reputation, check_int
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
@@ -54,6 +55,8 @@ class HeldReputation:
     given_copy: str
     #: What gives it, adding its score to a roll.
     line: Line
+    #: What fills the blank of the `content` that entry gives; empty for none.
+    chosen: str = ""
 
 
 def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
@@ -88,6 +91,9 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
             line=entry_line(
                 entry, f"{catalog.label(taken)}: {content}", reputation.score
             ),
+            chosen=catalog.filled(entry, taken, blank[0])
+            if (blank := NAME_BLANK.search(reputation.content))
+            else "",
         )
         for entry, taken, reputation in given_reputations(context)
         if (content := catalog.answered(entry, taken, reputation.content)) is not None
@@ -113,7 +119,9 @@ def _match_reputation(
     given_by: EntryRef | None | object = ...,
 ) -> HeldReputation | None:
     """Find a Reputation preferring exact content spelling first, then canonical
-    `NonBlankText` equality so legacy case-twins stay addressable."""
+    `NonBlankText` equality so legacy case-twins stay addressable, then what was
+    chosen for it, which is all that a saga saved before the catalog said among
+    whom it is known has of it."""
     try:
         wanted = NonBlankText(content)
     except ValueError:
@@ -128,7 +136,11 @@ def _match_reputation(
     exact = next((each for each in pool if each.content == wanted.text), None)
     if exact is not None:
         return exact
-    return next((each for each in pool if NonBlankText(each.content) == wanted), None)
+    folded = (each for each in pool if NonBlankText(each.content) == wanted)
+    chosen = (
+        each for each in pool if each.chosen and NonBlankText(each.chosen) == wanted
+    )
+    return next(chain(folded, chosen), None)
 
 
 def replaced_by(context: RuleContext, held: Reputation) -> HeldReputation | None:

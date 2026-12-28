@@ -127,6 +127,7 @@ SAID_BY_WITH: Final = frozenset(
         "influencing_animals",
         "influencing_faeries",
         "influencing_magical_beings",
+        "social_with_jerbiton_magi",
     }
 )
 

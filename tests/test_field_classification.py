@@ -510,6 +510,7 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
 
     added = {"total": "ability", "target": target_id, "amount": 1}
     with_house = {"kind": "other_person", "of_house": house_id}
+    bars = {"of_type": "table_reputation_local", "in_house": "house_jerbiton"}
     # Keyed by (model, field, variant) so covered fields are derived directly.
     cases: dict[tuple[type[Authored], str, str], dict[str, Any]] = {
         (shapes.Modifier, "target", "ability"): {
@@ -629,6 +630,15 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             }
             for name, shape in shapes.FACTS.items()
             if issubclass(shape, shapes.FactOfBlank)
+        },
+        **{
+            (shapes.BarsPositiveReputation, field, field): {
+                **virtue,
+                "id": f"use:vf_{field}",
+                "name": "Bars",
+                "facts": [{"name": "bars_positive_reputation", **bars, field: named}],
+            }
+            for field, named in (("of_type", rep_table_id), ("in_house", house_id))
         },
         (shapes.VirtueOrFlaw, "same_as", "same_as"): {
             **virtue,
@@ -776,17 +786,20 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "free": {"entries": [{"id": "vf_tough"}]},
             "minimums": [{"id": target_id, "score": 1}],
         },
-        (shapes.CreationStage, "abilities", "abilities"): {
-            **stage,
-            "id": "use:stage_ab",
-            "name": "Stage Ab",
-            "abilities": [target_id],
-        },
-        (shapes.CreationStage, "until", "until"): {
-            **stage,
-            "id": "use:stage_until",
-            "name": "Stage Until",
-            "until": stage_id,
+        **{
+            (shapes.CreationStage, field, field): {
+                **stage,
+                "id": f"use:stage_{field}",
+                "name": "Stage",
+                field: named,
+            }
+            for field, named in (
+                ("abilities", [target_id]),
+                ("until", stage_id),
+                ("during", stage_id),
+                ("apart_from", stage_id),
+                ("lab_ability", target_id),
+            )
         },
         (shapes.CreationStage, "follows", "follows"): {
             **head,
@@ -802,12 +815,6 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "name": "Stage Interrupts",
             "years": 3,
             "interrupts": stage_id,
-        },
-        (shapes.CreationStage, "during", "during"): {
-            **stage,
-            "id": "use:stage_during",
-            "name": "Stage During",
-            "during": stage_id,
         },
         (shapes.XpIncrease, "ability_groups", "ability_groups"): {
             **virtue,
@@ -853,18 +860,6 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                     }
                 ]
             },
-        },
-        (shapes.CreationStage, "apart_from", "apart_from"): {
-            **stage,
-            "id": "use:stage_apart",
-            "name": "Stage Apart",
-            "apart_from": stage_id,
-        },
-        (shapes.CreationStage, "lab_ability", "lab_ability"): {
-            **stage,
-            "id": "use:stage_lab_ab",
-            "name": "Stage Lab Ab",
-            "lab_ability": target_id,
         },
         (shapes.ScoreOf, "id", "required_score"): {
             **virtue,

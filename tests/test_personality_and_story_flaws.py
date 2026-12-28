@@ -1,7 +1,7 @@
 """What the shipped Personality and Story Flaws open, close, give and ask for.
 
-Books cited, all in Ars Magica Fifth Edition: Definitive Edition: pp. 120, 122,
-125, 128, 133, 136, 140, 142, 144 and 149, as each case says.
+Books cited, all in Ars Magica Fifth Edition: Definitive Edition: pp. 82, 106,
+112, 120-122, 125, 128, 133, 136, 140, 142, 144 and 149, as each case says.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO
+from conftest import INFO, made_up_pack
 from creation_kit import (
     LATER,
     MAKING,
@@ -23,12 +23,13 @@ from creation_kit import (
 
 from armarius.catalog import (
     Ability,
+    CatalogError,
     CreationStage,
     EntryRef,
     load_definitive_edition,
 )
 from armarius.commands import Applied, SingleWriter, TakeVirtueOrFlaw
-from armarius.records import Chosen, TakenEntry
+from armarius.records import Chosen, Reputation, TakenEntry
 from armarius.rules import (
     NO_AURA,
     RuleContext,
@@ -36,9 +37,13 @@ from armarius.rules import (
     check_requirements,
     held_reputations,
     points_held,
+    replaced_by,
 )
+from armarius.rules.requirements import check_good_reputations
 
 SHIPPED = load_definitive_edition()
+HERMETIC = "table_reputation_hermetic"
+HERO = Reputation(content="Hero", type="table_reputation_local", bad=False, xp=5)
 SOCIAL = ("bargain", "charm", "etiquette", "folk_ken", "guile", "intrigue")
 SOCIAL += ("leadership",)
 
@@ -151,7 +156,12 @@ def test_a_story_flaw_gives_its_reputation_and_its_other_flaw(
     sheep = flaw("black_sheep", reputation="Ingrate", known_among="academic")
     given = held_reputations(whoever(sheep, flaw("excommunicate")))
     assert [(r.content, r.type, r.line.amount, r.bad) for r in given] == [
-        ("Ingrate", "table_reputation_academic", 2, True),
+        (
+            "Ingrate, among those who respect their family",
+            "table_reputation_academic",
+            2,
+            True,
+        ),
         ("Excommunicate", "table_reputation_ecclesiastical", 3, True),
     ]
 
@@ -162,3 +172,65 @@ def test_a_story_flaw_gives_its_reputation_and_its_other_flaw(
     assert SHIPPED.label(plague) == "Plagued by Supernatural Entity (Hell's agents)"
     assert plague.grant is not None and plague.grant.by_copy == pact.copy_id
     assert points_held(whoever(pact, plague), "flaw") == 3
+
+
+@pytest.mark.parametrize(
+    ("entry", "content"),
+    [
+        (
+            flaw("black_sheep", reputation="Ingrate", known_among="local"),
+            "Ingrate, among those who respect their family",
+        ),
+        (
+            flaw("frightful_presence", reputation="Ingrate", kind_of_reputation="bad"),
+            "Ingrate, among those they have affected",
+        ),
+        (flaw("rosh_beth_din"), "Rosh Beth Din, across their country"),
+        (flaw("templar_prestige"), "Templar Prestige, among the Templars"),
+    ],
+)
+def test_a_reputation_says_who_holds_it(entry: TakenEntry, content: str):
+    """DE pp. 82, 106, 112, 120. A saga saved while it was called by what they
+    chose alone still says which bad one another is meant to replace."""
+    context = whoever(entry)
+    (given,) = held_reputations(context)
+    assert given.content == content
+    for name in ("Ingrate", content):
+        kept = replace(HERO, replaces=name, replaces_type=given.type)
+        assert replaced_by(context, kept) == (given if given.bad else None)
+
+
+def test_no_good_hermetic_reputation_is_known_in_the_house_that_scorns_them(
+    tmp_path: Path,
+):
+    """DE p. 121: it may still be had, whoever gave it, so it is advised on."""
+    kept = (
+        replace(HERO, content="Painter", type=HERMETIC),
+        replace(HERO, content="Vandal", type=HERMETIC, bad=True),
+        HERO,
+    )
+    artist, prestige = flaw("brutal_artist"), flaw("hermetic_prestige")
+    context = whoever(artist, prestige)
+    context = replace(context, character=replace(context.character, reputations=kept))
+    told = "They can't develop a good Reputation in House Jerbiton, so {} can't be"
+    assert [(c.mark, c.words) for c in check_good_reputations(context)] == [
+        ("☞", f"{told.format(name)} known there.")
+        for name in ("Painter", "Hermetic Prestige")
+    ]
+    assert not check_good_reputations(whoever(artist))
+
+    bars = {"name": "bars_positive_reputation"}
+    pack = {"id": "vf_odd", "kind": "flaw", "name": "Odd", "size": "minor"}
+    pack["category"] = "general"
+    for number, aim in enumerate(
+        (
+            {"of_type": HERMETIC},
+            {"in_house": "house_jerbiton"},
+            {"of_type": HERMETIC, "in_house": "house_nowhere"},
+            {"of_type": "table_aging", "in_house": "house_jerbiton"},
+        )
+    ):
+        with pytest.raises(CatalogError):
+            made_up_pack(
+                tmp_path / str(number), {**pack, "facts": [bars | aim]}, base=SHIPPED
+            )

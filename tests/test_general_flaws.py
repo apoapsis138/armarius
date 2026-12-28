@@ -603,3 +603,34 @@ def test_each_flaw_does_what_it_says():
         [given] = held_reputations(whoever(one))
         assert given.bad
         assert (given.content, given.type, given.line.amount) == told
+
+
+def test_enfeebled_closes_what_takes_physical_exertion():
+    """DE p. 127, which names Martial Abilities alone: the other four are how the
+    app reads "any other skills involving physical exertion"."""
+    names = {
+        "ab_athletics": "Athletics",
+        "ab_brawl": "Brawl",
+        "ab_ride": "Ride",
+        "ab_swim": "Swim",
+        "ab_single_weapon": "Single Weapon",
+        "ab_awareness": "",
+    }
+
+    def closed(*holds: TakenEntry) -> dict[str, str]:
+        context = whoever(flaw("warrior"), *holds)
+        said: dict[str, str] = {}
+        for key in names:
+            ability = SHIPPED.get(key)
+            assert isinstance(ability, Ability)
+            access = ability_access(context, ability, "in_play", "")
+            if not access.allowed:
+                said[key] = access.words
+        return said
+
+    assert closed() == {}
+    assert closed(flaw("enfeebled")) == {
+        key: f"Enfeebled keeps them from learning {name}."
+        for key, name in names.items()
+        if name
+    }

@@ -456,7 +456,8 @@
       "not_applied": [
         {
           "effect": "What they can't do without sight, such as reading",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         },
         {
           "effect": "Missile weapons are futile",
@@ -494,10 +495,13 @@
           "chosen": "ability"
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "The Ability should be one that is important to them",
-          "at_table": "The troupe judges it."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "The Ability should be one that is important to them, or the troupe may veto it."
         }
       ]
     },
@@ -888,7 +892,8 @@
       "not_applied": [
         {
           "effect": "What they can't do without hearing, such as understand speech",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         },
         {
           "effect": "Two more botch dice for a magus casting a spell with a spoken component",
@@ -1041,16 +1046,29 @@
         {
           "name": "closes",
           "target": "abtype_martial"
+        },
+        {
+          "name": "closes",
+          "target": "ab_athletics"
+        },
+        {
+          "name": "closes",
+          "target": "ab_brawl"
+        },
+        {
+          "name": "closes",
+          "target": "ab_ride"
+        },
+        {
+          "name": "closes",
+          "target": "ab_swim"
         }
       ],
       "not_applied": [
         {
-          "effect": "Any other Ability that takes physical exertion is closed to them too",
-          "at_table": "The troupe judges which those are."
-        },
-        {
           "effect": "They are helpless when rapid movement is needed, and can't make long hikes",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         },
         {
           "effect": "Twice the Fatigue levels lost from casting spells",
@@ -1118,12 +1136,17 @@
             }
           },
           "words": "Whoever failed their examination can't be a Doctor."
-        }
-      ],
-      "not_applied": [
+        },
         {
-          "effect": "It may not be the faculty of a Social Status they passed for",
-          "at_table": "The troupe judges it."
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_magister_in_medicina",
+              "least": 1
+            }
+          },
+          "words": "Whoever failed their examination can't be a Magister in Medicina."
         }
       ]
     },
@@ -1250,10 +1273,13 @@
         "stage_native_language",
         "stage_childhood"
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Later beginning Abilities only if they could be learned in the wilds",
-          "at_table": "The troupe judges which those are."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "They may begin only with Abilities they could have learned in the wilds."
         }
       ]
     },
@@ -1742,7 +1768,7 @@
       "kind": "flaw",
       "name": "Independent Craftsman",
       "size": "minor",
-      "category": "general",
+      "category": "personality",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 134,
       "verified": true,
@@ -1780,10 +1806,6 @@
         {
           "effect": "How many assistants they can employ, and what they add as one",
           "at_table": "They are in City & Guild."
-        },
-        {
-          "effect": "It is a Personality Flaw if the rules of City & Guild aren't used",
-          "at_table": "The troupe judges it."
         }
       ]
     },
@@ -2328,7 +2350,8 @@
       "not_applied": [
         {
           "effect": "They can't tell where a sound comes from",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         }
       ]
     },
@@ -2486,7 +2509,8 @@
       "not_applied": [
         {
           "effect": "They can't speak, only gesture and grunt",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         },
         {
           "effect": "–10 to all spellcasting",
@@ -2561,7 +2585,8 @@
       "not_applied": [
         {
           "effect": "They can't do what needs hands",
-          "at_table": "The storyguide judges what they may do."
+          "moment": "Roll at the table",
+          "rules": "Abilities"
         },
         {
           "effect": "–5 to all Casting Scores",
@@ -3209,10 +3234,15 @@
         {
           "effect": "A base Craft Value 1 to 3 higher, and no innovation in their workshop",
           "at_table": "They are in City & Guild."
-        },
+        }
+      ],
+      "requires": [
         {
-          "effect": "Only for a character whose profession relies on equipment",
-          "at_table": "The troupe judges it."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for someone whose profession relies heavily on equipment, such as a smith, mason or soldier."
         }
       ]
     },
