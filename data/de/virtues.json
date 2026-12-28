@@ -8134,11 +8134,12 @@
             "kind": "any_of",
             "conditions": [
               {
-                "kind": "not",
-                "condition": {
-                  "kind": "character_type",
-                  "type": "companion"
-                }
+                "kind": "character_type",
+                "type": "grog"
+              },
+              {
+                "kind": "character_type",
+                "type": "magus"
               },
               {
                 "kind": "holds",

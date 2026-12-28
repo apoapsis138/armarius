@@ -205,8 +205,8 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
     """Each Virtue or Flaw that lets them have no good Reputation while another
     gives them one (DE pp. 134-135, 146). A Reputation the storyguide added is
     the storyguide's ruling, which `check_reputations` speaks of. One barred in a
-    House alone may still be had, so each such, whoever gave it, is only advised
-    on."""
+    House alone may still be had, so each such, whoever gave it and whenever, is
+    only advised on."""
     created = as_created(context)
     good = [taken for _, taken, given in given_reputations(created) if not given.bad]
     giving = [context.catalog.label(taken) for taken in dict.fromkeys(good)]
@@ -219,7 +219,7 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
         ]
         if fact.in_house is not None:
             mark = "☞"
-            said = _unknown_in_house(created, fact.of_type, fact.in_house)
+            said = _unknown_in_house(context, fact.of_type, fact.in_house)
         elif not giving:
             continue
         found.extend(
@@ -330,7 +330,9 @@ def _stands(
             said = f" It is {_signed(has)}."
             return "met" if has >= least else "broken", said
         case JudgedAtTable():
-            return "lacking", ""
+            # The troupe has judged it by the time they let them into play.
+            over = context.character.play_state == "In Play"
+            return "met" if over else "lacking", ""
         case condition:
             stands = _part_stands(context, condition, asking)
             unsaid = " Something the catalog doesn't have may be what is asked for."

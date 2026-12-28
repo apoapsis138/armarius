@@ -771,8 +771,9 @@ STANDING = (
                 "Only for a grog, one of the covenfolk, or someone who has been "
                 "exceptionally close to the Order of Hermes.",
             )
-            + (("companion", ()), well)
-            for well in (("grog", ()), ("companion", (), "vf_covenfolk"))
+            + ((kind, ()), well)
+            for kind in ("companion", "Mythic Companion")
+            for well in (("grog", ()), ("Mythic Companion", (), "vf_covenfolk"))
         ),
         *(
             (id, page, "☞", words, ("companion", ()), None)
@@ -801,6 +802,16 @@ def test_an_entry_marks_what_it_must_or_should_be_held_with(
 
     assert (mark, page, words) in said(amiss)
     assert well is None or words not in {each[-1] for each in said(well)}
+
+
+@pytest.mark.parametrize(("id", "page", "words"), STANDING)
+def test_what_the_troupe_judges_is_said_only_until_play(
+    id: str, page: int, words: str
+) -> None:
+    held = replace(MAKING, virtues_and_flaws=(TakenEntry(id=f"vf_{id}"),))
+    for state, said in (("In Creation", True), ("In Play", False)):
+        checks = check_requirements(_of(replace(held, play_state=state)))
+        assert ((page, words) in {(c.citation.page, c.words) for c in checks}) == said
 
 
 SMITH: dict[str, Any] = {
