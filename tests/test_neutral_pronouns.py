@@ -16,6 +16,8 @@ import re
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 
+from ast_kit import parsed
+
 ROOT = Path(__file__).resolve().parent.parent / "armarius"
 PRONOUN = re.compile(r"\b(he|him|his|she|her|hers|himself|herself)\b", re.IGNORECASE)
 HERBAM = "He"  # the Art's abbreviation, not a pronoun
@@ -29,7 +31,7 @@ def _said(root: Path = ROOT) -> Iterator[tuple[str, int, str]]:
     """Each text for a screen that says he or she: its file, line and words."""
     for path in sorted(root.rglob("*.py")):
         where = path.relative_to(root).as_posix()
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = parsed(path)
         shown_nowhere = {
             node.value for node in ast.walk(tree) if isinstance(node, ast.Expr)
         }

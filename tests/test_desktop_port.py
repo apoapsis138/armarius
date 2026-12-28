@@ -10,6 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from ast_kit import parsed
 from conftest import INFO, new_saga, taken_as, writer_on
 
 from armarius import ROOT
@@ -838,7 +839,7 @@ def test_the_port_names_nothing_of_how_it_is_drawn() -> None:
     modules = sorted(PORT.rglob("*.py"))
     assert modules
     for path in modules:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = parsed(path)
         docstrings = {
             id(node.body[0].value)
             for node in ast.walk(tree)

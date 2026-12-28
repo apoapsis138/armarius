@@ -6,15 +6,16 @@ function-level import of the app's own modules stays only with a
 import ast
 from pathlib import Path
 
+from ast_kit import parsed
+
 ROOT = Path(__file__).resolve().parent.parent / "armarius"
 MARKERS = ("# start-up:", "# cycle:")
 
 
 def _lazy_imports(path: Path) -> list[int]:
     """Line numbers of the app's own modules imported inside a function."""
-    source = path.read_text("utf-8")
     found: set[int] = set()
-    for function in ast.walk(ast.parse(source)):
+    for function in ast.walk(parsed(path)):
         if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         for node in ast.walk(function):

@@ -18,6 +18,7 @@ import re
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 
+from ast_kit import parsed
 from test_import_contracts import QUARANTINED
 
 ROOT = Path(__file__).resolve().parent.parent / "armarius"
@@ -104,7 +105,7 @@ def _texts(root: Path) -> Iterator[tuple[str, int, str]]:
         where = path.relative_to(root).as_posix()
         if f"armarius/{where}" in QUARANTINED:
             continue
-        nodes = list(ast.walk(ast.parse(path.read_text(encoding="utf-8"))))
+        nodes = list(ast.walk(parsed(path)))
         not_shown: set[ast.AST] = set()
         for node in nodes:
             match node:

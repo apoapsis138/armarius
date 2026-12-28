@@ -1,4 +1,5 @@
 import argparse
+import functools
 import importlib
 import json
 import os
@@ -280,7 +281,10 @@ def holding(writer: SingleWriter) -> tuple[threading.Event, threading.Event]:
     return entered, release
 
 
-def _shard(value: str) -> tuple[int, int]:
+TESTS = Path(__file__).parent
+
+
+def shard_value(value: str) -> tuple[int, int]:
     found = re.fullmatch(r"(\d+)/(\d+)", value)
     if found is None or not 1 <= int(found[1]) <= int(found[2]):
         raise argparse.ArgumentTypeError(f"{value!r} is not K/N with 1 <= K <= N")
@@ -288,23 +292,30 @@ def _shard(value: str) -> tuple[int, int]:
 
 
 def pytest_addoption(parser):
-    parser.addoption("--shard", type=_shard, help="run part K/N of the test files")
+    parser.addoption("--shard", type=shard_value, help="run part K/N of the test files")
 
 
-def pytest_collection_modifyitems(config, items):
-    """Keep shard K of N: the collected files, screen tests first, dealt round
-    the shards a whole file at a time."""
+@functools.cache
+def _left_to_others(number: int, count: int) -> frozenset[Path]:
+    """The test files the other shards run, a whole file at a time: screen
+    tests largest first, each to the shard with fewest bytes of them, then the
+    rest round the shards."""
+    files = sorted({*TESTS.rglob("test_*.py"), *TESTS.rglob("*_test.py")})
+    screens = [path for path in files if path.name.startswith("test_gui_")]
+    shards: list[list[Path]] = [[] for _ in range(count)]
+    for path in sorted(screens, key=lambda path: -path.stat().st_size):
+        min(shards, key=lambda shard: sum(p.stat().st_size for p in shard)).append(path)
+    for at, path in enumerate(path for path in files if path not in screens):
+        shards[at % count].append(path)
+    return frozenset(files) - frozenset(shards[number - 1])
+
+
+def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
+    """Under `--shard`, never import another shard's files."""
     shard = config.getoption("shard")
-    if shard is None:
-        return
-    number, count = shard
-    files = sorted(
-        {item.path for item in items},
-        key=lambda path: (not path.name.startswith("test_gui_"), path.as_posix()),
-    )
-    kept = set(files[number - 1 :: count])
-    config.hook.pytest_deselected(items=[i for i in items if i.path not in kept])
-    items[:] = [item for item in items if item.path in kept]
+    if shard is None or collection_path not in _left_to_others(*shard):
+        return None
+    return True
 
 
 def pytest_configure(config):

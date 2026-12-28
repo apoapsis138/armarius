@@ -10,6 +10,8 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any, Literal, get_args
 
+from ast_kit import parsed
+
 from armarius.catalog import (
     DE_BOOK,
     FACTS,
@@ -627,7 +629,7 @@ def catalog_id_literal_violations(root: Path) -> list[str]:
     bad: list[str] = []
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root.parent).as_posix()
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = parsed(path)
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
                 for match in CATALOG_ID_LITERAL.finditer(node.value):
@@ -656,7 +658,7 @@ def facts_read(catalog: Catalog, root: Path) -> set[str]:
     in_code = {
         names[asked_for]
         for path in root.rglob("*.py")
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        for node in ast.walk(parsed(path))
         if isinstance(node, ast.Call)
         and ast.unparse(node.func).split(".")[-1] in ("facts_in_force", "fact_targets")
         for asked_for in names.keys() & re.findall(r"\w+", ast.unparse(node))
