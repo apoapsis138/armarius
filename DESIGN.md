@@ -269,7 +269,7 @@ lowest applicable Art again, is a function with its book and page in
 `armarius/rules/structural.py`: the entry names its `handler`, a plain dict
 finds the function, and the same test holds the dict to a list of approved
 names, each with its reason. Every total
-returns a `Breakdown` of `Line`s citing source id, book, printed page and
+returns a `Breakdown` of `Line`s citing source id, book, optional printed page and
 verification status (ADR 0003), and says in its `notes` what couldn't be
 counted, such as a child's modifier while their age is unknown. A saved
 entry id missing from the loaded catalog is kept on the record: a Virtue or
@@ -323,8 +323,9 @@ adds an id naming nothing loaded is refused (`armarius/commands/edits.py`).
   `data/de/` (shipped books, loaded unprefixed via `load_catalog`) and
   Content pack folders (read via `read_pack`) are validated whole at the
   boundary by `armarius/catalog/`, which reads each shape strictly into the
-  one dataclass that defines it (non-blank `book`, printed `page >= 1`,
-  boolean `verified`, no duplicates across loaded folders or subfolders). A Content pack folder carries one
+  one dataclass that defines it (non-blank `book`, optional `page >= 1`
+  required on shipped books, boolean `verified`, no duplicates across loaded
+  folders or subfolders). A Content pack folder carries one
   root `pack.json` (`name`, a plain id up to 64 characters, and
   `format_version`, a whole number starting at 1; newer versions are refused
   with `NewerPack` and a message to update) plus lowercase `.json` entry

@@ -1,9 +1,11 @@
 """Loader for authored catalog data, checked at the boundary (ADR 0049).
 
 Every file is checked whole against the shapes in this package, read strictly,
-before any entry enters the `Catalog`. Any non-blank `book` and boolean `verified` pass the shared
-pack/catalog schema; shipped catalogs additionally require `verified: true`
-and listed sourcebooks via `load_definitive_edition()`. Duplicate entry ids
+before any entry enters the `Catalog`. Any non-blank `book`, optional `page >= 1`,
+and boolean `verified` pass the shared pack/catalog schema; shipped catalogs
+loaded via `load_catalog()` additionally require a printed page (`page >= 1`)
+on every entry and nested citation, and `load_definitive_edition()` requires
+`verified: true` and listed sourcebooks. Duplicate entry ids
 across all loaded files, subfolders and folders are refused.
 """
 
@@ -22,7 +24,7 @@ from .contents import Catalog, PackInfo
 from .effects import InCircumstance, OtherPersonIs
 from .entries import ArtEntry
 from .packs import DEFAULT_PACK_LIMITS, PACK_MANIFEST, PackLimits, os_error, read_pack
-from .reading import CatalogError, parse_entries
+from .reading import CatalogError, citations_in, parse_entries
 from .references import (
     REFERENCE_CHECKS,
     ReferenceExtractor,
@@ -52,6 +54,13 @@ def _check_source(
         raise CatalogError(
             f"{source}: entry {entry.id!r} is not verified (verified: true required)."
         )
+    for path, citation in citations_in(entry):
+        if citation.page is None:
+            where = ".".join(str(part) for part in path[:-1])
+            at = f" {where}" if where else ""
+            raise CatalogError(
+                f"{source}: entry {entry.id!r}{at} requires a printed page."
+            )
     if allowed_books is not None and entry.citation.book not in allowed_books:
         raise CatalogError(f"{source}: entry {entry.id!r} names an unlisted book.")
     advice = entry.gain_advice if isinstance(entry, VirtueFlawAllowance) else ()

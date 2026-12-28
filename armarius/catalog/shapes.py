@@ -261,20 +261,24 @@ class Citation(Authored):
     """Where a rule or catalog entry is printed, and whether it is verified."""
 
     book: str
-    page: Annotated[int, AtLeast(1)]
+    page: Annotated[int, AtLeast(1)] | None = None
     verified: bool
 
     def __post_init__(self) -> None:
         with naming("book"):
             book = NonBlankText(self.book)
         object.__setattr__(self, "book", book.text)
-        check_int(self.page, "Citation page", minimum=1)
         check_bool(self.verified, "Citation verified")
+        if self.page is not None:
+            with naming("page"):
+                check_int(self.page, "Citation page", minimum=1)
 
     @property
     def printed(self) -> str:
-        """As a screen cites it: the book's code, or its full title, then
-        the page."""
+        """As a screen cites it: the book's code or full title, followed by
+        the page when one is given."""
+        if self.page is None:
+            return BOOK_CODES.get(self.book, self.book)
         book = BOOK_CODES.get(self.book) or f"{self.book},"
         return f"{book} p. {self.page}"
 
