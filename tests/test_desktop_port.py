@@ -320,7 +320,7 @@ def test_a_sheet_shows_each_kind_with_its_page_and_its_worked_total(
         Fact(label="Technique", value="Creo"),
         Fact(label="Form", value="Ignem"),
         Fact(label="Level", value="20"),
-        Fact(label="Book", value=DE_BOOK),
+        Fact(label="Book", value="DE"),
     )
     assert pilum.citation == _cited(344)
     assert pilum.breakdown is not None
@@ -469,7 +469,8 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
     berserk, tough = (CATALOG.entries[id] for id in ("vf_berserk", "vf_tough"))
     assert isinstance(berserk, VirtueOrFlaw) and isinstance(tough, VirtueOrFlaw)
     listed = {
-        entry.key: entry for entry in listing((berserk, tough), "Virtues").entries
+        entry.key: entry
+        for entry in listing((berserk, tough), "Virtues", CATALOG).entries
     }
     long, short = (listed[each.id].details for each in (berserk, tough))
     assert long is not None and short is not None

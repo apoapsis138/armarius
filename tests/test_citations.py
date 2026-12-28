@@ -13,6 +13,7 @@ from creation_kit import send, take_one
 
 from armarius.catalog import (
     DE_BOOK,
+    SHIPPED_CODES,
     Citation,
     EntryRef,
     load_definitive_edition,
@@ -25,7 +26,11 @@ from armarius.commands import (
     Desk,
 )
 from armarius.gui.widgets.inspector import summary_markup
-from armarius.port import Summary, character_sheet
+from armarius.port import Entry, Summary, character_sheet
+from armarius.port.houses import EditHouseForm
+from armarius.port.learned import AddAbilityForm
+from armarius.port.starting_spells import AddSpellsForm
+from armarius.port.taking import AddVirtuesForm
 from armarius.records import (
     Character,
     Grant,
@@ -41,30 +46,53 @@ from armarius.rules import (
 )
 from armarius.rules.grants import check_gifts
 from armarius.rules.virtue_points import virtue_points
-from armarius.seats import DESKTOP
+from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
 
 @pytest.mark.parametrize(
-    ("book", "page", "shown"),
+    ("book", "page", "shown", "full"),
     [
-        (DE_BOOK, 123, "DE p. 123"),
-        ("Houses of Hermes: True Lineages", 123, "HoH:TL p. 123"),
-        ("The Icelandic Wars", 123, "The Icelandic Wars, p. 123"),
-        ("My House Rules", 123, "My House Rules, p. 123"),
-        (DE_BOOK, None, "DE"),
-        ("Houses of Hermes: True Lineages", None, "HoH:TL"),
-        ("The Icelandic Wars", None, "The Icelandic Wars"),
-        ("My House Rules", None, "My House Rules"),
+        (DE_BOOK, 123, "DE p. 123", "Ars Magica Definitive Edition, p. 123"),
+        (
+            "Houses of Hermes: True Lineages",
+            123,
+            "HoH:TL p. 123",
+            "Houses of Hermes: True Lineages, p. 123",
+        ),
+        (
+            "The Icelandic Wars",
+            123,
+            "The Icelandic Wars, p. 123",
+            "The Icelandic Wars, p. 123",
+        ),
+        (
+            "My House Rules",
+            123,
+            "My House Rules, p. 123",
+            "My House Rules, p. 123",
+        ),
+        (DE_BOOK, None, "DE", "Ars Magica Definitive Edition"),
+        (
+            "Houses of Hermes: True Lineages",
+            None,
+            "HoH:TL",
+            "Houses of Hermes: True Lineages",
+        ),
+        ("The Icelandic Wars", None, "The Icelandic Wars", "The Icelandic Wars"),
+        ("My House Rules", None, "My House Rules", "My House Rules"),
     ],
 )
 def test_a_citation_reads_the_books_code_or_its_full_title(
-    book: str, page: int | None, shown: str
+    book: str, page: int | None, shown: str, full: str
 ) -> None:
     citation = Citation(book=book, page=page, verified=page is not None)
     assert citation.printed == shown
-    markup = summary_markup(Summary(title="An entry"), citation=citation)
-    assert f"[i]{shown}[/i]" in markup
+    assert citation.in_full == full
+    markup = summary_markup(
+        Summary(title="An entry"), citation=citation, book_codes=SHIPPED_CODES
+    )
+    assert f"[i]{full}[/i]" in markup
 
 
 def _unpaged_source() -> SagaSource:
@@ -193,7 +221,7 @@ def _assert_unpaged_rules_and_sheet(
     why_free = next(
         f.value for f in tough_entry.details.facts if f.label == "Why it is free"
     )
-    assert why_free == "House Custom (House Rules)"
+    assert why_free == "House Custom (HR)"
     patron_entry = next(e for e in vf_section.entries if e.cells[0] == "Table Patron")
     assert patron_entry.citation is not None
     assert (patron_entry.citation.page, patron_entry.citation.printed) == (
@@ -311,3 +339,159 @@ def test_unpaged_grants_flow_through_rules_store_and_sheet_views(
             reloaded["vf_tough"].grant is not None
             and reloaded["vf_tough"].grant.page is None
         )
+
+
+def test_saga_source_abbreviations_reach_sheet_pickers_and_facets(
+    tmp_path: Path,
+) -> None:
+    def _entry(id: str, data: dict[str, object]) -> SourceEntry:
+        return SourceEntry(
+            id=id,
+            entry=json.dumps(
+                {"id": id, "book": "Covenant Rules", "verified": False, **data}
+            ),
+        )
+
+    entries = (
+        _entry(
+            "cr:vf_lore",
+            {
+                "kind": "virtue",
+                "name": "Covenant Lore-Master",
+                "size": "minor",
+                "category": "general",
+                "page": 4,
+                "grants": {"traits": [{"name": "Studious", "score": 2}]},
+            },
+        ),
+        _entry(
+            "cr:vf_voice",
+            {
+                "kind": "virtue",
+                "name": "Voice of the Council",
+                "size": "minor",
+                "category": "general",
+            },
+        ),
+        _entry(
+            "cr:ab_law",
+            {
+                "kind": "ability",
+                "name": "Covenant Law",
+                "type": "academic",
+                "needs_experience": True,
+                "page": 7,
+            },
+        ),
+        _entry(
+            "cr:spell_lantern",
+            {
+                "kind": "spell",
+                "name": "Lantern of the Covenant",
+                "technique": "creo",
+                "form": "ignem",
+                "level": 10,
+                "range": "Touch",
+                "duration": "Sun",
+                "target": "Individual",
+                "ritual": False,
+            },
+        ),
+        _entry(
+            "cr:house_charter",
+            {
+                "kind": "house",
+                "name": "Charter",
+                "page": 4,
+                "grants": {"entries": [{"id": "vf_tough"}]},
+                "warping": {"points": 1, "condition": "Always."},
+            },
+        ),
+    )
+    source = SagaSource(
+        id="src-cr",
+        prefix="cr",
+        title="Covenant Rules",
+        abbreviation="CR",
+        in_play=True,
+        entries=entries,
+    )
+    catalog = saga_catalog(load_definitive_edition(), (source,))
+    grant = Grant(
+        by="cr:house_charter",
+        reason="free from Covenant Charter",
+        book="Covenant Rules",
+        page=4,
+        by_house=True,
+    )
+    magus = Character(
+        id="ch-cr",
+        name="Aldus",
+        known=True,
+        type="magus",
+        play_state="In Creation",
+        owner="ana",
+        virtues_and_flaws=(TakenEntry(id="cr:vf_lore", copy_id="c-lore", grant=grant),),
+        spells=(
+            TakenEntry(id="spell_pilum_of_fire"),
+            TakenEntry(id="cr:spell_lantern"),
+        ),
+    )
+    path, player = new_saga(tmp_path, magus), Viewer("ana", "player")
+
+    def _facets(entry: Entry) -> dict[str, str]:
+        return {f.label: f.value for f in entry.facets}
+
+    def _facts(entry: Entry) -> dict[str, str]:
+        assert entry.details is not None
+        return {f.label: f.value for f in entry.details.facts}
+
+    with SagaReader.open(path) as saga:
+        sheet = character_sheet(saga, player, magus.id, catalog)
+        assert sheet is not None
+        assert dict(sheet.book_codes.books)["Covenant Rules"] == "CR"
+        assert dict(sheet.book_codes.packs)["cr"] == "CR"
+        sec = {section.key: section for section in sheet.sections}
+        assert {e.key: _facets(e)["Book"] for e in sec["spells"].entries} == {
+            "spell_pilum_of_fire": "DE",
+            "cr:spell_lantern": "CR",
+        }
+        assert (
+            _facts(sec["virtues_and_flaws"].entries[0])["Why it is free"]
+            == "Free from Covenant Charter (CR p. 4)"
+        )
+        trait_details = sec["personality_traits"].entries[0].details
+        assert trait_details is not None
+        assert "Given by: Covenant Lore-Master (CR p. 4)" in trait_details.note
+        vf_req = AddVirtuesForm(
+            character_id=magus.id, kind="virtue", play_state="In Creation"
+        ).request(saga, player, catalog)
+        assert vf_req is not None and vf_req.asked().questions[0].listing is not None
+        vf = {e.key: e for e in vf_req.asked().questions[0].listing.entries}
+        assert (
+            _facets(vf["cr:vf_voice"])["Book"],
+            _facts(vf["cr:vf_voice"])["Source"],
+        ) == ("CR", "CR")
+        assert (_facets(vf["vf_tough"])["Book"], _facts(vf["vf_tough"])["Source"]) == (
+            "DE",
+            "DE p. 113",
+        )
+        ab_req = AddAbilityForm(character_id=magus.id).request(saga, DESKTOP, catalog)
+        assert ab_req is not None and ab_req.asked().questions[0].listing is not None
+        ab_law = {e.key: e for e in ab_req.asked().questions[0].listing.entries}[
+            "cr:ab_law"
+        ]
+        assert (_facets(ab_law)["Book"], _facts(ab_law)["Source"]) == ("CR", "CR p. 7")
+        sp_req = AddSpellsForm(
+            character_id=magus.id, stage="stage_starting_spells"
+        ).request(saga, player, catalog)
+        assert sp_req is not None and sp_req.asked().questions[0].listing is not None
+        sp = next(iter(sp_req.asked().questions[0].listing.entries))
+        assert _facets(sp)["Book"] == "DE"
+        assert _facts(sp)["Source"].startswith("DE p. ")
+        house_req = EditHouseForm(character_id=magus.id).request(saga, player, catalog)
+        assert (
+            house_req is not None and house_req.asked().questions[0].listing is not None
+        )
+        houses = {e.key: e for e in house_req.asked().questions[0].listing.entries}
+        assert _facts(houses["cr:house_charter"])["Source"] == "CR p. 4"

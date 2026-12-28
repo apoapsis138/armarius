@@ -4,7 +4,7 @@ of any that doesn't fit (ADR 0049)."""
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import fields, is_dataclass, replace
 from functools import partial
 from typing import Annotated, Final, cast
@@ -262,22 +262,26 @@ def unverified[T](written: T) -> T:
     an entry that comes with Armarius is, whatever its author says."""
     if not any(citation.verified for _, citation in citations_in(written)):
         return written
-    return _strip_verified(written)
+    return map_citations(
+        written,
+        lambda c: replace(c, verified=False) if c.verified else c,
+    )
 
 
-def _strip_verified[T](written: T) -> T:
+def map_citations[T](written: T, change: Callable[[Citation], Citation]) -> T:
+    """`written` with `change` applied to every `Citation` inside it."""
     if isinstance(written, Citation):
-        return replace(written, verified=False) if written.verified else written
+        return cast("T", change(written))
     if isinstance(written, tuple):
         parts = cast("tuple[object, ...]", written)
-        return cast(T, tuple(map(_strip_verified, parts)))
+        return cast("T", tuple(map_citations(part, change) for part in parts))
     if not is_dataclass(written) or isinstance(written, type):
         return written
     now = {each.name: getattr(written, each.name) for each in fields(written)}
     changed = {
         name: after
         for name, before in now.items()
-        if (after := _strip_verified(before)) != before
+        if (after := map_citations(before, change)) != before
     }
     return replace(written, **changed) if changed else written
 

@@ -77,7 +77,7 @@ def _facts_of(entry: Entry) -> str:
     if details.description and details.abridged:
         parts.append(f"[dim]{LONG_ENTRY_HINT}[/]")
     if entry.citation and not any(it.label == "Source" for it in details.facts):
-        parts.append(f"[dim]Source: {escape(entry.citation.book)}[/]")
+        parts.append(f"[dim]Source: {escape(entry.citation.printed)}[/]")
     return "\n\n".join(parts)
 
 

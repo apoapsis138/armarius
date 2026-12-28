@@ -139,6 +139,12 @@ DE_BOOK: Final[str] = "Ars Magica Fifth Edition: Definitive Edition"
 LONG_TEXT: Final = 750
 
 
+#: Full display titles where a book's authored title is verbose.
+BOOK_TITLES: Final[Mapping[str, str]] = MappingProxyType(
+    {DE_BOOK: "Ars Magica Definitive Edition"}
+)
+
+
 #: Short codes for books, keyed by the exact title a pack writes. A title
 #: not listed here is cited in full.
 BOOK_CODES: Final[Mapping[str, str]] = MappingProxyType(
@@ -256,6 +262,39 @@ def check_bool(value: object, what: str) -> bool:
     return value
 
 
+@dataclass(frozen=True, slots=True)
+class BookCodes:
+    """Short codes for books (by authored title) and Saga sources (by unique
+    prefix). An entry's owning source prefix takes precedence over book title;
+    anything absent falls back to its authored title."""
+
+    books: tuple[tuple[str, str], ...] = tuple(BOOK_CODES.items())
+    packs: tuple[tuple[str, str], ...] = ()
+
+    def lookup(self, citation: Citation) -> str | None:
+        if citation.pack:
+            for prefix, abbr in self.packs:
+                if prefix == citation.pack:
+                    return abbr or None
+        for book, code in self.books:
+            if book == citation.book:
+                return code or None
+        return None
+
+    def code_for(self, citation: Citation) -> str:
+        return self.lookup(citation) or citation.book
+
+    def cite(self, citation: Citation) -> str:
+        code = self.lookup(citation)
+        if citation.page is None:
+            return code or citation.book
+        book = code or f"{citation.book},"
+        return f"{book} p. {citation.page}"
+
+
+SHIPPED_CODES: Final[BookCodes] = BookCodes()
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Citation(Authored):
     """Where a rule or catalog entry is printed, and whether it is verified."""
@@ -263,6 +302,9 @@ class Citation(Authored):
     book: str
     page: Annotated[int, AtLeast(1)] | None = None
     verified: bool
+    #: Owning Saga source prefix stamped by `saga_catalog` when `book` is not a
+    #: shipped book; empty for shipped entries and ad-hoc citations.
+    pack: str = ""
 
     def __post_init__(self) -> None:
         with naming("book"):
@@ -273,14 +315,28 @@ class Citation(Authored):
             with naming("page"):
                 check_int(self.page, "Citation page", minimum=1)
 
+    def printed_with(self, codes: BookCodes | Mapping[str, str]) -> str:
+        """As a compact citation reads: the code in `codes` or full title,
+        followed by the page when one is given."""
+        if isinstance(codes, BookCodes):
+            return codes.cite(self)
+        code = codes.get(self.book)
+        if self.page is None:
+            return code or self.book
+        book = code or f"{self.book},"
+        return f"{book} p. {self.page}"
+
     @property
     def printed(self) -> str:
-        """As a screen cites it: the book's code or full title, followed by
+        """As a screen cites it from the shipped book codes alone."""
+        return self.printed_with(BOOK_CODES)
+
+    @property
+    def in_full(self) -> str:
+        """As an Inspector Source line reads: full display title, followed by
         the page when one is given."""
-        if self.page is None:
-            return BOOK_CODES.get(self.book, self.book)
-        book = BOOK_CODES.get(self.book) or f"{self.book},"
-        return f"{book} p. {self.page}"
+        title = BOOK_TITLES.get(self.book, self.book)
+        return title if self.page is None else f"{title}, p. {self.page}"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

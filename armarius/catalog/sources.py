@@ -23,9 +23,9 @@ from .entries import MagicalTradition
 from .loader import CatalogBuild
 from .pack_merge import entry_fields, titled
 from .packs import PACK_FORMAT_VERSION, ReadPack
-from .reading import CatalogError, parse_entry
+from .reading import CatalogError, map_citations, parse_entry
 from .references import REFERENCE_CHECKS, virtues_given
-from .shapes import BOOK_CODES, CatalogEntry
+from .shapes import BOOK_CODES, BOOK_TITLES, CatalogEntry
 from .virtues import entry_ids_in, ids_chosen
 
 Labelled = tuple[str, CatalogEntry]
@@ -67,7 +67,7 @@ def saga_catalog(books: Catalog, sources: Sequence[SagaSource]) -> Catalog:
     dependants, and the rest of the saga reads on without it."""
     if not sources:
         return books
-    read = {source.id: _read(source) for source in sources}
+    read = {source.id: _read(source, books.book_codes) for source in sources}
     playing = [s for s in sources if s.in_play and not read[s.id].problem]
     known = _known_by(books, read)
     waiting = {
@@ -91,7 +91,36 @@ def saga_catalog(books: Catalog, sources: Sequence[SagaSource]) -> Catalog:
         for source in sources
         if source.prefix not in catalog.packs
     )
-    return replace(catalog, out_of_play=out)
+    return replace(
+        catalog,
+        out_of_play=out,
+        book_codes=_book_codes(books, sources, catalog.packs),
+        pack_codes=_pack_codes(sources),
+    )
+
+
+def _book_codes(
+    books: Catalog,
+    sources: Sequence[SagaSource],
+    in_play_prefixes: Collection[str],
+) -> Mapping[str, str]:
+    """Shipped book codes plus each Saga source's title mapped to its
+    abbreviation. In-play sources override out-of-play ones, and shipped book
+    codes are never overwritten."""
+    out = (source for source in sources if source.prefix not in in_play_prefixes)
+    playing = (source for source in sources if source.prefix in in_play_prefixes)
+    codes = {
+        source.title: abbr
+        for source in (*out, *playing)
+        if (abbr := source.abbreviation.strip())
+    }
+    return codes | dict(books.book_codes)
+
+
+def _pack_codes(sources: Sequence[SagaSource]) -> Mapping[str, str]:
+    """Each Saga source's unique prefix mapped to its abbreviation (empty if
+    none, so a missing abbreviation never falls through to another source)."""
+    return {source.prefix: source.abbreviation.strip() for source in sources}
 
 
 def problem_if_played(
@@ -298,13 +327,19 @@ def used_by(
     return [each for each in sources if each.id != source.id and each.prefix in used]
 
 
-def _read(source: SagaSource) -> _Read:
+def _read(source: SagaSource, shipped_books: Mapping[str, str] = BOOK_CODES) -> _Read:
     entries: list[Labelled] = []
     problems: list[str] = []
     for kept in source.entries:
         label = ": ".join(titled(kept))
         try:
-            entries.append((label, entry_of(kept)))
+            entry = map_citations(
+                entry_of(kept),
+                lambda c: (
+                    replace(c, pack=source.prefix) if c.book not in shipped_books else c
+                ),
+            )
+            entries.append((label, entry))
         except CatalogError as error:
             problems.append(str(error))
     return _Read(tuple(entries), "\n".join(problems))
@@ -329,6 +364,26 @@ def abbreviation_problem(
         return f"{asked.text} is already a book's abbreviation."
     if asked in {NonBlankText(s.abbreviation) for s in sources if s != editing}:
         return f"The saga already has a source called {asked.text}."
+    return ""
+
+
+def title_problem(
+    title: str,
+    abbreviation: str,
+    sources: tuple[SagaSource, ...],
+    editing: SagaSource | None = None,
+) -> str:
+    """Why a new source, or `editing`, can't use `title` (falling back to
+    `abbreviation` when blank), or nothing if it can."""
+    effective = title.strip() or abbreviation.strip()
+    if not effective:
+        return ""
+    asked = NonBlankText(effective)
+    shipped = {NonBlankText(name) for name in (*BOOK_CODES, *BOOK_TITLES.values())}
+    if asked in shipped:
+        return f"{asked.text} is already a book's title."
+    if asked in {NonBlankText(s.title) for s in sources if s != editing}:
+        return f"The saga already has a source titled {asked.text}."
     return ""
 
 

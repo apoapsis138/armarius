@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from ... import artwork
-from ...catalog import Citation
+from ...catalog import SHIPPED_CODES, BookCodes, Citation
 from ...port import Summary
 from ...rules import Breakdown
 from .. import motion, pictures
@@ -56,12 +56,18 @@ class Codex(QSplitter):
     #: sideways.
     CHAPTER_LEAST = 560
 
-    def __init__(self, p: Palette, summary: Summary, problem: str = "") -> None:
+    def __init__(
+        self,
+        p: Palette,
+        summary: Summary,
+        problem: str = "",
+        *,
+        book_codes: BookCodes = SHIPPED_CODES,
+    ) -> None:
         """`summary` is the page's record as the inspector shows it while
         nothing is chosen (from the port), with any `problem` the page has."""
         super().__init__()
-        self.p = p
-        self.inspector = Inspector(p)
+        self.p, self.inspector = p, Inspector(p, book_codes=book_codes)
         self.show_idle = partial(
             self.inspector.show_summary, summary, idle=True, problem=problem
         )
@@ -117,20 +123,15 @@ class Codex(QSplitter):
         column.setSpacing(S)
         column.addWidget(self.rail, 1)
         self.foot: QWidget | None = None
-        self.addWidget(self.side)
-        self.addWidget(self.pages)
-        self.addWidget(self.inspector_pane)
+        for widget in (self.side, self.pages, self.inspector_pane):
+            self.addWidget(widget)
         # Folded, never dragged shut: only its strip opens it again.
         self.setCollapsible(2, False)
         self.setStretchFactor(1, 1)
         self.fit_rail()
         chapter, inspector = self.SIZES
-        self.setSizes(
-            [
-                self.rail_width(),
-                *self._room(chapter, inspector, self.inspector_pane.collapsed),
-            ]
-        )
+        folded = self.inspector_pane.collapsed
+        self.setSizes([self.rail_width(), *self._room(chapter, inspector, folded)])
 
     def _room(self, chapter: int, inspector: int, folded: bool) -> tuple[int, int]:
         """The chapter's and the inspector's widths out of the room the two
