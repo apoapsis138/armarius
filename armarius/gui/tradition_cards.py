@@ -11,6 +11,7 @@ from typing import Final
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QWidget
 
 from ..port import Act, Entry, SagaContentView, TraditionView
+from .acts import act_switch
 from .cards import ClickableCard, as_written, fade
 from .picks import Picks, Shown, mark_among
 from .places import at
@@ -22,7 +23,6 @@ from .style.tokens import HEADING, HINT, XS, M, S
 from .themes import Palette
 from .widgets.switches import StateSwitch
 
-#: What the switch stands at, and its colour there.
 TONES: Final = {"Out of play": "dim", "In play": "text-success"}
 ACROSS: Final = 3
 
@@ -33,7 +33,6 @@ class TraditionCards:
     ) -> None:
         self.listed, self.p, self.ask = view.listed_traditions, p, ask
         self.views = {each.entry.key: each for each in view.traditions}
-        #: How the Inspector shows one: with its switch beside its name.
         self.shown = Shown(action=self._beside)
 
     def chapter(self, picks: Picks) -> QWidget:
@@ -54,7 +53,8 @@ class TraditionCards:
             grid.setColumnStretch(column, 1)
         at_row = 0
         for group in self.listed.groups:
-            title = text(group.title, p["heading"], heading_font(HEADING, p, caps=True))
+            caps = heading_font(HEADING, p, caps=True)
+            title = text(group.title, p["heading"], caps, wrap=True)
             grid.addWidget(as_written(title), at_row, 0, 1, ACROSS)
             under = [each for each in self.listed.entries if each.group == group.key]
             for n, entry in enumerate(under):
@@ -103,14 +103,8 @@ class TraditionCards:
         return switch
 
     def _switch(self, view: TraditionView, where: str) -> StateSwitch:
-        act, state = view.switch, _state(view)
-
-        def pick(_stop: str) -> None:
-            if act is not None:
-                self.ask(act)
-
-        on_pick = None if act is None else pick
-        switch = StateSwitch([*TONES], state, TONES, self.p, on_pick)
+        state = _state(view)
+        switch = act_switch(view.switch, state, TONES, self.p, self.ask)
         if view.held_back:
             set_plain_tooltip(switch, view.held_back)
         switch.setAccessibleName(f"{view.entry.cells[0]}: {state}")

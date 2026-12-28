@@ -466,11 +466,11 @@ def test_a_player_sees_the_sources_and_changes_none(window: MainWindow, sagas: P
     assert not tried
 
 
-def traditions(window: MainWindow, sagas: Path) -> Path:
+def traditions(window: MainWindow, sagas: Path, title: str = "The Winter Road") -> Path:
     """Open the chapter, on a saga with one tradition of its own."""
     path = made(sagas, HILD, WULF)
     winter = pack(sagas, FROST, name="winter")
-    with_sources(path, sagas, ("WR", "The Winter Road", winter))
+    with_sources(path, sagas, ("WR", title, winter))
     click_rail(content(window, path).codex, "Traditions")
     return path
 
@@ -502,7 +502,10 @@ def test_a_tradition_is_switched_off_on_its_card_and_on_in_the_inspector(
         said = choose(window, name)
         assert "In play." in said and "House Ex Miscellanea gives" in said
     assert "Members" in said and "Hild" in said and "Wulf" in said
-    assert "Minor Magical Focus (" in said
+    assert "Minor Magical Focus (" in said and "8 points of Flaws" not in said
+    press_on(page(window).codex.inspector, "More")
+    reading = page(window).codex.inspector.reading.window
+    assert "8 points of Flaws" in "\n".join(words(reading))
 
     flip(window, "Beast Masters")
     assert unoffered(path) == ("tradition_beast_masters",)
@@ -540,6 +543,15 @@ def test_a_tradition_of_a_source_out_of_play_has_a_switch_that_says_why(
     click_rail(content(window, path).codex, "Traditions")
     one = card(page(window), "Frost-Readers")
     assert UNFIT in words(one) and not faded(one)
+
+
+def test_a_long_source_title_leaves_the_tradition_cards_in_view(
+    window: MainWindow, sagas: Path
+):
+    traditions(window, sagas, "The Long Winter Road " * 9)
+    one = card(page(window), "Frost-Readers")
+    assert (grid := one.parentWidget()) is not None
+    assert grid.minimumSizeHint().width() <= page(window).codex.CHAPTER_LEAST
 
 
 def test_a_player_sees_the_traditions_and_switches_none(

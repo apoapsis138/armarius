@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from ..port import Act, HouseRuleView, RuleKind, SagaContentView, SourceView
 from ..port.description import OUT_OF_PLAY
-from .acts import act_button, list_buttons
+from .acts import act_button, act_switch, list_buttons
 from .cards import ClickableCard, PageHeader, as_written, fade
 from .picks import Pick, Picks, mark_among
 from .places import at
@@ -173,13 +173,6 @@ class SagaContentPage(QWidget):
         return at(card, key, rule.entry.key)
 
     def _switch(self, source: SourceView, state: str) -> StateSwitch:
-        act = source.switch
-
-        def pick(_stop: str) -> None:
-            if act is not None:
-                self.ask(act)
-
-        on_pick = None if act is None else pick
-        switch = StateSwitch([*TONES], state, TONES, self.p, on_pick)
+        switch = act_switch(source.switch, state, TONES, self.p, self.ask)
         switch.setAccessibleName(f"{source.title}: {state}")
         return at(switch, self.view.listed.key, source.entry.key, "switch")
