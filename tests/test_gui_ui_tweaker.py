@@ -115,9 +115,11 @@ def test_the_panel_stays_usable_while_a_dialog_of_the_app_is_open(
 
     def use_the_panel() -> None:
         click(tweaker.panel.player)
-        click(tweaker.panel.inspect)
+        # Read before Inspect, which redraws the panel by itself.
         player = tweaker.panel.player
-        seen.extend((tweaker.inspecting, player.isEnabled(), player.isChecked()))
+        seen.extend((player.isEnabled(), player.isChecked()))
+        click(tweaker.panel.inspect)
+        seen.append(tweaker.inspecting)
         seen.append(window.viewer)
         nested.accept()
 
@@ -130,7 +132,7 @@ def test_the_panel_stays_usable_while_a_dialog_of_the_app_is_open(
 
     window.ask(form)
 
-    assert seen == [True, False, False, DESKTOP]
+    assert seen == [False, False, True, DESKTOP]
     assert (panel.count, page.count) == (0, 1)
 
 
