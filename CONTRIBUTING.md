@@ -61,9 +61,10 @@ can hold yet are listed at the end with what will hold them.
 - **No blanket `# noqa: F401` on multi-name imports.** Put `# noqa: F401` on
   one fixture import per line or export via `__all__`
   (`tests/test_test_hygiene.py`).
-- **The whole suite has a time budget.** CI stops the test step at the limit
-  set in `.github/workflows/checks.yml` and fails. Make the suite faster
-  before raising it.
+- **The suite has a time budget.** CI splits the test files into four
+  shards (`--shard=K/N`, `tests/conftest.py`), stops a shard's test step at
+  the limit set in `.github/workflows/checks.yml` and fails. Make the suite
+  faster before raising it.
 
 ## Structure
 
@@ -210,10 +211,10 @@ invent a list or a figure to fill a gap.
   cutover.
 - **The Checks workflow** (`.github/workflows/checks.yml`) runs on Windows
   and Linux for every pull request to either branch: formatting, lint,
-  pyright, and the tests, in parallel on every core of the runner (`pytest
-  -n auto --dist worksteal`), so no test may depend on running alone or in
-  order. Its last job, `checks`, is the one status branch protection
-  requires.
+  pyright, and the tests, in four shards on each system, each in parallel on
+  every core of its runner (`pytest -n auto --dist worksteal`), so no test
+  may depend on running alone or in order. Its last job, `checks`, is the one
+  status branch protection requires from this workflow.
 - **Merging and releases are the maintainer's.** Never push to `main` or
   `summer`, force-push, push a tag or delete a remote branch.
 - Dependabot (`.github/dependabot.yml`) opens the week's dependency updates
