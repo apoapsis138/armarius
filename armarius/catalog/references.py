@@ -174,7 +174,7 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
 def given_by(entry: CatalogEntry) -> dict[str, Grants]:
     """What `entry` gives whoever has it, by where it says so."""
     match entry:
-        case House() | VirtueOrFlaw():
+        case House() | VirtueOrFlaw() | VirtueFlawAllowance():
             return {"grants": entry.grants}
         case MythicCompanionKind():
             return {"free": entry.free, "required": entry.required}

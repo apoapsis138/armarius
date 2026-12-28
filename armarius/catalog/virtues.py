@@ -34,7 +34,7 @@ from .effects import (
     AnyModifier,
     NumberChange,
 )
-from .grants import GivenReputation, Grants, OpenSlot, TraitLimit
+from .grants import GivenReputation, Grants, OpenSlot, TraitLimit, check_chosen
 from .shapes import (
     Authored,
     BadField,
@@ -126,6 +126,8 @@ class VirtueFlawAllowance(CatalogEntry):
     barred_categories: tuple[VirtueCategory, ...] = ()
     #: What every character of the type must and should hold.
     requires: tuple[Requirement, ...] = ()
+    #: What each is given for free as their type is chosen (DE p. 63).
+    grants: Grants = field(default_factory=Grants)
     #: Whether each is of a House, and has what it gives (DE p. 45).
     joins_a_house: bool = False
     #: Whether each is of a kind of Mythic Companion (DE p. 55).
@@ -150,6 +152,9 @@ class VirtueFlawAllowance(CatalogEntry):
                 for need in self.requires
             ):
                 raise ValueError("a type of character has no blanks")
+        check_chosen(self, "grants")
+        if self.grants.choices:
+            raise BadField("a type of character has no choice to answer", "grants")
         check_counts(
             self,
             "flaw_points",

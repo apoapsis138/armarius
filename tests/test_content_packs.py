@@ -672,10 +672,9 @@ def test_saga_whose_pack_is_gone_reopens_with_entries_listed_as_not_in_catalog(
         sheet = character_sheet(reopened, DESKTOP, char_id, de)
         assert sheet is not None
         by_key = {sec.key: sec for sec in sheet.sections}
-        assert by_key["virtues_and_flaws"].entries[0].cells == (
-            "gonepack:vf_iron_hide",
-        )
-        assert by_key["virtues_and_flaws"].entries[0].note == "Not in the catalog"
+        gone = by_key["virtues_and_flaws"].entries[-1]
+        assert gone.cells == ("gonepack:vf_iron_hide",)
+        assert gone.note == "Not in the catalog"
         assert by_key["abilities"].entries[0].cells == (
             "gonepack:ab_forest_craft (Black Forest)",
         )
@@ -715,9 +714,7 @@ def test_saga_whose_pack_is_gone_reopens_with_entries_listed_as_not_in_catalog(
             after_edit = reader.get(Character, char_id)
         assert after_edit.record.concept == "Wanderer"
         assert after_edit.record.house == "gonepack:house_oak"
-        assert [t.id for t in after_edit.record.virtues_and_flaws] == [
-            "gonepack:vf_iron_hide"
-        ]
+        assert after_edit.record.virtues_and_flaws == talia.virtues_and_flaws
         assert [a.id for a in after_edit.record.abilities] == [
             "gonepack:ab_forest_craft"
         ]

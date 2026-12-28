@@ -128,7 +128,7 @@ def test_a_saga_with_no_storyguide_named_says_only_when_it_is(tmp_path: Path) ->
 #: Every question of New Character's, as the box opens.
 UNANSWERED: dict[str, Answer] = {
     "name": "",
-    "type": "companion",
+    "type": "magus",
     "covenant": "none",
     "age": "",
 }
@@ -142,7 +142,7 @@ UNANSWERED: dict[str, Answer] = {
             Character(id="", name="Gunnar", type="grog", year_of_birth=1220),
         ),
         (
-            {"name": "Alys", "covenant": "in:cov-keep"},
+            {"name": "Alys", "type": "companion", "covenant": "in:cov-keep"},
             Character(id="", name="Alys", covenant_id="cov-keep"),
         ),
     ],
@@ -157,6 +157,7 @@ def test_a_new_character_is_made_in_creation(
         asked = {each.key: each for each in form.asked().questions}
         assert {key: each.now for key, each in asked.items()} == UNANSWERED
         assert [each.label for each in asked["type"].choices] == [
+            "Magus",
             "Companion",
             "Mythic Companion",
             "Grog",

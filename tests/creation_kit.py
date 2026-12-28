@@ -509,10 +509,15 @@ def chooser_fixture(path: Path, houses: Catalog) -> Iterator[SingleWriter]:
 
 
 def edit(writer: SingleWriter, path: Path, **changed: Any) -> None:
-    now, read = held(path)
-    edited = replace(now, **changed)
-    asked = Put(actor=Desk(), read=read, record=edited, words="Set.")
-    assert isinstance(writer.submit(asked).result(10), Applied)
+    """The storyguide's edit by hand. A new type is set first and then all of
+    them again, so that they are left as asked, without what a type gives."""
+    was, _ = held(path)
+    edited = [replace(was, **changed)]
+    if edited[0].type != was.type:
+        edited.insert(0, replace(was, type=edited[0].type))
+    for record in edited:
+        asked = Put(actor=Desk(), read=held(path)[1], record=record, words="Set.")
+        assert isinstance(writer.submit(asked).result(10), Applied)
 
 
 def checks_of(writer: SingleWriter, path: Path) -> tuple[Check, ...]:

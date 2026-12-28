@@ -385,9 +385,12 @@ def test_prefixed_catalog_ids_round_trip_through_store_rules_and_sheet(
     with SagaStore.open(saga_path) as reopened:
         saved = reopened.get(Character, char_id).record
         assert saved.house == "mypack:house_oak"
-        assert [t.id for t in saved.virtues_and_flaws] == ["mypack:vf_iron_hide"]
-        assert saved.virtues_and_flaws[0].grant is not None
-        assert saved.virtues_and_flaws[0].grant.by == "mypack:house_oak"
+        given = {t.id: t.grant and t.grant.by for t in saved.virtues_and_flaws}
+        assert given == {
+            "vf_the_gift": "allowance_magus",
+            "vf_hermetic_magus": "allowance_magus",
+            "mypack:vf_iron_hide": "mypack:house_oak",
+        }
         assert [a.id for a in saved.abilities] == ["mypack:ab_forest_craft"]
         assert [s.id for s in saved.spells] == ["mypack:spell_spark"]
 
@@ -395,7 +398,7 @@ def test_prefixed_catalog_ids_round_trip_through_store_rules_and_sheet(
         sheet = character_sheet(reopened, DESKTOP, char_id, catalog)
         assert sheet is not None
         by_key = {sec.key: sec for sec in sheet.sections}
-        assert by_key["virtues_and_flaws"].entries[0].cells[0] == "Iron Hide"
+        assert by_key["virtues_and_flaws"].entries[-1].cells[0] == "Iron Hide"
         assert by_key["abilities"].entries[0].cells[0] == "Forest Craft"
         assert by_key["spells"].entries[0].cells[0] == "Spark of Hearth"
 

@@ -1,8 +1,10 @@
 """What a character is in the Order and among the Mythic, chosen on the
-desktop: their House and status Virtue on the Creation Worksheet, and who holds
-their voting sigil on the sheet.
+desktop: their type, House and status Virtue on the Creation Worksheet, and who
+holds their voting sigil on the sheet.
 
 Books cited:
+- What a magus begins play with: Ars Magica Fifth Edition: Definitive Edition,
+  p. 63
 - What each House gives, the kinds of Mythic Companion, and voting sigils: Ars
   Magica Fifth Edition: Definitive Edition, pp. 46, 56 and 224
 """
@@ -46,6 +48,7 @@ from PySide6.QtWidgets import (
 )
 
 from armarius.catalog import (
+    DE_BOOK,
     Catalog,
     CreationStage,
     House,
@@ -54,6 +57,7 @@ from armarius.catalog import (
 )
 from armarius.commands import Applied, ChooseHouse, Desk, Put, RecordsRead
 from armarius.gui.cards import ClickableCard
+from armarius.gui.form_fields import Rows
 from armarius.gui.listed_field import ListedField
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
@@ -61,7 +65,14 @@ from armarius.port import character_sheet, character_worksheet
 from armarius.port.biography import AgeForm, ApprenticeshipAgeForm, BiographyForm
 from armarius.port.forms import FormRequest
 from armarius.port.houses import EditHouseForm, HermeticBackgroundForm
-from armarius.records import AbilityXp, Character, Grant, TakenEntry
+from armarius.records import (
+    AbilityXp,
+    ArtXp,
+    Character,
+    CreationSpend,
+    Grant,
+    TakenEntry,
+)
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
@@ -247,6 +258,59 @@ def test_the_concept_step_chooses_a_house_and_a_status_virtue(
 
 
 GUEST = "Guest of House Criamon"
+
+
+def test_changing_from_magus_says_what_goes_and_deletes_it(
+    window: MainWindow, sagas: Path
+):
+    otto = replace(OTTO, play_state="In Creation")
+    spend = CreationSpend(
+        budget="stage_apprenticeship", buys="arts", target="creo", amount=15
+    )
+    given = Grant(by="allowance_magus", reason="Magus", book=DE_BOOK, page=63)
+    darius = replace(
+        otto,
+        id="ch-darius",
+        type="magus",
+        arts=(ArtXp(art="creo", xp=15),),
+        creation_ledger=(spend,),
+        virtues_and_flaws=(
+            TakenEntry(id="vf_the_gift", grant=given),
+            TakenEntry(id="vf_hermetic_magus", grant=given),
+        ),
+    )
+    path = saga(sagas, records=(otto, darius))
+    window.open_saga(path)
+    window.open_worksheet(OTTO.id)
+    gifts = "A magus begins play with The Gift and Hermetic Magus."
+
+    def to_magus(box: QDialog) -> None:
+        assert gifts not in words(box)
+        pick(box, "Type", "magus")
+        assert gifts in words(box)
+        box.show()
+        fields = box.findChild(Rows)
+        assert fields is not None
+        bar = fields.verticalScrollBar()
+        assert not bar.isVisible() and bar.maximum() == 0
+        press(box, "Save")
+
+    _press(window, "Edit type", to_magus)
+    magus = _saved(path, OTTO.id)
+    assert {each.grant for each in magus.virtues_and_flaws} == {given}
+    window.open_worksheet(darius.id)
+
+    def to_companion(box: QDialog) -> None:
+        pick(box, "Type", "companion")
+        assert (
+            "☞ Changing from Magus removes The Gift, Hermetic Magus, and "
+            "everything entered on Apprenticeship." in " ".join(words(box))
+        )
+        press(box, "Save")
+
+    _press(window, "Edit type", to_companion)
+    left = _saved(path, darius.id)
+    assert not (left.virtues_and_flaws or left.arts or left.creation_ledger)
 
 
 def _open_step(window: MainWindow, title: str) -> None:

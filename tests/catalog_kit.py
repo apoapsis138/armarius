@@ -289,6 +289,14 @@ INVALID_ENTRY_CASES: list[tuple[str, dict[str, Any]]] = [
     ("a realm no power is of", {"realm": "mundane"}),
     ("a type held with a status", _allowance(requires=[{**_BESIDE, "name": "A"}])),
     ("a type with an answer", _allowance(requires=[{**_ANSWERS, "name": "A"}])),
+    (
+        "a type giving a choice",
+        _allowance(grants={"flaws": [{**FLAW, "entry": {"id": "vf_a"}}]}),
+    ),
+    (
+        "a type giving a Reputation",
+        _allowance(grants={"reputations": [_gives("table_a")]}),
+    ),
     ("what a type needs unnamed", _allowance(requires=[_asks("kind_virtue")])),
     (
         "two needs of one name",

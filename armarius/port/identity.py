@@ -35,6 +35,7 @@ from .entry_choices import Asking
 from .forms import Act, Answer, Asked, FormRequest
 from .houses import NONE, concept_acts
 from .sheet import Fact
+from .type_change import begins_with, removed_by
 
 #: The types one may still change between once In Play, by what each is called.
 _COMPANIONS: Final[Mapping[CharacterType, str]] = {
@@ -48,8 +49,8 @@ TYPE_NAMES: Final[Mapping[CharacterType, str]] = {
     "grog": "Grog",
 }
 _WHILE_CREATING: Final = (
-    "While In Creation. The worksheet's steps follow the type; what earlier "
-    "steps recorded is kept but no longer counts."
+    "Changing the type can remove steps from the worksheet. Anything you "
+    "entered on those steps will be deleted."
 )
 
 
@@ -93,8 +94,18 @@ class CharacterInfoForm:
             )
 
         def asks(given: Mapping[str, Answer]) -> Asked:
-            asking, _ = answered(given)
-            return Asked(questions=tuple(asking.questions), problem=asking.problem)
+            asking, made = answered(given)
+            says = advice = ""
+            if who.play_state == "In Creation" and made.type != who.type:
+                says = begins_with(catalog, made.type, TYPE_NAMES[made.type])
+                was = TYPE_NAMES[who.type]
+                advice = removed_by(found.context, made.type, was)
+            return Asked(
+                questions=tuple(asking.questions),
+                says=says,
+                problem=asking.problem,
+                advice=advice,
+            )
 
         def build(answers: Mapping[str, Answer]) -> Put:
             made = answered(answers)[1]

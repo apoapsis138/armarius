@@ -1,0 +1,1 @@
+**New Character makes magi, with The Gift and Hermetic Magus free (DE p. 63).** Changing an unfinished character's type gives or takes back both Virtues. It also deletes what was entered on worksheet steps the new type doesn't have, such as Apprenticeship and Starting Spells. The window names those steps before you save.

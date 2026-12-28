@@ -32,6 +32,7 @@ from ..records import (
 from ..rules import (
     NO_AURA,
     RuleContext,
+    as_new_type,
     check_abandoned_age,
     check_apprenticeship,
     fact_targets,
@@ -39,6 +40,7 @@ from ..rules import (
     remove_grants,
     with_copy_ids,
     with_realms,
+    with_type_gifts,
 )
 from ..seats import put_back
 from ..store import player_reference_problem
@@ -266,6 +268,18 @@ def _settle_realms(
         raise Refusal(str(error)) from error
 
 
+def _settle_type(new: Character, saved: Character | None, change: Change) -> Character:
+    """`new`, while In Creation, with what their type gives them if it is new to
+    them, and without what they entered on steps a changed one closes. Changed
+    In Play, or as they leave it, a type gives and takes nothing."""
+    if new.play_state != "In Creation":
+        return new
+    if saved and (saved.play_state != "In Creation" or saved.type == new.type):
+        return new
+    context = _for_rules(new, change)
+    return as_new_type(context) if saved else with_type_gifts(context)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Create(Command):
     """Keep a new record whose id is empty; the writer gives it a fresh
@@ -284,6 +298,7 @@ class Create(Command):
             _refuse_unknown_ids(kept, None, change.catalog)
             _refuse_wrong_choices(kept, None, change.catalog)
             kept = _settle_realms(_settle_copies(kept, None), None, change.catalog)
+            kept = _settle_type(kept, None, change)
             _refuse_wrong_abilities(kept, None, change.catalog)
             _refuse_unoffered_states(kept, None, change)
             _refuse_a_sigil_outside_the_order(kept, None, change)
@@ -302,8 +317,10 @@ class Put(Command):
     """Keep changes to a record the saga already has, with the saga's own value
     in each field the actor couldn't see or may not change. It must have been
     read, so it never overwrites a change blindly. It can move a character
-    back In Creation, and only `FinishCreation` moves one on. Like `Create`, it
-    adds no catalog id that names nothing loaded, and no Ability twice."""
+    back In Creation, and only `FinishCreation` moves one on. One In Creation
+    whose type it changes loses what steps closed to them paid for. Like
+    `Create`, it adds no catalog id that names nothing loaded, and no Ability
+    twice."""
 
     read: RecordsRead
     record: Record
@@ -323,6 +340,7 @@ class Put(Command):
             _refuse_unknown_ids(kept, saved, change.catalog)
             _refuse_wrong_choices(kept, saved, change.catalog)
             kept = _settle_realms(_settle_copies(kept, saved), saved, change.catalog)
+            kept = _settle_type(kept, saved, change)
             _refuse_wrong_abilities(kept, saved, change.catalog)
             _refuse_unoffered_states(kept, saved, change)
             _refuse_a_sigil_outside_the_order(kept, saved, change)

@@ -16,11 +16,9 @@ from .biography import ask_age
 from .creation import covenants_by_name
 from .forms import Answer, Asked, Choice, FormRequest, Question, actor_for
 from .identity import TYPE_NAMES
+from .type_change import begins_with
 
-#: The types whose creation can be finished.
-_TYPES: Final[tuple[CharacterType, ...]] = tuple(
-    each for each in TYPE_NAMES if each != "magus"
-)
+_FIRST_TYPE: Final[CharacterType] = "magus"
 #: The covenant pick's answers: none, or a covenant's id behind `_IN`, so that
 #: no id can be taken for none.
 _NO_COVENANT, _IN = "none", "in:"
@@ -44,11 +42,11 @@ class NewCharacterForm:
                 key="type",
                 label="Type",
                 kind="pick",
-                now="companion",
+                now=_FIRST_TYPE,
                 choices=tuple(
-                    Choice(value=each, label=TYPE_NAMES[each]) for each in _TYPES
+                    Choice(value=each, label=label)
+                    for each, label in TYPE_NAMES.items()
                 ),
-                note="Magi come with a later version.",
             ),
             Question(
                 key="covenant",
@@ -69,8 +67,15 @@ class NewCharacterForm:
             aged = ask_age(given, year, example="e.g. 25")
             # A name not given yet is not wrong yet.
             unnamed = "name" in given and not str(given["name"]).strip()
+            picked = given.get("type", _FIRST_TYPE)
+            says = (
+                begins_with(catalog, each, label)
+                for each, label in TYPE_NAMES.items()
+                if each == picked
+            )
             return Asked(
                 questions=(*questions, aged.question),
+                says=next(says, ""),
                 problem="Name: give them one." if unnamed else aged.problem,
             )
 
@@ -93,7 +98,7 @@ class NewCharacterForm:
 
 
 def _character_type(raw: str) -> CharacterType:
-    for each in _TYPES:
+    for each in TYPE_NAMES:
         if each == raw:
             return each
     raise KeyError(raw)
