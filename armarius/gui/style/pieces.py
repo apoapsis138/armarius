@@ -54,6 +54,7 @@ from .typography import (
     mix,
     own_sheet,
     serif,
+    set_ink,
     text,
     title,
 )
@@ -108,17 +109,24 @@ class Card(QFrame):
         super().__init__()
         self.p, self.edge, self.faded = p, edge, False
         self.setObjectName("card")
-        left = f"border-left:4px solid {edge};" if edge else ""
-        self.setStyleSheet(
-            f"QFrame#card {{ background:{translucent(p['surface'], pal.CARD_OPACITY)};"
-            f" border:1px solid {translucent(p['rule'], 150)}; border-radius:6px;"
-            f" {left} }}"
-            " QFrame#card QWidget { background:transparent; }"
+        self._dress(
+            translucent(p["surface"], pal.CARD_OPACITY),
+            f"solid {translucent(p['rule'], 150)}",
+            f"solid {edge}",
         )
         lift(self, p)
         self.column = QVBoxLayout(self)
         self.column.setContentsMargins(pad, pad, pad, pad)
         self.column.setSpacing(S)
+
+    def _dress(self, fill: str, line: str, edge: str) -> None:
+        """Fill and outline the card; `edge` is its left border, if it has one."""
+        left = f"border-left:4px {edge};" if self.edge else ""
+        self.setStyleSheet(
+            f"QFrame#card {{ background:{fill}; border:1px {line};"
+            f" border-radius:6px; {left} }}"
+            " QFrame#card QWidget { background:transparent; }"
+        )
 
     def set_edge(self, edge: str) -> None:
         """Colour its left border anew (it was given one when made)."""
@@ -132,16 +140,12 @@ class Card(QFrame):
         still be read."""
         self.faded = True
         broken = f"dashed {self.p['rule-strong']}"
-        left = f"border-left:4px {broken};" if self.edge else ""
-        self.setStyleSheet(
-            self.styleSheet() + " QFrame#card { background:transparent;"
-            f" border:1px {broken}; {left} }}"
-        )
+        self._dress("transparent", broken, broken)
         if shadow := self.graphicsEffect():
             shadow.setEnabled(False)
         for label in self.findChildren(QLabel):
             if not isinstance(label, StatusPill):
-                label.setStyleSheet(own_sheet(f"color:{self.p['dim']}"))
+                set_ink(label, self.p["dim"])
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
