@@ -25,8 +25,10 @@ from armarius.commands import (
     AdvanceSeason,
     Applied,
     ChooseHouse,
+    ChooseTradition,
     DeleteHouseRule,
     Desk,
+    JoinHouse,
     MoveHouseRules,
     MovingEntry,
     NeedsConfirmation,
@@ -146,7 +148,7 @@ def _edit(
     entry_id: str,
     draft: TraditionDraft,
     *,
-    confirmed: bool = False,
+    confirm_at: int | None = None,
 ) -> SaveHouseRule:
     return SaveHouseRule(
         actor=Desk(),
@@ -154,8 +156,13 @@ def _edit(
         entry_id=entry_id,
         instead_of=_entry(source, entry_id).entry,
         draft=draft,
-        confirmed=confirmed,
+        confirm_at=confirm_at,
     )
+
+
+def _counter(path: Path) -> int:
+    with SagaReader.open(path) as saga:
+        return saga.change_counter
 
 
 def _put_magi(path: Path) -> None:
@@ -422,15 +429,55 @@ def test_held_tradition_warn_then_apply_and_disclosure_safe_member_refusals(
             ben_before = saga.get(Character, "ch-ben").record
 
         src = _sources(path)[0]
+        stale_confirm_at = _counter(path)
         refused = assert_refused_unchanged(
-            writer, path, _edit(src, trad_id, changed_rules, confirmed=False)
+            writer, path, _edit(src, trad_id, changed_rules, confirm_at=None)
         )
         assert "Ana" in refused.words and "Ben" in refused.words
         assert "A character another storyguide runs" in refused.words
         assert "Secret Magus" not in refused.words
 
+        # A new member joining after confirm_at invalidates the stale confirmation.
         assert isinstance(
-            answer(writer, _edit(src, trad_id, changed_rules, confirmed=True)),
+            answer(
+                writer,
+                ChooseHouse(
+                    actor=Desk(),
+                    read=RecordsRead({"ch-new": _version(path, "ch-new")}),
+                    character_id="ch-new",
+                    house="house_ex_miscellanea",
+                    tradition_id=trad_id,
+                ),
+            ),
+            Applied,
+        )
+        stale_refused = assert_refused_unchanged(
+            writer,
+            path,
+            _edit(src, trad_id, changed_rules, confirm_at=stale_confirm_at),
+            match="have changed since",
+        )
+        assert "New Magus" in stale_refused.words
+        assert "Secret Magus" not in stale_refused.words
+
+        # Leave tradition on ch-new so we also test fresh join after the confirmed edit.
+        assert isinstance(
+            answer(
+                writer,
+                ChooseTradition(
+                    actor=Desk(),
+                    read=RecordsRead({"ch-new": _version(path, "ch-new")}),
+                    character_id="ch-new",
+                    tradition_id=None,
+                ),
+            ),
+            Applied,
+        )
+
+        assert isinstance(
+            answer(
+                writer, _edit(src, trad_id, changed_rules, confirm_at=_counter(path))
+            ),
             Applied,
         )
         cat = played(writer, path)
@@ -503,10 +550,27 @@ def test_tradition_delete_refuses_members_disclosure_safely_tracks_deleted_ids_a
     _set_tradition(path, None, "ch-ana", "ch-hidden")
     with writer_on(path) as writer:
         kept = _entry(_sources(path)[0], trad_id)
+        # Mismatched was_delivered refuses as stale without deleting.
+        assert_refused_unchanged(
+            writer,
+            path,
+            DeleteHouseRule(
+                actor=Desk(),
+                source_id=src_id,
+                entry_id=trad_id,
+                instead_of=kept.entry,
+                was_delivered=False,
+            ),
+            match="Look it over again",
+        )
         done = answer(
             writer,
             DeleteHouseRule(
-                actor=Desk(), source_id=src_id, entry_id=trad_id, instead_of=kept.entry
+                actor=Desk(),
+                source_id=src_id,
+                entry_id=trad_id,
+                instead_of=kept.entry,
+                was_delivered=True,
             ),
         )
         assert isinstance(done, Applied), done
@@ -711,7 +775,7 @@ def test_save_tradition_and_join_atomic_house_and_outsider_and_rollback(
                 character_id="ch-ana",
                 source_id="",
                 draft=FEN_WARDENS,
-                house="house_ex_miscellanea",
+                with_house=JoinHouse(house="house_ex_miscellanea"),
             ),
             reason="stale",
         )
@@ -724,8 +788,27 @@ def test_save_tradition_and_join_atomic_house_and_outsider_and_rollback(
                 character_id="ch-ana",
                 source_id="",
                 draft=replace(FEN_WARDENS, house_gifts=FEN_WARDENS_GIFTS[:1]),
-                house="house_ex_miscellanea",
+                with_house=JoinHouse(house="house_ex_miscellanea"),
             ),
+        )
+        assert_refused_unchanged(
+            writer,
+            path,
+            SaveTraditionAndJoin(
+                actor=Desk(),
+                read=RecordsRead({"ch-ana": v_ana}),
+                character_id="ch-ana",
+                source_id="",
+                draft=FEN_WARDENS,
+                with_house=JoinHouse(house="house_ex_miscellanea"),
+                house_picks=(
+                    Pick(
+                        choice="minor_virtue",
+                        entry=EntryRef(id="vf_quiet_magic"),
+                    ),
+                ),
+            ),
+            match="defines no House entries",
         )
         assert _sources(path) == ()
 
@@ -737,7 +820,7 @@ def test_save_tradition_and_join_atomic_house_and_outsider_and_rollback(
                 character_id="ch-ana",
                 source_id="",
                 draft=FEN_WARDENS,
-                house="house_ex_miscellanea",
+                with_house=JoinHouse(house="house_ex_miscellanea"),
             ),
         )
         assert isinstance(done, Applied), done
@@ -867,7 +950,7 @@ def test_only_permitted_storyguide_may_author_edit_delete_move_or_join_tradition
                 character_id="ch-ana",
                 source_id=hr.id,
                 draft=MIST_WALKERS,
-                house="house_ex_miscellanea",
+                with_house=JoinHouse(house="house_ex_miscellanea"),
             ),
         ):
             assert_refused_unchanged(writer, path, cmd, reason="not permitted")

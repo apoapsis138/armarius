@@ -776,6 +776,7 @@ class ConfirmHouseRuleEdit:
             return None
         names = self.names
         with saga.snapshot():
+            confirm_at = saga.change_counter
             source = own_source(saga.saga_sources(), viewer, self.source_id)
             kept = _kept(source, self.entry_id)
             if source is not None and kept is not None:
@@ -789,7 +790,10 @@ class ConfirmHouseRuleEdit:
             f"{_propagation(is_virtue=self.is_virtue)}"
         )
         return agreeing(
-            f"Save changes to {self.name}?", says, self.command, "Save anyway"
+            f"Save changes to {self.name}?",
+            says,
+            replace(self.command, confirm_at=confirm_at),
+            "Save anyway",
         )
 
 
@@ -829,14 +833,13 @@ class EditHouseRuleForm:
         entry, _ = _read(kept)
         names = told_of(held, lambda who: can_read(viewer, who), holder)
 
-        def saving(draft: Draft, *, confirmed: bool = False) -> SaveHouseRule:
+        def saving(draft: Draft) -> SaveHouseRule:
             return SaveHouseRule(
                 actor=actor_for(viewer),
                 source_id=source.id,
                 entry_id=kept.id,
                 instead_of=kept.entry,
                 draft=draft,
-                confirmed=confirmed,
             )
 
         heading = f"Edit {name}"
@@ -857,9 +860,9 @@ class EditHouseRuleForm:
                     name=name,
                     is_virtue=is_virtue,
                     names=names,
-                    command=saving(draft, confirmed=True),
+                    command=saving(draft),
                 )
-            return saving(draft, confirmed=False)
+            return saving(draft)
 
         def said(box: _Box) -> Asked:
             keeps: list[str] = []
@@ -949,6 +952,7 @@ class DeleteHouseRuleForm:
             source_id=source.id,
             entry_id=kept.id,
             instead_of=kept.entry,
+            was_delivered=kept.delivered is not None,
         )
         return agreeing(title, says, command, "Delete")
 
@@ -1059,6 +1063,7 @@ class MoveHouseRulesForm:
                     from_source_id=by_entry[t.value][0].id,
                     entry_id=t.value,
                     instead_of=by_entry[t.value][1].entry,
+                    was_delivered=by_entry[t.value][1].delivered is not None,
                 )
                 for t in ticks
             )
