@@ -473,13 +473,11 @@ def _asked_origin(
 
 
 def asking_of_a_house(context: RuleContext, given: Mapping[str, Answer]) -> Asking:
-    """What asks for a House's gifts, which need no room beside what the last
-    one gave, or beside a copy they paid for, which becomes the House's. What
-    their tradition required has no need of any once they leave it."""
+    """What asks for a House's gifts and what a tradition requires, which need
+    no room beside what the last ones brought, or beside a copy they paid for,
+    which becomes the House's."""
     character = context.character
-    now = {"house": character.house, "tradition": character.tradition_id}
-    leaving = any(given.get(key, held) != held for key, held in now.items())
-    without = without_gifts(character, tradition=leaving)
+    without = without_gifts(character)
     rest = tuple(held for held in without.virtues_and_flaws if held.grant)
     room = replace(context, character=replace(without, virtues_and_flaws=rest))
     return Asking(room, given, had=character.virtues_and_flaws)

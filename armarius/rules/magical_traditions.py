@@ -156,14 +156,18 @@ def gives_a_tradition(context: RuleContext, giver: House | None) -> bool:
 
 def similar_entries(catalog: Catalog, gift: EntryRef) -> tuple[VirtueOrFlaw, ...]:
     """What may take the place of `gift` where a tradition says "or similar",
-    for the troupe to judge (DE p. 245)."""
+    in one of the ways it may be taken, for the troupe to judge (DE p. 245)."""
+    known = catalog.get(gift.id)
+    if not isinstance(known, VirtueOrFlaw):
+        return ()
     return tuple(
         entry
         for entry in catalog.entries.values()
         if isinstance(entry, VirtueOrFlaw)
         and entry.id != gift.id
         and not entry.grants.choices
-        and _is_similar_entry(catalog, gift, EntryRef(id=entry.id))
+        and (entry.kind, entry.size) == (known.kind, known.size)
+        and known.category in entry.all_categories
     )
 
 

@@ -30,7 +30,14 @@ from gui_kit import (
     window_fixture,  # noqa: F401
     words,
 )
-from PySide6.QtWidgets import QApplication, QDialog, QListWidget, QPushButton, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QLabel,
+    QListWidget,
+    QPushButton,
+    QWidget,
+)
 
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
@@ -38,7 +45,7 @@ from armarius.records import AbilityXp, Character, TakenEntry
 from armarius.seats import Viewer
 from armarius.store import SagaReader
 
-EX_MISC = "house_ex_miscellanea"
+EX_MISC, BEASTS = "house_ex_miscellanea", "tradition_beast_masters"
 ULFHILD = Character(
     id="ch-ulfhild",
     name="Ulfhild",
@@ -107,7 +114,7 @@ def test_edit_house_asks_for_a_tradition(window: MainWindow, sagas: Path):
 
     _ask(window, "Edit House", _choosing("Ex Miscellanea"), beast_masters)
     ulfhild = _held(path, ULFHILD)
-    assert (ulfhild.house, ulfhild.tradition_id) == (EX_MISC, "tradition_beast_masters")
+    assert (ulfhild.house, ulfhild.tradition_id) == (EX_MISC, BEASTS)
     assert len(ulfhild.virtues_and_flaws) == 6
     said = words(_shown(window))
     assert "Beast Masters" in said[said.index("Tradition") + 1]
@@ -137,7 +144,8 @@ def test_a_companion_chooses_a_tradition_on_their_sheet(
     said = words(_shown(window))
     assert said[said.index("Tradition") + 1] == "Secrets"
 
-    # It is told from the chapter of that name, and Help opens on its topic.
+    # A name of their own may be a chapter's, so theirs says it is a tradition.
+    # Help opens on its topic.
     chapter = "Secrets (tradition)"
     assert set(_codex(window).chapters()) == {*before, chapter}
     click_rail(_codex(window), chapter)
@@ -154,6 +162,40 @@ def test_a_companion_chooses_a_tradition_on_their_sheet(
     assert "Choose tradition" not in buttons_of(_shown(window))
 
 
+def test_in_play_only_their_storyguide_has_them_leave(
+    window: MainWindow, sagas: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Its name opens what the book says of it, for their player too."""
+    beasts = replace(JOCOSA, play_state="In Play", tradition_id=BEASTS)
+    path = saga(sagas, records=(beasts,))
+    window.open_saga(path)
+
+    def opened() -> None:
+        link = next(
+            label
+            for label in _shown(window).findChildren(QLabel)
+            if "Beast Masters" in label.text() and "<a " in label.text()
+        )
+        link.linkActivated.emit("Tradition")
+        QApplication.processEvents()
+        inspector = _codex(window).inspector
+        assert inspector.title.text() == "Beast Masters"
+        assert inspector.subtitle.text() == "Magical Tradition"
+        assert "More" in buttons_of(inspector)
+
+    _as_player(window, monkeypatch, "ana")
+    window.open_character(beasts.id)
+    opened()
+    assert "Choose tradition" not in buttons_of(_shown(window))
+
+    monkeypatch.undo()
+    window.open_character(beasts.id)
+    opened()
+    _ask(window, "Choose tradition", _choosing("(none)"))
+    assert _held(path, beasts).tradition_id is None
+    assert "Beast Masters" not in _codex(window).chapters()
+
+
 @pytest.mark.shows("dialog/read-in-full | Read a tradition's chapter")
 @pytest.mark.shows("tab/character/Embitterment")
 @pytest.mark.shows("tab/character/Summon Animals")
@@ -167,7 +209,7 @@ def test_a_companion_chooses_a_tradition_on_their_sheet(
 )
 def test_each_of_the_books_traditions_has_its_chapter(window: MainWindow, sagas: Path):
     brought = {
-        "tradition_beast_masters": ("Beast Masters", "vf_summon_animals"),
+        BEASTS: ("Beast Masters", "vf_summon_animals"),
         "tradition_nemthengacha": ("Nemthengacha", "vf_embitterment"),
         "tradition_tempestaria": ("Tempestaria", "vf_whistle_up_the_wind"),
     }

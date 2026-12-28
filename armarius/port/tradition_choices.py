@@ -47,7 +47,8 @@ class TraditionAnswers:
 
     tradition: MagicalTradition | None = None
     name: str = ""
-    #: The answer is to have none.
+    #: Whether they chose to have none, which one no longer available also
+    #: comes to without this.
     none: bool = False
     house_picks: tuple[Pick, ...] = ()
     required: tuple[Pick, ...] = ()
@@ -104,13 +105,10 @@ def ask_which(asking: Asking, context: RuleContext) -> TraditionAnswers:
     )
 
 
-def without_gifts(character: Character, *, tradition: bool = True) -> Character:
-    """Them without what their House gave, or what their `tradition` had them
+def without_gifts(character: Character) -> Character:
+    """Them without what their House gave, or what their tradition had them
     take."""
-    return remove_grants(
-        character,
-        lambda grant: grant.by_house or (tradition and grant.by_tradition),
-    )
+    return remove_grants(character, lambda grant: grant.by_house or grant.by_tradition)
 
 
 def listed_tradition(
@@ -140,20 +138,45 @@ def ask_of_a_house(
         picks = _ask_swaps(asking, tradition, gifts, before)
     if tradition is None:
         return replace(which, house_picks=picks)
-    # What the last one brought goes, and takes no room from what this suggests.
-    without = replace(context, character=without_gifts(context.character))
+    required = _ask_required(asking, context, tradition)
     return replace(
         which,
         house_picks=picks,
-        required=_ask_required(asking, context, tradition),
+        required=required,
         paid=ask_paid(
             asking,
-            context if context.character.tradition_id == tradition.id else without,
+            _once_joined(context, gifts, tradition, (*picks, *required)),
             tradition.suggested,
             label="Suggested",
             key=f"{tradition.id}+suggested",
         ),
     )
+
+
+def _once_joined(
+    context: RuleContext,
+    gifts: Iterable[Grants],
+    tradition: MagicalTradition,
+    picks: Sequence[Pick],
+) -> RuleContext:
+    """`context` with what the House and `tradition` bring in place of what the
+    last ones brought, as far as it is chosen."""
+    without = without_gifts(context.character)
+    held = {context.catalog.ref_of(taken) for taken in without.virtues_and_flaws}
+    chosen = {pick.choice for pick in picks}
+    brought = (
+        *(ref for each in gifts for ref in each.entries),
+        *(each.entry for each in tradition.house_gifts if each.slot not in chosen),
+        *tradition.required.entries,
+        *(pick.entry for pick in picks if pick.choice),
+    )
+    taken = tuple(
+        TakenEntry(id=ref.id, choices=ref.choices)
+        for ref in dict.fromkeys(brought)
+        if ref not in held
+    )
+    now = replace(without, virtues_and_flaws=(*without.virtues_and_flaws, *taken))
+    return replace(context, character=now)
 
 
 def _ask_swaps(
@@ -172,7 +195,7 @@ def _ask_swaps(
     for gift in tradition.house_gifts:
         if not gift.or_similar:
             continue
-        held = next(iter(before(gift.slot)), None) if same else None
+        held = next(map(catalog.as_chosen, before(gift.slot)), None) if same else None
         page = tradition.citation.printed
         ref = asking.one_or_similar(
             f"{tradition.id}+{gift.slot}",
@@ -212,7 +235,8 @@ def _ask_required(
             rest.append(Grants(slots=(slot,)))
             continue
         own = (each for each in held if each.id == entry.id and not each.grant)
-        was = next(iter((*before(slot.key), *own)), None)
+        had = map(context.catalog.as_chosen, (*before(slot.key), *own))
+        was = next(had, None)
         ref = asking.only_entry(slot, entry, was, f"{tradition.id}+{slot.key}:")
         if ref:
             made.append(Pick(choice=slot.key, entry=ref))
@@ -250,7 +274,7 @@ def ask_paid(
     def taking(at: str, given: Mapping[str, Answer]) -> tuple[Asking, Pick | None]:
         entry, ref = entries[at]
         sub = Asking(context, given)
-        whole = ref if ref.choices or not entry.asks else sub.entry(entry)
+        whole = ref if _is_filled(catalog, ref) else sub.entry(entry, ref)
         gives = sub.gifts(entry.grants.choices)
         if whole is None or sub.problem or sub.unmade:
             return sub, None
@@ -300,6 +324,14 @@ def ask_paid(
         )
     )
     return tuple(ticked.values())
+
+
+def _is_filled(catalog: Catalog, ref: EntryRef) -> bool:
+    try:
+        catalog.check_choices(ref)
+    except ValueError:
+        return False
+    return True
 
 
 def _listed(catalog: Catalog, tradition: MagicalTradition) -> Entry:

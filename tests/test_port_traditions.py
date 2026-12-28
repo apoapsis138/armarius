@@ -42,11 +42,12 @@ from armarius.port import (
     SectionView,
     SheetView,
     character_sheet,
+    character_worksheet,
 )
 from armarius.port.forms import Answer, Ticked
 from armarius.port.houses import EditHouseForm
 from armarius.port.traditions import ChooseTraditionForm
-from armarius.records import Character, Grant, TakenEntry
+from armarius.records import AbilityXp, Character, Grant, TakenEntry
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
@@ -107,6 +108,35 @@ def _saved(path: Path, command: Command, catalog: Catalog = DE) -> Character:
 def _held(path: Path) -> Character:
     with SagaReader.open(path) as reader:
         return reader.get(Character, ULFHILD.id).record
+
+
+def _with_source(tmp_path: Path, path: Path, **tradition: object) -> Catalog:
+    """What the saga's catalog has once a source of its own adds `tradition`."""
+    entry = {
+        "kind": "magical_tradition",
+        "text": "They keep the fen.",
+        "founder": "Ulf",
+        "book": "Fen Lore",
+        "page": 1,
+        "verified": True,
+        **tradition,
+    }
+    pack = write_content_pack(tmp_path / "fen", {"t.json": [entry]}, name="fen")
+    with writer_on(path, catalog=DE) as writer:
+        added = AddSource(
+            actor=Desk(),
+            prefix="fen",
+            abbreviation="FL",
+            title="Fen Lore",
+            entries=source_entries(read_pack(pack)),
+        )
+        assert isinstance(writer.submit(added).result(5), Applied)
+    return _catalog(path)
+
+
+def _catalog(path: Path) -> Catalog:
+    with SagaReader.open(path) as reader:
+        return saga_catalog(DE, reader.saga_sources())
 
 
 def _labels(taken: tuple[TakenEntry, ...]) -> set[str]:
@@ -396,32 +426,13 @@ def test_a_sources_tradition_suggests_and_then_goes_out_of_play(tmp_path: Path):
     """Two may share a name, and what one suggests is offered beside the three
     picks it leaves to them. Out of play, theirs is kept until they change it."""
     path = new_saga(tmp_path, IN_EX_MISC)
-    fen = {
-        "id": "fen:beasts",
-        "kind": "magical_tradition",
-        "name": "Beast Masters",
-        "text": "They keep the fen.",
-        "suggested": [{"id": "vf_animal_ken"}],
-        "founder": "Ulf",
-        "book": "Fen Lore",
-        "page": 1,
-        "verified": True,
-    }
-    entries = source_entries(
-        read_pack(write_content_pack(tmp_path / "fen", {"t.json": [fen]}, name="fen"))
+    catalog = _with_source(
+        tmp_path,
+        path,
+        id="fen:beasts",
+        name="Beast Masters",
+        suggested=[{"id": "vf_animal_ken"}],
     )
-    with writer_on(path, catalog=DE) as writer:
-        added = AddSource(
-            actor=Desk(),
-            prefix="fen",
-            abbreviation="FL",
-            title="Fen Lore",
-            entries=entries,
-        )
-        assert isinstance(writer.submit(added).result(5), Applied)
-    with SagaReader.open(path) as reader:
-        (source,) = reader.saga_sources()
-        catalog = saga_catalog(DE, (source,))
     form = _choose(path, catalog=catalog)
     asked = _asks(form, tradition="fen:beasts")
     assert list(asked) == [
@@ -449,11 +460,12 @@ def test_a_sources_tradition_suggests_and_then_goes_out_of_play(tmp_path: Path):
     now = _saved(path, _made(form, given), catalog)
     assert now.tradition_id == "fen:beasts" and len(now.virtues_and_flaws) == 4
 
+    with SagaReader.open(path) as reader:
+        (source,) = reader.saga_sources()
     off = SwitchSource(actor=Desk(), source_id=source.id, in_play=False)
     with writer_on(path, catalog=DE) as writer:
         assert isinstance(writer.submit(off).result(5), Applied)
-    with SagaReader.open(path) as reader:
-        catalog = saga_catalog(DE, reader.saga_sources())
+    catalog = _catalog(path)
     sheet = _sheet(path, catalog=catalog)
     line, chapter = _section(sheet, "tradition_line"), _section(sheet, "tradition")
     assert line is not None and chapter is not None
@@ -479,9 +491,213 @@ def test_a_chapter_of_their_own_lists_what_the_house_gives(tmp_path: Path):
     )
     whistle = TakenEntry(id="vf_whistle_up_the_wind", grant=given)
     who = replace(
-        IN_EX_MISC, tradition_name="Fen-Wardens", virtues_and_flaws=(whistle,)
+        IN_EX_MISC,
+        tradition_name="Fen-Wardens",
+        virtues_and_flaws=(whistle, TakenEntry(id="vf_animal_ken")),
+        abilities=(
+            AbilityXp(id="ab_whistle_up_the_wind", xp=5),
+            AbilityXp(id="ab_animal_ken", xp=5),
+        ),
     )
     sheet = _sheet(new_saga(tmp_path, who))
     chapter, line = _section(sheet, "tradition"), _section(sheet, "tradition_line")
     assert chapter is not None and chapter.title == "Fen-Wardens"
+    assert [each.cells[0] for each in chapter.entries] == ["Whistle Up The Wind"]
     assert line is not None and line.entries[0].details is None
+
+
+def test_the_chapter_lists_only_the_very_ability_required(tmp_path: Path):
+    """Another Area Lore of theirs isn't the tradition's."""
+    who = replace(
+        IN_EX_MISC,
+        tradition_id="fen:wardens",
+        abilities=(
+            AbilityXp(id="ab_area_lore", detail="the Fens", xp=5),
+            AbilityXp(id="ab_area_lore", detail="Rhine", xp=5),
+        ),
+    )
+    path = new_saga(tmp_path, who)
+    catalog = _with_source(
+        tmp_path,
+        path,
+        id="fen:wardens",
+        name="Fen-Wardens",
+        required={"abilities": [{"id": "ab_area_lore", "detail": "the Fens"}]},
+    )
+    chapter = _section(_sheet(path, catalog=catalog), "tradition")
+    assert chapter is not None
+    assert [each.key for each in chapter.entries] == ["ab_area_lore the Fens"]
+
+
+def test_what_a_tradition_required_is_kept_when_it_is_asked_again(tmp_path: Path):
+    """What they hold for it takes no room from the same answer. One saved in
+    words starts as it was."""
+    path = new_saga(
+        tmp_path,
+        replace(
+            IN_EX_MISC,
+            virtues_and_flaws=(
+                TakenEntry(id="vf_minor_magical_focus", detail="wolves"),
+            ),
+        ),
+    )
+    assert _asks(_choose(path), tradition=BEASTS)["Minor Magical Focus"].now == "wolves"
+
+    required = {
+        "slots": [
+            {
+                "key": key,
+                "name": name,
+                "kind": kind,
+                "size": size,
+                "entry": entry,
+            }
+            for key, name, kind, size, entry in (
+                ("art", "Their Art", "virtue", "minor", "vf_affinity_with_art"),
+                ("weak", "Their lack", "flaw", "major", "vf_deficient_technique"),
+            )
+        ]
+    }
+    fens = {
+        "id": "fen:wardens",
+        "name": "Fen-Wardens",
+        "required": required,
+        "house_gifts": [
+            {"slot": "minor_virtue", "entry": {"id": "vf_subtle_magic"}},
+            {"slot": "major_virtue", "entry": {"id": "vf_whistle_up_the_wind"}},
+            {
+                "slot": "major_flaw",
+                "entry": {"id": "vf_study_requirement"},
+                "or_similar": "a fen Flaw",
+            },
+        ],
+    }
+    catalog = _with_source(tmp_path, path, **fens)
+    form = _choose(path, catalog=catalog)
+    asked = _asks(form, tradition="fen:wardens")
+    similar = asked["Major Hermetic Flaw"].listing
+    # It may be taken as a Hermetic Flaw, though it is first a Story one.
+    assert similar and "vf_vengeful_powers" in {each.key for each in similar.entries}
+    keys = {asked["Their Art"].key: "ignem", asked["Their lack"].key: "rego"}
+    _saved(
+        path,
+        _made(form, _answered(form, tradition="fen:wardens", **keys)),
+        catalog,
+    )
+    for again in (_choose(path, catalog=catalog), _edit_house(path, catalog)):
+        asked = _asks(again)
+        assert (asked["Their Art"].now, asked["Their lack"].now) == ("ignem", "rego")
+        assert not again.asked({}).problem
+        _made(again, _answered(again))
+
+
+def test_what_is_suggested_has_the_room_there_will_be(tmp_path: Path):
+    """What the House they leave gave goes, and one with some of its blanks
+    filled asks for the rest."""
+    path = new_saga(tmp_path, ULFHILD)
+    puissant = {
+        "id": "vf_puissant_ability",
+        "choices": [{"blank": "ability", "value": "ab_magic_theory"}],
+    }
+    arts = {
+        "id": "vf_incompatible_arts",
+        "choices": [{"blank": "first technique", "value": "muto"}],
+    }
+    catalog = _with_source(
+        tmp_path,
+        path,
+        id="fen:wardens",
+        name="Fen-Wardens",
+        required={"entries": [{"id": "vf_animal_ken"}]},
+        suggested=[puissant, arts, {"id": "vf_animal_ken"}],
+    )
+    house = _edit_house(path, catalog)
+    free = _asks(house, house="house_bonisagus")["Free Virtue"]
+    theory = {free.key: free.choices[0].value}
+    joined = _answered(house, house="house_bonisagus", **theory)
+    _saved(path, _made(house, joined), catalog)
+    form = _choose(path, catalog=catalog)
+    outside = form.asked({"tradition": "fen:wardens"})
+    assert "gives nothing free" in outside.says
+    _saved(path, _made(form, _answered(form, tradition="fen:wardens")), catalog)
+
+    house = _edit_house(path, catalog)
+    listing = _asks(house, house=EX_MISC)["Suggested"].listing
+    assert listing is not None
+    # What it requires isn't suggested beside that.
+    puissance, incompatible = [each.key for each in listing.entries]
+    assert "vf_puissant_ability" in puissance
+    tick = house.tick_request(
+        {"house": EX_MISC}, "fen:wardens+suggested", incompatible, ()
+    )
+    first, *rest = tick.asked({}).questions
+    assert first.now == "muto" and len(rest) == 3
+    assert tick.asked({}).problem or any(each.unmade for each in rest)
+    given = {q.key: v for q, v in zip(rest, ("corpus", "perdo", "animal"), strict=True)}
+    whole = {q.key: q.now for q in tick.asked(given).questions}
+    assert not tick.asked(whole).problem
+    ticked = tick.build(whole)
+    kept = _asks(house, house=EX_MISC, **{"fen:wardens+suggested": (ticked,)})[
+        "Suggested"
+    ]
+    assert kept.ticked == "Incompatible Arts (Muto, Corpus, Perdo, Animal)"
+
+
+def test_a_guest_of_criamon_has_the_tradition_of_their_house_of_origin(
+    tmp_path: Path,
+):
+    """Another House of Origin takes back all it brought (DE p. 46)."""
+    guest = TakenEntry(id="vf_guest_of_house_criamon")
+    path = new_saga(tmp_path, replace(ULFHILD, virtues_and_flaws=(guest,)))
+    form = _edit_house(path)
+    given: dict[str, Answer] = {
+        "house": "house_criamon",
+        "origin": EX_MISC,
+        "tradition": BEASTS,
+    }
+    focus = _asks(form, **given)["Minor Magical Focus"]
+    now = _saved(path, _made(form, _answered(form, **given, **{focus.key: "wolves"})))
+    assert (now.house, now.tradition_id) == ("house_criamon", BEASTS)
+    assert _asks(_choose(path))["Minor Magical Focus"].now == "wolves"
+
+    form = _edit_house(path)
+    moved = _answered(form, origin="house_bjornaer")
+    assert "tradition" not in moved
+    now = _saved(path, _made(form, moved))
+    assert not any(t.grant and t.grant.by_tradition for t in now.virtues_and_flaws)
+
+
+def test_the_worksheet_says_their_tradition_beside_their_house(tmp_path: Path):
+    def said(who: Character) -> list[str]:
+        folder = tmp_path / f"{len(list(tmp_path.iterdir()))}"
+        folder.mkdir()
+        with SagaReader.open(new_saga(folder, who)) as reader:
+            sheet = character_worksheet(reader, DESKTOP, who.id, DE)
+        assert sheet is not None
+        return [
+            fact.value
+            for step in sheet.steps
+            for fact in step.facts
+            if fact.label == "Tradition"
+        ]
+
+    assert said(IN_EX_MISC) == ["(none)"]
+    assert said(replace(JOCOSA, tradition_id=BEASTS)) == ["Beast Masters"]
+    assert said(ULFHILD) == said(JOCOSA) == []
+
+
+def test_a_required_virtue_that_asks_for_a_house_leaves_the_form_open(tmp_path: Path):
+    """Which House is asked by Edit House, so nothing here could answer it."""
+    path = new_saga(tmp_path, IN_EX_MISC)
+    slot = {
+        "key": "guest",
+        "name": "Guest",
+        "kind": "virtue",
+        "size": "minor",
+        "entry": "vf_guest_of_house_criamon",
+    }
+    catalog = _with_source(
+        tmp_path, path, id="fen:w", name="Fen-Wardens", required={"slots": [slot]}
+    )
+    asked = _asks(_choose(path, catalog=catalog), tradition="fen:w")
+    assert "Guest" not in asked and "Tradition" in asked

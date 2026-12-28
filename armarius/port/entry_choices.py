@@ -363,9 +363,11 @@ class Asking:
         goes by the slot's own name, and says what it must be about."""
         at = len(self.questions)
         ref = self.entry(entry, was, under)
-        if len(entry.asks) == 1:
-            note = f"{slot.about[:1].upper()}{slot.about[1:]}." if slot.about else ""
+        # A blank for a House asks nothing here.
+        if len(entry.asks) == 1 and len(self.questions) > at:
+            about = f"{slot.about[:1].upper()}{slot.about[1:]}." if slot.about else ""
             asked = self.questions[at]
+            note = "\n".join(filter(None, (about, asked.note)))
             self.questions[at] = replace(asked, label=slot.name, note=note)
         return ref
 
