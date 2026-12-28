@@ -411,6 +411,8 @@ async def test_a_year_after_apprenticeship_is_spent_over_wire(
     assert "vf_from_elsewhere" not in json.dumps(done)
 
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
+    before = saga_snapshot(saga_path)
+    # Several spells at once are the desktop's alone, however well said.
     for bad in (
         {**work, "seasons": 5},
         {**work, "seasons": -1},
@@ -422,12 +424,13 @@ async def test_a_year_after_apprenticeship_is_spent_over_wire(
         {**take, "age": 1001},
         {**table, "age": -1},
         {**table, "age": 1001},
-        {**take, "type": "take_starting_spells", "spells": ["spell_pilum_of_fire"]},
+        {**year, "type": "take_starting_spells", "spells": ["spell_palm_of_flame"]},
     ):
         await _send_of_ana(ana_ch, saga_path, bad)
         while (got := await recv_json(ana_ch))["type"] == "view_update":
             pass
         assert (got["type"], got["code"]) == ("error", "malformed")
+    assert saga_snapshot(saga_path) == before
     ana_pipe.close_peer()
 
 

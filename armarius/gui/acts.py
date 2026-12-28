@@ -10,10 +10,12 @@ from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, Qt, QTimer
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QApplication,
+    QHBoxLayout,
     QMenu,
     QPushButton,
     QSpinBox,
     QTableView,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -24,6 +26,7 @@ from .picks import Picks
 from .places import at, typing_in_a_field
 from .plain_text import set_plain_tooltip
 from .sections import section
+from .style.tokens import S
 from .themes import Palette
 from .widgets.ledgers import KEY, mark_key
 
@@ -161,6 +164,30 @@ def _waiting(
     choose("")
     picks.listed(section, choose)
     return button
+
+
+def under_table(
+    view: QTableView, adds: Sequence[tuple[str, Callable[[], object]]], step: str
+) -> QWidget:
+    """A table with the buttons that add to it under it, plain as a dialog's."""
+    box = QWidget()
+    column = QVBoxLayout(box)
+    column.setContentsMargins(0, 0, 0, 0)
+    column.setSpacing(S)
+    column.addWidget(view)
+    adding = QHBoxLayout()
+    for words, on_click in adds:
+        button = at(QPushButton(words), step, words)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.clicked.connect(partial(_run, on_click))
+        adding.addWidget(button)
+    adding.addStretch(1)
+    column.addLayout(adding)
+    return box
+
+
+def _run(on_click: Callable[[], object], _checked: bool = False) -> None:
+    on_click()
 
 
 def build_row_menu(

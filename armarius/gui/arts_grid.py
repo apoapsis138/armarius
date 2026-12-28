@@ -21,7 +21,7 @@ from .widgets.ledgers import KEY, mark_key, rows_model, rows_view
 #: The Techniques, and each half of the Forms, are this many.
 _LINES = 5
 _HEADS = ("Technique", "Xp", "Score", "Form", "Xp", "Score", "Form", "Xp", "Score")
-#: The width of an xp box's column.
+#: Fits three figures and the box's arrows.
 _XP_WIDTH = 82
 
 

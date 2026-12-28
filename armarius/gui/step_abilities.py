@@ -7,16 +7,12 @@ until xp is typed.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from functools import partial
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QHBoxLayout,
-    QPushButton,
     QTableView,
     QVBoxLayout,
-    QWidget,
 )
 
 from ..port import (
@@ -27,7 +23,7 @@ from ..port import (
     XpRows,
     XpTableView,
 )
-from .acts import wire_row_actions
+from .acts import under_table, wire_row_actions
 from .arts_grid import arts_grid
 from .picks import Picks
 from .places import at
@@ -42,30 +38,6 @@ from .widgets.ledgers import mark_key, rows_model, rows_view
 BOX_WIDTH = 80
 #: The table's own label, under the step's meters.
 LABEL_WORDS = "Abilities: experience so far"
-
-
-def under_table(
-    view: QTableView, adds: Sequence[tuple[str, Callable[[], object]]], step: str
-) -> QWidget:
-    """A table with the buttons that add to it under it, plain as a dialog's."""
-    box = QWidget()
-    column = QVBoxLayout(box)
-    column.setContentsMargins(0, 0, 0, 0)
-    column.setSpacing(S)
-    column.addWidget(view)
-    adding = QHBoxLayout()
-    for words, on_click in adds:
-        button = at(QPushButton(words), step, words)
-        button.setCursor(Qt.CursorShape.PointingHandCursor)
-        button.clicked.connect(partial(_run, on_click))
-        adding.addWidget(button)
-    adding.addStretch(1)
-    column.addLayout(adding)
-    return box
-
-
-def _run(on_click: Callable[[], object], _checked: bool = False) -> None:
-    on_click()
 
 
 class AbilitiesTable(StepEdits):

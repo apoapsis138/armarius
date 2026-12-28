@@ -11,10 +11,9 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QWidget
 
 from ..port import Act, SectionView
-from .acts import table_section, wire_row_actions
+from .acts import table_section, under_table, wire_row_actions
 from .picks import Picks
 from .places import at
-from .step_abilities import under_table
 from .style.pieces import serif
 from .style.tokens import VALUE
 from .themes import Palette
@@ -31,7 +30,7 @@ def spells_part(
     rows = [(entry.key, entry.cells) for entry in listed.entries]
     model = rows_model(listed.columns, rows, _FIGURES)
     for place, entry in enumerate(listed.entries):
-        if entry.cells[-1].startswith("✘"):
+        if any(cell.startswith("✘") for cell in entry.cells[_WRONG:]):
             model.item(place, _WRONG).setFont(serif(VALUE, symbols=True))
             model.item(place, _WRONG).setForeground(QColor(p["text-error"]))
     choose = picks.chooser(listed.key)

@@ -38,7 +38,7 @@ class SaveOutcome:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TableActions:
-    """What a creation-step Abilities table asks of the window."""
+    """What a step's Arts and Abilities tables ask of the window."""
 
     evaluate: Callable[[str, Typed, Callable[[XpRows | None], None]], None]
     add: Callable[[str, Typed, Callable[[Picked | None], None]], None]
