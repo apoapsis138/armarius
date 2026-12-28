@@ -134,16 +134,17 @@ class BarredFrom(AnyFact):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class BarsPositiveReputation(AnyFact):
-    """They can't have a good Reputation, or none of one type in one House."""
+    """They can't have a good Reputation, or one of a type, or that in one House."""
 
     name: ClassVar[Literal["bars_positive_reputation"]] = "bars_positive_reputation"
-    #: The catalog ids of that type and that House; both None for any at all.
+    #: The catalog id of the type barred. None for every type.
     of_type: str | None = None
+    #: The catalog id of the House barring that type. None for everyone.
     in_house: str | None = None
 
     def __post_init__(self) -> None:
-        if (self.of_type is None) != (self.in_house is None):
-            raise BadField("a type is named with a House, or neither is", "of_type")
+        if self.in_house is not None and self.of_type is None:
+            raise BadField("a House is named only with a type", "in_house")
         for field in ("of_type", "in_house"):
             if (target := getattr(self, field)) is not None:
                 with naming(field):
@@ -360,6 +361,8 @@ _NOT_OF_ALL: Final[Mapping[str, tuple[object, str, str]]] = MappingProxyType(
         "most_score": (None, "int", "takes no most_score"),
         "share": (None, "str", "takes no share"),
         "target": (None, "str", "takes no target"),
+        "of_type": (None, "str", "takes no type of Reputation"),
+        "in_house": (None, "str", "takes no House"),
     }
 )
 

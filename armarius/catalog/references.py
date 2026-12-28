@@ -330,7 +330,7 @@ def _fact_references(
     where: str, fact: Fact, *, may_await: bool = False
 ) -> Iterable[EntryReference]:
     """What a fact opens, closes or botches, the stages it names, and the type of
-    Reputation it bars in a House."""
+    Reputation it bars and the House it bars it in."""
     if isinstance(fact, BarsPositiveReputation):
         for field, target, kind in (
             ("of_type", fact.of_type, CitedTable),

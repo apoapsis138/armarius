@@ -208,20 +208,14 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
     House alone may still be had, so each such, whoever gave it and whenever, is
     only advised on."""
     created = as_created(context)
-    good = [taken for _, taken, given in given_reputations(created) if not given.bad]
-    giving = [context.catalog.label(taken) for taken in dict.fromkeys(good)]
     found: list[Check] = []
     for entry, taken, fact in facts_in_force(created, BarsPositiveReputation):
         mark: Mark = "✘"
-        said = [
-            f"{context.catalog.label(taken)} lets no one have a good Reputation, "
-            f"as they have from {', '.join(giving)}."
-        ]
         if fact.in_house is not None:
             mark = "☞"
             said = _unknown_in_house(context, fact.of_type, fact.in_house)
-        elif not giving:
-            continue
+        else:
+            said = _given_though_barred(created, taken, fact.of_type)
         found.extend(
             Check(
                 step="Good Reputations",
@@ -233,6 +227,26 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
             for words in said
         )
     return tuple(found)
+
+
+def _given_though_barred(
+    context: RuleContext, bars: TakenEntry, of_type: str | None
+) -> list[str]:
+    """What to say of the good Reputations given them, of that type if it's said,
+    that `bars` lets no one have; nothing if there are none."""
+    giving = dict.fromkeys(
+        context.catalog.label(taken)
+        for _, taken, given in given_reputations(context)
+        if not given.bad and of_type in (None, given.type)
+    )
+    if not giving:
+        return []
+    table = context.catalog.known(of_type) if of_type else None
+    return [
+        f"{context.catalog.label(bars)} lets no one have a good "
+        f"{table.name if table else 'Reputation'}, "
+        f"as they have from {', '.join(giving)}."
+    ]
 
 
 def _unknown_in_house(

@@ -226,15 +226,41 @@ def test_no_good_hermetic_reputation_is_known_in_the_house_that_scorns_them(
     bars = {"name": "bars_positive_reputation"}
     pack = {"id": "vf_odd", "kind": "flaw", "name": "Odd", "size": "minor"}
     pack["category"] = "general"
-    for number, aim in enumerate(
+    gift = {"name": "has_the_gift"}
+    for number, (fact, why) in enumerate(
         (
-            {"of_type": HERMETIC},
-            {"in_house": "house_jerbiton"},
-            {"of_type": HERMETIC, "in_house": "house_nowhere"},
-            {"of_type": "table_aging", "in_house": "house_jerbiton"},
+            (bars | {"in_house": "house_jerbiton"}, "only with a type"),
+            (bars | {"of_type": HERMETIC, "in_house": "house_nowhere"}, "in_house"),
+            (bars | {"of_type": HERMETIC, "in_house": HERMETIC}, "in_house"),
+            (bars | {"of_type": "table_ease_factors"}, "of a type no table has"),
+            (gift | {"of_type": HERMETIC}, "takes no type of Reputation"),
+            (gift | {"in_house": "house_jerbiton"}, "takes no House"),
         )
     ):
-        with pytest.raises(CatalogError):
+        with pytest.raises(CatalogError, match=why):
             made_up_pack(
-                tmp_path / str(number), {**pack, "facts": [bars | aim]}, base=SHIPPED
+                tmp_path / str(number), {**pack, "facts": [fact]}, base=SHIPPED
             )
+
+
+def test_a_flaw_may_bar_good_reputations_of_one_type_alone(tmp_path: Path):
+    """DE p. 134 has one that bars them all. Of one type, it bars only what
+    another entry gives, as one added by hand is the storyguide's ruling."""
+    shy = {"id": "vf_shy", "kind": "flaw", "name": "Shy", "size": "minor"}
+    shy |= {"category": "general"}
+    shy |= {"facts": [{"name": "bars_positive_reputation", "of_type": HERMETIC}]}
+    catalog = made_up_pack(tmp_path, shy, base=SHIPPED)
+    barred = TakenEntry(id="vf_shy", copy_id="shy")
+
+    def told(*others: TakenEntry) -> list[tuple[str, str]]:
+        context = replace(whoever(barred, *others), catalog=catalog)
+        kept = (replace(HERO, type=HERMETIC),)
+        who = replace(context.character, reputations=kept)
+        found = check_good_reputations(replace(context, character=who))
+        return [(each.mark, each.words) for each in found]
+
+    assert not told()
+    assert not told(flaw("templar_prestige"))
+    words = "Shy lets no one have a good Hermetic Reputation, as they have from"
+    both = told(flaw("templar_prestige"), flaw("hermetic_prestige"))
+    assert both == [("✘", f"{words} Hermetic Prestige.")]
