@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from PySide6.QtCore import QRegularExpression, QSignalBlocker, QSize, Qt
-from PySide6.QtGui import QKeyEvent, QRegularExpressionValidator, QResizeEvent
+from PySide6.QtGui import QFont, QKeyEvent, QRegularExpressionValidator, QResizeEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPlainTextEdit,
+    QPushButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
@@ -341,3 +342,77 @@ def form_said_html(words: str, passages: tuple[Passage, ...], p: Palette) -> str
     blocks = [_block(words, p)] if words else []
     blocks += [_part(each, p) for each in passages]
     return _block("\xa0", p).join(blocks)
+
+
+def button_bar(
+    confirm_label: str,
+    *,
+    confirming: bool,
+    on_aside: Callable[[], None],
+    on_cancel: Callable[[], None],
+    on_confirm: Callable[[], None],
+) -> tuple[QHBoxLayout, QPushButton, QPushButton, QPushButton]:
+    aside = QPushButton("")
+    aside.setAutoDefault(False)
+    aside.clicked.connect(on_aside)
+    aside.hide()
+    cancel = QPushButton("Cancel")
+    cancel.clicked.connect(on_cancel)
+    confirm = QPushButton(confirm_label)
+    # A yes or no may undo work, so a stray Enter answers no.
+    (cancel if confirming else confirm).setDefault(True)
+    confirm.clicked.connect(on_confirm)
+    bar = QHBoxLayout()
+    bar.addWidget(aside)
+    bar.addStretch(1)
+    bar.addWidget(cancel)
+    bar.addWidget(confirm)
+    return bar, aside, cancel, confirm
+
+
+def clear_stale_rows(
+    grid: QGridLayout, rows: dict[str, FormRow], keep: list[str]
+) -> None:
+    for key in [key for key in rows if key not in keep]:
+        for widget in rows.pop(key).widgets():
+            grid.removeWidget(widget)
+            widget.hide()
+            widget.deleteLater()
+
+
+def make_words(
+    column: QVBoxLayout,
+    grid: QGridLayout,
+    face: QFont,
+    p: Palette,
+    *,
+    listing: bool,
+    confirming: bool,
+    summary_height: int,
+) -> tuple[QLabel, QLabel, QWidget, Rows | None]:
+    """Build and attach the form's rows container, summary label, and error
+    label to `column`."""
+    if listing:
+        face = serif(VALUE, symbols=True)
+    says = text("", p["foreground"], face, wrap=True)
+    says.setTextFormat(Qt.TextFormat.RichText)
+    error = text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
+    error.setTextFormat(Qt.TextFormat.PlainText)
+    if listing:
+        scrolls: Rows | None = None
+        column.addLayout(grid, 1)
+        column.addSpacing(M)
+        says.setAlignment(Qt.AlignmentFlag.AlignTop)
+        foot_area = QScrollArea()
+        foot_area.setWidgetResizable(True)
+        foot_area.setWidget(says)
+        foot_area.setFixedHeight(summary_height)
+        foot: QWidget = foot_area
+        column.addWidget(foot)
+    else:
+        foot = says
+        scrolls = Rows(grid, says, gap=0 if confirming else M)
+        column.addWidget(scrolls, 1)
+    column.addWidget(error)
+    error.hide()
+    return says, error, foot, scrolls

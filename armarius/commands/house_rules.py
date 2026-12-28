@@ -19,6 +19,8 @@ from ..catalog import (
     Ability,
     AbilityType,
     CatalogError,
+    House,
+    MagicalTradition,
     Spell,
     VirtueOrFlaw,
 )
@@ -33,8 +35,17 @@ from ..records import (
     Technique,
     check_catalog_id,
 )
+from ..rules import (
+    Pick,
+    check_house,
+    check_tradition,
+    choose_house_with_tradition,
+    choose_tradition,
+    has_tradition_house,
+)
 from ..seats import can_read
-from .command import Change, Refusal
+from .command import Change, Command, RecordsRead, Refusal
+from .creation import as_player_sees, read_character
 from .sources import (
     SourceCommand,
     called,
@@ -42,6 +53,13 @@ from .sources import (
     new_source,
     plain_name,
     untaken,
+)
+from .tradition_drafts import (
+    TraditionDraft,
+    merge_tradition_json,
+    tradition_draft_of,
+    tradition_fields,
+    tradition_rules_changed,
 )
 from .virtue_drafts import (
     VirtueFlawDraft,
@@ -128,7 +146,7 @@ class SpellDraft:
         }
 
 
-Draft = AbilityDraft | SpellDraft | VirtueFlawDraft
+Draft = AbilityDraft | SpellDraft | VirtueFlawDraft | TraditionDraft
 
 
 def _described(page: int | None, text: str, summary: str) -> Written:
@@ -137,8 +155,10 @@ def _described(page: int | None, text: str, summary: str) -> Written:
     return {"page": page, "text": said, "summary": short or None}
 
 
-def draft_of(entry: Ability | Spell | VirtueOrFlaw) -> Draft:
+def draft_of(entry: Ability | Spell | VirtueOrFlaw | MagicalTradition) -> Draft:
     """What `entry`'s form starts from."""
+    if isinstance(entry, MagicalTradition):
+        return tradition_draft_of(entry)
     if isinstance(entry, VirtueOrFlaw):
         return virtue_draft_of(entry)
     if isinstance(entry, Ability):
@@ -172,6 +192,8 @@ def draft_of(entry: Ability | Spell | VirtueOrFlaw) -> Draft:
 def draft_rules_changed(before: Draft, now: Draft) -> bool:
     """Whether `now` changes rules or choices that affect characters holding
     the entry, rather than prose, name, summary, or page alone."""
+    if isinstance(before, TraditionDraft) and isinstance(now, TraditionDraft):
+        return tradition_rules_changed(before, now)
     if isinstance(before, VirtueFlawDraft) and isinstance(now, VirtueFlawDraft):
         return rule_fields_changed(before, now)
     if isinstance(before, AbilityDraft) and isinstance(now, AbilityDraft):
@@ -208,8 +230,10 @@ class SaveHouseRule(SourceCommand):
     #: That entry as whoever asked saw it, for them to be asked again if it
     #: has changed.
     instead_of: str = ""
-    #: True once the storyguide confirmed updating an entry held by characters.
-    confirmed: bool = False
+    #: The saga's `change_counter` when the storyguide saw the characters
+    #: holding this entry and confirmed applying updated rules; None until
+    #: confirmed. Refused if any current holder changed after `confirm_at`.
+    confirm_at: int | None = None
 
     def apply(self, change: Change) -> str:
         if self.entry_id:
@@ -239,7 +263,7 @@ class SaveHouseRule(SourceCommand):
                 "read all of it."
             )
         _refuse_if_changed(was, self.instead_of)
-        if not isinstance(entry, Ability | Spell | VirtueOrFlaw):
+        if not isinstance(entry, Ability | Spell | VirtueOrFlaw | MagicalTradition):
             raise Refusal(f"{name} can't be edited here.")
         before = draft_of(entry)
         if type(before) is not type(self.draft):
@@ -259,15 +283,25 @@ class SaveHouseRule(SourceCommand):
         )
         entries = tuple(now if each is was else each for each in source.entries)
         if now != was:
-            if not self.confirmed and draft_rules_changed(before, self.draft):
+            if draft_rules_changed(before, self.draft):
                 alone = replace(source, entries=(was,), deleted_ids=())
-                if names := _told(held_from(alone, change), change):
-                    raise Refusal(
-                        f"Characters have {name}. Confirm to apply updated rules "
-                        f"across the saga.\n\n{catalog_queries.bulleted(names)}"
-                    )
+                if held := held_from(alone, change):
+                    _check_confirmed_holders(name, held, self.confirm_at, change)
             _keep(source, source.with_entries(entries), change)
         return f"{_named(now)} was updated in {source.title}."
+
+
+@dataclass(frozen=True, slots=True)
+class SeenEntry:
+    """The entry JSON and pack-delivered state a caller saw before deleting or
+    moving it, so neither can change concurrently unnoticed."""
+
+    entry: str
+    delivered: bool
+
+    @classmethod
+    def of(cls, kept: SourceEntry) -> SeenEntry:
+        return cls(entry=kept.entry, delivered=kept.delivered is not None)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -277,16 +311,24 @@ class DeleteHouseRule(SourceCommand):
 
     source_id: str
     entry_id: str
-    #: The entry as whoever asked saw it. One changed since, or written anew
-    #: under the same id, isn't the one they agreed to delete.
-    instead_of: str
+    #: The entry JSON and pack-delivered state whoever asked saw. One changed
+    #: since, or written anew under the same id, isn't what they agreed to delete.
+    instead_of: SeenEntry
 
     def apply(self, change: Change) -> str:
         source, gone = _found(change, self.source_id, self.entry_id)
         name = _named(gone)
-        _refuse_if_changed(gone, self.instead_of)
+        _refuse_if_seen_changed(gone, self.instead_of)
         alone = replace(source, entries=(gone,), deleted_ids=())
         if names := _told(held_from(alone, change), change):
+            if (
+                catalog_queries.entry_fields(gone.entry).get("kind")
+                == "magical_tradition"
+            ):
+                raise Refusal(
+                    f"{name} can't be deleted while a character belongs to it.\n\n"
+                    f"{catalog_queries.bulleted(names)}\n\nHave them leave it first."
+                )
             raise Refusal(
                 f"{name} can't be deleted while a character has it.\n\n"
                 f"{catalog_queries.bulleted(names)}\n\nTake it off them first."
@@ -306,16 +348,134 @@ class DeleteHouseRule(SourceCommand):
         if not catalog_queries.problem_of(source, change.catalog):
             _refuse_if_broken(source, left, change)
         change.write.keep_source(left)
+        info = change.saga.info()
+        if gone.id in info.unoffered_traditions:
+            rest = tuple(each for each in info.unoffered_traditions if each != gone.id)
+            change.write.set_info(replace(info, unoffered_traditions=rest))
         return f"{name} was deleted from {source.title}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class JoinHouse:
+    """The House (and optional Guest of House Criamon origin) to join alongside
+    a newly authored full magical tradition."""
+
+    house: str
+    origin: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SaveTraditionAndJoin(Command):
+    """Create a full magical tradition in an in-play Saga source (creating the
+    default `HR` / `House Rules` source if the saga has none) and join a
+    character to it by permanent id in one atomic transaction."""
+
+    read: RecordsRead
+    character_id: str
+    #: Empty for a saga with no source, which then has `House Rules (HR)` made.
+    source_id: str
+    draft: TraditionDraft
+    #: Set to also join a House; None leaves the character's House alone.
+    with_house: JoinHouse | None = None
+    #: Manual House slot picks when the tradition defines no `house_gifts`, or
+    #: realm/grant details matching the tradition's own `house_gifts` entries.
+    house_picks: tuple[Pick, ...] = ()
+
+    def apply(self, change: Change) -> str:
+        sources = change.saga.saga_sources()
+        if self.source_id:
+            source = called(sources, self.source_id)
+            if not source.in_play:
+                raise Refusal(
+                    "Choose a Saga source that is in play to join a character "
+                    "to this tradition."
+                )
+        elif sources:
+            raise Refusal("The saga has a source now. Choose one for the tradition.")
+        else:
+            source = new_source(DEFAULT_ABBREVIATION, DEFAULT_TITLE, change)
+        made = _new_entries(self.draft, source)
+        updated_source = source.with_entries((*source.entries, *made))
+        _refuse_if_broken(source, updated_source, change)
+        every = (
+            tuple(updated_source if s.id == source.id else s for s in sources)
+            if source.id
+            else (*sources, updated_source)
+        )
+        books = change.catalog.without({each.prefix for each in every})
+        new_catalog = catalog_queries.saga_catalog(books, every)
+        tradition = new_catalog.get(made[0].id)
+        if not isinstance(tradition, MagicalTradition):
+            raise Refusal("That tradition couldn't be put in play.")
+        if tradition.house_gifts and self.house_picks:
+            by_slot = {gift.slot: gift.entry for gift in tradition.house_gifts}
+            if any(
+                pick.choice not in by_slot or pick.entry != by_slot[pick.choice]
+                for pick in self.house_picks
+            ):
+                raise Refusal(
+                    "House slot picks apply only when the tradition defines no "
+                    "House entries of its own."
+                )
+        context = read_character(change.saga, new_catalog, self.read, self.character_id)
+        try:
+            if self.with_house is not None:
+                if context.character.play_state != "In Creation":
+                    raise Refusal(
+                        f"{context.character.name} is In Play, so their creation "
+                        "is over."
+                    )
+                house_obj = new_catalog.get(self.with_house.house)
+                if not isinstance(house_obj, House):
+                    raise Refusal("The catalog has no such House.")
+                origin_obj = None
+                if self.with_house.origin is not None:
+                    found_origin = new_catalog.get(self.with_house.origin)
+                    if not isinstance(found_origin, House):
+                        raise Refusal("The catalog has no such House.")
+                    origin_obj = found_origin
+                character = choose_house_with_tradition(
+                    context,
+                    house_obj,
+                    self.house_picks,
+                    origin_obj,
+                    tradition=tradition,
+                    tradition_name="",
+                    clear_tradition=False,
+                )
+            else:
+                character = choose_tradition(
+                    context,
+                    tradition,
+                    tradition_name="",
+                    house_picks=self.house_picks,
+                )
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        change.write.keep_source(updated_source)
+        if character != context.character:
+            change.write.put(character)
+        if character.play_state == "In Creation":
+            shown = as_player_sees(replace(context, character=character), change.saga)
+            if trad_check := check_tradition(shown):
+                change.checks.append(trad_check)
+            if (self.with_house is not None or has_tradition_house(shown)) and (
+                house_check := check_house(shown)
+            ):
+                change.checks.append(house_check)
+        return (
+            f"{tradition.label()} was added to {source.title} and chosen for "
+            f"{character.name}."
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MovingEntry:
-    """One House rule chosen to move, with the entry JSON its caller saw."""
+    """One House rule chosen to move, with the entry state its caller saw."""
 
     from_source_id: str
     entry_id: str
-    instead_of: str
+    instead_of: SeenEntry
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -343,6 +503,18 @@ class MoveHouseRules(SourceCommand):
         _check_moved_catalog(sources, updated_by_id, dest, change)
         for source in updated_by_id.values():
             change.write.keep_source(source)
+        moved_ids = {
+            kept.id: moved.id
+            for (_, kept), moved in zip(chosen, moved_entries, strict=True)
+        }
+        info = change.saga.info()
+        if any(each in moved_ids for each in info.unoffered_traditions):
+            carried = tuple(
+                sorted(
+                    {moved_ids.get(each, each) for each in info.unoffered_traditions}
+                )
+            )
+            change.write.set_info(replace(info, unoffered_traditions=carried))
         if len(moved_entries) == 1:
             return f"{_named(moved_entries[0])} was moved to {dest.title}."
         return f"{len(moved_entries)} House rules were moved to {dest.title}."
@@ -365,7 +537,7 @@ def _resolve_moving(
         kept = next((e for e in src.entries if e.id == item.entry_id), None)
         if kept is None:
             raise Refusal("The saga no longer has that House rule.")
-        _refuse_if_changed(kept, item.instead_of)
+        _refuse_if_seen_changed(kept, item.instead_of)
         _, name = catalog_queries.titled(kept)
         if not catalog_queries.is_house_rule(kept):
             raise Refusal(f"{name} can't be moved here.")
@@ -533,6 +705,38 @@ def _refuse_if_changed(entry: SourceEntry, instead_of: str) -> None:
         raise Refusal(f"{_named(entry)} has changed since. Look it over again.")
 
 
+def _refuse_if_seen_changed(entry: SourceEntry, seen: SeenEntry) -> None:
+    if entry.entry != seen.entry or (entry.delivered is not None) != seen.delivered:
+        raise Refusal(f"{_named(entry)} has changed since. Look it over again.")
+
+
+def _check_confirmed_holders(
+    name: str,
+    held: Collection[catalog_queries.Holding],
+    confirm_at: int | None,
+    change: Change,
+) -> None:
+    """Refuse an unconfirmed rule edit on a held entry, or one whose holders
+    changed after the snapshot `confirm_at` shown in the warning."""
+    if confirm_at is None:
+        names = _told(held, change)
+        raise Refusal(
+            f"Characters have {name}. Confirm to apply updated rules "
+            f"across the saga.\n\n{catalog_queries.bulleted(names)}"
+        )
+    changed, _ = change.saga.changes_since(confirm_at)
+    if (
+        confirm_at < 0
+        or confirm_at > change.saga.change_counter
+        or any(who.id in changed for who, _ in held)
+    ):
+        names = _told(held, change)
+        raise Refusal(
+            f"Characters holding {name} have changed since. Confirm to apply "
+            f"updated rules across the saga.\n\n{catalog_queries.bulleted(names)}"
+        )
+
+
 def _parsed(kept: SourceEntry) -> catalog_queries.CatalogEntry | None:
     try:
         return catalog_queries.entry_of(kept)
@@ -591,7 +795,7 @@ def _held_choice_values(entry_id: str, change: Change) -> dict[str, frozenset[st
 
 def _rewritten(
     stored: str,
-    entry: Ability | Spell | VirtueOrFlaw,
+    entry: Ability | Spell | VirtueOrFlaw | MagicalTradition,
     before: Draft,
     now: Draft,
     *,
@@ -600,6 +804,15 @@ def _rewritten(
     """The `stored` entry with only what differs between the two drafts
     written again."""
     fields = cast("Written", json.loads(stored))
+    if (
+        isinstance(entry, MagicalTradition)
+        and isinstance(before, TraditionDraft)
+        and isinstance(now, TraditionDraft)
+    ):
+        merged = merge_tradition_json(fields, before, now)
+        if merged is None:
+            return stored
+        return json.dumps(merged, ensure_ascii=False, allow_nan=False)
     if (
         isinstance(entry, VirtueOrFlaw)
         and isinstance(before, VirtueFlawDraft)
@@ -648,6 +861,8 @@ def _new_entries(draft: Draft, source: SagaSource) -> tuple[SourceEntry, ...]:
         )
         return SourceEntry(id=entry_id, entry=encoded)
 
+    if isinstance(draft, TraditionDraft):
+        return (entry(draft.kind, draft.ids, tradition_fields(draft)),)
     if isinstance(draft, VirtueFlawDraft):
         return (entry(draft.kind, draft.ids, virtue_fields(draft), keep_null=True),)
     first = entry(draft.kind, draft.ids, draft.written())

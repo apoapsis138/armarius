@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-_PLACE = "place"
+PLACE = "place"
 
 
 class Place(NamedTuple):
@@ -35,7 +35,7 @@ class Place(NamedTuple):
 
 def at[W: QWidget](widget: W, *name: str) -> W:
     """Name `widget` on its page, the same each time the page is drawn."""
-    widget.setProperty(_PLACE, repr(name))
+    widget.setProperty(PLACE, repr(name))
     return widget
 
 
@@ -61,7 +61,7 @@ def focused(page: QWidget) -> Place:
     is in that has a name."""
     widget = QApplication.focusWidget()
     while widget is not None and widget is not page:
-        if name := widget.property(_PLACE):
+        if name := widget.property(PLACE):
             if (line := _line_of(widget)) is None:
                 return Place(name)
             caret, start = line.cursorPosition(), line.selectionStart()
@@ -74,7 +74,7 @@ def focused(page: QWidget) -> Place:
 def refocus(page: QWidget, place: Place) -> bool:
     """Put the focus back where it was; False if `page` shows no such thing."""
     for widget in page.findChildren(QWidget) if place.name else ():
-        if widget.property(_PLACE) == place.name and widget.isVisibleTo(page):
+        if widget.property(PLACE) == place.name and widget.isVisibleTo(page):
             # Given the focus as if by the keyboard, a list with no row
             # chosen would choose its first.
             unchosen = (

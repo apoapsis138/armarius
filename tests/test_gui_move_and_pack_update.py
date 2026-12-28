@@ -62,6 +62,7 @@ from armarius.commands import (
     DeleteHouseRule,
     Desk,
     SaveHouseRule,
+    SeenEntry,
     draft_of,
 )
 from armarius.gui.content_page import SagaContentPage
@@ -261,7 +262,7 @@ def test_a_pack_conflict_dialog_scrolls_and_resolves_keep_or_take(
                     actor=Desk(),
                     source_id=src.id,
                     entry_id="practice:fen_lore",
-                    instead_of=by_id["practice:fen_lore"].entry,
+                    instead_of=SeenEntry.of(by_id["practice:fen_lore"]),
                 ),
             ),
             Applied,

@@ -254,6 +254,10 @@ its own. 6.0.0 is the merge of `summer` into `main` (ADR 0050).
 
 ## Seeing the screen
 
+`uv run python -m tools.ui_tweaker` opens the app on a throwaway copy of the
+test saga with a panel beside it: switch theme, Light or Dark, window size and
+Storyguide or player, then click anything to read what it is.
+
 Passing tests don't prove a layout is right. The offscreen probe kit and
 the Place-by-Place screenshots come back with the desktop's port, and with
 them screenshot parity: a ported page looks as it does in 5.x, and a page

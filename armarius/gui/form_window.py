@@ -15,21 +15,19 @@ from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
 
-from PySide6.QtCore import QEvent, Qt
-from PySide6.QtGui import QFont
+from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QGridLayout,
-    QHBoxLayout,
     QPushButton,
-    QScrollArea,
     QWidget,
 )
 
 from ..commands import Applied, Command, NeedsConfirmation, Refused
 from ..markup import escape
 from ..port import (
+    Act,
     Answer,
     Asked,
     FormBaseline,
@@ -40,11 +38,11 @@ from ..port import (
 )
 from . import eval_seam, form_fields
 from .choices import NarrowingPick, PickerButton
-from .form_fields import FIELDS, Field, FormRow, Rows, Said
+from .form_fields import FIELDS, Field, FormRow, Said
 from .listed_field import Asks, ListedField
 from .markup_html import marked
 from .style.frame import CLOSE
-from .style.pieces import data_font, serif, text
+from .style.pieces import data_font, serif
 from .style.tokens import (
     DATA,
     NARROW,
@@ -53,7 +51,6 @@ from .style.tokens import (
     VALUE,
     WIDE,
     L,
-    M,
     S,
 )
 from .style.window_frame import Window
@@ -78,6 +75,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         ask: Callable[[QDialog], object],
         *,
         evaluator: eval_seam.FormEvaluator | None = None,
+        run_aside: Callable[[Act], object] | None = None,
     ) -> None:
         """`again` asks the form from the saga as it now is, for after a
         refusal; `send` has what the answers became done, and answers what
@@ -91,6 +89,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.controls = (CLOSE,)
         super().__init__(request.title, p, parent, as_written=True)
         self.again, self.send, self.ask = again, send, ask
+        self._run_aside_act, self._aside_act = run_aside, None
+        self.aside_done = False
         self._baseline: FormBaseline[Built] = FormBaseline(request=request)
         self._evaluator, self._asked = ev, initial
         self._eval_failed = self._closed = self._waits = False
@@ -117,7 +117,15 @@ class FormWindow[Built = Command, Done = Applied](Window):
         )
         self._listing_key: str | None = questions[0].key if self._listing else None
         face = serif(VALUE, symbols=True) if confirming else data_font(DATA)
-        self._add_words(face, confirming=confirming)
+        self.says, self.error, self._foot, self._scrolls = form_fields.make_words(
+            self.column,
+            self.grid,
+            face,
+            self.p,
+            listing=self._listing,
+            confirming=confirming,
+            summary_height=_SUMMARY,
+        )
         self._add_buttons(confirming=confirming)
         self._draw()
         if self._listing:
@@ -127,45 +135,22 @@ class FormWindow[Built = Command, Done = Applied](Window):
         width = NARROW if confirming else WIDE
         self.resize(width, self._height(width))
 
-    def _add_words(self, face: QFont, *, confirming: bool) -> None:
-        """The rows, what the answers would do, and why they were refused."""
-        if self._listing:
-            face = serif(VALUE, symbols=True)
-        self.says = text("", self.p["foreground"], face, wrap=True)
-        self.says.setTextFormat(Qt.TextFormat.RichText)
-        red, slanted = self.p["text-error"], serif(VALUE, italic=True)
-        self.error = text("", red, slanted, wrap=True)
-        self.error.setTextFormat(Qt.TextFormat.PlainText)
-        if self._listing:
-            self._scrolls = None
-            self.column.addLayout(self.grid, 1)
-            self.column.addSpacing(M)
-            self.says.setAlignment(Qt.AlignmentFlag.AlignTop)
-            foot = QScrollArea()
-            foot.setWidgetResizable(True)
-            foot.setWidget(self.says)
-            foot.setFixedHeight(_SUMMARY)
-            self._foot: QWidget = foot
-            self.column.addWidget(self._foot)
-        else:
-            self._foot = self.says
-            self._scrolls = Rows(self.grid, self.says, gap=0 if confirming else M)
-            self.column.addWidget(self._scrolls, 1)
-        self.column.addWidget(self.error)
-        self.error.hide()
-
     def _add_buttons(self, *, confirming: bool) -> None:
-        self.cancel = QPushButton("Cancel")
-        self.cancel.clicked.connect(self.reject)
-        self.confirm = QPushButton(self.request.confirm)
-        # A yes or no may undo work, so a stray Enter answers no.
-        (self.cancel if confirming else self.confirm).setDefault(True)
-        self.confirm.clicked.connect(self._agree)
-        self._buttons = QHBoxLayout()
-        self._buttons.addStretch(1)
-        self._buttons.addWidget(self.cancel)
-        self._buttons.addWidget(self.confirm)
+        self._buttons, self.aside, self.cancel, self.confirm = form_fields.button_bar(
+            self.request.confirm,
+            confirming=confirming,
+            on_aside=self._run_aside,
+            on_cancel=self.reject,
+            on_confirm=self._agree,
+        )
         self.column.addLayout(self._buttons)
+
+    def _run_aside(self) -> None:
+        if self._aside_act is None or self._run_aside_act is None:
+            return
+        if self._run_aside_act(self._aside_act) is not None:
+            self.aside_done = True
+            self.reject()
 
     def offer(self, label: str, outcome: Done) -> None:
         """Let the box be answered with `outcome` too, by a button before the
@@ -245,11 +230,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         else:
             shown, later = asked.questions, False
         keys = [question.key for question in shown]
-        for key in [key for key in self._rows if key not in keys]:
-            for widget in self._rows.pop(key).widgets():
-                self.grid.removeWidget(widget)
-                widget.hide()
-                widget.deleteLater()
+        form_fields.clear_stale_rows(self.grid, self._rows, keys)
         labels = form_fields.mnemonic_labels(
             ["" if self._listing else q.label for q in shown]
         )
@@ -275,8 +256,18 @@ class FormWindow[Built = Command, Done = Applied](Window):
             row.label.setVisible(bool(beside))
             row.cell.show()
             row.note.setVisible(bool(question.note))
+        self._aside_act = asked.aside if self._run_aside_act is not None else None
+        show_aside = self._aside_act is not None and not self._listing
+        if self._aside_act is not None:
+            self.aside.setText(self._aside_act.label)
+        self.aside.setVisible(show_aside)
+        tail_buttons = [
+            *([] if not show_aside else [self.aside]),
+            self.cancel,
+            self.confirm,
+        ]
         order = [self._rows[key].field.widget for key in keys]
-        for first, then in itertools.pairwise([*order, self.cancel, self.confirm]):
+        for first, then in itertools.pairwise([*order, *tail_buttons]):
             QWidget.setTabOrder(first, then)
         problem = "" if later else asked.problem
         words = marked(problem or asked.says)
@@ -397,9 +388,20 @@ class FormWindow[Built = Command, Done = Applied](Window):
         """What a box over this one answers with; None if it was cancelled."""
         p, ask = self.p, self.ask
         box = FormWindow[Picked, Picked](
-            request, lambda: request, lambda x: x, p, self, ask, evaluator=evaluator
+            request,
+            lambda: request,
+            lambda x: x,
+            p,
+            self,
+            ask,
+            evaluator=evaluator,
+            run_aside=self._run_aside_act,
         )
         self.ask(box)
+        if box.aside_done:
+            self.aside_done = True
+            self.reject()
+            return None
         return box.outcome
 
     def _refused(self, words: str) -> None:

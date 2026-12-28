@@ -709,7 +709,7 @@ def test_editing_a_pack_virtue_preserves_unexposed_fields_and_allows_kind_switch
         assert "Creation experience" not in labels(off_form, {})
         # Prose edit keeps unlisted grants in original position (no rule change).
         prose_cmd = filled(off_form, {"text": "Elder of the fen."})
-        assert not prose_cmd.confirmed
+        assert prose_cmd.confirm_at is None
         assert isinstance(answer(writer, prose_cmd), Applied)
         with SagaReader.open(path) as saga:
             entries_by_id = {
@@ -773,7 +773,7 @@ def test_editing_a_held_house_rule_warns_and_confirms_only_on_rule_changes(full:
             each.key: each.now for each in request.asked({"text": "Revised."}).questions
         }
         prose_built = request.command(prose_answers)
-        assert isinstance(prose_built, SaveHouseRule) and not prose_built.confirmed
+        assert isinstance(prose_built, SaveHouseRule) and prose_built.confirm_at is None
         assert isinstance(answer(writer, prose_built), Applied)
 
         request2 = asked(
@@ -805,7 +805,10 @@ def test_editing_a_held_house_rule_warns_and_confirms_only_on_rule_changes(full:
             "characters In Play keep what they have." in says and "Gunnar" not in says
         )
         confirmed_cmd = confirm_req.command({})
-        assert isinstance(confirmed_cmd, SaveHouseRule) and confirmed_cmd.confirmed
+        assert (
+            isinstance(confirmed_cmd, SaveHouseRule)
+            and confirmed_cmd.confirm_at is not None
+        )
         assert isinstance(answer(writer, confirmed_cmd), Applied)
 
         for src, eid, title, change in (

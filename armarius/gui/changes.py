@@ -40,7 +40,7 @@ from ..port import (
     xp_table_add,
     xp_table_rows,
 )
-from ..seats import DESKTOP, Viewer
+from ..seats import Viewer
 from ..store import SagaReads, StoreError
 from . import medallions, motion
 from .eval_seam import sync_eval
@@ -109,7 +109,7 @@ class Changes:
 
         def make() -> Asks | None:
             with saga.snapshot():
-                return request(saga, DESKTOP, self.window.loaded_catalog())
+                return request(saga, self.window.viewer, self.window.loaded_catalog())
 
         return make
 
@@ -126,8 +126,9 @@ class Changes:
         if not chosen or self.window.saga is None:
             return
         saga, played_by = self.window.saga.reader, self.window.loaded_catalog
+        viewer = self.window.viewer
         found = self.window.reading(
-            lambda: bring_in(Path(chosen), saga, DESKTOP, played_by)
+            lambda: bring_in(Path(chosen), saga, viewer, played_by)
         )
         if isinstance(found, Act):
             self.ask_act(found)
@@ -192,6 +193,7 @@ class Changes:
             self.window.palette_,
             self.window,
             self.window.ask,
+            run_aside=self.ask_act,
         )
         self.window.ask(box)
         if isinstance(box.outcome, Applied):
@@ -340,7 +342,9 @@ class Changes:
                 superseded = True
             draft = raw_draft if same_year else None
             ev = (
-                xp_table_rows(saga, DESKTOP, made.id, sid, catalog, draft, age=t.age)
+                xp_table_rows(
+                    saga, self.window.viewer, made.id, sid, catalog, draft, age=t.age
+                )
                 if draft
                 else None
             )

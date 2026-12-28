@@ -16,7 +16,7 @@ from ..catalog import (
     MythicCompanionKind,
     VirtueOrFlaw,
 )
-from ..commands import ChooseHouse, ChooseMythicKind, Put, RecordsRead
+from ..commands import ChooseHouse, ChooseMythicKind, JoinHouse, Put, RecordsRead
 from ..records import Character, Chosen, Grant, TakenEntry
 from ..rules import (
     Check,
@@ -50,6 +50,7 @@ from .tradition_choices import (
     listed_tradition,
     without_gifts,
 )
+from .tradition_form import WriteTraditionForm
 
 #: What a pick says for having none, which no catalog id or record id is.
 NONE = "(none)"
@@ -92,7 +93,9 @@ class EditHouseForm:
         before = given_for(character, lambda grant: grant.by_house)
         other = other_house(context)
 
-        def answered(given: Mapping[str, Answer]) -> tuple[Asking, ChooseHouse]:
+        def answered(
+            given: Mapping[str, Answer],
+        ) -> tuple[Asking, ChooseHouse, TraditionAnswers]:
             asking = asking_of_a_house(context, given)
             now = held_house or NONE
             question = Question(
@@ -119,22 +122,26 @@ class EditHouseForm:
                 if giver
                 else TraditionAnswers()
             )
-            return asking, ChooseHouse(
-                actor=found.actor,
-                read=found.read,
-                character_id=character.id,
-                house=house.id if house else None,
-                picks=theirs.house_picks,
-                origin=origin.id if origin else None,
-                tradition_id=theirs.tradition.id if theirs.tradition else None,
-                tradition_name=theirs.name,
-                clear_tradition=theirs.none and belongs_to_tradition(character),
-                tradition_picks=theirs.required,
-                suggested=theirs.paid,
+            return (
+                asking,
+                ChooseHouse(
+                    actor=found.actor,
+                    read=found.read,
+                    character_id=character.id,
+                    house=house.id if house else None,
+                    picks=theirs.house_picks,
+                    origin=origin.id if origin else None,
+                    tradition_id=theirs.tradition.id if theirs.tradition else None,
+                    tradition_name=theirs.name,
+                    clear_tradition=theirs.none and belongs_to_tradition(character),
+                    tradition_picks=theirs.required,
+                    suggested=theirs.paid,
+                ),
+                theirs,
             )
 
         def asks(given: Mapping[str, Answer]) -> Asked:
-            asking, chosen = answered(given)
+            asking, chosen, theirs = answered(given)
             house = houses.get(chosen.house or "")
             origin = houses.get(chosen.origin or "")
 
@@ -159,6 +166,23 @@ class EditHouseForm:
                     yield f"{check.mark} {check.words.rstrip('.')} ({page})."
 
             asked = asked_with(asking, says)
+            aside = (
+                Act(
+                    label="Write it in full",
+                    form=WriteTraditionForm(
+                        character_id=character.id,
+                        name=theirs.name,
+                        house_picks=theirs.house_picks,
+                        with_house=JoinHouse(
+                            house=house.id,
+                            origin=origin.id if origin else None,
+                        ),
+                    ),
+                )
+                if viewer.role == "storyguide" and theirs.own and house is not None
+                else None
+            )
+            asked = replace(asked, aside=aside)
             later = [each.label for each in asking.unanswered if each.key != "house"]
             if later and asking.unmade:
                 return replace(asked, says=f"Next, choose: {', '.join(later)}.")

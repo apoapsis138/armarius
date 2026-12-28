@@ -38,7 +38,7 @@ from ..port import (
     saga_view,
 )
 from ..saga_list import SAGA_SUFFIX
-from ..seats import DESKTOP
+from ..seats import DESKTOP, Viewer
 from ..store import StoreError
 from . import joined, pictures, settings_window, widgets
 from .changes import Changes
@@ -79,7 +79,8 @@ class MainWindow(QMainWindow):
         #: The theme the desktop is drawn in (liveries.THEMES), and whether
         #: in its dark palette: one switch for every theme.
         self.theme, self.dark = saved_choice()
-        #: The saga on show; None on the Saga list.
+        #: Who the saga's pages are read for; open saga is None on the Saga list.
+        self.viewer: Viewer = DESKTOP
         self.saga: OpenSaga | None = None
         #: The active joined Remote-seat session and whether it is on show.
         self.joined: joined.JoinedSession | None = None
@@ -357,19 +358,19 @@ class MainWindow(QMainWindow):
                 self._draft(made is not None or mode == "In Creation")
                 added = None if self._slot is None else SHELL_PAGES.get(self._slot)
                 if added is not None:
-                    view, page = added.build(self.saga, DESKTOP, self.palette_)
+                    view, page = added.build(self.saga, self.viewer, self.palette_)
                     self._head(view, added.title)
                     return page
                 p, changes, catalog = self.palette_, self.changes, self.loaded_catalog()
                 portrait = self.saga.portrait
                 if self._slot == SAGA_CONTENT:
-                    content = saga_content_view(reader, DESKTOP, catalog)
+                    content = saga_content_view(reader, self.viewer, catalog)
                     self._head(content, "Saga Content")
                     acts = changes.ask_act, changes.bring_in
                     return SagaContentPage(content, p, *acts, before)
                 self._slot = None
                 if made is None and sheet is None:
-                    front = saga_view(reader, DESKTOP, catalog)
+                    front = saga_view(reader, self.viewer, catalog)
                     self._head(front)
                     acts = self.open_character, changes.ask_new, portrait
                     to_content = partial(self.open_page, SAGA_CONTENT)
@@ -397,28 +398,26 @@ class MainWindow(QMainWindow):
         self.headpiece.date = view.season, view.year
 
     def _worksheet(self) -> WorksheetView | None:
-        """The Worksheet on show as the host may have it now. None on any other
-        page, and once its character is made, which shows their sheet."""
+        """The Worksheet on show as the host may have it now; None elsewhere."""
         if self.saga is None or self._character is None or not self._making:
             return None
+        chosen = self.changes.chosen_years_for(self._character)
         made = character_worksheet(
             self.saga.reader,
-            DESKTOP,
+            self.viewer,
             self._character,
             self.loaded_catalog(),
-            chosen_years=self.changes.chosen_years_for(self._character),
+            chosen_years=chosen,
         )
         self._making = made is not None
         return made
 
     def _sheet(self) -> SheetView | None:
-        """The sheet on show as the host may have it now. None on any other
-        page, and once its character is gone or hidden, which shows the
-        saga's page again."""
+        """The sheet on show as the host may have it now; None elsewhere."""
         if self.saga is None or self._character is None:
             return None
         sheet = character_sheet(
-            self.saga.reader, DESKTOP, self._character, self.loaded_catalog()
+            self.saga.reader, self.viewer, self._character, self.loaded_catalog()
         )
         if sheet is None:
             self._character = None

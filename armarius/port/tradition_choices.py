@@ -50,6 +50,8 @@ class TraditionAnswers:
     #: Whether they chose to have none, which one no longer available also
     #: comes to without this.
     none: bool = False
+    #: Whether they chose 'A tradition of my own…'.
+    own: bool = False
     house_picks: tuple[Pick, ...] = ()
     required: tuple[Pick, ...] = ()
     #: What they take of it beside that, and pay for.
@@ -102,6 +104,7 @@ def ask_which(asking: Asking, context: RuleContext) -> TraditionAnswers:
         tradition=offered.get(picked),
         name=name,
         none=picked == NONE,
+        own=picked == OWN,
     )
 
 

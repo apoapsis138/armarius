@@ -487,6 +487,9 @@ def test_a_player_sees_the_sources_and_changes_none(window: MainWindow, sagas: P
     said = "\n".join(words(shown.codex.inspector))
     assert "Alys: Marsh-Born" in said and "1 character" in said
     assert "Gunnar" not in said and "another" not in said
+    [word] = [each for each in one.findChildren(QLabel) if each.text() == "In play"]
+    assert not word.testAttribute(Qt.WidgetAttribute.WA_SetCursor)
+    QTest.mouseClick(word, Qt.MouseButton.LeftButton)  # on to the card
     assert not tried
 
 
@@ -547,6 +550,46 @@ def test_a_tradition_is_switched_off_on_its_card_and_on_in_the_inspector(
     assert not unoffered(path)
     assert not faded(card(page(window), "Beast Masters"))
     assert "In play." in inspected(window)
+
+
+def test_a_click_on_a_switch_or_its_word_flips_it(window: MainWindow, sagas: Path):
+    """The click lands on the side it stands at."""
+    path = traditions(window, sagas)
+    [switch] = card(page(window), "Beast Masters").findChildren(StateSwitch)
+    on_the_knob = QPoint(switch.width() * 3 // 4, switch.height() // 2)
+    QTest.mouseClick(switch, Qt.MouseButton.LeftButton, pos=on_the_knob)
+    QApplication.processEvents()
+    assert unoffered(path) == ("tradition_beast_masters",)
+
+    one = card(page(window), "Beast Masters")
+    [word] = [each for each in one.findChildren(QLabel) if each.text() == "Out of play"]
+    assert word.testAttribute(Qt.WidgetAttribute.WA_SetCursor)  # not the card's
+    QTest.mouseClick(word, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert not unoffered(path)
+
+    click_rail(page(window).codex, "Books")
+    one = card(page(window), "The Winter Road")
+    [word] = [each for each in one.findChildren(QLabel) if each.text() == "In play"]
+    QTest.mouseClick(word, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert not sources(path)["The Winter Road"].in_play
+
+    picked = list[str]()
+    tones = {"a": "dim", "b": "dim", "c": "dim"}
+    for stops, state, enabled in (
+        ("abc", "b", True),
+        ("ab", "", True),
+        ("ab", "a", False),
+    ):
+        loose = StateSwitch(
+            stops, state, tones, next(iter(LIGHT_AND_DARK.values()))[0], picked.append
+        )
+        word = QLabel("word")
+        loose.beside(word)
+        loose.setEnabled(enabled)
+        QTest.mouseClick(word, Qt.MouseButton.LeftButton)
+    assert not picked
 
 
 def test_a_tradition_of_a_source_out_of_play_has_a_switch_that_says_why(
