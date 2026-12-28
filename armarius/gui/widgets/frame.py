@@ -58,10 +58,16 @@ def scrolled(page: QWidget | None) -> int:
 
 
 def scroll_to(page: QWidget | None, value: int) -> None:
-    """Scroll a page drawn just now to `value`, once it is laid out."""
-    if (area := scroll_area_of(page)) is not None:
-        QApplication.sendPostedEvents(area, QEvent.Type.LayoutRequest)
-        area.verticalScrollBar().setValue(value)
+    """Scroll a page drawn just now to `value`, once it is laid out at the size
+    it has in its window, as what is pinned over the scroll takes from it."""
+    if page is None or (area := scroll_area_of(page)) is None:
+        return
+    page.show()
+    holder = page.parentWidget()
+    if holder is not None and (layout := holder.layout()) is not None:
+        layout.activate()
+    QApplication.sendPostedEvents(area, QEvent.Type.LayoutRequest)
+    area.verticalScrollBar().setValue(value)
 
 
 def chapter_of(page: QWidget | None) -> str | None:

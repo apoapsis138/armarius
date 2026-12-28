@@ -154,6 +154,15 @@ def test_the_strip_and_heading_stay_in_sight_over_what_scrolls(
     assert area.verticalScrollBar().value() > 0
     assert strip.mapTo(window, QPoint(0, 0)) == before
 
+    # A step scrolled to its end is still there once drawn again.
+    end = area.verticalScrollBar().value()
+    window.redraw_in_place()
+    QApplication.processEvents()
+    again = scroll_area_of(window.page())
+    assert again is not None and again is not area
+    assert again.verticalScrollBar().value() == end
+    area = again
+
     # The years and the cap are said beside the table, the points only above it.
     said = "\n".join(words(_step(window)))
     assert "15 years at 15 xp = 225 xp" in said and "Ability cap at this age: 5" in said
