@@ -370,6 +370,7 @@ ONE_SO_FAR: dict[FactName, str] = {
 }
 #: Facts one entry of the book alone says, though a pack's could.
 ONE_OF_A_KIND: dict[FactName, str] = {
+    "no_untrained_use": "Restricted Learning alone bars it (DE p. 143)",
     "has_the_gift": "a requirement asks for The Gift without naming its entry",
     "removes_confidence": "no number says Confidence Points are never had (DE p. 135)",
     "uses_untrained": "Jack-of-All-Trades alone lifts the untrained rule (DE p. 87)",
@@ -496,17 +497,9 @@ PINNED_APPROVED_AT_TABLE = 281
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
 #: Lower `MAX_RESCUING_IN_MOMENT_2` as entries are wired, and empty the set
 #: before raising `COMPLETED_MOMENT_COUNT` past Moment 2.
-MAX_RESCUING_IN_MOMENT_2 = 65
+MAX_RESCUING_IN_MOMENT_2 = 63
 RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
     {
-        (
-            "vf_restricted_learning",
-            "That they pick five Abilities, no more and no fewer",
-        ),
-        (
-            "vf_restricted_learning",
-            "They can't use an Ability they have no score in",
-        ),
         ("vf_apprentice", "The master's orders, and the troupe's approval"),
         ("vf_lasiq", "A band of up to six fida'is, and the status they pretend to"),
         ("vf_lupus_the_wolf", "Artes Liberales above 1 would be rare"),

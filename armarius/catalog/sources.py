@@ -395,6 +395,7 @@ def _takes_what(now: Blank, was: Blank) -> bool:
         and set(was.ids) <= set(now.ids)
         and (not now.types or bool(was.types) and set(was.types) <= set(now.types))
         and (not now.no_languages or was.no_languages)
+        and (now.count is None or was.count is not None and was.count <= now.count)
     )
 
 

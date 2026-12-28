@@ -1,7 +1,7 @@
 """What the shipped General Flaws change, close, replace and take away.
 
 Books cited, all in Ars Magica Fifth Edition: Definitive Edition: pp. 87, 91,
-119, 120, 122, 126-131, 134, 135, 141, 148, 149 and 152, as each case says.
+119, 120, 122, 126-131, 134, 135, 141, 143, 148, 149 and 152, as each case says.
 """
 
 from __future__ import annotations
@@ -429,6 +429,42 @@ def test_a_flaw_counts_once_with_an_ability_and_without(
         assert rolled.total == added
         dice = base_botch_dice(rolled, adjustment=1)
         assert sum(line.amount for line in dice) == 1 + untrained + botch_dice
+
+
+FIVE = (BRAWL, "ab_swim", "ab_guile", "ab_carouse", "ab_awareness")
+
+
+def picking(*abilities: str) -> TakenEntry:
+    return flaw("restricted_learning", *(("five abilities", a) for a in abilities))
+
+
+def test_restricted_learning_names_five_abilities(path: Path, writer: SingleWriter):
+    """DE p. 143: fewer are saved and marked, and a sixth is refused."""
+    must = "They must choose five Abilities."
+    for picked in (FIVE[:4], FIVE):
+        checks = check_requirements(whoever(picking(*picked)))
+        said = [(c.mark, c.citation.page) for c in checks if c.words == must]
+        assert said == ([] if picked == FIVE else [("✘", 143)])
+    six = partial(take, writer, path, picking(*FIVE, "ab_charm"))
+    most = "They can choose no more than five Abilities."
+    assert_refused_unchanged(writer, path, six, match=most)
+    assert isinstance(take(writer, path, picking(*FIVE[:4])), Applied)
+
+
+def test_restricted_learning_lets_them_use_no_ability_without_a_score():
+    """DE p. 143: even one of the five, and one that can be used untrained."""
+    swim = SHIPPED.get("ab_swim")
+    assert isinstance(swim, Ability)
+    context = whoever(picking(*FIVE))
+    use = partial(ability_total, characteristic="strength", specialty=False)
+    with pytest.raises(ValueError) as refused:
+        use(context, swim)
+    assert str(refused.value) == (
+        f"{MAKING.name} has no score in Swim, and Restricted Learning lets them "
+        "use none without one (DE p. 143)."
+    )
+    able = replace(context.character, abilities=(AbilityXp(id=swim.id, xp=5),))
+    assert use(replace(context, character=able), swim).total == 1
 
 
 def test_each_flaw_does_what_it_says():

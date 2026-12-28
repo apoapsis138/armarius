@@ -61,6 +61,7 @@ FactName = Literal[
     "barred_from",
     "bars_positive_reputation",
     "uses_untrained",
+    "no_untrained_use",
     "zero_always_botches",
     "ignores_specialties",
     "felt_as",
@@ -143,6 +144,13 @@ class UsesUntrained(AnyFact):
     """Having no experience in an Ability hinders them less."""
 
     name: ClassVar[Literal["uses_untrained"]] = "uses_untrained"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NoUntrainedUse(AnyFact):
+    """They can't use an Ability they have no experience in."""
+
+    name: ClassVar[Literal["no_untrained_use"]] = "no_untrained_use"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -300,6 +308,7 @@ Fact = (
     | BarredFrom
     | BarsPositiveReputation
     | UsesUntrained
+    | NoUntrainedUse
     | ZeroAlwaysBotches
     | IgnoresSpecialties
     | FeltAs

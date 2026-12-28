@@ -3,12 +3,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Final
 
 from ..records import BLANK_NAME, MAX_CHOICE_LENGTH, Chosen, check_plain_id
 from .abilities import Ability
 from .effects import Answer
-from .shapes import Authored, BadField, check_non_blank, folded, naming
+from .shapes import (
+    Authored,
+    BadField,
+    check_counts,
+    check_non_blank,
+    folded,
+    naming,
+)
 from .vocabulary import BLANK_IDS, AbilityType, BlankKind
+
+_NUMBERS: Final = ("two", "three", "four", "five", "six", "seven", "eight", "nine")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -43,6 +53,8 @@ class Blank(Authored):
     if_chosen: Answer | None = None
     #: Whether one or more different Abilities fill it, each a choice of its own.
     several: bool = False
+    #: How many must fill it, where it takes several; one or more, if None.
+    count: int | None = None
 
     def __post_init__(self) -> None:
         with naming("name"):
@@ -62,6 +74,9 @@ class Blank(Authored):
             raise BadField("only an Ability can be a Language", "no_languages")
         if self.several and self.kind != "ability":
             raise BadField("only an Ability blank takes several", "several")
+        if self.count is not None and not self.several:
+            raise BadField("only a blank that takes several has a count", "count")
+        check_counts(self, "count", least=2)
 
     @property
     def asks_for_an_entry(self) -> bool:
@@ -73,6 +88,12 @@ class Blank(Authored):
         return (not self.types or ability.type in self.types) and not (
             self.no_languages and ability.is_language
         )
+
+    @property
+    def how_many(self) -> str:
+        """Its `count` of Abilities, in words."""
+        few = dict(enumerate(_NUMBERS, 2))
+        return f"{few.get(self.count or 0, self.count)} Abilities"
 
     @property
     def ids(self) -> tuple[str, ...]:

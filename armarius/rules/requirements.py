@@ -7,7 +7,7 @@ with. No type, Virtue or Flaw is named here.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import replace
 from itertools import combinations
 from typing import Final
@@ -88,9 +88,19 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
         )
         label = context.catalog.label(taken)
         step = f"What {label} requires"
-        for check in _asked(created, needs, step, asking=(entry, taken)):
+        asked = _asked(created, needs, step, asking=(entry, taken))
+        for check in (*asked, *_too_few(entry, taken, step)):
             found.setdefault(check, {})[Concern(taken.copy_id, check.words)] = None
     return tuple(replace(check, about=tuple(about)) for check, about in found.items())
+
+
+def _too_few(entry: VirtueOrFlaw, taken: TakenEntry, step: str) -> Iterator[Check]:
+    """Each blank that a set number must fill and fewer do."""
+    for blank in entry.asked_of(taken):
+        given = sum(chosen.blank == blank.name for chosen in taken.choices)
+        if blank.count and given < blank.count:
+            words = f"They must choose {blank.how_many}."
+            yield Check(step=step, mark="✘", words=words, citation=entry.citation)
 
 
 def check_raised_scores(context: RuleContext) -> tuple[Check, ...]:

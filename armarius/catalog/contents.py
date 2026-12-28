@@ -334,9 +334,10 @@ class Catalog:
     ) -> None:
         """ValueError unless what `held` chooses are answers its Virtue or Flaw
         may have, one for each blank it asks as `held` has it, or different ones
-        for a blank that takes several, and none is missing where `every` one is
-        needed. Those `kept` as they were saved may be any. Of one the catalog
-        lacks, only that no blank is filled twice can be checked."""
+        for a blank that takes several and no more than its count, and none is
+        missing where `every` one is needed. Those `kept` as they were saved may
+        be any. Of one the catalog lacks, only that no blank is filled twice can
+        be checked."""
         entry = self.get(held.id)
         blanks = entry.asked_of(held) if isinstance(entry, VirtueOrFlaw) else ()
         asks = {blank.name: blank for blank in blanks}
@@ -359,7 +360,10 @@ class Catalog:
                 else "That Virtue or Flaw has nothing to fill in."
             )
         for chosen in new:
-            self._check_choice(asks[chosen.blank], chosen)
+            blank = asks[chosen.blank]
+            self._check_choice(blank, chosen)
+            if blank.count and given.count(blank.name) > blank.count:
+                raise ValueError(f"They can choose no more than {blank.how_many}.")
         groups = list(entry.choice_groups)
         if entry.choices_differ:
             groups += [

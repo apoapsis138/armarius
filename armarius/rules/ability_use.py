@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ..catalog import DE_BOOK, Ability, Citation, UsesUntrained, ZeroAlwaysBotches
+from ..catalog import (
+    DE_BOOK,
+    Ability,
+    Citation,
+    NoUntrainedUse,
+    UsesUntrained,
+    ZeroAlwaysBotches,
+)
 from ..records import AbilityKey, AbilityXp, Characteristic
 from .abilities import USE_CITATION, ability_held, specialty_in_use
 from .access import may_ever_learn
@@ -46,6 +53,13 @@ def _resolve_held_ability(
         and not _may_try(context, ability, key.detail)
     ):
         raise ValueError(f"{character.name} has no experience in {label}.")
+    if not held.xp:
+        for entry, taken, _ in facts_in_force(context, NoUntrainedUse):
+            raise ValueError(
+                f"{character.name} has no score in {label}, and "
+                f"{context.catalog.label(taken)} lets them use none without one "
+                f"({entry.citation.printed})."
+            )
     if specialty and not specialty_in_use(context, held):
         raise ValueError(f"{character.name} has no specialty in {label}.")
     return held, label
@@ -79,7 +93,7 @@ def ability_score_total(
     `specialty` applies, each Modifier that reaches the Ability, the botch dice
     of having no experience in it (DE p. 157), and what makes any 0 with it a
     botch. `detail` picks one of several with a blank in the name, as each Area
-    Lore is. ValueError for an Ability that can't be used untrained, a specialty
+    Lore is. ValueError for an Ability that they can't use untrained, a specialty
     the character doesn't have, or a `detail` for an Ability with no blank."""
     key = AbilityKey(ability.id, detail)
     held, label = _resolve_held_ability(context, ability, key=key, specialty=specialty)

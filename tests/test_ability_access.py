@@ -614,6 +614,10 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
             "only an Ability blank takes several",
         ),
         (
+            _virtue("vf_x", blanks=[{**GROUP, "several": False, "count": 5}]),
+            "only a blank that takes several has a count",
+        ),
+        (
             _virtue("vf_x", blanks=[{**GROUP, "if_chosen": SECOND}, SECOND_ONLY]),
             "blanks.0.if_chosen: Value error, that isn't an answer to a list before it",
         ),
