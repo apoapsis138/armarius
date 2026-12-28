@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
@@ -17,7 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...catalog import Citation
+from ...catalog import BOOK_CODES, Citation
 from ...markup import BULLET, escape, markdown_text
 from ...port import Passage, Summary
 from ...rules import Breakdown
@@ -88,6 +89,7 @@ def summary_markup(
     manner: Manner = PLAIN,
     idle: bool = False,
     problem: str = "",
+    book_codes: Mapping[str, str] = BOOK_CODES,
 ) -> str:
     """Format a port `Summary` (with optional `Breakdown` and `Citation`) into
     the app's markup for the Inspector, `manner` saying how it is set out.
@@ -108,15 +110,14 @@ def summary_markup(
     terms: list[str] = []
     if breakdown is not None:
         for term in breakdown.terms:
-            where = escape(term.citation.printed)
+            where = escape(term.citation.printed_with(book_codes))
             terms.append(
                 f"[$label]{escape(term.label)}:[/] {term.amount:+d} [dim]({where})[/]"
             )
         terms += [f"[dim]{escape(note)}[/]" for note in breakdown.notes]
-    printed = escape(citation.printed) if citation is not None else ""
     description = [markdown_text(summary.description)] if summary.description else []
-    if printed and manner.source == "aside":
-        description.append(f"[dim]({printed})[/]")
+    if citation is not None and manner.source == "aside":
+        description.append(f"[dim]({escape(citation.printed_with(book_codes))})[/]")
     named = f"[b]{escape(summary.title)}[/] [dim]{escape(summary.subtitle)}[/]"
     if manner.under:
         facts.insert(0, named)
@@ -130,8 +131,8 @@ def summary_markup(
         description,
         [escape(summary.note)] if summary.note else [],
     ]
-    if printed and manner.source == "line":
-        parts.append([f"[$label]Source:[/] [i]{printed}[/i]"])
+    if citation is not None and manner.source == "line":
+        parts.append([f"[$label]Source:[/] [i]{escape(citation.in_full)}[/i]"])
     if idle:
         parts.append([f"[dim]{IDLE_HINT}[/]"])
     return "\n\n".join("\n".join(part) for part in parts if part)
@@ -186,9 +187,11 @@ class Inspector(QFrame):
     #: before can let go of its outline.
     shown = Signal()
 
-    def __init__(self, p: Palette) -> None:
+    def __init__(
+        self, p: Palette, *, book_codes: Mapping[str, str] = BOOK_CODES
+    ) -> None:
         super().__init__()
-        self.p = p
+        self.p, self.book_codes = p, book_codes
         self.setObjectName("inspector")
         lift(self, p, blur=24, drop=0)
         self.setMinimumWidth(280)
@@ -323,6 +326,7 @@ class Inspector(QFrame):
                 manner=manner,
                 idle=idle,
                 problem=problem,
+                book_codes=self.book_codes,
             ),
             symbol=symbol,
             action=action,

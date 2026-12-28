@@ -10,7 +10,6 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Protocol
 
 from ..catalog import (
-    BOOK_CODES,
     LONG_TEXT,
     Ability,
     ArtEntry,
@@ -40,7 +39,7 @@ class PageView:
     season: Season
     year: int
     #: Book and Saga source titles mapped to their short codes.
-    book_codes: tuple[tuple[str, str], ...] = tuple(BOOK_CODES.items())
+    book_codes: tuple[tuple[str, str], ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

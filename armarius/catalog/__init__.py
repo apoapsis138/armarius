@@ -179,6 +179,7 @@ from .sources import (
     problem_of,
     saga_catalog,
     source_entries,
+    title_problem,
     used_by,
     users_of,
 )
@@ -421,6 +422,7 @@ __all__ = [
     "replacement",
     "saga_catalog",
     "source_entries",
+    "title_problem",
     "titled",
     "told_of",
     "unfit_holdings",

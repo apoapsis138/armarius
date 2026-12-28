@@ -279,7 +279,7 @@ class Citation(Authored):
             with naming("page"):
                 check_int(self.page, "Citation page", minimum=1)
 
-    def printed_with(self, codes: Mapping[str, str] = BOOK_CODES) -> str:
+    def printed_with(self, codes: Mapping[str, str]) -> str:
         """As a compact citation reads: the code in `codes` or full title,
         followed by the page when one is given."""
         code = codes.get(self.book)
@@ -291,7 +291,7 @@ class Citation(Authored):
     @property
     def printed(self) -> str:
         """As a screen cites it from the shipped book codes alone."""
-        return self.printed_with()
+        return self.printed_with(BOOK_CODES)
 
     @property
     def in_full(self) -> str:

@@ -9,6 +9,7 @@ Books cited:
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
@@ -22,6 +23,7 @@ from gui_kit import (
     app_fixture,  # noqa: F401
     buttons_of,
     click_rail,
+    click_row,
     listed_in,
     pick,
     picks_in_a_list,
@@ -53,7 +55,14 @@ from PySide6.QtWidgets import (
 )
 from sources_kit import MARSH_BORN, practice
 
-from armarius.commands import Applied, Desk, DropVirtueOrFlaw, RecordsRead
+from armarius.commands import (
+    AddSource,
+    Applied,
+    Desk,
+    DropVirtueOrFlaw,
+    EditSource,
+    RecordsRead,
+)
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.listed_field import ListedField
@@ -61,7 +70,14 @@ from armarius.gui.style.opening import opening_lines
 from armarius.gui.widgets import Codex
 from armarius.gui.widgets.reading import Reading
 from armarius.gui.window import MainWindow
-from armarius.records import Character, Chosen, Grant, TakenEntry
+from armarius.records import (
+    AbilityXp,
+    Character,
+    Chosen,
+    Grant,
+    SourceEntry,
+    TakenEntry,
+)
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
@@ -341,7 +357,10 @@ def test_a_card_opens_its_text_and_says_what_is_wrong(
         _choose(window, "Magic Items")
         said = _plain(inspector.body)
         assert "Tier: Minor ✘ Magic Items is only for a Redcap. You begin" in said
-        assert "greater than Level 30. Source: DE p. 92" in said
+        assert (
+            "greater than Level 30. Source: Ars Magica Definitive Edition, p. 92"
+            in said
+        )
         assert "More" not in buttons_of(inspector)
         _choose(window, "Marsh-Born")
         assert "Fen folk." in _plain(inspector.body)
@@ -557,3 +576,210 @@ def test_what_changes_during_the_saga_is_gained_lost_and_exchanged(
 
     answers(window, partial(_goes_meanwhile, window, path, large.copy_id))
     press_on(_chapter(window), "Gain or Lose in Play")
+
+
+def _covenant_rules_entries() -> tuple[SourceEntry, ...]:
+    def _entry(entry_id: str, data: dict[str, object]) -> SourceEntry:
+        raw = json.dumps(
+            {"id": entry_id, "book": "Covenant Rules", "verified": False, **data}
+        )
+        return SourceEntry(id=entry_id, entry=raw, delivered=raw)
+
+    return (
+        _entry(
+            "cr:vf_lore",
+            {
+                "kind": "virtue",
+                "name": "Covenant Lore-Master",
+                "size": "minor",
+                "category": "general",
+                "page": 4,
+                "modifiers": [
+                    {"total": "ability", "target": "ab_awareness", "amount": 2}
+                ],
+            },
+        ),
+        _entry(
+            "cr:vf_voice",
+            {
+                "kind": "virtue",
+                "name": "Voice of the Council",
+                "size": "minor",
+                "category": "general",
+            },
+        ),
+        _entry(
+            "cr:ab_law",
+            {
+                "kind": "ability",
+                "name": "Covenant Law",
+                "type": "academic",
+                "needs_experience": True,
+                "page": 7,
+            },
+        ),
+        _entry(
+            "cr:spell_lantern",
+            {
+                "kind": "spell",
+                "name": "Lantern of the Covenant",
+                "technique": "creo",
+                "form": "ignem",
+                "level": 10,
+                "range": "Touch",
+                "duration": "Sun",
+                "target": "Individual",
+                "ritual": False,
+            },
+        ),
+        _entry(
+            "cr:house_charter",
+            {
+                "kind": "house",
+                "name": "Charter",
+                "page": 4,
+                "grants": {"entries": [{"id": "vf_tough"}]},
+                "warping": {"points": 1, "condition": "Always."},
+            },
+        ),
+    )
+
+
+def _combo_items(root: QWidget) -> list[str]:
+    return [
+        box.itemText(i)
+        for box in root.findChildren(QComboBox)
+        for i in range(box.count())
+    ]
+
+
+def _assert_abbreviations_in_theme(
+    window: MainWindow, magus_id: str, dark: bool
+) -> None:
+    window.choose_theme("Scriptorum", dark)
+    window.open_character(magus_id)
+    codex = window.page().findChild(Codex)
+    assert codex is not None
+    inspector = codex.inspector
+
+    codex.open_chapter("Virtues & Flaws")
+    _choose(window, "Covenant Lore-Master")
+    assert "Source: Covenant Rules, p. 4" in _plain(inspector.body)
+    _choose(window, "Tough")
+    assert "Source: Ars Magica Definitive Edition, p. 113" in _plain(inspector.body)
+
+    def inspect_picker(box: QDialog) -> None:
+        field = box.findChild(ListedField)
+        assert field is not None
+        items = _combo_items(field)
+        assert "CR" in items and "DE" in items and "Covenant Rules" not in items
+        for row in range(field.list.count()):
+            item = field.list.item(row)
+            if item and item.text().startswith("Voice of the Council"):
+                field.list.setCurrentRow(row)
+                break
+        QApplication.processEvents()
+        assert "Source: CR" in _plain(field.facts)
+        assert "Covenant Rules" not in _plain(field.facts)
+        box.reject()
+
+    answers(window, inspect_picker)
+    _add(window, "Add Virtues").click()
+
+    codex.open_chapter("Abilities")
+    click_row(codex.pages.currentWidget(), "Awareness")
+    QApplication.processEvents()
+    awareness_body = _plain(inspector.body)
+    assert "(CR p. 4)" in awareness_body
+    assert "Source: Ars Magica Definitive Edition, p. 161" in awareness_body
+    click_row(codex.pages.currentWidget(), "Covenant Law")
+    QApplication.processEvents()
+    assert "Source: Covenant Rules, p. 7" in _plain(inspector.body)
+
+    codex.open_chapter("Hermetic Magic")
+    magic_items = _combo_items(codex.pages.currentWidget())
+    assert "CR" in magic_items and "DE" in magic_items
+    assert "Covenant Rules" not in magic_items
+    click_row(codex.pages.currentWidget(), "Lantern of the Covenant")
+    QApplication.processEvents()
+    assert _plain(inspector.body).endswith("Source: Covenant Rules")
+
+    window.open_worksheet(magus_id)
+    ws_codex = window.page().findChild(Codex)
+    assert ws_codex is not None
+    ws_codex.open_chapter("Concept")
+    assert "CR p. 4" in " ".join(words(ws_codex.pages.currentWidget()))
+
+
+def test_saga_source_abbreviations_show_in_inspector_breakdowns_facets_and_checks(
+    window: MainWindow, sagas: Path
+) -> None:
+    """Saga source abbreviations appear in Breakdowns, Book facets, pickers and
+    Creation Checks across light and dark themes and follow EditSource live,
+    while the Inspector shows full book and source titles with page numbers."""
+    magus = Character(
+        id="ch-aldus",
+        name="Aldus",
+        known=True,
+        type="magus",
+        play_state="In Creation",
+        house="cr:house_charter",
+        abilities=(
+            AbilityXp(id="ab_awareness", xp=15),
+            AbilityXp(id="cr:ab_law", xp=5),
+        ),
+        virtues_and_flaws=(
+            TakenEntry(id="cr:vf_lore", copy_id="c-lore"),
+            TakenEntry(id="vf_tough", copy_id="c-tough"),
+        ),
+        spells=(
+            TakenEntry(id="spell_pilum_of_fire"),
+            TakenEntry(id="cr:spell_lantern"),
+        ),
+    )
+    path = saga(sagas, records=(magus,))
+    window.resize(1366, 768)
+    window.open_saga(path)
+    assert window.saga is not None
+    added = window.saga.writer.submit(
+        AddSource(
+            actor=Desk(),
+            prefix="cr",
+            abbreviation="CR",
+            title="Covenant Rules",
+            entries=_covenant_rules_entries(),
+        )
+    ).result(5)
+    assert isinstance(added, Applied)
+    QApplication.processEvents()
+
+    for dark in (False, True):
+        _assert_abbreviations_in_theme(window, magus.id, dark)
+
+    with SagaReader.open(path) as reader:
+        source_id = reader.saga_sources()[0].id
+    edited = window.saga.writer.submit(
+        EditSource(
+            actor=Desk(),
+            source_id=source_id,
+            instead_of=("CR", "Covenant Rules"),
+            abbreviation="COV",
+            title="Covenant Rules",
+        )
+    ).result(5)
+    assert isinstance(edited, Applied)
+    QApplication.processEvents()
+    window.open_character(magus.id)
+    codex = window.page().findChild(Codex)
+    assert codex is not None
+    codex.open_chapter("Abilities")
+    click_row(codex.pages.currentWidget(), "Awareness")
+    QApplication.processEvents()
+    assert "(COV p. 4)" in _plain(codex.inspector.body)
+    codex.open_chapter("Hermetic Magic")
+    assert "COV" in _combo_items(codex.pages.currentWidget())
+    window.open_worksheet(magus.id)
+    ws_codex = window.page().findChild(Codex)
+    assert ws_codex is not None
+    ws_codex.open_chapter("Concept")
+    assert "COV p. 4" in " ".join(words(ws_codex.pages.currentWidget()))

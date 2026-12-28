@@ -25,7 +25,7 @@ from .pack_merge import entry_fields, titled
 from .packs import PACK_FORMAT_VERSION, ReadPack
 from .reading import CatalogError, parse_entry
 from .references import REFERENCE_CHECKS, virtues_given
-from .shapes import BOOK_CODES, CatalogEntry
+from .shapes import BOOK_CODES, BOOK_TITLES, CatalogEntry
 from .virtues import entry_ids_in, ids_chosen
 
 Labelled = tuple[str, CatalogEntry]
@@ -94,7 +94,7 @@ def saga_catalog(books: Catalog, sources: Sequence[SagaSource]) -> Catalog:
     return replace(
         catalog,
         out_of_play=out,
-        book_codes=_book_codes(books, sources, catalog.packs),
+        book_codes=_book_codes(books, sources, catalog.packs, read),
     )
 
 
@@ -102,17 +102,25 @@ def _book_codes(
     books: Catalog,
     sources: Sequence[SagaSource],
     in_play_prefixes: Collection[str],
+    read: Mapping[str, _Read],
 ) -> Mapping[str, str]:
-    """Shipped book codes plus each Saga source's title mapped to its
-    abbreviation. In-play sources take precedence over out-of-play ones sharing
-    a title, and shipped book codes are never overwritten."""
-    out = (source for source in sources if source.prefix not in in_play_prefixes)
-    playing = (source for source in sources if source.prefix in in_play_prefixes)
-    codes = {
-        source.title: abbr
-        for source in (*out, *playing)
-        if (abbr := source.abbreviation.strip())
-    }
+    """Shipped book codes plus each Saga source's title and its own non-shipped
+    entry books mapped to its abbreviation. In-play sources override out-of-play
+    ones, a source's own title overrides another source's entry book, and
+    shipped book codes are never overwritten."""
+    out = tuple(source for source in sources if source.prefix not in in_play_prefixes)
+    playing = tuple(source for source in sources if source.prefix in in_play_prefixes)
+    ordered = (*out, *playing)
+    codes: dict[str, str] = {}
+    for source in ordered:
+        if not (abbr := source.abbreviation.strip()):
+            continue
+        for _, entry in read[source.id].entries:
+            if entry.citation.book not in books.book_codes:
+                codes[entry.citation.book] = abbr
+    for source in ordered:
+        if abbr := source.abbreviation.strip():
+            codes[source.title] = abbr
     return codes | dict(books.book_codes)
 
 
@@ -351,6 +359,28 @@ def abbreviation_problem(
         return f"{asked.text} is already a book's abbreviation."
     if asked in {NonBlankText(s.abbreviation) for s in sources if s != editing}:
         return f"The saga already has a source called {asked.text}."
+    return ""
+
+
+def title_problem(
+    title: str,
+    abbreviation: str,
+    sources: tuple[SagaSource, ...],
+    editing: SagaSource | None = None,
+) -> str:
+    """Why a new source, or `editing`, can't use `title` (falling back to
+    `abbreviation` when blank), or nothing if it can."""
+    effective = title.strip() or abbreviation.strip()
+    if not effective:
+        return ""
+    asked = NonBlankText(effective)
+    if editing is not None and asked == NonBlankText(editing.title):
+        return ""
+    shipped = {NonBlankText(name) for name in (*BOOK_CODES, *BOOK_TITLES.values())}
+    if asked in shipped:
+        return f"{asked.text} is already a book's title."
+    if asked in {NonBlankText(s.title) for s in sources if s != editing}:
+        return f"The saga already has a source titled {asked.text}."
     return ""
 
 

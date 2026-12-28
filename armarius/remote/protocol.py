@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import json
+from collections.abc import Mapping
 from dataclasses import replace
 from typing import Annotated, Any, Literal, cast
 
@@ -66,6 +67,7 @@ from ..commands.writer import Request
 from ..records import (
     Characteristic,
     Chosen,
+    NonBlankText,
     Realm,
     Record,
     SupernaturalRealm,
@@ -100,8 +102,13 @@ def _no_id(fields: dict[str, Any]) -> dict[str, Any]:
     return fields
 
 
+def _check_cited(value: str) -> str:
+    return NonBlankText(value).text
+
+
 PlainId = Annotated[str, AfterValidator(check_plain_id)]
 CatalogIdStr = Annotated[str, AfterValidator(check_catalog_id)]
+CitedText = Annotated[str, AfterValidator(_check_cited)]
 PageNumber = Annotated[int, Field(ge=1)]
 Claimed = Annotated[list[str], AfterValidator(check_claimed)]
 RecordFields = Annotated[dict[str, Any], AfterValidator(_no_id)]
@@ -1268,9 +1275,10 @@ class LineMsg(_WireModel):
     book: str
     page: PageNumber | None = None
     verified: bool
+    cited: CitedText
 
     @classmethod
-    def of(cls, line: Line) -> LineMsg:
+    def of(cls, line: Line, book_codes: Mapping[str, str]) -> LineMsg:
         return cls(
             source_id=line.source_id,
             label=line.label,
@@ -1278,6 +1286,7 @@ class LineMsg(_WireModel):
             book=line.citation.book,
             page=line.citation.page,
             verified=line.citation.verified,
+            cited=line.citation.printed_with(book_codes),
         )
 
 
@@ -1316,7 +1325,7 @@ class RollSummary(_WireModel):
     margin: int | None = None
 
     @classmethod
-    def of(cls, roll: Roll, roll_id: str) -> RollSummary:
+    def of(cls, roll: Roll, roll_id: str, book_codes: Mapping[str, str]) -> RollSummary:
         outcome, always = roll.outcome, roll.breakdown.always_botches
         return cls(
             id=roll_id,
@@ -1324,9 +1333,9 @@ class RollSummary(_WireModel):
             botches=roll.botches,
             mode=roll.die.mode,
             stress_switched_off=roll.stress_switched_off,
-            lines=[LineMsg.of(line) for line in roll.lines],
+            lines=[LineMsg.of(line, book_codes) for line in roll.lines],
             botch_dice=[
-                LineMsg.of(line)
+                LineMsg.of(line, book_codes)
                 for line in base_botch_dice(
                     roll.breakdown, adjustment=roll.botch_adjustment
                 )
@@ -1334,11 +1343,19 @@ class RollSummary(_WireModel):
             botch_adjustment=roll.botch_adjustment,
             cant_botch=roll.cant_botch,
             claimed_circumstances=sorted(roll.claimed_circumstances),
-            passed_over=[LineMsg.of(line) for line in roll.breakdown.passed_over],
-            most=None if (most := roll.breakdown.most) is None else LineMsg.of(most),
-            always_botches=None if always is None else LineMsg.of(always),
+            passed_over=[
+                LineMsg.of(line, book_codes) for line in roll.breakdown.passed_over
+            ],
+            most=(
+                None
+                if (most := roll.breakdown.most) is None
+                else LineMsg.of(most, book_codes)
+            ),
+            always_botches=(None if always is None else LineMsg.of(always, book_codes)),
             confidence_points=roll.confidence_points,
-            ease_factor=None if roll.target is None else LineMsg.of(roll.target),
+            ease_factor=(
+                None if roll.target is None else LineMsg.of(roll.target, book_codes)
+            ),
             met=None if outcome is None else outcome.met,
             margin=None if outcome is None else outcome.margin,
         )
@@ -1364,9 +1381,10 @@ class BudgetMsg(_WireModel):
     lines: list[LineMsg]
 
     @classmethod
-    def of(cls, budget: Breakdown) -> BudgetMsg:
+    def of(cls, budget: Breakdown, book_codes: Mapping[str, str]) -> BudgetMsg:
         return cls(
-            total=budget.total, lines=[LineMsg.of(line) for line in budget.lines]
+            total=budget.total,
+            lines=[LineMsg.of(line, book_codes) for line in budget.lines],
         )
 
 
@@ -1380,6 +1398,7 @@ class CheckMsg(_WireModel):
     book: str
     page: PageNumber | None = None
     verified: bool
+    cited: CitedText
     budget: BudgetMsg | None
     #: The most the step allows, worked out as a budget is.
     limit: BudgetMsg | None = None
@@ -1387,7 +1406,7 @@ class CheckMsg(_WireModel):
     pending: list[LineMsg] = Field(default_factory=list[LineMsg])
 
     @classmethod
-    def of(cls, check: Check) -> CheckMsg:
+    def of(cls, check: Check, book_codes: Mapping[str, str]) -> CheckMsg:
         return cls(
             step=check.step,
             mark=check.mark,
@@ -1395,9 +1414,10 @@ class CheckMsg(_WireModel):
             book=check.citation.book,
             page=check.citation.page,
             verified=check.citation.verified,
-            budget=check.budget and BudgetMsg.of(check.budget),
-            limit=check.limit and BudgetMsg.of(check.limit),
-            pending=[LineMsg.of(line) for line in check.pending],
+            cited=check.citation.printed_with(book_codes),
+            budget=check.budget and BudgetMsg.of(check.budget, book_codes),
+            limit=check.limit and BudgetMsg.of(check.limit, book_codes),
+            pending=[LineMsg.of(line, book_codes) for line in check.pending],
         )
 
 

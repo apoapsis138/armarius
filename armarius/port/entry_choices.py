@@ -10,7 +10,6 @@ from dataclasses import dataclass, field, replace
 from typing import Final
 
 from ..catalog import (
-    BOOK_CODES,
     NAME_BLANK,
     REALM_BLANK,
     Ability,
@@ -90,7 +89,7 @@ def types_of(entry: VirtueOrFlaw) -> str:
 def listing(
     entries: Iterable[VirtueOrFlaw],
     title: str,
-    book_codes: Mapping[str, str] = BOOK_CODES,
+    book_codes: Mapping[str, str],
 ) -> SectionView:
     """The `entries` by name, as a list to search and narrow."""
     return SectionView(
@@ -103,9 +102,7 @@ def listing(
     )
 
 
-def listed_entry(
-    entry: VirtueOrFlaw, book_codes: Mapping[str, str] = BOOK_CODES
-) -> Entry:
+def listed_entry(entry: VirtueOrFlaw, book_codes: Mapping[str, str]) -> Entry:
     """What a long list shows of `entry`, not yet taken."""
     name, book = unfilled(entry), entry.citation.book
     source = book_codes.get(book) or book
@@ -140,9 +137,7 @@ def listed_entry(
     )
 
 
-def _listed_ability(
-    ability: Ability, book_codes: Mapping[str, str] = BOOK_CODES
-) -> Entry:
+def _listed_ability(ability: Ability, book_codes: Mapping[str, str]) -> Entry:
     """What a long list shows of `ability`."""
     name, sort = ability.unfilled(), f"{ability.type} Ability".title()
     book = ability.citation.book

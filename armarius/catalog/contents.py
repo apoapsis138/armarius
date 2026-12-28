@@ -195,6 +195,16 @@ class Catalog:
         """`citation` in its compact form using this catalog's `book_codes`."""
         return citation.printed_with(self.book_codes)
 
+    def grant_citation(self, by: str, book: str, page: int | None) -> Citation:
+        """The citation for a saved grant: the giver's current book if known,
+        falling back to the saved `book`."""
+        giver = self.known(by) if by else None
+        return Citation(
+            book=giver.citation.book if giver is not None else book,
+            page=page,
+            verified=False,
+        )
+
     def get(self, entry_id: str) -> CatalogEntry | None:
         """The entry in play with that id."""
         return self.entries.get(entry_id)

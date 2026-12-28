@@ -383,7 +383,7 @@ def _how_it_came(context: RuleContext, held: TakenEntry) -> Iterator[Fact]:
     if is_given_free(context, held):
         reason = f"{grant.reason[:1].upper()}{grant.reason[1:]}"
         where = context.catalog.cite(
-            Citation(book=grant.book, page=grant.page, verified=False)
+            context.catalog.grant_citation(grant.by, grant.book, grant.page)
         )
         yield Fact(label="Why it is free", value=f"{reason} ({where})")
     if grant.gained:

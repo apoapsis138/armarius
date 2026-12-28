@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import partial
 
 from PySide6.QtCore import QEvent, QModelIndex, QObject, Qt, Signal
@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from ... import artwork
-from ...catalog import Citation
+from ...catalog import BOOK_CODES, Citation
 from ...port import Summary
 from ...rules import Breakdown
 from .. import motion, pictures
@@ -37,18 +37,14 @@ from .rows import row_chooser
 
 
 class Codex(QSplitter):
-    """The Codex body every record's page shares: a rail of chapters on
-    the left, the chosen chapter in the middle and the inspector, which
-    shows whatever was last chosen, on the right; its left-edge grip folds
-    it to a strip (fold.FoldingPane), giving the chapter its room."""
+    """A rail of chapters on the left, the chosen chapter in the middle and
+    the folding inspector on the right (fold.FoldingPane)."""
 
-    #: The Codex was resized, its columns laid out again (with
-    #: splitterMoved, what a header lined up with them listens to).
+    #: Resized, its columns laid out again (for headers lined up with them).
     resized = Signal()
     #: The chapter's and inspector's widths when it opens.
     SIZES = (900, 340)
-    #: The rail's least and greatest width (rail_width): a label longer
-    #: than the greatest is cut short with "…", whole in its tooltip.
+    #: The rail's least and greatest width; longer labels ellipsize with tooltip.
     RAIL_LEAST, RAIL_MOST = 180, 240
     #: The chapter's least width: a section's own (about 540) with the
     #: page's margins, so a narrow window (the compact header lets one be
@@ -56,12 +52,17 @@ class Codex(QSplitter):
     #: sideways.
     CHAPTER_LEAST = 560
 
-    def __init__(self, p: Palette, summary: Summary, problem: str = "") -> None:
-        """`summary` is the page's record as the inspector shows it while
-        nothing is chosen (from the port), with any `problem` the page has."""
+    def __init__(
+        self,
+        p: Palette,
+        summary: Summary,
+        problem: str = "",
+        *,
+        book_codes: Mapping[str, str] = BOOK_CODES,
+    ) -> None:
+        """`summary` is the page's record while nothing is chosen."""
         super().__init__()
-        self.p = p
-        self.inspector = Inspector(p)
+        self.p, self.inspector = p, Inspector(p, book_codes=book_codes)
         self.show_idle = partial(
             self.inspector.show_summary, summary, idle=True, problem=problem
         )
@@ -124,11 +125,10 @@ class Codex(QSplitter):
         self.setCollapsible(2, False)
         self.setStretchFactor(1, 1)
         self.fit_rail()
-        chapter, inspector = self.SIZES
         self.setSizes(
             [
                 self.rail_width(),
-                *self._room(chapter, inspector, self.inspector_pane.collapsed),
+                *self._room(*self.SIZES, self.inspector_pane.collapsed),
             ]
         )
 
@@ -485,8 +485,7 @@ class Codex(QSplitter):
         extra: QWidget | None = None,
         manner: Manner = PLAIN,
     ) -> None:
-        """Show a port `Summary` (and optional `Breakdown` and `Citation`) in
-        the Inspector, pulsing its folded strip if collapsed."""
+        """Show a port `Summary` in the Inspector, pulsing its folded strip."""
         self.inspector.show_summary(
             summary,
             breakdown=breakdown,

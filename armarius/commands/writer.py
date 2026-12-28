@@ -177,6 +177,18 @@ class SingleWriter:
             # It reads the saga as it was before any that is still kept.
             return saga_catalog(self._books, saga.saga_sources())
 
+    def book_codes_at(self, change_counter: int | None = None) -> Mapping[str, str]:
+        """The book and Saga source codes active at `change_counter`, or the
+        latest catalog's codes when None."""
+        catalogs = self._catalogs
+        if not catalogs:
+            return self._books.book_codes
+        if change_counter is not None:
+            for since, catalog in reversed(catalogs):
+                if since <= change_counter:
+                    return catalog.book_codes
+        return catalogs[-1][1].book_codes
+
     def _play_by(self, catalog: Catalog, since: int) -> None:
         """Have the saga played by `catalog` from that change on. Called before
         the change is committed, so nobody reads the one without the other. If it

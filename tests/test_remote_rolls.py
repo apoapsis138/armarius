@@ -27,8 +27,13 @@ from seat_kit import (
     writer_fixture,  # noqa: F401
 )
 
-from armarius.catalog import load_definitive_edition, load_pack
+from armarius.catalog import (
+    load_definitive_edition,
+    read_pack,
+    source_entries,
+)
 from armarius.commands import (
+    AddSource,
     Applied,
     ChooseHouse,
     Create,
@@ -782,6 +787,7 @@ async def _assert_unpaged_roll_and_checks_over_wire(
         line for line in botch_dict["lines"] if line["label"] == "Base botch die"
     )
     assert "page" not in keen_botch and base_botch["page"] == 7
+    assert keen_botch["cited"] == "HR" and base_botch["cited"] == "DE p. 7"
     assert (
         next(line.page for line in botch_msg.lines if line.label == "Keen Table Eye")
         is None
@@ -800,12 +806,15 @@ async def _assert_unpaged_roll_and_checks_over_wire(
         for line in roll_dict["rolls"][0]["lines"]
         if line["label"] == "Keen Table Eye"
     )
-    assert "page" not in keen_line
+    assert "page" not in keen_line and keen_line["cited"] == "HR"
     assert any(
-        line.label == "Keen Table Eye" and line.page is None
+        line.label == "Keen Table Eye" and line.page is None and line.cited == "HR"
         for line in roll_msg.rolls[0].lines
     )
-    assert any(line.page == 158 for line in roll_msg.rolls[0].lines)
+    assert any(
+        line.page == 158 and line.cited == "DE p. 158"
+        for line in roll_msg.rolls[0].lines
+    )
 
     await send_json(
         ana_ch,
@@ -824,9 +833,11 @@ async def _assert_unpaged_roll_and_checks_over_wire(
     house_dict = next(c for c in checks_dict["checks"] if c["step"] == "House")
     char_dict = next(c for c in checks_dict["checks"] if c["step"] == "Characteristics")
     assert "page" not in house_dict and "page" not in house_dict["pending"][0]
-    assert char_dict["page"] == 48
+    assert house_dict["cited"] == "HR" and house_dict["pending"][0]["cited"] == "HR"
+    assert char_dict["page"] == 48 and char_dict["cited"] == "DE p. 48"
     house_msg = next(c for c in checks_msg.checks if c.step == "House")
     assert house_msg.page is None and house_msg.pending[0].page is None
+    assert house_msg.cited == "HR" and house_msg.pending[0].cited == "HR"
 
 
 async def test_unpaged_and_paged_entries_round_trip_over_remote_wire(
@@ -867,14 +878,26 @@ async def test_unpaged_and_paged_entries_round_trip_over_remote_wire(
         },
         name="hr",
     )
-    catalog = load_pack(pack_dir, base=load_definitive_edition())
+    pack_entries = source_entries(read_pack(pack_dir))
     paged_grant = Grant(
         reason="Story",
         book="Ars Magica Fifth Edition: Definitive Edition",
         page=46,
         gained="In Play",
     )
-    with writer_on(saga_path, catalog=catalog) as writer:
+    with writer_on(saga_path, catalog=load_definitive_edition()) as writer:
+        assert isinstance(
+            writer.submit(
+                AddSource(
+                    actor=Desk(),
+                    prefix="hr",
+                    abbreviation="HR",
+                    title="House Rules",
+                    entries=pack_entries,
+                )
+            ).result(5),
+            Applied,
+        )
         edit_ana(
             writer,
             saga_path,

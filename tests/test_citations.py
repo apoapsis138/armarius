@@ -52,25 +52,46 @@ from armarius.store import SagaReader
 
 
 @pytest.mark.parametrize(
-    ("book", "page", "shown"),
+    ("book", "page", "shown", "full"),
     [
-        (DE_BOOK, 123, "DE p. 123"),
-        ("Houses of Hermes: True Lineages", 123, "HoH:TL p. 123"),
-        ("The Icelandic Wars", 123, "The Icelandic Wars, p. 123"),
-        ("My House Rules", 123, "My House Rules, p. 123"),
-        (DE_BOOK, None, "DE"),
-        ("Houses of Hermes: True Lineages", None, "HoH:TL"),
-        ("The Icelandic Wars", None, "The Icelandic Wars"),
-        ("My House Rules", None, "My House Rules"),
+        (DE_BOOK, 123, "DE p. 123", "Ars Magica Definitive Edition, p. 123"),
+        (
+            "Houses of Hermes: True Lineages",
+            123,
+            "HoH:TL p. 123",
+            "Houses of Hermes: True Lineages, p. 123",
+        ),
+        (
+            "The Icelandic Wars",
+            123,
+            "The Icelandic Wars, p. 123",
+            "The Icelandic Wars, p. 123",
+        ),
+        (
+            "My House Rules",
+            123,
+            "My House Rules, p. 123",
+            "My House Rules, p. 123",
+        ),
+        (DE_BOOK, None, "DE", "Ars Magica Definitive Edition"),
+        (
+            "Houses of Hermes: True Lineages",
+            None,
+            "HoH:TL",
+            "Houses of Hermes: True Lineages",
+        ),
+        ("The Icelandic Wars", None, "The Icelandic Wars", "The Icelandic Wars"),
+        ("My House Rules", None, "My House Rules", "My House Rules"),
     ],
 )
 def test_a_citation_reads_the_books_code_or_its_full_title(
-    book: str, page: int | None, shown: str
+    book: str, page: int | None, shown: str, full: str
 ) -> None:
     citation = Citation(book=book, page=page, verified=page is not None)
     assert citation.printed == shown
+    assert citation.in_full == full
     markup = summary_markup(Summary(title="An entry"), citation=citation)
-    assert f"[i]{shown}[/i]" in markup
+    assert f"[i]{full}[/i]" in markup
 
 
 def _unpaged_source() -> SagaSource:
@@ -396,7 +417,7 @@ def test_saga_source_abbreviations_reach_sheet_pickers_and_facets(
     )
     catalog = saga_catalog(load_definitive_edition(), (source,))
     grant = Grant(
-        by="house_criamon",
+        by="cr:vf_voice",
         reason="free from Covenant Charter",
         book="Covenant Rules",
         page=4,
