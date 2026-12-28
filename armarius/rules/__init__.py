@@ -110,10 +110,12 @@ from .magical_traditions import (
     check_tradition,
     choose_house_with_tradition,
     choose_tradition,
+    gives_a_tradition,
     has_tradition_house,
     is_tradition_offered,
     offered_traditions,
     resolve_house_picks,
+    similar_entries,
     switch_tradition,
 )
 from .modifiers import (
@@ -322,6 +324,7 @@ __all__ = [
     "gift_line",
     "given_by_house",
     "given_by_kind",
+    "gives_a_tradition",
     "grant_ability",
     "halvings",
     "has_apprenticeship",
@@ -388,6 +391,7 @@ __all__ = [
     "shared_apprenticeship",
     "shared_art_xp",
     "short_arts",
+    "similar_entries",
     "size_total",
     "soak_total",
     "social_statuses",

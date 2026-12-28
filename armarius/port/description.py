@@ -13,7 +13,15 @@ from itertools import zip_longest
 from textwrap import shorten
 from typing import Final
 
-from ..catalog import Catalog, CitedTable, EntryRef, House, OutOfPlay, VirtueOrFlaw
+from ..catalog import (
+    Catalog,
+    CitedTable,
+    EntryRef,
+    House,
+    MagicalTradition,
+    OutOfPlay,
+    VirtueOrFlaw,
+)
 from ..records import MOST_TRAIT, Reputation, Secret
 from ..rules import (
     PERSONALITY_CITATION,
@@ -67,6 +75,55 @@ def house_summary(house: House, catalog: Catalog) -> Summary:
         note=why_out_of_play(out) if out else "",
     )
     return with_text(details, house)
+
+
+def tradition_marked(tradition: MagicalTradition, catalog: Catalog) -> str:
+    """The name of their tradition, and that it is out of play if it is."""
+    out = catalog.set_aside(tradition.id)
+    return f"{tradition.label()}  ·  {OUT_OF_PLAY}" if out else tradition.label()
+
+
+def tradition_summary(tradition: MagicalTradition, catalog: Catalog) -> Summary:
+    """What the sheet, Worksheet and tradition picker show of `tradition`."""
+    out, required = catalog.set_aside(tradition.id), tradition.required
+
+    def named(refs: Iterable[EntryRef]) -> str:
+        return ", ".join(map(catalog.label, refs))
+
+    also = (
+        named((*required.entries, *(flaw.entry for flaw in required.flaws))),
+        *(choice.name for choice in (*required.picks, *required.slots)),
+    )
+    facts = {
+        "House Ex Miscellanea gives": named(g.entry for g in tradition.house_gifts),
+        "Also required": ", ".join(filter(None, also)),
+        "Suggested": named(tradition.suggested),
+        "Founder": tradition.founder,
+        "Culture": tradition.culture,
+    }
+    details = Summary(
+        title=tradition.label(),
+        subtitle="Magical Tradition",
+        facts=tuple(Fact(label=l, value=said) for l, said in facts.items() if said),
+        note=why_out_of_play(out) if out else "",
+    )
+    return with_text(details, tradition)
+
+
+def tradition_fact(context: SeenContext, *, empty: str = "") -> Fact:
+    """The tradition they belong to: a listed one linked to its summary, or
+    the name of one of their own."""
+    character, catalog = context.character, context.catalog
+    found = catalog.known(character.tradition_id or "")
+    if not isinstance(found, MagicalTradition):
+        name = character.tradition_name or character.tradition_id or empty
+        return Fact(label="Tradition", value=name)
+    return Fact(
+        label="Tradition",
+        value=tradition_marked(found, catalog),
+        citation=found.citation,
+        details=tradition_summary(found, catalog),
+    )
 
 
 def _told(facts: Iterable[Fact]) -> tuple[Entry, ...]:

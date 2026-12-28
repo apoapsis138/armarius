@@ -148,6 +148,25 @@ def _check_tradition_inputs(
         raise ValueError("That tradition isn't offered in this saga.")
 
 
+def gives_a_tradition(context: RuleContext, giver: House | None) -> bool:
+    """Whether joining `giver` lets them choose a tradition with it, for what
+    the House gives one of its members."""
+    return bool(giver and giver.has_traditions) and _allowance_joins_house(context)
+
+
+def similar_entries(catalog: Catalog, gift: EntryRef) -> tuple[VirtueOrFlaw, ...]:
+    """What may take the place of `gift` where a tradition says "or similar",
+    for the troupe to judge (DE p. 245)."""
+    return tuple(
+        entry
+        for entry in catalog.entries.values()
+        if isinstance(entry, VirtueOrFlaw)
+        and entry.id != gift.id
+        and not entry.grants.choices
+        and _is_similar_entry(catalog, gift, EntryRef(id=entry.id))
+    )
+
+
 def _is_similar_entry(
     catalog: Catalog, default_ref: EntryRef, chosen_ref: EntryRef
 ) -> bool:
@@ -505,7 +524,7 @@ def choose_house_with_tradition(
     ):
         raise ValueError("Cannot clear and choose a tradition at the same time.")
     giver = origin or house
-    if giver is None or not giver.has_traditions or not _allowance_joins_house(context):
+    if not gives_a_tradition(context, giver):
         if (
             tradition is not None
             or tradition_name

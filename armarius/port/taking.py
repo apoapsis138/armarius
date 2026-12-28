@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
-from typing import Final
 
 from ..catalog import (
     Catalog,
@@ -19,22 +18,18 @@ from ..commands import ChangeVirtuesAndFlaws, DropVirtueOrFlaw, Take
 from ..records import PlayState, TakenEntry
 from ..rules import (
     RuleContext,
-    as_created,
     drop_entry,
     held_copy,
     limit_reached,
     other_house,
-    points_held,
 )
 from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
-from .creation import Subject, checks_of, subject
+from .creation import SIDES, Subject, how_they_stand, subject
 from .description import ORIGIN, house_fact
 from .entry_choices import Asking, given_by_copy, listing, tick_from, unfilled
 from .forms import Act, Answer, Asked, FormRequest, Question, Ticked
 from .houses import origin_asked, told
-
-SIDES: Final[Mapping[VirtueKind, str]] = {"virtue": "Virtues", "flaw": "Flaws"}
 
 
 def may_take(seen_character: SeenCharacter) -> bool:
@@ -155,7 +150,7 @@ class AddVirtuesForm:
             )
             return Asked(
                 questions=(question,),
-                says=_standing(
+                says=how_they_stand(
                     now.then,
                     names or "Tick the entries to add.",
                     *_moved(found.context, now.then),
@@ -234,23 +229,6 @@ def _moved(context: RuleContext, then: RuleContext) -> Iterator[str]:
 def _origin(context: RuleContext) -> str:
     other = other_house(context)
     return other.origin if other else ""
-
-
-def _standing(context: RuleContext, *first: str) -> str:
-    """How their Virtues and Flaws stand, under the `first` lines: their points,
-    and what the creation rules say while those apply. Once they are In Play,
-    what was gained since counts here as it does on the sheet."""
-    making = context.character.play_state == "In Creation"
-    counted = as_created(context) if making else context
-    points = ", ".join(
-        f"{points_held(counted, kind)} in {side}" for kind, side in SIDES.items()
-    )
-    checks = (
-        f"{check.mark} {check.step}: {check.words}"
-        for check in (checks_of(context, "virtues") if making else ())
-        if check.mark in ("✘", "☞")
-    )
-    return "\n".join((*first, points, *checks))
 
 
 def _ticking(

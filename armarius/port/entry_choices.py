@@ -356,6 +356,40 @@ class Asking:
         picks = self.gifts(choices, before, under)
         return (*picks, *self._realms_of(entries, before(""), under))
 
+    def only_entry(
+        self, slot: OpenSlot, entry: VirtueOrFlaw, was: Held | None, under: str
+    ) -> EntryRef | None:
+        """Ask how `entry` fills `slot`, which takes nothing else. A lone blank
+        goes by the slot's own name, and says what it must be about."""
+        at = len(self.questions)
+        ref = self.entry(entry, was, under)
+        if len(entry.asks) == 1:
+            note = f"{slot.about[:1].upper()}{slot.about[1:]}." if slot.about else ""
+            asked = self.questions[at]
+            self.questions[at] = replace(asked, label=slot.name, note=note)
+        return ref
+
+    def one_or_similar(
+        self,
+        key: str,
+        name: str,
+        own: EntryRef,
+        others: Iterable[VirtueOrFlaw],
+        was: TakenEntry | None,
+        note: str,
+    ) -> EntryRef | None:
+        """Ask whether `own` comes, or one of the `others` in its place,
+        starting from the one that `was` there. None while a blank of the one
+        picked is empty."""
+        similar = {each.id: each for each in others}
+        listed = self._offered(similar.values(), own)
+        start = was.id if was and was.id in similar else own.id
+        picked = self._from_list(key, name, name, listed, start, note)
+        if picked not in similar:
+            return own if picked else None
+        same = was if was and was.id == picked else None
+        return self.entry(similar[picked], same, f"{key}:{picked}:")
+
     def outright(
         self,
         entry: VirtueOrFlaw,
