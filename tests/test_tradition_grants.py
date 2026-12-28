@@ -349,7 +349,7 @@ TWO_BY_NAME = [
 
 
 @pytest.mark.parametrize(
-    ("required", "marked", "free", "unmet"),
+    ("required", "marked", "free", "named"),
     [
         # Two more for the slot that was begun, or one for each Flaw.
         (
@@ -396,15 +396,45 @@ TWO_BY_NAME = [
             ["vf_reed"] * 22,
             [],
         ),
+        # Only the second Flaw needs a substitute, whatever the pick takes.
+        (
+            {
+                "picks": [
+                    {
+                        "key": "pick",
+                        "name": "pick",
+                        "options": [
+                            {"id": "vf_visions"},
+                            {"id": "vf_dwarf"},
+                            {"id": "vf_tough"},
+                        ],
+                    }
+                ],
+                "slots": [_slot("virtue")],
+                "flaws": [
+                    {**_flaw("first", "vf_dwarf"), "size": "major"},
+                    _flaw("second", "vf_weak_characteristics"),
+                ],
+            },
+            {},
+            [
+                "vf_dwarf",
+                "vf_major_ambitious",
+                "vf_visions",
+                "vf_tough",
+                "vf_quiet_magic",
+            ],
+            ["second"],
+        ),
     ],
-    ids=["begun or two Flaws", "begun or two others", "by itself", "many"],
+    ids=["begun or two Flaws", "begun or two others", "by itself", "many", "pick"],
 )
 def test_slots_that_take_minor_ones_leave_most_requirements_met(
     tmp_path: Path,
     required: dict[str, Any],
     marked: dict[str, str],
     free: list[str],
-    unmet: list[str],
+    named: list[str],
 ) -> None:
     catalog = _fen(tmp_path, REED, required=required)
     kept = tuple(
@@ -414,8 +444,8 @@ def test_slots_that_take_minor_ones_leave_most_requirements_met(
     holds = _holding(*free)
     holds = replace(holds, virtues_and_flaws=(*kept, *holds.virtues_and_flaws))
     found = _stands(catalog, holds)
-    assert [key for key in ("first", "second", "third") if key in found.words] == unmet
-    assert found.mark == ("✘" if unmet else "✔")
+    assert [key for key in ("first", "second", "third") if key in found.words] == named
+    assert found.mark == ("✔" if not named else "✘" if marked else "☞")
 
 
 def test_a_required_ability_is_a_paid_minimum(tmp_path: Path) -> None:
@@ -494,11 +524,16 @@ def test_releasing_what_a_giver_marked_keeps_what_they_have() -> None:
     )
 
 
-@pytest.mark.parametrize("holds", [("vf_small_frame",), ()], ids=["held", "new"])
+@pytest.mark.parametrize(
+    "holds",
+    [{"vf_small_frame": ""}, {}, {"vf_small_frame": "any", "vf_visions": "small"}],
+    ids=["held", "new", "again without the substitute"],
+)
 def test_a_flaw_required_by_name_is_not_picked_for_another_choice(
-    tmp_path: Path, holds: tuple[str, ...]
+    tmp_path: Path, holds: dict[str, str]
 ) -> None:
-    """It can be taken once, for the Flaw required by name, held or not."""
+    """It can be taken once, for the Flaw required by name, whether they hold it
+    already or the tradition gave it for the other choice."""
     required = {
         "slots": [_slot("any", kind="flaw")],
         "flaws": [_flaw("small", "vf_small_frame")],
@@ -507,7 +542,11 @@ def test_a_flaw_required_by_name_is_not_picked_for_another_choice(
     fen = catalog.get("fen")
     assert isinstance(fen, MagicalTradition)
     picks = (Pick(choice="any", entry=EntryRef(id="vf_small_frame")),)
-    context = _context(catalog, _holding(*holds))
+    taken = tuple(
+        TakenEntry(id=entry, grant=replace(BY_FEN, choice=key) if key else None)
+        for entry, key in holds.items()
+    )
+    context = _context(catalog, replace(MEMBER, virtues_and_flaws=taken))
     with pytest.raises(ValueError, match="can't take that again"):
         choose_tradition(context, fen, picks=picks)
 

@@ -84,15 +84,19 @@ def share_out(
         groups = [[(i, part) for part in range(1, lacks[i] + 1)] for i in split]
         groups += [[(index, 0)] for index in alone]
         found: dict[_Want, int] = {}
-        for direct in (True, False):
+
+        def fit(want: _Want, direct: bool) -> list[int]:
+            need, part = needs[want[0]], want[1] > 0
+            fitting = (
+                _meets(catalog, need, copy, part, direct=direct) for copy in free
+            )
+            return [at for at, fits_it in enumerate(fitting) if fits_it]
+
+        wants = [want for group in groups for want in group]
+        # No substitutes, then only for what isn't met yet, and then for any.
+        for loose in range(3):
             fits = {
-                want: [
-                    at
-                    for at, copy in enumerate(free)
-                    if _meets(catalog, needs[want[0]], copy, want[1] > 0, direct=direct)
-                ]
-                for group in groups
-                for want in group
+                want: fit(want, loose < (2 if want in found else 1)) for want in wants
             }
             for group in groups:
                 trial = dict(found)

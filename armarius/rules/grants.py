@@ -437,7 +437,10 @@ def give(
         ),
         copy_ids={taken.copy_id for taken in goes},
     )
+    picked: set[str] = set()
     if policy.keeps_held:
+        # What is given outright can't be left out for one of these.
+        picked = {given.entry.id for given in stays if not given.outright}
         own = [
             taken
             for taken in character.virtues_and_flaws
@@ -467,7 +470,11 @@ def give(
         else:
             roomy = _with_room(context, character, given, (*stays, *new))
             now = replace(context, character=roomy)
-            if given.outright and limit_reached(now, given.entry):
+            if (
+                given.outright
+                and given.entry.id not in picked
+                and limit_reached(now, given.entry)
+            ):
                 continue
             character = take(now, given.entry, given.gives, given.mark, given.realm)
         character = _without_spare_copies(context, character, given)
