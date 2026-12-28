@@ -178,8 +178,9 @@ def _meets(
                 need.substitute and not direct and fits_slot(need, entry, taken)
             )
         case OpenSlot():
-            size = "minor" if part else need.size
-            return entry.size == size and fits_slot(need, entry, taken)
+            pass
+    size = "minor" if part else need.size
+    return entry.size == size and fits_slot(need, entry, taken)
 
 
 def _find_one(
