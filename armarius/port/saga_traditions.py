@@ -29,7 +29,7 @@ from .description import tradition_summary
 from .forms import Act, FormRequest, actor_for
 from .house_rules import UNREAD
 from .sheet import Entry, Fact, Group, Passage, SectionView, Summary
-from .sources import UNFIT, agreeing, cited, why_not_played
+from .sources import UNFIT, agreeing, why_not_played
 
 TRADITIONS: Final = "traditions"
 _KIND: Final = "Magical Tradition"
@@ -163,7 +163,8 @@ def _view(
         details = replace(tradition_summary(tradition, catalog, in_full=True), note="")
     citation = tradition.citation if tradition else None
     if source and (citation is None or citation.book != source.title):
-        said = Fact(label="Source", value=cited(source, tradition))
+        printed = f" ({citation.printed})" if citation else ""
+        said = Fact(label="Source", value=f"{source.title}{printed}")
         details, citation = replace(details, facts=(*details.facts, said)), None
     gives = tradition is not None and tradition.house_gifts
     form = SwitchTraditionForm(tradition_id=found.key, offered=not offered)

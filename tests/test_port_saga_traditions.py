@@ -227,3 +227,5 @@ def test_the_inspector_says_all_the_book_and_the_entry_do(tmp_path: Path) -> Non
     }
     assert frost.entry.details and frost.entry.details.description == FROST["text"]
     assert not frost.entry.citation, "the source is said once"
+    damage(path, READERS, {key: FROST[key] for key in FROST if key != "page"})
+    assert facts(one(path, READERS))["Source"] == "The Winter Road (Practice Pack)"
