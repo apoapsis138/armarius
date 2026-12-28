@@ -70,9 +70,9 @@ def choose_kind(
     if kind and not may_be(without, kind.id):
         raise ValueError("Only a Mythic Companion can be of that kind.")
     gifts = _gifts(kind)
-    check_picks(context.catalog, "kind", gifts, picks)
+    checked = check_picks(context.catalog, "kind", gifts, picks)
     character = replace(context.character, mythic_kind=kind.id if kind else None)
-    character = give(replace(context, character=character), gifts, picks, _by_kind)
+    character = give(replace(context, character=character), checked)
     return settle_house(context, character)
 
 

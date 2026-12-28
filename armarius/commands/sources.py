@@ -54,6 +54,10 @@ class AddSource(SourceCommand):
             raise Refusal(f"The saga already has the pack {self.prefix}.")
         if said := catalog_queries.abbreviation_problem(self.abbreviation, sources):
             raise Refusal(said)
+        if said := catalog_queries.title_problem(
+            self.title, self.abbreviation, sources
+        ):
+            raise Refusal(said)
         added = SagaSource(
             id="",
             prefix=self.prefix,
@@ -94,6 +98,8 @@ def new_source(abbreviation: str, title: str, change: Change) -> SagaSource:
     Refusal if it can't be cited by `abbreviation`."""
     sources = change.saga.saga_sources()
     if said := catalog_queries.abbreviation_problem(abbreviation, sources):
+        raise Refusal(said)
+    if said := catalog_queries.title_problem(title, abbreviation, sources):
         raise Refusal(said)
     abbreviation, title = abbreviation.strip(), title.strip()
     taken = {source.prefix for source in sources} | change.catalog.packs.keys()
@@ -147,6 +153,10 @@ class EditSource(SourceCommand):
             raise Refusal(f"{source.title} has changed since. Look it over again.")
         if said := catalog_queries.abbreviation_problem(
             self.abbreviation, sources, source
+        ):
+            raise Refusal(said)
+        if said := catalog_queries.title_problem(
+            self.title, self.abbreviation, sources, source
         ):
             raise Refusal(said)
         abbreviation = self.abbreviation.strip()
@@ -289,7 +299,8 @@ def _validated_choices(
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RemoveSource(SourceCommand):
-    """Take the source and its entries out of the saga."""
+    """Take the source and its entries out of the saga, and forget which of its
+    traditions were switched off, for another source to have its prefix."""
 
     source_id: str
 
@@ -308,6 +319,14 @@ class RemoveSource(SourceCommand):
             )
         _refuse_if_used(source, change, "removed")
         change.write.remove_source(source.id)
+        info = change.saga.info()
+        left = tuple(
+            each
+            for each in info.unoffered_traditions
+            if not each.startswith(f"{source.prefix}:")
+        )
+        if left != info.unoffered_traditions:
+            change.write.set_info(replace(info, unoffered_traditions=left))
         return f"{source.title} was removed from the saga's sources."
 
 

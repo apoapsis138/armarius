@@ -25,6 +25,7 @@ from creation_kit import (
     send,
     stands,
     strict_fixture,  # noqa: F401
+    take_one,
     writer_fixture,  # noqa: F401
 )
 
@@ -46,7 +47,6 @@ from armarius.commands import (
     Refusal,
     Refused,
     SingleWriter,
-    TakeVirtueOrFlaw,
 )
 from armarius.records import (
     Character,
@@ -427,7 +427,7 @@ def test_a_flaw_that_limits_traits_is_marked_for_one_beyond_them(
             PersonalityTrait(name=name, score=score) for name, score in traits.items()
         ),
     )
-    taken = send(writer, path, TakeVirtueOrFlaw, entry=EntryRef(id=WEAK), picks=())
+    taken = send(writer, path, take_one, entry=EntryRef(id=WEAK), picks=())
     assert isinstance(taken, Applied)
     if strict and amiss:
         result = assert_refused_unchanged(

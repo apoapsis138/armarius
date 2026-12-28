@@ -12,10 +12,7 @@ from ..catalog import (
     Catalog,
     CatalogEntry,
     CitedTable,
-    House,
-    MagicalTradition,
     MayEnter,
-    MythicCompanionKind,
     Spell,
     VirtueOrFlaw,
     catalog_ids,
@@ -24,7 +21,6 @@ from ..records import (
     UNNAMED,
     Character,
     Chosen,
-    Grant,
     Record,
     TakenEntry,
     owner_of,
@@ -46,12 +42,9 @@ from ..seats import put_back
 from ..store import player_reference_problem
 from .command import Change, Command, RecordsRead, Refusal
 
-#: What a catalog id on a character must name, in a refusal's words. What gave
-#: something may be an entry of any kind.
+#: What a catalog id an edit adds to a character must name, in a refusal's
+#: words.
 _NAMED: Final[dict[str, type[CatalogEntry]]] = {
-    "House": House,
-    "Magical tradition": MagicalTradition,
-    "Mythic Companion kind": MythicCompanionKind,
     "Virtue or Flaw": VirtueOrFlaw,
     "Ability": Ability,
     "Spell": Spell,
@@ -137,27 +130,24 @@ def _copies(character: Character | None) -> dict[str, str]:
     return {taken.copy_id: taken.id for taken in held if taken.copy_id}
 
 
-def _copy_marks(
-    character: Character | None,
-) -> Counter[tuple[tuple[str, ...], Grant]]:
-    """Each mark that says a held copy gave something, after which held thing
-    it is on: a copy by its id, and anything else by its entry and detail."""
-    marks: Counter[tuple[tuple[str, ...], Grant]] = Counter()
+def _marks(character: Character | None) -> Counter[tuple[object, ...]]:
+    """Each mark that says what gave something, with all it is on that was
+    given: a Virtue, Flaw or spell as it was taken, and an Ability with the
+    experience given in it."""
+    marks: Counter[tuple[object, ...]] = Counter()
     if character is None:
         return marks
     for what, entries in (
         ("Virtue or Flaw", character.virtues_and_flaws),
         ("Spell", character.spells),
     ):
-        for held in entries:
-            named = (held.copy_id,) if held.copy_id else (held.id, held.detail)
-            if held.grant:
-                marks[(what, *named), held.grant] += 1
-    for held in character.abilities:
-        marks.update(
-            (("Ability", held.id, held.detail), grant) for grant in held.grants
-        )
-    return Counter({mark: n for mark, n in marks.items() if mark[1].by_copy})
+        marks.update((what, held) for held in entries if held.grant)
+    marks.update(
+        ("Ability", held.id, held.detail, held.granted_xp, grant)
+        for held in character.abilities
+        for grant in held.grants
+    )
+    return marks
 
 
 def _for_rules(character: Character, change: Change) -> RuleContext:
@@ -219,17 +209,16 @@ def _refuse_bad_apprenticeship_ages(
 def _settle_copies(new: Character, saved: Character | None) -> Character:
     """An edited character, what a copy it drops had given going too, and each
     copy it adds with an id of its own. Refuses an id the edit made up or moved
-    to another entry, and a mark it adds unless they go on holding the copy it
-    names, of the entry it names."""
+    to another entry, a mark it adds, and any change to what one is on: only a
+    Command that gives something can say what gave it."""
     had, has = _copies(saved), _copies(new)
     if has.items() - had.items():
         raise Refusal("An edit can't choose a Virtue or Flaw's copy id.")
-    settled = remove_grants(new, copy_ids=had.keys() - has.keys())
-    stay = _copies(settled)
-    for _, grant in _copy_marks(new) - _copy_marks(saved):
-        if stay.get(grant.by_copy) != grant.by:
-            raise Refusal("They hold no copy of a Virtue or Flaw that gave that.")
-    return with_copy_ids(settled)
+    if _marks(new) - _marks(saved):
+        raise Refusal(
+            "An edit can't change what a character was given, or say what gave it."
+        )
+    return with_copy_ids(remove_grants(new, copy_ids=had.keys() - has.keys()))
 
 
 def _refuse_removed_or_demoted_players(
@@ -295,9 +284,10 @@ class Create(Command):
         kept = put_back(change.viewer, change.saga, self.record, self.read.versions)
         _refuse_removed_or_demoted_players(kept, None, change)
         if isinstance(kept, Character):
+            kept = _settle_copies(kept, None)
             _refuse_unknown_ids(kept, None, change.catalog)
             _refuse_wrong_choices(kept, None, change.catalog)
-            kept = _settle_realms(_settle_copies(kept, None), None, change.catalog)
+            kept = _settle_realms(kept, None, change.catalog)
             kept = _settle_type(kept, None, change)
             _refuse_wrong_abilities(kept, None, change.catalog)
             _refuse_unoffered_states(kept, None, change)
@@ -337,9 +327,10 @@ class Put(Command):
             saved = change.saga.get(Character, kept.id).record
             if (saved.play_state, kept.play_state) == ("In Creation", "In Play"):
                 raise Refusal("A character goes In Play by finishing their creation.")
+            kept = _settle_copies(kept, saved)
             _refuse_unknown_ids(kept, saved, change.catalog)
             _refuse_wrong_choices(kept, saved, change.catalog)
-            kept = _settle_realms(_settle_copies(kept, saved), saved, change.catalog)
+            kept = _settle_realms(kept, saved, change.catalog)
             kept = _settle_type(kept, saved, change)
             _refuse_wrong_abilities(kept, saved, change.catalog)
             _refuse_unoffered_states(kept, saved, change)

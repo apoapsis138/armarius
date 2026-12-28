@@ -13,19 +13,15 @@ from ..catalog import CreationStage, VirtueFlawAllowance
 from ..records import Character, Grant
 from .context import RuleContext
 from .experience import refund_xp
-from .grants import Gift, give, is_from_type
+from .grants import Gift, check_picks, give
 from .stage_years import is_open_to
 
 
 def with_type_gifts(context: RuleContext) -> Character:
     """The character with what their type gives, in place of what any type gave
     them before. A copy they took themselves becomes the type's."""
-    return give(
-        context,
-        _gifts(context.allowance),
-        (),
-        lambda grant: is_from_type(context.catalog, grant),
-    )
+    gifts = _gifts(context.allowance)
+    return give(context, check_picks(context.catalog, "type", gifts, ()))
 
 
 def as_new_type(context: RuleContext) -> Character:

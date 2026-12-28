@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..artwork import Concept, art_symbol
+from ..catalog import BookCodes
 from ..markup import escape
 from ..port import (
     Act,
@@ -85,7 +86,7 @@ class WorksheetPage(QWidget):
         super().__init__()
         self.sheet, self.p, self.ask, self.table_actions = sheet, p, ask, actions
         self.header = PageHeader(sheet.name, sheet.subtitle, p, "character")
-        self.codex = Codex(p, sheet.summary)
+        self.codex = Codex(p, sheet.summary, book_codes=sheet.book_codes)
         self.codex.before_turn = self._flush_on_turn
         entries: dict[Pick, Entry] = {}
         shown: dict[str, Shown] = {}
@@ -111,7 +112,7 @@ class WorksheetPage(QWidget):
                 for entry in lab_entries(step.lab_years):
                     entries[Pick(lab_key, entry.key)] = entry
             if step.table is not None:
-                bought = Manner(bold=True, together=2, source="none", under=step.title)
+                bought = Manner(bold=True, together=2, under=step.title)
                 shown[step.key] = Shown(manner=bought)
                 stage_id = step.table.stage_id
                 current = actions.initial.get(stage_id) or step.table.initial_rows()
@@ -339,7 +340,11 @@ class WorksheetPage(QWidget):
             ),
             *(spells_part(each, p, self.picks, self.ask) for each in step.spells),
             *lab_parts,
-            section("Creation Checks", p, checks_view(step.checks, p)),
+            section(
+                "Creation Checks",
+                p,
+                checks_view(step.checks, p, self.sheet.book_codes),
+            ),
         )
         return area if strip is None else PinnedPage(heading, area)
 
@@ -422,7 +427,7 @@ def _lines(passage: Passage, p: Palette) -> TextBlock:
     return TextBlock("\n".join(f"  {escape(it)}" for it in passage.lines), p, mono=True)
 
 
-def checks_view(checks: Sequence[Check], p: Palette) -> QWidget:
+def checks_view(checks: Sequence[Check], p: Palette, book_codes: BookCodes) -> QWidget:
     """Each creation check, marked, with the page of its rule at the right."""
     if not checks:
         return book_text("No creation checks at this step.", p)
@@ -439,7 +444,11 @@ def checks_view(checks: Sequence[Check], p: Palette) -> QWidget:
             mark = check.mark
         line = f"{check.step}: {check.words}" if check.words else check.step
         said = book_text(f"{mark} {escape(line)}", p)
-        page = text(check.citation.printed, p["label"], serif(HINT, italic=True))
+        page = text(
+            check.citation.printed_with(book_codes),
+            p["label"],
+            serif(HINT, italic=True),
+        )
         grid.addWidget(said, row, 0)
         grid.addWidget(as_written(page), row, 1, corner)
     return box

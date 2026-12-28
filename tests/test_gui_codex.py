@@ -758,7 +758,10 @@ def test_characteristics_are_chosen_from_their_cards_and_sit_in_one_row_or_two(
         if card.accessibleName() == "Tough"
     )
     QTest.mouseClick(tough, Qt.MouseButton.LeftButton)
-    assert told.title.text() == "Tough" and "DE p. 113" in told.body.text()
+    assert (
+        told.title.text() == "Tough"
+        and "Ars Magica Definitive Edition, p. 113" in told.body.text()
+    )
     assert tough.chosen and not cards()["stamina"].chosen
     cards()["stamina"].setFocus()
     QTest.keyClick(cards()["stamina"], Qt.Key.Key_Space)
@@ -942,7 +945,7 @@ def test_art_inspector_shows_description_and_opens_more_dialog(
             and "Used at:" in body
             and "8 (+3 from Puissant Creo)" in body
             and "Creo makes things" in body
-            and "DE p. 207" in body
+            and "Ars Magica Definitive Edition, p. 207" in body
         )
         assert "A long entry:" not in body
         more = next(
@@ -964,7 +967,7 @@ def test_art_inspector_shows_description_and_opens_more_dialog(
         full_text = " ".join(words(reading))
         assert (
             "Creo magic makes things that exist independently" in full_text
-            and "DE p. 207" in full_text
+            and "Ars Magica Definitive Edition, p. 207" in full_text
             and len(full_text) > 750
         )
         reading.close()
@@ -981,7 +984,7 @@ def test_art_inspector_shows_description_and_opens_more_dialog(
             and "55 (score 11 at 66 xp)" in ignem_body
             and "fire, heat, and light" in ignem_body
             and "Form bonus: Soak against fire and cold." in ignem_body
-            and "DE p. 209" in ignem_body
+            and "Ars Magica Definitive Edition, p. 209" in ignem_body
         )
         assert not [
             b for b in inspector.findChildren(QPushButton) if b.text() == "More"

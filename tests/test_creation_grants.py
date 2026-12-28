@@ -30,6 +30,7 @@ from creation_kit import (
     stands,
     step_of,
     strict_fixture,  # noqa: F401
+    take_one,
     writer_fixture,  # noqa: F401
 )
 
@@ -44,7 +45,6 @@ from armarius.commands import (
     SetCreationXp,
     SingleWriter,
     SpendCreationXp,
-    TakeVirtueOrFlaw,
     XpSpend,
 )
 from armarius.records import (
@@ -120,7 +120,7 @@ def test_a_virtues_experience_is_a_budget_of_its_own(
     assert none.words == unknown.words and "vf_" not in none.words
     assert everything(path) == unheld
 
-    assert isinstance(ask(TakeVirtueOrFlaw, entry=ref(status)), Applied)
+    assert isinstance(ask(take_one, entry=ref(status)), Applied)
     result = spend(ask, status, buys, gives)
     step, later = step_of(result, name), step_of(result, "Later Life")
     assert step and step.mark == "✔" and step.citation.page == page
@@ -258,7 +258,7 @@ def test_two_blanks_filled_alike_give_an_ability_once(tmp_path: Path, path: Path
             writer.admit("ana", "player")
             edit(writer, path, abilities=(), virtues_and_flaws=())
             taken = EntryRef(id="vf_roamer", choices=choices)
-            result = send(writer, path, TakeVirtueOrFlaw, entry=taken)
+            result = send(writer, path, take_one, entry=taken)
         assert isinstance(result, Applied)
         assert not any(c.step.startswith("What Roamer") for c in result.checks)
         return [(a.detail, a.granted_xp) for a in held(path)[0].abilities]

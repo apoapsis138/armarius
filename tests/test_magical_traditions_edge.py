@@ -15,6 +15,7 @@ from conftest import (
     write_content_pack,
     writer_on,
 )
+from creation_kit import take_one
 
 from armarius.catalog import (
     CatalogError,
@@ -33,7 +34,6 @@ from armarius.commands import (
     ReplaceSource,
     SourceSnapshot,
     SwitchSource,
-    TakeVirtueOrFlaw,
 )
 from armarius.records import Character, Grant, TakenEntry
 from armarius.rules import NO_AURA, Pick, RuleContext, check_tradition
@@ -136,7 +136,7 @@ def test_or_minors_mix_house_overlap_and_entry_order_lock(tmp_path: Path) -> Non
         # Pre-buy Quiet Magic, then join with Quiet Magic + Inventive Genius.
         assert isinstance(
             writer.submit(
-                TakeVirtueOrFlaw(
+                take_one(
                     actor=Desk(),
                     read=RecordsRead({"ch-m": v}),
                     character_id="ch-m",

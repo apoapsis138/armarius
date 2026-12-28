@@ -109,9 +109,9 @@ def join_house(
     gifts = _gifts(context, giver)
     if giver:
         picks = tuple(_made_by(catalog, pick, giver.id) for pick in picks)
-    check_picks(catalog, "House", gifts, picks)
+    checked = check_picks(catalog, "House", gifts, picks)
     character = replace(context.character, house=house.id if house else None)
-    character = give(replace(context, character=character), gifts, picks, _by_house)
+    character = give(replace(context, character=character), checked)
     other = _only_other(replace(context, character=character))
     if origin and (other is None or house is None or other.house != house.id):
         raise ValueError(_NO_ORIGIN)

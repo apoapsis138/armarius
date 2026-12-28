@@ -82,7 +82,6 @@ from .grants import (
     Pick,
     abilities_from,
     exchange_with_gifts,
-    fits_slot,
     grant_ability,
     is_from_type,
     retake_with_gifts,
@@ -144,6 +143,7 @@ from .mythic_kinds import (
 )
 from .openings import covered
 from .options import OPTIONS, RuleKey, is_on, switched
+from .own_copies import fits_slot
 from .personality import (
     PERSONALITY_CITATION,
     HeldTrait,

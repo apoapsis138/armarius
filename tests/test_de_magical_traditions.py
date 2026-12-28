@@ -17,6 +17,7 @@ from conftest import (
     write_content_pack,
     writer_on,
 )
+from creation_kit import take_one
 
 from armarius.catalog import (
     CatalogError,
@@ -43,7 +44,6 @@ from armarius.commands import (
     SourceSnapshot,
     SwitchSource,
     SwitchTradition,
-    TakeVirtueOrFlaw,
 )
 from armarius.records import Character, Chosen, Grant, TakenEntry
 from armarius.rules import (
@@ -147,7 +147,7 @@ def test_beast_masters_package_points_and_incompatibility(tmp_path: Path) -> Non
 
         # Taking 1 Minor Flaw balances Virtues and Flaws, leaving 8 pts of each.
         flaw_res = writer.submit(
-            TakeVirtueOrFlaw(
+            take_one(
                 actor=Desk(),
                 read=RecordsRead({"ch-m": v}),
                 character_id="ch-m",
@@ -166,7 +166,7 @@ def test_beast_masters_package_points_and_incompatibility(tmp_path: Path) -> Non
 
         # Taking Deficient Technique clashes with Incompatible Arts (DE p. 243).
         bad_flaw = writer.submit(
-            TakeVirtueOrFlaw(
+            take_one(
                 actor=Desk(),
                 read=RecordsRead({"ch-m": v}),
                 character_id="ch-m",
@@ -234,7 +234,7 @@ def test_nemthengacha_and_tempestaria_including_or_similar_swap(tmp_path: Path) 
         # Buy a Major Supernatural Virtue BEFORE switching to Tempestaria, then
         # swap Whistle Up The Wind for it so the House makes that copy free.
         bought = writer.submit(
-            TakeVirtueOrFlaw(
+            take_one(
                 actor=Desk(),
                 read=RecordsRead({"ch-m": v}),
                 character_id="ch-m",
@@ -407,7 +407,7 @@ def test_guest_of_house_criamon_from_ex_miscellanea_keeps_tradition(
         _, vg = _read_version(path, "ch-g")
         assert isinstance(
             writer.submit(
-                TakeVirtueOrFlaw(
+                take_one(
                     actor=Desk(),
                     read=RecordsRead({"ch-g": vg}),
                     character_id="ch-g",
@@ -464,8 +464,9 @@ def test_guest_of_house_criamon_from_ex_miscellanea_keeps_tradition(
 def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> None:
     """In-Play leave releases by_tradition marks; leaving with source out of
     play clears House gifts; ChooseHouse without tradition fields keeps
-    membership; RemoveSource clears unoffered_traditions; ReplaceSource locks
-    house_gifts/or_similar/required while held; suggested Guest settles House."""
+    membership; SwitchSource keeps unoffered_traditions and RemoveSource
+    forgets its own; ReplaceSource locks house_gifts/or_similar/required while
+    held; suggested Guest settles House."""
     base = load_definitive_edition()
     pack_trad: dict[str, Any] = {
         "id": "ep:root",
@@ -490,7 +491,13 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
         tmp_path / "p1", {"traditions.json": [pack_trad]}, name="ep"
     )
     entries = source_entries(read_pack(pack_dir))
-    path = new_saga(tmp_path, _magus("ch-a", "A"), _magus("ch-b", "B"), info=INFO)
+    path = new_saga(
+        tmp_path,
+        _magus("ch-a", "A"),
+        _magus("ch-b", "B"),
+        # Another source's, under a prefix that starts the same.
+        info=replace(INFO, unoffered_traditions=("ep2:root",)),
+    )
 
     with writer_on(path, catalog=base) as writer:
         assert isinstance(
@@ -648,11 +655,13 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
         )
 
         # Leaving In Play releases by_tradition marks so entries survive a
-        # return to creation and no longer block RemoveSource; per SPEC-028,
-        # unoffered_traditions retains unloaded ids harmlessly.
+        # return to creation and no longer block RemoveSource.
         for cmd in (
             SwitchSource(actor=Desk(), source_id=source_id, in_play=True),
             SwitchTradition(actor=Desk(), tradition_id="ep:root", offered=False),
+            SwitchTradition(
+                actor=Desk(), tradition_id="tradition_beast_masters", offered=False
+            ),
             FinishCreation(
                 actor=Desk(), read=RecordsRead({"ch-b": v_b}), character_id="ch-b"
             ),
@@ -694,12 +703,19 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
             )
             is None
         )
-        assert isinstance(
-            writer.submit(RemoveSource(actor=Desk(), source_id=source_id)).result(5),
-            Applied,
-        )
-        with SagaReader.open(path) as saga:
-            assert "ep:root" in saga.info().unoffered_traditions
+        for cmd, unoffered in (
+            (
+                SwitchSource(actor=Desk(), source_id=source_id, in_play=False),
+                ("ep2:root", "ep:root", "tradition_beast_masters"),
+            ),
+            (
+                RemoveSource(actor=Desk(), source_id=source_id),
+                ("ep2:root", "tradition_beast_masters"),
+            ),
+        ):
+            assert isinstance(writer.submit(cmd).result(5), Applied)
+            with SagaReader.open(path) as saga:
+                assert saga.info().unoffered_traditions == unoffered
 
 
 def test_tradition_slot_and_out_of_play_house_guards(tmp_path: Path) -> None:
@@ -845,7 +861,7 @@ def test_required_no_room_switch_off_and_older_save_compatibility(
         # Already holds Minor Magical Focus (bears) -> leaves no room for wolves!
         assert isinstance(
             writer.submit(
-                TakeVirtueOrFlaw(
+                take_one(
                     actor=Desk(),
                     read=RecordsRead({"ch-m": v}),
                     character_id="ch-m",

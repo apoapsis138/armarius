@@ -15,9 +15,9 @@ can hold yet are listed at the end with what will hold them.
   in parallel on 8 workers (`-n 8 --dist worksteal`), import sorting,
   `ruff format`, `ruff check` and `pyright` in one call.
 - **Before handing a change over:** `uv run python tools/story_check.py
-  --full` runs the same checks on a clean commit and records HEAD in
-  `.git/story-check-passed/`. A single test runs on its own with
-  `uv run python -m pytest -p no:xdist tests/<file>.py::<test>`.
+  --full` runs the same checks on a clean commit and records HEAD and
+  pytest's summary line in `.git/story-check-passed/`. A single test runs on
+  its own with `uv run python -m pytest -p no:xdist tests/<file>.py::<test>`.
 - **pyright reports 0 errors in strict mode**, for every module in
   `armarius/` and `tools/` but the unported ones on `pyproject.toml`'s
   `exclude` list. `tests/test_import_contracts.py` refuses a rule turned
@@ -152,7 +152,7 @@ can hold yet are listed at the end with what will hold them.
   non-blank checks and canonical case-folded equality live in one place while
   display casing is preserved and saved/wire fields stay plain strings.
   `Citation.book` uses `NonBlankText` for trimming and non-blank validation
-  with exact title lookup in `BOOK_CODES`.
+  with title and Saga source lookup in `Catalog.book_codes` / `BOOK_CODES`.
 - **Every record and catalog field classifies entry-id references vs plain data.**
   Classify every field on `Kept` records and `Authored` catalog models in
   `FIELD_ROLES` (`armarius/catalog/field_roles.py`,

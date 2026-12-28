@@ -27,12 +27,13 @@ from pydantic import (
     model_validator,
 )
 
-from ..catalog import BeingKind, EntryRef
+from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
     AdvanceSeason,
     AwardConfidence,
     BuyCharacteristics,
     CastSpell,
+    ChangeVirtuesAndFlaws,
     ChooseHouse,
     ChooseMythicKind,
     ChooseTradition,
@@ -46,6 +47,7 @@ from ..commands import (
     RecordsRead,
     RefundCreationXp,
     RefusedFor,
+    RenameAbility,
     RollAbility,
     RollPersonality,
     RollReputation,
@@ -54,18 +56,20 @@ from ..commands import (
     SpendConfidence,
     SpendCreationXp,
     SwitchRule,
+    Take,
     TakeStartingSpell,
-    TakeVirtueOrFlaw,
     UndoSeason,
     WholeSaga,
     XpSpend,
 )
 from ..commands.confidence import MOST_NOTE
 from ..commands.rolling import RollCommand, With, WithCharacter
+from ..commands.taking import MOST_CHANGES
 from ..commands.writer import Request
 from ..records import (
     Characteristic,
     Chosen,
+    NonBlankText,
     Realm,
     Record,
     SupernaturalRealm,
@@ -100,8 +104,13 @@ def _no_id(fields: dict[str, Any]) -> dict[str, Any]:
     return fields
 
 
+def _check_cited(value: str) -> str:
+    return NonBlankText(value).text
+
+
 PlainId = Annotated[str, AfterValidator(check_plain_id)]
 CatalogIdStr = Annotated[str, AfterValidator(check_catalog_id)]
+CitedText = Annotated[str, AfterValidator(_check_cited)]
 PageNumber = Annotated[int, Field(ge=1)]
 Claimed = Annotated[list[str], AfterValidator(check_claimed)]
 RecordFields = Annotated[dict[str, Any], AfterValidator(_no_id)]
@@ -625,11 +634,22 @@ class RefundCreationXpMsg(_WireModel):
     as_role: Role
 
 
-class TakeVirtueOrFlawMsg(_WireModel):
-    type: Literal["take_virtue_or_flaw"]
+class RenameAbilityMsg(_WireModel):
+    type: Literal["rename_ability"]
     request_id: PlainId
     character_id: PlainId
     read: dict[PlainId, int]
+    #: The Ability's catalog id, and what fills its blank before and after. What
+    #: is saved may be longer than a new name may be, and is only looked for.
+    target: CatalogIdStr
+    detail: str
+    to: str = Field(min_length=1, max_length=200)
+    as_role: Role
+
+
+class TakeMsg(_WireModel):
+    """One Virtue or Flaw to be taken, or chosen in place of a copy they hold."""
+
     #: The Virtue or Flaw's catalog id, and what fills each of its blanks.
     id: CatalogIdStr
     choices: Choices = Field(default_factory=list[Chosen])
@@ -638,6 +658,28 @@ class TakeVirtueOrFlawMsg(_WireModel):
     realm: SupernaturalRealm | None = None
     #: What answers the choices the entry offers, as for a House.
     picks: list[PickMsg] = Field(default_factory=list[PickMsg], max_length=20)
+    #: The copy it is chosen in place of, by its own id. Empty for one more.
+    instead_of: PlainId | Literal[""] = ""
+    #: Whether that copy is of another entry, which this is exchanged for.
+    exchange: bool = False
+
+    @model_validator(mode="after")
+    def _exchanged_for_a_copy(self) -> TakeMsg:
+        if self.exchange and not self.instead_of:
+            raise ValueError("instead_of is required for an exchange.")
+        return self
+
+
+class ChangeVirtuesAndFlawsMsg(_WireModel):
+    """Drops, then takes. The Command limits how many there are together."""
+
+    type: Literal["change_virtues_and_flaws"]
+    request_id: PlainId
+    character_id: PlainId
+    read: dict[PlainId, int]
+    #: The copies to drop, each by its own id.
+    drops: list[PlainId] = Field(default_factory=list[str], max_length=MOST_CHANGES)
+    takes: list[TakeMsg] = Field(default_factory=list[TakeMsg], max_length=MOST_CHANGES)
     as_role: Role
 
 
@@ -703,7 +745,8 @@ CommandMessage = (
     | TakeStartingSpellMsg
     | DeclareLabSeasonsMsg
     | RefundCreationXpMsg
-    | TakeVirtueOrFlawMsg
+    | RenameAbilityMsg
+    | ChangeVirtuesAndFlawsMsg
     | DropVirtueOrFlawMsg
     | FinishCreationMsg
     | GetLatestRollMsg
@@ -859,7 +902,7 @@ def build_finish(
 
 
 def _entry(
-    message: PickMsg | GivenMsg | SuggestedPickMsg | TakeVirtueOrFlawMsg | _GivenBy,
+    message: PickMsg | GivenMsg | SuggestedPickMsg | TakeMsg | _GivenBy,
 ) -> EntryRef:
     return EntryRef(id=message.id, choices=tuple(message.choices))
 
@@ -880,10 +923,7 @@ def _pick_list(picks: list[PickMsg]) -> tuple[Pick, ...]:
 
 
 def _picks(
-    message: ChooseHouseMsg
-    | ChooseMythicKindMsg
-    | ChooseTraditionMsg
-    | TakeVirtueOrFlawMsg,
+    message: ChooseHouseMsg | ChooseMythicKindMsg | ChooseTraditionMsg | TakeMsg,
 ) -> tuple[Pick, ...]:
     return _pick_list(message.picks)
 
@@ -905,11 +945,12 @@ def _ledger_command(
     | SetCreationXpMsg
     | TakeStartingSpellMsg
     | DeclareLabSeasonsMsg
-    | RefundCreationXpMsg,
+    | RefundCreationXpMsg
+    | RenameAbilityMsg,
     actor: Seat,
 ) -> Request:
-    """`build_command` for the messages that add or take back a line of a
-    character's creation ledger."""
+    """`build_command` for the messages that change the lines of a character's
+    creation ledger."""
     match message:
         case SpendCreationXpMsg():
             return SpendCreationXp(
@@ -966,6 +1007,15 @@ def _ledger_command(
                 character_id=message.character_id,
                 line=message.line,
             )
+        case RenameAbilityMsg():
+            return RenameAbility(
+                actor=actor,
+                read=RecordsRead(message.read),
+                character_id=message.character_id,
+                target=message.target,
+                detail=message.detail,
+                to=message.to,
+            )
 
 
 def _creation_command(
@@ -973,7 +1023,7 @@ def _creation_command(
     | ChooseHouseMsg
     | ChooseMythicKindMsg
     | ChooseTraditionMsg
-    | TakeVirtueOrFlawMsg
+    | ChangeVirtuesAndFlawsMsg
     | DropVirtueOrFlawMsg,
     actor: Seat,
 ) -> Request:
@@ -1019,14 +1069,22 @@ def _creation_command(
                 house_picks=_pick_list(message.house_picks),
                 suggested=_suggested(message.suggested),
             )
-        case TakeVirtueOrFlawMsg():
-            return TakeVirtueOrFlaw(
+        case ChangeVirtuesAndFlawsMsg():
+            return ChangeVirtuesAndFlaws(
                 actor=actor,
                 read=RecordsRead(message.read),
                 character_id=message.character_id,
-                entry=_entry(message),
-                picks=_picks(message),
-                realm=message.realm,
+                drops=tuple(message.drops),
+                takes=tuple(
+                    Take(
+                        entry=_entry(each),
+                        picks=_picks(each),
+                        realm=each.realm,
+                        instead_of=each.instead_of,
+                        exchange=each.exchange,
+                    )
+                    for each in message.takes
+                ),
             )
         case DropVirtueOrFlawMsg():
             return DropVirtueOrFlaw(
@@ -1081,7 +1139,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | ChooseHouseMsg()
             | ChooseMythicKindMsg()
             | ChooseTraditionMsg()
-            | TakeVirtueOrFlawMsg()
+            | ChangeVirtuesAndFlawsMsg()
             | DropVirtueOrFlawMsg()
         ):
             return _creation_command(message, actor)
@@ -1091,6 +1149,7 @@ def build_command(message: CommandMessage, seat_id: str) -> Request:
             | TakeStartingSpellMsg()
             | DeclareLabSeasonsMsg()
             | RefundCreationXpMsg()
+            | RenameAbilityMsg()
         ):
             return _ledger_command(message, actor)
         case FinishCreationMsg():
@@ -1268,9 +1327,10 @@ class LineMsg(_WireModel):
     book: str
     page: PageNumber | None = None
     verified: bool
+    cited: CitedText
 
     @classmethod
-    def of(cls, line: Line) -> LineMsg:
+    def of(cls, line: Line, book_codes: BookCodes) -> LineMsg:
         return cls(
             source_id=line.source_id,
             label=line.label,
@@ -1278,6 +1338,7 @@ class LineMsg(_WireModel):
             book=line.citation.book,
             page=line.citation.page,
             verified=line.citation.verified,
+            cited=book_codes.cite(line.citation),
         )
 
 
@@ -1316,7 +1377,7 @@ class RollSummary(_WireModel):
     margin: int | None = None
 
     @classmethod
-    def of(cls, roll: Roll, roll_id: str) -> RollSummary:
+    def of(cls, roll: Roll, roll_id: str, book_codes: BookCodes) -> RollSummary:
         outcome, always = roll.outcome, roll.breakdown.always_botches
         return cls(
             id=roll_id,
@@ -1324,9 +1385,9 @@ class RollSummary(_WireModel):
             botches=roll.botches,
             mode=roll.die.mode,
             stress_switched_off=roll.stress_switched_off,
-            lines=[LineMsg.of(line) for line in roll.lines],
+            lines=[LineMsg.of(line, book_codes) for line in roll.lines],
             botch_dice=[
-                LineMsg.of(line)
+                LineMsg.of(line, book_codes)
                 for line in base_botch_dice(
                     roll.breakdown, adjustment=roll.botch_adjustment
                 )
@@ -1334,11 +1395,19 @@ class RollSummary(_WireModel):
             botch_adjustment=roll.botch_adjustment,
             cant_botch=roll.cant_botch,
             claimed_circumstances=sorted(roll.claimed_circumstances),
-            passed_over=[LineMsg.of(line) for line in roll.breakdown.passed_over],
-            most=None if (most := roll.breakdown.most) is None else LineMsg.of(most),
-            always_botches=None if always is None else LineMsg.of(always),
+            passed_over=[
+                LineMsg.of(line, book_codes) for line in roll.breakdown.passed_over
+            ],
+            most=(
+                None
+                if (most := roll.breakdown.most) is None
+                else LineMsg.of(most, book_codes)
+            ),
+            always_botches=(None if always is None else LineMsg.of(always, book_codes)),
             confidence_points=roll.confidence_points,
-            ease_factor=None if roll.target is None else LineMsg.of(roll.target),
+            ease_factor=(
+                None if roll.target is None else LineMsg.of(roll.target, book_codes)
+            ),
             met=None if outcome is None else outcome.met,
             margin=None if outcome is None else outcome.margin,
         )
@@ -1364,9 +1433,10 @@ class BudgetMsg(_WireModel):
     lines: list[LineMsg]
 
     @classmethod
-    def of(cls, budget: Breakdown) -> BudgetMsg:
+    def of(cls, budget: Breakdown, book_codes: BookCodes) -> BudgetMsg:
         return cls(
-            total=budget.total, lines=[LineMsg.of(line) for line in budget.lines]
+            total=budget.total,
+            lines=[LineMsg.of(line, book_codes) for line in budget.lines],
         )
 
 
@@ -1380,6 +1450,7 @@ class CheckMsg(_WireModel):
     book: str
     page: PageNumber | None = None
     verified: bool
+    cited: CitedText
     budget: BudgetMsg | None
     #: The most the step allows, worked out as a budget is.
     limit: BudgetMsg | None = None
@@ -1387,7 +1458,7 @@ class CheckMsg(_WireModel):
     pending: list[LineMsg] = Field(default_factory=list[LineMsg])
 
     @classmethod
-    def of(cls, check: Check) -> CheckMsg:
+    def of(cls, check: Check, book_codes: BookCodes) -> CheckMsg:
         return cls(
             step=check.step,
             mark=check.mark,
@@ -1395,9 +1466,10 @@ class CheckMsg(_WireModel):
             book=check.citation.book,
             page=check.citation.page,
             verified=check.citation.verified,
-            budget=check.budget and BudgetMsg.of(check.budget),
-            limit=check.limit and BudgetMsg.of(check.limit),
-            pending=[LineMsg.of(line) for line in check.pending],
+            cited=book_codes.cite(check.citation),
+            budget=check.budget and BudgetMsg.of(check.budget, book_codes),
+            limit=check.limit and BudgetMsg.of(check.limit, book_codes),
+            pending=[LineMsg.of(line, book_codes) for line in check.pending],
         )
 
 

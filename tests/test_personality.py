@@ -19,6 +19,7 @@ import pytest
 from conftest import (
     INFO,
     Falls,
+    KeepAsIs,
     assert_refused_unchanged,
     made_up_pack,
     new_saga,
@@ -126,7 +127,7 @@ def path(tmp_path: Path) -> Path:
 
 def ask(
     path: Path,
-    asked: RollPersonality | RollReputation | Put | SwitchRule,
+    asked: RollPersonality | RollReputation | Put | KeepAsIs | SwitchRule,
     *faces: int,
     catalog: Catalog | None = None,
 ) -> Result:
@@ -380,8 +381,7 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
         taken_as("vf_house_outcast", "Bath"),
         taken_as("vf_house_outcast", "York", grant=free),
     )
-    edited = replace(DARIUS, virtues_and_flaws=entries)
-    held = Put(actor=Desk(), read=READ, record=edited, words="Cast out.")
+    held = KeepAsIs(record=replace(DARIUS, virtues_and_flaws=entries))
     assert isinstance(ask(path, held, catalog=pack), Applied)
     asked = replace(HEARD, read=RecordsRead({"ch": 2}), given_by=york)
     exile = replace(asked, content="Exile from York", reputation_type=GUILD, step=15)
@@ -917,7 +917,7 @@ def test_an_entry_may_hold_a_personality_roll_to_a_most(
     total = int(said.partition("counted as ")[2].split()[0] if "," in said else said)
     assert (made.total, made.outcome) == (total, (total >= 6, total - 6))
     assert f" = {said} vs 6" in dice_line(made, "Brave +1")
-    told = RollSummary.of(made, "r1")
+    told = RollSummary.of(made, "r1", catalog.codes)
     assert (told.total, told.most and told.most.label) == (total, most)
 
     heard = ask(

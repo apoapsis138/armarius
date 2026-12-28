@@ -110,8 +110,8 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 
 **New Source** makes one with no House rules in it, in play. **Import Pack** asks for a pack's folder, then lists what it adds. **You type:**
 
-- **Abbreviation**, which its entries cite. It is short, like a book's, and not one a sourcebook or another source already uses.
-- **Title**, or nothing to have it go by its abbreviation.
+- **Abbreviation**, which its entries cite in pickers, Book filters, Breakdowns and Creation Checks. It is short, like a book's, and not one a sourcebook or another source already uses.
+- **Title**, shown in the Inspector, or nothing to have it go by its abbreviation. Not one a sourcebook or another source already uses.
 
 **Edit** changes the abbreviation and title of the source you have clicked. House rules that cite its old title cite the new one. Characters keep what they have from it.
 
@@ -374,7 +374,7 @@ A character who belongs to a magical tradition has a chapter with its name: what
 - **In Creation**, whoever runs or plays the character may choose. Leaving a tradition takes back what it brought.
 - **In Play**, only their storyguide may, and only the tradition changes. Their Virtues and Flaws stay as they are, and joining another gives nothing new.
 
-**House Ex Miscellanea** gives its magi a minor Hermetic Virtue, a major non-Hermetic Virtue and a major Hermetic Flaw free, and their tradition says which (DE pp. 46, 243). What else it requires is paid for as usual. Some entries may be changed for a similar one, and the note says when. **Suggested** lists others to take at the normal cost.
+**House Ex Miscellanea** gives its magi a minor Hermetic Virtue, a major non-Hermetic Virtue and a major Hermetic Flaw free, and their tradition says which (DE pp. 46, 243). What else it requires is paid for as usual. A required Ability must have a score of at least 1. Where the note says so, an entry may be changed for a similar one: one of the same kind and size that shares a type with it and fits the House's slot. **Suggested** lists others to take at the normal cost.
 
 **Outside that House** anyone may belong to a tradition, such as a companion trained by one. It gives them nothing free. **Virtues and Flaws** lists what it could bring, to take and pay for or leave.
 

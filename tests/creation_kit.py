@@ -26,6 +26,7 @@ from typing import Any
 import pytest
 from conftest import (
     INFO,
+    KeepAsIs,
     made_up_pack,
     new_saga,
     ref,
@@ -48,6 +49,7 @@ from armarius.catalog import (
 from armarius.commands import (
     Actor,
     Applied,
+    ChangeVirtuesAndFlaws,
     Command,
     Desk,
     DropVirtueOrFlaw,
@@ -60,13 +62,14 @@ from armarius.commands import (
     Seat,
     SingleWriter,
     SwitchRule,
-    TakeVirtueOrFlaw,
+    Take,
 )
 from armarius.records import (
     AbilityXp,
     Character,
     Grant,
     SagaInfo,
+    SupernaturalRealm,
     TakenEntry,
 )
 from armarius.rules import (
@@ -238,6 +241,18 @@ def send(
     """Ask `command` of Darius, as the saga now keeps them."""
     made = command(actor=actor, read=held(path)[1], character_id="ch", **asked)
     return writer.submit(made).result(10)
+
+
+def take_one(
+    *,
+    entry: EntryRef,
+    picks: tuple[Pick, ...] = (),
+    realm: SupernaturalRealm | None = None,
+    **asked: Any,
+) -> ChangeVirtuesAndFlaws:
+    """The Command that takes that one Virtue or Flaw and nothing else."""
+    take = Take(entry=entry, picks=picks, realm=realm)
+    return ChangeVirtuesAndFlaws(takes=(take,), **asked)
 
 
 def picked(*picks: tuple[str, str, str]) -> tuple[Pick, ...]:
@@ -520,6 +535,13 @@ def edit(writer: SingleWriter, path: Path, **changed: Any) -> None:
         assert isinstance(writer.submit(asked).result(10), Applied)
 
 
+def place(writer: SingleWriter, path: Path, **changed: Any) -> None:
+    """Set up what no edit could: a House or a kind without what it gives, or a
+    mark that something was given."""
+    record = replace(held(path)[0], **changed)
+    assert isinstance(writer.submit(KeepAsIs(record=record)).result(10), Applied)
+
+
 def checks_of(writer: SingleWriter, path: Path) -> tuple[Check, ...]:
     asked = FinishCreation(actor=ANA, read=held(path)[1], character_id="ch")
     with SagaReader.open(path) as saga:
@@ -551,9 +573,7 @@ def vf_entry(key: str, kind: str, size: str) -> dict[str, object]:
 def take(
     writer: SingleWriter, path: Path, entry: str, *picks: tuple[str, str, str]
 ) -> Result:
-    return send(
-        writer, path, TakeVirtueOrFlaw, entry=EntryRef(id=entry), picks=picked(*picks)
-    )
+    return send(writer, path, take_one, entry=EntryRef(id=entry), picks=picked(*picks))
 
 
 def the(checks: tuple[Check, ...], step: str) -> Check:

@@ -334,7 +334,7 @@ def _vis_lines(
     unit = count(pawns, "pawn")
     full = f"Vis: up to {unit} ({ab_name} × {per})"
     short = f"Vis: up to {unit}"
-    cite = stage.lab_work.citation.printed
+    cite = stage.lab_work.citation.printed_with(context.catalog.book_codes)
     score = pawns // per if per else 0
     tip = f"{ab_name} {score} × {per} = {unit} ({cite}; does not carry over)"
     return pawns, full, short, tip

@@ -37,6 +37,7 @@ from creation_kit import (
     held,
     marks,
     path_fixture,  # noqa: F401
+    place,
     saga_at,
     seed,
     send,
@@ -292,8 +293,8 @@ def test_every_overspend_is_marked_and_a_strict_saga_holds_it_back(
         path = saga_at(Path(folder), strict=strict)
         with writer_on(path, catalog=drawn()) as writer:
             writer.admit("ana", "player")
-            edit(writer, path, type="magus", house="house_plain", year_of_birth=SERVED)
-            edit(writer, path, abilities=LEAST, virtues_and_flaws=SUITED)
+            place(writer, path, type="magus", house="house_plain", year_of_birth=SERVED)
+            place(writer, path, abilities=LEAST, virtues_and_flaws=SUITED)
             expected = Worksheet()
 
             for who, name, value in steps:
@@ -387,7 +388,7 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
     spend, so nothing takes it back or calls it amiss."""
     grant = Grant(reason="House Ours", book="House Rules", page=9)
     given = AbilityXp(id="ab_awareness", xp=5, granted_xp=5, grants=(grant,))
-    edit(writer, path, abilities=(given,), type="companion")
+    place(writer, path, abilities=(given,), type="companion")
     language = {"target": "ab_living_language"}
     before = everything(path)
     for result in (
@@ -585,7 +586,7 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
     given = Grant(reason="Taught by a friend", book="House Rules", page=9)
     swim = AbilityXp(id="ab_swim", xp=15, granted_xp=5, grants=(given,))
     others = tuple(a for a in held(path)[0].abilities if a.id != "ab_swim")
-    edit(writer, path, abilities=(*others, swim))
+    place(writer, path, abilities=(*others, swim))
     assert isinstance(ask(LATER, row("ab_swim", 20, words="Lakes")), Applied)
     assert isinstance(ask(CHILDHOOD, row("ab_swim", 5, words="Lakes")), Applied)
     now, _ = held(path)
@@ -709,7 +710,7 @@ def test_experience_spent_where_the_book_doesnt_allow_is_saved_and_marked(
     words: str,
 ):
     send(writer, path, BuyCharacteristics, scores={"stamina": 1})
-    edit(writer, path, abilities=LEAST[2:], virtues_and_flaws=RANKED)
+    place(writer, path, abilities=LEAST[2:], virtues_and_flaws=RANKED)
     native = {"target": "ab_living_language", "detail": "Occitan"}
     assert isinstance(
         send(writer, path, SpendCreationXp, budget=NATIVE, amount=60, **native), Applied

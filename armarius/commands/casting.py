@@ -42,7 +42,7 @@ class CastSpell(RollCommand):
         if known is None or not isinstance(spell, Spell):
             raise Refusal(f"{character.name} knows no such spell.")
         if stops := hindrance(context, "hermetic_magic"):
-            raise Refusal(f"{stops.words} ({stops.citation.printed}).")
+            raise Refusal(f"{stops.words} ({context.catalog.cite(stops.citation)}).")
         if spell.ritual:
             raise Refusal(
                 f"{spell.label(known.detail)} is a Ritual, not a Formulaic spell "
