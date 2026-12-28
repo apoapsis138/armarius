@@ -29,12 +29,14 @@ from armarius.catalog import (
     source_entries,
 )
 from armarius.commands import (
+    AddEmptySource,
     AddSource,
     AdvanceSeason,
     Applied,
     Command,
     Desk,
     DropVirtueOrFlaw,
+    EditSource,
     NeedsConfirmation,
     Put,
     RecordsRead,
@@ -229,11 +231,29 @@ def test_an_entry_kept_in_the_saga_passes_the_checks_a_file_does(
         assert isinstance(answer(writer, off), Applied)
 
 
+def edited_by_hand(path: Path) -> SagaSource:
+    """Have the saga's source with its first entry its own and one deleted."""
+    with SagaStore.open(path) as saga:
+        [source] = saga.saga_sources()
+        first, *rest = source.entries
+        source = replace(
+            source,
+            entries=(replace(first, delivered=None), *rest),
+            deleted_ids=("practice:gone",),
+        )
+        with saga.write() as tx:
+            tx.keep_source(source)
+        assert saga.saga_sources() == (source,)
+    return source
+
+
 def test_undoing_a_season_puts_the_sources_and_their_entries_back(
     tmp_path: Path, path: Path
 ):
     with writer_on(path) as writer:
         first = bring_in(writer, pack(tmp_path, MARSH_BORN))
+    edited_by_hand(path)
+    with writer_on(path) as writer:
         with SagaReader.open(path) as saga:
             as_it_was = saga.saga_sources()
             counter = saga.change_counter
@@ -256,11 +276,28 @@ def test_an_export_carries_the_sagas_sources(tmp_path: Path, path: Path):
     with writer_on(path) as writer:
         source = bring_in(writer, pack(tmp_path, MARSH_BORN, FEN_LORE))
         answer(writer, SwitchSource(actor=Desk(), source_id=source, in_play=False))
+    kept = edited_by_hand(path)
     (tmp_path / "copy").mkdir()
     with SagaStore.open(path) as saga:
         text = export_saga(saga)
         with import_saga(text, tmp_path / "copy" / path.name) as copy:
-            assert copy.saga_sources() == saga.saga_sources() != ()
+            assert copy.saga_sources() == saga.saga_sources() == (kept,)
+    older = json.loads(text)
+    del older["sources"][0]["deleted_ids"]
+    (tmp_path / "older").mkdir()
+    with import_saga(json.dumps(older), tmp_path / "older" / path.name) as copy:
+        assert copy.saga_sources() == (replace(kept, deleted_ids=()),)
+    for wrong in (
+        ["practice:marsh_born"],
+        ["practice:gone", "practice:gone"],
+        ["vale:gone"],
+        ["practice:../gone"],
+    ):
+        hostile = json.loads(text)
+        hostile["sources"][0]["deleted_ids"] = wrong
+        with pytest.raises(InvalidRecord):
+            import_saga(json.dumps(hostile), tmp_path / "older" / "Hostile.armarius")
+        assert not (tmp_path / "older" / "Hostile.armarius").exists()
     twice = json.loads(text)
     twice["sources"] *= 2
     (tmp_path / "other").mkdir()
@@ -268,6 +305,7 @@ def test_an_export_carries_the_sagas_sources(tmp_path: Path, path: Path):
         import_saga(json.dumps(twice), tmp_path / "other" / path.name)
 
 
+VALE = ({**FEN_LORE, "id": "vale:fen_lore", "book": "Practice Pack"},)
 REED = {**MARSH_BORN, "id": "practice:reed", "name": "Reed", "modifiers": []}
 CHOOSER = {
     **REED,
@@ -655,9 +693,15 @@ def test_only_a_storyguide_changes_the_sagas_sources(
         with SagaReader.open(path) as saga:
             before = saga.saga_sources(), saga.change_counter
         had = before[0][0].entries
+        assert '"book": "Practice Pack"' in had[0].entry
+        renamed = had[0].entry.replace('"Practice Pack"', '"Two"')
+        if role == "storyguide":
+            had = (replace(had[0], entry=renamed),)
         writer.admit("ana", role)
         ana = Seat("ana")
         for asked in (
+            AddEmptySource(actor=ana, abbreviation="HR", title=""),
+            EditSource(actor=ana, source_id=source, abbreviation="P2", title="Two"),
             SwitchSource(actor=ana, source_id=source, in_play=False),
             ReplaceSource(
                 actor=ana, source_id=source, instead_of=had, entries=(), keeping=()
@@ -672,6 +716,86 @@ def test_only_a_storyguide_changes_the_sagas_sources(
         with SagaReader.open(path) as saga:
             unchanged = before == (saga.saga_sources(), saga.change_counter)
             assert unchanged == (role == "player")
+
+
+def own_sources(path: Path) -> tuple[SagaSource, ...]:
+    with SagaReader.open(path) as saga:
+        return saga.saga_sources()
+
+
+def test_a_new_source_is_empty_and_in_play_under_a_prefix_no_other_has(
+    tmp_path: Path, path: Path
+):
+    with writer_on(path) as writer:
+        bring_in(writer, pack(tmp_path, MARSH_BORN), "PP", "Something else")
+        for abbreviation, title in (
+            ("HR", " House Rules "),
+            ("H2", "House  rules!"),
+            ("Pr", "Practice"),
+            ("Æ1", "Æthelréd's"),
+            ("規", "規則"),
+            ("則", ""),
+            ("L1", "l" * 90),
+            ("L2", "l" * 90),
+        ):
+            made = AddEmptySource(actor=Desk(), abbreviation=abbreviation, title=title)
+            assert isinstance(answer(writer, made), Applied)
+        for abbreviation in ("hr", "DE", " ", "a;b"):
+            again = AddEmptySource(actor=Desk(), abbreviation=abbreviation, title="New")
+            assert_refused_unchanged(writer, path, again)
+        catalog = played(writer, path)
+    _, *made = own_sources(path)
+    assert [(each.prefix, each.title) for each in made] == [
+        ("house_rules", "House Rules"),
+        ("house_rules_2", "House  rules!"),
+        ("practice_2", "Practice"),
+        ("thelred_s", "Æthelréd's"),
+        ("source", "規則"),
+        ("source_2", "則"),
+        ("l" * 64, "l" * 90),
+        ("l" * 62 + "_2", "l" * 90),
+    ]
+    assert all(each.in_play and not each.entries for each in made)
+    assert {each.prefix for each in made} <= catalog.packs.keys()
+
+
+def test_editing_a_source_changes_only_its_names_and_what_cited_them(
+    tmp_path: Path, path: Path
+):
+    elsewhere = {**FEN_LORE, "book": "Another Book"}
+    marsh = TakenEntry(id="practice:marsh_born")
+    with writer_on(path) as writer:
+        source = bring_in(writer, pack(tmp_path, MARSH_BORN, elsewhere))
+        bring_in(writer, pack(tmp_path, *VALE, name="vale"), "VU", "Vale")
+    holding(path, marsh)
+    [was, vale] = own_sources(path)
+
+    def edit(abbreviation: str, title: str) -> EditSource:
+        return EditSource(
+            actor=Desk(), source_id=source, abbreviation=abbreviation, title=title
+        )
+
+    with writer_on(path) as writer:
+        for abbreviation in ("vu", "DE", ""):
+            assert_refused_unchanged(writer, path, edit(abbreviation, "Usk"))
+        gone = replace(edit("X", "X"), source_id="source-gone")
+        assert_refused_unchanged(writer, path, gone, match="no longer has")
+
+        assert isinstance(answer(writer, edit("pp", " Usk Rules ")), Applied)
+        cited = played(writer, path).get("practice:marsh_born")
+        assert cited is not None and cited.citation.book == "Usk Rules"
+        now, beside = own_sources(path)
+        assert beside == vale
+        first, second = was.entries
+        text = json.dumps({**json.loads(first.entry), "book": "Usk Rules"})
+        assert now == replace(
+            was,
+            abbreviation="pp",
+            title="Usk Rules",
+            entries=(replace(first, entry=text), second),
+        )
+        assert isinstance(answer(writer, edit("UR", "")), Applied)
+        assert own_sources(path)[0].title == "UR"
 
 
 def test_source_holder_queries_and_refusal_line_cap(tmp_path: Path, path: Path):

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
@@ -466,7 +466,7 @@ def _nothing_to_add(
         now = replacement(source, entries, copies_held(held), catalog)
         if why := unfit_message(_told(unfit_holdings(now, held), viewer)):
             return why
-        coming = replace(source, entries=now.entries)
+        coming = source.with_entries(now.entries)
         if not (now.added or now.changed or now.removed):
             already = "The saga already has this copy of it."
             if now.kept:

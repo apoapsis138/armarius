@@ -50,7 +50,14 @@ from .questions import BotchDice
 from .rolling import LatestRoll, WithCharacter
 from .season import AdvanceSeason, UndoSeason
 from .seats import DeviceRevocation, SeatWriter
-from .sources import AddSource, RemoveSource, ReplaceSource, SwitchSource
+from .sources import (
+    AddEmptySource,
+    AddSource,
+    EditSource,
+    RemoveSource,
+    ReplaceSource,
+    SwitchSource,
+)
 from .switches import SwitchRule
 from .taking import (
     ChangeVirtuesAndFlaws,
@@ -65,6 +72,7 @@ __all__ = [
     "PERMISSIONS",
     "AbilitySpend",
     "Actor",
+    "AddEmptySource",
     "AddSource",
     "AdvanceSeason",
     "Applied",
@@ -83,6 +91,7 @@ __all__ = [
     "Desk",
     "DeviceRevocation",
     "DropVirtueOrFlaw",
+    "EditSource",
     "FinishCreation",
     "FinishEffect",
     "FinishSteps",
