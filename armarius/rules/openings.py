@@ -153,14 +153,16 @@ def _closes(
 
 
 def _is_from_a_virtue(context: RuleContext, held: AbilityXp, *, in_play: bool) -> bool:
-    """Whether a Virtue gave them the Ability, by the end of creation unless
-    they learn it `in_play`."""
-    givers = (
-        context.catalog.entries.get(grant.by)
+    """Whether a Virtue they hold gave them the Ability, by the end of creation
+    unless they learn it `in_play`. An older gift names no copy of it."""
+    return any(
+        entry.kind == "virtue"
+        and entry.id == grant.by
+        and grant.by_copy in ("", taken.copy_id)
+        and (in_play or is_from_creation(taken) and not grant.gained)
+        for entry, taken in held_entries(context)[0]
         for grant in held.grants
-        if in_play or not grant.gained
     )
-    return any(isinstance(e, VirtueOrFlaw) and e.kind == "virtue" for e in givers)
 
 
 def _learned_apart(

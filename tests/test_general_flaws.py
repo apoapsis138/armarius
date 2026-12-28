@@ -520,6 +520,10 @@ def test_restricted_learning_closes_all_but_the_five_until_play():
     both = (replace(gift, by_copy="first"), late)
     assert closed(restricted, first, second, gifts=both) == others
     assert not closed(replace(restricted, grant=since), ken)
+    # An edit may leave the gift unmarked, or an older one without its Virtue.
+    unmarked = replace(gift, by_copy="second")
+    for holds, gifts in (((second,), (unmarked,)), ((), (gift,))):
+        assert closed(restricted, *holds, gifts=gifts) == {*others, "Animal Ken"}
 
 
 def test_restricted_learning_lets_them_use_no_ability_without_a_score(
