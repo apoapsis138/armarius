@@ -45,6 +45,7 @@ from .season_panel import SeasonPanel
 from .style.pieces import chapter_title, scrolling_page, serif, text
 from .style.tokens import HEADING, VALUE, L, M, S
 from .themes import Palette
+from .tradition_chapter import tradition_parts
 from .virtue_cards import virtue_parts
 from .widgets import Codex, Symbol
 from .widgets.inspector import Manner
@@ -99,8 +100,14 @@ class CharacterSheet(QWidget):
             if (chosen := same.picks.chosen) is not None:
                 self.picks.choose(*chosen, quietly=True)
 
-        for title, chapter in CHAPTERS.items():
+        #: What each chapter that goes by another title is called in `CHAPTERS`.
+        self.renamed: dict[str, str] = {}
+        for name, chapter in CHAPTERS.items():
             if any(key in self.sections for key in chapter.sections):
+                title = name
+                if name == TRADITION:
+                    title = _of_its_own(self.sections["tradition"].title)
+                    self.renamed[title] = name
                 self._add(title, chapter.icon, partial(chapter.parts, self))
 
         self.header = CharacterHeader(
@@ -176,6 +183,8 @@ def _shown(sections: dict[str, SectionView], p: Palette) -> dict[str, Shown]:
     bought = Manner(bold=True, together=2, source="none")
     plain = Shown(manner=Manner(bold=True))
     return {
+        "tradition_line": Shown(),
+        "tradition": Shown(manner=bought, symbol=ability),
         "hermetic_background": Shown(),
         "personality_traits": plain,
         "reputations": plain,
@@ -217,6 +226,17 @@ def _hermetic_magic(page: CharacterSheet) -> list[QWidget]:
     return magic_parts(
         page.sections, page.p, page.picks, page.ask, page.sheet.id, page.spells
     )
+
+
+def _of_its_own(title: str) -> str:
+    """The title of a tradition's chapter, told from any other chapter's."""
+    return f"{title} (tradition)" if title in CHAPTERS else title
+
+
+def _tradition(page: CharacterSheet) -> list[QWidget]:
+    (line,) = page.sections["tradition_line"].entries
+    listed, widths = page.sections["tradition"], f"{page.sheet.id}:tradition"
+    return tradition_parts(line, listed, _on(page), widths)
 
 
 def _secrets(page: CharacterSheet) -> list[QWidget]:
@@ -271,9 +291,13 @@ class Chapter:
     parts: Callable[[CharacterSheet], list[QWidget]]
 
 
+#: The chapter that goes by the name of their tradition on the rail.
+TRADITION = "Magical Tradition"
 #: The chapters by title, in the rail's order.
 CHAPTERS: dict[str, Chapter] = {
-    "Description": Chapter(icon="character", sections=tuple(PARTS), parts=_description),
+    "Description": Chapter(
+        icon="character", sections=("tradition_line", *PARTS), parts=_description
+    ),
     "Abilities": Chapter(icon="abilities", sections=("abilities",), parts=_abilities),
     "Virtues & Flaws": Chapter(
         icon="virtues_and_flaws",
@@ -285,6 +309,7 @@ CHAPTERS: dict[str, Chapter] = {
         sections=("arts", "casting_scores", "spells"),
         parts=_hermetic_magic,
     ),
+    TRADITION: Chapter(icon="tradition", sections=("tradition",), parts=_tradition),
     "Secrets": Chapter(icon="secrets", sections=("secrets",), parts=_secrets),
     "Known": Chapter(icon="secrets", sections=("known_secrets",), parts=_known),
     "Manage": Chapter(icon="manage", sections=("characteristics",), parts=_manage),

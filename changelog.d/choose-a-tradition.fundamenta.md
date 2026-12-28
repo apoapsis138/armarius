@@ -1,0 +1,1 @@
+**Choosing a magical tradition fills in House Ex Miscellanea's picks.** Edit House asks which tradition, or a name of your own, and takes what it gives and requires in one go. **Choose tradition** on the Character sheet does it for anyone, and a chapter named after the tradition shows its text and Abilities (DE pp. 46, 243-246).

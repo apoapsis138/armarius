@@ -9,7 +9,7 @@ from collections.abc import Container, Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ..catalog import Ability, Catalog, CreationStage
+from ..catalog import Ability, Catalog, CreationStage, VirtueKind
 from ..commands import (
     AbilitySpend,
     Actor,
@@ -41,17 +41,22 @@ from ..rules import (
     ability_access,
     ability_held,
     ability_row,
+    as_created,
     characteristic_points,
     count,
     experience_left,
     is_on,
     is_unmet,
+    points_held,
     spends_from,
 )
 from ..seats import SeenCharacter, Standing, Viewer, as_seen, seen
 from ..store import SagaReads
 from .forms import Answer, Asked, Choice, FormRequest, Question, Told, actor_for
 from .sheet import Fact, Passage, SeenContext
+
+#: What the two kinds of entry are called together.
+SIDES: Final[Mapping[VirtueKind, str]] = {"virtue": "Virtues", "flaw": "Flaws"}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -151,6 +156,23 @@ def checks_of(context: RuleContext, part: CreationPart) -> tuple[Check, ...]:
         said = check(context)
         made.extend((said,) if isinstance(said, Check) else said or ())
     return tuple(made)
+
+
+def how_they_stand(context: RuleContext, *first: str) -> str:
+    """How their Virtues and Flaws stand, under the `first` lines: their points,
+    and what the creation rules say while those apply. Once they are In Play,
+    what was gained since counts here as it does on the sheet."""
+    making = context.character.play_state == "In Creation"
+    counted = as_created(context) if making else context
+    points = ", ".join(
+        f"{points_held(counted, kind)} in {side}" for kind, side in SIDES.items()
+    )
+    checks = (
+        f"{check.mark} {check.step}: {check.words}"
+        for check in (checks_of(context, "virtues") if making else ())
+        if check.mark in ("✘", "☞")
+    )
+    return "\n".join((*first, points, *checks))
 
 
 def saving(found: Subject, then: Character, did: str) -> Put:

@@ -288,7 +288,7 @@ def test_sheet_rail_clicks_compact_window_and_single_chapter(
     """Clicking rail chapters turns the sheet, resizing a short window draws
     compact rail rows, finishing Creation resets scroll on the first chapter, and a
     single-chapter page renders without other tabs."""
-    from armarius.gui.character_sheet import CHAPTERS
+    from armarius.gui.character_sheet import CHAPTERS, TRADITION
     from armarius.port import SECTIONS
 
     assert set(SECTIONS) == {key for c in CHAPTERS.values() for key in c.sections}
@@ -322,7 +322,9 @@ def test_sheet_rail_clicks_compact_window_and_single_chapter(
     codex = window.page().findChild(Codex)
     assert codex is not None and not codex.short_rows()
     # Whoever runs them has their Secrets, and so no list of those revealed.
-    assert codex.chapters() == [name for name in CHAPTERS if name != "Known"]
+    assert codex.chapters() == [
+        name for name in CHAPTERS if name not in ("Known", TRADITION)
+    ]
     assert "Spring 1220" in words(codex.side)
 
     click_rail(codex, "Hermetic Magic")

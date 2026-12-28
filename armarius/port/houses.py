@@ -5,13 +5,14 @@ say what each choice would give and take back before it is made."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from ..catalog import (
     Catalog,
     CreatedAsAnotherHouse,
     House,
+    MagicalTradition,
     MythicCompanionKind,
     VirtueOrFlaw,
 )
@@ -21,13 +22,14 @@ from ..rules import (
     Check,
     Pick,
     RuleContext,
+    belongs_to_tradition,
     check_house,
+    choose_house_with_tradition,
     choose_kind,
     given_by_house,
     given_by_kind,
     is_free_from_kind,
     is_of_the_order,
-    join_house,
     open_houses,
     open_kinds,
     other_house,
@@ -37,11 +39,17 @@ from ..rules import (
 from ..seats import SeenCharacter, Viewer, as_seen, readable, seen
 from ..store import SagaReads
 from .biography import may_write
-from .creation import Subject, called, character_read, subject
+from .creation import Subject, called, character_read, how_they_stand, subject
 from .description import ORIGIN, house_marked, house_summary
 from .entry_choices import Asking, GivenFor, joined, listed_entry, tick_from
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary
+from .tradition_choices import (
+    TraditionAnswers,
+    ask_of_a_house,
+    listed_tradition,
+    without_gifts,
+)
 
 #: What a pick says for having none, which no catalog id or record id is.
 NONE = "(none)"
@@ -59,7 +67,7 @@ class EditHouseForm:
         found = subject(saga, viewer, self.character_id, catalog)
         if found is None or not may_choose_house(found.context):
             return None
-        context = _with_ids(found.context)
+        context = with_ids(found.context)
         character = context.character
         houses = {house.id: house for house in open_houses(context)}
         held_house = character.house
@@ -81,11 +89,11 @@ class EditHouseForm:
                 *(_listed_house(catalog, house) for house in houses.values()),
             ),
         )
-        before = _given_for(character, lambda grant: grant.by_house)
+        before = given_for(character, lambda grant: grant.by_house)
         other = other_house(context)
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, ChooseHouse]:
-            asking = _asking_of_a_house(context, given)
+            asking = asking_of_a_house(context, given)
             now = held_house or NONE
             question = Question(
                 key="house",
@@ -106,16 +114,23 @@ class EditHouseForm:
                 else None
             )
             giver = origin or house
-            given_now = given_by_house(context, giver) if giver else ()
-            by = giver.id if giver else picked
-            picks = asking.all_given(given_now, before(by), by)
+            theirs = (
+                ask_of_a_house(asking, context, giver, before(giver.id))
+                if giver
+                else TraditionAnswers()
+            )
             return asking, ChooseHouse(
                 actor=found.actor,
                 read=found.read,
                 character_id=character.id,
                 house=house.id if house else None,
-                picks=picks,
+                picks=theirs.house_picks,
                 origin=origin.id if origin else None,
+                tradition_id=theirs.tradition.id if theirs.tradition else None,
+                tradition_name=theirs.name,
+                clear_tradition=theirs.none and belongs_to_tradition(character),
+                tradition_picks=theirs.required,
+                suggested=theirs.paid,
             )
 
         def asks(given: Mapping[str, Answer]) -> Asked:
@@ -124,13 +139,26 @@ class EditHouseForm:
             origin = houses.get(chosen.origin or "")
 
             def says() -> Iterator[str]:
-                after = join_house(context, house, chosen.picks, origin)
+                after = choose_house_with_tradition(
+                    context,
+                    house,
+                    chosen.picks,
+                    origin,
+                    tradition=listed_tradition(catalog, chosen.tradition_id),
+                    tradition_name=chosen.tradition_name,
+                    clear_tradition=chosen.clear_tradition,
+                    tradition_picks=chosen.tradition_picks,
+                    suggested=chosen.suggested,
+                )
                 yield from told(context, after)
+                yield from told_of_paid(context, after)
+                if chosen.tradition_id or chosen.tradition_name:
+                    yield how_they_stand(replace(context, character=after))
                 for check in still_to_come(replace(context, character=after)):
                     page = check.citation.printed
                     yield f"{check.mark} {check.words.rstrip('.')} ({page})."
 
-            asked = _asked(asking, says)
+            asked = asked_with(asking, says)
             later = [each.label for each in asking.unanswered if each.key != "house"]
             if later and asking.unmade:
                 return replace(asked, says=f"Next, choose: {', '.join(later)}.")
@@ -161,9 +189,9 @@ class StatusVirtueForm:
         kinds = {kind.id: kind for kind in open_kinds(found.context)} if found else {}
         if found is None or not kinds:
             return None
-        context = _with_ids(found.context)
+        context = with_ids(found.context)
         character = context.character
-        before = _given_for(character, lambda grant: grant.by_kind)
+        before = given_for(character, lambda grant: grant.by_kind)
         # What a kind gives needs no room beside what the last one gave.
         without = remove_grants(character, lambda grant: grant.by_kind)
         now = character.mythic_kind or ""
@@ -201,7 +229,7 @@ class StatusVirtueForm:
         def asks(given: Mapping[str, Answer]) -> Asked:
             asking, chosen = answered(given)
             kind = kinds.get(chosen.kind or "")
-            asked = _asked(
+            asked = asked_with(
                 asking,
                 lambda: told(context, choose_kind(context, kind, chosen.picks), kind),
             )
@@ -421,7 +449,7 @@ def origin_asked(
     in, and what that one has them choose. Nothing of someone in another House,
     who was created in that, of someone who may join none, or once they are In
     Play. Every question's key starts with `under`."""
-    asking = _asking_of_a_house(context, given)
+    asking = asking_of_a_house(context, given)
     joins = any(house.id == fact.house for house in open_houses(context))
     making = context.character.play_state == "In Creation"
     if not (joins and making) or context.character.house not in (None, fact.house):
@@ -429,7 +457,7 @@ def origin_asked(
     origin = _asked_origin(asking, context, fact.house, under=under)
     if origin is None:
         return asking, None, ()
-    before = _given_for(context.character, lambda grant: grant.by_house)
+    before = given_for(context.character, lambda grant: grant.by_house)
     gifts = given_by_house(context, origin)
     picks = asking.all_given(gifts, before(origin.id), f"{under}{origin.id}")
     return asking, Chosen(blank=fact.chosen, value=origin.id), picks
@@ -444,23 +472,24 @@ def _asked_origin(
     return others.get(asking.pick(f"{under}origin", ORIGIN, names, now or NONE))
 
 
-def _asking_of_a_house(context: RuleContext, given: Mapping[str, Answer]) -> Asking:
-    """What asks for a House's gifts, which need no room beside what the last
-    one gave, or beside a copy they paid for, which becomes the House's."""
+def asking_of_a_house(context: RuleContext, given: Mapping[str, Answer]) -> Asking:
+    """What asks for a House's gifts and what a tradition requires, which need
+    no room beside what the last ones brought, or beside a copy they paid for,
+    which becomes the House's."""
     character = context.character
-    without = remove_grants(character, lambda grant: grant.by_house)
+    without = without_gifts(character)
     rest = tuple(held for held in without.virtues_and_flaws if held.grant)
     room = replace(context, character=replace(without, virtues_and_flaws=rest))
     return Asking(room, given, had=character.virtues_and_flaws)
 
 
-def _with_ids(context: RuleContext) -> RuleContext:
+def with_ids(context: RuleContext) -> RuleContext:
     """`context` with each copy they hold known by an id, to be told from what
     a choice would bring."""
     return replace(context, character=with_copy_ids(context.character))
 
 
-def _given_for(
+def given_for(
     character: Character, among: Callable[[Grant], bool]
 ) -> Callable[[str], GivenFor]:
     """What the giver with an id gave them already in answer to a choice."""
@@ -480,7 +509,7 @@ def _given_for(
     return given_by
 
 
-def _asked(asking: Asking, says: Callable[[], Iterable[str]]) -> Asked:
+def asked_with(asking: Asking, says: Callable[[], Iterable[str]]) -> Asked:
     """The questions, with what the answers would do once each has one."""
     lines: tuple[str, ...] = ()
     problem = asking.problem
@@ -500,50 +529,112 @@ def _asked(asking: Asking, says: Callable[[], Iterable[str]]) -> Asked:
 def told(
     context: RuleContext, after: Character, kind: MythicCompanionKind | None = None
 ) -> Iterator[str]:
-    """What becoming `after` gives them and takes back. What `kind` requires of
-    them isn't free."""
-    label = context.catalog.label
+    """What becoming `after` gives them and takes back. What `kind` or a
+    tradition requires of them isn't free."""
+    catalog = context.catalog
     had = {held.copy_id: held for held in context.character.virtues_and_flaws}
     has = {held.copy_id: held for held in after.virtues_and_flaws}
     new = [held for id, held in has.items() if id not in had and held.grant]
+    by_tradition = [held for held in new if _is_by_tradition(held)]
     asked = [
         held
         for held in new
         if kind
         and held.grant
         and held.grant.by_kind
-        and not is_free_from_kind(context.catalog, kind, held)
+        and not is_free_from_kind(catalog, kind, held)
     ]
-    free = [label(held) for held in new if held not in asked]
+    free = [held for held in new if held not in (*by_tradition, *asked)]
     giver = "their status" if kind else "the House"
     before, now = _abilities(context, context.character), _abilities(context, after)
     abilities = [name for key, name in now.items() if key not in before]
     if free:
-        also = f", and the Ability {joined(abilities)}" if abilities else ""
-        yield f"They gain {joined(free)}, free from {giver}{also}."
+        also = f", and {_the_abilities(abilities)}" if abilities else ""
+        yield f"They gain {_named(catalog, free)}, free from {giver}{also}."
     elif abilities:
-        yield f"They gain the Ability {joined(abilities)}."
+        yield f"They gain {_the_abilities(abilities)}."
     if asked and kind:
-        names = joined([label(held) for held in asked])
+        names = _named(catalog, asked)
         yield f"They gain {names}, which every {kind.label()} must have."
+    if by_tradition:
+        names, whose = _named(catalog, by_tradition), _tradition(catalog, by_tradition)
+        yield f"They gain {names}, which {whose} must have, at the normal cost."
     paid = [
-        label(held)
+        catalog.label(held)
         for id, held in had.items()
         if not held.grant and (id not in has or has[id].grant)
     ]
     if paid:
         are, its = ("is", "its") if len(paid) == 1 else ("are", "their")
         yield f"{joined(paid)} {are} given by {giver} now, so {its} points come back."
+    yield from _taken_back(context, had, after, before)
+
+
+def told_of_paid(context: RuleContext, after: Character) -> Iterator[str]:
+    """What they take beside what they are given, in becoming `after`."""
+    had = {held.copy_id for held in context.character.virtues_and_flaws}
+    paid = [
+        held
+        for held in after.virtues_and_flaws
+        if held.copy_id not in had and not held.grant
+    ]
+    if paid:
+        yield f"They gain {_named(context.catalog, paid)}, at the normal cost."
+
+
+def _taken_back(
+    context: RuleContext,
+    had: Mapping[str, TakenEntry],
+    after: Character,
+    before: Mapping[tuple[str, str], str],
+) -> Iterator[str]:
+    """What goes of what was given or required, by whom, then the Abilities of
+    those they had `before` that go with it."""
+    catalog = context.catalog
+    has = {held.copy_id for held in after.virtues_and_flaws}
     gone = [held for id, held in had.items() if held.grant and id not in has]
     kept = {(held.id, held.detail) for held in after.abilities}
     lost = [name for key, name in before.items() if key not in kept]
-    if gone:
-        goes = "goes" if len(gone) == 1 else "go"
-        gave = next((_giver(context.catalog, held) for held in gone), "")
-        also = f", and so does the Ability {joined(lost)}" if lost else ""
-        yield f"{joined([label(held) for held in gone])} {goes}{gave}{also}."
+    required = [held for held in gone if _is_by_tradition(held)]
+    given = [held for held in gone if held not in required]
+    lines: list[str] = []
+    if given:
+        gave = next((_giver(catalog, held) for held in given), "")
+        lines.append(f"{_goes(catalog, given)}{gave}")
+    if required:
+        them = "it" if len(required) == 1 else "them"
+        whose = _tradition(catalog, required)
+        lines.append(f"{_goes(catalog, required)}, as {whose} required {them}")
+    if lines and lost:
+        do = "does" if len(lost) == 1 else "do"
+        lines[-1] += f", and so {do} {_the_abilities(lost)}"
     elif lost:
-        yield f"They lose the Ability {joined(lost)}."
+        lines.append(f"They lose {_the_abilities(lost)}")
+    yield from (f"{line}." for line in lines)
+
+
+def _is_by_tradition(held: TakenEntry) -> bool:
+    return bool(held.grant and held.grant.by_tradition)
+
+
+def _tradition(catalog: Catalog, required: Iterable[TakenEntry]) -> str:
+    """The name of the tradition that `required` them."""
+    by = next((held.grant.by for held in required if held.grant), "")
+    known = catalog.known(by)
+    return known.label() if isinstance(known, MagicalTradition) else "their tradition"
+
+
+def _named(catalog: Catalog, held: Iterable[TakenEntry]) -> str:
+    return joined([catalog.label(each) for each in held])
+
+
+def _goes(catalog: Catalog, held: Sequence[TakenEntry]) -> str:
+    return f"{_named(catalog, held)} {'goes' if len(held) == 1 else 'go'}"
+
+
+def _the_abilities(names: Sequence[str]) -> str:
+    """As "the Ability Swim" or "the Abilities Bows and Swim"."""
+    return f"the {'Ability' if len(names) == 1 else 'Abilities'} {joined(names)}"
 
 
 def _giver(catalog: Catalog, held: TakenEntry) -> str:

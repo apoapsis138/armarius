@@ -161,7 +161,7 @@ Write Abilities and spells of your own here. A new one is offered to characters 
 
 Who a character is: their background, personality and Reputations, and what has been written about them. A character's sheet opens on it, or on the chapter you last left.
 
-**At a Glance** lists their Age, Covenant, Type and Size. The other parts say who they are, and each has its own **Edit** or **Add**.
+**At a Glance** lists their Age, Covenant, Type and Size, and their [magical tradition](help:tradition-chapter) if they have one. The other parts say who they are, and each has its own **Edit** or **Add**.
 
 **The sheet's header**, the same for every chapter, holds their portrait. Without one, a magus has their House's symbol and anyone else a figure. A portrait marked **✘** has a picture that can't be drawn, and the Inspector says so while nothing is chosen. **Confidence** gives their Confidence Score and a dot for each Confidence Point they have left. A character with no Confidence, such as a grog, shows none.
 
@@ -262,7 +262,7 @@ A player changes their own character's Virtues and Flaws only while the characte
 ### Read in full
 <!-- help: read-in-full -->
 
-A Virtue, a Flaw, an Ability, an Art or a House with a long entry, over 750 characters, shows a summary. **More**, in the Inspector, opens the whole of it in a window of its own. **Close** closes it. It changes nothing, and a player can read it too.
+A Virtue, a Flaw, an Ability, an Art, a House or a magical tradition with a long entry, over 750 characters, shows a summary. **More**, in the Inspector, opens the whole of it in a window of its own. **Close** closes it. It changes nothing, and a player can read it too.
 
 A list you add or choose from shows the same text for the highlighted entry, with **Read in full**. Closing the window takes you back to the list as you left it.
 
@@ -333,6 +333,26 @@ To cast a Hermetic spell, a character needs all three:
 - **The Gift.** Only people with The Gift can be taught Hermetic magic (p. 203).
 - **Training in Hermetic magic**, which Hermetic Magus (p. 85), Apprentice (p. 70) and Abandoned Apprentice (p. 119) each say they have. An abandoned apprentice can cast though they are not a member of the Order.
 - **Nothing that stops them.** While a character has Suppressed Gift they can't perform Hermetic magic, and they still suffer the social penalties of The Gift (p. 146).
+
+# Magical traditions
+<!-- help: tradition-chapter -->
+
+A character who belongs to a magical tradition has a chapter with its name: what the book says of it, with **Read in full** for a long entry, and the Abilities it brings. Choose an Ability and **Edit** it as you would among [all their Abilities](help:tab-abilities).
+
+**Choose tradition**, in **At a Glance**, joins them to one, changes it, or leaves it with **(none)**. **A tradition of my own…** takes a name for one that no book describes. Click their tradition's name to read what it gives and requires in the Inspector.
+
+- **In Creation**, whoever runs or plays the character may choose. Leaving a tradition takes back what it brought.
+- **In Play**, only their storyguide may, and only the tradition changes. Their Virtues and Flaws stay as they are, and joining another gives nothing new.
+
+**House Ex Miscellanea** gives its magi a minor Hermetic Virtue, a major non-Hermetic Virtue and a major Hermetic Flaw free, and their tradition says which (DE pp. 46, 243). What else it requires is paid for as usual. Some entries may be changed for a similar one, and the note says when. **Suggested** lists others to take at the normal cost.
+
+**Outside that House** anyone may belong to a tradition, such as a companion trained by one. It gives them nothing free. **Virtues and Flaws** lists what it could bring, to take and pay for or leave.
+
+**Our reading of leaving.** The book has no rule for leaving a tradition. It does say that Gorgiastic magi, who have left House Criamon, may still have Enigmatic Wisdom (DE p. 83). So someone who leaves In Play keeps what they learned.
+
+A tradition marked **Out of play** comes from a source this saga has switched off. They keep it until you choose another.
+
+**See also:** [House and status Virtue](help:creation-worksheet-house), [How to write your own tradition](help:guide-own-tradition)
 
 # Secrets and Known
 <!-- help: tab-secrets -->
@@ -425,6 +445,8 @@ Anyone with an apprenticeship ahead of them also has **Edit Age of Apprenticeshi
 
 **Edit House**, on the Concept step, lists the Houses you can join, with each House's Prima or Primus, domus magna and summary, and **Read in full** for the whole book text. Choosing a House with options to pick opens a second window for those choices. Its free Virtue and any Ability it gives are added when you save. If the character had already paid for that Virtue, it becomes the free one and its points come back. Leaving a House takes off what it gave. The window says all of this before you save.
 
+**Tradition** is asked first for House Ex Miscellanea, or a Guest of House Criamon who came from it. Choosing one of the listed traditions fills the House's three choices, and asks only what the tradition leaves open. **(none)** leaves all three to you. So does **A tradition of my own…**, which also asks for its name. The Concept step then shows the tradition. See [Magical traditions](help:tradition-chapter).
+
 Once a House is chosen, click its name on the Concept step or in [Hermetic Background](help:section-hermetic-background) to read its summary in the Inspector, with [More](help:read-in-full) for the full text.
 
 Someone who isn't a magus can join only the House a Virtue opens to them: a Redcap belongs to House Mercere. They get none of its benefits as a magus would.
@@ -514,3 +536,17 @@ The book gives a new character a Reputation only through a Virtue or Flaw. One a
 Rules still broken don't stop it, unless the saga enforces the creation rules. Then the app lists each rule broken and each choice still to be made, and the character stays In Creation. Points left to spend never hold a character back.
 
 Clicking **In Play** takes them back to In Creation, once you agree, and opens the Worksheet. Only the storyguide may.
+
+# How to write your own tradition
+<!-- help: guide-own-tradition -->
+
+Your character's magic comes from a tradition no book describes, and you want its name on their sheet.
+
+1. **Open the question.** For a magus of House Ex Miscellanea, click **Edit House** on the Concept step of the Creation Worksheet. For anyone else, click **Choose tradition** in **At a Glance** on their sheet.
+2. **Choose A tradition of my own…** and type its **Name**.
+3. **Choose what it gives.** A magus of House Ex Miscellanea picks the House's three: a minor Hermetic Virtue, a major non-Hermetic Virtue and a major Hermetic Flaw, all free (DE p. 46). Anyone else takes Virtues and Flaws on the Worksheet, at the normal cost.
+4. **Click Save.** The tradition has its own chapter on their sheet, with the Abilities those free Virtues give.
+
+The name is this character's alone. Someone else of the same tradition needs it typed on their own sheet.
+
+**See also:** [Magical traditions](help:tradition-chapter), [House and status Virtue](help:creation-worksheet-house)

@@ -148,6 +148,29 @@ def _check_tradition_inputs(
         raise ValueError("That tradition isn't offered in this saga.")
 
 
+def gives_a_tradition(context: RuleContext, giver: House | None) -> bool:
+    """Whether joining `giver` lets them choose a tradition with it, for what
+    the House gives one of its members."""
+    return bool(giver and giver.has_traditions) and _allowance_joins_house(context)
+
+
+def similar_entries(catalog: Catalog, gift: EntryRef) -> tuple[VirtueOrFlaw, ...]:
+    """What may take the place of `gift` where a tradition says "or similar",
+    in one of the ways it may be taken, for the troupe to judge (DE p. 245)."""
+    known = catalog.get(gift.id)
+    if not isinstance(known, VirtueOrFlaw):
+        return ()
+    return tuple(
+        entry
+        for entry in catalog.entries.values()
+        if isinstance(entry, VirtueOrFlaw)
+        and entry.id != gift.id
+        and not entry.grants.choices
+        and (entry.kind, entry.size) == (known.kind, known.size)
+        and known.category in entry.all_categories
+    )
+
+
 def _is_similar_entry(
     catalog: Catalog, default_ref: EntryRef, chosen_ref: EntryRef
 ) -> bool:
@@ -302,20 +325,27 @@ def _existing_required_picks(
     )
 
 
+def entries_of_tradition(tradition: MagicalTradition) -> tuple[EntryRef, ...]:
+    """Each Virtue and Flaw `tradition` names, once: what the House gives for
+    it, what it requires, and what it suggests."""
+    required = tradition.required
+    named = (
+        *(gift.entry for gift in tradition.house_gifts),
+        *required.entries,
+        *(flaw.entry for flaw in required.flaws),
+        *(ref for pick in required.picks for ref in pick.options),
+        *(EntryRef(id=slot.entry) for slot in required.slots if slot.entry),
+        *tradition.suggested,
+    )
+    return tuple(dict.fromkeys(named))
+
+
 def _is_offered_by_tradition(
     catalog: Catalog, tradition: MagicalTradition, entry: EntryRef
 ) -> bool:
     """Whether `entry` is named among `tradition`'s suggested, House, or
     required entries (or is a valid 'or similar' swap for a House entry)."""
-    direct_ids = {
-        *(ref.id for ref in tradition.suggested),
-        *(gift.entry.id for gift in tradition.house_gifts),
-        *(ref.id for ref in tradition.required.entries),
-        *(flaw.entry.id for flaw in tradition.required.flaws),
-        *(ref.id for pick in tradition.required.picks for ref in pick.options),
-        *(slot.entry for slot in tradition.required.slots if slot.entry),
-    }
-    if entry.id in direct_ids:
+    if entry.id in {ref.id for ref in entries_of_tradition(tradition)}:
         return True
     return any(
         gift.or_similar and _is_similar_entry(catalog, gift.entry, entry)
@@ -505,7 +535,7 @@ def choose_house_with_tradition(
     ):
         raise ValueError("Cannot clear and choose a tradition at the same time.")
     giver = origin or house
-    if giver is None or not giver.has_traditions or not _allowance_joins_house(context):
+    if not gives_a_tradition(context, giver):
         if (
             tradition is not None
             or tradition_name

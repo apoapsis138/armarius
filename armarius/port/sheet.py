@@ -16,6 +16,7 @@ from ..catalog import (
     Catalog,
     Citation,
     House,
+    MagicalTradition,
     Spell,
     VirtueOrFlaw,
 )
@@ -91,7 +92,8 @@ class Summary:
 
 
 def with_text(
-    details: Summary, entry: Ability | ArtEntry | House | Spell | VirtueOrFlaw
+    details: Summary,
+    entry: Ability | ArtEntry | House | MagicalTradition | Spell | VirtueOrFlaw,
 ) -> Summary:
     """`details` with what the book says of `entry`: all of it, or its summary
     with the whole beside it if that is long."""
