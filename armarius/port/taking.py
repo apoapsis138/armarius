@@ -29,10 +29,10 @@ from ..rules import (
 from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
 from .creation import Subject, checks_of, subject
-from .description import house_fact
+from .description import ORIGIN, house_fact
 from .entry_choices import Asking, given_by_copy, listing, tick_from, unfilled
 from .forms import Act, Answer, Asked, FormRequest, Question, Ticked
-from .houses import ORIGIN, origin_asked, told
+from .houses import origin_asked, told
 
 SIDES: Final[Mapping[VirtueKind, str]] = {"virtue": "Virtues", "flaw": "Flaws"}
 

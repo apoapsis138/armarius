@@ -29,7 +29,6 @@ from ..rules import (
     is_begun,
     label_of,
     minor_flaws,
-    other_house,
     points_held,
     shared_apprenticeship,
     virtue_points,
@@ -49,9 +48,9 @@ from .creation import (
     checks_of,
     subject,
 )
-from .description import house_fact, personality_traits, reputations
+from .description import house_fact, origin_fact, personality_traits, reputations
 from .forms import Act, Asked, FormRequest
-from .houses import ORIGIN, still_to_come
+from .houses import still_to_come
 from .identity import concept_step_acts
 from .sheet import (
     Entry,
@@ -290,10 +289,8 @@ def _concept(context: SeenContext) -> Iterator[Fact]:
     yield Fact(label="Type", value=f"{kind[:1].upper()}{kind[1:]}")
     if kind == "magus" or character.house is not None:
         yield house_fact(context.catalog, character.house, empty="(none)")
-    other = other_house(context.rules)
-    if other and other.house == character.house:
-        origin = house_fact(context.catalog, other.origin, empty="(none)")
-        yield replace(origin, label=ORIGIN)
+    if origin := origin_fact(context, empty="(none)"):
+        yield origin
     years, born = age(context.rules), character.year_of_birth
     known = years is not None
     yield Fact(label="Age", value=f"{years} (born {born})" if known else "(set Age)")

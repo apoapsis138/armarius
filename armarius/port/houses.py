@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
-from typing import Final
 
 from ..catalog import (
     Catalog,
@@ -39,15 +38,13 @@ from ..seats import SeenCharacter, Viewer, as_seen, readable, seen
 from ..store import SagaReads
 from .biography import may_write
 from .creation import Subject, called, character_read, subject
-from .description import house_marked, house_summary
+from .description import ORIGIN, house_marked, house_summary
 from .entry_choices import Asking, GivenFor, joined, listed_entry, tick_from
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary
 
 #: What a pick says for having none, which no catalog id or record id is.
 NONE = "(none)"
-#: What the House they were created in is called, where that is another.
-ORIGIN: Final = "House of Origin"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

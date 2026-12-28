@@ -152,7 +152,7 @@ The eight Characteristics, each a card with its score. Choose one to read about 
 ### Hermetic Background
 <!-- help: section-hermetic-background -->
 
-The House of anyone who belongs to the Order, its Prima or Primus and domus magna, and the age a magus's apprenticeship began. No one else's sheet has it. A House is chosen on the Worksheet, while they are In Creation. Click the House's name to read its description in the Inspector, with [More](help:read-in-full) for the full text.
+The House of anyone who belongs to the Order, its Prima or Primus and domus magna, and the age a magus's apprenticeship began. A Guest of House Criamon also has their **House of Origin** here. No one else's sheet has this section. A House is chosen on the Worksheet, while they are In Creation. Click the House's name to read its description in the Inspector, with [More](help:read-in-full) for the full text.
 
 **Voting Sigil held by** shows **Self** when they cast their own vote, or the holder's name and House when another member of the Order holds it (DE p. 224). Only the storyguide can change who holds it, with **Edit**.
 
@@ -398,7 +398,7 @@ Someone who isn't a magus can join only the House a Virtue opens to them: a Redc
 
 **Guest of House Criamon.** Magi with this Virtue "are, politically, members of House Criamon, but may be created using the rules for any other House" (DE p. 84). Give it to a magus of another House and they join Criamon: the House they were in becomes their **House of Origin**, and they keep what it gave. Give it to a magus of Criamon and Armarius asks for their House of Origin. **Edit House** changes it, and dropping the Virtue puts them back in it.
 
-The book doesn't say which rules are those "for any other House". Armarius reads them as that House's benefits, in place of Criamon's, and what creation asks of its members. For everything else they are of House Criamon.
+The book doesn't say which rules are those "for any other House". Armarius reads them as that House's benefits, in place of Criamon's, and what creation asks of its members. In Play, they go on improving Heartbeast or Faerie Magic if their House of Origin is Bjornaer or Merinita. For everything else they are of House Criamon.
 
 **Choose status Virtue** says which kind of Mythic Companion a character is. If that kind has a free Virtue or a Flaw to choose, or gives something Supernatural whose realm the book doesn't name, a second window asks for it.
 

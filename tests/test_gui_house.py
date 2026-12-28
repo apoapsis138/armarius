@@ -16,7 +16,7 @@ from html import unescape
 from pathlib import Path
 
 import pytest
-from conftest import writer_on
+from conftest import taken_as, writer_on
 from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
@@ -304,8 +304,29 @@ def _delete_guest(window: MainWindow, character_id: str) -> str:
 def test_a_guest_of_criamon_has_a_house_of_origin(window: MainWindow, sagas: Path):
     """By either road, from another House or from Criamon itself (DE p. 84)."""
     rosa = replace(PIA, id="ch-rosa", name="Rosa", house=None, virtues_and_flaws=())
-    path = saga(sagas, records=(PIA, rosa))
+    guest = "vf_guest_of_house_criamon"
+    nino, unnamed = (
+        replace(
+            PIA,
+            id=f"ch-{number}",
+            play_state="In Play",
+            house="house_criamon",
+            virtues_and_flaws=(taken_as(guest, origin),),
+        )
+        for number, origin in enumerate(("house_bonisagus", ""))
+    )
+    path = saga(sagas, records=(PIA, rosa, nino, unnamed))
     window.open_saga(path)
+    # The sheet names it after what it says of Criamon, and nothing for none.
+    window.open_character(nino.id)
+    _open_step(window, "Description")
+    assert _origin(window) == ["Criamon", "Bonisagus"]
+    said = words(_shown(window))
+    assert said[said.index("House of Origin") - 2] == "Domus Magna"
+    window.open_character(unnamed.id)
+    _open_step(window, "Description")
+    assert "House of Origin" not in words(_shown(window))
+
     window.open_worksheet(PIA.id)
     assert "House of Origin" not in words(_shown(window))
     _take_guest(window, "House: Criamon. House of Origin: Guernicus.")
