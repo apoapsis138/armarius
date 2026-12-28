@@ -494,17 +494,32 @@ def test_restricted_learning_closes_all_but_the_five_until_play():
         ),
     )
 
-    def closed(*holds: TakenEntry) -> set[str]:
-        who = replace(context.character, creation_ledger=spent, virtues_and_flaws=holds)
+    def closed(*holds: TakenEntry, gifts: tuple[Grant, ...] = (gift,)) -> set[str]:
+        who = replace(
+            context.character,
+            creation_ledger=spent,
+            virtues_and_flaws=holds,
+            abilities=(replace(given, grants=gifts),),
+        )
         made = replace(context, character=who)
         found = check_access(made, creation_stages(made))
         return {each.step for each in found if "Restricted Learning" in each.words}
 
     restricted, ken = context.character.virtues_and_flaws
-    assert closed(restricted, ken) == {"Charm", "Living Language: Occitan"}
-    # A creation check reads none of what they gained since, but its gift stays.
-    assert "Animal Ken" in closed(restricted)
-    assert "Animal Ken" in closed(restricted, replace(ken, copy_id="another"))
+    others = {"Charm", "Living Language: Occitan"}
+    assert closed(restricted, ken) == others
+    # An older saga's gift names no copy, though the Virtue has an id.
+    assert closed(restricted, replace(ken, copy_id="first")) == others
+
+    # What they gained since neither excuses nor closes what creation taught.
+    since = replace(gift, gained="gained In Play")
+    second = replace(ken, copy_id="second", grant=since)
+    late = replace(since, by_copy="second")
+    assert closed(restricted, second, gifts=(late,)) == {*others, "Animal Ken"}
+    first = replace(ken, copy_id="first")
+    both = (replace(gift, by_copy="first"), late)
+    assert closed(restricted, first, second, gifts=both) == others
+    assert not closed(replace(restricted, grant=since), ken)
 
 
 def test_restricted_learning_lets_them_use_no_ability_without_a_score(

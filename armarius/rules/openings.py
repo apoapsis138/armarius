@@ -21,6 +21,7 @@ from .context import RuleContext
 from .ledger import spends_from
 from .modifiers import facts_in_force, held_entries
 from .scores import xp_for_score
+from .taking import is_from_creation
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -112,8 +113,8 @@ def closer(
         (
             _said_by(context, entry, taken)
             for entry, taken, fact in facts_in_force(context, Closes)
-            if _closes(context, entry, taken, fact, ability, detail)
-            and not (in_play and fact.creation_only)
+            if _closes(context, entry, taken, fact, ability, detail, in_play=in_play)
+            and not (fact.creation_only and (in_play or not is_from_creation(taken)))
             and not (leaving_out and taken.copy_id == leaving_out)
             and not _learned_apart(
                 context, fact, ability, detail, stage=stage, in_play=in_play
@@ -130,6 +131,8 @@ def _closes(
     fact: Closes,
     ability: Ability,
     detail: str,
+    *,
+    in_play: bool,
 ) -> bool:
     """Whether the `fact` of that copy of `entry` closes that kind of the
     Ability."""
@@ -142,18 +145,22 @@ def _closes(
     ) and not (
         ability.type == "supernatural"
         and any(
-            held.key.matches(asked) and _is_from_a_virtue(context, held)
+            held.key.matches(asked)
+            and _is_from_a_virtue(context, held, in_play=in_play)
             for held in context.character.abilities
         )
     )
 
 
-def _is_from_a_virtue(context: RuleContext, held: AbilityXp) -> bool:
-    """Whether a copy of a Virtue among those `context` reads gave them the
-    Ability: a limit of creation reads none gained since."""
-    having, _ = held_entries(context)
-    virtues = {(e.id, copy.copy_id) for e, copy in having if e.kind == "virtue"}
-    return any((grant.by, grant.by_copy) in virtues for grant in held.grants)
+def _is_from_a_virtue(context: RuleContext, held: AbilityXp, *, in_play: bool) -> bool:
+    """Whether a Virtue gave them the Ability, by the end of creation unless
+    they learn it `in_play`."""
+    givers = (
+        context.catalog.entries.get(grant.by)
+        for grant in held.grants
+        if in_play or not grant.gained
+    )
+    return any(isinstance(e, VirtueOrFlaw) and e.kind == "virtue" for e in givers)
 
 
 def _learned_apart(
