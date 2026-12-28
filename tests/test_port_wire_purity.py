@@ -7,7 +7,7 @@ import inspect
 import itertools
 import json
 import pkgutil
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import MISSING, fields, is_dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -37,6 +37,7 @@ from armarius.port import (
     character_worksheet,
     saga_content_view,
     saga_view,
+    switch_rule,
 )
 from armarius.port.taking import AddVirtuesForm, EditVirtueForm
 from armarius.records import (
@@ -223,6 +224,17 @@ def _form_classes() -> Iterator[type[Any]]:
                 yield each
 
 
+def _form_functions() -> list[Callable[..., FormRequest[Any] | None]]:
+    """Every form the port gives a page as a plain function."""
+    given = (getattr(armarius.port, name) for name in armarius.port.__all__)
+    return [
+        each
+        for each in given
+        if inspect.isfunction(each)
+        and str(inspect.signature(each).return_annotation).startswith("FormRequest")
+    ]
+
+
 def _made(form: type[Any], values: Mapping[str, tuple[Any, ...]]) -> Iterator[Any]:
     """The form about each thing `values` has for its fields, by the field's
     name, or by its class and name where two forms mean different things."""
@@ -301,6 +313,24 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
                 if asks is not None:
                     unopened.discard(name)
                     _assert_json_roundtrip(asks.asked(), name)
+        asked_for: dict[str, Any] = {
+            "info": saga.info(),
+            "key": "magical_focus",
+            "actor": Desk(),
+            "saga": saga,
+            "viewer": DESKTOP,
+            "character_id": CREATING.id,
+            "stage_id": LATER,
+            "catalog": catalog,
+            "typed": None,
+        }
+        functions = _form_functions()
+        assert switch_rule in functions
+        for made_by in functions:
+            needed = inspect.signature(made_by).parameters
+            request = made_by(**{name: asked_for[name] for name in needed})
+            assert request is not None, made_by.__name__
+            _assert_json_roundtrip(request.asked(), made_by.__name__)
     assert unopened == set()
 
 
