@@ -394,7 +394,7 @@ Once a House is chosen, click its name on the Concept step or in [Hermetic Backg
 
 Someone who isn't a magus can join only the House a Virtue opens to them: a Redcap belongs to House Mercere. They get none of its benefits as a magus would.
 
-**Choose status Virtue** says which kind of Mythic Companion a character is. If that kind has a free Virtue or a Flaw to choose, a second window asks for it.
+**Choose status Virtue** says which kind of Mythic Companion a character is. If that kind has a free Virtue or a Flaw to choose, or gives something Supernatural whose realm the book doesn't name, a second window asks for it.
 
 ### Virtues and Flaws on the Worksheet
 <!-- help: creation-worksheet-virtues -->
@@ -403,8 +403,21 @@ Someone who isn't a magus can join only the House a Virtue opens to them: a Redc
 
 **Edit…** changes the choice of the row you have chosen, and a row's **×** takes that one off. What a House or another Virtue or Flaw gave for free has neither, as it goes when its giver does.
 
+**Associated with** says which realm a Supernatural Virtue or Flaw is of: Magic, Faerie, Divine or Infernal. The book says to choose the Magic realm "if the character concept does not suggest another option", and that the Divine or the Infernal may be right "with the troupe's approval" (DE p. 64). So it starts on Magic, and **☞** says when that approval is needed. It isn't asked where the book names the realm. The Inspector shows the realm of one they have.
+
 Where the book leaves a rule open, Armarius reads it like this:
 
+- **Hex and Cursed Guile.** The book says that Hex is "most often associated with the Infernal realm" (DE p. 85), and that Cursed Guile "probably results from Infernal influence" (DE p. 124). Armarius starts them on Infernal, and shows no **☞** for it.
+- **Bound to (Realm), (Realm) Stigmatic and Necessary (Realm) Aura.** The book has you choose a realm for each of these (DE pp. 120, 142, 138), and doesn't say whether the Flaw is of that realm too. Armarius asks for both, and starts **Associated with** on the realm you chose.
+- **What another Virtue or Flaw gives.** Servant of the (Land) gives a Prohibition, Strong Faerie Blood gives Second Sight, and Bound to (Role) gives Unaging. The book doesn't say which realm those are of. Armarius asks, starting on the realm of the one that gives it. It asks the same of what a kind of Mythic Companion gives, starting on Magic.
+- **Warped by Magic.** With the troupe's permission, the Warping may be from another realm (DE p. 151). The book doesn't say what that does to the Magic Lore it opens. Armarius opens that realm's Lore at creation in place of Magic Lore: Faerie, Infernal or Dominion.
+- **Servant of the (Land).** The Prohibition it gives is that the character must "spend at least one complete season every year" on their task (DE p. 144). Armarius fills in the restriction with that, and the curse as one set by the one they serve.
+- **Academic Concentration.** The book lets it be extended to Philosophiae "with troupe approval" (DE p. 69), and says "there are three philosophies": natural philosophy, moral philosophy and metaphysics (DE p. 169). Armarius gives +3 to the one chosen and -1 to the other two. The book says it is incompatible with Puissant Artes Liberales. Armarius bars Puissant Philosophiae in the same way for someone who chose a philosophy.
+- **Schooled in Crime.** "Other Abilities may be added to this list with troupe approval" (DE p. 106). Armarius lists every other Ability but the Supernatural ones, which come only with a Virtue.
+- **Protection.** The Reputation is "of level 3, which could be higher" (DE p. 105), and the book names no type. Armarius offers 3, 4 or 5, and any type of Reputation.
+- **Turb Trained.** The one dead language is whichever "the magi speak" (DE p. 114). Armarius starts it on Latin.
+- **Warped Senses.** The book gives "some examples" (DE p. 151). For any other sensitivity, Armarius uses the -2 that the book gives a sensitive or a weak sense.
+- **Fidaʾi and Lasiq.** Both may be far from home, pretending to another status. The book says that a Fidaʾi there should have a Story Flaw (DE p. 81), and doesn't say it of a Lasiq (DE p. 89), so Armarius shows **☞** for the Fidaʾi alone.
 - **Enfeebled.** The book closes Martial Abilities and "any other skills involving physical exertion" to someone Enfeebled, and names none (DE p. 127). Armarius reads those as Athletics, Brawl, Ride and Swim.
 - **Failed Student.** The book says that a Failed Student can't be a Doctor in (Faculty) (DE p. 128). Armarius reads that as Magister in Medicina too, since it is a doctorate in medicine.
 - **Independent Craftsman.** The book says to treat Independent Craftsman as a Personality Flaw without the rules of *City & Guild* (DE p. 134). Armarius does so.

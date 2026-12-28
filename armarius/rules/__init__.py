@@ -85,7 +85,7 @@ from .grants import (
 )
 from .houses import (
     check_house,
-    choices_of_house,
+    given_by_house,
     is_of_the_order,
     join_house,
     open_houses,
@@ -110,8 +110,8 @@ from .modifiers import (
 )
 from .mythic_kinds import (
     check_mythic_kind,
-    choices_of_kind,
     choose_kind,
+    given_by_kind,
     is_free_from_kind,
     open_kinds,
 )
@@ -135,7 +135,7 @@ from .reputations import (
     rollable_type,
     with_reputation,
 )
-from .requirements import check_raised_scores, check_requirements
+from .requirements import advice_on, check_raised_scores, check_requirements
 from .rolls import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_BOTCH_DICE,
@@ -243,6 +243,7 @@ __all__ = [
     "ability_score",
     "ability_score_total",
     "ability_total",
+    "advice_on",
     "against",
     "age",
     "art_score",
@@ -272,8 +273,6 @@ __all__ = [
     "check_requirements",
     "check_supernatural_abilities",
     "check_throw",
-    "choices_of_house",
-    "choices_of_kind",
     "choose_kind",
     "collect_modifiers",
     "concept_begun",
@@ -299,6 +298,8 @@ __all__ = [
     "gain_notes",
     "gain_refusal",
     "gift_line",
+    "given_by_house",
+    "given_by_kind",
     "grant_ability",
     "halvings",
     "has_apprenticeship",

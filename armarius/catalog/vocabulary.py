@@ -187,6 +187,10 @@ BLANK_IDS: Final[Mapping[BlankKind, tuple[str, ...]]] = MappingProxyType(
 #: is taken as. No entry declares it, since its types say so.
 TYPE_BLANK: Final = "type"
 
+#: What an `Answer` names to be asked of the realm a Supernatural entry is held
+#: with. No entry declares it and no copy saves it as a choice.
+REALM_BLANK: Final = "associated with"
+
 
 #: What sort of Social Status the book speaks of as one: those normally kept to
 #: men that a woman can pay for the right to (DE p. 100). One the book says she

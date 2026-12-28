@@ -1,0 +1,1 @@
+**More Virtues and Flaws ask for the choices the book gives.** Protection asks for a score and type, Schooled in Crime for other Abilities, and others ask theirs. The Inspector shows what you chose. Brother Chaplain, Mendicant Friar and Mazdean Priest advise a vow (DE pp. 69, 73, 77, 81, 89, 93, 97, 105, 106, 114, 142 and 151).

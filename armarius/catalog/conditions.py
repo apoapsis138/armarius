@@ -257,8 +257,13 @@ class Opens(AbilityFact):
     #: How it opens a multi-year creation stage as a prorated share by years
     #: served; None for the full stage.
     share: StageShare | None = None
+    #: The blank, for the player's own words, that says which kind of the
+    #: Ability it opens, in place of a `detail`.
+    detail_chosen: str = ""
 
     def __post_init__(self) -> None:
+        if self.detail_chosen and (self.detail or self.share):
+            raise BadField("it says which kind once", "detail_chosen")
         if self.stage is not None:
             check_catalog_id(self.stage, "stage")
             if self.most_score is not None:
@@ -462,11 +467,14 @@ class HasFact(Authored):
         NotWritten("when"),
         NotWritten("if_chosen"),
         NotWritten("chosen"),
+        NotWritten("detail_chosen"),
     ]
 
     def __post_init__(self) -> None:
         asked = self.fact
-        chosen = isinstance(asked, FactOfBlank) and asked.chosen
+        chosen = (isinstance(asked, FactOfBlank) and asked.chosen) or (
+            isinstance(asked, Opens) and asked.detail_chosen
+        )
         if asked.when or asked.if_chosen or chosen:
             raise ValueError("a fact asked for has no condition of its own")
 
@@ -582,8 +590,10 @@ class Requirement(Authored):
     strength: Strength = "must"
     #: What must have been chosen for the entry to ask it; anything, if None.
     if_chosen: Answer | None = None
-    #: What to say of it while it isn't so. Only a type an entry is barred to
-    #: needs no words.
+    #: The blank that must have been filled, with anything, for it to be asked.
+    if_answered: str = ""
+    #: What to say of it while it isn't so. Only a type an entry is barred to,
+    #: whatever was chosen, needs no words.
     words: str = ""
     #: The step of creation it is, for one that an allowance asks.
     name: str = ""
@@ -596,7 +606,7 @@ class Requirement(Authored):
             raise ValueError("what is required can't be a state they are in")
         if isinstance(self.condition, JudgedAtTable) and self.strength != "should":
             raise BadField("what is judged at the table is only advice", "strength")
-        if self.if_chosen and (self.allows_beside or self.bars_a_type):
+        if self._turns_on_a_choice and self.allows_beside:
             raise BadField("that holds whatever was chosen", "if_chosen")
         if self.allows_beside:
             asks = self.condition
@@ -606,13 +616,20 @@ class Requirement(Authored):
             raise ValueError("a requirement needs words")
 
     @property
+    def _turns_on_a_choice(self) -> bool:
+        return bool(self.if_chosen or self.if_answered)
+
+    @property
     def allows_beside(self) -> bool:
         """Whether it asks nothing, and says what may be held with it."""
         return self.strength == "may_be_held_with"
 
     @property
     def bars_a_type(self) -> bool:
-        """Whether it says only which types an entry is for."""
+        """Whether it says only which types an entry is for, however it is
+        taken."""
+        if self._turns_on_a_choice:
+            return False
         asks = self.condition
         asks = asks.condition if isinstance(asks, Not) else asks
         return self.strength == "must" and isinstance(asks, IsOfType)

@@ -54,9 +54,13 @@ CHURCH = "table_reputation_ecclesiastical"
 SCHOOL = "table_reputation_academic"
 GOOD = {"reputation": "good"}
 BAD = {"reputation": "bad"}
-BISHOP = {"protector": "the Bishop"}
 KNIGHTED = ("vf_brother_knight", "vf_temporal_influence")
 TOGETHER = FinishSteps(checks=(check_social_statuses,))
+
+
+def _bishops(score: str, of: str, how: dict[str, str]) -> dict[str, str]:
+    known = {"score": score, "type of reputation": of}
+    return {"protector": "the Bishop", **how, **known}
 
 
 def _famed(kind: str) -> dict[str, str]:
@@ -80,8 +84,8 @@ def holding(writer: SingleWriter, path: Path, kind: CharacterType, *ids: str) ->
         ("vf_senior_clergy", GOOD, (), {(LOCAL, 4, False), (CHURCH, 4, False)}, 107),
         ("vf_senior_clergy", BAD, (), {(LOCAL, 4, True), (CHURCH, 4, True)}, 107),
         ("vf_failed_master", {}, (), {(LOCAL, 4, True)}, 128),
-        ("vf_protection", {**BISHOP, **GOOD}, (), {(LOCAL, 3, False)}, 105),
-        ("vf_protection", {**BISHOP, **BAD}, (), {(LOCAL, 3, True)}, 105),
+        ("vf_protection", _bishops("3", LOCAL, GOOD), (), {(LOCAL, 3, False)}, 105),
+        ("vf_protection", _bishops("5", CHURCH, BAD), (), {(CHURCH, 5, True)}, 105),
         ("vf_famous", _famed("local"), (), {(LOCAL, 4, False)}, 80),
         ("vf_famous", _famed("ecclesiastical"), (), {(CHURCH, 4, False)}, 80),
         ("vf_frightful_presence", _famed("good"), (), {(LOCAL, 2, False)}, 82),

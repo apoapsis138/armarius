@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from conftest import INFO, new_saga
@@ -23,7 +24,7 @@ from PySide6.QtWidgets import QDialog, QLineEdit, QListWidget, QPushButton
 
 from armarius.catalog import load_definitive_edition
 from armarius.commands import Applied, Desk, Put, RecordsRead, store_error_refusal
-from armarius.gui.choices import NarrowingPick
+from armarius.gui.choices import NarrowingPick, PickerButton
 from armarius.gui.eval_seam import Coalescer, FormEvaluator, TickForm, sync_eval
 from armarius.gui.form_window import FormWindow
 from armarius.gui.listed_field import ListedField
@@ -143,6 +144,53 @@ def _check_pick_and_short_text(window: MainWindow) -> None:
     assert age_box.given == {"age": "1217"}
     QTest.keyClick(age_line, Qt.Key.Key_Backspace)
     assert age_box.given == {"age": ""}
+
+
+def test_a_list_beside_other_questions_may_be_left_with_nothing_ticked(
+    window: MainWindow,
+) -> None:
+    listing = SectionView(
+        key="virtues",
+        title="Virtues",
+        columns=("Virtue",),
+        entries=(Entry(key="a", cells=("Alpha",)), Entry(key="b", cells=("Beta",))),
+    )
+
+    def ticked(*asked: Any) -> FormRequest[Ticked]:
+        nothing = Asked(questions=())
+        built = Ticked(value=asked[2])
+        return FormRequest(title="", asks=lambda _: nothing, build=lambda _: built)
+
+    def beside(given: Mapping[str, Answer]) -> Asked:
+        note = Question(key="note", label="Note", kind="text", now="")
+        now = given.get("items", (Ticked(value="a"),))
+        several = Question(
+            key="items",
+            label="Virtues",
+            kind="several",
+            now=now,
+            listing=listing,
+            opens="Virtues",
+            may_be_empty=True,
+        )
+        return Asked(questions=(note, several))
+
+    def untick(box: QDialog) -> None:
+        ticks = box.findChild(QListWidget)
+        assert isinstance(box, FormWindow) and ticks is not None
+        ticks.item(0).setCheckState(Qt.CheckState.Unchecked)
+        press(box, "Choose")
+
+    beside_req = FormRequest[dict[str, Answer]](
+        title="Both", asks=beside, build=dict, tick=ticked
+    )
+    both = FormWindow[dict[str, Answer], dict[str, Answer]](
+        beside_req, lambda: beside_req, dict, window.palette_, window, untick
+    )
+    opener = both.findChild(PickerButton)
+    assert opener is not None
+    opener.click()
+    assert both.given["items"] == ()
 
 
 def _check_async_tick_and_pick_list(window: MainWindow) -> None:

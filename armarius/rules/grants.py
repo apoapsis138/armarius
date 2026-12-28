@@ -7,7 +7,7 @@ Pattern: Strategy reduced to a catalog entry. Each giver is data in the one
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
 
 from ..catalog import (
@@ -55,14 +55,17 @@ from .taking import (
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Pick:
-    """What a player answers one of an entry's choices with."""
+    """What a player answers one of a giver's choices with, or which realm they
+    say something it gives with no choice is of."""
 
-    #: The choice's key in the chosen entry.
+    #: The choice's key in the giver. Empty for something it gives outright.
     choice: str
     entry: EntryRef
     #: The realm a Supernatural one is to be of. None is the one it already has,
     #: or the one it is of when nobody says.
     realm: SupernaturalRealm | None = None
+    #: The same for what `entry` gives in turn.
+    gives: tuple[Pick, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -90,13 +93,27 @@ def grant_ability(character: Character, ability: EntryRef, grant: Grant) -> Char
 def check_picks(
     catalog: Catalog, giver: str, gifts: tuple[Gift, ...], picks: tuple[Pick, ...]
 ) -> None:
-    """ValueError for a pick that answers none of the choices, for one answered
-    more often than it can be, or for a pick that isn't a Virtue or Flaw the
-    catalog knows or the choice names, or can't be of the realm it says. One
-    with a choice of its own is refused too, as nothing could answer that."""
-    choices = {choice.key: choice for gift in gifts for choice in gift.grants.choices}
+    """ValueError for a pick that answers none of the choices and is of nothing
+    given outright, for one answered more often than it can be, or for a pick
+    that isn't a Virtue or Flaw the catalog knows or the choice names, or can't
+    be of the realm it says. One with a choice of its own is refused too, as
+    nothing could answer that, and so is one whose own picks are refused."""
+    _check_against(catalog, giver, [gift.grants for gift in gifts], picks)
+
+
+def _check_against(
+    catalog: Catalog, giver: str, grants: Sequence[Grants], picks: tuple[Pick, ...]
+) -> None:
+    """`check_picks`, against all that one giver `grants`."""
+    choices = {choice.key: choice for each in grants for choice in each.choices}
     answered: list[str] = []
-    for pick in picks:
+    outright = [pick for pick in picks if not pick.choice]
+    for ref in (ref for each in grants for ref in each.entries):
+        if pick := _said_of(outright, ref):
+            _check_realms(catalog, ref, pick)
+    if outright:
+        raise ValueError(f"That {giver} doesn't give that.")
+    for pick in (pick for pick in picks if pick.choice):
         if (choice := choices.get(pick.choice)) is None:
             raise ValueError(f"That {giver} doesn't offer that choice.")
         answered.append(pick.choice)
@@ -110,7 +127,27 @@ def check_picks(
         if isinstance(entry, VirtueOrFlaw) and entry.grants.choices:
             raise ValueError("What is picked can't have a choice of its own to make.")
         catalog.check_choices(pick.entry)
-        realm_held(catalog, pick.entry, pick.realm)
+        _check_realms(catalog, pick.entry, pick)
+
+
+def _check_realms(catalog: Catalog, entry: EntryRef, pick: Pick) -> None:
+    """ValueError if `entry`, or what it gives in turn, can't be as `pick` says."""
+    realm_held(catalog, entry, pick.realm)
+    known = catalog.get(entry.id)
+    found = isinstance(known, VirtueOrFlaw)
+    giver, grants = (known.kind.capitalize(), known.grants) if found else ("", Grants())
+    _check_against(catalog, giver or "entry", (grants,), pick.gives)
+
+
+def _said_of(said: list[Pick], entry: EntryRef) -> Pick | None:
+    """What they say of `entry`, taken out of `said`: the one with its choices,
+    or else one that says no choices, as a seat may name it by its id alone."""
+    for named in (entry, EntryRef(id=entry.id)):
+        for pick in said:
+            if pick.entry == named:
+                said.remove(pick)
+                return pick
+    return None
 
 
 def take_with_gifts(
@@ -268,13 +305,15 @@ def give(
     new: list[_Given] = []
     stays: list[_Given] = []
     goes = [t for t in before.virtues_and_flaws if t.grant and among(t.grant)]
-    for given in _all_given(gifts, picks):
+    for given in _all_given(context.catalog, gifts, picks):
         if (again := given.held_in(context.catalog, goes)) is None:
             new.append(given)
         else:
             stays.append(given)
             goes.remove(again)
-            before = with_realm(context.catalog, before, again.copy_id, given.realm)
+            before = _with_realms_of(
+                context.catalog, before, again.copy_id, given.realm, given.gives
+            )
     character = remove_grants(
         replace(
             before,
@@ -294,14 +333,16 @@ def give(
         ):
             copy_id = _paid_copies(context.catalog, character, given)[0].copy_id
             character = free_copy(now, given.entry, given.mark)
-            character = with_realm(context.catalog, character, copy_id, given.realm)
+            character = _with_realms_of(
+                context.catalog, character, copy_id, given.realm, given.gives
+            )
         else:
             roomy = _with_room(context, character, given, (*stays, *new))
             now = replace(context, character=roomy)
             if given.outright and limit_reached(now, given.entry):
                 continue
             character = take_with_gifts(
-                now, given.entry, grant=given.mark, realm=given.realm
+                now, given.entry, given.gives, given.mark, given.realm
             )
         character = _without_spare_copies(context, character, given)
     return character
@@ -316,6 +357,8 @@ class _Given:
     #: Whether it is left out, not refused, where there is no room for it.
     outright: bool
     realm: SupernaturalRealm | None = None
+    #: What they say of what it gives in turn.
+    gives: tuple[Pick, ...] = ()
 
     def held_in(
         self, catalog: Catalog, among: Iterable[TakenEntry]
@@ -376,11 +419,43 @@ def _without_spare_copies(
     return character
 
 
-def _all_given(gifts: tuple[Gift, ...], picks: tuple[Pick, ...]) -> Iterator[_Given]:
+def _with_realms_of(
+    catalog: Catalog,
+    character: Character,
+    copy_id: str,
+    realm: SupernaturalRealm | None,
+    gives: tuple[Pick, ...],
+) -> Character:
+    """The character with that copy of `realm`, and what it gave them outright
+    of the realms that `gives` says."""
+    character = with_realm(catalog, character, copy_id, realm)
+    said = [pick for pick in gives if not pick.choice]
+    for held in character.virtues_and_flaws:
+        grant = held.grant
+        if grant is None or grant.by_copy != copy_id or grant.choice:
+            continue
+        if pick := _said_of(said, catalog.ref_of(held)):
+            character = _with_realms_of(
+                catalog, character, held.copy_id, pick.realm, pick.gives
+            )
+    return character
+
+
+def _all_given(
+    catalog: Catalog, gifts: tuple[Gift, ...], picks: tuple[Pick, ...]
+) -> Iterator[_Given]:
     """Each Virtue and Flaw given with `picks`, those with no choice first."""
+    said = [pick for pick in picks if not pick.choice]
     for gift in gifts:
         for entry in gift.grants.entries:
-            yield _Given(entry=entry, mark=gift.mark, outright=True)
+            pick = _said_of(said, entry) or Pick(choice="", entry=entry)
+            yield _Given(
+                entry=entry,
+                mark=gift.mark,
+                outright=True,
+                realm=pick.realm,
+                gives=pick.gives,
+            )
     for gift in gifts:
         for choice in gift.grants.choices:
             mark = replace(gift.mark, choice=choice.key)
@@ -394,6 +469,7 @@ def _all_given(gifts: tuple[Gift, ...], picks: tuple[Pick, ...]) -> Iterator[_Gi
                     mark=mark,
                     outright=pick.entry == required,
                     realm=pick.realm,
+                    gives=pick.gives,
                 )
 
 

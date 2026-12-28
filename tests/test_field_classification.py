@@ -640,6 +640,12 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             }
             for field, named in (("of_type", rep_table_id), ("in_house", house_id))
         },
+        (shapes.Blank, "leaves_out", "leaves_out"): {
+            **virtue,
+            "id": "use:vf_leaves_out",
+            "name": "Leaves Out",
+            "blanks": [{"name": "it", "kind": "ability", "leaves_out": [target_id]}],
+        },
         (shapes.VirtueOrFlaw, "same_as", "same_as"): {
             **virtue,
             "id": "use:vf_same_as",

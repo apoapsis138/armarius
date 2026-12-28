@@ -21,7 +21,7 @@ from ..rules import (
 from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
 from .creation import Subject, checks_of, subject
-from .entry_choices import Asking, listing, tick_from, unfilled
+from .entry_choices import Asking, given_by_copy, listing, tick_from, unfilled
 from .forms import Act, Answer, Asked, FormRequest, Question, Ticked
 
 SIDES: Final[Mapping[VirtueKind, str]] = {"virtue": "Virtues", "flaw": "Flaws"}
@@ -62,26 +62,28 @@ def asked_of(
     entry: VirtueOrFlaw,
     given: Mapping[str, Answer],
     held: TakenEntry | None = None,
-    gave: tuple[TakenEntry, ...] = (),
+    had: tuple[TakenEntry, ...] = (),
     under: str = "",
 ) -> tuple[Asking, Take | None]:
     """What taking `entry` asks, starting from how it is `held` and what that
-    copy `gave`, and what the answers take; None until every question has
-    one. Every question's key starts with `under`."""
-    asking = Asking(context, given)
-    ref = asking.entry(entry, held, under)
+    copy gave of all they `had`, and what the answers take; None until every
+    question has one. Every question's key starts with `under`."""
+    asking = Asking(context, given, had=had)
+    ref, whole = asking.filled(entry, held, under)
+    gave = given_by_copy(had, held)
     picks = asking.gifts(
         entry.grants.choices,
         lambda key: tuple(t for t in gave if t.grant and t.grant.choice == key),
         under,
     )
-    if ref is None or asking.problem or asking.unmade:
+    realm = asking.realm(entry, ref, held, under)
+    outright = asking.outright(entry, ref, realm, held, under)
+    if not whole or asking.problem or asking.unmade:
         return asking, None
-    stays = held and not entry.own_realm and entry.may_have_a_realm(ref)
     return asking, Take(
         entry=ref,
-        picks=picks,
-        realm=held.realm if held and stays else None,
+        picks=(*outright, *picks),
+        realm=realm,
         instead_of=held.copy_id if held else "",
     )
 
@@ -217,10 +219,7 @@ def _ticking(
 
     def asks(given: Mapping[str, Answer]) -> Asked:
         asking, take = asked_of(context, entry, given)
-        problem = asking.problem or (
-            refusal(context, changing(found, take)) if take else ""
-        )
-        return Asked(questions=tuple(asking.questions), says=problem, problem=problem)
+        return asking.asked(refusal(context, changing(found, take)) if take else "")
 
     return FormRequest(
         title=unfilled(entry),
@@ -278,29 +277,22 @@ class EditVirtueForm:
     ) -> FormRequest | None:
         found = taker(saga, viewer, self.character_id, catalog)
         own = own_entry(found, self.copy_id) if found else None
-        if found is None or own is None or not _asks(own[0]):
+        if found is None or own is None or not _asks(catalog, own[0]):
             return None
         entry, held = own[0], catalog.as_chosen(own[1])
         character = found.character
-        gave = tuple(
-            catalog.as_chosen(each)
-            for each in character.virtues_and_flaws
-            if each.grant and each.grant.by_copy == self.copy_id
-        )
+        had = character.virtues_and_flaws
         # Its answers are picked from what there is room for without it.
         without = replace(found.context, character=drop_entry(character, self.copy_id))
 
         def asks(given: Mapping[str, Answer]) -> Asked:
-            asking, take = asked_of(without, entry, given, held, gave)
-            problem = asking.problem or (
+            asking, take = asked_of(without, entry, given, held, had)
+            return asking.asked(
                 refusal(found.context, changing(found, take)) if take else ""
-            )
-            return Asked(
-                questions=tuple(asking.questions), says=problem, problem=problem
             )
 
         def build(answers: Mapping[str, Answer]) -> ChangeVirtuesAndFlaws:
-            _, take = asked_of(without, entry, answers, held, gave)
+            _, take = asked_of(without, entry, answers, held, had)
             assert take is not None  # `asks` found nothing wrong with them
             return changing(found, take)
 
@@ -309,13 +301,20 @@ class EditVirtueForm:
             asks=asks,
             build=build,
             tick=lambda given, key, value, others: tick_from(
-                asked_of(without, entry, given, held, gave)[0], key, value, others
+                asked_of(without, entry, given, held, had)[0], key, value, others
             ),
         )
 
 
-def _asks(entry: VirtueOrFlaw) -> bool:
-    return bool(entry.asks or entry.grants.choices)
+def _asks(catalog: Catalog, entry: VirtueOrFlaw) -> bool:
+    if entry.asks or entry.grants.choices:
+        return True
+    refs = (EntryRef(id=entry.id), *entry.grants.entries)
+    return any(
+        isinstance(each := catalog.get(ref.id), VirtueOrFlaw)
+        and each.asks_its_realm(ref)
+        for ref in refs
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -376,7 +375,7 @@ def entry_acts(found: Subject, held: TakenEntry, edit: str = "Edit") -> tuple[Ac
         in_full=f"Delete {name}",
         intent="take_off",
     )
-    if own is None or not _asks(own[0]):
+    if own is None or not _asks(found.context.catalog, own[0]):
         return (delete,)
     change = Act(label=edit, form=EditVirtueForm(**ids), in_full=f"Edit {name}")
     return change, delete

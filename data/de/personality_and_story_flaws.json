@@ -2749,7 +2749,17 @@
       "grants": {
         "entries": [
           {
-            "id": "vf_prohibition"
+            "id": "vf_prohibition",
+            "choices": [
+              {
+                "blank": "restriction",
+                "value": "A season each year on their task"
+              },
+              {
+                "blank": "curse",
+                "value": "One set by the one they serve"
+              }
+            ]
           }
         ]
       },

@@ -503,7 +503,8 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
 
     def saved() -> object:
         with SagaReader.open(saga_path) as saga:
-            return saga.get(Character, "ch-ana"), saga.diary()
+            ana = saga.get(Character, "ch-ana")
+            return saga.change_counter, saga.diary(), ana
 
     before = saved()
     for kind in ("kind_devil_child", "kind_elsewhere"):
@@ -521,6 +522,23 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
     with SagaReader.open(saga_path) as saga:
         taken = saga.get(Character, "ch-ana").record.virtues_and_flaws
     assert [t.realm for t in taken if t.id == "vf_second_sight"] == ["faerie"]
+    # What it gives in turn may have its realm said, by its id alone.
+    blood = {
+        "choice": "free_virtue",
+        "id": "vf_strong_faerie_blood",
+        "choices": [{"blank": "heritage", "value": "dwarf_blood"}],
+    }
+    second = {"id": "vf_second_sight", "realm": "divine"}
+    await choose("kind_devil_child", {**blood, "gives": [second]})
+    assert (await recv_result(ana_ch, "k"))["status"] == "applied"
+    with SagaReader.open(saga_path) as saga:
+        taken = saga.get(Character, "ch-ana").record.virtues_and_flaws
+    assert [t.realm for t in taken if t.id == "vf_second_sight"] == ["divine"]
+    before = saved()
+    for given in ([second, second], [{**second, "id": "vf_hex"}]):
+        await choose("kind_devil_child", {**blood, "gives": given})
+        assert (await recv_result(ana_ch, "k"))["status"] == "refused"
+        assert saved() == before
     await choose("kind_devil_child", pick)
     (check,) = (await recv_result(ana_ch, "k"))["checks"]
     assert (check["mark"], check["page"]) == ("✔", 56)
@@ -530,6 +548,9 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
     for bad in (
         choose("Not Plain!"),
         choose("kind_devil_child", {**pick, "grant": None}),
+        choose("kind_devil_child", {**blood, "gives": [second] * 21}),
+        choose("kind_devil_child", {**blood, "gives": [{"id": "vf_second_sight"}]}),
+        choose("kind_devil_child", {**blood, "gives": [{**second, "gives": []}]}),
         choose("kind_devil_child", *[pick] * 21),
         choose(None, opens=["kind_devil_child"]),
     ):
@@ -547,6 +568,14 @@ def block(name: str, *abilities: str) -> dict[str, object]:
     answers += [("abilities in it", each) for each in abilities]
     choices = [{"blank": blank, "value": value} for blank, value in answers]
     return {"id": "vf_ability_block", "choices": choices}
+
+
+#: One that gives a Prohibition outright, and the realm that is said to be of.
+SERVANT: dict[str, Any] = {
+    "id": "vf_servant_of_the_land",
+    "choices": [{"blank": "land", "value": "Rhine"}],
+}
+OF_FAERIE = {"choice": "", "id": "vf_prohibition", "realm": "faerie"}
 
 
 async def test_taking_and_dropping_over_wire(
@@ -586,10 +615,11 @@ async def test_taking_and_dropping_over_wire(
         taken_as("vf_minor_magical_focus", "candles"),
     )
     sight = {"id": "vf_second_sight", "realm": "faerie"}
-    assert (await ask("take", **sight))["status"] == "applied"
-    (_, seeing) = stored().record.virtues_and_flaws
-    assert (seeing.id, seeing.realm) == ("vf_second_sight", "faerie")
-    assert (await ask("drop", copy_id=seeing.copy_id))["status"] == "applied"
+    for asked in (sight, {**SERVANT, "picks": [OF_FAERIE]}):
+        assert (await ask("take", **asked))["status"] == "applied"
+        (_, own, *given) = stored().record.virtues_and_flaws
+        assert own.id == asked["id"] and (given or [own])[-1].realm == "faerie"
+        assert (await ask("drop", copy_id=own.copy_id))["status"] == "applied"
 
     def kept() -> tuple[object, ...]:
         with SagaReader.open(saga_path) as saga:
@@ -601,6 +631,8 @@ async def test_taking_and_dropping_over_wire(
         await ask("drop", copy_id="not_held"),
         await ask("take", id="vf_redcap", picks=[pick]),
         await ask("take", id="vf_tough", realm="magic"),
+        await ask("take", **SERVANT, picks=[{**OF_FAERIE, "id": sight["id"]}]),
+        await ask("take", **SERVANT, picks=[OF_FAERIE, OF_FAERIE]),
         await ask("take", id=focus["id"], choices=[CANDLES, {**CANDLES, "value": "b"}]),
         await ask("take", **block("Street skills")),
         await ask("take", **block("Street skills", "ab_guile", "ab_guile")),
@@ -655,6 +687,8 @@ async def test_taking_and_dropping_over_wire(
         {"picks": [{**pick, "grant": None}]},
         {"picks": [{**pick, "realm": "mundane"}]},
         {"picks": [pick] * 21},
+        # One that answers no choice is there to say a realm.
+        {**SERVANT, "picks": [{"choice": "", "id": "vf_prohibition"}]},
     ):
         got = await ask("take", **{"id": "vf_tough", **more})
         assert (got["type"], got["code"]) == ("error", "malformed")

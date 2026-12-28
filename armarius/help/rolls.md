@@ -15,7 +15,7 @@ A roll is a die and everything added to it. Each part has a line of its own, wit
 - **Brutal Artist** takes 3 from a roll with someone of House Jerbiton.
 - **Familiarity with the Fae** adds 2 to a roll with faeries.
 
-**What a character counts as.** The book says that these beings include characters associated with a realm through a Supernatural Virtue or Flaw. So a character with Faerie Blood counts as a faerie, and one with Demonic Blood as a demon. One with a tie to two realms counts as both, and one with none is a mundane human. A Supernatural Virtue or Flaw is of the Magic realm unless the book or you say otherwise.
+**What a character counts as.** The book says that these beings include characters associated with a realm through a Supernatural Virtue or Flaw. So a character with Faerie Blood counts as a faerie, and one with Demonic Blood as a demon. One with a tie to two realms counts as both, and one with none is a mundane human. A Supernatural Virtue or Flaw is of the Magic realm unless the book or you say otherwise (see [Virtues and Flaws on the Worksheet](help:creation-worksheet-virtues)).
 
 **Hermetic magi.** The book says that Alluring to Magical Beings can affect Hermetic magi, that the Parma Magica protects against it, and that Might and other general Magic Resistance do not hinder it (p. 69). It doesn't say which magi. Armarius reads it as every character with The Gift and Hermetic training, and counts them for this Virtue alone.
 

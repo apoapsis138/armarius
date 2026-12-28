@@ -93,6 +93,8 @@ class Question:
     opens: str = ""
     #: What is ticked in it, in words.
     ticked: str = ""
+    #: Whether nothing ticked is an answer too.
+    may_be_empty: bool = False
     #: What to know before answering it.
     note: str = ""
     #: What the answer to a short text comes to, said with it.
@@ -120,8 +122,8 @@ class Question:
 
     @property
     def unmade(self) -> bool:
-        """Whether nothing is picked or ticked yet."""
-        return self.now == _UNMADE.get(self.kind)
+        """Whether something is still to be picked or ticked."""
+        return not self.may_be_empty and self.now == _UNMADE.get(self.kind)
 
     @property
     def values(self) -> frozenset[str]:
@@ -137,7 +139,8 @@ class Question:
         if type(answer) is not _TYPES[self.kind]:
             return False
         if isinstance(answer, tuple):
-            return bool(answer) and self.values.issuperset(t.value for t in answer)
+            some = bool(answer) or self.may_be_empty
+            return some and self.values.issuperset(t.value for t in answer)
         return self.kind != "pick" or answer in self.values
 
 

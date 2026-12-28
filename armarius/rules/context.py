@@ -10,7 +10,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from ..catalog import BeingKind, Catalog, Citation, Tradition, VirtueFlawAllowance
+from ..catalog import (
+    BeingKind,
+    Catalog,
+    Citation,
+    CreationStage,
+    Tradition,
+    VirtueFlawAllowance,
+)
 from ..records import (
     REALMS,
     Character,
@@ -141,3 +148,7 @@ class RuleContext:
         House or kind of Mythic Companion by type, and have what The Gift lets
         anyone have."""
         return self.catalog.allowance_for(self.character.type)
+
+    def budget(self, entry_id: str) -> CreationStage | None:
+        """As `Catalog.budget`, with what their own copies chose."""
+        return self.catalog.budget(entry_id, self.character.virtues_and_flaws)

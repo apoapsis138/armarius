@@ -798,7 +798,7 @@
           "rules": "Creatures"
         },
         {
-          "effect": "The realm it belongs to, and powers from another book's system",
+          "effect": "Powers from another book's system",
           "at_table": "The troupe judges it."
         }
       ]
@@ -838,6 +838,7 @@
           "tells_apart": false
         }
       ],
+      "realm_blank": "realm",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 81,
       "verified": true,
@@ -1139,7 +1140,7 @@
           "rules": "Creatures"
         },
         {
-          "effect": "The realm it belongs to, and powers from another book's system",
+          "effect": "Powers from another book's system",
           "at_table": "The troupe judges it."
         }
       ]
@@ -1174,6 +1175,7 @@
       "name": "Hex",
       "size": "major",
       "category": "supernatural",
+      "usual_realm": "infernal",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 85,
       "verified": true,
@@ -1444,7 +1446,7 @@
           "rules": "Creatures"
         },
         {
-          "effect": "The realm it belongs to, and powers from another book's system",
+          "effect": "Powers from another book's system",
           "at_table": "The troupe judges it."
         }
       ]
@@ -1938,7 +1940,7 @@
           "rules": "Creatures"
         },
         {
-          "effect": "The realm it belongs to, and powers from another book's system",
+          "effect": "Powers from another book's system",
           "at_table": "The troupe judges it."
         }
       ]
@@ -2004,7 +2006,7 @@
           "rules": "Creatures"
         },
         {
-          "effect": "The realm it belongs to, and powers from another book's system",
+          "effect": "Powers from another book's system",
           "at_table": "The troupe judges it."
         }
       ]
@@ -2166,8 +2168,43 @@
           "rules": "Penetration and resistance"
         },
         {
-          "effect": "A spirit of another realm, or a group of spirits",
+          "effect": "A group of spirits",
           "at_table": "The troupe judges it."
+        }
+      ],
+      "requires": [
+        {
+          "if_chosen": {
+            "blank": "associated with",
+            "value": "faerie"
+          },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "A spirit of another realm needs the troupe's agreement."
+        },
+        {
+          "if_chosen": {
+            "blank": "associated with",
+            "value": "divine"
+          },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "A spirit of another realm needs the troupe's agreement."
+        },
+        {
+          "if_chosen": {
+            "blank": "associated with",
+            "value": "infernal"
+          },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "A spirit of another realm needs the troupe's agreement."
         }
       ]
     },
@@ -3075,6 +3112,7 @@
       "name": "Cursed Guile",
       "size": "minor",
       "category": "supernatural",
+      "usual_realm": "infernal",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 124,
       "verified": true,
@@ -3502,6 +3540,7 @@
           "tells_apart": false
         }
       ],
+      "realm_blank": "realm",
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 136,
       "verified": true,
@@ -3807,14 +3846,36 @@
       "name": "Prohibition",
       "size": "minor",
       "category": "supernatural",
+      "blanks": [
+        {
+          "name": "restriction",
+          "kind": "words"
+        },
+        {
+          "name": "curse",
+          "kind": "words"
+        }
+      ],
+      "beside_name": [
+        "curse"
+      ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
       "page": 142,
       "verified": true,
       "text": "You have had a Conditional Curse (also known as a \"Geas\") cast upon you and must obey the restrictions of your prohibition or be penalized by the curse. If you fail to adhere to the restrictions, you will suffer the curse in full force. The troupe must agree on both the restriction, and the curse that strikes you if you break it.",
       "not_applied": [
         {
-          "effect": "What they must obey, and the curse if they don't",
+          "effect": "Whether they broke the restriction, and what the curse does then",
           "at_table": "The troupe judges it."
+        }
+      ],
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "The troupe must agree on both the restriction and the curse."
         }
       ]
     },
@@ -4123,7 +4184,35 @@
       "facts": [
         {
           "name": "opens",
-          "target": "ab_magic_lore"
+          "target": "ab_magic_lore",
+          "if_chosen": {
+            "blank": "associated with",
+            "value": "magic"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_faerie_lore",
+          "if_chosen": {
+            "blank": "associated with",
+            "value": "faerie"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_dominion_lore",
+          "if_chosen": {
+            "blank": "associated with",
+            "value": "divine"
+          }
+        },
+        {
+          "name": "opens",
+          "target": "ab_infernal_lore",
+          "if_chosen": {
+            "blank": "associated with",
+            "value": "infernal"
+          }
         }
       ],
       "not_applied": [
@@ -4131,10 +4220,41 @@
           "effect": "Five Warping Points, for a Warping Score of 1",
           "moment": "Familiars and creatures",
           "rules": "Aging, Warping, and Twilight"
+        }
+      ],
+      "requires": [
+        {
+          "if_chosen": {
+            "blank": "associated with",
+            "value": "faerie"
+          },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Warping from another realm needs the troupe's permission."
         },
         {
-          "effect": "Warping from another realm",
-          "at_table": "The troupe judges it."
+          "if_chosen": {
+            "blank": "associated with",
+            "value": "divine"
+          },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Warping from another realm needs the troupe's permission."
+        },
+        {
+          "if_chosen": {
+            "blank": "associated with",
+            "value": "infernal"
+          },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Warping from another realm needs the troupe's permission."
         }
       ]
     }

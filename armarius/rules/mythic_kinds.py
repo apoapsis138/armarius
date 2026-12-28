@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
-from ..catalog import DE_BOOK, Catalog, Choice, Citation, MythicCompanionKind
+from ..catalog import DE_BOOK, Catalog, Citation, Grants, MythicCompanionKind
 from ..records import Character, Grant, TakenEntry
 from .context import RuleContext
 from .creation import Check, Mark, concept_begun, left_empty, worst
@@ -53,10 +53,9 @@ def open_kinds(context: RuleContext) -> tuple[MythicCompanionKind, ...]:
     return tuple(sorted(found, key=MythicCompanionKind.label))
 
 
-def choices_of_kind(kind: MythicCompanionKind) -> tuple[Choice, ...]:
-    """What is chosen among what the kind gives and requires, as
-    `choose_kind`'s picks answer it."""
-    return tuple(choice for gift in _gifts(kind) for choice in gift.grants.choices)
+def given_by_kind(kind: MythicCompanionKind) -> tuple[Grants, ...]:
+    """All the kind gives and requires, which `choose_kind`'s picks answer."""
+    return tuple(gift.grants for gift in _gifts(kind))
 
 
 def choose_kind(

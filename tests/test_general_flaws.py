@@ -598,7 +598,11 @@ def test_each_flaw_does_what_it_says():
     for one, told in (
         (
             flaw("apostate", ("previous faith", "Islam"), ("known among", "local")),
-            ("Apostate from Islam", "table_reputation_local", 4),
+            (
+                "Apostate from Islam, among its members",
+                "table_reputation_local",
+                4,
+            ),
         ),
         (flaw("failed_student"), ("Failed Student", "table_reputation_academic", 2)),
         (

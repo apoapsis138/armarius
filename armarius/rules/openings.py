@@ -70,7 +70,7 @@ def opener(
     ]
     if found:
         return min(found, key=lambda each: each[0])[1]
-    gives = context.catalog.budget(stage) if stage else None
+    gives = context.budget(stage) if stage else None
     if not isinstance(gives, GivenStage) or not gives.lists(ability, detail):
         return None
     copies = (each for each in held_entries(context)[0] if each[0].id == gives.id)
@@ -182,7 +182,7 @@ def _learned_apart(
     if stage == fact.apart_from and not in_play:
         return True
     if in_play and not context.character.creation_ledger:
-        taught = context.catalog.budget(fact.apart_from)
+        taught = context.budget(fact.apart_from)
         known = {held.key for held in context.character.abilities if held.xp}
         if not (taught and taught.lists(ability, detail)):
             return False

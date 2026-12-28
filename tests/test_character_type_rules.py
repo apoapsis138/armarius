@@ -24,10 +24,10 @@ from armarius.rules import (
     check_house,
     check_mythic_kind,
     check_supernatural_abilities,
-    choices_of_house,
     confidence_points,
     confidence_score,
     gain_notes,
+    given_by_house,
     is_of_the_order,
     join_house,
     open_houses,
@@ -82,7 +82,7 @@ def _rules_of(catalog: Catalog, type: CharacterType) -> tuple[object, ...]:
     assert in_a_house == is_of_the_order(plain) == bool(open_houses(plain))
     chosen, given = catalog.get("house_bonisagus"), catalog.get("house_tremere")
     assert isinstance(chosen, House) and isinstance(given, House)
-    assert bool(choices_of_house(plain, chosen)) == in_a_house
+    assert bool(given_by_house(plain, chosen)) == in_a_house
     if in_a_house:
         joined = join_house(plain, given, ())
         assert joined.house == given.id and joined.virtues_and_flaws

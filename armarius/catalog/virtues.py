@@ -4,7 +4,7 @@ each type of character may have of them."""
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Annotated, ClassVar
 
 from ..records import (
@@ -15,30 +15,27 @@ from ..records import (
     TakenEntry,
     check_catalog_id,
     check_int,
+    realm_named,
 )
 from .asking import Holds
+from .blank_checks import check_blanks, check_creation, check_realm_blank
 from .blanks import Blank, Option, folded_choice
 from .conditions import (
     BY_NAME,
     Fact,
-    FactOfBlank,
+    Opens,
     Requirement,
-    ZeroAlwaysBotches,
     answers_named,
     check_facts,
 )
-from .creation import CreationRules, CreationXp, KnownAdvice, MustSpend, XpIncrease
+from .creation import CreationRules, CreationXp, KnownAdvice, MustSpend
 from .effects import (
-    AIMED_BY,
-    AmountModifier,
     Answer,
     AnyModifier,
-    Modifier,
     NumberChange,
 )
 from .grants import GivenReputation, Grants, OpenSlot, TraitLimit
 from .shapes import (
-    NAME_BLANK,
     Authored,
     BadField,
     CatalogEntry,
@@ -52,6 +49,7 @@ from .shapes import (
     naming,
 )
 from .vocabulary import (
+    REALM_BLANK,
     TYPE_BLANK,
     GiftKind,
     HandlerName,
@@ -148,7 +146,7 @@ class VirtueFlawAllowance(CatalogEntry):
             check_steps([need.name for need in self.requires])
             check_status((), None, self.requires)
             if any(
-                need.if_chosen or answers_named(need.condition)
+                need.if_chosen or need.if_answered or answers_named(need.condition)
                 for need in self.requires
             ):
                 raise ValueError("a type of character has no blanks")
@@ -214,6 +212,9 @@ class VirtueOrFlaw(CatalogEntry):
     or_categories: tuple[VirtueCategory, ...] = ()
     #: What whoever takes it chooses. Each blank in its name is one.
     blanks: tuple[Blank, ...] = ()
+    #: The blanks that what a held copy is called leaves out, which is said of
+    #: it apart.
+    beside_name: tuple[str, ...] = ()
     #: Whether no two of its blanks may be filled with the same thing.
     choices_differ: bool = False
     #: Groups of blanks naming interchangeable combinations.
@@ -232,6 +233,11 @@ class VirtueOrFlaw(CatalogEntry):
     #: The one realm it is ever of, if the book says. A Tainted one needn't
     #: say, as it is always of the Infernal (DE pp. 64, 66).
     realm: SupernaturalRealm | None = None
+    #: The blank whose answer is the realm it is of; empty if the realm is asked
+    #: apart, or is always the same.
+    realm_blank: str = ""
+    #: The realm it is of until someone chooses another.
+    usual_realm: SupernaturalRealm = "magic"
     tainted: bool = False
     #: The entry whose numbers, gifts, facts and handler it has, copied as the
     #: catalog loads, if it is written as the same as another.
@@ -269,8 +275,8 @@ class VirtueOrFlaw(CatalogEntry):
             check_facts(self.facts)
         check_texts(self, "text", "summary")
         self._check_categories()
-        self._check_blanks()
-        self._check_creation()
+        check_blanks(self)
+        check_creation(self)
         told = any(blank.tells_apart for blank in self.asks)
         check_copies(self.most_copies, self.most_alike, blank=told)
         check_status(self.all_categories, self.status_class, self.requires)
@@ -279,6 +285,7 @@ class VirtueOrFlaw(CatalogEntry):
         if len(set(self.replaces_stages)) != len(self.replaces_stages):
             raise BadField("each is named once", "replaces_stages")
         check_realm(self.realm, tainted=self.tainted)
+        check_realm_blank(self)
         if self.creation_xp and (named := self.creation_xp.years_chosen):
             ids = {id for b in self.blanks if b.name == named for id in b.ids}
             if ids != {str(years) for years in range(self.creation_xp.years + 1)}:
@@ -295,142 +302,6 @@ class VirtueOrFlaw(CatalogEntry):
         if len(set(every)) != len(every):
             joined = "and_categories" if self.and_categories else "or_categories"
             raise BadField("each type is named once", joined)
-
-    def _check_creation(self) -> None:
-        """ValueError for a rule of creation about a blank the entry hasn't, or
-        that isn't always filled once, or that can't name what the rule is of."""
-        kinds = {
-            blank.name: blank.kind
-            for blank in self.blanks
-            if not (blank.several or blank.if_chosen)
-        }
-        for name, index, change in self.creation.changes:
-            if not change.chosen:
-                continue
-            may_be = AIMED_BY["ability"]
-            if isinstance(change, XpIncrease):
-                may_be |= AIMED_BY["art"]
-            with naming("creation", name, index, "chosen"):
-                if change.chosen not in kinds:
-                    raise ValueError("the entry has no such blank")
-                if kinds[change.chosen] not in may_be:
-                    raise ValueError("that blank can't name what the rule is of")
-
-    def _check_blanks(self) -> None:
-        """ValueError for a blank that its name, a Reputation or a Personality
-        Trait has and it doesn't declare as filled once, whatever else is
-        chosen, and for a `Modifier` or a `Fact` aimed by one it hasn't or that
-        can't be what that is of."""
-        kinds = {blank.name: blank.kind for blank in self.blanks}
-        once = {b.name for b in self.blanks if not (b.several or b.if_chosen)}
-        several = {b.name for b in self.blanks if b.several}
-        with naming("blanks"):
-            if len(kinds) != len(self.blanks) or TYPE_BLANK in kinds:
-                raise ValueError(f"each needs a name of its own, not {TYPE_BLANK!r}")
-        if self.choices_differ and len(kinds) < 2:
-            raise BadField("it has no two blanks to tell apart", "choices_differ")
-        self._check_choice_groups()
-        written = [("name", self.name)]
-        written += [("grants", given.content) for given in self.grants.reputations]
-        written += [("grants", given.name) for given in self.grants.traits]
-        for where, text in written:
-            if not once >= set(NAME_BLANK.findall(text)):
-                raise BadField("a {blank} in it isn't one of its blanks", where)
-        self._check_aims()
-        for index, fact in enumerate(self.facts):
-            if not isinstance(fact, FactOfBlank) or not fact.chosen:
-                continue
-            if kinds.get(fact.chosen) != "ability":
-                raise BadField(
-                    "the entry has no such blank for an Ability",
-                    "facts",
-                    index,
-                    "chosen",
-                )
-            if isinstance(fact, ZeroAlwaysBotches) and fact.chosen in several:
-                raise BadField(
-                    f"{fact.name} is of one Ability", "facts", index, "chosen"
-                )
-        for index, given in enumerate(self.grants.abilities):
-            if not given.chosen:
-                continue
-            with naming("grants", "abilities", index, "chosen"):
-                if given.chosen not in once:
-                    raise ValueError("the entry has no such blank")
-                if kinds[given.chosen] != "words":
-                    raise ValueError("that blank doesn't take the player's own words")
-        ranges = {
-            each.amounts
-            for each in self.modifiers
-            if isinstance(each, Modifier) and each.amount_to is not None
-        }
-        if len(ranges) > 1:
-            raise BadField("one range is picked from for all of them", "modifiers")
-        answers: set[tuple[str, str]] = set()
-        for index, blank in enumerate(self.asks):
-            lead = blank.if_chosen
-            if lead and (lead.blank not in once or lead.key not in answers):
-                raise BadField(
-                    "that isn't an answer to a list before it",
-                    "blanks",
-                    index,
-                    "if_chosen",
-                )
-            answers |= {(blank.name, each) for each in blank.ids}
-        for path, items in (
-            (("facts",), self.facts),
-            (("modifiers",), self.modifiers),
-            (("grants", "reputations"), self.grants.reputations),
-            (("requires",), self.requires),
-        ):
-            for index, item in enumerate(items):
-                asked = item.if_chosen
-                if asked and asked.key not in answers:
-                    raise BadField(
-                        "that isn't an answer to a list of the entry's",
-                        *path,
-                        index,
-                        "if_chosen",
-                    )
-        for index, need in enumerate(self.requires):
-            if any(each.key not in answers for each in answers_named(need.condition)):
-                raise BadField(
-                    "that isn't an answer to a list of the entry's",
-                    "requires",
-                    index,
-                    "condition",
-                )
-
-    def _check_choice_groups(self) -> None:
-        if not self.choice_groups:
-            return
-        telling = {
-            b.name: (b.kind, b.types, b.no_languages, b.ids)
-            for b in self.blanks
-            if b.tells_apart and not (b.several or b.if_chosen)
-        }
-        flat = [name for group in self.choice_groups for name in group]
-        with naming("choice_groups"):
-            if len(self.choice_groups) < 2 or not self.choice_groups[0]:
-                raise ValueError("needs two or more non-empty groups")
-            if len(flat) != len(set(flat)) or not telling.keys() >= set(flat):
-                raise ValueError("each blank belongs to one telling group")
-            if len({tuple(telling[n] for n in g) for g in self.choice_groups}) != 1:
-                raise ValueError("each group must ask for the same kinds")
-
-    def _check_aims(self) -> None:
-        """ValueError for a `Modifier` aimed by a blank that may go unfilled
-        while it counts, or that can't be what its total is of."""
-        aims = {blank.name: blank for blank in self.blanks}
-        for index, modifier in enumerate(self.modifiers):
-            if not isinstance(modifier, AmountModifier) or not modifier.chosen:
-                continue
-            with naming("modifiers", index, "chosen"):
-                blank = aims.get(modifier.chosen)
-                if not blank or blank.if_chosen not in (None, modifier.if_chosen):
-                    raise ValueError("the entry has no such blank")
-                if blank.kind not in AIMED_BY[modifier.total]:
-                    raise ValueError("that blank can't name what this total is of")
 
     @property
     def all_categories(self) -> tuple[VirtueCategory, ...]:
@@ -526,13 +397,28 @@ class VirtueOrFlaw(CatalogEntry):
     def may_have_a_realm(self, held: Held) -> bool:
         return "supernatural" in self.categories(held)
 
+    def asks_its_realm(self, held: Held) -> bool:
+        """Whether whoever takes it so says which realm it is of, over what
+        fills its blanks."""
+        return self.may_have_a_realm(held) and not (self.own_realm or self.realm_blank)
+
+    def first_realm(self, held: Held) -> SupernaturalRealm:
+        """The realm it is of while nobody says: the one that fills a blank for
+        one, or its usual one."""
+        asked = {blank.name for blank in self.asked_of(held) if blank.kind == "realm"}
+        for chosen in held.choices:
+            if chosen.blank in asked and (realm := realm_named(chosen.value)):
+                return realm
+        return self.usual_realm
+
     def realm_for(
         self, asked: SupernaturalRealm | None, held: Held
     ) -> SupernaturalRealm | None:
         """The realm it is `held` with by whoever asks for that one: only a
-        Supernatural one has any, and it is Magic if neither they nor the book
-        say (DE p. 64). ValueError for one it can't be of."""
-        own = self.own_realm
+        Supernatural one has any, and it is its `first_realm` if neither they
+        nor the book say (DE p. 64), or none while a blank that says it is
+        empty. ValueError for one it can't be of."""
+        own = self.own_realm or self._blank_realm(held)
         if not self.may_have_a_realm(held):
             if asked is not None:
                 raise ValueError("Only a Supernatural Virtue or Flaw is of a realm.")
@@ -540,22 +426,32 @@ class VirtueOrFlaw(CatalogEntry):
         if asked is not None and asked not in SUPERNATURAL_REALMS:
             raise ValueError("No Virtue or Flaw is of that realm.")
         if own and asked not in (None, own):
-            raise ValueError(f"That is always of the {own.capitalize()} realm.")
-        return own or asked or "magic"
+            of = "of" if self.realm_blank else "always of"
+            raise ValueError(f"That is {of} the {own.capitalize()} realm.")
+        if self.realm_blank and asked is not None:
+            blank = next(b for b in self.blanks if b.name == self.realm_blank)
+            if asked not in blank.ids:
+                raise ValueError("That can't be of that realm.")
+        return own or asked or (None if self.realm_blank else self.first_realm(held))
+
+    def _blank_realm(self, held: Held) -> SupernaturalRealm | None:
+        """The realm that fills its blank for one, if it has such a blank."""
+        for chosen in held.choices:
+            if chosen.blank == self.realm_blank:
+                return realm_named(chosen.value)
+        return None
 
     def realm_of(self, held: Held) -> SupernaturalRealm | None:
-        """The realm `held` is of, if it is Supernatural: the one the book says, then
-        the one that fills a blank for it, then the one saved."""
+        """The realm `held` is of, if it is Supernatural: the one the book says or
+        its blank for one, then the one saved, then its `first_realm`. None too
+        while a blank that says it is empty."""
         if not self.may_have_a_realm(held):
             return None
-        if self.own_realm:
-            return self.own_realm
-        asks = {blank.name for blank in self.asked_of(held) if blank.kind == "realm"}
-        for chosen in held.choices:
-            for realm in SUPERNATURAL_REALMS:
-                if chosen.blank in asks and chosen.value == realm:
-                    return realm
-        return (isinstance(held, TakenEntry) and held.realm) or "magic"
+        if own := self.own_realm or self._blank_realm(held):
+            return own
+        if isinstance(held, TakenEntry) and held.realm:
+            return held.realm
+        return None if self.realm_blank else self.first_realm(held)
 
     @property
     def always_changes(self) -> frozenset[TotalKind]:
@@ -571,8 +467,16 @@ class VirtueOrFlaw(CatalogEntry):
         looked for."""
         if asked is None:
             return True
+        if asked.blank == REALM_BLANK:
+            return self.realm_of(held) == asked.value
         led = next((b.if_chosen for b in self.asks if b.name == asked.blank), None)
         return asked.was_given(held) and self.was_chosen(led, held)
+
+    def asks_of(self, need: Requirement, held: Held) -> bool:
+        """Whether it asks that of whoever has it so."""
+        if need.if_answered and not self.answer(held, need.if_answered):
+            return False
+        return self.was_chosen(need.if_chosen, held)
 
     def modifiers_of[M: AnyModifier](self, held: Held, shape: type[M]) -> tuple[M, ...]:
         """Its modifiers of that shape that are for what was chosen, as it is
@@ -587,7 +491,39 @@ class VirtueOrFlaw(CatalogEntry):
         """The Reputations it gives while it is held so, whether or not each is
         so now."""
         given = self.grants.reputations
-        return tuple(each for each in given if self.was_chosen(each.if_chosen, held))
+        return tuple(
+            self._as_answered(each, held)
+            for each in given
+            if self.was_chosen(each.if_chosen, held)
+        )
+
+    def reputation_types(self, given: GivenReputation) -> tuple[str, ...]:
+        """Every type `given` may be of, its own first."""
+        lists = (b.ids for b in self.blanks if b.name == given.type_chosen)
+        return given.type, *next(lists, ())
+
+    def _as_answered(self, given: GivenReputation, held: Held) -> GivenReputation:
+        """`given` with the type and score `held` has for it, if it asks."""
+        if of_type := self._picked(held, given.type_chosen):
+            given = replace(given, type=of_type)
+        if score := self._picked(held, given.score_chosen):
+            given = replace(given, score=int(score))
+        return given
+
+    def _picked(self, held: Held, name: str) -> str:
+        """The id that fills that blank, if it is one of the blank's own."""
+        chosen = self.answer(held, name)
+        ids = next((blank.ids for blank in self.blanks if blank.name == name), ())
+        return chosen.value if chosen and chosen.value in ids else ""
+
+    def opened(self, fact: Opens, held: Held) -> Opens:
+        """`fact` with the kind of the Ability `held` has for it, if it asks."""
+        if not fact.detail_chosen:
+            return fact
+        chosen = self.answer(held, fact.detail_chosen)
+        starts = (b.starts for b in self.blanks if b.name == fact.detail_chosen)
+        detail = chosen.value if chosen else next(starts)
+        return replace(fact, detail=detail, detail_chosen="")
 
     def gifts(self, held: Held) -> frozenset[GiftKind]:
         """Which of the gifts a condition may ask of it gives as `held` has it,

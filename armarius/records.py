@@ -67,6 +67,16 @@ ARTS: tuple[Art, ...] = (*TECHNIQUES, *FORMS)
 #: The realms a power comes from (DE p. 64).
 SupernaturalRealm = Literal["magic", "faerie", "divine", "infernal"]
 SUPERNATURAL_REALMS: tuple[SupernaturalRealm, ...] = get_args(SupernaturalRealm)
+
+
+def realm_named(said: str) -> SupernaturalRealm | None:
+    """The realm those words name, if they name one."""
+    for realm in SUPERNATURAL_REALMS:
+        if said == realm:
+            return realm
+    return None
+
+
 #: The realms a place may be in (DE p. 410).
 Realm = Literal["mundane", SupernaturalRealm]
 REALMS: tuple[Realm, ...] = get_args(Realm)
