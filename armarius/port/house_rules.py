@@ -37,6 +37,7 @@ from ..commands import (
     Command,
     DeleteHouseRule,
     Draft,
+    MoveHouseRules,
     SaveHouseRule,
     SpellDraft,
     VirtueFlawDraft,
@@ -50,6 +51,7 @@ from ..records import (
     SUPERNATURAL_REALMS,
     TECHNIQUES,
     Art,
+    Character,
     Form,
     SagaSource,
     SourceEntry,
@@ -57,7 +59,7 @@ from ..records import (
     Technique,
 )
 from ..rules import SIZE_POINTS, count, short_arts
-from ..seats import Viewer, can_read
+from ..seats import Viewer, can_read, readable
 from ..store import SagaReads
 from .entry_choices import joined, types_of
 from .forms import (
@@ -165,7 +167,9 @@ def house_rules(
     return tuple(view for _, _, view in found)
 
 
-def listed_rules(rules: Collection[HouseRuleView], runs: bool) -> SectionView:
+def listed_rules(
+    rules: Collection[HouseRuleView], runs: bool, *, may_move: bool = False
+) -> SectionView:
     return SectionView(
         key=HOUSE_RULES,
         title=f"House Rules ({len(rules)})",
@@ -174,6 +178,9 @@ def listed_rules(rules: Collection[HouseRuleView], runs: bool) -> SectionView:
         empty="No House rules yet.",
         acts=(Act(label="Add", form=AddHouseRuleForm()),) if runs else (),
         entry_acts=("Edit", "Delete") if runs and rules else (),
+        then=(Act(label="Move to Source", form=MoveHouseRulesForm()),)
+        if may_move
+        else (),
     )
 
 
@@ -956,3 +963,150 @@ class DeleteHouseRuleForm:
 def _kept(source: SagaSource | None, entry_id: str) -> SourceEntry | None:
     entries = source.entries if source else ()
     return next((each for each in entries if each.id == entry_id), None)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MoveHouseRulesForm:
+    """Move unheld, unreferenced House rules into another Saga source in one
+    batch: choose the destination, then tick entries from a searchable list."""
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        if viewer.role != "storyguide":
+            return None
+        with saga.snapshot():
+            sources = saga.saga_sources()
+            if len(sources) < 2:
+                return None
+            seen = readable(saga, Character, viewer)
+        held = {source.id: holders(seen, source, catalog) for source in sources}
+        rows = _movable_rows(sources, held, catalog)
+        if not rows:
+            return None
+        by_source = {source.id: source for source in sources}
+        by_entry = {kept.id: (source, kept, name) for source, kept, _, name, _ in rows}
+        dest_choices = tuple(
+            Choice(value=s.id, label=f"{s.title} ({s.abbreviation})") for s in sources
+        )
+        default_dest = next(
+            (s.id for s in sources if any(src.id != s.id for src, *_ in rows)),
+            sources[0].id,
+        )
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            raw_dest = given.get("dest", default_dest)
+            dest_id = (
+                raw_dest
+                if isinstance(raw_dest, str) and raw_dest in by_source
+                else default_dest
+            )
+            dest = by_source[dest_id]
+            dest_q = Question(
+                key="dest",
+                label="Move to",
+                kind="pick",
+                now=dest_id,
+                choices=dest_choices,
+            )
+            eligible = [row for row in rows if row[0].id != dest_id]
+            if not eligible:
+                return Asked(
+                    questions=(dest_q,),
+                    problem=f"Every House rule is already in {dest.title}.",
+                )
+            eligible_ids = {kept.id for _, kept, *_ in eligible}
+            raw_ticks = given.get("entries", ())
+            ticks = (
+                tuple(t for t in raw_ticks if t.value in eligible_ids)
+                if isinstance(raw_ticks, tuple)
+                else ()
+            )
+            listing = SectionView(
+                key="House rules",
+                title="House Rules",
+                columns=("Name", "Kind", "Source"),
+                entries=tuple(
+                    Entry(
+                        key=kept.id,
+                        cells=(name, title, src.abbreviation),
+                        details=details,
+                    )
+                    for src, kept, title, name, details in eligible
+                ),
+            )
+            ticked_names = ", ".join(by_entry[t.value][2] for t in ticks)
+            entries_q = Question(
+                key="entries",
+                label="House rules",
+                kind="several",
+                now=ticks,
+                listing=listing,
+                opens="Choose House Rules",
+                example="Choose House rules…",
+                ticked=ticked_names,
+            )
+            says = (
+                f"Moved rules belong to {dest.title}. Those from a Content pack "
+                "stay deleted from that pack when it updates."
+            )
+            problem = (
+                "✘ Choose at least one House rule to move."
+                if "entries" in given and not ticks
+                else ""
+            )
+            return Asked(questions=(dest_q, entries_q), says=says, problem=problem)
+
+        def build(answers: Mapping[str, Answer]) -> Command:
+            dest = by_source[str(answers["dest"])]
+            ticks = cast("tuple[Ticked, ...]", answers["entries"])
+            moving = tuple(
+                (by_entry[t.value][0].id, t.value, by_entry[t.value][1].entry)
+                for t in ticks
+            )
+            return MoveHouseRules(
+                actor=actor_for(viewer),
+                to_source_id=dest.id,
+                instead_of_dest=(dest.title, dest.in_play),
+                moving=moving,
+            )
+
+        return FormRequest(
+            title="Move to Source",
+            asks=asks,
+            build=build,
+            tick=lambda _g, _k, value, _o: _ticking(value),
+            confirm="Move",
+        )
+
+
+def _movable_rows(
+    sources: Collection[SagaSource],
+    held: Mapping[str, Collection[Holding]],
+    catalog: Catalog,
+) -> list[tuple[SagaSource, SourceEntry, str, str, Summary | None]]:
+    """Movable House rules across `sources`, in chapter sort order, paired with
+    their disclosure-safe Inspector summary."""
+    rows: list[tuple[int, str, SagaSource, SourceEntry, str, str, Summary | None]] = []
+    for source in sources:
+        for kept in source.entries:
+            title, name = titled(kept)
+            if title not in KINDS:
+                continue
+            view = _view(source, kept, held[source.id], catalog, runs=False)
+            rows.append(
+                (
+                    [*KINDS].index(title),
+                    name.casefold(),
+                    source,
+                    kept,
+                    title,
+                    name,
+                    view.entry.details,
+                )
+            )
+    rows.sort(key=lambda each: each[:2])
+    return [
+        (src, kept, title, name, details)
+        for _, _, src, kept, title, name, details in rows
+    ]

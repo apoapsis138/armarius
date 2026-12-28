@@ -116,16 +116,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
             and (len(questions) == 1 or not questions[0].opens)
         )
         self._listing_key: str | None = questions[0].key if self._listing else None
-        #: What scrolls the questions; None for one long list, which scrolls itself.
-        self._scrolls = None if self._listing else Rows(self.grid)
-        if self._scrolls is None:
-            self.column.addLayout(self.grid)
-        else:
-            self.column.addWidget(self._scrolls, 1)
-            self._scrolls.setVisible(not confirming)
-        if not confirming:
-            self.column.addSpacing(M)
-        self._add_words(serif(VALUE, symbols=True) if confirming else data_font(DATA))
+        face = serif(VALUE, symbols=True) if confirming else data_font(DATA)
+        self._add_words(face, confirming=confirming)
         self._add_buttons(confirming=confirming)
         self._draw()
         if self._listing:
@@ -135,8 +127,8 @@ class FormWindow[Built = Command, Done = Applied](Window):
         width = NARROW if confirming else WIDE
         self.resize(width, self._height(width))
 
-    def _add_words(self, face: QFont) -> None:
-        """The lines for what the answers would do and why they were refused."""
+    def _add_words(self, face: QFont, *, confirming: bool) -> None:
+        """The rows, what the answers would do, and why they were refused."""
         if self._listing:
             face = serif(VALUE, symbols=True)
         self.says = text("", self.p["foreground"], face, wrap=True)
@@ -145,16 +137,19 @@ class FormWindow[Built = Command, Done = Applied](Window):
         self.error = text("", red, slanted, wrap=True)
         self.error.setTextFormat(Qt.TextFormat.PlainText)
         if self._listing:
-            self.column.setStretchFactor(self.grid, 1)
+            self._scrolls = None
+            self.column.addLayout(self.grid, 1)
             self.says.setAlignment(Qt.AlignmentFlag.AlignTop)
             foot = QScrollArea()
             foot.setWidgetResizable(True)
             foot.setWidget(self.says)
             foot.setFixedHeight(_SUMMARY)
             self._foot: QWidget = foot
+            self.column.addWidget(self._foot)
         else:
             self._foot = self.says
-        self.column.addWidget(self._foot)
+            self._scrolls = Rows(self.grid, self.says, gap=0 if confirming else M)
+            self.column.addWidget(self._scrolls, 1)
         self.column.addWidget(self.error)
         self.error.hide()
 

@@ -32,6 +32,7 @@ _ICONS: Mapping[str, Concept] = {
     "Add": "add",
     "Delete": "delete",
     "Import Pack": "import",
+    "Move to Source": "open",
     "New Source": "add",
     "Remove": "delete",
     "Reveal": "open",
@@ -128,7 +129,7 @@ def _starting(
         chosen = key
 
     picks.listed(listed.key, choose)
-    return act_button(first.label, p, press, listed.key, first.in_full, "edit")
+    return act_button(first.label, p, press, listed.key, first.in_full)
 
 
 def _waiting(

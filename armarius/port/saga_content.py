@@ -154,7 +154,9 @@ def saga_content_view(
         ),
         may_add=runs,
         rules=rules,
-        listed_rules=listed_rules(rules, runs),
+        listed_rules=listed_rules(
+            rules, runs, may_move=runs and len(own) >= 2 and bool(rules)
+        ),
     )
 
 
