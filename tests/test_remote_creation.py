@@ -678,7 +678,15 @@ async def test_taking_and_dropping_over_wire(
     (taken,) = stored().record.virtues_and_flaws
     assert taken.grant and taken.grant.gained == "gained In Play"
 
+    # Who is of House Criamon already can't become its guest In Play.
+    edit_ana(writer, saga_path, type="magus", house="house_criamon")
     before = kept()
+    refused = await ask("take", "storyguide", id="vf_guest_of_house_criamon")
+    assert (refused.get("reason"), refused.get("words")) == (
+        "invalid",
+        "They are already a member of House Criamon.",
+    )
+
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
     for more in (
         {"id": "Not Plain!"},

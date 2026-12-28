@@ -960,22 +960,22 @@ def test_a_guest_in_play_changes_house_and_nothing_a_house_gave(
     path: Path, houses: Catalog
 ):
     """What they were created with stays as it was."""
-    for house, origin in (("house_criamon", ""), ("house_bjornaer", "house_bjornaer")):
-        seed(path, replace(MAKING, type="magus"))
-        with writer_on(path, catalog=houses) as writer:
-            send(writer, path, ChooseHouse, actor=Desk(), house=house)
-        seed(path, replace(held(path)[0], play_state="In Play"))
-        gifts = of_house(path)[1]
-        assert gifts
-        with writer_on(path, catalog=houses) as writer:
-            take = partial(send, writer, path, TakeVirtueOrFlaw, actor=Desk())
-            for origin_named in ("house_tytalus", origin or "house_tytalus"):
-                named = partial(take, entry=ref(GUEST, origin_named))
-                assert_refused_unchanged(writer, path, named)
-            assert isinstance(take(entry=ref(GUEST)), Applied)
-            assert of_house(path) == ("house_criamon", gifts, origin)
-            assert isinstance(drop(writer, path, GUEST, origin, actor=Desk()), Applied)
-            assert of_house(path) == (house, gifts, "")
+    house = "house_bjornaer"
+    seed(path, replace(MAKING, type="magus"))
+    with writer_on(path, catalog=houses) as writer:
+        send(writer, path, ChooseHouse, actor=Desk(), house=house)
+    seed(path, replace(held(path)[0], play_state="In Play"))
+    gifts = of_house(path)[1]
+    assert gifts
+    with writer_on(path, catalog=houses) as writer:
+        take = partial(send, writer, path, TakeVirtueOrFlaw, actor=Desk())
+        for origin_named in ("house_tytalus", house):
+            named = partial(take, entry=ref(GUEST, origin_named))
+            assert_refused_unchanged(writer, path, named)
+        assert isinstance(take(entry=ref(GUEST)), Applied)
+        assert of_house(path) == ("house_criamon", gifts, house)
+        assert isinstance(drop(writer, path, GUEST, house, actor=Desk()), Applied)
+        assert of_house(path) == (house, gifts, "")
 
 
 def test_a_guest_is_checked_as_of_the_house_they_were_made_in(

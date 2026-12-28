@@ -181,9 +181,9 @@ def settle_house(
     created in another moves them to the one, and the House they were in is the
     other; one who is in it already may name the other, which `picks` answer.
     Losing it puts them back in the House they were created in. Once they are
-    In Play, none can be named, and what a House gave them stays as it is.
-    ValueError for another House named than the one they were in, or for one by
-    itself."""
+    In Play, none can be named, one of that House already can't take it, and
+    what a House gave them stays as it is. ValueError for that, for another
+    House named than the one they were in, or for one by itself."""
     catalog, now = before.catalog, replace(before, character=after)
     had, has = other_house(before), _only_other(now)
     if had and has:
@@ -196,9 +196,12 @@ def settle_house(
     if has is None:
         return after
     making = after.play_state == "In Creation"
+    joined, origin = catalog.get(has.house), catalog.get(has.origin)
+    if not making and after.house == has.house:
+        name = joined.label() if joined else has.house
+        raise ValueError(f"They are already a member of House {name}.")
     if not making and (picks or has.origin):
         raise ValueError("A House of Origin is chosen In Creation.")
-    joined, origin = catalog.get(has.house), catalog.get(has.origin)
     if isinstance(joined, House) and may_join(_without_gifts(now), joined.id):
         if after.house not in (None, joined.id):
             if picks or has.origin not in ("", after.house):

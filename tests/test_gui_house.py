@@ -301,9 +301,10 @@ def _delete_guest(window: MainWindow, character_id: str) -> str:
     return said[0]
 
 
-def test_a_guest_of_criamon_has_a_house_of_origin(window: MainWindow, sagas: Path):
-    """By either road, from another House or from Criamon itself (DE p. 84)."""
-    rosa = replace(PIA, id="ch-rosa", name="Rosa", house=None, virtues_and_flaws=())
+def test_a_guest_in_play_is_named_their_house_of_origin(
+    window: MainWindow, sagas: Path
+):
+    """One of Criamon already can't become its guest In Play (DE p. 84)."""
     guest = "vf_guest_of_house_criamon"
     nino, unnamed = (
         replace(
@@ -315,8 +316,8 @@ def test_a_guest_of_criamon_has_a_house_of_origin(window: MainWindow, sagas: Pat
         )
         for number, origin in enumerate(("house_bonisagus", ""))
     )
-    path = saga(sagas, records=(PIA, rosa, nino, unnamed))
-    window.open_saga(path)
+    member = replace(nino, id="ch-member", virtues_and_flaws=())
+    window.open_saga(saga(sagas, records=(PIA, nino, unnamed, member)))
     # The sheet names it after what it says of Criamon, and nothing for none.
     window.open_character(nino.id)
     _open_step(window, "Description")
@@ -327,6 +328,25 @@ def test_a_guest_of_criamon_has_a_house_of_origin(window: MainWindow, sagas: Pat
     _open_step(window, "Description")
     assert "House of Origin" not in words(_shown(window))
 
+    def refused(box: QDialog) -> None:
+        listed_in(box)[GUEST].setCheckState(Qt.CheckState.Checked)
+        assert box.error.text() == "They are already a member of House Criamon."
+        assert listed_in(box)[GUEST].checkState() == Qt.CheckState.Unchecked
+        press(box, "Cancel")
+
+    window.open_character(member.id)
+    _open_step(window, "Virtues & Flaws")
+    adds = _shown(window).findChildren(QPushButton)
+    titles = answers(window, refused)
+    next(each for each in adds if each.accessibleName() == "Add Virtues").click()
+    assert titles == ["Add Virtues"]
+
+
+def test_a_guest_of_criamon_has_a_house_of_origin(window: MainWindow, sagas: Path):
+    """By either road, from another House or from Criamon itself (DE p. 84)."""
+    rosa = replace(PIA, id="ch-rosa", name="Rosa", house=None, virtues_and_flaws=())
+    path = saga(sagas, records=(PIA, rosa))
+    window.open_saga(path)
     window.open_worksheet(PIA.id)
     assert "House of Origin" not in words(_shown(window))
     _take_guest(window, "House: Criamon. House of Origin: Guernicus.")
