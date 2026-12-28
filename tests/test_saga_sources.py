@@ -245,6 +245,8 @@ def test_an_entry_deleted_in_the_saga_stays_deleted_on_pack_update(
         actor=Desk(),
         source_id=was.id,
         instead_of=was.entries,
+        instead_of_deleted=was.deleted_ids,
+        instead_of_title=was.title,
         entries=newer,
     )
     with writer_on(path) as writer:
@@ -403,6 +405,8 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
                     actor=Desk(),
                     source_id=source,
                     instead_of=seen,
+                    instead_of_deleted=(),
+                    instead_of_title="Practice Pack",
                     entries=source_entries(read),
                 ),
             )
@@ -486,6 +490,8 @@ def test_a_disabled_source_is_replaced_only_by_what_could_be_put_in_play(
                     actor=Desk(),
                     source_id=source,
                     instead_of=had[0].entries,
+                    instead_of_deleted=had[0].deleted_ids,
+                    instead_of_title=had[0].title,
                     entries=source_entries(read),
                 ),
             )
@@ -717,10 +723,18 @@ def test_only_a_storyguide_changes_the_sagas_sources(
                 title="Two",
             ),
             SwitchSource(actor=ana, source_id=source, in_play=False),
-            ReplaceSource(actor=ana, source_id=source, instead_of=had, entries=()),
+            ReplaceSource(
+                actor=ana,
+                source_id=source,
+                instead_of=had,
+                instead_of_deleted=(),
+                instead_of_title="Two" if role == "storyguide" else "Practice Pack",
+                entries=(),
+            ),
             MoveHouseRules(
                 actor=ana,
                 to_source_id="other",
+                instead_of_dest=("HR", True),
                 moving=((source, "practice:marsh_born", had[0].entry),),
             ),
             RemoveSource(actor=ana, source_id=source),
@@ -735,13 +749,14 @@ def test_only_a_storyguide_changes_the_sagas_sources(
             if isinstance(asked, MoveHouseRules) and role == "storyguide":
                 with SagaReader.open(path) as saga:
                     all_sources = saga.saga_sources()
-                    dest_id = next(s.id for s in all_sources if s.id != source)
+                    dest = next(s for s in all_sources if s.id != source)
                     marsh = next(
                         e for s in all_sources if s.id == source for e in s.entries
                     )
                 asked = replace(
                     asked,
-                    to_source_id=dest_id,
+                    to_source_id=dest.id,
+                    instead_of_dest=(dest.title, dest.in_play),
                     moving=((source, marsh.id, marsh.entry),),
                 )
             done = answer(writer, asked)
@@ -822,6 +837,8 @@ def test_source_holder_queries_and_refusal_line_cap(tmp_path: Path, path: Path):
                 actor=Desk(),
                 source_id=src_id,
                 instead_of=saved_entries,
+                instead_of_deleted=(),
+                instead_of_title="Practice Pack",
                 entries=source_entries(unfit_pack),
             ),
             reason="invalid",

@@ -163,7 +163,8 @@ def replacement(
     held copies per entry id and per-conflict `choices` (defaulting to
     `"saga"`)."""
     picked = choices or {}
-    incoming = {entry.id: entry for entry in delivered}
+    normalized = tuple(replace(entry, delivered=entry.entry) for entry in delivered)
+    incoming = {entry.id: entry for entry in normalized}
     deleted = frozenset(source.deleted_ids)
     updated: list[SourceEntry] = []
     kept_edited: list[SourceEntry] = []
@@ -203,7 +204,7 @@ def replacement(
 
     added: list[SourceEntry] = []
     stayed_deleted: list[SourceEntry] = []
-    for inc in delivered:
+    for inc in normalized:
         if inc.id in seen:
             continue
         if inc.id in deleted:
@@ -253,7 +254,7 @@ def _merge_tracked(
     if not saga_edited:
         if not pack_changed:
             return _TrackedResult(entry=current, bucket="unchanged")
-        taken = _with_carried_book(incoming, deliv_obj, source_title, followed)
+        taken = _with_carried_book(incoming, source_title, followed)
         bad = (
             taken
             if current.id in held and not _fits(current, taken, held[current.id])
@@ -266,10 +267,10 @@ def _merge_tracked(
         return _TrackedResult(
             entry=replace(current, delivered=incoming.entry), bucket="unchanged"
         )
-    diffs = _field_diffs(saga_obj, pack_obj, deliv_obj, source_title, followed)
+    diffs = _field_diffs(saga_obj, pack_obj, followed)
     conflict = Conflict(saga=current, pack=incoming, diffs=diffs)
     if choices.get(current.id, "saga") == "pack":
-        taken = _with_carried_book(incoming, deliv_obj, source_title, followed)
+        taken = _with_carried_book(incoming, source_title, followed)
         bad = (
             taken
             if current.id in held and not _fits(current, taken, held[current.id])
@@ -315,19 +316,13 @@ def _same_entry(
 
 def _with_carried_book(
     incoming: SourceEntry,
-    deliv_obj: Mapping[str, object],
     source_title: str,
     followed: bool,
 ) -> SourceEntry:
-    """Return `incoming` carrying `source_title` onto `book` when the prior
-    entry followed `source_title` and the pack kept its own `book`."""
+    """Return `incoming` carrying `source_title` onto `book` whenever the prior
+    entry followed `source_title`."""
     pack_obj = entry_fields(incoming.entry)
-    if (
-        not followed
-        or not pack_obj
-        or pack_obj.get("book") != deliv_obj.get("book")
-        or _book_follows(pack_obj, source_title)
-    ):
+    if not followed or not pack_obj or _book_follows(pack_obj, source_title):
         return incoming
     carried = json.dumps(
         {**pack_obj, "book": source_title}, ensure_ascii=False, allow_nan=False
@@ -338,8 +333,6 @@ def _with_carried_book(
 def _field_diffs(
     saga_obj: Mapping[str, object],
     pack_obj: Mapping[str, object],
-    deliv_obj: Mapping[str, object],
-    source_title: str,
     followed: bool,
 ) -> tuple[FieldDiff, ...]:
     """Field-by-field summary of what differs between `saga_obj` and
@@ -349,7 +342,7 @@ def _field_diffs(
     for key in keys:
         if key in _SKIP_DIFF_KEYS:
             continue
-        if key == "book" and followed and pack_obj.get("book") == deliv_obj.get("book"):
+        if key == "book" and followed:
             continue
         left, right = saga_obj.get(key), pack_obj.get(key)
         if left != right:

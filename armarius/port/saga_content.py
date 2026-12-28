@@ -621,6 +621,7 @@ def _nothing_to_add(
         entries=entries,
     )
     others: list[SagaSource] = []
+    has_conflicts = False
     for source in saga.saga_sources():
         if source.prefix != name:
             others.append(source)
@@ -631,6 +632,7 @@ def _nothing_to_add(
             return why
         if why := unfit_message(_told(unfit_holdings(now, held), viewer)):
             return why
+        has_conflicts = bool(now.conflicts)
         coming = replace(source, entries=now.entries)
         changed = bool(
             now.updated
@@ -646,4 +648,6 @@ def _nothing_to_add(
                     "It would change nothing. Stayed deleted:\n"
                     f"{bulleted([*map(_line, now.stayed_deleted)])}"
                 )
+    if has_conflicts:
+        return ""
     return problem_beside(coming, others, catalog) or already

@@ -319,6 +319,9 @@ class MoveHouseRules(SourceCommand):
     in one atomic batch, re-prefixing each id to `<dest.prefix>:<slug>`."""
 
     to_source_id: str
+    #: Destination's `(title, in_play)` as whoever asked saw it, so a concurrent
+    #: rename or disable asks them to look it over again.
+    instead_of_dest: tuple[str, bool]
     #: Each rule to move: `(from_source_id, entry_id, instead_of_entry_json)`.
     moving: tuple[tuple[str, str, str], ...]
 
@@ -327,6 +330,8 @@ class MoveHouseRules(SourceCommand):
             raise Refusal("Choose at least one House rule to move.")
         sources = change.saga.saga_sources()
         dest = called(sources, self.to_source_id)
+        if (dest.title, dest.in_play) != self.instead_of_dest:
+            raise Refusal(f"{dest.title} has changed since. Look it over again.")
         chosen = _resolve_moving(self.moving, sources, dest)
         _check_movable(chosen, sources, change)
         moved_entries = _reprefix_batch(chosen, dest)
@@ -388,6 +393,11 @@ def _check_movable(
                 f"The {kind} {name} can't be moved while another entry uses it."
                 f"\n\n{catalog_queries.bulleted(lines)}\n\n"
                 "Change or delete that one first."
+            )
+        if catalog_queries.uses_self(kept, sources, change.catalog):
+            raise Refusal(
+                f"The {kind} {name} can't be moved while it refers to itself.\n\n"
+                "Change it first."
             )
 
 

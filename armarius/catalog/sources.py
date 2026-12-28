@@ -237,6 +237,18 @@ def entries_using(
     return tuple(e for source in sources for e in source.entries if e.id in using)
 
 
+def uses_self(
+    kept: SourceEntry, sources: Collection[SagaSource], catalog: Catalog
+) -> bool:
+    """Whether `kept` references its own id in any catalog reference field."""
+    try:
+        parsed = entry_of(kept)
+    except CatalogError:
+        return False
+    read = {source.id: _read(source) for source in sources}
+    return kept.id in _ids_used((parsed,), _known_by(catalog, read))
+
+
 def _words_in(value: object) -> Iterator[str]:
     """Every text in what an entry's JSON says, however deep."""
     waiting = [value]

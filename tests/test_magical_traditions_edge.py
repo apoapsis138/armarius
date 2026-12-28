@@ -186,7 +186,6 @@ def test_or_minors_mix_house_overlap_and_entry_order_lock(tmp_path: Path) -> Non
         )
         with SagaReader.open(path) as saga:
             char = saga.get(Character, "ch-m").record
-            cur = saga.saga_sources()[0].entries
         cat = load_pack(pack_dir, base=base)
         chk = check_tradition(
             RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=cat)
@@ -204,6 +203,8 @@ def test_or_minors_mix_house_overlap_and_entry_order_lock(tmp_path: Path) -> Non
         bad_dir = write_content_pack(
             tmp_path / "om_reord", {"traditions.json": [reordered]}, name="om"
         )
+        with SagaReader.open(path) as saga:
+            cur_src = saga.saga_sources()[0]
         assert_refused_unchanged(
             writer,
             path,
@@ -211,7 +212,9 @@ def test_or_minors_mix_house_overlap_and_entry_order_lock(tmp_path: Path) -> Non
                 actor=Desk(),
                 source_id=source_id,
                 entries=source_entries(read_pack(bad_dir)),
-                instead_of=cur,
+                instead_of=cur_src.entries,
+                instead_of_deleted=cur_src.deleted_ids,
+                instead_of_title=cur_src.title,
             ),
             reason="invalid",
         )

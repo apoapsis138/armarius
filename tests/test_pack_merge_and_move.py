@@ -21,6 +21,7 @@ from sources_kit import (
     played,
 )
 
+from armarius import port
 from armarius.catalog import (
     Ability,
     VirtueOrFlaw,
@@ -45,6 +46,7 @@ from armarius.commands import (
     draft_of,
 )
 from armarius.records import Character, SagaSource, SourceEntry, TakenEntry
+from armarius.seats import DESKTOP
 from armarius.store import SagaReader, SagaStore
 
 RESTLESS: dict[str, Any] = {
@@ -306,11 +308,17 @@ def test_renamed_source_book_does_not_cause_false_conflict_on_pack_update(
             read_pack(
                 pack(
                     tmp_path / "v2",
-                    {**MARSH_BORN, "text": "Updated fen blessing."},
+                    {
+                        **MARSH_BORN,
+                        "book": "Practice Pack 2e",
+                        "text": "Updated fen blessing.",
+                    },
                     FEN_LORE,
                 )
             )
         )
+        # Strip delivered on incoming entries to verify replacement stamps delivered=inc.entry.
+        unmarked = tuple(replace(e, delivered=None) for e in v2_entries)
         # No conflict choice needed because book-only match to source.title is untouched!
         done = answer(
             writer,
@@ -320,7 +328,7 @@ def test_renamed_source_book_does_not_cause_false_conflict_on_pack_update(
                 instead_of=src.entries,
                 instead_of_deleted=src.deleted_ids,
                 instead_of_title=src.title,
-                entries=v2_entries,
+                entries=unmarked,
                 choices=(),
             ),
         )
@@ -330,9 +338,41 @@ def test_renamed_source_book_does_not_cause_false_conflict_on_pack_update(
         assert _json(marsh)["text"] == "Updated fen blessing."
         assert _json(marsh)["book"] == "Usk Rules"
         assert marsh.delivered is not None
-        assert json.loads(marsh.delivered)["book"] == "Practice Pack"
+        assert json.loads(marsh.delivered)["book"] == "Practice Pack 2e"
         loaded = played(writer, path).get("practice:marsh_born")
         assert isinstance(loaded, VirtueOrFlaw) and loaded.citation.book == "Usk Rules"
+
+        # Duplicate incoming IDs and wrong-prefix incoming IDs are refused as Refusal.
+        assert_refused_unchanged(
+            writer,
+            path,
+            ReplaceSource(
+                actor=Desk(),
+                source_id=src_id,
+                instead_of=after.entries,
+                instead_of_deleted=after.deleted_ids,
+                instead_of_title=after.title,
+                entries=(v2_entries[0], v2_entries[0]),
+            ),
+            match="same entry id twice",
+        )
+        wrong_prefix = SourceEntry(
+            id="other:marsh_born",
+            entry=json.dumps({**MARSH_BORN, "id": "other:marsh_born"}),
+        )
+        assert_refused_unchanged(
+            writer,
+            path,
+            ReplaceSource(
+                actor=Desk(),
+                source_id=src_id,
+                instead_of=after.entries,
+                instead_of_deleted=after.deleted_ids,
+                instead_of_title=after.title,
+                entries=(wrong_prefix,),
+            ),
+            match="must start with practice:",
+        )
 
 
 def test_replace_refuses_local_collision_unfit_conflict_and_stale_source(
@@ -548,6 +588,7 @@ def test_move_house_rules_reprefixes_tracks_deleted_ids_and_undoes_atomically(
             MoveHouseRules(
                 actor=Desk(),
                 to_source_id=hr_id,
+                instead_of_dest=("Our House Rules", True),
                 moving=(
                     (pp_id, fen.id, fen.entry),
                     (pp_id, night.id, night.entry),
@@ -648,6 +689,7 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
             MoveHouseRules(
                 actor=Desk(),
                 to_source_id=hv_id,
+                instead_of_dest=("The Vale", True),
                 moving=(
                     (pp_id, restless.id, restless.entry),
                     (pp_id, marsh_entry.id, marsh_entry.entry),
@@ -665,6 +707,7 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
             MoveHouseRules(
                 actor=Desk(),
                 to_source_id=hv_id,
+                instead_of_dest=("The Vale", True),
                 moving=(
                     (pp_id, restless.id, restless.entry),
                     (pp_id, fen.id, fen.entry),
@@ -680,6 +723,7 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
             MoveHouseRules(
                 actor=Desk(),
                 to_source_id=hr_id,
+                instead_of_dest=("Our House Rules", True),
                 moving=((pp_id, restless.id, restless.entry),),
             ),
             match="already has an entry with that id",
@@ -724,6 +768,7 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
             MoveHouseRules(
                 actor=Desk(),
                 to_source_id=hr_id,
+                instead_of_dest=("Our House Rules", True),
                 moving=(
                     (
                         pp_id,
@@ -747,19 +792,32 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
             MoveHouseRules(
                 actor=Desk(),
                 to_source_id=hr_id,
+                instead_of_dest=("Our House Rules", True),
                 moving=((pp_id, fen_house.id, fen_house.entry),),
             ),
             match="can't be moved",
         )
 
-        # 6. Stale entry JSON refuses.
+        # 6. Stale entry JSON and stale destination state refuse.
         assert_refused_unchanged(
             writer,
             path,
             MoveHouseRules(
                 actor=Desk(),
                 to_source_id=hv_id,
+                instead_of_dest=("The Vale", True),
                 moving=((pp_id, restless.id, '{"stale": true}'),),
+            ),
+            match="has changed since",
+        )
+        assert_refused_unchanged(
+            writer,
+            path,
+            MoveHouseRules(
+                actor=Desk(),
+                to_source_id=hv_id,
+                instead_of_dest=("The Vale", False),
+                moving=((pp_id, restless.id, restless.entry),),
             ),
             match="has changed since",
         )
@@ -772,7 +830,98 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
             MoveHouseRules(
                 actor=Seat("ana"),
                 to_source_id=hv_id,
+                instead_of_dest=("The Vale", True),
                 moving=((pp_id, restless.id, restless.entry),),
             ),
             reason="not permitted",
+        )
+
+
+def test_bring_in_opens_conflict_box_when_take_packs_is_needed_and_move_refuses_self_ref(
+    tmp_path: Path, path: Path
+):
+    """When Keep saga's would fail catalog checks on a conflict but Take pack's
+    passes, bring_in still opens the Replace dialog; moving a self-referencing
+    entry refuses rather than leaving a dangling id."""
+    reed: dict[str, Any] = {
+        **MARSH_BORN,
+        "id": "practice:reed",
+        "name": "Reed",
+        "grants": {"abilities": [{"id": "practice:fen_lore"}]},
+    }
+    self_ref: dict[str, Any] = {
+        **MARSH_BORN,
+        "id": "practice:self_ref",
+        "name": "Self Ref",
+        "modifiers": [
+            {"total": "creation_xp", "target": "practice:self_ref", "amount": 5}
+        ],
+    }
+    with writer_on(path) as writer:
+        pp_id = bring_in(writer, pack(tmp_path, reed, FEN_LORE, self_ref))
+        assert isinstance(
+            answer(
+                writer,
+                AddEmptySource(
+                    actor=Desk(), abbreviation="HR", title="Our House Rules"
+                ),
+            ),
+            Applied,
+        )
+        hr_id = _sources(path)["Our House Rules"].id
+        pp = _sources(path)["Practice Pack"]
+        assert_refused_unchanged(
+            writer,
+            path,
+            MoveHouseRules(
+                actor=Desk(),
+                to_source_id=hr_id,
+                instead_of_dest=("Our House Rules", True),
+                moving=(
+                    (pp_id, "practice:self_ref", _entry(pp, "practice:self_ref").entry),
+                ),
+            ),
+            match="refers to itself",
+        )
+        # Edit Reed's text locally; pack v2 adds a blank to Fen Lore and updates Reed's grant.
+        reed_loaded = played(writer, path).get("practice:reed")
+        assert isinstance(reed_loaded, VirtueOrFlaw)
+        assert isinstance(
+            answer(
+                writer,
+                SaveHouseRule(
+                    actor=Desk(),
+                    source_id=pp_id,
+                    entry_id="practice:reed",
+                    instead_of=_entry(pp, "practice:reed").entry,
+                    draft=replace(draft_of(reed_loaded), text="Saga edited Reed."),
+                ),
+            ),
+            Applied,
+        )
+        v2_fen = {**FEN_LORE, "name": "Fen Lore: {fen}"}
+        v2_reed = {
+            **reed,
+            "grants": {"abilities": [{"id": "practice:fen_lore", "detail": "Reeds"}]},
+        }
+        v2_folder = pack(tmp_path / "v2", v2_reed, v2_fen, self_ref)
+        catalog = played(writer, path)
+        with SagaReader.open(path) as saga:
+            act = port.bring_in(v2_folder, saga, DESKTOP, lambda: catalog)
+        assert isinstance(act, port.Act)
+        pp_now = _sources(path)["Practice Pack"]
+        assert isinstance(
+            answer(
+                writer,
+                ReplaceSource(
+                    actor=Desk(),
+                    source_id=pp_id,
+                    instead_of=pp_now.entries,
+                    instead_of_deleted=pp_now.deleted_ids,
+                    instead_of_title=pp_now.title,
+                    entries=source_entries(read_pack(v2_folder)),
+                    choices=(("practice:reed", "pack"),),
+                ),
+            ),
+            Applied,
         )

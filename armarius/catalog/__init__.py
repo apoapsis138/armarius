@@ -175,6 +175,7 @@ from .sources import (
     source_entries,
     used_by,
     users_of,
+    uses_self,
 )
 from .tables import CitedTable, TableRow
 from .virtues import (
@@ -416,4 +417,5 @@ __all__ = [
     "unfit_message",
     "used_by",
     "users_of",
+    "uses_self",
 ]

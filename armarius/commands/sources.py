@@ -217,23 +217,25 @@ class ReplaceSource(SourceCommand):
     from the pack stay as local rules, and local-only entries stay untouched."""
 
     source_id: str
-    #: The source's entries as whoever asked saw them, for them to be asked
-    #: again if they have changed.
+    #: The source's entries, deleted ids, and title as whoever asked saw them,
+    #: for them to be asked again if any have changed.
     instead_of: tuple[SourceEntry, ...]
+    instead_of_deleted: tuple[str, ...]
+    instead_of_title: str
     entries: tuple[SourceEntry, ...]
     #: Per-conflict choices, each `(entry_id, "saga" | "pack")`.
     choices: tuple[tuple[str, ConflictChoice], ...] = ()
-    #: Optional optimistic snapshots of `deleted_ids` and `title`.
-    instead_of_deleted: tuple[str, ...] | None = None
-    instead_of_title: str | None = None
 
     def apply(self, change: Change) -> str:
         sources = change.saga.saga_sources()
         source = called(sources, self.source_id)
-        if _source_changed(
-            source, self.instead_of, self.instead_of_deleted, self.instead_of_title
+        if (source.entries, source.deleted_ids, source.title) != (
+            self.instead_of,
+            self.instead_of_deleted,
+            self.instead_of_title,
         ):
             raise Refusal(f"{source.title} has changed since. Look it over again.")
+        _check_incoming_entries(source, self.entries)
         choice_map = _validated_choices(self.choices)
         held = held_from(source, change)
         now = catalog_queries.replacement(
@@ -260,17 +262,19 @@ class ReplaceSource(SourceCommand):
         return f"{source.title} was replaced by a newer copy of its pack."
 
 
-def _source_changed(
-    source: SagaSource,
-    instead_of: tuple[SourceEntry, ...],
-    instead_of_deleted: tuple[str, ...] | None,
-    instead_of_title: str | None,
-) -> bool:
-    if source.entries != instead_of:
-        return True
-    if instead_of_deleted is not None and source.deleted_ids != instead_of_deleted:
-        return True
-    return instead_of_title is not None and source.title != instead_of_title
+def _check_incoming_entries(
+    source: SagaSource, entries: tuple[SourceEntry, ...]
+) -> None:
+    prefix = f"{source.prefix}:"
+    seen: set[str] = set()
+    for entry in entries:
+        if entry.id in seen:
+            raise Refusal("The pack lists the same entry id twice.")
+        seen.add(entry.id)
+        if not entry.id.startswith(prefix):
+            raise Refusal(
+                f"Every entry of {source.title} must start with {source.prefix}:."
+            )
 
 
 def _validated_choices(
