@@ -300,6 +300,13 @@ BOUND = {
     "blanks": [PLACE],
     "modifiers": [],
 }
+SKILLS = {"name": "skills", "kind": "ability", "several": True, "count": 3}
+DRILLED = {
+    **REED,
+    "id": "practice:drilled",
+    "name": "Drilled",
+    "blanks": [SKILLS],
+}
 
 
 def holding(path: Path, *held: TakenEntry) -> None:
@@ -325,8 +332,15 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
         )
         for at, place in enumerate(places)
     ]
-    holding(path, marsh, chooser, *placed)
-    every = (MARSH_BORN, BOUND, REED, CHOOSER, TWICE, PAIR)
+    drilled = TakenEntry(
+        id="practice:drilled",
+        copy_id="d",
+        choices=tuple(
+            Chosen(blank="skills", value=f"ab_{a}") for a in ("swim", "ride", "guile")
+        ),
+    )
+    holding(path, marsh, chooser, drilled, *placed)
+    every = (MARSH_BORN, BOUND, REED, CHOOSER, TWICE, PAIR, DRILLED)
     with writer_on(path) as writer:
         source = bring_in(writer, pack(tmp_path, *every, FEN_LORE))
 
@@ -377,6 +391,7 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
                     {"name": "role", "kind": "words"},
                 ],
             },
+            "count": {**DRILLED, "blanks": [{**SKILLS, "count": 2}]},
         }.items():
             rest = [each for each in every if each["id"] != wrong["id"]]
             refused = again(name, *rest, wrong)
@@ -388,7 +403,8 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
         longer = {**BOUND, "text": "Sworn to stay."}
         # What was agreed to is what is done, or nothing is.
         once_each = {**TWICE, "most_alike": 1}  # Which the two they have are.
-        newer = (longer, once_each, PAIR)
+        roomier = {**DRILLED, "blanks": [{**SKILLS, "count": 4}]}
+        newer = (longer, once_each, PAIR, roomier)
         early = again("early", *newer, keeping=("marsh_born", "chooser"))
         assert isinstance(early, Refused) and "has changed since" in early.words
         done = again("newer", *newer, keeping=("marsh_born", "reed", "chooser"))
@@ -399,7 +415,7 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
         now = played(writer, path).get("practice:bound")
         assert isinstance(now, VirtueOrFlaw) and now.text == "Sworn to stay."
 
-        late = again("late", *every)
+        late = again("late", *every[:-1], roomier)
         assert isinstance(late, Refused) and "has changed since" in late.words
 
 

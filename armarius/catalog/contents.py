@@ -335,7 +335,8 @@ class Catalog:
         """ValueError unless what `held` chooses are answers its Virtue or Flaw
         may have, one for each blank it asks as `held` has it, or different ones
         for a blank that takes several and no more than its count, and none is
-        missing where `every` one is needed. Those `kept` as they were saved may
+        missing where `every` one is needed, but that one with a count may have
+        any fewer. Those `kept` as they were saved may
         be any. Of one the catalog lacks, only that no blank is filled twice can
         be checked."""
         entry = self.get(held.id)
@@ -380,7 +381,8 @@ class Catalog:
             values = [v for _, v in filled]
             if any(values.count(v) > 1 and touched.intersection(g) for g, v in filled):
                 raise ValueError("Its choices must differ.")
-        if missing := [name for name in asks if every and name not in given]:
+        needed = [b.name for b in blanks if every and not b.count]
+        if missing := [name for name in needed if name not in given]:
             raise ValueError(
                 f"That Virtue or Flaw needs its {' and its '.join(missing)} chosen."
             )

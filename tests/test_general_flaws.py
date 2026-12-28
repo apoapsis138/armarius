@@ -64,9 +64,11 @@ from armarius.rules import (
     check_raised_scores,
     check_requirements,
     confidence_score,
+    creation_stages,
     held_reputations,
     soak_total,
 )
+from armarius.rules.access import check_access
 from armarius.rules.rolls import base_botch_dice
 from armarius.rules.virtue_points import check_closed_abilities
 
@@ -443,14 +445,14 @@ def picking(*abilities: str) -> TakenEntry:
 def test_restricted_learning_names_five_abilities(path: Path, writer: SingleWriter):
     """DE p. 143: fewer are saved and marked, and a sixth is refused."""
     must = "They must choose five Abilities."
-    for picked in (FIVE[:4], FIVE):
+    for picked in ((), FIVE[:4], FIVE):
         checks = check_requirements(whoever(picking(*picked)))
         said = [(c.mark, c.citation.page) for c in checks if c.words == must]
         assert said == ([] if picked == FIVE else [("✘", 143)])
     six = partial(take, writer, path, picking(*FIVE, "ab_charm"))
     most = "They can choose no more than five Abilities."
     assert_refused_unchanged(writer, path, six, match=most)
-    assert isinstance(take(writer, path, picking(*FIVE[:4])), Applied)
+    assert isinstance(take(writer, path, picking()), Applied)
 
 
 def test_restricted_learning_closes_all_but_the_five_until_play():
@@ -478,8 +480,30 @@ def test_restricted_learning_closes_all_but_the_five_until_play():
     assert may("ab_charm", in_play=True)
     assert not check_closed_abilities(context)
 
+    spent = (
+        CreationSpend(budget=LATER, buys="abilities", target=BRAWL, amount=5),
+        CreationSpend(budget=LATER, buys="abilities", target="ab_charm", amount=5),
+        CreationSpend(budget=LATER, buys="abilities", target=given.id, amount=5),
+        CreationSpend(
+            budget=NATIVE, target="ab_living_language", detail="Occitan", amount=75
+        ),
+    )
 
-def test_restricted_learning_lets_them_use_no_ability_without_a_score():
+    def closed(*holds: TakenEntry) -> set[str]:
+        who = replace(context.character, creation_ledger=spent, virtues_and_flaws=holds)
+        made = replace(context, character=who)
+        found = check_access(made, creation_stages(made))
+        return {each.step for each in found if "Restricted Learning" in each.words}
+
+    restricted, ken = context.character.virtues_and_flaws
+    assert closed(restricted, ken) == {"Charm", "Living Language: Occitan"}
+    # A creation check reads none of what they gained since, but its gift stays.
+    assert "Animal Ken" in closed(restricted)
+
+
+def test_restricted_learning_lets_them_use_no_ability_without_a_score(
+    path: Path, writer: SingleWriter
+):
     """DE p. 143: even one of the five, and one that can be used untrained."""
     swim = SHIPPED.get("ab_swim")
     assert isinstance(swim, Ability)
@@ -491,6 +515,19 @@ def test_restricted_learning_lets_them_use_no_ability_without_a_score():
         f"{MAKING.name} has no score in Swim, and Restricted Learning lets them "
         "use none without one (DE p. 143)."
     )
+    edit(writer, path, virtues_and_flaws=(picking(*FIVE),))
+    roll = partial(
+        send,
+        writer,
+        path,
+        RollAbility,
+        actor=Desk(),
+        place=MUNDANE,
+        mode="simple",
+        ability_id=swim.id,
+        characteristic="strength",
+    )
+    assert_refused_unchanged(writer, path, roll, match=str(refused.value))
     able = replace(context.character, abilities=(AbilityXp(id=swim.id, xp=5),))
     assert use(replace(context, character=able), swim).total == 1
 

@@ -323,7 +323,7 @@ class Asking:
                 ),
             )
         )
-        if not made:
+        if not made and not blank.count:
             self.wrong(f"Choose the {blank.name}.")
         return made
 

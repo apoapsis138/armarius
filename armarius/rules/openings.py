@@ -149,8 +149,10 @@ def _closes(
 
 
 def _is_from_a_virtue(context: RuleContext, held: AbilityXp) -> bool:
-    givers = (context.catalog.get(grant.by) for grant in held.grants)
-    return any(isinstance(e, VirtueOrFlaw) and e.kind == "virtue" for e in givers)
+    """Whether a Virtue among those `context` reads gave them the Ability: a
+    limit of creation reads none gained since."""
+    virtues = {e.id for e, _ in held_entries(context)[0] if e.kind == "virtue"}
+    return any(grant.by in virtues for grant in held.grants)
 
 
 def _learned_apart(
