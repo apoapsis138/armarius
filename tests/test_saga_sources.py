@@ -707,7 +707,10 @@ def test_only_a_storyguide_changes_the_sagas_sources(
         for asked in (
             SaveHouseRule(actor=ana, source_id=source, draft=NIGHT_LORE),
             DeleteHouseRule(
-                actor=ana, source_id=source, entry_id="practice:ab_night_lore"
+                actor=ana,
+                source_id=source,
+                entry_id="practice:ab_night_lore",
+                instead_of="",
             ),
             AddEmptySource(actor=ana, abbreviation="HR", title=""),
             EditSource(
@@ -726,6 +729,10 @@ def test_only_a_storyguide_changes_the_sagas_sources(
                 actor=ana, prefix="own", abbreviation="O", title="Own", entries=()
             ),
         ):
+            if isinstance(asked, DeleteHouseRule) and role == "storyguide":
+                with SagaReader.open(path) as saga:
+                    written = saga.saga_sources()[0].entries[-1].entry
+                asked = replace(asked, instead_of=written)
             done = answer(writer, asked)
             assert isinstance(done, Applied) == (role == "storyguide")
         with SagaReader.open(path) as saga:

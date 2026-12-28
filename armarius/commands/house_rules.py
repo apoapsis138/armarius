@@ -187,13 +187,14 @@ class SaveHouseRule(SourceCommand):
                 f"{name} can't be edited, because this version of Armarius can't "
                 "read all of it."
             )
-        if was.entry != self.instead_of:
-            raise Refusal(f"{name} has changed since. Look it over again.")
+        _refuse_if_changed(was, self.instead_of)
         if not isinstance(entry, Ability | Spell):
             raise Refusal(f"{name} is no Ability or spell.")
         before = draft_of(entry)
         if before.kind != self.draft.kind:
             raise Refusal(f"{name} is another kind of entry.")
+        if isinstance(self.draft, AbilityDraft) and self.draft.virtue is not None:
+            raise Refusal("A Supernatural Virtue is only made with a new Ability.")
         now = replace(was, entry=_rewritten(was.entry, before, self.draft))
         entries = tuple(now if each is was else each for each in source.entries)
         if now != was:
@@ -209,10 +210,14 @@ class DeleteHouseRule(SourceCommand):
 
     source_id: str
     entry_id: str
+    #: The entry as whoever asked saw it. One changed since, or written anew
+    #: under the same id, isn't the one they agreed to delete.
+    instead_of: str
 
     def apply(self, change: Change) -> str:
         source, gone = _found(change, self.source_id, self.entry_id)
         name = _named(gone)
+        _refuse_if_changed(gone, self.instead_of)
         if names := _held_by(source, gone, change):
             raise Refusal(
                 f"{name} can't be deleted while a character has it.\n\n"
@@ -248,6 +253,11 @@ def _found(
 
 def _named(entry: SourceEntry) -> str:
     return catalog_queries.titled(entry)[1]
+
+
+def _refuse_if_changed(entry: SourceEntry, instead_of: str) -> None:
+    if entry.entry != instead_of:
+        raise Refusal(f"{_named(entry)} has changed since. Look it over again.")
 
 
 def _parsed(kept: SourceEntry) -> catalog_queries.CatalogEntry | None:
@@ -317,6 +327,8 @@ def _rewritten(stored: str, before: Draft, now: Draft) -> str:
     fields = cast("Written", json.loads(stored))
     was = before.written()
     changes = {k: v for k, v in now.written().items() if v != was.get(k)}
+    if not changes:
+        return stored
     if changes.get("type", "supernatural") != "supernatural":
         # What only a Supernatural Ability may say.
         changes |= {"realm": None, "may_penetrate": None}

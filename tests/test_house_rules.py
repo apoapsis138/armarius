@@ -100,6 +100,16 @@ def edit(source: SagaSource, entry_id: str, draft: Draft) -> SaveHouseRule:
     )
 
 
+def delete(path: Path, entry_id: str) -> DeleteHouseRule:
+    source = own(path)
+    return DeleteHouseRule(
+        actor=Desk(),
+        source_id=source.id,
+        entry_id=entry_id,
+        instead_of=kept(source, entry_id).entry,
+    )
+
+
 def test_the_first_house_rule_makes_its_source_with_it_in_one_change(path: Path):
     with writer_on(path) as writer:
         broken = replace(MIST, requisites=("auram",))
@@ -172,6 +182,7 @@ def test_an_edit_leaves_what_its_form_does_not_ask_as_the_pack_wrote_it(
         "takes_specialization": False,
         "may_penetrate": True,
         "opened_by_penetrating": True,
+        "house": None,
     }
     with writer_on(path) as writer:
         bring_in(writer, pack(tmp_path, theirs))
@@ -188,7 +199,9 @@ def test_an_edit_leaves_what_its_form_does_not_ask_as_the_pack_wrote_it(
         now = kept(own(path), lore.id)
         assert now.delivered == kept(source, lore.id).entry
         expected = {**theirs, "text": louder.text.strip(), "summary": "Mist."}
-        del expected["page"]
+        del expected["page"], expected["house"]
+        paired = edit(own(path), lore.id, replace(louder, virtue="minor"))
+        assert_refused_unchanged(writer, path, paired, match="with a new Ability")
         assert json.loads(now.entry) == expected
 
         stale = edit(source, lore.id, draft)
@@ -229,11 +242,7 @@ def test_a_house_rule_in_use_is_not_deleted_and_names_only_who_may_be_known(
         tx.put(replace(hob, storyguide_id="ana"))
     with writer_on(path) as writer:
         source_id = bring_in(writer, pack(tmp_path, MARSH_BORN, FEN_LORE))
-
-        def delete(entry_id: str) -> DeleteHouseRule:
-            return DeleteHouseRule(actor=Desk(), source_id=source_id, entry_id=entry_id)
-
-        held = delete(marsh.id)
+        held = delete(path, marsh.id)
         assert_refused_unchanged(
             writer,
             path,
@@ -246,7 +255,7 @@ def test_a_house_rule_in_use_is_not_deleted_and_names_only_who_may_be_known(
         assert_refused_unchanged(writer, path, by_ana, match="• Alys\n• Hob\n")
 
         save(writer, SIGHT, source_id)
-        sight = delete("practice:ab_mist_sight")
+        sight = delete(path, "practice:ab_mist_sight")
         off = SwitchSource(actor=Desk(), source_id=source_id, in_play=False)
         assert isinstance(answer(writer, off), Applied)
         assert_refused_unchanged(
@@ -256,12 +265,12 @@ def test_a_house_rule_in_use_is_not_deleted_and_names_only_who_may_be_known(
             match="The Ability Mist Sight can't be deleted while another entry uses "
             "it.\n\n• Virtue: Mist Sight\n\nDelete or change that one first.",
         )
-        for command in (delete("practice:vf_mist_sight"), sight):
+        for command in (delete(path, "practice:vf_mist_sight"), sight):
             assert isinstance(answer(writer, command), Applied)
         assert_refused_unchanged(writer, path, sight, match="no longer has")
         assert own(path).deleted_ids == ()
 
-        assert isinstance(answer(writer, delete("practice:fen_lore")), Applied)
+        assert isinstance(answer(writer, delete(path, "practice:fen_lore")), Applied)
         assert own(path).deleted_ids == ("practice:fen_lore",)
 
 
@@ -274,18 +283,19 @@ def test_a_house_rule_this_version_cannot_read_is_deleted_but_not_edited(
     with writer_on(path) as writer:
         bring_in(writer, pack(tmp_path, MARSH_BORN, *others))
     for other in others:
-        damage(path, other["id"], {**other, "tidal": 3})
+        uses = {"grants": {"abilities": [{"id": "practice:marsh_born"}]}}
+        damage(path, other["id"], {**other, "tidal": 3, **uses})
     with writer_on(path) as writer:
         source = own(path)
         torn = edit(source, "practice:lore_a", NIGHT_LORE)
         refused = assert_refused_unchanged(writer, path, torn, match="Lore a can't be")
         assert "tidal" not in refused.words
         save(writer, NIGHT_LORE, source.id)
+        used = delete(path, "practice:marsh_born")
+        assert_refused_unchanged(writer, path, used, match="• Ability: Lore a\n")
         for other in others:
             assert "practice:marsh_born" not in played(writer, path)
-            gone = DeleteHouseRule(
-                actor=Desk(), source_id=source.id, entry_id=other["id"]
-            )
+            gone = delete(path, other["id"])
             assert isinstance(answer(writer, gone), Applied)
         assert "practice:marsh_born" in played(writer, path)
         assert "practice:ab_night_lore" in played(writer, path)
@@ -333,9 +343,10 @@ def test_a_house_rule_deleted_and_written_again_is_deleted_no_longer(
     theirs: dict[str, Any] = {**FEN_LORE, "id": "practice:ab_night_lore"}
     with writer_on(path) as writer:
         source_id = bring_in(writer, pack(tmp_path, theirs, MARSH_BORN))
-        gone = DeleteHouseRule(actor=Desk(), source_id=source_id, entry_id=theirs["id"])
+        gone = delete(path, theirs["id"])
         assert isinstance(answer(writer, gone), Applied)
         assert own(path).deleted_ids == (theirs["id"],)
         save(writer, NIGHT_LORE, source_id)
+        assert_refused_unchanged(writer, path, gone, match="Look it over again.")
     assert own(path).deleted_ids == ()
     assert kept(own(path), theirs["id"]).delivered is None

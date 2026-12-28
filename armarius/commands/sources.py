@@ -179,7 +179,7 @@ def _citing(entry: SourceEntry, was: str, now: str) -> SourceEntry:
         book = fields.get("book")
         if was == now or not isinstance(book, str) or book.strip() != was.strip():
             return entry
-        text = json.dumps({**fields, "book": now}, allow_nan=False)
+        text = json.dumps({**fields, "book": now}, ensure_ascii=False, allow_nan=False)
     except ValueError, RecursionError:
         return entry
     return replace(entry, entry=text)
