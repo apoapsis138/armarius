@@ -116,6 +116,9 @@ def test_the_strip_follows_typing_and_keeps_it_as_the_window_changes_height(
     assert not _bars(window)
     line = " ".join(words(_strip(window)))
     assert "0 xp left" in line and "✘" in line and "15 xp over" in line
+    # Drawn again, it has the words before the page is laid out.
+    window.redraw_in_place()
+    assert not any(bar.isVisibleTo(_step(window)) for bar in _strip(window).bars)
     _type_xp(window, "ab_folk_ken", "45")
     assert "✘" not in " ".join(words(_strip(window)))
 
@@ -171,6 +174,14 @@ def test_only_a_step_with_xp_has_the_strip_and_a_long_name_is_cut_not_its_words(
     assert len(_step(window).findChildren(MeterBar)) == 1
 
     click_rail(_page(window), "Early Childhood")
+    bar = _bars(window)[1]
+    strip = _strip(window)
+    native, other = (each.meter for each in strip.bars)
+    strip.show_meters([other])
+    assert [each.meter for each in _bars(window)] == [other]
+    strip.show_meters([native, other])
+    QApplication.processEvents()
+    assert [each.meter for each in _bars(window)] == [native, other]
     bar = _bars(window)[1]
     label = "Experience from a very long source of points indeed"
     bar.show_meter(replace(bar.meter, label=label))

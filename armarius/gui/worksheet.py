@@ -47,7 +47,7 @@ from .markup_html import MARK_COLOURS
 from .picks import Pick, Picks, Shown
 from .places import Place, at
 from .plain_text import set_plain_tooltip
-from .points_strip import MeterBar, PointsStrip
+from .points_strip import MeterBar, PointsStrip, fit_bars
 from .sections import dim_line, fact_grid, link_line, section
 from .sheet_parts import TextBlock
 from .step_abilities import AbilitiesTable, TableActions
@@ -74,6 +74,8 @@ class WorksheetPage(QWidget):
         ask: Callable[[Act], None],
         actions: TableActions,
         before: QWidget | None = None,
+        *,
+        window_height: int,
     ) -> None:
         super().__init__()
         self.sheet, self.p, self.ask, self.table_actions = sheet, p, ask, actions
@@ -105,7 +107,7 @@ class WorksheetPage(QWidget):
                 current = actions.initial.get(stage_id) or step.table.initial_rows()
                 self._tables[stage_id] = current
                 entries |= xp_entries(step.key, current.rows)
-        self._has_bars = True
+        self._has_bars = window_height >= BARS_FROM
         self.picks = Picks(self.codex, entries, shown)
         if (
             isinstance(before, WorksheetPage)
@@ -376,11 +378,8 @@ class BudgetView(QWidget):
         self.column.setSpacing(S)
 
     def show_budget(self, budget: Budget) -> None:
-        for meter in budget.meters[len(self.bars) :]:
-            self.bars.append(MeterBar(meter, self.p))
-            self.column.addWidget(self.bars[-1])
-        for bar, meter in zip(self.bars, budget.meters, strict=True):
-            bar.show_meter(meter)
+        for bar in fit_bars(self.bars, budget.meters, partial(MeterBar, p=self.p)):
+            self.column.addWidget(bar)
         said = budget.facts, budget.phrases
         if said != (self.budget.facts, self.budget.phrases):
             self._say(*said)

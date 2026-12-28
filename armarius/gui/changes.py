@@ -246,7 +246,10 @@ class Changes:
     ) -> WorksheetPage:
         ask = partial(self.ask_making, made)
         actions = self.table_actions(made.id, tables)
-        return WorksheetPage(made, self.window.palette_, ask, actions, before)
+        window = self.window
+        return WorksheetPage(
+            made, window.palette_, ask, actions, before, window_height=window.height()
+        )
 
     def ask_making(self, made: WorksheetView, act: Act) -> None:
         """Make a change from their Worksheet, flushing any open table edit

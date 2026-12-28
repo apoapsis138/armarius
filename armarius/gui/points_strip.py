@@ -4,7 +4,8 @@ window is too short for bars."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from functools import partial
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFontMetricsF, QPainter, QPaintEvent
@@ -51,11 +52,8 @@ class PointsStrip(QWidget):
         self._words.setHidden(has_bars)
 
     def show_meters(self, meters: Sequence[Meter]) -> None:
-        for meter in meters[len(self.bars) :]:
-            self.bars.append(PointsBar(meter, self.p))
-            self._across.addWidget(self.bars[-1], 1)
-        for bar, meter in zip(self.bars, meters, strict=True):
-            bar.show_meter(meter)
+        for bar in fit_bars(self.bars, meters, partial(PointsBar, p=self.p)):
+            self._across.addWidget(bar, 1)
         said: list[str] = []
         for meter in meters:
             words = f"{escape(meter.label)}: [b]{meter.left_words}[/]"
@@ -135,6 +133,22 @@ class MeterBar(QWidget):
             painter.setBrush(QColor(p["text-error" if meter.over else "mark"]))
             painter.drawRoundedRect(track, round_by, round_by)
         painter.end()
+
+
+def fit_bars[Bar: MeterBar](
+    bars: list[Bar], meters: Sequence[Meter], make: Callable[[Meter], Bar]
+) -> list[Bar]:
+    """Show `meters` on `bars`, one each in order, and drop those left over.
+    Answers with the bars it had to add, for the caller to place."""
+    for bar in bars[len(meters) :]:
+        bar.hide()
+        bar.deleteLater()
+    del bars[len(meters) :]
+    for bar, meter in zip(bars, meters, strict=False):
+        bar.show_meter(meter)
+    added = [make(meter) for meter in meters[len(bars) :]]
+    bars += added
+    return added
 
 
 class PointsBar(MeterBar):

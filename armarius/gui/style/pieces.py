@@ -172,11 +172,13 @@ class PinnedPage(QWidget):
         column.setSpacing(S)
         column.addLayout(self._over)
         column.addWidget(area, 1)
-        area.viewport().installEventFilter(self)
+        for part in (area.viewport(), area.verticalScrollBar()):
+            part.installEventFilter(self)
         self._line_up()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if event.type() == QEvent.Type.Resize:
+        kinds = QEvent.Type
+        if event.type() in (kinds.Resize, kinds.Show, kinds.Hide):
             self._line_up()
         return super().eventFilter(watched, event)
 
