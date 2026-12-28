@@ -129,7 +129,7 @@ class MeterBar(QWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(p["track"]))
         painter.drawRoundedRect(track, round_by, round_by)
-        if meter.spent > 0:
+        if meter.spent > 0 or meter.over:
             share = 1.0 if meter.total <= 0 else min(meter.spent / meter.total, 1.0)
             track.setWidth(max(track.width() * share, track.height()))
             painter.setBrush(QColor(p["text-error" if meter.over else "mark"]))

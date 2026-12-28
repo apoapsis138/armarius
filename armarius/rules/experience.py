@@ -160,6 +160,8 @@ def set_xp(
     ability: AbilityXp,
     amount: int,
     age: int | None = None,
+    *,
+    all_years: bool = False,
 ) -> Character:
     """The character with exactly `amount` of the budget's experience in the
     Ability, from the year they reached `age` in if it says, and with the
@@ -168,7 +170,9 @@ def set_xp(
     experience left under it."""
     held = ability_held(character, ability.id, ability.detail)
     asked = held.id, held.detail
-    character, added = _set_line(character, budget, "abilities", asked, amount, age)
+    character, added = _set_line(
+        character, budget, "abilities", asked, amount, age, all_years=all_years
+    )
     xp = max(held.xp + added, held.granted_xp)
     held = replace(held, xp=xp, specialty=ability.specialty)
     if held.specialty and not held.xp:
@@ -179,10 +183,18 @@ def set_xp(
 
 
 def set_art_xp(
-    character: Character, budget: str, art: Art, amount: int, age: int | None = None
+    character: Character,
+    budget: str,
+    art: Art,
+    amount: int,
+    age: int | None = None,
+    *,
+    all_years: bool = False,
 ) -> Character:
     """`set_xp` for an Art."""
-    character, added = _set_line(character, budget, "arts", (art, ""), amount, age)
+    character, added = _set_line(
+        character, budget, "arts", (art, ""), amount, age, all_years=all_years
+    )
     return _with_art(character, art, added) if added else character
 
 
@@ -193,6 +205,8 @@ def _set_line(
     asked: tuple[str, str],
     amount: int,
     age: int | None,
+    *,
+    all_years: bool = False,
 ) -> tuple[Character, int]:
     """The character whose ledger has the budget pay exactly `amount` for what
     `asked` names, by target and detail, in the year they reached `age` in, and
@@ -207,7 +221,8 @@ def _set_line(
     for line in character.creation_ledger:
         if (
             isinstance(line, CreationSpend)
-            and (line.budget, line.age) == (budget, age)
+            and line.budget == budget
+            and (all_years or line.age == age)
             and spend_row(character, line.buys, line.target, line.detail) == row
         ):
             at = len(ledger) if at is None else at

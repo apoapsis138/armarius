@@ -23,6 +23,7 @@ from ..rules import (
     spends_of,
     starting_spell_limit,
     takes_no_year,
+    years_given,
 )
 from ..seats import Viewer
 from ..store import SagaReads
@@ -30,38 +31,70 @@ from .creation import Meter, Subject, called, stage_meter, subject
 from .description import OUT_OF_PLAY, why_out_of_play
 from .forms import Act, Answer, Asked, FormRequest, Question, Ticked
 from .sheet import Entry, Fact, SectionView, Summary, with_text
+from .stage_years import year_meter
 from .views import UNKNOWN
 
 _COLUMNS = ("Spell", "Arts", "Level", "Limit")
 
 
-def spells_section(found: Subject, stage: CreationStage) -> SectionView:
-    """The spells the stage paid for and those no step did, by name. What is
-    wrong with one is said in a last column, there only if something is."""
-    entries = sorted(_listed(found, stage), key=lambda entry: entry.cells[0])
+def spells_section(
+    found: Subject, stage: CreationStage, *, age: int | None = None
+) -> SectionView:
+    """The spells the stage (or one year of it) paid for and those no step did,
+    by name. What is wrong with one is said in a last column, there only if
+    something is."""
+    by_year = bool(stage.follows and not takes_no_year(found.context, stage))
+    entries = sorted(
+        _listed(found, stage, age=age, by_year=by_year),
+        key=lambda entry: entry.cells[0],
+    )
     wrong = any(len(entry.cells) > len(_COLUMNS) for entry in entries)
-    ids = {"character_id": found.character.id, "stage": stage.id}
-    adding = Act(label="Add Spells…", form=AddSpellsForm(**ids))
+    adding = Act(
+        label="Add Spells…",
+        form=AddSpellsForm(
+            character_id=found.character.id,
+            stage=stage.id,
+            age=age if by_year else None,
+        ),
+    )
+    empty = (
+        "No spells taken in this year."
+        if by_year
+        else ("No spells taken after apprenticeship." if stage.follows else "")
+    )
     return SectionView(
         key=f"spells:{stage.id}",
         title="Spells",
         columns=(*_COLUMNS, *(("",) if wrong else ())),
         entries=tuple(entries),
         entry_acts=("Edit…", "Delete"),
-        acts=(adding,) if _can_add(found.context, stage) else (),
+        acts=(adding,)
+        if _can_add(found.context, stage, age if by_year else None)
+        else (),
+        empty=empty,
     )
 
 
-def _listed(found: Subject, stage: CreationStage) -> Iterator[Entry]:
+def _listed(
+    found: Subject,
+    stage: CreationStage,
+    *,
+    age: int | None = None,
+    by_year: bool = False,
+) -> Iterator[Entry]:
     catalog, held = found.context.catalog, found.character.spells
     paid = {
         line.target: line
         for line in spends_of(found.character)
         if line.buys == "spells"
     }
-    limit_of = _limits(found, stage)
-    here = [id for id, line in paid.items() if line.budget == stage.id]
-    unpaid = [each.id for each in held if each.id not in paid]
+    limit_of = _limits(found, stage, age=age if by_year else None)
+    here = [
+        id
+        for id, line in paid.items()
+        if line.budget == stage.id and (not by_year or line.age == age)
+    ]
+    unpaid = [] if stage.follows else [each.id for each in held if each.id not in paid]
     for id in dict.fromkeys((*here, *unpaid)):
         taken = next((each for each in held if each.id == id), TakenEntry(id=id))
         name, spell = catalog.label(taken), catalog.get(id)
@@ -96,11 +129,13 @@ def _listed(found: Subject, stage: CreationStage) -> Iterator[Entry]:
         )
 
 
-def _limits(found: Subject, stage: CreationStage) -> Callable[[Spell], Breakdown]:
+def _limits(
+    found: Subject, stage: CreationStage, *, age: int | None = None
+) -> Callable[[Spell], Breakdown]:
     """The highest level a spell from the stage may be, as its check has it: by
-    the scores they had before any later years."""
+    the scores they had at `age`, or before any later years."""
     context = found.context
-    then = replace(context, character=as_they_were(context, stage, None))
+    then = replace(context, character=as_they_were(context, stage, age))
     return lambda spell: starting_spell_limit(then, stage, spell)
 
 
@@ -171,10 +206,13 @@ class DeleteSpellForm:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AddSpellsForm:
-    """Which spells to have the stage's levels pay for, several at once."""
+    """Which spells to have the stage's (or year's) levels pay for, several at
+    once."""
 
     character_id: str
     stage: str
+    #: The age of the year paying for the spells, for a year-by-year stage.
+    age: int | None = None
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
@@ -184,11 +222,17 @@ class AddSpellsForm:
         if (
             found is None
             or not isinstance(stage, CreationStage)
-            or not _can_add(found.context, stage)
+            or not _can_add(found.context, stage, self.age)
         ):
             return None
         offered = _offered(found)
-        limit_of, meter = _limits(found, stage), stage_meter(found.context, stage)
+        by_year = bool(stage.follows and not takes_no_year(found.context, stage))
+        limit_of = _limits(found, stage, age=self.age if by_year else None)
+        meter = (
+            year_meter(found.context, stage, self.age)
+            if by_year
+            else stage_meter(found.context, stage)
+        )
         listed = SectionView(
             key="Spells",
             title="Spells",
@@ -226,14 +270,24 @@ class AddSpellsForm:
                 character_id=self.character_id,
                 budget=self.stage,
                 spells=tuple(each.value for each in ticked(answers)),
+                age=self.age if by_year else None,
             ),
             tick=lambda _given, _key, value, _others: _ticking(offered[value]),
         )
 
 
-def _can_add(context: RuleContext, stage: CreationStage) -> bool:
-    """Whether `AddSpellsForm`, which says no year, may spend the stage."""
-    return is_open_to(context, stage) and takes_no_year(context, stage)
+def _can_add(
+    context: RuleContext, stage: CreationStage, age: int | None = None
+) -> bool:
+    """Whether `AddSpellsForm` may spend the stage (at `age` if year by year)."""
+    if not is_open_to(context, stage):
+        return False
+    if takes_no_year(context, stage):
+        return age is None
+    if age is None:
+        return False
+    years, _ = years_given(context, stage)
+    return age in years
 
 
 def _offered(found: Subject) -> dict[str, Spell]:

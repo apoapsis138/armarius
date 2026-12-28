@@ -361,7 +361,7 @@ Each Technique paired with each Form as a Casting Score (Technique + Form + Stam
 ### Known Spells
 <!-- help: section-known-spells -->
 
-The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) step.
+The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) and [After Apprenticeship](help:creation-worksheet-after-apprenticeship) steps.
 
 ### Who may cast
 <!-- help: section-who-may-cast -->
@@ -579,6 +579,31 @@ An Ability should have a specialty, so the last experience step lists those with
 - **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique and Form, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘** with the limit and the level. You can still take one, and it is marked afterwards.
 - **Delete** takes a spell off once you agree, and its levels come back. The `Delete` key does the same, and so does the menu from right-clicking a row (or `Menu` or `Shift+F10`). A spell this step didn't pay for has no **Delete**.
 - **Edit…** is greyed out, as these spells have nothing to change.
+
+### After Apprenticeship
+<!-- help: creation-worksheet-after-apprenticeship -->
+
+A magus who begins play older than the end of apprenticeship has **After Apprenticeship** years to spend (DE pp. 44, 50–51). Set **Age** and **Age of Apprenticeship** on Concept first; without at least one year after apprenticeship, the step shows a note pointing back to Concept.
+
+**Book rules**
+
+- **30 points a year** divide among Arts, Abilities and spell levels (1 point per spell level; DE pp. 44, 50).
+- **Lab seasons** (0–4 in a year) each take **10 points** from that year's allowance, down to 0 (DE p. 51).
+- **Raw vis** is at most **Magic Theory × 5** pawns a year, and does not carry over from year to year (DE p. 51).
+- **Starting spells** taken in a year are checked against the Arts and Magic Theory as they stood in that year (`Technique + Form + Intelligence + Magic Theory + 3`; DE p. 50).
+
+**Stepping through the years**
+
+- Use **Previous year** (**‹**), **Next year** (**›**) or the **Year** drop-down to switch years.
+- Each entry in the drop-down carries its mark (**✔** spent in full, **☞** points left, **✘** overspent or outside the age range) and any lab seasons declared.
+- The Arts, Abilities and Spells tables show `Before` through the prior year and `Score` in the chosen year, ignoring spends from later years.
+- Changing an earlier year updates later years and marks any that go over. Saved spends whose year falls outside the age range stay listed with **✘** so you can open them and take them back.
+- **Lab seasons** update totals as you type, save as soon as you leave the box (`Enter`, `Tab`, clicking elsewhere or switching year; `Esc` restores what was saved), and never clutter the saga's Diary.
+
+**Troupe choices**
+
+- **Carrying points.** By default, unspent or overspent points carry from each year into the next, noted in the year's bar (such as "21 points left (12 carried in)" or "22 points left (8 over earlier)").
+- **Lump-sum years.** When the saga switches on **Lump-sum years** (as in the worked example for Darius on DE p. 51), the year picker is hidden, all years pool into one bar, and **Lab years** lists only years with declared lab seasons: edit a row's **Lab seasons** box inline (0 removes the year), choose a row for **Delete**, or click **Add lab year…** to declare another.
 
 ### Apprentices
 <!-- help: creation-worksheet-apprentices -->

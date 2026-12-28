@@ -1,0 +1,1 @@
+**After Apprenticeship spends years after apprenticeship one by one or as a lump sum (DE pp. 44, 50-51).** Step through each year with its carry-over bar, lab seasons, and vis allowance (`Magic Theory × 5`), enter Arts, Abilities, and starting spells against that year's `Before` totals and scores, or pool all years with an editable **Lab years** list under **Lump-sum years**.

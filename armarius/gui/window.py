@@ -79,9 +79,8 @@ class MainWindow(QMainWindow):
         #: The theme the desktop is drawn in (liveries.THEMES), and whether
         #: in its dark palette: one switch for every theme.
         self.theme, self.dark = saved_choice()
-        #: Who the saga's pages are read for.
+        #: Who the saga's pages are read for; open saga is None on the Saga list.
         self.viewer: Viewer = DESKTOP
-        #: The saga on show; None on the Saga list.
         self.saga: OpenSaga | None = None
         #: The active joined Remote-seat session and whether it is on show.
         self.joined: joined.JoinedSession | None = None
@@ -399,20 +398,22 @@ class MainWindow(QMainWindow):
         self.headpiece.date = view.season, view.year
 
     def _worksheet(self) -> WorksheetView | None:
-        """The Worksheet on show as the host may have it now. None on any other
-        page, and once its character is made, which shows their sheet."""
+        """The Worksheet on show as the host may have it now; None elsewhere."""
         if self.saga is None or self._character is None or not self._making:
             return None
+        chosen = self.changes.chosen_years_for(self._character)
         made = character_worksheet(
-            self.saga.reader, self.viewer, self._character, self.loaded_catalog()
+            self.saga.reader,
+            self.viewer,
+            self._character,
+            self.loaded_catalog(),
+            chosen_years=chosen,
         )
         self._making = made is not None
         return made
 
     def _sheet(self) -> SheetView | None:
-        """The sheet on show as the host may have it now. None on any other
-        page, and once its character is gone or hidden, which shows the
-        saga's page again."""
+        """The sheet on show as the host may have it now; None elsewhere."""
         if self.saga is None or self._character is None:
             return None
         sheet = character_sheet(

@@ -121,26 +121,56 @@ class SetCreationXp(CreationCommand):
     #: The age they reached in the year it is from, for a budget that gives
     #: each year's apart. What other years paid stays.
     age: int | None = None
+    #: Whether to replace every year's lines for each named Art or Ability
+    #: (valid only while a yearly budget is spent as one lump sum).
+    all_years: bool = False
 
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
-        character, words = _set_budget(context, self.budget, self.spends, self.age)
+        character, words = _set_budget(
+            context, self.budget, self.spends, self.age, all_years=self.all_years
+        )
         _keep(change, context, character)
         return words
 
 
+def _budget_paid_and_dated(
+    character: Character, budget: str, age: int | None, *, all_years: bool
+) -> tuple[Counter[tuple[str, str, str]], set[tuple[str, str, str]]]:
+    """Existing XP paid per row in `budget` (for `age` or every year) and the
+    rows that already carry a dated spend."""
+    paid = Counter[tuple[str, str, str]]()
+    dated = set[tuple[str, str, str]]()
+    for line in spends_of(character):
+        if line.budget != budget or line.buys == "spells":
+            continue
+        row = spend_row(character, line.buys, line.target, line.detail)
+        if line.age is not None:
+            dated.add(row)
+        if all_years or line.age == age:
+            paid[row] += line.amount
+    return paid, dated
+
+
 def _set_budget(
-    context: RuleContext, budget: str, spends: tuple[XpSpend, ...], age: int | None
+    context: RuleContext,
+    budget: str,
+    spends: tuple[XpSpend, ...],
+    age: int | None,
+    *,
+    all_years: bool = False,
 ) -> tuple[Character, str]:
     """The character with the budget paying for just what `spends` says in that
     year, and what was done in words. Refusal if any of it can't be."""
     stage, unopened = _asked_stage(context, budget)
     catalog, character, said = context.catalog, context.character, list[str]()
-    paid = Counter[tuple[str, str, str]]()
-    for line in spends_of(character):
-        if (line.budget, line.age) == (budget, age) and line.buys != "spells":
-            row = spend_row(character, line.buys, line.target, line.detail)
-            paid[row] += line.amount
+    if all_years and (
+        not stage.follows or not takes_no_year(context, stage) or age is not None
+    ):
+        raise Refusal(
+            f"{stage.label()} is spent year by year; open the step again to edit one year."
+        )
+    paid, dated = _budget_paid_and_dated(character, budget, age, all_years=all_years)
     unopened = unopened or _year_refused(context, stage, age)
     if unopened and not paid:
         raise Refusal(unopened)
@@ -154,6 +184,16 @@ def _set_budget(
             key = spend_row(context.character, buys, spend.target, spend.detail)
         except ValueError as error:
             raise Refusal("The catalog has no such Art or Ability.") from error
+        if (
+            not all_years
+            and stage.follows
+            and age is None
+            and takes_no_year(context, stage)
+            and key in dated
+        ):
+            raise Refusal(
+                f"{stage.label()} is spent as one lump sum; open the step again and try again."
+            )
         # One of a source out of play can still be taken back.
         less = spend.amount <= paid[key]
         if (
@@ -174,7 +214,9 @@ def _set_budget(
             if art and spend.specialty:
                 raise Refusal("An Art has no specialty.")
             if art:
-                character = set_art_xp(character, budget, art, spend.amount, age)
+                character = set_art_xp(
+                    character, budget, art, spend.amount, age, all_years=all_years
+                )
             else:
                 asked = AbilityXp(
                     id=spend.target,
@@ -182,7 +224,9 @@ def _set_budget(
                     xp=0,
                     specialty=spend.specialty,
                 )
-                character = set_xp(character, budget, asked, spend.amount, age)
+                character = set_xp(
+                    character, budget, asked, spend.amount, age, all_years=all_years
+                )
         except ValueError as error:
             raise Refusal(f"{label}: {error}") from error
         said.append(f"{label} {spend.amount}")
@@ -269,7 +313,19 @@ class DeclareLabSeasons(CreationCommand):
 
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
-        stage = _stage(context, self.budget)
+        stage, unopened = _asked_stage(context, self.budget)
+        if unopened:
+            existing = next(
+                (
+                    line.seasons
+                    for line in context.character.creation_ledger
+                    if isinstance(line, LabSeasons)
+                    and (line.budget, line.age) == (self.budget, self.age)
+                ),
+                0,
+            )
+            if not (existing and self.seasons < existing):
+                raise Refusal(unopened)
         try:
             character = declare_lab_seasons(
                 context.character, stage, self.age, self.seasons

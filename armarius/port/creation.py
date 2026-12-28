@@ -60,6 +60,14 @@ SIDES: Final[Mapping[VirtueKind, str]] = {"virtue": "Virtues", "flaw": "Flaws"}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Edit[T]:
+    """Something typed over what was saved."""
+
+    over: T
+    now: T
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Meter:
     """How much of a creation budget is spent."""
 
@@ -67,6 +75,8 @@ class Meter:
     spent: int
     total: int
     unit: str = "xp"
+    #: Optional carry-over context shown beside the remaining count.
+    note: str = ""
 
     @property
     def over(self) -> bool:
@@ -77,12 +87,17 @@ class Meter:
         """What is left, or how far over it is, such as "5 xp left"."""
         left = abs(self.total - self.spent)
         unit = self.unit.removesuffix("s") if left == 1 else self.unit
-        return f"{left} {unit} {self._side}"
+        said = f"{left} {unit} {self._side}"
+        return f"{said} ({self.note})" if self.note else said
 
     @property
     def words(self) -> str:
         """What is spent of the whole, with what is left."""
-        return f"{self.spent} of {self.total} {self.unit}, {self.bare_left}"
+        if self.total < 0:
+            said = f"{self.spent} {self.unit} spent, {self.bare_left}"
+        else:
+            said = f"{self.spent} of {self.total} {self.unit}, {self.bare_left}"
+        return f"{said} ({self.note})" if self.note else said
 
     @property
     def bare_left(self) -> str:
@@ -130,22 +145,37 @@ class Subject:
     def character(self) -> Character:
         return self.viewed.character
 
-    def pays(self, stage: CreationStage) -> dict[tuple[str, str], int]:
+    def pays(
+        self,
+        stage: CreationStage,
+        *,
+        age: int | None = None,
+        by_year: bool = False,
+    ) -> dict[tuple[str, str], int]:
         """What the budget pays for in each of their Abilities, by its row."""
         paid: dict[tuple[str, str], int] = {}
         for line in spends_from(self.context, stage.id):
-            if line.buys == "abilities":
+            if line.buys == "abilities" and (not by_year or line.age == age):
                 row = ability_row(self.character, line.target, line.detail)
                 paid[row] = paid.get(row, 0) + line.amount
         return paid
 
-    def spend(self, stage: CreationStage, spends: tuple[XpSpend, ...]) -> SetCreationXp:
+    def spend(
+        self,
+        stage: CreationStage,
+        spends: tuple[XpSpend, ...],
+        *,
+        age: int | None = None,
+        all_years: bool = False,
+    ) -> SetCreationXp:
         return SetCreationXp(
             actor=self.actor,
             read=self.read,
             character_id=self.character.id,
             budget=stage.id,
             spends=spends,
+            age=age,
+            all_years=all_years,
         )
 
 

@@ -55,6 +55,7 @@ from armarius.records import (
     Chosen,
     Covenant,
     CreationSpend,
+    LabSeasons,
     PersonalityTrait,
     Reputation,
     Secret,
@@ -187,17 +188,25 @@ PLAYED = replace(
     personality_traits=(BRAVE,),
     reputations=(FAMED,),
 )
+AFTER = "stage_after_apprenticeship"
 CREATING = replace(
     FLAMMA,
     id="ch-creating",
     name="Creating",
     play_state="In Creation",
+    year_of_birth=1190,
+    apprenticed_at=10,
     abilities=(RHINE,),
     spells=(PILUM,),
-    virtues_and_flaws=(BLOCK,),
+    virtues_and_flaws=(
+        TakenEntry(id="vf_the_gift", copy_id="c-gift"),
+        TakenEntry(id="vf_hermetic_magus", copy_id="c-magus"),
+        BLOCK,
+    ),
     creation_ledger=(
         CreationSpend(budget=LATER, target=RHINE.id, detail=RHINE.detail, amount=5),
         CreationSpend(budget=SPELLS, buys="spells", target=PILUM.id, amount=20),
+        LabSeasons(budget=AFTER, age=26, seasons=1),
     ),
 )
 MYTHIC = Character(
@@ -279,7 +288,8 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "secret_id": ("s-1",),
             "SecretForm.secret_id": ("", "s-1"),
             "reveal": (True, False),
-            "stage": (LATER, SPELLS, "stage_native_language"),
+            "stage": (LATER, SPELLS, "stage_native_language", AFTER),
+            "DeleteLabYearForm.age": (26,),
             "ability": (RHINE.id,),
             "ability_id": (RHINE.id, "ab_awareness"),
             "detail": ("", RHINE.detail),
@@ -333,6 +343,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "stage_id": LATER,
             "catalog": catalog,
             "typed": None,
+            "age": None,
         }
         functions = _form_functions()
         assert switch_rule in functions

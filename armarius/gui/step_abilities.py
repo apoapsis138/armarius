@@ -59,13 +59,13 @@ class AbilitiesTable(StepEdits):
         self.table, self.p, self.ask = table, p, ask
         self._choose = picks.chooser(step.key)
         self.arts = arts_grid(self, initial.arts, p, picks) if initial.arts else None
-        add_act = ("Add an Ability…", self._add)
+        adds = [("Add an Ability…", self._add)] if table.can_add else []
         self.view = self._rows(initial.rows, self._choose)
         picks.listed(step.key, partial(mark_key, self.view))
         wire_row_actions(
             self.view,
             {row.key: row.acts for row in initial.rows},
-            [add_act],
+            adds,
             ask,
             self._choose,
             spinboxes={row.key: self.boxes[row.key] for row in initial.rows},
@@ -76,7 +76,7 @@ class AbilitiesTable(StepEdits):
         # Beside an Arts grid it has a heading of its own.
         if self.arts is None:
             column.addWidget(text(LABEL_WORDS, p["label"], serif(LABEL, caps=True)))
-        column.addWidget(under_table(self.view, [add_act], step.key))
+        column.addWidget(under_table(self.view, adds, step.key))
         self._apply(initial)
 
     def _rows(

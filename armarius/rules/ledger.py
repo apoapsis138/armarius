@@ -81,8 +81,9 @@ def as_they_were(
             ledger.append(spend)
             continue
         if stage.follows:
-            is_later = (
-                at_age is not None and spend.age is not None and spend.age > at_age
+            is_later = at_age is not None and (
+                (spend.age is not None and spend.age > at_age)
+                or (spend.budget == stage.id and spend.age is None)
             )
         else:
             paid_by = context.catalog.get(spend.budget)

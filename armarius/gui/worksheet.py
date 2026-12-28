@@ -30,6 +30,7 @@ from ..markup import escape
 from ..port import (
     Act,
     Budget,
+    Edit,
     Entry,
     Fact,
     Passage,
@@ -54,7 +55,14 @@ from .sections import dim_line, fact_grid, link_line, section
 from .sheet_parts import TextBlock
 from .step_abilities import AbilitiesTable
 from .step_edits import TableActions
+from .step_lab_years import LabYearsSection, lab_entries, lab_section_key
 from .step_spells import spells_part
+from .step_years import (
+    YearStrip,
+    detach_year_labs,
+    flush_year_labs,
+    transient_year_labs,
+)
 from .style.pieces import PinnedPage, scrolling_page, serif, text
 from .style.tokens import HINT, VALUE, XS, L, M, S
 from .themes import Palette
@@ -104,6 +112,11 @@ class WorksheetPage(QWidget):
                 shown[listed.key] = Shown(manner=Manner(bold=True))
                 for entry in listed.entries:
                     entries[Pick(listed.key, entry.key)] = entry
+            if step.lab_years is not None:
+                lab_key = lab_section_key(step.lab_years.stage_id)
+                shown[lab_key] = Shown(manner=Manner(bold=True))
+                for entry in lab_entries(step.lab_years):
+                    entries[Pick(lab_key, entry.key)] = entry
             if step.table is not None:
                 bought = Manner(bold=True, together=2, under=step.title)
                 shown[step.key] = Shown(manner=bought)
@@ -190,8 +203,14 @@ class WorksheetPage(QWidget):
 
     def flush_edit(self) -> bool:
         """Commit any open in-place edit on the active step; False if refused."""
-        table = self._active_table()
-        return True if table is None else table.flush_all()
+        current = self.codex.pages.currentWidget()
+        if current is None:
+            return True
+        if (table := current.findChild(AbilitiesTable)) is not None and not (
+            table.flush_all()
+        ):
+            return False
+        return flush_year_labs(current)
 
     def transient_state(self) -> dict[str, Typed]:
         """The active step's live edit and held 0-xp rows, to carry across an
@@ -202,6 +221,15 @@ class WorksheetPage(QWidget):
         if not (table.editing.xp or table.editing.specialties or table.editing.added):
             return {}
         return {table.table.stage_id: table.editing}
+
+    def transient_ages(self) -> dict[str, int | None]:
+        """Selected year of the active step's table, if any."""
+        table = self._active_table()
+        return {} if table is None else {table.table.stage_id: table.table.age}
+
+    def transient_lab_state(self) -> dict[tuple[str, int], Edit[int]]:
+        """Unsaved lab-seasons edits on the active step."""
+        return transient_year_labs(self.codex.pages.currentWidget())
 
     def hold_added(self, stage_id: str, picked: Picked) -> bool:
         """Keep a newly picked 0-xp Ability on the active step if it matches."""
@@ -215,18 +243,31 @@ class WorksheetPage(QWidget):
         """Disable teardown focus saves before this page is replaced."""
         for table in self.findChildren(AbilitiesTable):
             table.detach()
+        detach_year_labs(self)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         has_bars = self.window().height() >= BARS_FROM
         if has_bars != self._has_bars:
             self._has_bars = has_bars
+            for years in self.findChildren(YearStrip):
+                years.show_bars(has_bars)
             for strip in self.findChildren(PointsStrip):
                 strip.show_bars(has_bars)
 
     def _step(self, step: StepView) -> QWidget:
         p = self.p
-        strip = PointsStrip(p, has_bars=self._has_bars) if step.pins_meters else None
+        strip: YearStrip | PointsStrip | None = None
+        if step.years is not None:
+            strip = YearStrip(
+                step.key,
+                step.years,
+                p,
+                has_bars=self._has_bars,
+                actions=self.table_actions,
+            )
+        elif step.pins_meters:
+            strip = PointsStrip(p, has_bars=self._has_bars)
         # Empty, it would leave a gap over the table.
         points = (
             BudgetView(p, self.picks.chooser(f"fact:{step.key}"))
@@ -243,6 +284,8 @@ class WorksheetPage(QWidget):
 
         show_budget(Budget(meters=step.meters, facts=step.facts, phrases=step.phrases))
         parts: list[QWidget] = [] if points is None else [points]
+        if step.empty_note:
+            parts.append(book_text(escape(step.empty_note), p))
         if (review := step.review) is not None:
             parts.append(book_text(f"{escape(review.title)}:", p))
             parts.append(_lines(review, p))
@@ -279,6 +322,15 @@ class WorksheetPage(QWidget):
                 ]
         head = [strip] if strip is not None else parts
         heading = section(step.title, p, *head, buttons=buttons)
+        lab_parts = (
+            (
+                LabYearsSection(
+                    step.lab_years, p, self.picks, self.ask, self.table_actions
+                ),
+            )
+            if step.lab_years is not None
+            else ()
+        )
         area = scrolling_page(
             p,
             *(parts if strip is not None else [heading]),
@@ -287,6 +339,7 @@ class WorksheetPage(QWidget):
                 for each in step.sections
             ),
             *(spells_part(each, p, self.picks, self.ask) for each in step.spells),
+            *lab_parts,
             section(
                 "Creation Checks",
                 p,
