@@ -9,6 +9,7 @@ from typing import Any, cast
 
 import pytest
 from conftest import new_saga, writer_on
+from creation_kit import send
 
 from armarius.catalog import (
     DE_BOOK,
@@ -147,12 +148,15 @@ def _unpaged_source() -> SagaSource:
     )
 
 
-def _assert_unpaged_rules_and_sheet(saga_path: Path, catalog: Any) -> None:
-    with SagaReader.open(saga_path) as saga:
-        saved_magus = saga.get(Character, "ch-magus").record
-        saved_mythic = saga.get(Character, "ch-mythic").record
+def _assert_unpaged_rules_and_sheet(
+    magus_path: Path, mythic_path: Path, catalog: Any
+) -> None:
+    with SagaReader.open(magus_path) as saga:
+        saved_magus = saga.get(Character, "ch").record
         info = saga.info()
-        sheet = character_sheet(saga, DESKTOP, "ch-magus", catalog)
+        sheet = character_sheet(saga, DESKTOP, "ch", catalog)
+    with SagaReader.open(mythic_path) as saga:
+        saved_mythic = saga.get(Character, "ch").record
 
     magus_ctx = RuleContext(
         saga=info, character=saved_magus, place=NO_AURA, catalog=catalog
@@ -204,7 +208,7 @@ def _assert_unpaged_rules_and_sheet(saga_path: Path, catalog: Any) -> None:
 def test_unpaged_grants_flow_through_rules_store_and_sheet_views(
     tmp_path: Path,
 ) -> None:
-    """Optional `Grant.page` validates at the boundary, coexists with legacy
+    """Optional `Grant.page` validates at the boundary, coexists with
     integer-paged saves in SQLite, and flows cleanly through grants, houses,
     mythic kinds, virtue points and character sheets."""
     assert Grant(reason="Table", book="House Rules").page is None
@@ -214,7 +218,7 @@ def test_unpaged_grants_flow_through_rules_store_and_sheet_views(
             Grant(reason="Bad", book="House Rules", page=cast(Any, bad_page))
 
     catalog = saga_catalog(load_definitive_edition(), (_unpaged_source(),))
-    legacy_grant = Grant(
+    paged_grant = Grant(
         by="house_tremere",
         by_house=True,
         reason="House Tremere",
@@ -222,61 +226,60 @@ def test_unpaged_grants_flow_through_rules_store_and_sheet_views(
         page=46,
     )
     magus = Character(
-        id="ch-magus",
+        id="ch",
         name="Alys",
         type="magus",
         play_state="In Creation",
         virtues_and_flaws=(
-            TakenEntry(id="vf_puissant_ability", copy_id="legacy", grant=legacy_grant),
+            TakenEntry(id="vf_puissant_ability", copy_id="prior", grant=paged_grant),
         ),
     )
     mythic = Character(
-        id="ch-mythic",
+        id="ch",
         name="Rowan",
         type="Mythic Companion",
         play_state="In Creation",
     )
-    saga_path = new_saga(tmp_path, magus, mythic)
+    magus_dir, mythic_dir = tmp_path / "magus", tmp_path / "mythic"
+    magus_dir.mkdir()
+    mythic_dir.mkdir()
+    magus_path = new_saga(magus_dir, magus)
+    mythic_path = new_saga(mythic_dir, mythic)
 
-    with writer_on(saga_path, catalog=catalog) as writer:
+    with writer_on(magus_path, catalog=catalog) as writer:
         assert isinstance(
-            writer.submit(
-                ChooseHouse(
-                    actor=Desk(),
-                    read=RecordsRead({"ch-magus": 1}),
-                    character_id="ch-magus",
-                    house="hr:house_custom",
-                )
-            ).result(5),
+            send(
+                writer, magus_path, ChooseHouse, actor=Desk(), house="hr:house_custom"
+            ),
             Applied,
         )
         assert isinstance(
-            writer.submit(
-                TakeVirtueOrFlaw(
-                    actor=Desk(),
-                    read=RecordsRead({"ch-magus": 2}),
-                    character_id="ch-magus",
-                    entry=EntryRef(id="hr:vf_patron"),
-                )
-            ).result(5),
+            send(
+                writer,
+                magus_path,
+                TakeVirtueOrFlaw,
+                actor=Desk(),
+                entry=EntryRef(id="hr:vf_patron"),
+            ),
             Applied,
         )
+    with writer_on(mythic_path, catalog=catalog) as writer:
         assert isinstance(
-            writer.submit(
-                ChooseMythicKind(
-                    actor=Desk(),
-                    read=RecordsRead({"ch-mythic": 1}),
-                    character_id="ch-mythic",
-                    kind="hr:kind_custom",
-                )
-            ).result(5),
+            send(
+                writer,
+                mythic_path,
+                ChooseMythicKind,
+                actor=Desk(),
+                kind="hr:kind_custom",
+            ),
             Applied,
         )
 
-    with SagaReader.open(saga_path) as saga:
-        saved_magus = saga.get(Character, "ch-magus").record
-        saved_mythic = saga.get(Character, "ch-mythic").record
-        stored = saga.get(Character, "ch-magus")
+    with SagaReader.open(magus_path) as saga:
+        stored = saga.get(Character, "ch")
+        saved_magus = stored.record
+    with SagaReader.open(mythic_path) as saga:
+        saved_mythic = saga.get(Character, "ch").record
 
     by_id = {entry.id: entry for entry in saved_magus.virtues_and_flaws}
     assert by_id["vf_tough"].grant is not None and by_id["vf_tough"].grant.page is None
@@ -289,33 +292,30 @@ def test_unpaged_grants_flow_through_rules_store_and_sheet_views(
         and saved_mythic.virtues_and_flaws[0].grant.page is None
     )
 
-    _assert_unpaged_rules_and_sheet(saga_path, catalog)
+    _assert_unpaged_rules_and_sheet(magus_path, mythic_path, catalog)
 
-    # Save a legacy integer-paged grant beside unpaged grants and reload from SQLite.
-    kept_legacy = Grant(reason="Story", book=DE_BOOK, page=46, gained="In Play")
+    kept_paged = Grant(reason="Story", book=DE_BOOK, page=46, gained="In Play")
     updated = replace(
         stored.record,
         virtues_and_flaws=(
             *stored.record.virtues_and_flaws,
-            TakenEntry(id="vf_large", grant=kept_legacy),
+            TakenEntry(id="vf_large", grant=kept_paged),
         ),
     )
-    with writer_on(saga_path, catalog=catalog) as writer:
+    with writer_on(magus_path, catalog=catalog) as writer:
         assert isinstance(
             writer.submit(
                 Put(
                     actor=Desk(),
-                    read=RecordsRead({"ch-magus": stored.version}),
+                    read=RecordsRead({"ch": stored.version}),
                     record=updated,
-                    words="Kept legacy grant.",
+                    words="Kept paged grant.",
                 )
             ).result(5),
             Applied,
         )
-    with SagaReader.open(saga_path) as saga:
-        reloaded = {
-            e.id: e for e in saga.get(Character, "ch-magus").record.virtues_and_flaws
-        }
+    with SagaReader.open(magus_path) as saga:
+        reloaded = {e.id: e for e in saga.get(Character, "ch").record.virtues_and_flaws}
         assert (
             reloaded["vf_large"].grant is not None
             and reloaded["vf_large"].grant.page == 46

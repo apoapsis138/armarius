@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import made_up_pack, write_content_pack, writer_on
+from conftest import made_up_pack, saga_snapshot, write_content_pack, writer_on
 from seat_kit import (
     BRAVE,
     HEARD,
@@ -712,9 +712,9 @@ async def _assert_bad_grant_pages_refused(
         host, identity.pin, "sg", role="storyguide"
     )
     try:
+        before = saga_snapshot(saga_path)
         with SagaReader.open(saga_path) as saga:
             stored = saga.get(Character, "ch-ana")
-            before_counter = saga.change_counter
         fields = adapter(Character).dump_python(
             stored.record, mode="json", exclude={"id"}
         )
@@ -730,11 +730,10 @@ async def _assert_bad_grant_pages_refused(
                     },
                 }
             ]
-            await send_json(
-                sg_ch,
+            for message in (
                 {
                     "type": "put",
-                    "request_id": "bad-grant",
+                    "request_id": "bad-grant-put",
                     "kind": "character",
                     "id": "ch-ana",
                     "read": {"ch-ana": stored.version},
@@ -742,11 +741,19 @@ async def _assert_bad_grant_pages_refused(
                     "words": "Bad grant page.",
                     "as_role": "storyguide",
                 },
-            )
-            refused = await recv_json(sg_ch)
-            assert (refused["type"], refused["code"]) == ("error", "malformed")
-        with SagaReader.open(saga_path) as saga:
-            assert saga.change_counter == before_counter
+                {
+                    "type": "create",
+                    "request_id": "bad-grant-create",
+                    "kind": "character",
+                    "fields": {"name": "Should Not Exist", "virtues_and_flaws": bad_vf},
+                    "words": "Bad grant page.",
+                    "as_role": "storyguide",
+                },
+            ):
+                await send_json(sg_ch, message)
+                refused = await recv_json(sg_ch)
+                assert (refused["type"], refused["code"]) == ("error", "malformed")
+        assert saga_snapshot(saga_path) == before
     finally:
         sg_pipe.close_peer()
 

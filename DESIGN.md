@@ -269,7 +269,7 @@ lowest applicable Art again, is a function with its book and page in
 `armarius/rules/structural.py`: the entry names its `handler`, a plain dict
 finds the function, and the same test holds the dict to a list of approved
 names, each with its reason. Every total
-returns a `Breakdown` of `Line`s citing source id, book, printed page and
+returns a `Breakdown` of `Line`s citing source id, book, optional printed page and
 verification status (ADR 0003), and says in its `notes` what couldn't be
 counted, such as a child's modifier while their age is unknown. A saved
 entry id missing from the loaded catalog is kept on the record: a Virtue or

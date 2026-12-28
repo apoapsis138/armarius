@@ -659,7 +659,6 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
     assert decoded_checks.checks[0].page is None
     assert decoded_checks.checks[0].pending[0].page is None
 
-    # Explicit null page also decodes cleanly as None.
     explicit_null_line = json.dumps(
         {
             "type": "botch_dice",
@@ -702,7 +701,6 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
     assert isinstance(parsed_null_check, ChecklistMsg)
     assert parsed_null_check.checks[0].page is None
 
-    # Invalid page values are refused at the host-to-seat decoder.
     for bad_page in (0, -1, True, False, 1.5, "42", [], {}):
         bad_line_msg = json.dumps(
             {
@@ -744,7 +742,6 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
         with pytest.raises(UnreadableReply):
             decode_server_message(bad_check_msg)
 
-    # Grant.page inside SeatView accepts None or positive int, and refuses bad values.
     def view_with_grant_page(page_value: object) -> dict[str, Any]:
         return {
             "change_counter": 1,

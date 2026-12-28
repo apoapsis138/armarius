@@ -1351,6 +1351,9 @@ ServerMessage = (
 
 
 def _strip_optional_none(model: _WireModel, dumped: dict[str, Any]) -> dict[str, Any]:
+    """Omit optional `None` fields at every nested `_WireModel` depth while
+    preserving required nullable fields (such as `CheckMsg.budget` and
+    `CommandAppliedMsg.change_counter`) as explicit `null`."""
     fields = type(model).model_fields
     payload: dict[str, Any] = {}
     for key, info in fields.items():
@@ -1374,7 +1377,9 @@ def _strip_optional_none(model: _WireModel, dumped: dict[str, Any]) -> dict[str,
 
 
 def encode_server_message(message: ServerMessage) -> bytes:
-    """Serialize a typed server response or push event to compact UTF-8 JSON."""
+    """Serialize a typed server response or push event to compact UTF-8 JSON,
+    omitting optional `None` fields recursively across nested wire models and
+    emitting required nullable fields as `null`."""
     payload = _strip_optional_none(message, message.model_dump(mode="json"))
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode(
         "utf-8"
