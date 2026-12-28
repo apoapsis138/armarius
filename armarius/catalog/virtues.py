@@ -544,12 +544,12 @@ class VirtueOrFlaw(CatalogEntry):
         return own or asked or "magic"
 
     def realm_of(self, held: Held) -> SupernaturalRealm | None:
-        """The realm `held` is of, if it is of any: the one the book says, then
+        """The realm `held` is of, if it is Supernatural: the one the book says, then
         the one that fills a blank for it, then the one saved."""
-        if self.own_realm:
-            return self.own_realm
         if not self.may_have_a_realm(held):
             return None
+        if self.own_realm:
+            return self.own_realm
         asks = {blank.name for blank in self.asked_of(held) if blank.kind == "realm"}
         for chosen in held.choices:
             for realm in SUPERNATURAL_REALMS:

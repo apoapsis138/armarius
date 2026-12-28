@@ -41,7 +41,13 @@ from creation_kit import (
 )
 from rules_kit import FLAMMA, LOOK, MUNDANE, cited_line, roll_made
 
-from armarius.catalog import Ability, CreationStage, EntryRef, load_definitive_edition
+from armarius.catalog import (
+    Ability,
+    CreationStage,
+    EntryRef,
+    HoldsShare,
+    load_definitive_edition,
+)
 from armarius.commands import (
     Applied,
     BotchDice,
@@ -66,6 +72,7 @@ from armarius.rules import (
     points_held,
     size_total,
 )
+from armarius.rules.modifiers import standing
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
@@ -218,6 +225,7 @@ MIGHT, POWERS, BLOOD = (
     _taken(f"vf_demonic_{of}") for of in ("might", "powers", "blood")
 )
 ANGELIC = _taken("vf_strong_angelic_heritage")
+MENTORED = _taken("vf_mentored_by_demons")
 NEPHILIM, GREEDY = _taken("vf_blood_of_the_nephilim"), _taken("vf_minor_greedy")
 FLAWED, UNAGING = _taken("vf_flawed_powers"), _taken("vf_unaging")
 FIREPROOF = _taken("vf_greater_immunity", hazard="Fire")
@@ -263,6 +271,12 @@ ANGELS_EYE, DEVILS_EYE = (
             ("companion", ANGELIC, NEPHILIM, FIREPROOF),
             ("companion", ANGELIC, NEPHILIM, HEALER),
         ),
+        # One that is Tainted and General is no supernatural power.
+        (
+            109,
+            ("companion", ANGELIC, NEPHILIM, SEER),
+            ("companion", ANGELIC, NEPHILIM, MENTORED),
+        ),
         # "no more than half", of all their Virtues.
         (76, ("companion", BLOOD, MIGHT, MIGHT), ("companion", BLOOD, MIGHT)),
         (76, ("companion", BLOOD, POWERS, POWERS), ("companion", BLOOD, POWERS)),
@@ -284,6 +298,15 @@ def test_one_is_marked_with_its_page_while_what_it_asks_is_not_so(
             assert isinstance(asked, Applied)
         checks = checks_of(writer, path)
         assert (page in {c.citation.page for c in checks if c.mark == "✘"}) is marked
+
+
+def test_a_share_of_what_the_catalog_lacks_is_not_known() -> None:
+    gone = TakenEntry(id="pack:vf_power")
+    who = replace(MAKING, virtues_and_flaws=(gone, gone))
+    context = RuleContext(
+        saga=INFO, character=who, place=NO_AURA, catalog=load_definitive_edition()
+    )
+    assert standing(HoldsShare(entry=gone.id, share=2), context) == "unknown"
 
 
 def test_one_is_taken_as_often_and_of_the_realm_the_book_says(

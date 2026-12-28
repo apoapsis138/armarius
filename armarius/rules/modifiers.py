@@ -126,6 +126,8 @@ def made_of(
 def _is_share(asked: HoldsShare, context: RuleContext) -> Standing:
     """How it stands. Any the catalog lacks may be of that entry's kind."""
     held, unknown = held_entries(context)
+    if asked.entry in unknown:
+        return "unknown"
     kinds = [entry.kind for entry, _ in held if entry.id == asked.entry]
     others = sum(entry.kind in kinds for entry, _ in held)
     if len(kinds) * asked.share <= others:

@@ -15,7 +15,7 @@ from ..records import (
     check_plain_id,
     check_trait_score,
 )
-from .conditions import Asked, check_when
+from .conditions import Asked, HasFact, check_when
 from .effects import Answer, never_both
 from .shapes import (
     BY_KIND,
@@ -55,7 +55,8 @@ class GivenReputation(Authored):
         check_catalog_id(self.type, "Reputation type")
         check_int(self.score, "Reputation score", minimum=1)
         check_blank(check_non_blank(self.content, "Reputation content"))
-        check_when(self.when)
+        if any(isinstance(leaf, HasFact) for leaf in check_when(self.when)):
+            raise BadField("a Reputation can't depend on a fact", "when")
 
     def could_be(self, other: GivenReputation) -> bool:
         """Whether this could be given in the same words as `other`, which any

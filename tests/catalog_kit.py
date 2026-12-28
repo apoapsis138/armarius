@@ -295,10 +295,6 @@ INVALID_ENTRY_CASES: list[tuple[str, dict[str, Any]]] = [
     ),
     ("a Virtue giving a Flaw that counts", {"grants": {"flaws": [FLAW]}}),
     ("a House giving a Reputation", _house(reputations=[_gives("table_a")])),
-    (
-        "a Reputation by an answer",
-        {"grants": {"reputations": [{**_gives("table_a"), "when": _ANSWERED}]}},
-    ),
     *(
         (f"the retired {name}", {name: value})
         for name, value in (
@@ -541,6 +537,27 @@ BAD_PACK_CASES: list[tuple[dict[str, Any], str]] = [
         },
         "pack.json: entry 'vf_house_wild' grants.reputations.0.when names a state "
         "nothing offers.",
+    ),
+    *(
+        (
+            {
+                "id": "vf_house_wild",
+                "grants": {
+                    "reputations": [{**_gives("table_reputation_local"), "when": when}]
+                },
+            },
+            f"pack.json: entries.1.virtue.grants.reputations.0{words}",
+        )
+        for when, words in (
+            (
+                {"kind": "not", "condition": _ANSWERED},
+                ".when: Value error, only what an entry requires asks that",
+            ),
+            (
+                {"kind": "fact", "fact": _GIFTED},
+                ".when: Value error, a Reputation can't depend on a fact",
+            ),
+        )
     ),
     (
         {"id": "vf_house_wild", **_when(_RAGING)},
