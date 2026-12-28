@@ -21,9 +21,9 @@ from ..catalog import (
     titled,
 )
 from ..commands import SwitchTradition
-from ..records import Character, SagaInfo, SagaSource
+from ..records import SagaInfo, SagaSource
 from ..rules import belongs_to_tradition, is_tradition_offered
-from ..seats import Viewer
+from ..seats import SeenCharacter, Viewer
 from ..store import SagaReads
 from .description import tradition_summary
 from .forms import Act, FormRequest, actor_for
@@ -67,13 +67,13 @@ class _Found:
 def saga_traditions(
     info: SagaInfo,
     sources: Collection[SagaSource],
-    seen: Collection[Character],
+    seen: Collection[SeenCharacter],
     catalog: Catalog,
     runs: bool,
 ) -> tuple[tuple[TraditionView, ...], SectionView]:
     """Every tradition of the books and of `sources`, each one's by name, and
     the same as a section lists them. `seen` are the characters the viewer may
-    know of, as they may know them, and `runs` is whether they may switch any."""
+    know of, and `runs` is whether they may switch any."""
     groups: list[Group] = []
     views: list[TraditionView] = []
     for group, found in _grouped(sources, catalog):
@@ -101,24 +101,17 @@ def how_many_play(traditions: Collection[TraditionView]) -> str:
 def _grouped(
     sources: Collection[SagaSource], catalog: Catalog
 ) -> Iterator[tuple[Group, list[_Found]]]:
-    own = {source.prefix for source in sources}
     books: dict[str, list[_Found]] = {}
     for entry in catalog.entries.values():
-        if isinstance(entry, MagicalTradition) and _prefix(entry.id) not in own:
+        if isinstance(entry, MagicalTradition) and ":" not in entry.id:
             books.setdefault(entry.citation.book, []).append(
                 _Found(key=entry.id, name=entry.label(), tradition=entry)
             )
     for book, found in books.items():
-        yield Group(key=book, title=_BOOKS.get(book, book)), found
+        yield Group(key=f"book:{book}", title=_BOOKS.get(book, book)), found
     for source in sources:
         if found := [*_of(source)]:
             yield Group(key=source.id, title=source.title), found
-
-
-def _prefix(entry_id: str) -> str:
-    """The pack the id is from; empty for a book's."""
-    prefix, colon, _ = entry_id.partition(":")
-    return prefix if colon else ""
 
 
 def _of(source: SagaSource) -> Iterator[_Found]:
@@ -142,7 +135,7 @@ def _of(source: SagaSource) -> Iterator[_Found]:
 def _view(
     found: _Found,
     info: SagaInfo,
-    seen: Collection[Character],
+    seen: Collection[SeenCharacter],
     catalog: Catalog,
     runs: bool,
 ) -> TraditionView:
@@ -187,9 +180,11 @@ def _view(
     )
 
 
-def _members(tradition_id: str, seen: Collection[Character]) -> tuple[str, ...]:
+def _members(tradition_id: str, seen: Collection[SeenCharacter]) -> tuple[str, ...]:
     return tuple(
-        holder((each, ())) for each in seen if belongs_to_tradition(each, tradition_id)
+        holder((each.character, ()))
+        for each in seen
+        if belongs_to_tradition(each.character, tradition_id)
     )
 
 

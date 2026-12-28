@@ -116,17 +116,13 @@ def saga_content_view(
     with saga.snapshot():
         info, own = saga.info(), saga.saga_sources()
         characters = readable(saga, Character, viewer)
-    seen = [
-        each.character
-        for each in characters_by_name(
-            characters, viewer, {each.id for each in characters}
-        )
-    ]
+    people = characters_by_name(characters, viewer, {each.id for each in characters})
+    seen = [each.character for each in people]
     runs = viewer.role == "storyguide"
     held = {source.id: holders(seen, source, catalog) for source in own}
     sources = tuple(_source(source, held[source.id], catalog, runs) for source in own)
     rules = house_rules(own, held, catalog, runs)
-    traditions, listed = saga_traditions(info, own, seen, catalog, runs)
+    traditions, listed = saga_traditions(info, own, people, catalog, runs)
     subtitle = f"What {info.name}'s pickers offer"
     return SagaContentView(
         saga_name=info.name,
