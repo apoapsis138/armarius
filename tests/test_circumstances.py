@@ -452,6 +452,20 @@ def test_what_an_entry_adds_to_a_personality_roll_counts_once_where_it_is_claime
     )
 
 
+def test_true_love_adds_what_is_picked_to_save_them(path: Path) -> None:
+    """DE p. 113."""
+    held = taken_as("vf_true_love_pc", "true_love")
+    claim = "returning_to_or_saving_their_love"
+    asked = replace(BARE, claimed_circumstances=(claim,), picked_amounts={held.id: 3})
+    with _holding(path, held, dice=Falls(5)) as writer:
+        made, _ = roll_made(writer, asked)
+    assert [
+        (line.amount, line.citation.page)
+        for line in made.lines
+        if line.source_id == held.id
+    ] == [(3, 113)]
+
+
 OUTSIDE = "The storyguide picks what Luck adds, from +1 to +3."
 IDLE = "An amount picked for this roll changes nothing on it."
 

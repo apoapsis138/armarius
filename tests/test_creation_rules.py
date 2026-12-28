@@ -693,6 +693,9 @@ type Holder = tuple[CharacterType, tuple[AbilityXp, ...], *tuple[str, ...]]
             "they keep to courtly love.",
         )
         + (("companion", ()), None),
+        ("companion_animal", 122, "☞")
+        + ("They should have the Personality Trait Loyal to Master.",)
+        + (("companion", ()), None),
     ],
 )
 def test_an_entry_marks_what_it_must_or_should_be_held_with(

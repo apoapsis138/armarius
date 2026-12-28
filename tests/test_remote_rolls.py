@@ -499,6 +499,7 @@ async def test_claimed_circumstances_over_wire(
             {**ability, "amount": 3},
             {**ability, "amount": 1, "affects": "botch_dice"},
             {"total": "formulaic_casting", "amount": 3, "when": sight},
+            {"total": "personality", "amount": 3, "when": sight},
         ],
     }
     catalog = made_up_pack(pack, entry, base=load_definitive_edition())
@@ -541,7 +542,11 @@ async def test_claimed_circumstances_over_wire(
                     if line["book"] == "House Rules"
                 ]
 
-            for roll, more_botch_dice in ((LOOK, [("Eagle Eyes", 1, 8)]), (cast, [])):
+            for roll, more_botch_dice in (
+                (LOOK, [("Eagle Eyes", 1, 8)]),
+                (cast, []),
+                (BRAVE, []),
+            ):
                 rolled, base = await ask(roll, "sight")
                 (made,) = rolled["rolls"]
                 assert made["claimed_circumstances"] == ["sight"]

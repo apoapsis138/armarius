@@ -128,12 +128,14 @@ def _is_share(asked: HoldsShare, context: RuleContext) -> Standing:
     held, unknown = held_entries(context)
     if asked.entry in unknown:
         return "unknown"
-    kinds = [entry.kind for entry, _ in held if entry.id == asked.entry]
-    others = sum(entry.kind in kinds for entry, _ in held)
-    if len(kinds) * asked.share <= others:
+    copies = [entry for entry, _ in held if entry.id == asked.entry]
+    kinds = {entry.kind for entry in copies}
+    of_its_kind = sum(entry.kind in kinds for entry, _ in held)
+    if len(copies) * asked.share <= of_its_kind:
         return "met"
     unread = sum(t.id in unknown for t in context.character.virtues_and_flaws)
-    return "unknown" if len(kinds) * asked.share <= others + unread else "broken"
+    may_be_met = len(copies) * asked.share <= of_its_kind + unread
+    return "unknown" if may_be_met else "broken"
 
 
 def _how_many(asked: Holds, context: RuleContext) -> Standing:

@@ -374,21 +374,27 @@ def test_each_corrupted_ability_is_better_for_sin_and_worse_for_good(
     taken = TakenEntry(id="vf_corrupted_abilities", choices=choices)
     catalog = load_definitive_edition()
     catalog.check_choices(taken)
-    context = RuleContext(
-        saga=INFO,
-        character=replace(MAKING, virtues_and_flaws=(taken,)),
-        place=NO_AURA,
-        catalog=catalog,
-    )
+    context = RuleContext(saga=INFO, character=MAKING, place=NO_AURA, catalog=catalog)
 
-    def added(*claims: str) -> list[int]:
-        claimed = replace(context, claimed_circumstances=frozenset(claims))
+    def added(*claims: str, held: TakenEntry = taken) -> list[int]:
+        claimed = replace(
+            context,
+            character=replace(MAKING, virtues_and_flaws=(held,)),
+            claimed_circumstances=frozenset(claims),
+        )
         found, _ = collect_modifiers(claimed, "ability", ability, detail=detail)
         return [line.amount for line in found]
 
+    sin = "selfish_or_sinful_action"
     assert added() == []
-    assert added("selfish_or_sinful_action") == [3] * corrupted
+    assert added(sin) == [3] * corrupted
     assert added("neutral_or_selfless_action") == [-3] * corrupted
+
+    # Free words name no Ability, and an older copy's `detail` is read by name.
+    words = (Chosen(blank="abilities", value="Guile and Craft"),)
+    assert added(sin, held=replace(taken, choices=words)) == []
+    older = replace(taken, choices=(), detail="Guile")
+    assert added(sin, held=older) == [3] * (ability == "ab_guile")
 
 
 @pytest.mark.parametrize(

@@ -51,7 +51,6 @@ from .taking import as_created
 
 #: A Virtue or Flaw, and what the character keeps of it.
 type _Held = tuple[VirtueOrFlaw, TakenEntry]
-#: One that is a Social Status.
 type _Status = _Held
 
 STATUS_CITATION = Citation(book=DE_BOOK, page=63, verified=True)
@@ -95,7 +94,8 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
 
 
 def _too_few(entry: VirtueOrFlaw, taken: TakenEntry, step: str) -> Iterator[Check]:
-    """Each blank that a set number must fill and fewer do."""
+    """A broken limit for each blank left short of its count, which no edit is
+    refused for."""
     for blank in entry.asked_of(taken):
         given = sum(chosen.blank == blank.name for chosen in taken.choices)
         if blank.count and given < blank.count:

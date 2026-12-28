@@ -274,7 +274,7 @@ def test_what_was_saved_before_choices_were_reads_as_it_did(path: Path):
     focus = replace(taken_as("vf_minor_magical_focus", copy_id="a"), detail="candles")
     art = replace(taken_as("vf_puissant_art", copy_id="b"), detail="Perdo")
     lost = replace(taken_as("vf_puissant_art", copy_id="c"), detail="Luck")
-    # What now asks for more than the words it was saved with.
+    # One whose entry asks for a level besides the words it has.
     outside = TakenEntry(id="vf_minor_outsider", detail="Jews", copy_id="d")
     all_of_them = (focus, art, lost, outside)
     saved = replace(held(path)[0], virtues_and_flaws=all_of_them, type="magus")
