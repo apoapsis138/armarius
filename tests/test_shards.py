@@ -6,12 +6,15 @@ from itertools import chain
 
 from ast_kit import REPO
 
-#: Three files, so the fourth of four shards is empty.
-FILES = (
-    "tests/test_gui_eval_seam.py",
-    "tests/test_notice.py",
-    "tests/test_version.py",
+#: Each shard's files of five: the screen test file first, though a file
+#: sorts before it by name, then round the four shards.
+DEALT = (
+    {"tests/test_gui_eval_seam.py", "tests/test_version.py"},
+    {"tests/test_docs.py"},
+    {"tests/test_notice.py"},
+    {"tests/test_paths.py"},
 )
+FILES = tuple(sorted(set().union(*DEALT)))
 
 
 def _collect(*options: str) -> subprocess.CompletedProcess[str]:
@@ -35,10 +38,8 @@ def _tests(*options: str) -> list[str]:
 def test_the_shards_share_out_whole_files_and_miss_none():
     shards = [_tests(f"--shard={k}/4", *FILES) for k in range(1, 5)]
     assert sorted(chain(*shards)) == sorted(_tests(*FILES))
-    files = [{test.split("::")[0] for test in shard} for shard in shards]
-    assert sum(map(len, files)) == len(set().union(*files))
-    assert FILES[0] in files[0], "the screen test files are dealt first"
-    assert shards[3] == []
+    assert tuple({test.split("::")[0] for test in shard} for shard in shards) == DEALT
+    assert _tests("--shard=2/4", FILES[-1]) == []
 
 
 def test_a_shard_that_does_not_exist_is_refused():
