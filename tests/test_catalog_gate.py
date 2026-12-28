@@ -481,12 +481,12 @@ RESCUE_MOMENT: MomentName = "Make a magus"
 #: Baseline `(entry_id, effect)` pairs currently kept at the table (includes
 #: provisional rows awaiting final triage sign-off).
 APPROVED_AT_TABLE_FILE = Path(__file__).parent / "approved_at_table.json"
-PINNED_APPROVED_AT_TABLE = 280
+PINNED_APPROVED_AT_TABLE = 281
 
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
 #: Lower `MAX_RESCUING_IN_MOMENT_2` as entries are wired, and empty the set
 #: before raising `COMPLETED_MOMENT_COUNT` past Moment 2.
-MAX_RESCUING_IN_MOMENT_2 = 82
+MAX_RESCUING_IN_MOMENT_2 = 81
 RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
     {
         (
@@ -545,7 +545,6 @@ RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
             "vf_folk_magic",
             "No Healing with Infernal Lore, and no Evil Eye with Dominion Lore",
         ),
-        ("vf_magical_blood", "Magic Animal: new activities, such as flight"),
         (
             "vf_strong_angelic_heritage",
             "Supernatural powers of another realm, which they can't have",
