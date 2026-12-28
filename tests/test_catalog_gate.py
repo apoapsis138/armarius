@@ -486,7 +486,7 @@ PINNED_APPROVED_AT_TABLE = 280
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
 #: Lower `MAX_RESCUING_IN_MOMENT_2` as entries are wired, and empty the set
 #: before raising `COMPLETED_MOMENT_COUNT` past Moment 2.
-MAX_RESCUING_IN_MOMENT_2 = 93
+MAX_RESCUING_IN_MOMENT_2 = 82
 RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
     {
         (
@@ -524,9 +524,6 @@ RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
             "+3 to appropriate Personality Trait rolls, and up to +3 to reach or save "
             "their love",
         ),
-        ("vf_major_outsider", "A bad Reputation of 1 to 3 among the dominant group"),
-        ("vf_minor_outsider", "A bad Reputation of 1 to 3 among the dominant group"),
-        ("vf_companion_animal", "The Personality Trait Loyal to Master"),
         (
             "vf_restricted_learning",
             "That they pick five Abilities, no more and no fewer",
@@ -548,45 +545,10 @@ RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
             "vf_folk_magic",
             "No Healing with Infernal Lore, and no Evil Eye with Dominion Lore",
         ),
-        (
-            "vf_magical_blood",
-            "Magic Animal: up to +3 to suitable activities, or new ones such as flight",
-        ),
-        (
-            "vf_magical_blood",
-            "Magic Human: a good Reputation of 3 among their bloodline",
-        ),
+        ("vf_magical_blood", "Magic Animal: new activities, such as flight"),
         (
             "vf_strong_angelic_heritage",
             "Supernatural powers of another realm, which they can't have",
-        ),
-        (
-            "vf_corrupted_abilities",
-            "+3 to a selfish or sinful use of those Abilities, and –3 to any other",
-        ),
-        (
-            "vf_major_false_power",
-            "Not for an Infernal Virtue, nor for a Divine one unless the troupe allows it",
-        ),
-        (
-            "vf_major_false_power",
-            "Only for a Supernatural Virtue they have, and once for each",
-        ),
-        (
-            "vf_minor_false_power",
-            "Not for an Infernal Virtue, nor for a Divine one unless the troupe allows it",
-        ),
-        (
-            "vf_minor_false_power",
-            "Only for a Supernatural Virtue they have, and once for each",
-        ),
-        (
-            "vf_monstrous_blood",
-            "Magic Animal: –3 to activities the feature gets in the way of",
-        ),
-        (
-            "vf_monstrous_blood",
-            "Magic Human: a bad Reputation of 3 among other magic beings",
         ),
         ("vf_apprentice", "The master's orders, and the troupe's approval"),
         ("vf_lasiq", "A band of up to six fida'is, and the status they pretend to"),

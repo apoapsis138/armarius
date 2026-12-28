@@ -1468,8 +1468,134 @@
             "blank": "being",
             "value": "magic_human"
           }
+        },
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_helps"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_helps"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_helps"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_helps"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_helps"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_helps"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_helps"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_helps"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
         }
       ],
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": false,
+            "score": 3,
+            "content": "Their magical blood, among their bloodline",
+            "if_chosen": {
+              "blank": "being",
+              "value": "magic_human"
+            }
+          }
+        ]
+      },
       "facts": [
         {
           "name": "opens",
@@ -1483,12 +1609,8 @@
           "rules": "Aging, Warping, and Twilight"
         },
         {
-          "effect": "Magic Animal: up to +3 to suitable activities, or new ones such as flight",
-          "at_table": "The storyguide allows for it as they ask for the roll."
-        },
-        {
-          "effect": "Magic Human: a good Reputation of 3 among their bloodline",
-          "at_table": "The storyguide adds it."
+          "effect": "Magic Animal: new activities, such as flight",
+          "at_table": "The storyguide judges what they may do."
         },
         {
           "effect": "Magic Spirit: a Supernatural Ability of a Minor Virtue, at a score of 1",
@@ -2782,13 +2904,14 @@
     {
       "id": "vf_corrupted_abilities",
       "kind": "flaw",
-      "name": "Corrupted Abilities ({abilities})",
+      "name": "Corrupted Abilities",
       "size": "minor",
       "category": "supernatural",
       "blanks": [
         {
           "name": "abilities",
-          "kind": "words"
+          "kind": "ability",
+          "several": true
         }
       ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -2797,11 +2920,27 @@
       "text": "One or more of the character's Abilities was taught to her by a demon, or came through some other corrupted source of study. Use of a corrupted Ability for a selfish or sinful action receives a +3 bonus to the roll. Succeeding in a roll because of this bonus (that is, when without it the roll would have failed) means that the character immediately acquires 5 experience points in that Ability. However, uses of the Ability that are neutral or selfless receive a –3 penalty, and if you fail the roll because of this penalty, the character loses 5 experience points in the Ability.\n\nAny use of a corrupted Ability is an unholy act, which can be sensed by Divine Powers. You may only take this Flaw once, though you can choose to have it affect multiple Abilities if you wish.",
       "summary": "One or more of their Abilities was taught by a demon, or came from some other corrupted source. They get +3 to a roll to use one for a selfish or sinful action, and gain 5 experience points in it at once if the roll succeeds only because of that. They take –3 to a neutral or selfless use, and lose 5 experience points in it if the roll fails because of that. Any use of a corrupted Ability is an unholy act, which Divine Powers can sense. It may be taken only once, though it may affect several Abilities.",
       "tainted": true,
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "+3 to a selfish or sinful use of those Abilities, and –3 to any other",
-          "at_table": "The storyguide allows for it as they ask for the roll."
+          "total": "ability",
+          "chosen": "abilities",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "selfish_or_sinful_action"
+          }
         },
+        {
+          "total": "ability",
+          "chosen": "abilities",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "neutral_or_selfless_action"
+          }
+        }
+      ],
+      "not_applied": [
         {
           "effect": "5 experience points gained or lost when that made the difference",
           "moment": "Play a season",
@@ -3195,11 +3334,13 @@
         },
         {
           "effect": "Not for an Infernal Virtue, nor for a Divine one unless the troupe allows it",
-          "at_table": "The troupe sees that none is."
+          "moment": "Familiars and creatures",
+          "rules": "Realms"
         },
         {
           "effect": "Only for a Supernatural Virtue they have, and once for each",
-          "at_table": "The troupe sees that none is."
+          "moment": "Familiars and creatures",
+          "rules": "Realms"
         },
         {
           "effect": "The Flaw lost by repentance and absolution, and the Virtue with it",
@@ -3312,11 +3453,13 @@
         },
         {
           "effect": "Not for an Infernal Virtue, nor for a Divine one unless the troupe allows it",
-          "at_table": "The troupe sees that none is."
+          "moment": "Familiars and creatures",
+          "rules": "Realms"
         },
         {
           "effect": "Only for a Supernatural Virtue they have, and once for each",
-          "at_table": "The troupe sees that none is."
+          "moment": "Familiars and creatures",
+          "rules": "Realms"
         },
         {
           "effect": "The Flaw lost by repentance and absolution, and the Virtue with it",
@@ -3382,8 +3525,126 @@
             "blank": "being",
             "value": "magic_human"
           }
+        },
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_hinders"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_hinders"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_hinders"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_hinders"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_hinders"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_hinders"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_hinders"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "their_animal_feature_hinders"
+          },
+          "if_chosen": {
+            "blank": "being",
+            "value": "magic_animal"
+          }
         }
       ],
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 3,
+            "content": "Their monstrous blood, among other magic beings",
+            "if_chosen": {
+              "blank": "being",
+              "value": "magic_human"
+            }
+          }
+        ]
+      },
       "facts": [
         {
           "name": "opens",
@@ -3395,14 +3656,6 @@
           "effect": "–1 to Aging rolls",
           "moment": "Familiars and creatures",
           "rules": "Aging, Warping, and Twilight"
-        },
-        {
-          "effect": "Magic Animal: –3 to activities the feature gets in the way of",
-          "at_table": "The storyguide allows for it as they ask for the roll."
-        },
-        {
-          "effect": "Magic Human: a bad Reputation of 3 among other magic beings",
-          "at_table": "The storyguide adds it."
         },
         {
           "effect": "Magic Spirit: –3 to Intelligence and Perception rolls without a Supernatural Ability or Art",

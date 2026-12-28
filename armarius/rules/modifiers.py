@@ -234,19 +234,19 @@ def _matches_target(
     total_kind: TotalKind,
     target: str | None,
     detail: str,
-    chosen: Chosen | None,
+    chosen: Iterable[Chosen],
 ) -> bool:
-    """`chosen` is what fills the blank a `Modifier` is aimed by. While nothing
-    does, it changes nothing."""
+    """`chosen` is each answer to the blank a `Modifier` is aimed by. While it
+    has none, it changes nothing."""
     if modifier.total != total_kind:
         return False
     spec = TARGETS.get(total_kind)
     if modifier.chosen:
-        if chosen is None:
-            return False
         if spec is not None and spec.entry_kind is Ability and target is not None:
-            return AbilityKey(chosen.value, chosen.detail) == AbilityKey(target, detail)
-        return (chosen.value, folded(chosen.detail)) == (target, folded(detail))
+            key = AbilityKey(target, detail)
+            return any(AbilityKey(each.value, each.detail) == key for each in chosen)
+        asked = (target, folded(detail))
+        return any((each.value, folded(each.detail)) == asked for each in chosen)
     if spec is not None and not spec.required:
         if modifier.target is None:
             return True
@@ -393,8 +393,7 @@ def collect_modifiers(
     found: list[tuple[VirtueOrFlaw, TakenEntry, AmountModifier]] = []
     for entry, taken in held:
         for modifier in entry.modifiers_of(taken, AmountModifier):
-            aim = modifier.chosen
-            chosen = context.catalog.aimed_at(entry, taken, aim) if aim else None
+            chosen = context.catalog.all_aimed_at(entry, taken, modifier.chosen)
             if (
                 modifier.affects == affects
                 and _matches_target(modifier, total_kind, target, detail, chosen)

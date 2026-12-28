@@ -58,9 +58,11 @@ from armarius.rules import (
     Pick,
     RuleContext,
     ability_access,
+    ability_total,
     characteristic_total,
     check_raised_scores,
     collect_modifiers,
+    held_reputations,
     points_held,
     size_total,
 )
@@ -308,6 +310,80 @@ def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
         assert form is not None and not form.asks({}).problem
         assert isinstance(again.submit(form.build({})).result(10), Applied)
     assert held(older)[0].virtues_and_flaws == given
+
+
+@pytest.mark.parametrize(
+    ("ability", "detail", "corrupted"),
+    [
+        ("ab_guile", "", True),
+        ("ab_craft", "Potter", True),
+        ("ab_craft", "Smith", False),
+        ("ab_charm", "", False),
+    ],
+)
+def test_each_corrupted_ability_is_better_for_sin_and_worse_for_good(
+    ability: str, detail: str, corrupted: bool
+) -> None:
+    """DE p. 123: "a +3 bonus to the roll", "a –3 penalty", and "you can choose
+    to have it affect multiple Abilities"."""
+    choices = (
+        Chosen(blank="abilities", value="ab_guile"),
+        Chosen(blank="abilities", value="ab_craft", detail="Potter"),
+    )
+    taken = TakenEntry(id="vf_corrupted_abilities", choices=choices)
+    catalog = load_definitive_edition()
+    catalog.check_choices(taken)
+    context = RuleContext(
+        saga=INFO,
+        character=replace(MAKING, virtues_and_flaws=(taken,)),
+        place=NO_AURA,
+        catalog=catalog,
+    )
+
+    def added(*claims: str) -> list[int]:
+        claimed = replace(context, claimed_circumstances=frozenset(claims))
+        found, _ = collect_modifiers(claimed, "ability", ability, detail=detail)
+        return [line.amount for line in found]
+
+    assert added() == []
+    assert added("selfish_or_sinful_action") == [3] * corrupted
+    assert added("neutral_or_selfless_action") == [-3] * corrupted
+
+
+@pytest.mark.parametrize(
+    ("id", "claim", "picked", "added", "bad"),
+    [
+        ("vf_magical_blood", "their_animal_feature_helps", 2, 2, False),
+        ("vf_monstrous_blood", "their_animal_feature_hinders", None, -3, True),
+    ],
+)
+def test_magic_blood_gives_an_animal_s_feature_or_a_human_s_reputation(
+    id: str, claim: str, picked: int | None, added: int, bad: bool
+) -> None:
+    """DE pp. 93 and 138: "as much as a +3 bonus to appropriate activities", "a
+    –3 penalty to appropriate activities", and a Reputation of level 3."""
+    catalog = load_definitive_edition()
+    swim = catalog.get("ab_swim")
+    assert isinstance(swim, Ability)
+
+    def told(being: str) -> tuple[int, set[tuple[str, int, bool]]]:
+        """What the claim changes on Strength + Swim, and their Reputations."""
+        bearer = replace(MAKING, virtues_and_flaws=(_taken(id, being=being),))
+        plain = RuleContext(saga=INFO, character=bearer, place=NO_AURA, catalog=catalog)
+        claimed = replace(
+            plain,
+            claimed_circumstances=frozenset({claim}),
+            picked_amounts={} if picked is None else {id: picked},
+        )
+        before, after = (
+            ability_total(each, swim, characteristic="strength", specialty=False).total
+            for each in (plain, claimed)
+        )
+        known = held_reputations(plain)
+        return after - before, {(e.type, e.line.amount, e.bad) for e in known}
+
+    assert told("magic_animal") == (added, set())
+    assert told("magic_human") == (0, {("table_reputation_local", 3, bad)})
 
 
 @pytest.mark.parametrize(

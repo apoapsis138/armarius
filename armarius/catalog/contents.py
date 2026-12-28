@@ -287,16 +287,17 @@ class Catalog:
     def as_chosen[H: Held](self, held: H) -> H:
         """`held` with its answers as choices. One saved before an entry said
         what its blank asks for has its one answer as its detail: words, which
-        may be longer than a choice, or the name of what now has an id."""
+        may be longer than a choice, or the name of what now has an id. Where it
+        asks for more, that answers the one blank for the player's own words."""
         entry = self.known(held.id)
-        if (
-            held.choices
-            or not held.detail
-            or not isinstance(entry, VirtueOrFlaw)
-            or len(entry.blanks) != 1
-        ):
+        if held.choices or not held.detail or not isinstance(entry, VirtueOrFlaw):
             return held
-        [blank] = entry.blanks
+        blanks = entry.blanks
+        if len(blanks) > 1:
+            blanks = tuple(b for b in blanks if b.kind == "words" and not b.if_chosen)
+        if len(blanks) != 1:
+            return held
+        [blank] = blanks
         value = self._id_named(blank, held.detail)
         value = (value or held.detail)[:MAX_CHOICE_LENGTH].strip()
         chosen = (Chosen(blank=blank.name, value=value),)

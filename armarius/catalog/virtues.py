@@ -496,7 +496,7 @@ class VirtueOrFlaw(CatalogEntry):
     def _check_aims(self) -> None:
         """ValueError for a `Modifier` aimed by a blank that may go unfilled
         while it counts, or that can't be what its total is of."""
-        aims = {blank.name: blank for blank in self.blanks if not blank.several}
+        aims = {blank.name: blank for blank in self.blanks}
         for index, modifier in enumerate(self.modifiers):
             if not isinstance(modifier, AmountModifier) or not modifier.chosen:
                 continue

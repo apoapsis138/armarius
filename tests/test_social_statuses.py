@@ -60,6 +60,10 @@ def _famed(kind: str) -> dict[str, str]:
     return {"kind of reputation": kind, "reputation": "Swordsman"}
 
 
+def _outside(level: str) -> dict[str, str]:
+    return {"group": "Jews", "level": level}
+
+
 def holding(writer: SingleWriter, path: Path, kind: CharacterType, *ids: str) -> None:
     """Make them of that type, with those."""
     taken = tuple(TakenEntry(id=key) for key in ids)
@@ -81,6 +85,8 @@ def holding(writer: SingleWriter, path: Path, kind: CharacterType, *ids: str) ->
         ("vf_frightful_presence", _famed("bad"), (), {(LOCAL, 2, True)}, 82),
         ("vf_templar_prestige", {}, (), {(CHURCH, 4, False)}, 112),
         ("vf_physician_of_salerno", {}, (), {(SCHOOL, 2, False)}, 103),
+        ("vf_major_outsider", _outside("1"), (), {(LOCAL, 1, True)}, 140),
+        ("vf_minor_outsider", _outside("3"), (), {(LOCAL, 3, True)}, 140),
     ],
 )
 def test_an_entry_gives_what_the_book_says_until_it_is_dropped(
