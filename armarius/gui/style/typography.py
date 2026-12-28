@@ -91,11 +91,16 @@ def text(
 ) -> QLabel:
     """A plain label in one palette colour."""
     label = plain_label(words)
-    label.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
+    set_ink(label, colour)
     if font is not None:
         label.setFont(font)
     label.setWordWrap(wrap)
     return label
+
+
+def set_ink(label: QLabel, colour: str) -> None:
+    """Colour the words of a plain label."""
+    label.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
 
 
 def mix(a: str, b: str, t: float) -> QColor:
