@@ -8,7 +8,7 @@ edits untouched.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final, Literal, cast, get_args
 
 from ..catalog import (
@@ -47,11 +47,8 @@ Written = dict[str, object]
 #: All character types in catalog order.
 CHARACTER_TYPES: Final[tuple[CharacterType, ...]] = get_args(CharacterType)
 #: Ability type entries that the Virtue/Flaw form can open directly.
-OPENABLE_TYPES: Final[tuple[str, ...]] = (
-    "abtype_martial",
-    "abtype_academic",
-    "abtype_arcane",
-)
+OpenableType = Literal["abtype_martial", "abtype_academic", "abtype_arcane"]
+OPENABLE_TYPES: Final[tuple[OpenableType, ...]] = get_args(OpenableType)
 #: Blank kinds authored in the Virtue/Flaw form (`house` stays pack-authored).
 AuthoredBlankKind = Literal[
     "ability",
@@ -82,6 +79,7 @@ class BlankDraft:
     types: tuple[AbilityType, ...] = ()
     no_languages: bool = False
     several: bool = False
+    was_name: str = field(default="", compare=False)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -142,7 +140,7 @@ class VirtueFlawDraft:
     granted_entries: tuple[str, ...] = ()
     granted_reputations: tuple[GivenReputationDraft, ...] = ()
     creation_xp: CreationXpDraft | None = None
-    opens: tuple[str, ...] = ()
+    opens: tuple[OpenableType, ...] = ()
     hermetic_magic: HermeticFact = ""
     no_untrained_use: bool = False
     bars_positive_reputation: bool = False
@@ -250,6 +248,7 @@ def virtue_draft_of(entry: VirtueOrFlaw) -> VirtueFlawDraft:
             types=blank.types,
             no_languages=blank.no_languages,
             several=blank.several,
+            was_name=blank.name,
         )
         for blank in entry.blanks
         if is_editable_blank(blank)
@@ -291,7 +290,7 @@ def virtue_draft_of(entry: VirtueOrFlaw) -> VirtueFlawDraft:
         else None
     )
     editable_facts = [fact for fact in entry.facts if is_editable_fact(fact)]
-    opens = tuple(
+    opens: tuple[OpenableType, ...] = tuple(
         target
         for target in OPENABLE_TYPES
         if any(isinstance(f, Opens) and f.target == target for f in editable_facts)
@@ -542,7 +541,8 @@ def _write_blanks(
     out: list[Written] = []
     for blank in blanks:
         name = blank.name.strip()
-        prior = by_key.get((name, blank.kind), {})
+        lookup = blank.was_name.strip() or name
+        prior = by_key.get((lookup, blank.kind)) or by_key.get((name, blank.kind)) or {}
         written: Written = dict(prior)
         written["name"] = name
         written["kind"] = blank.kind
@@ -563,20 +563,27 @@ def _write_blanks(
 
 def _write_options(labels: Sequence[str], prior: object) -> list[dict[str, str]]:
     old_ids: dict[str, str] = {}
+    reserved: set[str] = set()
     if isinstance(prior, list):
         for item in cast("list[dict[str, object]]", prior):
             old_name = item.get("name")
             old_id = item.get("id")
-            if isinstance(old_name, str) and isinstance(old_id, str):
-                old_ids[old_name] = old_id
-    taken: set[str] = set()
+            if isinstance(old_id, str):
+                reserved.add(old_id)
+                if isinstance(old_name, str):
+                    old_ids[old_name] = old_id
+    used: set[str] = set()
     options: list[dict[str, str]] = []
     for raw in labels:
         label = raw.strip()
         if not label:
             continue
-        preferred = old_ids.get(label) or plain_name((label,), "option")
-        opt_id = untaken(preferred, taken, MAX_ID_LENGTH)
+        if label in old_ids and old_ids[label] not in used:
+            opt_id = old_ids[label]
+        else:
+            preferred = plain_name((label,), "option")
+            opt_id = untaken(preferred, reserved | used, MAX_ID_LENGTH)
+        used.add(opt_id)
         options.append({"id": opt_id, "name": label})
     return options
 
@@ -725,10 +732,10 @@ def _write_creation_xp(gives: CreationXpDraft) -> Written:
 
 
 def _write_facts(draft: VirtueFlawDraft) -> list[Written]:
+    ordered = [target for target in OPENABLE_TYPES if target in draft.opens]
+    extras = [target for target in draft.opens if target not in OPENABLE_TYPES]
     facts: list[Written] = [
-        {"name": "opens", "target": target}
-        for target in OPENABLE_TYPES
-        if target in draft.opens
+        {"name": "opens", "target": target} for target in (*ordered, *extras)
     ]
     if draft.hermetic_magic == "trained":
         facts.append({"name": "trained_in", "target": "hermetic_magic"})

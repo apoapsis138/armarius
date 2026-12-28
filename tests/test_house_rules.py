@@ -111,13 +111,16 @@ def save(writer: SingleWriter, draft: Draft, source_id: str = "") -> None:
     assert isinstance(done, Applied), done
 
 
-def edit(source: SagaSource, entry_id: str, draft: Draft) -> SaveHouseRule:
+def edit(
+    source: SagaSource, entry_id: str, draft: Draft, *, confirmed: bool = False
+) -> SaveHouseRule:
     return SaveHouseRule(
         actor=Desk(),
         source_id=source.id,
         entry_id=entry_id,
         instead_of=kept(source, entry_id).entry,
         draft=draft,
+        confirmed=confirmed,
     )
 
 
@@ -288,11 +291,16 @@ def test_editing_a_live_house_rule_applies_without_rewriting_characters_and_mark
         tx.put(alys_creating)
         tx.put(gunnar_playing)
     with writer_on(path) as writer:
-        # Ability {blank} removed while held: saves (lifting 4176 refusal) and
-        # marks In Creation holding ✘ without rewriting either character.
-        done = answer(writer, edit(own(path), lore.id, NIGHT_LORE))
+        # Unconfirmed rule edit while held refuses naming only readable holders;
+        # prose/name-only edit applies directly without confirmation.
+        unconfirmed = edit(own(path), lore.id, NIGHT_LORE)
+        assert_refused_unchanged(writer, path, unconfirmed, match="• Alys")
+        prose_only = replace(NIGHT_LORE, name="Night Lore: {night}", text="Revised.")
+        assert isinstance(answer(writer, edit(own(path), lore.id, prose_only)), Applied)
+        # Confirmed Ability {blank} removal while held saves and marks In Creation ✘.
+        done = answer(writer, edit(own(path), lore.id, NIGHT_LORE, confirmed=True))
         assert isinstance(done, Applied)
-        # Virtue edited: kind flipped, blank dropped, repeatable off, modifier +2.
+        # Confirmed Virtue edit: kind flipped, blank dropped, repeatable off, modifier +2.
         edited = VirtueFlawDraft(
             kind="flaw",
             name="Gift of the Fen",
@@ -303,7 +311,10 @@ def test_editing_a_live_house_rule_applies_without_rewriting_characters_and_mark
                 ModifierDraft(total="characteristic", target="stamina", amount=2),
             ),
         )
-        done_vf = answer(writer, edit(own(path), gift.id, edited))
+        assert_refused_unchanged(
+            writer, path, edit(own(path), gift.id, edited), match="• Alys"
+        )
+        done_vf = answer(writer, edit(own(path), gift.id, edited, confirmed=True))
         assert isinstance(done_vf, Applied)
         catalog = played(writer, path)
     with SagaReader.open(path) as saga:
@@ -409,8 +420,83 @@ def test_virtue_and_flaw_draft_builds_working_entries_and_maps_repeatable(path: 
     assert isinstance(entry_v, VirtueOrFlaw) and isinstance(entry_f, VirtueOrFlaw)
     assert (entry_v.most_copies, entry_v.most_alike) == (None, 1)
     assert (entry_f.most_copies, entry_f.most_alike) == (None, None)
-    assert draft_of(entry_v) == virtue
+    assert draft_of(entry_v) == replace(
+        virtue,
+        blanks=tuple(replace(b, was_name=b.name) for b in virtue.blanks),
+    )
     assert draft_of(entry_f) == replace(plain_repeat, different_choice=False)
+
+
+def test_list_option_ids_deduplicate_never_reuse_removed_and_blank_rename_keeps_extras(
+    tmp_path: Path, path: Path
+):
+    pack_virtue: dict[str, Any] = {
+        **MARSH_BORN,
+        "id": "practice:tides",
+        "name": "Tides of {pass}",
+        "blanks": [
+            {
+                "name": "pass",
+                "kind": "words",
+                "starts": "High Pass",
+                "tells_apart": False,
+            },
+            {
+                "name": "colour",
+                "kind": "list",
+                "options": [
+                    {"id": "c", "name": "C"},
+                    {"id": "red", "name": "Crimson"},
+                ],
+            },
+        ],
+    }
+    with writer_on(path) as writer:
+        bring_in(writer, pack(tmp_path, pack_virtue))
+        entry = played(writer, path).get("practice:tides")
+        assert isinstance(entry, VirtueOrFlaw)
+        draft = draft_of(entry)
+        assert isinstance(draft, VirtueFlawDraft)
+        updated = replace(
+            draft,
+            name="Tides of {place}",
+            blanks=(
+                replace(draft.blanks[0], name="place"),
+                replace(draft.blanks[1], options=("Red", "C++", "Crimson")),
+            ),
+        )
+        assert isinstance(answer(writer, edit(own(path), entry.id, updated)), Applied)
+        raw = written(own(path), entry.id)
+        assert raw["blanks"][0]["starts"] == "High Pass"
+        assert raw["blanks"][0]["tells_apart"] is False
+        opts = {opt["name"]: opt["id"] for opt in raw["blanks"][1]["options"]}
+        assert opts["Crimson"] == "red"
+        assert opts["Red"] != "red"
+        assert opts["C++"] != "c"
+
+        colliding = VirtueFlawDraft(
+            kind="virtue",
+            name="Signs",
+            size="minor",
+            category="general",
+            blanks=(BlankDraft(name="sign", kind="list", options=("C", "C++")),),
+        )
+        save(writer, colliding, own(path).id)
+        new_opts = written(own(path), "practice:vf_signs")["blanks"][0]["options"]
+        assert len({opt["id"] for opt in new_opts}) == 2
+
+        bad_opens = VirtueFlawDraft(
+            kind="virtue",
+            name="Bad Open",
+            size="minor",
+            category="general",
+            opens=("abtype_nope",),  # type: ignore[arg-type]
+        )
+        assert_refused_unchanged(
+            writer,
+            path,
+            SaveHouseRule(actor=Desk(), source_id=own(path).id, draft=bad_opens),
+        )
 
 
 def test_editing_pack_virtue_preserves_unexposed_fields_and_drops_cleared_sections(

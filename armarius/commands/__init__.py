@@ -88,6 +88,7 @@ from .virtue_drafts import (
     GivenReputationDraft,
     HermeticFact,
     ModifierDraft,
+    OpenableType,
     VirtueFlawDraft,
     unexposed_virtue_parts,
 )
@@ -139,6 +140,7 @@ __all__ = [
     "LatestRoll",
     "ModifierDraft",
     "NeedsConfirmation",
+    "OpenableType",
     "Put",
     "RaiseConfidenceScore",
     "Read",

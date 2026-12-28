@@ -174,7 +174,7 @@ def draft_rules_changed(before: Draft, now: Draft) -> bool:
         return (
             before.type != now.type
             or before.needs_experience != now.needs_experience
-            or before.is_language != now.is_language
+            or (now.is_language is not None and before.is_language != now.is_language)
             or before.realm != now.realm
             or NAME_BLANK.findall(before.name) != NAME_BLANK.findall(now.name)
         )
@@ -204,6 +204,8 @@ class SaveHouseRule(SourceCommand):
     #: That entry as whoever asked saw it, for them to be asked again if it
     #: has changed.
     instead_of: str = ""
+    #: True once the storyguide confirmed updating an entry held by characters.
+    confirmed: bool = False
 
     def apply(self, change: Change) -> str:
         if self.entry_id:
@@ -243,6 +245,13 @@ class SaveHouseRule(SourceCommand):
         now = replace(was, entry=_rewritten(was.entry, entry, before, self.draft))
         entries = tuple(now if each is was else each for each in source.entries)
         if now != was:
+            if not self.confirmed and draft_rules_changed(before, self.draft):
+                alone = replace(source, entries=(was,), deleted_ids=())
+                if names := _told(held_from(alone, change), change):
+                    raise Refusal(
+                        f"Characters have {name}. Confirm to apply updated rules "
+                        f"across the saga.\n\n{catalog_queries.bulleted(names)}"
+                    )
             _keep(source, source.with_entries(entries), change)
         return f"{_named(now)} was updated in {source.title}."
 
