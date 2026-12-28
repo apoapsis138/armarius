@@ -468,7 +468,7 @@ async def test_choosing_a_house_over_wire(
         await choose("house_criamon", origin=origin)
         refused = await recv_result(ana_ch, "h")
         assert (refused["status"], refused["reason"]) == ("refused", "invalid")
-        assert "elsewhere" not in refused["words"] and stored() == before
+        assert origin not in refused["words"] and stored() == before
         edit_ana(writer, saga_path, house="house_criamon", virtues_and_flaws=held)
     await choose("house_criamon", origin="house_merinita")
     assert (await recv_result(ana_ch, "h"))["status"] == "applied"

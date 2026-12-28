@@ -18,7 +18,7 @@ from ..rules import (
     held_copy,
     picks_apart,
     retake_with_gifts,
-    settled,
+    settle_house,
     take_with_gifts,
 )
 from .command import Change, Command, RecordsRead, Refusal
@@ -76,7 +76,7 @@ class TakeVirtueOrFlaw(_EntryCommand):
     answering the choices it offers. What breaks a limit of creation is saved
     and marked; one more than the entry says may be taken is refused, and so is
     a pick that answers none of its choices or a realm it can't be of. One that
-    makes them of a House moves them there, as `settled` does."""
+    makes them of a House moves them there, as `settle_house` does."""
 
     done: ClassVar[str] = "taken for"
     entry: EntryRef
@@ -90,7 +90,7 @@ class TakeVirtueOrFlaw(_EntryCommand):
     def changed(self, context: RuleContext) -> Character:
         own, of_house = picks_apart(context.catalog, self.entry, self.picks)
         taken = take_with_gifts(context, self.entry, own, realm=self.realm)
-        return settled(context, taken, of_house)
+        return settle_house(context, taken, of_house)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -109,7 +109,7 @@ class DropVirtueOrFlaw(_EntryCommand):
 
     def changed(self, context: RuleContext) -> Character:
         _known_copy(context, context.character, self.copy_id, dropped=True)
-        return settled(context, drop_entry(context.character, self.copy_id))
+        return settle_house(context, drop_entry(context.character, self.copy_id))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -148,7 +148,7 @@ class ChangeVirtuesAndFlaws(Command):
         for copy_id in self.drops:
             _known_copy(context, character, copy_id, dropped=True)
             now = replace(context, character=character)
-            character = settled(now, drop_entry(character, copy_id))
+            character = settle_house(now, drop_entry(character, copy_id))
         for take in self.takes:
             now = replace(context, character=character)
             own, of_house = picks_apart(context.catalog, take.entry, take.picks)
@@ -158,7 +158,7 @@ class ChangeVirtuesAndFlaws(Command):
                 taken = chosen(now, take.instead_of, take.entry, own, take.realm)
             else:
                 taken = take_with_gifts(now, take.entry, own, realm=take.realm)
-            character = settled(now, taken, of_house)
+            character = settle_house(now, taken, of_house)
         return character
 
     def apply(self, change: Change) -> str:

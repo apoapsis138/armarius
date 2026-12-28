@@ -316,8 +316,8 @@ def other_houses(context: RuleContext) -> Iterator[OtherHouse]:
 
 
 def other_house(context: RuleContext) -> OtherHouse | None:
-    """The first of `other_houses`, as `join_house` and `settled` let nobody
-    take a second."""
+    """The first of `other_houses`, as `join_house` and `settle_house` let
+    nobody take a second."""
     return next(other_houses(context), None)
 
 

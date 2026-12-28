@@ -91,7 +91,7 @@ from .houses import (
     join_house,
     open_houses,
     picks_apart,
-    settled,
+    settle_house,
 )
 from .ledger import (
     as_art,
@@ -362,7 +362,7 @@ __all__ = [
     "round_up",
     "score_progress",
     "set_xp",
-    "settled",
+    "settle_house",
     "shared_apprenticeship",
     "shared_art_xp",
     "short_arts",

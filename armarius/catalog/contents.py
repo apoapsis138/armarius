@@ -272,8 +272,7 @@ class Catalog:
 
     def left_unsaid(self, held: Held) -> Iterator[tuple[str, str]]:
         """Each blank of `held` that its entry leaves out of what it is called,
-        by the blank's own word, with what fills it. A House is left to where
-        their own is told."""
+        by the blank's own word, with what fills it, but for a House."""
         entry, held = self.known(held.id), self.as_chosen(held)
         if not isinstance(entry, VirtueOrFlaw):
             return
@@ -351,8 +350,11 @@ class Catalog:
                 if isinstance(each, Ability) and not each.has_blank
             }
         elif blank.kind == "house":
-            houses = (e for e in self.entries.values() if isinstance(e, House))
-            named = {each.id: each.label() for each in houses}
+            named = {
+                each.id: each.label()
+                for each in self.entries.values()
+                if isinstance(each, House) and blank.takes(each)
+            }
         found = (each for each, said in named.items() if folded(said) == folded(name))
         return next(found, "")
 

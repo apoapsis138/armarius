@@ -20,7 +20,7 @@ from .grants import (
     how_gifts_stand,
     why_unchecked,
 )
-from .houses import settled
+from .houses import settle_house
 from .modifiers import held_entries, is_opened
 from .stage_abilities import check_minimums, knows_any
 from .taking import as_created, remove_grants
@@ -73,7 +73,7 @@ def choose_kind(
     check_picks(context.catalog, "kind", gifts, picks)
     character = replace(context.character, mythic_kind=kind.id if kind else None)
     character = give(replace(context, character=character), gifts, picks, _by_kind)
-    return settled(context, character)
+    return settle_house(context, character)
 
 
 def check_mythic_kind(context: RuleContext) -> tuple[Check, ...] | None:
