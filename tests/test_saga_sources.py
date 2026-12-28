@@ -49,6 +49,8 @@ from armarius.commands import (
     Desk,
     DropVirtueOrFlaw,
     EditSource,
+    MoveHouseRules,
+    MovingEntry,
     NeedsConfirmation,
     Put,
     RecordsRead,
@@ -58,12 +60,12 @@ from armarius.commands import (
     Result,
     SaveHouseRule,
     Seat,
+    SourceSnapshot,
     SwitchSource,
     UndoSeason,
     WholeSaga,
 )
 from armarius.port import (
-    Act,
     PackForm,
     PageView,
     RemoveSourceForm,
@@ -227,7 +229,7 @@ def edited_by_hand(path: Path) -> SagaSource:
     return source
 
 
-def test_an_entry_a_newer_pack_brings_back_is_deleted_no_longer(
+def test_an_entry_deleted_in_the_saga_stays_deleted_on_pack_update(
     tmp_path: Path, path: Path
 ):
     with writer_on(path) as writer:
@@ -244,18 +246,17 @@ def test_an_entry_a_newer_pack_brings_back_is_deleted_no_longer(
     asked = ReplaceSource(
         actor=Desk(),
         source_id=was.id,
-        instead_of=was.entries,
+        instead_of=SourceSnapshot.of(was),
         entries=newer,
-        keeping=(),
     )
     with writer_on(path) as writer:
         catalog = played(writer, path)
         with SagaReader.open(path) as saga:
-            act = port.bring_in(folder, saga, DESKTOP, lambda: catalog)
-        assert isinstance(act, Act)
+            told = port.bring_in(folder, saga, DESKTOP, lambda: catalog)
+        assert isinstance(told, Told) and "Stayed deleted" in told.words
         assert isinstance(answer(writer, asked), Applied)
     with SagaReader.open(path) as saga:
-        assert saga.saga_sources() == (replace(was, entries=newer, deleted_ids=()),)
+        assert saga.saga_sources() == (was,)
 
 
 def test_undoing_a_season_puts_the_sources_and_their_entries_back(
@@ -396,23 +397,20 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
     with writer_on(path) as writer:
         source = bring_in(writer, pack(tmp_path, *every, FEN_LORE))
 
-        def again(
-            name: str, *entries: Mapping[str, Any], keeping: tuple[str, ...] = ()
-        ) -> Result:
+        def again(name: str, *entries: Mapping[str, Any]) -> Result:
             read = read_pack(pack(tmp_path / name, *entries))
             return answer(
                 writer,
                 ReplaceSource(
                     actor=Desk(),
                     source_id=source,
-                    instead_of=seen,
+                    instead_of=SourceSnapshot.of(seen_src),
                     entries=source_entries(read),
-                    keeping=tuple(f"practice:{each}" for each in keeping),
                 ),
             )
 
         with SagaReader.open(path) as saga:
-            seen = saga.saga_sources()[0].entries
+            seen_src = saga.saga_sources()[0]
 
         before = played(writer, path)
         for name, wrong in {
@@ -454,17 +452,18 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
             assert played(writer, path) is before
 
         longer = {**BOUND, "text": "Sworn to stay."}
-        # What was agreed to is what is done, or nothing is.
         once_each = {**TWICE, "most_alike": 1}  # Which the two they have are.
         roomier = {**DRILLED, "blanks": [{**SKILLS, "count": 4}]}
         newer = (longer, once_each, PAIR, roomier, TIED)
-        early = again("early", *newer, keeping=("marsh_born", "chooser"))
-        assert isinstance(early, Refused) and "has changed since" in early.words
-        done = again("newer", *newer, keeping=("marsh_born", "reed", "chooser"))
+        done = again("newer", *newer)
         assert isinstance(done, Applied), done
-        assert "practice:reed" in played(writer, path)  # which the Chooser offers
+        assert "practice:reed" in played(writer, path)
         assert "practice:marsh_born" in played(writer, path)
-        assert "practice:fen_lore" not in played(writer, path)
+        assert "practice:fen_lore" in played(writer, path)
+        with SagaReader.open(path) as saga:
+            after = {e.id: e for e in saga.saga_sources()[0].entries}
+        assert after["practice:fen_lore"].delivered is None
+        assert after["practice:marsh_born"].delivered is None
         now = played(writer, path).get("practice:bound")
         assert isinstance(now, VirtueOrFlaw) and now.text == "Sworn to stay."
 
@@ -488,9 +487,8 @@ def test_a_disabled_source_is_replaced_only_by_what_could_be_put_in_play(
                 ReplaceSource(
                     actor=Desk(),
                     source_id=source,
-                    instead_of=had[0].entries,
+                    instead_of=SourceSnapshot.of(had[0]),
                     entries=source_entries(read),
-                    keeping=(),
                 ),
             )
 
@@ -722,7 +720,27 @@ def test_only_a_storyguide_changes_the_sagas_sources(
             ),
             SwitchSource(actor=ana, source_id=source, in_play=False),
             ReplaceSource(
-                actor=ana, source_id=source, instead_of=had, entries=(), keeping=()
+                actor=ana,
+                source_id=source,
+                instead_of=SourceSnapshot(
+                    entries=had,
+                    deleted_ids=(),
+                    abbreviation="P2" if role == "storyguide" else "PP",
+                    title="Two" if role == "storyguide" else "Practice Pack",
+                ),
+                entries=(),
+            ),
+            MoveHouseRules(
+                actor=ana,
+                to_source_id="other",
+                instead_of_dest=("HR", True),
+                moving=(
+                    MovingEntry(
+                        from_source_id=source,
+                        entry_id="practice:marsh_born",
+                        instead_of=had[0].entry,
+                    ),
+                ),
             ),
             RemoveSource(actor=ana, source_id=source),
             AddSource(
@@ -733,6 +751,25 @@ def test_only_a_storyguide_changes_the_sagas_sources(
                 with SagaReader.open(path) as saga:
                     written = saga.saga_sources()[0].entries[-1].entry
                 asked = replace(asked, instead_of=written)
+            if isinstance(asked, MoveHouseRules) and role == "storyguide":
+                with SagaReader.open(path) as saga:
+                    all_sources = saga.saga_sources()
+                    dest = next(s for s in all_sources if s.id != source)
+                    marsh = next(
+                        e for s in all_sources if s.id == source for e in s.entries
+                    )
+                asked = replace(
+                    asked,
+                    to_source_id=dest.id,
+                    instead_of_dest=(dest.title, dest.in_play),
+                    moving=(
+                        MovingEntry(
+                            from_source_id=source,
+                            entry_id=marsh.id,
+                            instead_of=marsh.entry,
+                        ),
+                    ),
+                )
             done = answer(writer, asked)
             assert isinstance(done, Applied) == (role == "storyguide")
         with SagaReader.open(path) as saga:
@@ -796,7 +833,7 @@ def test_source_holder_queries_and_refusal_line_cap(tmp_path: Path, path: Path):
     with writer_on(path) as writer:
         src_id = bring_in(writer, pack(tmp_path, MARSH_BORN))
         with SagaReader.open(path) as saga:
-            saved_entries = saga.saga_sources()[-1].entries
+            saved_src = saga.saga_sources()[-1]
         removed = assert_refused_unchanged(
             writer, path, RemoveSource(actor=Desk(), source_id=src_id), reason="invalid"
         )
@@ -810,9 +847,8 @@ def test_source_holder_queries_and_refusal_line_cap(tmp_path: Path, path: Path):
             ReplaceSource(
                 actor=Desk(),
                 source_id=src_id,
-                instead_of=saved_entries,
+                instead_of=SourceSnapshot.of(saved_src),
                 entries=source_entries(unfit_pack),
-                keeping=(),
             ),
             reason="invalid",
         )
@@ -846,10 +882,13 @@ def _played_by(saga: SagaReader, catalog: Catalog) -> Catalog:
     return catalog
 
 
-def _words(form: port.ActForm, saga: SagaReader, catalog: Catalog) -> tuple[str, str]:
+def _words(
+    form: port.ActForm, saga: SagaReader, catalog: Catalog
+) -> tuple[str, str, tuple[port.Passage, ...]]:
     asked = form.request(saga, DESKTOP, catalog)
     assert asked is not None
-    return asked.title, asked.asked().says
+    shown = asked.asked()
+    return asked.title, shown.says, shown.passages
 
 
 @pytest.mark.parametrize("ask", ASKED.values(), ids=ASKED.keys())
@@ -872,7 +911,7 @@ def test_a_source_is_asked_about_as_one_commit_left_it(
     first_read = SagaReader.saga_sources
     with writer_on(path) as writer, SagaReader.open(path) as saga:
         source = bring_in(writer, pack(tmp_path, MARSH_BORN, FEN_LORE))
-        less = pack(tmp_path / "less", FEN_LORE)
+        altered = pack(tmp_path / "altered", {**MARSH_BORN, "kind": "flaw"}, FEN_LORE)
         catalog = played(writer, path)
         waiting = [takes]
 
@@ -882,14 +921,14 @@ def test_a_source_is_asked_about_as_one_commit_left_it(
                 assert isinstance(answer(writer, waiting.pop()), Applied)
             return found
 
-        before = ask(saga, source, less, catalog)
+        before = ask(saga, source, altered, catalog)
         monkeypatch.setattr(SagaReader, "saga_sources", read_then_taken)
-        during = ask(saga, source, less, catalog)
+        during = ask(saga, source, altered, catalog)
         assert not waiting
-        after = ask(saga, source, less, catalog)
+        after = ask(saga, source, altered, catalog)
 
         ana = Viewer("ana", "player")
-        told = port.bring_in(less, saga, ana, lambda: catalog)
+        told = port.bring_in(altered, saga, ana, lambda: catalog)
 
     assert during == before != after
     assert isinstance(told, Told) and "Only a storyguide" in told.words

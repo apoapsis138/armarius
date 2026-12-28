@@ -32,7 +32,7 @@ from creation_kit import (
     strict_fixture,  # noqa: F401
     writer_fixture,  # noqa: F401
 )
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 import armarius
@@ -847,6 +847,7 @@ _CHANGE = st.one_of(
     kind=st.sampled_from(tuple(LIMITS)),
     strict=st.booleans(),
 )
+@example(steps=[("rules", [TakenEntry(id="vf_rank")] * 2)], kind="grog", strict=True)
 def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
     sorts: Catalog,
     steps: list[tuple[str, list[TakenEntry]]],
@@ -902,7 +903,8 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
             result = send(writer, path, FinishCreation, steps=OF_NO_KIND)
             assert isinstance(result, Applied | Refused)
             assert marked(result.checks) == broken
-            if strict and broken:
+            # One held more often than it may be is marked at a step of its own.
+            if strict and any(check.mark == "✘" for check in result.checks):
                 assert isinstance(result, Refused)
                 assert everything(path) == before
             else:

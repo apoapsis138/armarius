@@ -31,6 +31,7 @@ from ..records import (
     SourceEntry,
     SupernaturalRealm,
     Technique,
+    check_catalog_id,
 )
 from ..seats import can_read
 from .command import Change, Refusal
@@ -306,6 +307,211 @@ class DeleteHouseRule(SourceCommand):
             _refuse_if_broken(source, left, change)
         change.write.keep_source(left)
         return f"{name} was deleted from {source.title}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MovingEntry:
+    """One House rule chosen to move, with the entry JSON its caller saw."""
+
+    from_source_id: str
+    entry_id: str
+    instead_of: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MoveHouseRules(SourceCommand):
+    """Move one or more unheld, unreferenced House rules into `to_source_id`
+    in one atomic batch, re-prefixing each id to `<dest.prefix>:<slug>`."""
+
+    to_source_id: str
+    #: Destination's `(title, in_play)` as whoever asked saw it, so a concurrent
+    #: rename or disable asks them to look it over again.
+    instead_of_dest: tuple[str, bool]
+    moving: tuple[MovingEntry, ...]
+
+    def apply(self, change: Change) -> str:
+        if not self.moving:
+            raise Refusal("Choose at least one House rule to move.")
+        sources = change.saga.saga_sources()
+        dest = called(sources, self.to_source_id)
+        if (dest.title, dest.in_play) != self.instead_of_dest:
+            raise Refusal(f"{dest.title} has changed since. Look it over again.")
+        chosen = _resolve_moving(self.moving, sources, dest)
+        _check_movable(chosen, sources, change)
+        moved_entries = _reprefix_batch(chosen, dest)
+        updated_by_id = _apply_move_updates(sources, dest, chosen, moved_entries)
+        _check_moved_catalog(sources, updated_by_id, dest, change)
+        for source in updated_by_id.values():
+            change.write.keep_source(source)
+        if len(moved_entries) == 1:
+            return f"{_named(moved_entries[0])} was moved to {dest.title}."
+        return f"{len(moved_entries)} House rules were moved to {dest.title}."
+
+
+def _resolve_moving(
+    moving: tuple[MovingEntry, ...],
+    sources: tuple[SagaSource, ...],
+    dest: SagaSource,
+) -> list[tuple[SagaSource, SourceEntry]]:
+    seen_ids: set[str] = set()
+    chosen: list[tuple[SagaSource, SourceEntry]] = []
+    for item in moving:
+        if item.entry_id in seen_ids:
+            raise Refusal("Choose each House rule once.")
+        seen_ids.add(item.entry_id)
+        src = called(sources, item.from_source_id)
+        if src.id == dest.id:
+            raise Refusal(f"{dest.title} already has that House rule.")
+        kept = next((e for e in src.entries if e.id == item.entry_id), None)
+        if kept is None:
+            raise Refusal("The saga no longer has that House rule.")
+        _refuse_if_changed(kept, item.instead_of)
+        _, name = catalog_queries.titled(kept)
+        if not catalog_queries.is_house_rule(kept):
+            raise Refusal(f"{name} can't be moved here.")
+        if _parsed(kept) is None:
+            raise Refusal(
+                f"{name} can't be moved, because this version of Armarius can't "
+                "read all of it."
+            )
+        chosen.append((src, kept))
+    return chosen
+
+
+def _check_movable(
+    chosen: list[tuple[SagaSource, SourceEntry]],
+    sources: tuple[SagaSource, ...],
+    change: Change,
+) -> None:
+    used_by, self_refs = catalog_queries.entry_references(sources, change.catalog)
+    held_by_entry: dict[str, list[tuple[Character, tuple[SourceEntry, ...]]]] = {}
+    for src_id in dict.fromkeys(src.id for src, _ in chosen):
+        src = called(sources, src_id)
+        for who, having in held_from(src, change):
+            for entry in having:
+                held_by_entry.setdefault(entry.id, []).append((who, (entry,)))
+    for _, kept in chosen:
+        kind, name = catalog_queries.titled(kept)
+        if names := _told(held_by_entry.get(kept.id, ()), change):
+            raise Refusal(
+                f"{name} can't be moved while a character has it.\n\n"
+                f"{catalog_queries.bulleted(names)}\n\nTake it off them first."
+            )
+        if using := used_by.get(kept.id):
+            lines = [": ".join(catalog_queries.titled(each)) for each in using]
+            raise Refusal(
+                f"The {kind} {name} can't be moved while another entry uses it."
+                f"\n\n{catalog_queries.bulleted(lines)}\n\n"
+                "Change or delete that one first."
+            )
+        if kept.id in self_refs:
+            raise Refusal(
+                f"The {kind} {name} can't be moved while it refers to itself.\n\n"
+                "Change it first."
+            )
+
+
+def _reprefix_batch(
+    chosen: list[tuple[SagaSource, SourceEntry]], dest: SagaSource
+) -> list[SourceEntry]:
+    existing = {entry.id for entry in dest.entries}
+    planned: set[str] = set()
+    moved: list[SourceEntry] = []
+    for src, kept in chosen:
+        _, name = catalog_queries.titled(kept)
+        _, _, slug = kept.id.partition(":")
+        new_id = f"{dest.prefix}:{slug}"
+        try:
+            check_catalog_id(new_id, "entry id")
+        except ValueError as error:
+            raise Refusal(f"{name} can't be moved to {dest.title}: {error}") from error
+        if new_id in existing:
+            raise Refusal(
+                f"{name} can't be moved to {dest.title}, because {dest.title} "
+                "already has an entry with that id."
+            )
+        if new_id in planned:
+            raise Refusal(
+                f"{name} and another chosen House rule would have the same id "
+                f"in {dest.title}."
+            )
+        planned.add(new_id)
+        rewritten = _reprefixed_entry(kept, new_id, src.title, dest.title)
+        try:
+            catalog_queries.entry_of(rewritten)
+        except CatalogError as error:
+            raise Refusal(str(error)) from error
+        moved.append(rewritten)
+    return moved
+
+
+def _reprefixed_entry(
+    kept: SourceEntry, new_id: str, old_title: str, new_title: str
+) -> SourceEntry:
+    fields = cast("Written", json.loads(kept.entry))
+    updated: Written = {**fields, "id": new_id}
+    if catalog_queries.book_follows(fields, old_title):
+        updated["book"] = new_title
+    encoded = json.dumps(updated, ensure_ascii=False, allow_nan=False)
+    return SourceEntry(id=new_id, entry=encoded, delivered=None)
+
+
+def _apply_move_updates(
+    sources: tuple[SagaSource, ...],
+    dest: SagaSource,
+    chosen: list[tuple[SagaSource, SourceEntry]],
+    moved_entries: list[SourceEntry],
+) -> dict[str, SagaSource]:
+    removed_by_src: dict[str, list[SourceEntry]] = {}
+    for src, kept in chosen:
+        removed_by_src.setdefault(src.id, []).append(kept)
+    updated: dict[str, SagaSource] = {}
+    for src in sources:
+        if src.id not in removed_by_src:
+            continue
+        gone_ids = {e.id for e in removed_by_src[src.id]}
+        remaining = tuple(e for e in src.entries if e.id not in gone_ids)
+        newly_deleted = tuple(
+            e.id for e in removed_by_src[src.id] if e.delivered is not None
+        )
+        updated[src.id] = replace(
+            src,
+            entries=remaining,
+            deleted_ids=(*src.deleted_ids, *newly_deleted),
+        )
+    updated[dest.id] = dest.with_entries((*dest.entries, *moved_entries))
+    return updated
+
+
+def _check_moved_catalog(
+    sources: tuple[SagaSource, ...],
+    updated_by_id: Mapping[str, SagaSource],
+    dest: SagaSource,
+    change: Change,
+) -> None:
+    every = tuple(updated_by_id.get(s.id, s) for s in sources)
+    new_dest = updated_by_id[dest.id]
+    others = [s for s in every if s.id != dest.id]
+    if new_dest.in_play and (
+        why := catalog_queries.lacking(new_dest, others, change.catalog)
+    ):
+        raise Refusal(why)
+    books = change.catalog.without({each.prefix for each in every})
+    if (
+        not new_dest.in_play
+        and not catalog_queries.problem_of(dest, change.catalog)
+        and (why := catalog_queries.problem_if_played(new_dest, others, books))
+    ):
+        raise Refusal(why)
+    changed_ids = {
+        sid
+        for sid in updated_by_id
+        if not catalog_queries.problem_of(called(sources, sid), change.catalog)
+    }
+    if why := catalog_queries.catalog_problem(
+        catalog_queries.saga_catalog(books, every), change.catalog, every, changed_ids
+    ):
+        raise Refusal(why)
 
 
 def _found(

@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPlainTextEdit,
     QScrollArea,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -39,14 +40,25 @@ _SHORT_TEXT_WIDTH = 96
 
 
 class Rows(QScrollArea):
-    """A form's rows, as high as they are together until told to be less high,
-    when they scroll."""
+    """A form's rows (and any passages below them), as high as they are
+    together until told to be less high, when they scroll."""
 
-    def __init__(self, grid: QGridLayout) -> None:
+    def __init__(
+        self,
+        grid: QGridLayout,
+        below: QWidget | None = None,
+        *,
+        gap: int = M,
+    ) -> None:
         super().__init__()
-        self._grid, self._body = grid, QWidget()
-        self._body.setLayout(grid)
+        self._body = QWidget()
+        self._column = QVBoxLayout(self._body)
+        self._column.setContentsMargins(0, 0, 0, 0)
+        self._column.setSpacing(gap)
         grid.setContentsMargins(0, 0, 0, 0)
+        self._column.addLayout(grid)
+        if below is not None:
+            self._column.addWidget(below)
         self.setWidgetResizable(True)
         self.setWidget(self._body)
         self.setFrameShape(QFrame.Shape.NoFrame)
@@ -57,10 +69,10 @@ class Rows(QScrollArea):
     def fit(self, width: int, less: int = 0) -> None:
         """Be as high as the rows are at `width`, or that much `less`."""
         beside = S if less else 0  # clear of the bar
-        self._grid.setContentsMargins(0, 0, beside, 0)
+        self._column.setContentsMargins(0, 0, beside, 0)
         if less:
             width -= self.verticalScrollBar().sizeHint().width()
-        self._high = self._high_at(width) - less
+        self._high = max(0, self._high_at(width) - less)
         self.updateGeometry()
 
     def _high_at(self, width: int) -> int:
