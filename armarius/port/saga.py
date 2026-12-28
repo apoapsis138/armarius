@@ -82,6 +82,7 @@ def saga_view(saga: SagaReads, viewer: Viewer, catalog: Catalog) -> SagaView:
         saga_name=info.name,
         season=info.season,
         year=info.year,
+        book_codes=tuple(catalog.book_codes.items()),
         subtitle=subtitle,
         description=info.description,
         summary=Summary(

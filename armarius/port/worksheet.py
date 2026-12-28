@@ -137,6 +137,7 @@ def character_worksheet(
         saga_name=found.viewed.saga.name,
         season=found.viewed.saga.season,
         year=found.viewed.saga.year,
+        book_codes=tuple(catalog.book_codes.items()),
         id=character_id,
         name=name,
         subtitle=" · ".join(

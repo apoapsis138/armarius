@@ -4,7 +4,7 @@ says an author went wrong (ADR 0049)."""
 from __future__ import annotations
 
 import json
-from dataclasses import fields, is_dataclass
+from dataclasses import fields, is_dataclass, replace
 from enum import Enum
 from pathlib import Path
 from types import MappingProxyType
@@ -12,14 +12,19 @@ from typing import Any
 
 import pytest
 from catalog_kit import ALONE, HALVED
-from conftest import made_up_pack
+from conftest import made_up_pack, new_saga, writer_on
 
 from armarius.catalog import (
     DE_BOOK,
     CatalogError,
+    Citation,
     load_catalog,
     load_definitive_edition,
+    saga_catalog,
 )
+from armarius.commands import AddEmptySource, Applied, Desk, EditSource, RemoveSource
+from armarius.records import SagaSource, SourceEntry
+from armarius.store import SagaReader
 
 ADVICE = {"gained": {"size": "major", "most": 0}, "words": "Beware."}
 
@@ -709,3 +714,119 @@ def test_the_definitive_edition_is_read_once_and_cannot_be_changed():
             changeable.add(type(value).__name__)
     assert len(seen) > len(shipped.entries)
     assert not changeable
+
+
+def test_saga_source_abbreviations_cite_and_follow_edits(tmp_path: Path) -> None:
+    shipped = load_definitive_edition()
+    paged = Citation(book="Covenant Rules", page=4, verified=False)
+    unpaged = Citation(book="Covenant Rules", page=None, verified=False)
+    de = Citation(book=DE_BOOK, page=113, verified=True)
+
+    # Full titles for the Inspector Source line.
+    assert de.in_full == "Ars Magica Definitive Edition, p. 113"
+    assert paged.in_full == "Covenant Rules, p. 4"
+    assert unpaged.in_full == "Covenant Rules"
+
+    # Shipped catalog alone cites a source title in full.
+    assert shipped.cite(de) == "DE p. 113"
+    assert shipped.book_code(DE_BOOK) == "DE"
+    assert shipped.cite(paged) == "Covenant Rules, p. 4"
+    assert shipped.cite(unpaged) == "Covenant Rules"
+    assert shipped.book_code("Covenant Rules") == "Covenant Rules"
+
+    # A Saga source's abbreviation cites paged, unpaged, and Book facets.
+    entry = SourceEntry(
+        id="covenant_rules:vf_lore",
+        entry=json.dumps(
+            {
+                "id": "covenant_rules:vf_lore",
+                "kind": "virtue",
+                "name": "Covenant Lore",
+                "size": "minor",
+                "category": "general",
+                "book": "Covenant Rules",
+                "page": 4,
+                "verified": False,
+            }
+        ),
+    )
+    source = SagaSource(
+        id="src-cr",
+        prefix="covenant_rules",
+        title="Covenant Rules",
+        abbreviation="CR",
+        in_play=True,
+        entries=(entry,),
+    )
+    with_cr = saga_catalog(shipped, (source,))
+    assert with_cr.cite(paged) == "CR p. 4"
+    assert with_cr.cite(unpaged) == "CR"
+    assert with_cr.book_code("Covenant Rules") == "CR"
+    assert with_cr.cite(de) == "DE p. 113"
+
+    # A source with no abbreviation in the lookup falls back to its title.
+    with_blank = replace(shipped, book_codes={**shipped.book_codes, "Plain Rules": ""})
+    assert (
+        with_blank.cite(Citation(book="Plain Rules", page=4, verified=False))
+        == "Plain Rules, p. 4"
+    )
+    assert (
+        with_blank.cite(Citation(book="Plain Rules", page=None, verified=False))
+        == "Plain Rules"
+    )
+    assert with_blank.book_code("Plain Rules") == "Plain Rules"
+
+    # A Saga source sharing a shipped book title never hijacks that book's code.
+    clash = SagaSource(
+        id="src-clash",
+        prefix="clash",
+        title="Grogs",
+        abbreviation="GX",
+        in_play=True,
+        entries=(),
+    )
+    with_clash = saga_catalog(shipped, (clash,))
+    assert with_clash.book_code("Grogs") == "Grogs"
+    assert (
+        with_clash.cite(Citation(book="Grogs", page=61, verified=True)) == "Grogs p. 61"
+    )
+
+    # Changing the abbreviation via EditSource updates the writer's catalog at once,
+    # and removing the source falls back to the title.
+    path = new_saga(tmp_path)
+    with writer_on(path) as writer:
+        added = writer.submit(
+            AddEmptySource(actor=Desk(), abbreviation="CR", title="Covenant Rules")
+        ).result(5)
+        assert isinstance(added, Applied)
+        with SagaReader.open(path) as saga:
+            source_id = saga.saga_sources()[0].id
+            before = writer.catalog_for(saga)
+        assert before.cite(paged) == "CR p. 4"
+        assert before.book_code("Covenant Rules") == "CR"
+
+        edited = writer.submit(
+            EditSource(
+                actor=Desk(),
+                source_id=source_id,
+                instead_of=("CR", "Covenant Rules"),
+                abbreviation="COV",
+                title="Covenant Rules",
+            )
+        ).result(5)
+        assert isinstance(edited, Applied)
+        with SagaReader.open(path) as saga:
+            after = writer.catalog_for(saga)
+        assert after.cite(paged) == "COV p. 4"
+        assert after.cite(unpaged) == "COV"
+        assert after.book_code("Covenant Rules") == "COV"
+        assert hash(after) != hash(before)
+
+        removed = writer.submit(RemoveSource(actor=Desk(), source_id=source_id)).result(
+            5
+        )
+        assert isinstance(removed, Applied)
+        with SagaReader.open(path) as saga:
+            gone = writer.catalog_for(saga)
+        assert gone.cite(paged) == "Covenant Rules, p. 4"
+        assert gone.book_code("Covenant Rules") == "Covenant Rules"

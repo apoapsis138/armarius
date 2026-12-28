@@ -7,7 +7,7 @@ from bisect import bisect_left
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 
-from ..catalog import BOOK_CODES, Ability, Catalog
+from ..catalog import Ability, Catalog
 from ..commands import Put
 from ..records import AbilityXp, Character, TakenEntry
 from ..rules import (
@@ -111,7 +111,7 @@ class AddAbilityForm:
             columns=("Name", "Category"),
             entries=tuple(
                 sorted(
-                    map(_listed, offered.values()),
+                    (_listed(each, catalog) for each in offered.values()),
                     key=lambda entry: entry.cells[0].lower(),
                 )
             ),
@@ -138,9 +138,9 @@ class AddAbilityForm:
         )
 
 
-def _listed(ability: Ability) -> Entry:
+def _listed(ability: Ability, catalog: Catalog) -> Entry:
     """What the long list of Abilities to add shows of one."""
-    name, book = _blank_name(ability), ability.citation.book
+    name = _blank_name(ability)
     category = ability.type.replace("_", " ").title()
     needs = (Fact(label="Needs", value=ability.blank),) if ability.has_blank else ()
     return Entry(
@@ -148,11 +148,18 @@ def _listed(ability: Ability) -> Entry:
         cells=(name, category),
         facets=(
             Fact(label="Category", value=category),
-            Fact(label="Book", value=BOOK_CODES.get(book, book)),
+            Fact(label="Book", value=catalog.book_code(ability.citation.book)),
         ),
         citation=ability.citation,
         details=with_text(
-            Summary(title=name, facts=(Fact(label="Category", value=category), *needs)),
+            Summary(
+                title=name,
+                facts=(
+                    Fact(label="Category", value=category),
+                    *needs,
+                    Fact(label="Source", value=catalog.cite(ability.citation)),
+                ),
+            ),
             ability,
         ),
     )

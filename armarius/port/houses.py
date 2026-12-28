@@ -155,7 +155,7 @@ class EditHouseForm:
                 if chosen.tradition_id or chosen.tradition_name:
                     yield how_they_stand(replace(context, character=after))
                 for check in still_to_come(replace(context, character=after)):
-                    page = check.citation.printed
+                    page = catalog.cite(check.citation)
                     yield f"{check.mark} {check.words.rstrip('.')} ({page})."
 
             asked = asked_with(asking, says)
@@ -669,7 +669,7 @@ def _listed_kind(catalog: Catalog, kind: MythicCompanionKind) -> Entry:
     """The kind by the Virtue that says they are of it."""
     virtue = catalog.get(kind.type_virtue)
     if isinstance(virtue, VirtueOrFlaw):
-        return replace(listed_entry(virtue), key=kind.id)
+        return replace(listed_entry(virtue, catalog.book_codes), key=kind.id)
     name = kind.label()
     facts = (Fact(label="Name", value=name),)
     return Entry(key=kind.id, cells=(name,), details=Summary(title=name, facts=facts))

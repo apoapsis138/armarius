@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from typing import Final
 
 from ..catalog import (
-    DE_BOOK,
+    BOOK_TITLES,
     Catalog,
     CatalogError,
     MagicalTradition,
@@ -33,8 +33,6 @@ from .sources import UNFIT, agreeing, why_not_played
 
 TRADITIONS: Final = "traditions"
 _KIND: Final = "Magical Tradition"
-#: What the traditions of a book are listed under, where not its full title.
-_BOOKS: Final = {DE_BOOK: "Ars Magica Definitive Edition"}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -108,7 +106,7 @@ def _grouped(
                 _Found(key=entry.id, name=entry.label(), tradition=entry)
             )
     for book, found in books.items():
-        yield Group(key=f"book:{book}", title=_BOOKS.get(book, book)), found
+        yield Group(key=f"book:{book}", title=BOOK_TITLES.get(book, book)), found
     for source in sources:
         if found := [*_of(source)]:
             yield Group(key=source.id, title=source.title), found
@@ -163,7 +161,7 @@ def _view(
         details = replace(tradition_summary(tradition, catalog, in_full=True), note="")
     citation = tradition.citation if tradition else None
     if source and (citation is None or citation.book != source.title):
-        printed = f" ({citation.printed})" if citation else ""
+        printed = f" ({catalog.cite(citation)})" if citation else ""
         said = Fact(label="Source", value=f"{source.title}{printed}")
         details, citation = replace(details, facts=(*details.facts, said)), None
     gives = tradition is not None and tradition.house_gifts

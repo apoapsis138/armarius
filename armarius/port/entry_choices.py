@@ -87,20 +87,28 @@ def types_of(entry: VirtueOrFlaw) -> str:
     return (" or " if entry.or_categories else ", ").join(said)
 
 
-def listing(entries: Iterable[VirtueOrFlaw], title: str) -> SectionView:
+def listing(
+    entries: Iterable[VirtueOrFlaw],
+    title: str,
+    book_codes: Mapping[str, str] = BOOK_CODES,
+) -> SectionView:
     """The `entries` by name, as a list to search and narrow."""
     return SectionView(
         key=title,
         title=title,
         columns=("Name", "Sort"),
-        entries=tuple(map(listed_entry, sorted(entries, key=unfilled))),
+        entries=tuple(
+            listed_entry(entry, book_codes) for entry in sorted(entries, key=unfilled)
+        ),
     )
 
 
-def listed_entry(entry: VirtueOrFlaw) -> Entry:
+def listed_entry(
+    entry: VirtueOrFlaw, book_codes: Mapping[str, str] = BOOK_CODES
+) -> Entry:
     """What a long list shows of `entry`, not yet taken."""
     name, book = unfilled(entry), entry.citation.book
-    source = BOOK_CODES.get(book, book)
+    source = book_codes.get(book) or book
     size = entry.size.capitalize()
     return Entry(
         key=entry.id,
@@ -121,7 +129,10 @@ def listed_entry(entry: VirtueOrFlaw) -> Entry:
                     Fact(label="Name", value=name),
                     Fact(label="Category", value=types_of(entry)),
                     Fact(label="Tier", value=size),
-                    Fact(label="Source", value=source),
+                    Fact(
+                        label="Source",
+                        value=entry.citation.printed_with(book_codes),
+                    ),
                 ),
             ),
             entry,
@@ -129,11 +140,13 @@ def listed_entry(entry: VirtueOrFlaw) -> Entry:
     )
 
 
-def _listed_ability(ability: Ability) -> Entry:
+def _listed_ability(
+    ability: Ability, book_codes: Mapping[str, str] = BOOK_CODES
+) -> Entry:
     """What a long list shows of `ability`."""
     name, sort = ability.unfilled(), f"{ability.type} Ability".title()
     book = ability.citation.book
-    source = BOOK_CODES.get(book, book)
+    source = book_codes.get(book) or book
     return Entry(
         key=ability.id,
         cells=(name, sort),
@@ -145,7 +158,10 @@ def _listed_ability(ability: Ability) -> Entry:
                 facts=(
                     Fact(label="Name", value=name),
                     Fact(label="Type", value=sort),
-                    Fact(label="Source", value=source),
+                    Fact(
+                        label="Source",
+                        value=ability.citation.printed_with(book_codes),
+                    ),
                 ),
             ),
             ability,
@@ -522,7 +538,10 @@ class Asking:
                     key="Abilities",
                     title="Abilities",
                     columns=("Name", "Sort"),
-                    entries=tuple(map(_listed_ability, abilities.values())),
+                    entries=tuple(
+                        _listed_ability(each, self._catalog.book_codes)
+                        for each in abilities.values()
+                    ),
                 ),
                 again=frozenset(
                     each.value for each in ticks if abilities[each.value].has_blank
@@ -633,14 +652,15 @@ class Asking:
     ) -> SectionView:
         """The list of `entries`, after the one that comes by itself, if one
         does, as it comes."""
-        listed = listing(entries, "Virtues and Flaws")
+        codes = self._catalog.book_codes
+        listed = listing(entries, "Virtues and Flaws", codes)
         if own is None:
             return listed
         known = self._catalog.get(own.id)
         name = self._catalog.label(own)
         first = Entry(key=own.id, cells=(name,))
         if isinstance(known, VirtueOrFlaw):
-            entry = listed_entry(known)
+            entry = listed_entry(known, codes)
             first = replace(entry, cells=(name, *entry.cells[1:]))
         others = (each for each in listed.entries if each.key != own.id)
         return replace(listed, entries=(first, *others))
@@ -688,7 +708,9 @@ class Asking:
     ) -> str:
         """Ask for one of `entries`, a long list, each of them a `what`: the id
         of the one picked, or empty while none is."""
-        return self._from_list(key, label, what, listing(entries, LISTS[what]))
+        return self._from_list(
+            key, label, what, listing(entries, LISTS[what], self._catalog.book_codes)
+        )
 
     def _from_list(
         self,

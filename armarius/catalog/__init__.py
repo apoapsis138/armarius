@@ -154,6 +154,7 @@ from .reading import CatalogError
 from .references import REFERENCE_CHECKS, EntryReference, ReferenceExtractor
 from .shapes import (
     BOOK_CODES,
+    BOOK_TITLES,
     DE_BOOK,
     LONG_TEXT,
     NAME_BLANK,
@@ -224,6 +225,7 @@ __all__ = [
     "ABILITY_TYPES",
     "AIMED_BY",
     "BOOK_CODES",
+    "BOOK_TITLES",
     "CONFLICT_CHOICES",
     "DATA_DE",
     "DEFAULT_PACK_LIMITS",

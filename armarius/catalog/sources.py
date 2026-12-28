@@ -91,7 +91,29 @@ def saga_catalog(books: Catalog, sources: Sequence[SagaSource]) -> Catalog:
         for source in sources
         if source.prefix not in catalog.packs
     )
-    return replace(catalog, out_of_play=out)
+    return replace(
+        catalog,
+        out_of_play=out,
+        book_codes=_book_codes(books, sources, catalog.packs),
+    )
+
+
+def _book_codes(
+    books: Catalog,
+    sources: Sequence[SagaSource],
+    in_play_prefixes: Collection[str],
+) -> Mapping[str, str]:
+    """Shipped book codes plus each Saga source's title mapped to its
+    abbreviation. In-play sources take precedence over out-of-play ones sharing
+    a title, and shipped book codes are never overwritten."""
+    out = (source for source in sources if source.prefix not in in_play_prefixes)
+    playing = (source for source in sources if source.prefix in in_play_prefixes)
+    codes = {
+        source.title: abbr
+        for source in (*out, *playing)
+        if (abbr := source.abbreviation.strip())
+    }
+    return codes | dict(books.book_codes)
 
 
 def problem_if_played(

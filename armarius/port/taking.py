@@ -126,7 +126,7 @@ class AddVirtuesForm:
             for entry in with_room(found.context)
             if entry.kind == self.kind
         }
-        listed = listing(offered.values(), side)
+        listed = listing(offered.values(), side, catalog.book_codes)
 
         def taken(given: Mapping[str, Answer]) -> _Taken:
             answer = given.get("entries", ())

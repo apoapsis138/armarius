@@ -135,6 +135,7 @@ def saga_content_view(
         saga_name=info.name,
         season=info.season,
         year=info.year,
+        book_codes=tuple(catalog.book_codes.items()),
         subtitle=subtitle,
         summary=Summary(
             title="Saga Content",

@@ -196,7 +196,7 @@ def _ask_swaps(
         if not gift.or_similar:
             continue
         held = next(map(catalog.as_chosen, before(gift.slot)), None) if same else None
-        page = tradition.citation.printed
+        page = catalog.cite(tradition.citation)
         ref = asking.one_or_similar(
             f"{tradition.id}+{gift.slot}",
             names[gift.slot],
@@ -267,7 +267,7 @@ def ask_paid(
 
     def listed(at: str) -> Entry:
         entry, ref = entries[at]
-        shown = listed_entry(entry)
+        shown = listed_entry(entry, catalog.book_codes)
         name = catalog.label(ref) if at != ref.id else shown.cells[0]
         return replace(shown, key=at, cells=(name, *shown.cells[1:]))
 

@@ -23,7 +23,17 @@ from .abilities import Ability, AbilityGroup, AbilityTypeEntry
 from .blanks import Blank, folded_choice
 from .creation import CreationStage, GivenStage
 from .entries import ArtEntry, House
-from .shapes import NAME_BLANK, Authored, CatalogEntry, EntryRef, Held, folded, naming
+from .shapes import (
+    BOOK_CODES,
+    NAME_BLANK,
+    Authored,
+    CatalogEntry,
+    Citation,
+    EntryRef,
+    Held,
+    folded,
+    naming,
+)
 from .tables import CitedTable, measure_spec
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw, ids_chosen
 from .vocabulary import TYPE_BLANK, AbilityType, TableMeasure
@@ -85,6 +95,8 @@ class Catalog:
     #: The saga's own sources that aren't. Only names and text are read from
     #: them, by `known`.
     out_of_play: tuple[OutOfPlay, ...] = ()
+    #: Book and Saga source titles mapped to their short codes (Registry).
+    book_codes: Mapping[str, str] = field(default_factory=lambda: BOOK_CODES)
     _hash: int = field(init=False, repr=False, compare=False)
     _tables_by_measure: Mapping[TableMeasure, tuple[CitedTable, ...]] = field(
         init=False, repr=False, compare=False
@@ -145,6 +157,8 @@ class Catalog:
                 arts[entry.art] = entry
         object.__setattr__(self, "entries", frozen)
         object.__setattr__(self, "packs", frozen_packs)
+        frozen_codes = MappingProxyType(dict(self.book_codes))
+        object.__setattr__(self, "book_codes", frozen_codes)
         object.__setattr__(self, "_allowances", MappingProxyType(allowances))
         object.__setattr__(self, "_ability_types", MappingProxyType(ability_types))
         object.__setattr__(self, "_arts", MappingProxyType(arts))
@@ -160,11 +174,26 @@ class Catalog:
         object.__setattr__(
             self,
             "_hash",
-            hash((tuple(sorted(frozen.items())), tuple(sorted(frozen_packs.items())))),
+            hash(
+                (
+                    tuple(sorted(frozen.items())),
+                    tuple(sorted(frozen_packs.items())),
+                    tuple(sorted(frozen_codes.items())),
+                )
+            ),
         )
 
     def __hash__(self) -> int:
         return self._hash
+
+    def book_code(self, book: str) -> str:
+        """The short code for `book` (a shipped book or Saga source title), or
+        `book` itself when it has none."""
+        return self.book_codes.get(book) or book
+
+    def cite(self, citation: Citation) -> str:
+        """`citation` in its compact form using this catalog's `book_codes`."""
+        return citation.printed_with(self.book_codes)
 
     def get(self, entry_id: str) -> CatalogEntry | None:
         """The entry in play with that id."""

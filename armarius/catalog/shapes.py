@@ -139,6 +139,12 @@ DE_BOOK: Final[str] = "Ars Magica Fifth Edition: Definitive Edition"
 LONG_TEXT: Final = 750
 
 
+#: Full display titles where a book's authored title is verbose.
+BOOK_TITLES: Final[Mapping[str, str]] = MappingProxyType(
+    {DE_BOOK: "Ars Magica Definitive Edition"}
+)
+
+
 #: Short codes for books, keyed by the exact title a pack writes. A title
 #: not listed here is cited in full.
 BOOK_CODES: Final[Mapping[str, str]] = MappingProxyType(
@@ -273,14 +279,26 @@ class Citation(Authored):
             with naming("page"):
                 check_int(self.page, "Citation page", minimum=1)
 
+    def printed_with(self, codes: Mapping[str, str] = BOOK_CODES) -> str:
+        """As a compact citation reads: the code in `codes` or full title,
+        followed by the page when one is given."""
+        code = codes.get(self.book)
+        if self.page is None:
+            return code or self.book
+        book = code or f"{self.book},"
+        return f"{book} p. {self.page}"
+
     @property
     def printed(self) -> str:
-        """As a screen cites it: the book's code or full title, followed by
+        """As a screen cites it from the shipped book codes alone."""
+        return self.printed_with()
+
+    @property
+    def in_full(self) -> str:
+        """As an Inspector Source line reads: full display title, followed by
         the page when one is given."""
-        if self.page is None:
-            return BOOK_CODES.get(self.book, self.book)
-        book = BOOK_CODES.get(self.book) or f"{self.book},"
-        return f"{book} p. {self.page}"
+        title = BOOK_TITLES.get(self.book, self.book)
+        return title if self.page is None else f"{title}, p. {self.page}"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

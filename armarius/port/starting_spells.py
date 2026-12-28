@@ -193,7 +193,9 @@ class AddSpellsForm:
             key="Spells",
             title="Spells",
             columns=("Name", "Arts and level"),
-            entries=tuple(_choice(each, limit_of(each)) for each in offered.values()),
+            entries=tuple(
+                _choice(each, limit_of(each), catalog) for each in offered.values()
+            ),
         )
 
         def ticked(given: Mapping[str, Answer]) -> tuple[Ticked, ...]:
@@ -248,19 +250,22 @@ def _offered(found: Subject) -> dict[str, Spell]:
     return {spell.id: spell for spell in sorted(spells, key=lambda each: each.name)}
 
 
-def _choice(spell: Spell, limit: Breakdown) -> Entry:
+def _choice(spell: Spell, limit: Breakdown, catalog: Catalog) -> Entry:
     name, arts = spell.label(), f"{_arts(spell)} {spell.level}"
     over = _over(spell, limit)
+    details = _details(name, spell, limit)
+    source = Fact(label="Source", value=catalog.cite(spell.citation))
     return Entry(
         key=spell.id,
         cells=(f"✘ {name}", f"limit {limit.total}, {arts}") if over else (name, arts),
         facets=(
             Fact(label="Technique", value=spell.technique.capitalize()),
             Fact(label="Form", value=spell.form.capitalize()),
+            Fact(label="Book", value=catalog.book_code(spell.citation.book)),
         ),
         is_beyond=bool(over),
         citation=spell.citation,
-        details=_details(name, spell, limit),
+        details=replace(details, facts=(*details.facts, source)),
     )
 
 
