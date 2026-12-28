@@ -20,7 +20,9 @@ from armarius.records import (
     PersonalityTrait,
     Reputation,
     SagaInfo,
+    SagaSource,
     Secret,
+    SourceEntry,
 )
 from armarius.seats import FIELDS, HOST, TROUPE, SeatView, Shape, Viewer, seat_view
 from armarius.store import KINDS, SagaReader, SagaStore
@@ -253,6 +255,11 @@ def test_every_field_the_saga_keeps_says_who_may_read_it():
             for name in declared ^ {f.name for f in fields(cls)}
         ]
     assert sorted(names) == []
+
+
+def test_what_a_pack_delivered_and_the_saga_deleted_is_the_storyguides():
+    assert FIELDS[SagaSource].fields["deleted_ids"].read == "storyguide"
+    assert FIELDS[SourceEntry].fields["delivered"].read == "storyguide"
 
 
 def test_an_undeclared_kind_or_field_reaches_nobody(path: Path):

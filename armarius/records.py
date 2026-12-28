@@ -446,11 +446,9 @@ class SagaSource(Kept):
         ids = [entry.id for entry in self.entries]
         _check_distinct(ids, "entries")
         _check_distinct([*self.deleted_ids], "deleted_ids")
-        if any(
-            parse_catalog_id(each).prefix != self.prefix
-            for each in (*ids, *self.deleted_ids)
-        ):
-            raise ValueError("entries must each carry the source's prefix.")
+        for each_of, named in (("entries", ids), ("deleted_ids", self.deleted_ids)):
+            if any(parse_catalog_id(each).prefix != self.prefix for each in named):
+                raise ValueError(f"{each_of} must each carry the source's prefix.")
         if not set(ids).isdisjoint(self.deleted_ids):
             raise ValueError("deleted_ids must name no entry the source has.")
 

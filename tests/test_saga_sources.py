@@ -223,6 +223,27 @@ def edited_by_hand(path: Path) -> SagaSource:
     return source
 
 
+def test_an_entry_a_newer_pack_brings_back_is_deleted_no_longer(
+    tmp_path: Path, path: Path
+):
+    with writer_on(path) as writer:
+        bring_in(writer, pack(tmp_path, MARSH_BORN))
+    was = edited_by_hand(path)
+    back = {**FEN_LORE, "id": "practice:gone"}
+    newer = source_entries(read_pack(pack(tmp_path / "newer", MARSH_BORN, back)))
+    asked = ReplaceSource(
+        actor=Desk(),
+        source_id=was.id,
+        instead_of=was.entries,
+        entries=newer,
+        keeping=(),
+    )
+    with writer_on(path) as writer:
+        assert isinstance(answer(writer, asked), Applied)
+    with SagaReader.open(path) as saga:
+        assert saga.saga_sources() == (replace(was, entries=newer, deleted_ids=()),)
+
+
 def test_undoing_a_season_puts_the_sources_and_their_entries_back(
     tmp_path: Path, path: Path
 ):
@@ -274,6 +295,8 @@ def test_an_export_carries_the_sagas_sources(tmp_path: Path, path: Path):
         with pytest.raises(InvalidRecord):
             import_saga(json.dumps(hostile), tmp_path / "older" / "Hostile.armarius")
         assert not (tmp_path / "older" / "Hostile.armarius").exists()
+    with pytest.raises(ValueError, match="deleted_ids must each carry"):
+        replace(kept, deleted_ids=("vale:gone",))
     twice = json.loads(text)
     twice["sources"] *= 2
     (tmp_path / "other").mkdir()

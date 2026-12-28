@@ -3,6 +3,7 @@ of play, and removed."""
 
 from __future__ import annotations
 
+import html
 import json
 import re
 from collections.abc import Callable
@@ -117,7 +118,7 @@ def told(*said: str) -> Callable[[QDialog], None]:
 
 def plain(within: QWidget) -> list[str]:
     """What it says, without its markup."""
-    return [re.sub(r"<[^>]*>", "", each) for each in words(within)]
+    return [html.unescape(re.sub(r"<[^>]*>", "", each)) for each in words(within)]
 
 
 def asked(go: str, *said: str) -> Callable[[QDialog], None]:
@@ -175,6 +176,7 @@ def test_a_storyguide_brings_a_pack_in_from_the_sagas_page(
         typed(box, "Abbreviation", "DE")
         press(box, "Import")
         assert box.isVisible()
+        assert "✘ DE is already a book's abbreviation." in "\n".join(plain(box))
         typed(box, "Abbreviation", "PP")
         typed(box, "Title", "Practice Pack")
         press(box, "Import")
