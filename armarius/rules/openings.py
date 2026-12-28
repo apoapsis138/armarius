@@ -149,10 +149,11 @@ def _closes(
 
 
 def _is_from_a_virtue(context: RuleContext, held: AbilityXp) -> bool:
-    """Whether a Virtue among those `context` reads gave them the Ability: a
-    limit of creation reads none gained since."""
-    virtues = {e.id for e, _ in held_entries(context)[0] if e.kind == "virtue"}
-    return any(grant.by in virtues for grant in held.grants)
+    """Whether a copy of a Virtue among those `context` reads gave them the
+    Ability: a limit of creation reads none gained since."""
+    having, _ = held_entries(context)
+    virtues = {(e.id, copy.copy_id) for e, copy in having if e.kind == "virtue"}
+    return any((grant.by, grant.by_copy) in virtues for grant in held.grants)
 
 
 def _learned_apart(

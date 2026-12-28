@@ -46,6 +46,7 @@ from armarius.commands import (
     TakeVirtueOrFlaw,
 )
 from armarius.port.rolls import dice_line
+from armarius.port.taking import asked_of
 from armarius.records import (
     AbilityXp,
     Characteristic,
@@ -453,6 +454,10 @@ def test_restricted_learning_names_five_abilities(path: Path, writer: SingleWrit
     most = "They can choose no more than five Abilities."
     assert_refused_unchanged(writer, path, six, match=most)
     assert isinstance(take(writer, path, picking()), Applied)
+    entry = SHIPPED.get("vf_restricted_learning")
+    assert isinstance(entry, VirtueOrFlaw)
+    _, offered = asked_of(whoever(), entry, {})
+    assert offered is not None and offered.entry.choices == ()
 
 
 def test_restricted_learning_closes_all_but_the_five_until_play():
@@ -499,6 +504,7 @@ def test_restricted_learning_closes_all_but_the_five_until_play():
     assert closed(restricted, ken) == {"Charm", "Living Language: Occitan"}
     # A creation check reads none of what they gained since, but its gift stays.
     assert "Animal Ken" in closed(restricted)
+    assert "Animal Ken" in closed(restricted, replace(ken, copy_id="another"))
 
 
 def test_restricted_learning_lets_them_use_no_ability_without_a_score(

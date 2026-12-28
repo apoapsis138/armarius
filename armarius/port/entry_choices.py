@@ -232,7 +232,7 @@ class Asking:
             else:
                 one = self._fill(entry, blank, was[0] if was else None, key)
                 made = (one,) if one else ()
-            whole = whole and bool(made)
+            whole = whole and bool(made or blank.count)
             ref = replace(ref, choices=(*ref.choices, *made))
         return ref if whole else None
 
