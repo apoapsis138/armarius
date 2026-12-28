@@ -142,7 +142,7 @@ def test_a_player_sees_only_what_was_revealed_and_no_other_players_notes(
     assert told.text in " ".join(said) and kept.text in " ".join(said)
 
     for seat, notes in (("seat-2", True), ("seat-3", False)):
-        monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer(seat, "player"))
+        monkeypatch.setattr(window, "viewer", Viewer(seat, "player"))
         said = " ".join(_open(window, MAGUS.id, "Known"))
         assert told.title in said and told.text in said
         assert "Secrets" not in _codex(window).chapters()

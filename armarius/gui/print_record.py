@@ -27,7 +27,7 @@ from ..port import (
     printed_sheet,
 )
 from ..print_layout import Document, PrintOptions
-from ..seats import DESKTOP, Viewer
+from ..seats import Viewer
 from ..store import SagaReads
 from .form_window import FormWindow
 from .print_sheet import print_documents
@@ -103,7 +103,7 @@ def _ask[Built](
 
     def make() -> FormRequest[Built] | None:
         return window.reading(
-            lambda: request(saga.reader, DESKTOP, window.loaded_catalog())
+            lambda: request(saga.reader, window.viewer, window.loaded_catalog())
         )
 
     if (form := make()) is None:
@@ -127,7 +127,7 @@ def _save(
     what came of it under `title`."""
     if (saga := window.saga) is None:
         return
-    on = saga.reader, DESKTOP, sheet.id
+    on = saga.reader, window.viewer, sheet.id
     doc = window.reading(lambda: printed_sheet(*on, window.loaded_catalog(), options))
     if doc is None:
         return

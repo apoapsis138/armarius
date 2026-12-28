@@ -1,0 +1,117 @@
+"""The tweaker's panel: the viewing controls, Inspect, and the readout of the
+selected thing. It only shows and asks; `Tweaker` answers."""
+
+from __future__ import annotations
+
+from PySide6.QtWidgets import (
+    QComboBox,
+    QHBoxLayout,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from armarius.gui.style import liveries, tokens
+from armarius.gui.style.paper import Paper
+from armarius.gui.style.pieces import Card, serif, text, title
+from armarius.gui.themes import Palette
+
+from .describe import Readout
+
+WIDTH = 340
+MODES = ("Light", "Dark")
+SIZES = ((1280, 720), (1366, 768), (1920, 1080))
+_HOW_TO = "Choose Inspect, then click anything in the app."
+
+
+class TweakerPanel(Paper):
+    """A window of its own beside the app's."""
+
+    def __init__(self, p: Palette) -> None:
+        super().__init__(p)
+        self.setWindowTitle("UI tweaker")
+        self.theme = QComboBox()
+        self.theme.addItems([theme.name for theme in liveries.THEMES])
+        self.mode = QComboBox()
+        self.mode.addItems(MODES)
+        self.size_choice = QComboBox()
+        for width, height in SIZES:
+            self.size_choice.addItem(f"{width} × {height}", (width, height))
+        self.storyguide = QPushButton("Storyguide")
+        self.player = QPushButton("Player")
+        self.storyguide.setCheckable(True)
+        self.player.setCheckable(True)
+        self.inspect = QPushButton()
+        self.inspect.setCheckable(True)
+        self.up = QPushButton("Up a level")
+        column = QVBoxLayout(self)
+        column.setContentsMargins(tokens.M, tokens.M, tokens.M, tokens.M)
+        column.setSpacing(tokens.S)
+        column.addLayout(_row(self.theme, self.mode, self.size_choice))
+        column.addLayout(_row(self.storyguide, self.player, gap=0))
+        column.addLayout(_row(self.inspect, self.up))
+        self._readout = QVBoxLayout()
+        column.addLayout(self._readout)
+        column.addStretch(1)
+        self.shown: Readout | None = None
+        self.card: Card | None = None
+
+    def show_view(self, theme: str, dark: bool, player: bool, *, locked: bool) -> None:
+        self.theme.setCurrentText(theme)
+        self.mode.setCurrentText(MODES[dark])
+        _press(self.storyguide, not player)
+        _press(self.player, player)
+        for button, chosen in ((self.storyguide, not player), (self.player, player)):
+            button.setChecked(chosen)
+            button.setEnabled(not locked)
+
+    def show_inspecting(self, on: bool, can_go_up: bool) -> None:
+        self.inspect.setChecked(on)
+        self.inspect.setText("✓ Inspecting" if on else "Inspect")
+        _press(self.inspect, on)
+        self.up.setEnabled(can_go_up)
+
+    def show_readout(self, readout: Readout | None, p: Palette) -> None:
+        """Draw `readout` in the theme `p`; None says how to select."""
+        if readout == self.shown and p == self.p and self.card is not None:
+            return
+        self.shown, self.p = readout, p
+        if self.card is not None:
+            self.card.hide()
+            self.card.deleteLater()
+        self.card = card = Card(p)
+        card.column.setSpacing(tokens.XS)
+        quiet = serif(tokens.HINT)
+        quiet.setItalic(True)
+        if readout is None:
+            card.column.addWidget(text(_HOW_TO, p["dim"], quiet, wrap=True))
+        else:
+            heading = title(tokens.HEADING, p)
+            card.column.addWidget(
+                text(readout.title, p["foreground"], heading, wrap=True)
+            )
+            for line in readout.lines:
+                card.column.addWidget(
+                    text(line, p["foreground"], serif(tokens.VALUE), wrap=True)
+                )
+            card.column.addWidget(text(readout.warning, p["dim"], quiet, wrap=True))
+        self._readout.addWidget(card)
+        self.update()
+
+
+def _row(*widgets: QWidget, gap: int = tokens.XS) -> QHBoxLayout:
+    row = QHBoxLayout()
+    row.setSpacing(gap)
+    for widget in widgets:
+        row.addWidget(widget)
+    row.addStretch(1)
+    return row
+
+
+def _press(button: QPushButton, down: bool) -> None:
+    """Draw `button` as the chosen one of its set."""
+    if button.property("main") == down:
+        return
+    button.setProperty("main", down)
+    button.style().unpolish(button)
+    button.style().polish(button)

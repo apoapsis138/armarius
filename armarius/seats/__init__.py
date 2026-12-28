@@ -12,12 +12,13 @@ from .seat_view import (
     readable,
     seat_view,
 )
-from .viewer import DESKTOP, HOST, TROUPE, Role, Standing, Viewer
+from .viewer import DESKTOP, HOST, TABLE, TROUPE, Role, Standing, Viewer
 
 __all__ = [
     "DESKTOP",
     "FIELDS",
     "HOST",
+    "TABLE",
     "TROUPE",
     "Field",
     "Role",
