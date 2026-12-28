@@ -384,6 +384,47 @@ def test_what_a_choice_took_that_no_longer_counts_is_told(
     assert _stands(catalog, met).mark == "✔"
 
 
+NO_ROOM = (
+    "The tradition requires {}, which can be taken only once, and what they have "
+    "leaves no room for it."
+)
+
+
+@pytest.mark.parametrize(
+    ("free", "chosen", "told"),
+    [
+        (["vf_small_frame"], ["vf_lost"], ""),
+        (["vf_small_frame"], ["vf_study_requirement"], "Study Requirement"),
+        ([], ["vf_small_frame", "vf_lost"], ""),
+        (["vf_visions"], ["vf_small_frame", "vf_visions"], "Visions"),
+        (["vf_visions"], ["vf_small_frame", "vf_lost"], "met"),
+    ],
+    ids=["lost", "too many", "one of two lost", "one of two too many", "met"],
+)
+def test_too_few_minor_ones_do_not_hide_what_no_longer_counts(
+    tmp_path: Path, free: list[str], chosen: list[str], told: str
+) -> None:
+    """A Minor one they hold, which can't meet a Major slot by itself, doesn't
+    have the check overlook what was chosen for it."""
+    required: dict[str, Any] = {"entries": [{"id": "vf_study_requirement"}]}
+    required["slots"] = [MAJOR_FLAW]
+    if told == "Visions":
+        required["entries"].append({"id": "vf_visions"})
+    catalog = _fen(tmp_path, required=required)
+    mark = replace(BY_FEN, choice="first")
+    kept = tuple(TakenEntry(id=entry, grant=mark) for entry in chosen)
+    holds = _holding("vf_study_requirement", *free)
+    holds = replace(holds, virtues_and_flaws=(*holds.virtues_and_flaws, *kept))
+    found = _stands(catalog, holds)
+    if told == "met":
+        assert found.mark == "✔"
+    elif told:
+        assert (found.mark, found.words) == ("✘", NO_ROOM.format(told))
+    else:
+        lost = "first: what they hold isn't in the catalog."
+        assert (found.mark, found.words) == ("☞", lost)
+
+
 SLANDER_AND_EVIL = ["vf_curse_of_slander", "vf_tainted_with_evil"]
 VISIONS_DWARF_OR_TOUGH = {
     "key": "pick",

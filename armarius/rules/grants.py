@@ -770,7 +770,8 @@ def _met_by_held(
 ) -> Met:
     """What of `gift` they have, by what they hold: what is marked as answering
     a choice answers that one, and nothing a House gave them answers any. A
-    choice nothing answers has those of `given` marked for it, which don't count."""
+    choice that isn't met so has all of `given` marked for it, where any of those
+    doesn't count, so that the check says why."""
     marked: dict[str, list[TakenEntry]] = {}
     free: list[tuple[VirtueOrFlaw, TakenEntry]] = []
     for entry, taken in held:
@@ -781,11 +782,18 @@ def _met_by_held(
             free.append((entry, taken))
     met = share_out(catalog, gift.grants, marked, free)
     by_mark = _met_by_mark(catalog, gift, given, set()).answers
-    missing = list(met.missing)
-    for flaw in gift.grants.flaws:
-        if not met.answers[flaw.key] and by_mark[flaw.key]:
-            missing.remove(flaw.entry)
-    answers = {key: of_it or by_mark[key] for key, of_it in met.answers.items()}
+    counted = {taken.copy_id for _, taken in held}
+    missing, answers = list(met.missing), dict(met.answers)
+    for choice in gift.grants.choices:
+        of_it, chosen = answers[choice.key], by_mark[choice.key]
+        stands = {mark for mark, _ in how_answered(choice, of_it, catalog)}
+        if (of_it and "✘" not in stands) or counted.issuperset(
+            taken.copy_id for taken in chosen
+        ):
+            continue
+        answers[choice.key] = chosen
+        if isinstance(choice, RequiredFlaw) and not of_it:
+            missing.remove(choice.entry)
     return Met(missing=tuple(missing), answers=answers)
 
 
