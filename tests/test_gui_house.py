@@ -9,8 +9,10 @@ Books cited:
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import replace
+from html import unescape
 from pathlib import Path
 
 import pytest
@@ -51,6 +53,7 @@ from armarius.catalog import (
     load_definitive_edition,
 )
 from armarius.commands import Applied, ChooseHouse, Desk, Put, RecordsRead
+from armarius.gui.cards import ClickableCard
 from armarius.gui.listed_field import ListedField
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
@@ -241,6 +244,113 @@ def test_the_concept_step_chooses_a_house_and_a_status_virtue(
         press(box, "Cancel")
 
     _press(window, "Choose status Virtue", again)
+
+
+GUEST = "Guest of House Criamon"
+
+
+def _open_step(window: MainWindow, title: str) -> None:
+    codex = window.page().findChild(Codex)
+    assert codex is not None and codex.open_chapter(title)
+
+
+def _take_guest(
+    window: MainWindow, line: str, *asked: Callable[[QDialog], None]
+) -> None:
+    """Add it on the worksheet, `asked` driving what it asks as it is ticked."""
+
+    def tick(box: QDialog) -> None:
+        listed_in(box)[GUEST].setCheckState(Qt.CheckState.Checked)
+        assert unescape(box.says.text()).split("<br>")[:2] == [GUEST, line]
+        press(box, "Add 1")
+
+    _open_step(window, "Virtues and Flaws")
+    titles = _press(window, "Add Virtues…", tick, *asked)
+    assert titles == ["Add Virtues", *(GUEST for _ in asked)]
+    _open_step(window, "Concept")
+
+
+def _origin(window: MainWindow) -> list[str]:
+    """The House and House of Origin the Concept step shows."""
+    said = [re.sub("<[^>]*>", "", each) for each in words(_shown(window))]
+    return [said[said.index(label) + 1] for label in ("House", "House of Origin")]
+
+
+def _delete_guest(window: MainWindow, character_id: str) -> str:
+    """Delete it on the sheet: what the box says."""
+    said: list[str] = []
+
+    def agree(box: QDialog) -> None:
+        said.append(unescape(box.says.text()))
+        press(box, "Delete")
+
+    window.open_character(character_id)
+    _open_step(window, "Virtues & Flaws")
+    page = _shown(window)
+    cards = {c.accessibleName(): c for c in page.findChildren(ClickableCard)}
+    cards[GUEST].clicked()
+    offered = {
+        each.text().strip(): each
+        for each in page.findChildren(QPushButton)
+        if each.isVisibleTo(page)
+    }
+    # Which House they were made in is changed with their House.
+    assert not offered["Edit"].isEnabled()
+    answers(window, agree)
+    offered["Delete"].click()
+    return said[0]
+
+
+def test_a_guest_of_criamon_has_a_house_of_origin(window: MainWindow, sagas: Path):
+    """By either road, from another House or from Criamon itself (DE p. 84)."""
+    rosa = replace(PIA, id="ch-rosa", name="Rosa", house=None, virtues_and_flaws=())
+    path = saga(sagas, records=(PIA, rosa))
+    window.open_saga(path)
+    window.open_worksheet(PIA.id)
+    assert "House of Origin" not in words(_shown(window))
+    _take_guest(window, "House: Criamon. House of Origin: Guernicus.")
+    assert _origin(window) == ["Criamon", "Guernicus"]
+
+    def keep_criamon(box: QDialog) -> None:
+        press(box, "Save")
+
+    def to_bjornaer(box: QDialog) -> None:
+        assert box.windowTitle() == "Criamon"
+        field = rows(box)["House of Origin"]
+        assert isinstance(field, QComboBox) and field.currentText() == "Guernicus"
+        assert field.itemText(0) == "(none selected)" and field.findText("Criamon") < 0
+        # What that House has them choose is asked under it.
+        pick(box, "House of Origin", "house_ex_miscellanea")
+        assert "Minor Hermetic Virtue" in rows(box)
+        pick(box, "House of Origin", "house_bjornaer")
+        press(box, "Save")
+
+    _press(window, "Edit House", keep_criamon, to_bjornaer)
+    assert _origin(window) == ["Criamon", "Bjornaer"]
+    said = _delete_guest(window, PIA.id).split("<br>")
+    assert said[1] == "Their House goes back to Bjornaer."
+    assert _saved(path, PIA.id).house == "house_bjornaer"
+
+    def criamon(box: QDialog) -> None:
+        _choose_in_list(box, "Criamon")
+        press(box, "Save")
+
+    def from_bjornaer(box: QDialog) -> None:
+        field = rows(box)["House of Origin"]
+        assert isinstance(field, QComboBox)
+        assert field.currentText() == "(none selected)" and not box.says.text()
+        pick(box, "House of Origin", "house_bjornaer")
+        assert unescape(box.says.text()).split("<br>") == [
+            "They gain Heartbeast, free from the House, and the Ability Heartbeast.",
+            "The Enigma goes, as House Criamon gave it, and so does the Ability "
+            "Enigmatic Wisdom.",
+        ]
+        press(box, "Tick it")
+
+    window.open_worksheet(rosa.id)
+    _press(window, "Edit House", criamon)
+    _take_guest(window, "House: Criamon. House of Origin: Bjornaer.", from_bjornaer)
+    assert _origin(window) == ["Criamon", "Bjornaer"]
 
 
 def _edit_sigil_as_player(

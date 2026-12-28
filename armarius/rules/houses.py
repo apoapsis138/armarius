@@ -92,7 +92,7 @@ def join_house(
     have been created in another, and for a pick `check_picks` or `give`
     refuses."""
     without = replace(context, character=remove_grants(context.character, _by_house))
-    if house and not may_join(without, house.id):
+    if any(each and not may_join(without, each.id) for each in (house, origin)):
         raise ValueError("Nothing this character has lets them join that House.")
     gifts = _gifts(context, origin or house)
     check_picks(context.catalog, "House", gifts, picks)

@@ -276,12 +276,13 @@ class Asking:
     ) -> tuple[EntryRef, bool]:
         """What fills each blank of `entry`, starting from what `before` has in
         it, and whether all of them are filled. Every question's key starts
-        with `under`."""
+        with `under`. A blank for a House is asked with what that House gives,
+        by `houses.origin_asked`."""
         ref, whole = EntryRef(id=entry.id), True
         #: Which question asks each blank with a list of answers.
         asked: dict[str, int] = {}
         for blank in entry.asks:
-            if not entry.was_chosen(blank.if_chosen, ref):
+            if blank.kind == "house" or not entry.was_chosen(blank.if_chosen, ref):
                 continue
             had = before.choices if before else ()
             was = tuple(chosen for chosen in had if chosen.blank == blank.name)

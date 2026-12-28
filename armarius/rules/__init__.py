@@ -108,6 +108,7 @@ from .modifiers import (
     declared_circumstances,
     fact_targets,
     has_the_gift,
+    other_house,
     social_statuses,
 )
 from .mythic_kinds import (
@@ -337,6 +338,7 @@ __all__ = [
     "no_confidence",
     "open_houses",
     "open_kinds",
+    "other_house",
     "other_person",
     "personality_roll",
     "picks_apart",
