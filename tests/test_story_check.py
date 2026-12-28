@@ -25,15 +25,20 @@ def test_a_full_run_records_the_commit_and_the_summary_of_the_suite(
     head = _git(tmp_path, "rev-parse", "HEAD")
     real_run = story_check._run
 
+    suite = (1, "F...\n1 failed, 11 passed in 1.50s\n")
+
     def run(command: list[str]) -> tuple[int, str]:
         if command[0] == "git":
             return real_run(command)
-        return 0, "....\n12 passed, 3 skipped in 1.50s\n" if "pytest" in command else ""
+        return suite if "pytest" in command else (0, "")
 
     monkeypatch.setattr(story_check, "ROOT", tmp_path)
     monkeypatch.setattr(story_check, "_run", run)
 
     record = tmp_path / ".git" / "story-check-passed" / head
+    assert story_check.main(["--full"]) == 1
+    assert not record.exists()
+    suite = (0, "....\n12 passed, 3 skipped in 1.50s\n")
     assert story_check.main([]) == 0
     assert not record.exists()
     assert story_check.main(["--full"]) == 0
