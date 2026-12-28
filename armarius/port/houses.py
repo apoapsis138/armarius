@@ -422,11 +422,12 @@ def origin_asked(
 ) -> tuple[Asking, Chosen | None, tuple[Pick, ...]]:
     """What taking the Virtue with `fact` asks: which House they were created
     in, and what that one has them choose. Nothing of someone in another House,
-    who was created in that, or of someone who may join none. Every question's
-    key starts with `under`."""
+    who was created in that, of someone who may join none, or once they are In
+    Play. Every question's key starts with `under`."""
     asking = _asking_of_a_house(context, given)
     joins = any(house.id == fact.house for house in open_houses(context))
-    if not joins or context.character.house not in (None, fact.house):
+    making = context.character.play_state == "In Creation"
+    if not (joins and making) or context.character.house not in (None, fact.house):
         return asking, None, ()
     origin = _asked_origin(asking, context, fact.house, under=under)
     if origin is None:

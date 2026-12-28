@@ -333,6 +333,8 @@ class Catalog:
             return held
         [blank] = blanks
         value = self._id_named(blank, held.detail)
+        if blank.kind == "house" and not value:
+            return held
         value = (value or held.detail)[:MAX_CHOICE_LENGTH].strip()
         chosen = (Chosen(blank=blank.name, value=value),)
         return replace(held, detail="", choices=chosen)
@@ -348,6 +350,9 @@ class Catalog:
                 for each in self.entries.values()
                 if isinstance(each, Ability) and not each.has_blank
             }
+        elif blank.kind == "house":
+            houses = (e for e in self.entries.values() if isinstance(e, House))
+            named = {each.id: each.label() for each in houses}
         found = (each for each, said in named.items() if folded(said) == folded(name))
         return next(found, "")
 

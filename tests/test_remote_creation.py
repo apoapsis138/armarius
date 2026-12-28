@@ -460,9 +460,27 @@ async def test_choosing_a_house_over_wire(
         assert [(line["amount"], line["page"]) for line in check["pending"]] == pending
         assert "vf_from_elsewhere" not in json.dumps(joined)
 
+    # A House of Origin is only for who holds what gives one (DE p. 84).
+    guest = TakenEntry(id="vf_guest_of_house_criamon")
+    held = (*stored().record.virtues_and_flaws, guest)
+    for origin in ("house_merinita", "house_criamon", "house_elsewhere"):
+        before = stored()
+        await choose("house_criamon", origin=origin)
+        refused = await recv_result(ana_ch, "h")
+        assert (refused["status"], refused["reason"]) == ("refused", "invalid")
+        assert "elsewhere" not in refused["words"] and stored() == before
+        edit_ana(writer, saga_path, house="house_criamon", virtues_and_flaws=held)
+    await choose("house_criamon", origin="house_merinita")
+    assert (await recv_result(ana_ch, "h"))["status"] == "applied"
+    saved = stored().record
+    (guest,) = (e for e in saved.virtues_and_flaws if e.id == guest.id)
+    assert saved.house == "house_criamon"
+    assert [chosen.value for chosen in guest.choices] == ["house_merinita"]
+
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
     for bad in (
         choose("Not Plain!"),
+        choose("house_criamon", origin="Not Plain!"),
         choose("house_flambeau", {**pick, "grant": None}),
         choose("house_flambeau", {**pick, "choices": [{**IGNEM, "value": " a"}]}),
         choose("house_flambeau", *[pick] * 21),

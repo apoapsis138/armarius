@@ -201,7 +201,9 @@ class ChooseHouse(CreationCommand):
         )
         if check:
             change.checks.append(check)
-        chosen = f"House {house.label()}" if house else "No House"
+        # What it gives may make them of another.
+        joined = named(character.house)
+        chosen = f"House {joined.label()}" if joined else "No House"
         return f"{chosen} was chosen for {character.name}."
 
 

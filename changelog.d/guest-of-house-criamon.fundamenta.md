@@ -1,0 +1,1 @@
+**Guest of House Criamon.** A magus of another House who takes this Virtue joins Criamon and keeps their own House's benefits, as their House of Origin. A Criamon magus who takes it is asked for one. Edit House changes it, and dropping the Virtue puts them back in it (DE p. 84).

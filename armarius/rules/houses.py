@@ -29,7 +29,14 @@ from .grants import (
     how_gifts_stand,
     why_unchecked,
 )
-from .modifiers import OtherHouse, created_house, fact_targets, is_opened, other_house
+from .modifiers import (
+    OtherHouse,
+    created_house,
+    fact_targets,
+    is_opened,
+    other_house,
+    other_houses,
+)
 from .taking import remove_grants, with_choices
 
 HOUSE_CITATION = Citation(book=DE_BOOK, page=45, verified=True)
@@ -38,6 +45,9 @@ _STRAY: Final[tuple[Mark, str]] = (
     "They still have what a House gave and theirs doesn't. Choosing a House "
     "again, or none, takes it back.",
 )
+_CANT_JOIN: Final = "Nothing this character has lets them join that House."
+_NO_ORIGIN: Final = "Nothing this character has gives them a House of Origin."
+_WAS_IN: Final = "Their House of Origin is the House they were in."
 
 
 def may_join(context: RuleContext, house_id: str) -> bool:
@@ -61,14 +71,13 @@ def _type_joins_a_house(context: RuleContext) -> bool:
 def _is_let_into_a_house(context: RuleContext) -> bool:
     """Whether a Virtue or Flaw they hold opens any House to them. What a House
     gave them can't."""
-    character = remove_grants(context.character, _by_house)
-    opened = fact_targets(replace(context, character=character), Opens)
+    opened = fact_targets(_without_gifts(context), Opens)
     return any(isinstance(context.catalog.get(key), House) for key in opened)
 
 
 def open_houses(context: RuleContext) -> tuple[House, ...]:
     """The Houses they may join, by name. What a House gave them opens none."""
-    without = replace(context, character=remove_grants(context.character, _by_house))
+    without = _without_gifts(context)
     houses = (e for e in context.catalog.entries.values() if isinstance(e, House))
     found = (house for house in houses if may_join(without, house.id))
     return tuple(sorted(found, key=House.label))
@@ -91,21 +100,56 @@ def join_house(
     ValueError if nothing they hold without that lets them join, or lets them
     have been created in another, and for a pick `check_picks` or `give`
     refuses."""
-    without = replace(context, character=remove_grants(context.character, _by_house))
+    catalog, without = context.catalog, _without_gifts(context)
     if any(each and not may_join(without, each.id) for each in (house, origin)):
-        raise ValueError("Nothing this character has lets them join that House.")
-    gifts = _gifts(context, origin or house)
-    check_picks(context.catalog, "House", gifts, picks)
+        raise ValueError(_CANT_JOIN)
+    giver = origin or house
+    gifts = _gifts(context, giver)
+    if giver:
+        picks = tuple(_made_by(catalog, pick, giver.id) for pick in picks)
+    check_picks(catalog, "House", gifts, picks)
     character = replace(context.character, house=house.id if house else None)
     character = give(replace(context, character=character), gifts, picks, _by_house)
-    other = other_house(replace(context, character=character))
+    other = _only_other(replace(context, character=character))
     if origin and (other is None or house is None or other.house != house.id):
-        raise ValueError("Nothing this character has gives them a House of Origin.")
+        raise ValueError(_NO_ORIGIN)
     if other is None:
         return character
     if house and house.id != other.house and _is_from_a_house(other):
-        return _made_in(context.catalog, character, other, house.id)
-    return _named(context.catalog, character, other, origin.id if origin else "")
+        joined = isinstance(catalog.get(other.house), House)
+        if not joined or not may_join(without, other.house):
+            raise ValueError(_CANT_JOIN)
+        return replace(character, house=other.house)
+    return _named(catalog, character, other, origin.id if origin else "")
+
+
+def _without_gifts(context: RuleContext) -> RuleContext:
+    """Them without what a House gave, as that can't let them join one."""
+    return replace(context, character=remove_grants(context.character, _by_house))
+
+
+def _made_by(catalog: Catalog, pick: Pick, giver: str) -> Pick:
+    """The `pick` of what the House `giver` gives. One that makes them of one
+    House and created in another names `giver` as the other. ValueError if it
+    names one besides."""
+    entry, known = pick.entry, catalog.get(pick.entry.id)
+    facts = isinstance(known, VirtueOrFlaw) and known.facts_of(CreatedAsAnotherHouse)
+    for fact in facts or ():
+        named = {each.value for each in entry.choices if each.blank == fact.chosen}
+        if named - {giver}:
+            raise ValueError(_WAS_IN)
+        if not named:
+            origin = Chosen(blank=fact.chosen, value=giver)
+            entry = replace(entry, choices=(*entry.choices, origin))
+    return replace(pick, entry=entry)
+
+
+def _only_other(context: RuleContext) -> OtherHouse | None:
+    """What makes them of one House and created in another. ValueError for two."""
+    found = tuple(other_houses(context))
+    if len(found) > 1:
+        raise ValueError("They have a House of Origin by another Virtue or Flaw.")
+    return found[0] if found else None
 
 
 def picks_apart(
@@ -126,10 +170,12 @@ def settled(
     those now put them in (DE p. 84). Taking what makes them of one House and
     created in another moves them to the one, and the House they were in is the
     other; one who is in it already may name the other, which `picks` answer.
-    Losing it puts them back in the House they were created in. ValueError for
-    another House named than the one they were in, or for one by itself."""
+    Losing it puts them back in the House they were created in. Once they are
+    In Play, none can be named, and what a House gave them stays as it is.
+    ValueError for another House named than the one they were in, or for one by
+    itself."""
     catalog, now = before.catalog, replace(before, character=after)
-    had, has = other_house(before), other_house(now)
+    had, has = other_house(before), _only_other(now)
     if had and has:
         if (had.held.copy_id, had.origin) != (has.held.copy_id, has.origin) or picks:
             raise ValueError("Choose their House again to change where they are from.")
@@ -140,26 +186,23 @@ def settled(
     if has is None:
         return after
     joined, origin = catalog.get(has.house), catalog.get(has.origin)
-    if isinstance(joined, House) and may_join(now, joined.id):
+    if isinstance(joined, House) and may_join(_without_gifts(now), joined.id):
         if after.house not in (None, joined.id):
             if picks or has.origin not in ("", after.house):
-                raise ValueError("Their House of Origin is the House they were in.")
-            return _made_in(catalog, after, has, after.house)
+                raise ValueError(_WAS_IN)
+            moved = replace(after, house=joined.id)
+            return _named(catalog, moved, has, after.house)
+        if after.play_state != "In Creation":
+            if picks or has.origin:
+                raise ValueError("A House of Origin is chosen In Creation.")
+            return replace(after, house=joined.id)
         if isinstance(origin, House):
             return join_house(now, joined, picks, origin)
         if not picks:
             return after if after.house else join_house(now, joined, ())
     elif not (picks or has.origin):
         return after
-    raise ValueError("Nothing this character has gives them a House of Origin.")
-
-
-def _made_in(
-    catalog: Catalog, character: Character, other: OtherHouse, origin: str
-) -> Character:
-    """The character in the House `other` makes them of, created in `origin`."""
-    joined = replace(character, house=other.house)
-    return _named(catalog, joined, other, origin)
+    raise ValueError(_NO_ORIGIN)
 
 
 def _named(
@@ -167,11 +210,12 @@ def _named(
 ) -> Character:
     """The character with `origin` as the House they were created in, or with
     none named. ValueError for one that can't be."""
-    chosen = (Chosen(blank=other.blank, value=origin),) if origin else ()
-    ref = EntryRef(id=other.held.id, choices=chosen)
-    if other.origin != origin:
-        catalog.check_choices(ref)
-    return with_choices(character, other.held.copy_id, chosen)
+    held = catalog.as_chosen(other.held)
+    chosen = tuple(each for each in held.choices if each.blank != other.blank)
+    if origin:
+        chosen = (*chosen, Chosen(blank=other.blank, value=origin))
+        catalog.check_choices(EntryRef(id=held.id, choices=chosen))
+    return with_choices(character, held.copy_id, chosen)
 
 
 def _is_from_a_house(other: OtherHouse) -> bool:
@@ -196,9 +240,7 @@ def check_house(context: RuleContext) -> Check | None:
     house = context.catalog.get(made_in)
     known = house if isinstance(house, House) else None
     parts: list[tuple[Mark, str]] = []
-    # What a House gave can't be what lets them join it.
-    without = replace(context, character=remove_grants(character, _by_house))
-    if not may_join(without, character.house):
+    if not may_join(_without_gifts(context), character.house):
         parts.append(("✘", "Nothing they hold lets them join a House."))
     elif other and other.house != character.house:
         of = context.catalog.known(other.house)

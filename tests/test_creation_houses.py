@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +57,7 @@ from armarius.commands import (
     Applied,
     ChooseHouse,
     Command,
+    Desk,
     FinishCreation,
     Put,
     Refused,
@@ -834,6 +836,49 @@ def test_a_criamon_magus_names_the_house_they_were_made_in(
     assert house_check(chooser, path) == ("✔", "")
     drop(chooser, path, GUEST, of_house(path)[2])
     assert of_house(path) == ("house_bjornaer", {"vf_heartbeast"}, "")
+
+
+def test_a_house_may_give_what_makes_them_a_guest(path: Path, chooser: SingleWriter):
+    """As the Minor Hermetic Virtue of House Ex Miscellanea (DE p. 46)."""
+    edit(chooser, path, type="magus")
+    house, slot = "house_ex_miscellanea", "minor_virtue"
+    named = picked((slot, GUEST, "house_flambeau"))
+    refused(chooser, path, ChooseHouse, house=house, picks=named)
+
+    guest = picked((slot, GUEST, ""))
+    send(chooser, path, ChooseHouse, house=house, picks=guest)
+    assert of_house(path) == ("house_criamon", {GUEST}, house)
+    before, _ = held(path)
+    again = partial(ChooseHouse, origin=house, picks=guest)
+    assert isinstance(send(chooser, path, again, house="house_criamon"), Applied)
+    assert held(path)[0] == before
+
+    # It goes with the House that gave it, so it can't name another.
+    origin = "house_bjornaer"
+    refused(chooser, path, ChooseHouse, house="house_criamon", origin=origin)
+    send(chooser, path, ChooseHouse, house=origin)
+    assert of_house(path) == (origin, {"vf_heartbeast"}, "")
+
+
+def test_a_guest_in_play_changes_house_and_nothing_a_house_gave(
+    path: Path, houses: Catalog
+):
+    """What they were created with stays as it was."""
+    for house, origin in (("house_criamon", ""), ("house_bjornaer", "house_bjornaer")):
+        seed(path, replace(MAKING, type="magus"))
+        with writer_on(path, catalog=houses) as writer:
+            send(writer, path, ChooseHouse, actor=Desk(), house=house)
+        seed(path, replace(held(path)[0], play_state="In Play"))
+        gifts = of_house(path)[1]
+        assert gifts
+        with writer_on(path, catalog=houses) as writer:
+            take = partial(send, writer, path, TakeVirtueOrFlaw, actor=Desk())
+            named = partial(take, entry=ref(GUEST, "house_tytalus"))
+            assert_refused_unchanged(writer, path, named)
+            assert isinstance(take(entry=ref(GUEST)), Applied)
+            assert of_house(path) == ("house_criamon", gifts, origin)
+            assert isinstance(drop(writer, path, GUEST, origin, actor=Desk()), Applied)
+            assert of_house(path) == (house, gifts, "")
 
 
 def test_a_guest_is_checked_as_of_the_house_they_were_made_in(

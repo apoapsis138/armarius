@@ -300,20 +300,25 @@ class OtherHouse:
     unnamed: str
 
 
-def other_house(context: RuleContext) -> OtherHouse | None:
-    """What they hold that makes them of one House and created in another, as
-    Guest of House Criamon does (DE p. 84)."""
+def other_houses(context: RuleContext) -> Iterator[OtherHouse]:
+    """Each thing they hold that makes them of one House and created in another,
+    as Guest of House Criamon does (DE p. 84)."""
     for entry, held, fact in facts_in_force(context, CreatedAsAnotherHouse):
         [blank] = (each for each in entry.blanks if each.name == fact.chosen)
         chosen = entry.answer(held, fact.chosen)
-        return OtherHouse(
+        yield OtherHouse(
             held=held,
             house=fact.house,
             blank=fact.chosen,
             origin=chosen.value if chosen else "",
             unnamed=blank.or_none,
         )
-    return None
+
+
+def other_house(context: RuleContext) -> OtherHouse | None:
+    """The first of `other_houses`, as `join_house` and `settled` let nobody
+    take a second."""
+    return next(other_houses(context), None)
 
 
 def created_house(context: RuleContext) -> str | None:
