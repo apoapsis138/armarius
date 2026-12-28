@@ -4,10 +4,10 @@ says an author went wrong (ADR 0049)."""
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
 from enum import Enum
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import pytest
@@ -697,12 +697,12 @@ def test_the_definitive_edition_is_read_once_and_cannot_be_changed():
         seen.add(id(value))
         if isinstance(value, list | dict | set | bytearray):
             changeable.add(type(value).__name__)
-        elif isinstance(value, Mapping):
+        elif isinstance(value, MappingProxyType):
             left += [*value.keys(), *value.values()]
         elif isinstance(value, tuple | frozenset):
             left += value
         elif is_dataclass(value) and not isinstance(value, type):
-            if type(value).__setattr__ is object.__setattr__:  # not frozen
+            if not type(value).__dict__["__dataclass_params__"].frozen:
                 changeable.add(type(value).__name__)
             left += [getattr(value, field.name) for field in fields(value)]
         elif not isinstance(value, str | int | float | bytes | Enum | type | None):
