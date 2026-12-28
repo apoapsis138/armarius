@@ -230,7 +230,11 @@ class MagicalTradition(CatalogEntry):
             with naming("suggested"):
                 raise ValueError("suggested must not repeat an entry")
         house_entries = {gift.entry for gift in self.house_gifts}
-        if any(entry in house_entries for entry in self.required.entries):
+        required_fixed = (
+            *self.required.entries,
+            *(flaw.entry for flaw in self.required.flaws),
+        )
+        if any(entry in house_entries for entry in required_fixed):
             with naming("required"):
                 raise ValueError("required entries must not repeat a house gift")
         if any(choice.key in HOUSE_SLOT_KEYS for choice in self.required.choices):

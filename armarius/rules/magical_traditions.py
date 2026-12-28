@@ -258,7 +258,11 @@ def _strip_before_house(
         return remove_grants(context.character, _by_tradition)
     before = with_copy_ids(context.character)
     house_ids = {pick.entry.id for pick in house_picks}
-    goes = [t for t in before.virtues_and_flaws if t.grant and t.grant.by_tradition]
+    goes = [
+        t
+        for t in before.virtues_and_flaws
+        if t.grant and t.grant.by_tradition and context.catalog.get(t.id) is not None
+    ]
     for given in all_given(context.catalog, gifts, required_picks):
         if given.entry.id in house_ids:
             continue
@@ -270,24 +274,32 @@ def _strip_before_house(
 
 
 def _existing_house_picks(
-    catalog: Catalog, character: Character, tradition: MagicalTradition
+    catalog: Catalog,
+    character: Character,
+    tradition: MagicalTradition | None,
 ) -> tuple[Pick, ...]:
-    """Carry forward valid held House slot answers for `tradition` (such as an
-    `'or similar'` swap) when `ChooseHouse` is submitted with no picks."""
-    if not tradition.house_gifts:
-        return ()
-    by_slot = {gift.slot: gift for gift in tradition.house_gifts}
+    """Carry forward valid held House slot answers when `ChooseHouse` is
+    submitted with no picks for a character already in a listed tradition."""
+    by_slot = (
+        {gift.slot: gift for gift in tradition.house_gifts}
+        if tradition and tradition.house_gifts
+        else None
+    )
     carried: list[Pick] = []
     for taken in character.virtues_and_flaws:
         grant = taken.grant
         if not (grant and grant.by_house and grant.choice in HOUSE_SLOT_KEYS):
             continue
-        gift = by_slot.get(grant.choice)
-        if gift is None:
+        if catalog.get(taken.id) is None:
             continue
         ref = catalog.ref_of(taken)
-        if ref == gift.entry or (
-            gift.or_similar and _is_similar_entry(catalog, gift.entry, ref)
+        if by_slot is None:
+            carried.append(Pick(choice=grant.choice, entry=ref, realm=taken.realm))
+            continue
+        gift = by_slot.get(grant.choice)
+        if gift is not None and (
+            ref == gift.entry
+            or (gift.or_similar and _is_similar_entry(catalog, gift.entry, ref))
         ):
             carried.append(Pick(choice=grant.choice, entry=ref, realm=taken.realm))
     return tuple(carried)
@@ -296,7 +308,7 @@ def _existing_house_picks(
 def _existing_required_picks(
     catalog: Catalog, character: Character, tradition: MagicalTradition
 ) -> tuple[Pick, ...]:
-    """Carry forward currently held `by_tradition` choice answers when
+    """Carry forward currently held loaded `by_tradition` choice answers when
     `ChooseHouse` reapplies the character's existing tradition with no new
     required picks."""
     keys = {choice.key for choice in tradition.required.choices}
@@ -311,6 +323,7 @@ def _existing_required_picks(
         and taken.grant.by_tradition
         and taken.grant.by == tradition.id
         and taken.grant.choice in keys
+        and catalog.get(taken.id) is not None
     )
 
 
@@ -551,7 +564,14 @@ def choose_house_with_tradition(
             )
         if tradition_picks or suggested:
             raise ValueError("No listed tradition was chosen for those picks.")
-        return join_house(context, house, picks, origin)
+        carried = picks or (
+            _existing_house_picks(context.catalog, context.character, None)
+            if context.character.tradition_id is not None
+            and house is not None
+            and house.id == context.character.house
+            else ()
+        )
+        return join_house(context, house, carried, origin)
     return _apply_house_and_tradition(
         context,
         house,
@@ -652,7 +672,9 @@ def _check_required(
     created = as_created(replace(context, character=with_copy_ids(context.character)))
     catalog = created.catalog
     held, _ = held_entries(created)
-    counted_taken = [taken for _, taken in held]
+    counted_taken = [
+        taken for _, taken in held if not (taken.grant and taken.grant.by_house)
+    ]
     missing: list[EntryRef] = []
     for ref in tradition.required.entries:
         if not any(catalog.are_alike(taken, ref) for taken in counted_taken):
@@ -692,13 +714,31 @@ def _choice_matches(
         for _, taken in held
         if taken.grant and taken.grant.by_tradition and taken.grant.choice == choice.key
     ]
-    if marked:
-        return marked
     eligible = [
         (entry, taken)
         for entry, taken in held
         if not (taken.grant and taken.grant.by_house)
     ]
+    if marked:
+        if (
+            isinstance(choice, OpenSlot)
+            and choice.or_minors > 1
+            and len(marked) < choice.or_minors
+            and not any(
+                entry.size == choice.size
+                for entry, taken in eligible
+                if taken in marked
+            )
+        ):
+            extra = [
+                taken
+                for entry, taken in eligible
+                if taken not in marked
+                and entry.size != choice.size
+                and fits_slot(choice, entry, taken)
+            ]
+            return [*marked, *extra[: choice.or_minors - len(marked)]]
+        return marked
     if isinstance(choice, OpenSlot):
         exact = [
             taken

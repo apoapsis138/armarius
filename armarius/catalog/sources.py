@@ -333,9 +333,9 @@ def _alike(one: SourceEntry, other: SourceEntry) -> bool:
 
 def _required_shape(grants: Grants) -> object:
     """Structural equality key for `MagicalTradition.required`, ignoring
-    display-only wording (`name` and `about`) so prose fixes fit."""
+    display-only wording (`name` and `about`) while keeping entry order."""
     return (
-        frozenset(grants.entries),
+        grants.entries,
         frozenset(grants.abilities),
         frozenset(grants.reputations),
         frozenset((pick.key, frozenset(pick.options)) for pick in grants.picks),

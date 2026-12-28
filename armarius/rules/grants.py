@@ -317,13 +317,28 @@ def give(
     ValueError for any other pick they can't take again."""
     before = with_copy_ids(context.character)
     own_existing = (
-        [t for t in before.virtues_and_flaws if not (t.grant and among(t.grant))]
+        [
+            t
+            for t in before.virtues_and_flaws
+            if not (t.grant and (among(t.grant) or t.grant.by_house))
+        ]
         if keep_existing
         else []
     )
     new: list[Given] = []
     stays: list[Given] = []
-    goes = [t for t in before.virtues_and_flaws if t.grant and among(t.grant)]
+    same_givers = {_giver(gift.mark) for gift in gifts}
+    goes = [
+        t
+        for t in before.virtues_and_flaws
+        if t.grant
+        and among(t.grant)
+        and not (
+            keep_existing
+            and _giver(t.grant) in same_givers
+            and context.catalog.get(t.id) is None
+        )
+    ]
     for given in all_given(context.catalog, gifts, picks):
         if keep_existing and any(
             context.catalog.are_alike(held, given.entry) for held in own_existing
