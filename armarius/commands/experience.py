@@ -121,30 +121,46 @@ class SetCreationXp(CreationCommand):
     #: The age they reached in the year it is from, for a budget that gives
     #: each year's apart. What other years paid stays.
     age: int | None = None
+    #: Whether to replace every year's lines for each named Art or Ability
+    #: (valid only while a yearly budget is spent as one lump sum).
+    all_years: bool = False
 
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
-        character, words = _set_budget(context, self.budget, self.spends, self.age)
+        character, words = _set_budget(
+            context, self.budget, self.spends, self.age, all_years=self.all_years
+        )
         _keep(change, context, character)
         return words
 
 
 def _set_budget(
-    context: RuleContext, budget: str, spends: tuple[XpSpend, ...], age: int | None
+    context: RuleContext,
+    budget: str,
+    spends: tuple[XpSpend, ...],
+    age: int | None,
+    *,
+    all_years: bool = False,
 ) -> tuple[Character, str]:
     """The character with the budget paying for just what `spends` says in that
     year, and what was done in words. Refusal if any of it can't be."""
     stage, unopened = _asked_stage(context, budget)
     catalog, character, said = context.catalog, context.character, list[str]()
-    all_years = bool(stage.follows and takes_no_year(context, stage) and age is None)
+    if all_years and (
+        not stage.follows or not takes_no_year(context, stage) or age is not None
+    ):
+        raise Refusal(
+            f"{stage.label()} is spent year by year now; reload to edit one year."
+        )
     paid = Counter[tuple[str, str, str]]()
+    dated = set[tuple[str, str, str]]()
     for line in spends_of(character):
-        if (
-            line.budget == budget
-            and (all_years or line.age == age)
-            and line.buys != "spells"
-        ):
-            row = spend_row(character, line.buys, line.target, line.detail)
+        if line.budget != budget or line.buys == "spells":
+            continue
+        row = spend_row(character, line.buys, line.target, line.detail)
+        if line.age is not None:
+            dated.add(row)
+        if all_years or line.age == age:
             paid[row] += line.amount
     unopened = unopened or _year_refused(context, stage, age)
     if unopened and not paid:
@@ -159,6 +175,16 @@ def _set_budget(
             key = spend_row(context.character, buys, spend.target, spend.detail)
         except ValueError as error:
             raise Refusal("The catalog has no such Art or Ability.") from error
+        if (
+            not all_years
+            and stage.follows
+            and age is None
+            and takes_no_year(context, stage)
+            and key in dated
+        ):
+            raise Refusal(
+                f"{stage.label()} is spent as one lump sum now; reload and try again."
+            )
         # One of a source out of play can still be taken back.
         less = spend.amount <= paid[key]
         if (
@@ -278,7 +304,19 @@ class DeclareLabSeasons(CreationCommand):
 
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
-        stage = _stage(context, self.budget)
+        stage, unopened = _asked_stage(context, self.budget)
+        if unopened:
+            existing = next(
+                (
+                    line.seasons
+                    for line in context.character.creation_ledger
+                    if isinstance(line, LabSeasons)
+                    and (line.budget, line.age) == (self.budget, self.age)
+                ),
+                0,
+            )
+            if not (existing and self.seasons < existing):
+                raise Refusal(unopened)
         try:
             character = declare_lab_seasons(
                 context.character, stage, self.age, self.seasons

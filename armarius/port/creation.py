@@ -60,6 +60,14 @@ SIDES: Final[Mapping[VirtueKind, str]] = {"virtue": "Virtues", "flaw": "Flaws"}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Edit[T]:
+    """Something typed over what was saved."""
+
+    over: T
+    now: T
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Meter:
     """How much of a creation budget is spent."""
 
@@ -85,7 +93,10 @@ class Meter:
     @property
     def words(self) -> str:
         """What is spent of the whole, with what is left."""
-        said = f"{self.spent} of {self.total} {self.unit}, {self.bare_left}"
+        if self.total < 0:
+            said = f"{self.spent} {self.unit} spent, {self.bare_left}"
+        else:
+            said = f"{self.spent} of {self.total} {self.unit}, {self.bare_left}"
         return f"{said} ({self.note})" if self.note else said
 
     @property
@@ -155,6 +166,7 @@ class Subject:
         spends: tuple[XpSpend, ...],
         *,
         age: int | None = None,
+        all_years: bool = False,
     ) -> SetCreationXp:
         return SetCreationXp(
             actor=self.actor,
@@ -163,6 +175,7 @@ class Subject:
             budget=stage.id,
             spends=spends,
             age=age,
+            all_years=all_years,
         )
 
 

@@ -53,6 +53,7 @@ from ..seats import Viewer
 from ..store import SagaReads
 from .ability_edits import ability_acts, spent_on
 from .creation import (
+    Edit,
     Meter,
     Picked,
     Subject,
@@ -290,14 +291,6 @@ class XpRow:
     #: An Art's total as the rules work it out, and where the Art is printed.
     breakdown: Breakdown | None = None
     citation: Citation | None = None
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Edit[T]:
-    """Something typed over what was saved."""
-
-    over: T
-    now: T
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -708,12 +701,17 @@ class _XpTable:
         if not (xp_changed or spec_changed):
             return XpTableSave()
         cmd_age = self.age if self.by_year else None
+        all_years = self._is_lump
         if art := as_art(key):
             if xp is None or self._paid_in_arts().get(art) != xp.over:
                 return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
+            if not self.allows_new and xp.now > xp.over:
+                return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
             spend = XpSpend(target=art, amount=xp.now)
             return XpTableSave(
-                command=self.found.spend(self.step.stage, (spend,), age=cmd_age)
+                command=self.found.spend(
+                    self.step.stage, (spend,), age=cmd_age, all_years=all_years
+                )
             )
         _, at_char = self._snapshots()
         held, paid = self._held(added, at_char), self._paid_abilities()
@@ -725,29 +723,34 @@ class _XpTable:
         if resolved not in held:
             return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
         ability = held[resolved]
+        whole = ability_held(self.found.character, ability.id, ability.detail)
         saved_xp = paid.get(self._row(ability), 0)
         if (xp is not None and saved_xp != xp.over) or (
-            specialty is not None and ability.specialty != specialty.over
+            specialty is not None and whole.specialty != specialty.over
         ):
+            return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
+        if not self.allows_new and xp is not None and xp.now > xp.over:
             return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
         target_xp = xp.now if xp is not None else saved_xp
         said = (
             specialty.now.strip()
-            if specialty is not None and specialty.now.strip() != ability.specialty
+            if specialty is not None and specialty.now.strip() != whole.specialty
             else None
         )
         # On a held 0-xp row, keep a typed Specialty until xp is typed too.
         if (
             target_xp == 0
             and saved_xp == 0
-            and ability.xp == 0
-            and ability.granted_xp == 0
+            and whole.xp == 0
+            and whole.granted_xp == 0
             and said is not None
         ):
             return XpTableSave()
-        spend = row_spend(ability, saved_xp, target_xp, said)
+        spend = row_spend(whole, saved_xp, target_xp, said)
         return XpTableSave(
-            command=self.found.spend(self.step.stage, (spend,), age=cmd_age)
+            command=self.found.spend(
+                self.step.stage, (spend,), age=cmd_age, all_years=all_years
+            )
         )
 
     def _held(

@@ -16,6 +16,7 @@ from ..rules import (
     label_of,
     renameable,
     spends_of,
+    takes_no_year,
 )
 from ..seats import Viewer
 from ..store import SagaReads
@@ -99,6 +100,10 @@ class DeleteAbilityForm:
         held = _meant(found, self.ability, self.detail)
         row = ability_row(found.character, self.ability, self.detail)
         scoped = self.by_year or self.age is not None
+        if stage.follows:
+            lump = takes_no_year(found.context, stage)
+            if scoped == lump:
+                return None
         paid = found.pays(stage, age=self.age, by_year=scoped).get(row, 0)
         if held is None or not _deletable(found, held, paid):
             return None
@@ -112,8 +117,12 @@ class DeleteAbilityForm:
         says = (
             f"{lost} {_what_stays(found.context, held, stage, paid, self.age, scoped)}"
         ).strip()
+        all_years = bool(stage.follows and not scoped)
         command = found.spend(
-            stage, (row_spend(held, paid, 0),), age=self.age if scoped else None
+            stage,
+            (row_spend(held, paid, 0),),
+            age=self.age if scoped else None,
+            all_years=all_years,
         )
         return FormRequest(
             title=f"Delete {name}?",

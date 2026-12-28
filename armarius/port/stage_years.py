@@ -31,7 +31,7 @@ from ..rules.ledger import lab_seasons
 from ..rules.stage_years import Years, given_once, year_left, yearly_vis
 from ..seats import Viewer
 from ..store import SagaReads
-from .creation import Meter, Subject, called, number, subject, text
+from .creation import Edit, Meter, Subject, called, number, subject, text
 from .form_retry import OUT_OF_DATE
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 
@@ -75,6 +75,8 @@ class YearStripView:
     lab_seasons: int
     lab_taken: int
     lab_editable: bool
+    #: Upper bound for the lab-seasons control (4 when open & in range, else current).
+    lab_max: int
     vis_pawns: int | None
     vis_text: str
     vis_short: str
@@ -89,6 +91,8 @@ class LabYearRow:
     year_label: str
     in_range: bool
     seasons: int
+    #: Upper bound for the inline spinbox (4 when open & in range, else current).
+    lab_max: int
     points_taken: int
     delete: Act
 
@@ -131,6 +135,39 @@ def no_years_note(stage: CreationStage) -> str:
     )
 
 
+def _in_range_choice(
+    *,
+    at_age: int,
+    number: int,
+    total_years: int,
+    carried: int,
+    per_year: int,
+    bonus: int,
+    seasons: int,
+    season_cost: int,
+    spent: int,
+) -> YearChoice:
+    taken = min(per_year, seasons * season_cost)
+    left = carried + per_year + bonus - taken - spent
+    mark: Mark = "✘" if left < 0 else ("✔" if left == 0 else "☞")
+    closed = f"Year {number} of {total_years}, age {at_age}"
+    pts = f"{abs(left)} over" if left < 0 else f"{left} left"
+    lab_tag = f" · {seasons} lab" if seasons else ""
+    return YearChoice(
+        age=at_age,
+        number=number,
+        total_years=total_years,
+        in_range=True,
+        mark=mark,
+        left=left,
+        carried=carried,
+        lab_seasons=seasons,
+        lab_taken=taken,
+        closed_label=closed,
+        list_label=f"{closed} · {pts}{lab_tag}",
+    )
+
+
 def year_choices(context: RuleContext, stage: CreationStage) -> tuple[YearChoice, ...]:
     """Every valid year in order (with running carry-over), plus any
     out-of-range or no-year spends/lab seasons marked ✘."""
@@ -146,38 +183,52 @@ def year_choices(context: RuleContext, stage: CreationStage) -> tuple[YearChoice
     choices: list[YearChoice] = []
     total_years = years.count
     listed_count = min(total_years, _MAX_LISTED_YEARS)
+    listed_ages: set[int] = set()
     running = 0
     if listed_count:
         start = years.first
         for offset in range(listed_count):
             at_age = start + offset
-            number = offset + 1
-            carried = running
-            seasons = lab_by_age.get(at_age, 0)
-            taken = min(per_year, seasons * season_cost)
-            spent = spent_by_age.get(at_age, 0)
-            bonus = once if offset == 0 else 0
-            left = carried + per_year + bonus - taken - spent
-            running = left
-            mark: Mark = "✘" if left < 0 else ("✔" if left == 0 else "☞")
-            closed = f"Year {number} of {total_years}, age {at_age}"
-            pts = f"{abs(left)} over" if left < 0 else f"{left} left"
-            lab_tag = f" · {seasons} lab" if seasons else ""
-            choices.append(
-                YearChoice(
-                    age=at_age,
-                    number=number,
-                    total_years=total_years,
-                    in_range=True,
-                    mark=mark,
-                    left=left,
-                    carried=carried,
-                    lab_seasons=seasons,
-                    lab_taken=taken,
-                    closed_label=closed,
-                    list_label=f"{closed} · {pts}{lab_tag}",
-                )
+            listed_ages.add(at_age)
+            choice = _in_range_choice(
+                at_age=at_age,
+                number=offset + 1,
+                total_years=total_years,
+                carried=running,
+                per_year=per_year,
+                bonus=once if offset == 0 else 0,
+                seasons=lab_by_age.get(at_age, 0),
+                season_cost=season_cost,
+                spent=spent_by_age.get(at_age, 0),
             )
+            running = choice.left
+            choices.append(choice)
+        beyond = sorted(
+            {
+                at
+                for at in spent_by_age
+                if at is not None and at in years and at not in listed_ages
+            }
+            | {at for at in lab_by_age if at in years and at not in listed_ages}
+        )
+        last_offset = listed_count - 1
+        for at_age in beyond:
+            offset = at_age - start
+            running += (offset - last_offset - 1) * per_year
+            choice = _in_range_choice(
+                at_age=at_age,
+                number=offset + 1,
+                total_years=total_years,
+                carried=running,
+                per_year=per_year,
+                bonus=0,
+                seasons=lab_by_age.get(at_age, 0),
+                season_cost=season_cost,
+                spent=spent_by_age.get(at_age, 0),
+            )
+            running = choice.left
+            last_offset = offset
+            choices.append(choice)
 
     extras = {at for at in spent_by_age if at is None or at not in years} | {
         at for at in lab_by_age if at not in years
@@ -253,7 +304,7 @@ def year_meter(context: RuleContext, stage: CreationStage, at_age: int | None) -
     return Meter(
         label=label,
         spent=spent,
-        total=max(0, available),
+        total=available,
         unit="xp" if stage.unit == "experience point" else unit,
         note=note,
     )
@@ -301,14 +352,18 @@ def year_strip(
     idx = pick_year_index(choices, chosen_age, has_chosen=has_chosen)
     selected = choices[idx]
     pawns, vis_text, vis_short, vis_tooltip = _vis_lines(context, stage, selected.age)
-    lab_editable = (
+    can_grow = (
         stage.lab_work is not None
         and selected.age is not None
-        and (
-            (selected.in_range and is_open_to(context, stage))
-            or selected.lab_seasons > 0
-        )
+        and selected.in_range
+        and is_open_to(context, stage)
     )
+    lab_editable = can_grow or (
+        stage.lab_work is not None
+        and selected.age is not None
+        and selected.lab_seasons > 0
+    )
+    lab_max = _MOST_SEASONS if can_grow else selected.lab_seasons
     return YearStripView(
         stage_id=stage.id,
         choices=choices,
@@ -319,6 +374,7 @@ def year_strip(
         lab_seasons=selected.lab_seasons,
         lab_taken=selected.lab_taken,
         lab_editable=lab_editable,
+        lab_max=lab_max,
         vis_pawns=pawns,
         vis_text=vis_text,
         vis_short=vis_short,
@@ -343,6 +399,7 @@ def lab_years_view(found: Subject, stage: CreationStage) -> LabYearsView | None:
         f"({ab_name} × {per}, not kept year to year)"
     )
 
+    is_open = is_open_to(context, stage)
     declared = sorted(lab_seasons(context, stage.id), key=lambda each: each.age)
     declared_ages = {each.age for each in declared}
     rows: list[LabYearRow] = []
@@ -369,13 +426,14 @@ def lab_years_view(found: Subject, stage: CreationStage) -> LabYearsView | None:
                 year_label=year_label,
                 in_range=in_range,
                 seasons=held.seasons,
+                lab_max=_MOST_SEASONS if (in_range and is_open) else held.seasons,
                 points_taken=taken,
                 delete=delete,
             )
         )
 
     can_add = (
-        is_open_to(context, stage)
+        is_open
         and bool(years)
         and len(declared_ages & _listed_ages(years))
         < min(years.count, _MAX_LISTED_YEARS)
@@ -399,18 +457,22 @@ def lab_seasons_command(
     catalog: Catalog,
     *,
     age: int,
-    seasons: int,
+    seasons: Edit[int],
 ) -> LabSeasonsSave:
-    """Prepare `DeclareLabSeasons` against a fresh snapshot, or unchanged/refused."""
+    """Prepare `DeclareLabSeasons` against a fresh snapshot, checking the
+    baseline `seasons.over` so concurrent changes aren't overwritten."""
     try:
         check_int(age, "age", minimum=0)
-        check_int(seasons, "seasons", minimum=0)
+        check_int(seasons.over, "saved seasons", minimum=0)
+        check_int(seasons.now, "seasons", minimum=0)
     except ValueError as error:
         return LabSeasonsSave(refused=Refused("invalid", str(error)))
-    if seasons > _MOST_SEASONS:
+    if seasons.now > _MOST_SEASONS:
         return LabSeasonsSave(
             refused=Refused("invalid", f"A year has at most {_MOST_SEASONS} seasons.")
         )
+    if seasons.now == seasons.over:
+        return LabSeasonsSave()
     with saga.snapshot():
         found = subject(saga, viewer, character_id, catalog)
         if found is None:
@@ -421,11 +483,7 @@ def lab_seasons_command(
                 )
             return LabSeasonsSave(refused=Refused("stale", OUT_OF_DATE))
         stage = found.context.budget(stage_id)
-        if (
-            stage is None
-            or stage.lab_work is None
-            or not is_open_to(found.context, stage)
-        ):
+        if stage is None or stage.lab_work is None:
             return LabSeasonsSave(refused=Refused("stale", OUT_OF_DATE))
         current = next(
             (
@@ -435,8 +493,12 @@ def lab_seasons_command(
             ),
             0,
         )
-        if seasons == current:
-            return LabSeasonsSave()
+        if current != seasons.over:
+            return LabSeasonsSave(refused=Refused("stale", OUT_OF_DATE))
+        years, _ = years_given(found.context, stage)
+        can_grow = is_open_to(found.context, stage) and age in years
+        if seasons.now > current and not can_grow:
+            return LabSeasonsSave(refused=Refused("stale", OUT_OF_DATE))
         return LabSeasonsSave(
             command=DeclareLabSeasons(
                 actor=found.actor,
@@ -444,7 +506,7 @@ def lab_seasons_command(
                 character_id=character_id,
                 budget=stage_id,
                 age=age,
-                seasons=seasons,
+                seasons=seasons.now,
             )
         )
 
