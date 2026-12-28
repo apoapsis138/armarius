@@ -8,7 +8,7 @@ from ..catalog import DE_BOOK, Catalog, Citation, CitedTable, EntryRef
 from ..records import Character, NonBlankText, Reputation, check_int
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
-from .modifiers import held_entries
+from .modifiers import given_reputations
 from .scores import score_from_xp, xp_for_score
 
 REPUTATION_CITATION = Citation(book=DE_BOOK, page=28, verified=True)
@@ -89,8 +89,7 @@ def held_reputations(context: RuleContext) -> tuple[HeldReputation, ...]:
                 entry, f"{catalog.label(taken)}: {content}", reputation.score
             ),
         )
-        for entry, taken in held_entries(context)[0]
-        for reputation in entry.reputations(taken)
+        for entry, taken, reputation in given_reputations(context)
         if (content := catalog.answered(entry, taken, reputation.content)) is not None
     )
     return kept + given

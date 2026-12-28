@@ -496,34 +496,9 @@ PINNED_APPROVED_AT_TABLE = 281
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
 #: Lower `MAX_RESCUING_IN_MOMENT_2` as entries are wired, and empty the set
 #: before raising `COMPLETED_MOMENT_COUNT` past Moment 2.
-MAX_RESCUING_IN_MOMENT_2 = 77
+MAX_RESCUING_IN_MOMENT_2 = 65
 RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
     {
-        (
-            "vf_magister_in_medicina",
-            "If Poor, the calamity behind it and a bad Reputation of 2",
-        ),
-        (
-            "vf_doctor_in_faculty",
-            "If Poor, the calamity behind it and a bad Reputation of 2",
-        ),
-        (
-            "vf_perfectus",
-            "The Vow they should normally take, and the danger from the Church",
-        ),
-        (
-            "vf_troubadour_trobairitz",
-            "A Reputation for their material and for courtly love, which they should have",
-        ),
-        (
-            "vf_arcane_lore",
-            "Parma Magica only with The Gift, and then an Enemy in the Order of Hermes "
-            "unless they are a magus or join it",
-        ),
-        (
-            "vf_forgettable_face",
-            "Nor any other Virtue of great beauty, charisma or commanding presence",
-        ),
         (
             "vf_restricted_learning",
             "That they pick five Abilities, no more and no fewer",
@@ -531,22 +506,6 @@ RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
         (
             "vf_restricted_learning",
             "They can't use an Ability they have no score in",
-        ),
-        ("vf_clan_ilfetu", "Magic Lore specialty in the Great Beasts"),
-        (
-            "vf_demonic_blood",
-            "A Virtue that ties them to a realm other than the Infernal, which they "
-            "can't take",
-        ),
-        ("vf_demonic_might", "No more than half of their Virtues may be this one"),
-        ("vf_demonic_powers", "No more than half of their Virtues may be this one"),
-        (
-            "vf_folk_magic",
-            "No Healing with Infernal Lore, and no Evil Eye with Dominion Lore",
-        ),
-        (
-            "vf_strong_angelic_heritage",
-            "Supernatural powers of another realm, which they can't have",
         ),
         ("vf_apprentice", "The master's orders, and the troupe's approval"),
         ("vf_lasiq", "A band of up to six fida'is, and the status they pretend to"),

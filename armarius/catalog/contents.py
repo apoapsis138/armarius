@@ -20,11 +20,12 @@ from ..records import (
     parse_catalog_id,
 )
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
+from .blanks import Blank, folded_choice
 from .creation import CreationStage, GivenStage
 from .entries import ArtEntry
 from .shapes import NAME_BLANK, Authored, CatalogEntry, EntryRef, Held, folded, naming
 from .tables import CitedTable, measure_spec
-from .virtues import Blank, VirtueFlawAllowance, VirtueOrFlaw, folded_choice, ids_chosen
+from .virtues import VirtueFlawAllowance, VirtueOrFlaw, ids_chosen
 from .vocabulary import TYPE_BLANK, AbilityType, TableMeasure
 
 

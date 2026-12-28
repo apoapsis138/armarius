@@ -305,6 +305,15 @@ def test_a_status_opens_what_the_book_says_and_what_was_chosen(
     assert allowed == opened
 
 
+def test_arcane_lore_opens_parma_magica_only_to_the_gifted():
+    """DE p. 70."""
+    catalog, parma = load_definitive_edition(), "ab_parma_magica"
+    for gift, allowed in (((), False), ((TakenEntry(id="vf_the_gift"),), True)):
+        held = (TakenEntry(id="vf_arcane_lore"), *gift)
+        said = answer(catalog, LATER, parma, "", virtues_and_flaws=held)
+        assert said.allowed == allowed
+
+
 def test_an_answer_names_the_widest_opener_and_can_leave_one_closer_out(ours: Catalog):
     """DE p. 119: what Ability Block closes must otherwise be learnable."""
     holds = ("vf_lore", "vf_arcane", "vf_block")

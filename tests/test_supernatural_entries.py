@@ -231,6 +231,11 @@ SEER, FAERIE_SEER = (
     _taken("vf_folk_magic", magic="divination", realm=realm)
     for realm in ("infernal", "faerie")
 )
+DEVILS_HEALER = _taken("vf_folk_magic", magic="healing", realm="infernal")
+ANGELS_EYE, DEVILS_EYE = (
+    _taken("vf_folk_magic", magic="evil_eye", realm=realm)
+    for realm in ("divine", "infernal")
+)
 
 
 @pytest.mark.parametrize(
@@ -248,6 +253,19 @@ SEER, FAERIE_SEER = (
         (75, ("companion", BLOOD, UNAGING), ("companion", BLOOD)),
         (110, ("companion", FAY, FAINTER), ("companion", FAY)),
         (81, ("companion", HEALER, SEER), ("companion", HEALER, FAERIE_SEER)),
+        (81, ("companion", DEVILS_HEALER), ("companion", HEALER)),
+        (81, ("companion", ANGELS_EYE), ("companion", DEVILS_EYE)),
+        # A copy is of the realm chosen for it, and Magic if none is.
+        (75, ("companion", BLOOD, FIREPROOF), ("companion", BLOOD, DEVILS_EYE)),
+        (75, ("companion", BLOOD, FAERIE_SEER), ("companion", BLOOD, SEER)),
+        (
+            109,
+            ("companion", ANGELIC, NEPHILIM, FIREPROOF),
+            ("companion", ANGELIC, NEPHILIM, HEALER),
+        ),
+        # "no more than half", of all their Virtues.
+        (76, ("companion", BLOOD, MIGHT, MIGHT), ("companion", BLOOD, MIGHT)),
+        (76, ("companion", BLOOD, POWERS, POWERS), ("companion", BLOOD, POWERS)),
     ],
 )
 def test_one_is_marked_with_its_page_while_what_it_asks_is_not_so(

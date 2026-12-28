@@ -8,24 +8,23 @@ from dataclasses import dataclass, field
 from typing import Annotated, ClassVar
 
 from ..records import (
-    BLANK_NAME,
-    MAX_CHOICE_LENGTH,
     SUPERNATURAL_REALMS,
     CharacterType,
     Chosen,
     SupernaturalRealm,
+    TakenEntry,
     check_catalog_id,
     check_int,
-    check_plain_id,
 )
-from .abilities import Ability
+from .asking import Holds
+from .blanks import Blank, Option, folded_choice
 from .conditions import (
     BY_NAME,
     Fact,
     FactOfBlank,
-    Holds,
     Requirement,
     ZeroAlwaysBotches,
+    answers_named,
     check_facts,
 )
 from .creation import CreationRules, CreationXp, KnownAdvice, MustSpend, XpIncrease
@@ -50,14 +49,10 @@ from .shapes import (
     check_counts,
     check_non_blank,
     check_texts,
-    folded,
     naming,
 )
 from .vocabulary import (
-    BLANK_IDS,
     TYPE_BLANK,
-    AbilityType,
-    BlankKind,
     GiftKind,
     HandlerName,
     StatusClass,
@@ -152,7 +147,10 @@ class VirtueFlawAllowance(CatalogEntry):
         with naming("requires"):
             check_steps([need.name for need in self.requires])
             check_status((), None, self.requires)
-            if any(need.if_chosen for need in self.requires):
+            if any(
+                need.if_chosen or answers_named(need.condition)
+                for need in self.requires
+            ):
                 raise ValueError("a type of character has no blanks")
         check_counts(
             self,
@@ -201,87 +199,6 @@ def check_realm(realm: SupernaturalRealm | None, *, tainted: bool) -> None:
     """ValueError if a Tainted entry says it is of a realm but the Infernal."""
     if tainted and realm not in (None, "infernal"):
         raise ValueError("a Tainted entry is always of the Infernal realm")
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Option(Authored):
-    """One of the few things the book lists for a blank."""
-
-    id: str
-    name: str
-
-    def __post_init__(self) -> None:
-        check_plain_id(self.id, "option id")
-        check_non_blank(self.name, "option name")
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Blank(Authored):
-    """Something an entry leaves to whoever takes it, and what fills it."""
-
-    #: As the entry's name has it in braces, if it does.
-    name: str
-    kind: BlankKind
-    #: What may fill it, for a list.
-    options: tuple[Option, ...] = ()
-    #: The types of Ability that may fill it, for an Ability; any, if none is said.
-    types: tuple[AbilityType, ...] = ()
-    #: Whether Language Abilities are barred from filling an Ability blank.
-    no_languages: bool = False
-    #: Whether two copies with different answers to it are different choices.
-    tells_apart: bool = True
-    #: What must have been chosen for a list before it for this to be asked;
-    #: anything, if None.
-    if_chosen: Answer | None = None
-    #: Whether one or more different Abilities fill it, each a choice of its own.
-    several: bool = False
-
-    def __post_init__(self) -> None:
-        with naming("name"):
-            if not BLANK_NAME.fullmatch(self.name):
-                raise ValueError("a blank is named in lower-case words")
-            if len(self.name) > MAX_CHOICE_LENGTH:
-                raise ValueError("a blank's name is too long")
-        ids = [option.id for option in self.options]
-        with naming("options"):
-            if (self.kind == "list") != bool(ids):
-                raise ValueError("a list needs its options, and nothing else has any")
-            if len(set(ids)) != len(ids):
-                raise ValueError("each option has an id of its own")
-        if self.types and self.kind != "ability":
-            raise BadField("only an Ability has a type", "types")
-        if self.no_languages and self.kind != "ability":
-            raise BadField("only an Ability can be a Language", "no_languages")
-        if self.several and self.kind != "ability":
-            raise BadField("only an Ability blank takes several", "several")
-
-    @property
-    def asks_for_an_entry(self) -> bool:
-        """Whether what fills it is the id of a catalog entry."""
-        return self.kind == "ability"
-
-    def takes(self, ability: Ability) -> bool:
-        """Whether an Ability blank may be filled with that one."""
-        return (not self.types or ability.type in self.types) and not (
-            self.no_languages and ability.is_language
-        )
-
-    @property
-    def ids(self) -> tuple[str, ...]:
-        """The ids that may fill it, if they are few and always the same."""
-        return tuple(each.id for each in self.options) or BLANK_IDS.get(self.kind, ())
-
-    def shown(self, value: str) -> str:
-        """`value` as the book writes it."""
-        for option in self.options:
-            if option.id == value:
-                return option.name
-        return value.capitalize() if value in self.ids else value
-
-
-def folded_choice(chosen: Chosen) -> tuple[str, str, str]:
-    """`chosen` as it compares, whatever its spaces and case."""
-    return chosen.blank, folded(chosen.value), folded(chosen.detail)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -475,6 +392,14 @@ class VirtueOrFlaw(CatalogEntry):
                         index,
                         "if_chosen",
                     )
+        for index, need in enumerate(self.requires):
+            if any(each.key not in answers for each in answers_named(need.condition)):
+                raise BadField(
+                    "that isn't an answer to a list of the entry's",
+                    "requires",
+                    index,
+                    "condition",
+                )
 
     def _check_choice_groups(self) -> None:
         if not self.choice_groups:
@@ -618,6 +543,20 @@ class VirtueOrFlaw(CatalogEntry):
             raise ValueError(f"That is always of the {own.capitalize()} realm.")
         return own or asked or "magic"
 
+    def realm_of(self, held: Held) -> SupernaturalRealm | None:
+        """The realm `held` is of, if it is of any: the one the book says, then
+        the one that fills a blank for it, then the one saved."""
+        if self.own_realm:
+            return self.own_realm
+        if not self.may_have_a_realm(held):
+            return None
+        asks = {blank.name for blank in self.asked_of(held) if blank.kind == "realm"}
+        for chosen in held.choices:
+            for realm in SUPERNATURAL_REALMS:
+                if chosen.blank in asks and chosen.value == realm:
+                    return realm
+        return (isinstance(held, TakenEntry) and held.realm) or "magic"
+
     @property
     def always_changes(self) -> frozenset[TotalKind]:
         """Each total it changes whatever else is so."""
@@ -645,16 +584,18 @@ class VirtueOrFlaw(CatalogEntry):
         )
 
     def reputations(self, held: Held) -> tuple[GivenReputation, ...]:
-        """The Reputations it gives while it is held so."""
+        """The Reputations it gives while it is held so, whether or not each is
+        so now."""
         given = self.grants.reputations
         return tuple(each for each in given if self.was_chosen(each.if_chosen, held))
 
     def gifts(self, held: Held) -> frozenset[GiftKind]:
-        """Which of the gifts a condition may ask of it gives as `held` has it."""
+        """Which of the gifts a condition may ask of it gives as `held` has it,
+        whatever else is so."""
         found: set[GiftKind] = set()
         if self.grants.traits:
             found.add("personality_trait")
-        if any(each.bad for each in self.reputations(held)):
+        if any(each.bad and not each.when for each in self.reputations(held)):
             found.add("bad_reputation")
         return frozenset(found)
 
@@ -675,4 +616,5 @@ class VirtueOrFlaw(CatalogEntry):
             and sort.status_class in (None, self.status_class)
             and (sort.changes is None or sort.changes in self.always_changes)
             and (sort.gives is None or sort.gives in self.gifts(held))
+            and sort.realm in (None, self.realm_of(held))
         )

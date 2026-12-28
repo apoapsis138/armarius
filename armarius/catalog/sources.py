@@ -24,6 +24,7 @@ from ..records import (
     SourceEntry,
     TakenEntry,
 )
+from .blanks import Blank
 from .contents import Catalog, OutOfPlay, PackInfo
 from .grants import Choice, OpenSlot, PickOne, RequiredFlaw
 from .loader import CatalogBuild
@@ -31,7 +32,7 @@ from .packs import PACK_FORMAT_VERSION, ReadPack
 from .reading import CatalogError, parse_entry
 from .references import REFERENCE_CHECKS, given_by, virtues_given
 from .shapes import BOOK_CODES, NAME_BLANK, CatalogEntry
-from .virtues import Blank, VirtueOrFlaw, entry_ids_in, ids_chosen
+from .virtues import VirtueOrFlaw, entry_ids_in, ids_chosen
 
 Labelled = tuple[str, CatalogEntry]
 #: An entry by its id, if anything says what it is.

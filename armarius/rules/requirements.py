@@ -14,6 +14,8 @@ from typing import Final
 
 from ..catalog import (
     DE_BOOK,
+    AnyOf,
+    Asked,
     BarsPositiveReputation,
     Citation,
     HasCharacteristic,
@@ -22,8 +24,11 @@ from ..catalog import (
     IsAged,
     JudgedAtTable,
     Modifier,
+    Not,
+    Part,
     Requirement,
     VirtueOrFlaw,
+    WasAnswered,
 )
 from ..records import TakenEntry
 from .characteristics import age, characteristic_total
@@ -33,7 +38,9 @@ from .modifiers import (
     Standing,
     amounts_added,
     facts_in_force,
+    given_reputations,
     held_entries,
+    made_of,
     matches,
     saved_score,
     social_statuses,
@@ -42,7 +49,10 @@ from .modifiers import (
 from .stage_abilities import meets
 from .taking import as_created
 
-type _Status = tuple[VirtueOrFlaw, TakenEntry]
+#: A Virtue or Flaw, and what the character keeps of it.
+type _Held = tuple[VirtueOrFlaw, TakenEntry]
+#: One that is a Social Status.
+type _Status = _Held
 
 STATUS_CITATION = Citation(book=DE_BOOK, page=63, verified=True)
 
@@ -77,7 +87,8 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
             and entry.was_chosen(need.if_chosen, taken)
         )
         label = context.catalog.label(taken)
-        for check in _asked(created, needs, f"What {label} requires"):
+        step = f"What {label} requires"
+        for check in _asked(created, needs, step, asking=(entry, taken)):
             found.setdefault(check, {})[Concern(taken.copy_id, check.words)] = None
     return tuple(replace(check, about=tuple(about)) for check, about in found.items())
 
@@ -184,11 +195,8 @@ def check_good_reputations(context: RuleContext) -> tuple[Check, ...]:
     gives them one (DE pp. 134-135, 146). A Reputation the storyguide added is
     the storyguide's ruling, which `check_reputations` speaks of."""
     created = as_created(context)
-    giving = [
-        context.catalog.label(taken)
-        for entry, taken in held_entries(created)[0]
-        if not all(reputation.bad for reputation in entry.reputations(taken))
-    ]
+    good = [taken for _, taken, given in given_reputations(created) if not given.bad]
+    giving = [context.catalog.label(taken) for taken in dict.fromkeys(good)]
     if not giving:
         return ()
     found: list[Check] = []
@@ -237,19 +245,42 @@ def _lets(one: _Status, other: _Status, *, by_class: bool = False) -> bool:
 
 
 def _asked(
-    context: RuleContext, needs: tuple[Requirement, ...], entry_step: str = ""
+    context: RuleContext,
+    needs: tuple[Requirement, ...],
+    entry_step: str = "",
+    asking: _Held | None = None,
 ) -> list[Check]:
     return [
         check
         for need in needs
-        if (check := _check(context, need, entry_step)) is not None
+        if (check := _check(context, need, entry_step, asking)) is not None
     ]
 
 
-def _stands(context: RuleContext, need: Requirement) -> tuple[Standing, str]:
+def _part_stands(
+    context: RuleContext, asked: Asked | Part, asking: _Held | None
+) -> Standing:
+    """As `standing`, of what the entry `asking` alone may ask as well: a score,
+    which is what its experience comes to, and an answer of its own."""
+    match asked:
+        case HasScore(any_of=scores):
+            return "met" if any(meets(context, need) for need in scores) else "lacking"
+        case WasAnswered(answer=answer):
+            given = asking is not None and asking[0].was_chosen(answer, asking[1])
+            return "met" if given else "broken"
+        case Not() | AnyOf():
+            return made_of(
+                asked, context, lambda part: _part_stands(context, part, asking)
+            )
+        case _:
+            return standing(asked, context)
+
+
+def _stands(
+    context: RuleContext, need: Requirement, asking: _Held | None = None
+) -> tuple[Standing, str]:
     """How what `need` asks stands, and what to say beside its own words while
-    it isn't so. An Ability's score is what its experience comes to, and a
-    Characteristic is what it counts as."""
+    it isn't so. A Characteristic is what it counts as."""
     match need.condition:
         case IsAged(least=least, most=most, less=less):
             years = age(context)
@@ -262,8 +293,6 @@ def _stands(context: RuleContext, need: Requirement) -> tuple[Standing, str]:
             young = least is not None and years < least
             old = most is not None and years > most
             return "broken" if young or old else "met", said
-        case HasScore(any_of=scores):
-            return "met" if any(meets(context, n) for n in scores) else "lacking", ""
         case HasCharacteristic(characteristic=name, least=least):
             has = characteristic_total(context, name).total
             said = f" It is {_signed(has)}."
@@ -271,13 +300,15 @@ def _stands(context: RuleContext, need: Requirement) -> tuple[Standing, str]:
         case JudgedAtTable():
             return "lacking", ""
         case condition:
-            stands = standing(condition, context)
+            stands = _part_stands(context, condition, asking)
             unsaid = " Something the catalog doesn't have may be what is asked for."
             return stands, unsaid if stands == "unknown" else ""
 
 
-def _check(context: RuleContext, need: Requirement, entry_step: str) -> Check | None:
-    stands, beside = _stands(context, need)
+def _check(
+    context: RuleContext, need: Requirement, entry_step: str, asking: _Held | None
+) -> Check | None:
+    stands, beside = _stands(context, need, asking)
     if stands == "met" and (entry_step or need.strength == "should"):
         return None
     words = "" if stands == "met" else need.words + beside

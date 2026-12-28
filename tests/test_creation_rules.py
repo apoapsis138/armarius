@@ -8,6 +8,7 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - Foreign Upbringing: p. 131
 - Mentored by Demons: p. 98
 - Savantism: p. 143
+- Arcane Lore, Forgettable Face, Perfectus and Troubadour: pp. 70, 82, 100, 113
 """
 
 from __future__ import annotations
@@ -71,6 +72,7 @@ from armarius.records import (
     AbilityXp,
     ArtXp,
     Character,
+    CharacterType,
     Chosen,
     CreationSpend,
     Grant,
@@ -78,6 +80,7 @@ from armarius.records import (
 )
 from armarius.rules import (
     NO_AURA,
+    Mark,
     RuleContext,
     ability_score,
     ability_score_total,
@@ -647,6 +650,63 @@ def test_what_a_status_must_have_blocks_a_strict_finish_and_advice_never_does(
             assert_refused_unchanged(writer, path, finish, match="steps aren't done")
         else:
             assert isinstance(finish(), Applied)
+
+
+PARMA = AbilityXp(id="ab_parma_magica", xp=5)
+type Holder = tuple[CharacterType, tuple[AbilityXp, ...], *tuple[str, ...]]
+
+
+@pytest.mark.parametrize(
+    ("id", "page", "mark", "words", "amiss", "well"),
+    [
+        *(
+            ("forgettable_face", 82, "✘")
+            + (f"No one may have both a Forgettable Face and {name}.",)
+            + (("companion", (), beauty), ("companion", (), "vf_curse_of_venus"))
+            for beauty, name in (
+                ("vf_supernatural_beauty", "Supernatural Beauty"),
+                ("vf_commanding_aura", "Commanding Aura"),
+                ("vf_enticer_of_multitudes", "Enticer of Multitudes"),
+            )
+        ),
+        *(
+            ("arcane_lore", 70, "✘")
+            + (
+                "Knowing Parma Magica, they must take the Enemies Flaw, for the "
+                "Order of Hermes, unless they are a magus.",
+            )
+            + (("companion", (PARMA,), "vf_the_gift"), well)
+            for well in (
+                ("magus", (PARMA,), "vf_the_gift"),
+                ("companion", (PARMA,), "vf_the_gift", "vf_enemies"),
+                ("companion", (), "vf_the_gift"),
+            )
+        ),
+        *(
+            ("perfectus", 100, "☞", "A Perfectus should normally take the Vow Flaw.")
+            + (("companion", ()), ("companion", (), vow))
+            for vow in ("vf_minor_vow", "vf_major_vow")
+        ),
+        ("troubadour_trobairitz", 113, "☞")
+        + (
+            "They should have a Reputation for the material they produce and for how "
+            "they keep to courtly love.",
+        )
+        + (("companion", ()), None),
+    ],
+)
+def test_an_entry_marks_what_it_must_or_should_be_held_with(
+    id: str, page: int, mark: Mark, words: str, amiss: Holder, well: Holder | None
+) -> None:
+    def said(holder: Holder) -> set[tuple[Mark, int, str]]:
+        kind, abilities, *others = holder
+        entries = tuple(TakenEntry(id=each) for each in (f"vf_{id}", *others))
+        who = replace(MAKING, type=kind, abilities=abilities, virtues_and_flaws=entries)
+        found = check_requirements(_of(who))
+        return {(each.mark, each.citation.page, each.words) for each in found}
+
+    assert (mark, page, words) in said(amiss)
+    assert well is None or words not in {each[-1] for each in said(well)}
 
 
 SMITH: dict[str, Any] = {

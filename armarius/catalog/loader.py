@@ -115,7 +115,11 @@ def _check_virtues_and_flaws(
                     f"{ref.id!r}, a Supernatural Ability, which only a Virtue or "
                     "The Gift opens."
                 )
-        for what, items in (("modifiers", entry.modifiers), ("facts", entry.facts)):
+        for what, items in (
+            ("modifiers", entry.modifiers),
+            ("facts", entry.facts),
+            ("grants.reputations", entry.grants.reputations),
+        ):
             for index, item in enumerate(items):
                 when = item.when
                 if when is None or isinstance(when, InCircumstance | OtherPersonIs):

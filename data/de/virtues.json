@@ -2995,6 +2995,17 @@
             "bad": false,
             "score": 3,
             "content": "Magister in Medicina"
+          },
+          {
+            "type": "table_reputation_academic",
+            "bad": true,
+            "score": 2,
+            "content": "The calamity that left them poor",
+            "when": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
           }
         ]
       },
@@ -3081,10 +3092,6 @@
         ]
       },
       "not_applied": [
-        {
-          "effect": "If Poor, the calamity behind it and a bad Reputation of 2",
-          "at_table": "The book doesn't say among whom, so the storyguide adds it."
-        },
         {
           "effect": "Two seasons a year spent teaching or working",
           "moment": "Play a season",
@@ -4482,6 +4489,17 @@
             "bad": false,
             "score": 3,
             "content": "Doctor in {faculty}"
+          },
+          {
+            "type": "table_reputation_academic",
+            "bad": true,
+            "score": 2,
+            "content": "The calamity that left them poor",
+            "when": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
           }
         ]
       },
@@ -4628,10 +4646,6 @@
         ]
       },
       "not_applied": [
-        {
-          "effect": "If Poor, the calamity behind it and a bad Reputation of 2",
-          "at_table": "The book doesn't say among whom, so the storyguide adds it."
-        },
         {
           "effect": "Two seasons a year spent teaching or working in a court",
           "moment": "Play a season",
@@ -5344,13 +5358,28 @@
             }
           },
           "words": "A Perfectus can't take the Wealthy Virtue."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "holds",
+                "entry": "vf_major_vow",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_minor_vow",
+                "least": 1
+              }
+            ]
+          },
+          "words": "A Perfectus should normally take the Vow Flaw."
         }
       ],
       "not_applied": [
-        {
-          "effect": "The Vow they should normally take, and the danger from the Church",
-          "at_table": "The storyguide judges what they may do."
-        },
         {
           "effect": "With True Faith, Purity and Transcendence can be taken as Virtues",
           "at_table": "They are in another book."
@@ -5697,11 +5726,16 @@
           "target": "abtype_academic"
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "A Reputation for their material and for courtly love, which they should have",
-          "at_table": "The storyguide judges what they may do."
-        },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "They should have a Reputation for the material they produce and for how they keep to courtly love."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "Casual work, or a supporter who asks nothing if they are Wealthy",
           "at_table": "The storyguide judges what they may do."
@@ -7014,6 +7048,18 @@
         {
           "name": "opens",
           "target": "abtype_arcane"
+        },
+        {
+          "name": "closes",
+          "target": "ab_parma_magica",
+          "when": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_the_gift",
+              "least": 1
+            }
+          }
         }
       ],
       "creation_xp": {
@@ -7022,10 +7068,35 @@
           "arcane"
         ]
       },
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Parma Magica only with The Gift, and then an Enemy in the Order of Hermes unless they are a magus or join it",
-          "at_table": "The storyguide judges it."
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "character_type",
+                "type": "magus"
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_enemies",
+                "least": 1
+              },
+              {
+                "kind": "not",
+                "condition": {
+                  "kind": "score",
+                  "any_of": [
+                    {
+                      "id": "ab_parma_magica",
+                      "score": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "words": "Knowing Parma Magica, they must take the Enemies Flaw, for the Order of Hermes, unless they are a magus."
         }
       ]
     },
@@ -7751,6 +7822,39 @@
             }
           },
           "words": "No one may have both a Forgettable Face and Inspirational."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_supernatural_beauty",
+              "least": 1
+            }
+          },
+          "words": "No one may have both a Forgettable Face and Supernatural Beauty."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_commanding_aura",
+              "least": 1
+            }
+          },
+          "words": "No one may have both a Forgettable Face and Commanding Aura."
+        },
+        {
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_enticer_of_multitudes",
+              "least": 1
+            }
+          },
+          "words": "No one may have both a Forgettable Face and Enticer of Multitudes."
         }
       ],
       "not_applied": [
@@ -7758,10 +7862,6 @@
           "effect": "–3 to a roll to identify them",
           "moment": "Roll at the table",
           "rules": "Dice and totals"
-        },
-        {
-          "effect": "Nor any other Virtue of great beauty, charisma or commanding presence",
-          "at_table": "The troupe judges it."
         }
       ]
     },

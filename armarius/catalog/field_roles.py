@@ -21,6 +21,7 @@ from .conditions import (
     HasTheGift,
     Holds,
     HoldsKindVirtue,
+    HoldsShare,
     IgnoresSpecialties,
     IgnoresTheGift,
     IsAged,
@@ -34,6 +35,7 @@ from .conditions import (
     Requirement,
     TrainedIn,
     UsesUntrained,
+    WasAnswered,
     ZeroAlwaysBotches,
 )
 from .contents import PackInfo
@@ -174,7 +176,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 nested="when if_chosen", plain="total change numerator denominator"
             ),
             CatalogEntry: _f(nested="citation", plain=_HEAD),
-            GivenReputation: _f("type", "if_chosen", "bad score content"),
+            GivenReputation: _f("type", "if_chosen when", "bad score content"),
             GivenTrait: _f(plain="name score or_more"),
             TraitLimit: _f(plain="least most most_roll"),
             VirtueFlawAllowance: _f(
@@ -228,8 +230,11 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             Holds: _f(
                 "entry",
                 "if_chosen",
-                "of_kind size category outside_category status_class changes gives least most",
+                "of_kind size category outside_category status_class changes gives "
+                "realm least most",
             ),
+            HoldsShare: _f("entry", plain="share"),
+            WasAnswered: _f(nested="answer"),
             IsOfHouse: _f("house"),
             HoldsKindVirtue: _f(),
             Not: _f(nested="condition"),

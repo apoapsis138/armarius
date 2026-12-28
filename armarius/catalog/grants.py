@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import itertools
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Annotated
 
 from ..records import (
     NonBlankText,
@@ -13,8 +15,10 @@ from ..records import (
     check_plain_id,
     check_trait_score,
 )
-from .effects import Answer
+from .conditions import Asked, check_when
+from .effects import Answer, never_both
 from .shapes import (
+    BY_KIND,
     NAME_BLANK,
     Authored,
     BadField,
@@ -44,26 +48,30 @@ class GivenReputation(Authored):
     content: str
     #: What must have been chosen as the entry was taken; anything, if None.
     if_chosen: Answer | None = None
+    #: When they have it; always, if it doesn't say.
+    when: Annotated[Asked, BY_KIND] | None = None
 
     def __post_init__(self) -> None:
         check_catalog_id(self.type, "Reputation type")
         check_int(self.score, "Reputation score", minimum=1)
         check_blank(check_non_blank(self.content, "Reputation content"))
+        check_when(self.when)
 
-
-def never_both(one: Answer | None, other: Answer | None) -> bool:
-    """Whether those are two answers to one blank, which no copy has both of."""
-    return bool(one and other and one.blank == other.blank and one != other)
+    def could_be(self, other: GivenReputation) -> bool:
+        """Whether this could be given in the same words as `other`, which any
+        words may fill a blank of."""
+        if NAME_BLANK.search(self.content) and NAME_BLANK.search(other.content):
+            return True
+        parts = (re.escape(part) for part in NAME_BLANK.split(self.content)[::2])
+        return re.fullmatch(".+".join(parts), other.content, re.IGNORECASE) is not None
 
 
 def check_given(given: Iterable[GivenReputation]) -> None:
-    """ValueError if one entry could give the same Reputation twice: a blank
-    may be filled with any words, so it needs a type of its own."""
+    """ValueError if one entry could give the same Reputation twice."""
     for one, other in itertools.combinations(given, 2):
-        if never_both(one.if_chosen, other.if_chosen):
+        if never_both(one.if_chosen, other.if_chosen) or one.type != other.type:
             continue
-        blank = NAME_BLANK.search(one.content) or NAME_BLANK.search(other.content)
-        if one.type == other.type and (blank or one.content == other.content):
+        if one.could_be(other) or other.could_be(one):
             raise ValueError("the same Reputation could be given twice")
 
 

@@ -158,10 +158,6 @@
           "effect": "Haemagmomancy Divination bonuses (+5 family, +3 Corpus)",
           "moment": "Familiars and creatures",
           "rules": "Mysteries and Initiation"
-        },
-        {
-          "effect": "Magic Lore specialty in the Great Beasts",
-          "at_table": "The player writes the specialty when spending the experience."
         }
       ]
     },

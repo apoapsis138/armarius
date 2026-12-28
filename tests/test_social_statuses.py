@@ -3,6 +3,7 @@
 Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 - One Social Status, unless the book says two go together: p. 63
 - Baccalaureus, and who may hold it: p. 71
+- Doctor in (Faculty) and Magister in Medicina: pp. 76 and 94
 - Failed Master: p. 128
 - Jurist and Knight: pp. 87 and 88
 - Landed Noble, Lone Redcap and Mamluk: pp. 89, 91 and 95
@@ -17,11 +18,13 @@ Books cited, all in Ars Magica Fifth Edition: Definitive Edition:
 from __future__ import annotations
 
 from collections.abc import Collection
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import INFO, ref
+from conftest import INFO, ref, taken_as
 from creation_kit import (
+    MAKING,
     checks_of,
     drop,
     edit,
@@ -127,6 +130,27 @@ def test_an_entry_gives_what_the_book_says_until_it_is_dropped(
         assert together and together.mark == "✔"
     assert isinstance(drop(writer, path, status, "".join(answers.values())), Applied)
     assert given() == before
+
+
+@pytest.mark.parametrize(
+    ("status", "page"), [("vf_doctor_in_faculty", 76), ("vf_magister_in_medicina", 94)]
+)
+def test_a_poor_doctor_is_known_for_what_befell_them(status: str, page: int) -> None:
+    """DE p. 76, and p. 94, which "offers the same benefits"."""
+    catalog = load_definitive_edition()
+    doctor = taken_as(status, "medicine" if status == "vf_doctor_in_faculty" else "")
+
+    def known(*taken: TakenEntry) -> set[tuple[int, bool, int | None]]:
+        who = replace(MAKING, virtues_and_flaws=taken)
+        context = RuleContext(saga=INFO, character=who, place=NO_AURA, catalog=catalog)
+        return {
+            (each.line.amount, each.bad, each.line.citation and each.line.citation.page)
+            for each in held_reputations(context)
+        }
+
+    poor = TakenEntry(id="vf_poor")
+    assert known(doctor) - known() == {(3, False, page)}
+    assert known(doctor, poor) - known(poor) == {(3, False, page), (2, True, page)}
 
 
 @pytest.mark.parametrize(

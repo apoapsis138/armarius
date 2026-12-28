@@ -9,7 +9,7 @@ missing from the catalog are reported in `unknown` rather than dropped.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from typing import Literal
 
@@ -24,11 +24,14 @@ from ..catalog import (
     Condition,
     Fact,
     FactOfBlank,
+    GivenReputation,
     HasFact,
+    HasScore,
     HasState,
     HasTheGift,
     Holds,
     HoldsKindVirtue,
+    HoldsShare,
     InCircumstance,
     IsOfHouse,
     IsOfType,
@@ -39,10 +42,12 @@ from ..catalog import (
     Not,
     Opens,
     OtherPersonIs,
+    Part,
     Ratio,
     TotalKind,
     Unstacked,
     VirtueOrFlaw,
+    WasAnswered,
     check_modifier_aim,
     check_target,
     folded,
@@ -62,9 +67,9 @@ def matches(condition: Condition | Asked | None, context: RuleContext) -> bool:
     return condition is None or standing(condition, context) == "met"
 
 
-def standing(condition: Condition | Asked, context: RuleContext) -> Standing:
+def standing(condition: Condition | Asked | Part, context: RuleContext) -> Standing:
     """How `condition` stands with the character, and with what the roller
-    claims."""
+    claims. ValueError for one that only what an entry requires asks."""
     match condition:
         case HasState(state=state):
             # It counts only while something they hold lets them be in it.
@@ -91,18 +96,42 @@ def standing(condition: Condition | Asked, context: RuleContext) -> Standing:
             return "met" if so else "lacking"
         case Holds():
             return _how_many(condition, context)
+        case HoldsShare():
+            return _is_share(condition, context)
         case HoldsKindVirtue():
             return _of_their_kind(context)
+        case Not() | AnyOf():
+            return made_of(condition, context, lambda part: standing(part, context))
+        case HasScore() | WasAnswered():
+            raise ValueError("only what an entry requires asks that")
+
+
+def made_of(
+    condition: Not | AnyOf, context: RuleContext, how: Callable[[Part | Not], Standing]
+) -> Standing:
+    """How a condition made of others stands, where `how` says how each does."""
+    match condition:
         case Not(condition=Holds(entry=str(barred))) if barred not in context.catalog:
             # Nothing can say what one the catalog lacks may not be held with.
             return "met"
         case Not(condition=negated):
             # Nor can it say what one is of the sort that may not be.
-            return "broken" if standing(negated, context) == "met" else "met"
+            return "broken" if how(negated) == "met" else "met"
         case AnyOf(conditions=conditions):
-            each = {standing(part, context) for part in conditions}
+            each = {how(part) for part in conditions}
             order: tuple[Standing, ...] = ("met", "unknown", "broken", "lacking")
             return next(stands for stands in order if stands in each)
+
+
+def _is_share(asked: HoldsShare, context: RuleContext) -> Standing:
+    """How it stands. Any the catalog lacks may be of that entry's kind."""
+    held, unknown = held_entries(context)
+    kinds = [entry.kind for entry, _ in held if entry.id == asked.entry]
+    others = sum(entry.kind in kinds for entry, _ in held)
+    if len(kinds) * asked.share <= others:
+        return "met"
+    unread = sum(t.id in unknown for t in context.character.virtues_and_flaws)
+    return "unknown" if len(kinds) * asked.share <= others + unread else "broken"
 
 
 def _how_many(asked: Holds, context: RuleContext) -> Standing:
@@ -178,6 +207,17 @@ def social_statuses(
         for entry, taken in held
         if "social_status" in entry.categories(taken)
     ), unknown
+
+
+def given_reputations(
+    context: RuleContext,
+) -> Iterator[tuple[VirtueOrFlaw, TakenEntry, GivenReputation]]:
+    """Each Reputation that a Virtue or Flaw they hold gives them now, after
+    which of them does."""
+    for entry, taken in held_entries(context)[0]:
+        for given in entry.reputations(taken):
+            if matches(given.when, context):
+                yield entry, taken, given
 
 
 def declared_circumstances(context: RuleContext) -> frozenset[str]:
