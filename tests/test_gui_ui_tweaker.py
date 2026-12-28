@@ -15,18 +15,24 @@ from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QLabel,
+    QLineEdit,
     QListWidget,
     QPushButton,
     QWidget,
 )
 
 from armarius import paths
+from armarius.gui import joined
+from armarius.gui.plain_text import plain_label
+from armarius.gui.style.ornaments import FleuronRule
 from armarius.gui.style.pieces import Card
 from armarius.gui.window import MainWindow
 from armarius.seats import DESKTOP, TABLE
 from tools.ui_tweaker import address
 from tools.ui_tweaker.__main__ import open_on_a_copy
-from tools.ui_tweaker.describe import drawn_as_one_piece
+from tools.ui_tweaker.address import words_of
+from tools.ui_tweaker.describe import describe, drawn_as_one_piece
+from tools.ui_tweaker.outline import Outline
 from tools.ui_tweaker.session import Tweaker
 
 
@@ -75,10 +81,7 @@ def test_the_selected_thing_is_found_again_after_a_redraw(window: MainWindow) ->
 def test_a_thing_the_page_no_longer_shows_is_not_found(window: MainWindow) -> None:
     where = address.of(label(window, "House"))
 
-    window.open_character("mag2")
-    QApplication.processEvents()
-    window.back()
-    QApplication.processEvents()
+    label(window, "House").hide()
 
     assert where.find(window) is None
 
@@ -100,11 +103,30 @@ def test_the_panel_stays_usable_while_a_dialog_of_the_app_is_open(
     tweaker: Tweaker, window: MainWindow
 ) -> None:
     panel, page = Blocks(tweaker.panel), Blocks(window)
-    dialog = QDialog(window)
-    QTimer.singleShot(0, dialog.accept)
+    form = QDialog(window)
+    # As a picker's Read in full does: a dialog's own dialog, run by itself.
+    nested = QDialog(form)
+    seen: list[object] = []
 
-    window.ask(dialog)
+    def use_the_panel() -> None:
+        tweaker.look_again()
+        click(tweaker.panel.inspect)
+        click(tweaker.panel.player)
+        seen.extend(
+            (tweaker.inspecting, tweaker.panel.player.isEnabled(), window.viewer)
+        )
+        nested.accept()
 
+    def open_nested() -> None:
+        QTimer.singleShot(0, use_the_panel)
+        nested.exec()
+        form.accept()
+
+    QTimer.singleShot(0, open_nested)
+
+    window.ask(form)
+
+    assert seen == [True, False, DESKTOP]
     assert (panel.count, page.count) == (0, 1)
 
 
@@ -153,7 +175,7 @@ def test_the_readout_names_the_role_colour_and_spacing(
     assert title == "Label “House”"
     assert style == "Label style · EB Garamond · 12 pt"
     assert colour.startswith("Label colour · ")
-    assert spacing.startswith("Margins 0 px · spacing ")
+    assert spacing == "Margins 0 px · spacing 24 px · XL across, 8 px · S down"
     assert "one-off" in warning
 
 
@@ -178,7 +200,11 @@ def test_the_selection_and_its_outline_follow_a_change_of_theme(
     tweaker.look_again()
 
     assert window.dark
-    assert tweaker.selected is label(window, "House")
+    held = label(window, "House")
+    assert tweaker.selected is held
+    outline = next(o for o in window.findChildren(Outline) if o.isVisible())
+    corner = held.mapTo(window, held.rect().topLeft())
+    assert outline.geometry().contains(corner)
 
 
 def test_leaving_the_screen_lets_the_selection_go(
@@ -245,3 +271,88 @@ def test_the_panel_sets_theme_and_size_and_esc_in_it_leaves_the_page(
     assert window.theme.name == "Tremere"
     assert (window.width(), window.height()) == (1366, 768)
     assert window.crumb_names() == trail
+
+
+def test_player_view_keeps_hold_of_a_thing_it_still_shows(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    click(tweaker.panel.inspect)
+    click(label(window, "House"))
+
+    click(tweaker.panel.player)
+
+    assert tweaker.selected is label(window, "House")
+
+
+def test_up_a_level_right_after_a_redraw_starts_from_the_new_widget(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    click(tweaker.panel.inspect)
+    click(label(window, "House"))
+
+    redraw(window)
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    click(tweaker.panel.up)
+
+    assert tweaker.selected is label(window, "House").parentWidget()
+
+
+def test_words_that_look_like_markup_are_read_as_written(window: MainWindow) -> None:
+    assert words_of(plain_label("A <b> B")) == "A <b> B"
+    assert words_of(QPushButton("<none>", window)) == "<none>"
+
+
+def test_the_readout_knows_a_house_themes_headings_links_and_fields(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    tweaker.panel.theme.textActivated.emit("Tremere")
+    QApplication.processEvents()
+    p = window.palette_
+
+    def held(words: str) -> QLabel:
+        return next(
+            found
+            for found in window.findChildren(QLabel)
+            if found.isVisible() and words_of(found) == words
+        )
+
+    assert describe(held("At a Glance"), p).lines[0].startswith("Heading style")
+    assert describe(held("Criamon"), p).lines[1].startswith("Heading colour")
+    field = QLineEdit(window)
+    assert " pt" in describe(field, p).lines[0]
+
+
+def test_a_painted_leaf_on_the_page_says_so(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    click(tweaker.panel.inspect)
+    click(next(f for f in window.page().findChildren(FleuronRule) if f.isVisible()))
+
+    assert said(tweaker)[1].startswith("Drawn as one piece")
+
+
+def test_no_saga_but_its_own_can_be_opened_until_it_closes(
+    tweaker: Tweaker, window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    told: list[str] = []
+    monkeypatch.setattr(window, "tell", lambda title, words: told.append(title))
+    window.back()
+    window.back()
+    QApplication.processEvents()
+
+    for words in ("Open a Saga File", "Join a Saga"):
+        click(
+            next(
+                found
+                for found in window.findChildren(QPushButton)
+                if found.isVisible() and found.text().strip() == words
+            )
+        )
+
+    assert told == ["Not in the UI Tweaker"] * 2
+
+    refused = joined.join_saga
+    tweaker.close()
+
+    assert joined.join_saga is not refused
+    assert window.choose_file == MainWindow.choose_file.__get__(window)

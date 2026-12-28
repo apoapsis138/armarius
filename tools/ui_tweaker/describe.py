@@ -2,14 +2,26 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
-from PySide6.QtWidgets import QAbstractButton, QGridLayout, QLabel, QWidget
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QAbstractItemView,
+    QAbstractSpinBox,
+    QComboBox,
+    QGridLayout,
+    QLabel,
+    QLineEdit,
+    QPlainTextEdit,
+    QTextEdit,
+    QWidget,
+)
 
-from armarius.gui.style import tokens
+from armarius.gui.style import liveries, tokens
 from armarius.gui.themes import Palette
 
-from .address import words_of
+from .address import is_rich, words_of
 
 #: The palette's names a colour is said by, before any other that matches it.
 _INKS = ("foreground", "heading", "label", "dim", "accent", "text-accent")
@@ -24,6 +36,17 @@ _ROLES = {
     "Data": tokens.DATA,
     "Hint": tokens.HINT,
 }
+_TEXT_WIDGETS = (
+    QAbstractButton,
+    QAbstractItemView,
+    QAbstractSpinBox,
+    QComboBox,
+    QLabel,
+    QLineEdit,
+    QPlainTextEdit,
+    QTextEdit,
+)
+_INLINE_INK = re.compile(r"(?<![-\w])color:\s*(#[0-9a-fA-F]{6})")
 _ONE_PIECE = "Drawn as one piece: its insides can't be changed here."
 _ONE_OFF = "Spacing may be a one-off number."
 
@@ -79,12 +102,17 @@ def _spacing(widget: QWidget) -> str:
         return "none"
     if isinstance(layout, QGridLayout):
         across, down = layout.horizontalSpacing(), layout.verticalSpacing()
-        return _px(across) if across == down else f"{across} across, {down} down"
+        if across == down:
+            return _px(across)
+        return f"{_px(across)} across, {_px(down)} down"
     return _px(layout.spacing())
 
 
 def _colour(widget: QWidget, p: Palette) -> str:
     drawn = widget.palette().color(widget.foregroundRole()).name()
+    if isinstance(widget, QLabel) and is_rich(widget):
+        inline = _INLINE_INK.search(widget.text())
+        drawn = inline[1].lower() if inline else drawn
     named = sorted(
         (key for key, value in p.colours.items() if value.lower() == drawn),
         key=lambda key: _INKS.index(key) if key in _INKS else len(_INKS),
@@ -92,13 +120,16 @@ def _colour(widget: QWidget, p: Palette) -> str:
     return f"{named[0].replace('-', ' ').capitalize()} colour" if named else drawn
 
 
-def _text_style(widget: QWidget) -> str:
+def _text_style(widget: QWidget, p: Palette) -> str:
     font = widget.font()
+    look = liveries.look(p)
+    themed = {"Page title": look.title_family, "Heading": look.heading_family}
     role = next(
         (
             name
             for name, role in _ROLES.items()
-            if font.family() == role.face and font.pointSizeF() == role.size
+            if font.family() in (role.face, themed.get(name))
+            and font.pointSizeF() == role.size
         ),
         None,
     )
@@ -117,8 +148,7 @@ def describe(widget: QWidget, p: Palette) -> Readout:
     spaced = f"Margins {_margins(widget)} · spacing {_spacing(widget)}"
     if drawn_as_one_piece(widget):
         return Readout(title, (_ONE_PIECE, size, spaced))
-    if not words:
+    if not isinstance(widget, _TEXT_WIDGETS):
         return Readout(title, (size, spaced))
-    return Readout(
-        title, (_text_style(widget), f"{_colour(widget, p)} · {size}", spaced)
-    )
+    inked = f"{_colour(widget, p)} · {size}"
+    return Readout(title, (_text_style(widget, p), inked, spaced))

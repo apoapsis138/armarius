@@ -14,6 +14,7 @@ from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication, QDialog, QWidget
 
+from armarius.gui import joined
 from armarius.gui.window import MainWindow
 from armarius.seats import DESKTOP, TABLE
 
@@ -22,7 +23,7 @@ from .describe import describe
 from .outline import Outline
 from .panel import MODES, WIDTH, TweakerPanel
 
-#: How often the selection is looked for again, in ms: a redraw says nothing.
+#: How often, in ms, the selection is looked for again after a redraw.
 _LOOK = 100
 _MOUSE = (
     QEvent.Type.MouseButtonPress,
@@ -52,9 +53,9 @@ class Tweaker(QObject):
         panel.player.clicked.connect(lambda: self._view_as(player=True))
         panel.inspect.clicked.connect(self._inspect)
         panel.up.clicked.connect(self._go_up)
-        self._ask = window.ask
-        window.ask = self._ask_beside_the_panel
-        window.choose_file = self._refuse_file
+        self._choose_file, self._join = window.choose_file, joined.join_saga
+        window.choose_file = self._refuse_saga
+        joined.join_saga = lambda window: self._refuse_saga()
         self._app = QApplication.instance()
         assert self._app is not None
         self._app.installEventFilter(self)
@@ -74,7 +75,7 @@ class Tweaker(QObject):
         assert self._app is not None
         self._app.removeEventFilter(self)
         self._select(None)
-        self.window.ask = self._ask
+        self.window.choose_file, joined.join_saga = self._choose_file, self._join
         self.panel.close()
         self.window.close()
 
@@ -83,6 +84,8 @@ class Tweaker(QObject):
         if event.type() == QEvent.Type.Close and watched in (self.window, self.panel):
             QTimer.singleShot(0, self, self.close)
             return False
+        if event.type() == QEvent.Type.Show and isinstance(watched, QDialog):
+            _let_the_panel_be(watched)
         if not (
             self.inspecting
             and event.type() in _MOUSE
@@ -133,7 +136,10 @@ class Tweaker(QObject):
         """Bring the panel and the outline up to date."""
         p, selected = self.window.palette_, self.selected
         theme, dark = self.window.theme.name, self.window.dark
-        self.panel.show_view(theme, dark, self.window.viewer == TABLE)
+        player = self.window.viewer == TABLE
+        self.panel.show_view(theme, dark, player, locked=self._asking())
+        if selected is not None and not shiboken6.isValid(selected):
+            selected = None
         can_go_up = selected is not None and not selected.isWindow()
         self.panel.show_inspecting(self.inspecting, can_go_up)
         self.panel.show_readout(None if selected is None else describe(selected, p), p)
@@ -167,12 +173,10 @@ class Tweaker(QObject):
         self._show()
 
     def _go_up(self) -> None:
+        self.look_again()
         if self.selected is None or self.selected.isWindow():
             return
-        parent = self.selected.parentWidget()
-        if parent and parent.objectName() == "qt_scrollarea_viewport":
-            parent = parent.parentWidget()
-        self._select(parent)
+        self._select(self.selected.parentWidget())
 
     def _choose_theme(self, name: str) -> None:
         self.window.choose_theme(name, self.window.dark)
@@ -187,7 +191,17 @@ class Tweaker(QObject):
         self.window.showNormal()
         self.window.resize(width, height)
 
+    def _asking(self) -> bool:
+        """Whether a dialog of the app is waiting for an answer."""
+        return any(
+            dialog.isVisible() and dialog.isModal()
+            for dialog in self.window.findChildren(QDialog)
+        )
+
     def _view_as(self, *, player: bool) -> None:
+        # An open form was read for the viewer who asked for it.
+        if self._asking():
+            return
         window = self.window
         window.changes.flush_page()
         # What is open to read in full was read for the other viewer.
@@ -196,12 +210,15 @@ class Tweaker(QObject):
         window.redraw_in_place()
         self.look_again()
 
-    def _ask_beside_the_panel(self, dialog: QDialog) -> int:
-        # Application-modal, a dialog would shut the panel off too.
-        dialog.setWindowModality(Qt.WindowModality.WindowModal)
-        return self._ask(dialog)
-
-    def _refuse_file(self) -> None:
+    def _refuse_saga(self) -> None:
         self.window.tell(
             "Not in the UI Tweaker", "It only opens its own copy of the test saga."
         )
+
+
+def _let_the_panel_be(dialog: QDialog) -> None:
+    """Have `dialog`, about to show, shut off its own window alone:
+    application-modal, it would shut the panel off too."""
+    if dialog.windowModality() == Qt.WindowModality.ApplicationModal:
+        # Already visible to Qt's widgets, so only the native window can change.
+        dialog.windowHandle().setModality(Qt.WindowModality.WindowModal)

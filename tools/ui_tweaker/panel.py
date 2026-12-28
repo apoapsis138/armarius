@@ -39,6 +39,8 @@ class TweakerPanel(Paper):
             self.size_choice.addItem(f"{width} × {height}", (width, height))
         self.storyguide = QPushButton("Storyguide")
         self.player = QPushButton("Player")
+        self.storyguide.setCheckable(True)
+        self.player.setCheckable(True)
         self.inspect = QPushButton()
         self.inspect.setCheckable(True)
         self.up = QPushButton("Up a level")
@@ -54,11 +56,14 @@ class TweakerPanel(Paper):
         self.shown: Readout | None = None
         self.card: Card | None = None
 
-    def show_view(self, theme: str, dark: bool, player: bool) -> None:
+    def show_view(self, theme: str, dark: bool, player: bool, *, locked: bool) -> None:
         self.theme.setCurrentText(theme)
         self.mode.setCurrentText(MODES[dark])
         _press(self.storyguide, not player)
         _press(self.player, player)
+        for button, chosen in ((self.storyguide, not player), (self.player, player)):
+            button.setChecked(chosen)
+            button.setEnabled(not locked)
 
     def show_inspecting(self, on: bool, can_go_up: bool) -> None:
         self.inspect.setChecked(on)
@@ -105,6 +110,8 @@ def _row(*widgets: QWidget, gap: int = tokens.XS) -> QHBoxLayout:
 
 def _press(button: QPushButton, down: bool) -> None:
     """Draw `button` as the chosen one of its set."""
+    if button.property("main") == down:
+        return
     button.setProperty("main", down)
     button.style().unpolish(button)
     button.style().polish(button)
