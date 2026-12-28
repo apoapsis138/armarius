@@ -62,7 +62,7 @@ from .themes import Palette
 #: How high what a long list's answers would do is, in pixels.
 _SUMMARY = 111
 #: How high a box may be before its questions scroll, in pixels.
-_TALLEST = 820
+TALLEST = 820
 
 
 class FormWindow[Built = Command, Done = Applied](Window):
@@ -298,10 +298,14 @@ class FormWindow[Built = Command, Done = Applied](Window):
             self.resize(self.width(), self._height(self.width()))
 
     def _height(self, width: int) -> int:
-        """How high it is at `width`, its questions scrolling past `_TALLEST`.
+        """How high it is at `width`, its questions scrolling past `TALLEST`.
         Qt says so only while a line on it wraps."""
 
         def now() -> int:
+            # A layout measures by what it was last told, which a row shown or a
+            # list made less high since only posts.
+            QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
+            self.column.invalidate()
             wraps = self.hasHeightForWidth()
             return self.heightForWidth(width) if wraps else self.sizeHint().height()
 
@@ -310,7 +314,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         sides = self.column.contentsMargins()
         inside = width - sides.left() - sides.right()
         self._scrolls.fit(inside)
-        most = min(_TALLEST, self.screen().availableGeometry().height())
+        most = min(TALLEST, self.screen().availableGeometry().height())
         if (over := now() - most) > 0:
             self._scrolls.fit(inside, over)
         return now()

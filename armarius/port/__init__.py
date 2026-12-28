@@ -27,6 +27,13 @@ from .forms import (
     Told,
     switch_rule,
 )
+from .house_rules import (
+    AddHouseRuleForm,
+    DeleteHouseRuleForm,
+    EditHouseRuleForm,
+    HouseRuleView,
+    RuleKind,
+)
 from .identity import ScoreEdits
 from .new_character import NewCharacterForm
 from .new_saga import new_saga_form
@@ -84,6 +91,7 @@ __all__ = [
     "SHORT_NAMES",
     "Act",
     "ActForm",
+    "AddHouseRuleForm",
     "Answer",
     "AnswerKind",
     "Asked",
@@ -92,14 +100,17 @@ __all__ = [
     "Confidence",
     "ConfirmPrompt",
     "DeleteAbilityForm",
+    "DeleteHouseRuleForm",
     "Edit",
     "EditAbilityForm",
     "EditCharacteristicsForm",
+    "EditHouseRuleForm",
     "Entry",
     "Fact",
     "FormBaseline",
     "FormRequest",
     "Group",
+    "HouseRuleView",
     "MarkdownForm",
     "Meter",
     "MoveToCreationForm",
@@ -119,6 +130,7 @@ __all__ = [
     "Reconciled",
     "Remark",
     "RemoveSourceForm",
+    "RuleKind",
     "SagaContentView",
     "SagaView",
     "ScoreEdits",

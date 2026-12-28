@@ -14,6 +14,7 @@ from sources_kit import (
     CITED,
     FEN_LORE,
     MARSH_BORN,
+    NIGHT_LORE,
     answer,
     bring_in,
     damage,
@@ -44,6 +45,7 @@ from armarius.commands import (
     AdvanceSeason,
     Applied,
     Command,
+    DeleteHouseRule,
     Desk,
     DropVirtueOrFlaw,
     EditSource,
@@ -54,6 +56,7 @@ from armarius.commands import (
     RemoveSource,
     ReplaceSource,
     Result,
+    SaveHouseRule,
     Seat,
     SwitchSource,
     UndoSeason,
@@ -230,6 +233,11 @@ def test_an_entry_a_newer_pack_brings_back_is_deleted_no_longer(
     with writer_on(path) as writer:
         bring_in(writer, pack(tmp_path, MARSH_BORN))
     was = edited_by_hand(path)
+    was = replace(
+        was, entries=(replace(was.entries[0], delivered=was.entries[0].entry),)
+    )
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.keep_source(was)
     back = {**FEN_LORE, "id": "practice:gone"}
     folder = pack(tmp_path / "newer", MARSH_BORN, back)
     newer = source_entries(read_pack(folder))
@@ -697,6 +705,13 @@ def test_only_a_storyguide_changes_the_sagas_sources(
         writer.admit("ana", role)
         ana = Seat("ana")
         for asked in (
+            SaveHouseRule(actor=ana, source_id=source, draft=NIGHT_LORE),
+            DeleteHouseRule(
+                actor=ana,
+                source_id=source,
+                entry_id="practice:ab_night_lore",
+                instead_of="",
+            ),
             AddEmptySource(actor=ana, abbreviation="HR", title=""),
             EditSource(
                 actor=ana,
@@ -714,6 +729,10 @@ def test_only_a_storyguide_changes_the_sagas_sources(
                 actor=ana, prefix="own", abbreviation="O", title="Own", entries=()
             ),
         ):
+            if isinstance(asked, DeleteHouseRule) and role == "storyguide":
+                with SagaReader.open(path) as saga:
+                    written = saga.saga_sources()[0].entries[-1].entry
+                asked = replace(asked, instead_of=written)
             done = answer(writer, asked)
             assert isinstance(done, Applied) == (role == "storyguide")
         with SagaReader.open(path) as saga:

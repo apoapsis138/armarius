@@ -12,6 +12,7 @@ from conftest import write_content_pack, writer_on
 
 from armarius.catalog import Catalog, read_pack, source_entries
 from armarius.commands import (
+    AbilityDraft,
     AddSource,
     Applied,
     Command,
@@ -44,6 +45,8 @@ FEN_LORE = {
     "text": "Knowledge of the fen.",
     **CITED,
 }
+#: One written by hand, with no more than a form must ask.
+NIGHT_LORE = AbilityDraft(name="Night Lore", type="general", needs_experience=False)
 
 
 def pack(folder: Path, *entries: Mapping[str, Any], name: str = "practice") -> Path:

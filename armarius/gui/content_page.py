@@ -1,24 +1,26 @@
 """The Saga Content page: the saga's own sources as cards, each with the switch
 that puts it in play, and the buttons that make one, bring one in, edit one and
-take one out."""
+take one out; and the House rules in all of them, as cards too."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import partial
 from typing import Final
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGraphicsOpacityEffect, QHBoxLayout, QVBoxLayout, QWidget
 
-from ..port import Act, SagaContentView, SourceView
+from ..port import Act, HouseRuleView, RuleKind, SagaContentView, SourceView
+from ..port.description import OUT_OF_PLAY
 from .acts import act_button, list_buttons
 from .cards import ClickableCard, PageHeader, as_written
 from .picks import Pick, Picks, mark_among
 from .places import at
 from .season_panel import SeasonPanel
 from .sections import dim_line, section
-from .style.pieces import badge, card_grid, scrolling_page, serif, text
-from .style.tokens import HEADING, HINT, XS, L, M, S
+from .style.pieces import badge, card_grid, scrolling_page, serif, text, tier_badge
+from .style.tokens import HEADING, HINT, LABEL, XS, L, M, S
 from .themes import Palette
 from .widgets import Codex
 from .widgets.switches import StateSwitch
@@ -27,13 +29,20 @@ from .widgets.switches import StateSwitch
 SAGA_CONTENT: Final = "saga-content"
 #: What the switch stands at, and its colour there.
 TONES: Final = {"Disabled": "dim", "In play": "text-success"}
-#: How much of a disabled source's card shows.
+#: The colour of a House rule's card and of its badge, by its kind.
+RULE_TONES: Final[Mapping[RuleKind, tuple[str, str]]] = {
+    "virtue": ("text-success", "text-success"),
+    "flaw": ("text-error", "text-error"),
+    "ability": ("mark", "label"),
+    "spell": ("mark", "label"),
+}
+#: How much shows of the card of something out of play.
 FADED = 0.45
 
 
 class SagaContentPage(QWidget):
     """Drawn again after a change, it is given the page `before` it, and starts
-    with the same source chosen."""
+    with the same card chosen."""
 
     def __init__(
         self,
@@ -43,19 +52,23 @@ class SagaContentPage(QWidget):
         bring_in: Callable[[], None],
         before: QWidget | None = None,
     ) -> None:
-        """`ask` makes a change a source was handed, and `bring_in` has a
-        Content pack copied into the saga."""
+        """`ask` makes a change a source or House rule was handed, and
+        `bring_in` has a Content pack copied into the saga."""
         super().__init__()
         self.view, self.p = view, p
         self.ask, self.bring_in = ask, bring_in
         self.codex = Codex(p, view.summary)
         self.codex.set_foot(SeasonPanel(view.season, view.year, p))
-        listed = view.listed
-        entries = {Pick(listed.key, entry.key): entry for entry in listed.entries}
+        entries = {
+            Pick(listed.key, entry.key): entry
+            for listed in (view.listed, view.listed_rules)
+            for entry in listed.entries
+        }
         self.picks = Picks(self.codex, entries, {})
         if isinstance(before, SagaContentPage) and before.picks.chosen is not None:
             self.picks.choose(*before.picks.chosen, quietly=True)
         self.codex.add("Books", "abilities", self._books)
+        self.codex.add("House Rules", "virtues_and_flaws", self._house_rules)
 
         header = PageHeader(view.summary.title, view.subtitle, p, "abilities")
         header.set_compact(True)
@@ -111,11 +124,50 @@ class SagaContentPage(QWidget):
                 card.column.addWidget(line)
         card.column.addStretch(1)
         if not source.in_play and not source.problem:
-            faded = QGraphicsOpacityEffect(card)
-            faded.setOpacity(FADED)
-            card.setGraphicsEffect(faded)
+            _fade(card)
         card.clicked = partial(self.picks.choose, key, source.entry.key)
         return at(card, key, source.entry.key)
+
+    def _house_rules(self) -> QWidget:
+        p, listed = self.p, self.view.listed_rules
+        cards = {rule.entry.key: self._rule(rule) for rule in self.view.rules}
+        self.picks.listed(listed.key, mark_among(cards))
+        buttons = list_buttons(
+            listed, p, self.picks, self.ask, labels=listed.entry_acts
+        )
+        shown = card_grid([*cards.values()], 2) if cards else dim_line(listed.empty, p)
+        return scrolling_page(p, section(listed.title, p, shown, buttons=buttons))
+
+    def _rule(self, rule: HouseRuleView) -> ClickableCard:
+        p, name = self.p, rule.entry.cells[0]
+        edge, of_badge = RULE_TONES[rule.kind]
+        card = ClickableCard(p, pad=10, edge=p["text-error" if rule.problem else edge])
+        said = [f"{name}: {rule.line}"]
+        above = Qt.AlignmentFlag.AlignTop
+        top = QHBoxLayout()
+        title = text(name, p["foreground"], serif(HEADING, bold=True), wrap=True)
+        top.addWidget(as_written(title), 1)
+        if not rule.in_play:
+            said.append(OUT_OF_PLAY)
+            ink = p["text-error" if rule.problem else "dim"]
+            top.addWidget(text(OUT_OF_PLAY, ink, serif(HINT, italic=True)), 0, above)
+        if rule.badge:
+            top.addWidget(tier_badge(rule.badge, p[of_badge], p), 0, above)
+        card.column.addLayout(top)
+        card.column.addWidget(as_written(text(rule.line, p["label"], wrap=True)))
+        if rule.problem:
+            said.append(rule.problem.removeprefix("✘ "))
+            line = text(rule.problem, p["text-error"], serif(HINT, symbols=True))
+            card.column.addWidget(line)
+        filed = text(rule.filed, p["dim"], serif(LABEL, caps=True))
+        card.column.addWidget(as_written(filed))
+        card.column.addStretch(1)
+        card.setAccessibleName(". ".join(said))
+        if not rule.in_play and not rule.problem:
+            _fade(card)
+        key = self.view.listed_rules.key
+        card.clicked = partial(self.picks.choose, key, rule.entry.key)
+        return at(card, key, rule.entry.key)
 
     def _switch(self, source: SourceView, state: str) -> StateSwitch:
         act = source.switch
@@ -128,3 +180,9 @@ class SagaContentPage(QWidget):
         switch = StateSwitch([*TONES], state, TONES, self.p, on_pick)
         switch.setAccessibleName(f"{source.title}: {state}")
         return at(switch, self.view.listed.key, source.entry.key, "switch")
+
+
+def _fade(card: ClickableCard) -> None:
+    faded = QGraphicsOpacityEffect(card)
+    faded.setOpacity(FADED)
+    card.setGraphicsEffect(faded)

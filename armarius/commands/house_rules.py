@@ -1,0 +1,375 @@
+"""Single House rules, as Commands: one written or changed by hand, or deleted.
+
+A front-end sends a draft, which has only what its form asks. What else an
+entry says, such as what its Content pack gave it, stays as it is written.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Collection
+from dataclasses import dataclass, replace
+from typing import Final, Literal, cast
+
+from .. import catalog as catalog_queries
+from ..catalog import LONG_TEXT, NAME_BLANK, Ability, AbilityType, CatalogError, Spell
+from ..records import (
+    MAX_ID_LENGTH,
+    Art,
+    Form,
+    SagaSource,
+    SourceEntry,
+    SupernaturalRealm,
+    Technique,
+)
+from ..seats import can_read
+from .command import Change, Refusal
+from .sources import (
+    SourceCommand,
+    called,
+    held_from,
+    new_source,
+    plain_name,
+    untaken,
+)
+
+#: The source made for the first House rule of a saga that has none.
+DEFAULT_ABBREVIATION: Final = "HR"
+DEFAULT_TITLE: Final = "House Rules"
+
+Written = dict[str, object]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AbilityDraft:
+    """An Ability as its form asks for it."""
+
+    name: str
+    type: AbilityType
+    needs_experience: bool
+    specialties: tuple[str, ...] = ()
+    #: None if it wasn't asked, which leaves it as it is.
+    is_language: bool | None = None
+    realm: SupernaturalRealm | None = None
+    page: int | None = None
+    text: str = ""
+    summary: str = ""
+    #: The size of the Supernatural Virtue to make with it, if one is.
+    virtue: Literal["major", "minor"] | None = None
+
+    kind = "ability"
+    ids = "ab"
+
+    def written(self) -> Written:
+        """Its fields as an entry has them, None for one to leave out."""
+        return {
+            "name": self.name.strip(),
+            "type": self.type,
+            "needs_experience": self.needs_experience,
+            "specialties": [each.strip() for each in self.specialties],
+            "realm": self.realm,
+            **({} if self.is_language is None else {"is_language": self.is_language}),
+            **_described(self.page, self.text, self.summary),
+        }
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SpellDraft:
+    """A spell as its form asks for it."""
+
+    name: str
+    technique: Technique
+    form: Form
+    requisites: tuple[Art, ...] = ()
+    level: int
+    range: str
+    duration: str
+    target: str
+    ritual: bool = False
+    page: int | None = None
+    text: str = ""
+    summary: str = ""
+
+    kind = "spell"
+    ids = "sp"
+
+    def written(self) -> Written:
+        """Its fields as an entry has them, None for one to leave out."""
+        return {
+            "name": self.name.strip(),
+            "technique": self.technique,
+            "form": self.form,
+            "requisites": [*self.requisites],
+            "level": self.level,
+            "range": self.range.strip(),
+            "duration": self.duration.strip(),
+            "target": self.target.strip(),
+            "ritual": self.ritual,
+            **_described(self.page, self.text, self.summary),
+        }
+
+
+Draft = AbilityDraft | SpellDraft
+
+
+def _described(page: int | None, text: str, summary: str) -> Written:
+    said = text.strip()
+    short = summary.strip() if len(said) > LONG_TEXT else ""
+    return {"page": page, "text": said, "summary": short or None}
+
+
+def draft_of(entry: Ability | Spell) -> Draft:
+    """What `entry`'s form starts from."""
+    if isinstance(entry, Ability):
+        return AbilityDraft(
+            name=entry.name,
+            type=entry.type,
+            needs_experience=entry.needs_experience,
+            specialties=entry.specialties,
+            is_language=entry.is_language,
+            realm=entry.own_realm,
+            page=entry.citation.page,
+            text=entry.text,
+            summary=entry.summary,
+        )
+    return SpellDraft(
+        name=entry.name,
+        technique=entry.technique,
+        form=entry.form,
+        requisites=entry.requisites,
+        level=entry.level,
+        range=entry.range,
+        duration=entry.duration,
+        target=entry.target,
+        ritual=entry.ritual,
+        page=entry.citation.page,
+        text=entry.text,
+        summary=entry.summary,
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SaveHouseRule(SourceCommand):
+    """Add a House rule of the saga's own to a source, or change one it has."""
+
+    #: Empty for a saga with no source, which then has one made for it.
+    source_id: str
+    draft: Draft
+    #: The entry to change; empty to add one.
+    entry_id: str = ""
+    #: That entry as whoever asked saw it, for them to be asked again if it
+    #: has changed.
+    instead_of: str = ""
+
+    def apply(self, change: Change) -> str:
+        if self.entry_id:
+            return self._changed(change)
+        return self._added(change)
+
+    def _added(self, change: Change) -> str:
+        sources = change.saga.saga_sources()
+        if self.source_id:
+            source = called(sources, self.source_id)
+        elif sources:
+            raise Refusal("The saga has a source now. Choose one for the House rule.")
+        else:
+            source = new_source(DEFAULT_ABBREVIATION, DEFAULT_TITLE, change)
+        made = _new_entries(self.draft, source)
+        _keep(source, source.with_entries((*source.entries, *made)), change)
+        name = _named(made[0])
+        beside = " and its Supernatural Virtue" if len(made) > 1 else ""
+        return f"{name}{beside} was added to {source.title}."
+
+    def _changed(self, change: Change) -> str:
+        source, was = _found(change, self.source_id, self.entry_id)
+        name, entry = _named(was), _parsed(was)
+        if entry is None:
+            raise Refusal(
+                f"{name} can't be edited, because this version of Armarius can't "
+                "read all of it."
+            )
+        _refuse_if_changed(was, self.instead_of)
+        if not isinstance(entry, Ability | Spell):
+            raise Refusal(f"{name} is no Ability or spell.")
+        before = draft_of(entry)
+        if before.kind != self.draft.kind:
+            raise Refusal(f"{name} is another kind of entry.")
+        if isinstance(self.draft, AbilityDraft) and self.draft.virtue is not None:
+            raise Refusal("A Supernatural Virtue is only made with a new Ability.")
+        now = replace(was, entry=_rewritten(was.entry, before, self.draft))
+        entries = tuple(now if each is was else each for each in source.entries)
+        if now != was:
+            _refuse_if_it_no_longer_fits(source, was, now, change)
+            _keep(source, source.with_entries(entries), change)
+        return f"{_named(now)} was saved in {source.title}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DeleteHouseRule(SourceCommand):
+    """Take one House rule out of its source. Its Content pack's own copy of it
+    is noted as deleted."""
+
+    source_id: str
+    entry_id: str
+    #: The entry as whoever asked saw it. One changed since, or written anew
+    #: under the same id, isn't the one they agreed to delete.
+    instead_of: str
+
+    def apply(self, change: Change) -> str:
+        source, gone = _found(change, self.source_id, self.entry_id)
+        name = _named(gone)
+        _refuse_if_changed(gone, self.instead_of)
+        alone = replace(source, entries=(gone,), deleted_ids=())
+        if names := _told(held_from(alone, change), change):
+            raise Refusal(
+                f"{name} can't be deleted while a character has it.\n\n"
+                f"{catalog_queries.bulleted(names)}\n\nTake it off them first."
+            )
+        sources = change.saga.saga_sources()
+        if using := catalog_queries.entries_using(gone.id, sources, change.catalog):
+            lines = [": ".join(catalog_queries.titled(each)) for each in using]
+            kind, _ = catalog_queries.titled(gone)
+            raise Refusal(
+                f"The {kind} {name} can't be deleted while another entry uses it."
+                f"\n\n{catalog_queries.bulleted(lines)}\n\n"
+                "Delete or change that one first."
+            )
+        left = source.with_entries(tuple(e for e in source.entries if e is not gone))
+        if gone.delivered is not None:
+            left = replace(left, deleted_ids=(*left.deleted_ids, gone.id))
+        if not catalog_queries.problem_of(source, change.catalog):
+            _refuse_if_broken(source, left, change)
+        change.write.keep_source(left)
+        return f"{name} was deleted from {source.title}."
+
+
+def _found(
+    change: Change, source_id: str, entry_id: str
+) -> tuple[SagaSource, SourceEntry]:
+    source = called(change.saga.saga_sources(), source_id)
+    for entry in source.entries:
+        if entry.id == entry_id:
+            return source, entry
+    raise Refusal("The saga no longer has that House rule.")
+
+
+def _named(entry: SourceEntry) -> str:
+    return catalog_queries.titled(entry)[1]
+
+
+def _refuse_if_changed(entry: SourceEntry, instead_of: str) -> None:
+    if entry.entry != instead_of:
+        raise Refusal(f"{_named(entry)} has changed since. Look it over again.")
+
+
+def _parsed(kept: SourceEntry) -> catalog_queries.CatalogEntry | None:
+    try:
+        return catalog_queries.entry_of(kept)
+    except CatalogError:
+        return None
+
+
+def _told(held: Collection[catalog_queries.Holding], change: Change) -> tuple[str, ...]:
+    """Those `held` is of, naming only those whoever asked may know of."""
+    return catalog_queries.told_of(
+        held,
+        lambda who: can_read(change.viewer, who),
+        catalog_queries.holder,
+    )
+
+
+def _keep(was: SagaSource, now: SagaSource, change: Change) -> None:
+    _refuse_if_broken(was, now, change)
+    change.write.keep_source(now)
+
+
+def _refuse_if_broken(was: SagaSource, now: SagaSource, change: Change) -> None:
+    """Refusal if `now` can't be played, unless `was` couldn't be either, for
+    the same reason. An entry `was` has that can't be read is left out of it:
+    it says nothing about the one that changed."""
+    before = {entry.id: entry for entry in was.entries}
+    unread = {i for i, entry in before.items() if _parsed(entry) is None}
+    for entry in now.entries:
+        if entry != before.get(entry.id):
+            try:
+                catalog_queries.entry_of(entry)
+            except CatalogError as error:
+                raise Refusal(str(error)) from error
+    others = [each for each in change.saga.saga_sources() if each.id != was.id]
+
+    def problem(source: SagaSource) -> str:
+        read = tuple(entry for entry in source.entries if entry.id not in unread)
+        return catalog_queries.problem_beside(
+            source.with_entries(read), others, change.catalog
+        )
+
+    if (why := problem(now)) and (not was.id or why != problem(was)):
+        raise Refusal(why)
+
+
+def _refuse_if_it_no_longer_fits(
+    source: SagaSource, was: SourceEntry, now: SourceEntry, change: Change
+) -> None:
+    alone = replace(source, entries=(was,), deleted_ids=())
+    held = held_from(alone, change)
+    copies = catalog_queries.copies_held(held)
+    if not catalog_queries.replacement(alone, (now,), copies, change.catalog).unfit:
+        return
+    raise Refusal(
+        f"{_named(was)} can't be changed this way while a character has it, because "
+        "what was chosen for it would no longer fit.\n\n"
+        f"{catalog_queries.bulleted(_told(held, change))}\n\n"
+        "Take it off them first."
+    )
+
+
+def _rewritten(stored: str, before: Draft, now: Draft) -> str:
+    """The `stored` entry with only what differs between the two drafts
+    written again."""
+    fields = cast("Written", json.loads(stored))
+    was = before.written()
+    changes = {k: v for k, v in now.written().items() if v != was.get(k)}
+    if not changes:
+        return stored
+    if changes.get("type", "supernatural") != "supernatural":
+        # What only a Supernatural Ability may say.
+        changes |= {"realm": None, "may_penetrate": None}
+    return _as_json({**fields, **changes})
+
+
+def _as_json(fields: Written) -> str:
+    kept = {key: value for key, value in fields.items() if value is not None}
+    return json.dumps(kept, ensure_ascii=False, allow_nan=False)
+
+
+def _new_entries(draft: Draft, source: SagaSource) -> tuple[SourceEntry, ...]:
+    """The entry `draft` makes, and the Supernatural Virtue that goes with it."""
+    taken = {entry.id for entry in source.entries}
+    head: Written = {"book": source.title, "verified": False}
+
+    def entry(kind: str, ids: str, fields: Written) -> SourceEntry:
+        start = f"{source.prefix}:{ids}_"
+        name = NAME_BLANK.sub("", draft.name)
+        slug = plain_name((name,), draft.kind)
+        entry_id = untaken(start + slug, taken, MAX_ID_LENGTH)
+        whole = {"id": entry_id, "kind": kind, **fields, **head}
+        return SourceEntry(id=entry_id, entry=_as_json(whole))
+
+    first = entry(draft.kind, draft.ids, draft.written())
+    if not isinstance(draft, AbilityDraft) or draft.virtue is None:
+        return (first,)
+    if draft.type != "supernatural":
+        raise Refusal("Only a Supernatural Ability has a Supernatural Virtue.")
+    given: Written = {"id": first.id}
+    fields: Written = {
+        "name": draft.name.strip(),
+        "size": draft.virtue,
+        "category": "supernatural",
+        "realm": draft.realm or "magic",
+        "text": f"It gives the Ability {_named(first)}.",
+    }
+    if blank := NAME_BLANK.search(draft.name):
+        given["chosen"] = blank[1]
+        fields["blanks"] = [{"name": blank[1], "kind": "words"}]
+    fields["grants"] = {"abilities": [given]}
+    return first, entry("virtue", "vf", fields)

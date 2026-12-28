@@ -110,6 +110,21 @@ from .grants import (
     RequiredFlaw,
     TraitLimit,
 )
+from .holdings import (
+    HIDDEN_HOLDER,
+    MOST_LINES,
+    Holding,
+    bulleted,
+    catalog_ids,
+    copies_held,
+    has_what,
+    held_by,
+    holder,
+    holders,
+    told_of,
+    unfit_holdings,
+    unfit_message,
+)
 from .loader import DATA_DE, load_catalog, load_definitive_edition, load_pack
 from .packs import (
     DEFAULT_PACK_LIMITS,
@@ -137,20 +152,12 @@ from .shapes import (
     folded,
 )
 from .sources import (
-    HIDDEN_HOLDER,
-    MOST_LINES,
     Copies,
-    Holding,
     Replacement,
     abbreviation_problem,
-    bulleted,
-    catalog_ids,
     catalog_problem,
-    copies_held,
-    has_what,
-    held_by,
-    holder,
-    holders,
+    entries_using,
+    entry_of,
     lacking,
     problem_beside,
     problem_if_played,
@@ -159,11 +166,9 @@ from .sources import (
     saga_catalog,
     source_entries,
     titled,
-    told_of,
-    unfit_holdings,
-    unfit_message,
     used_by,
     users_of,
+    written_here,
 )
 from .tables import CitedTable, TableRow
 from .virtues import (
@@ -370,6 +375,8 @@ __all__ = [
     "check_target",
     "copies_held",
     "entries_named",
+    "entries_using",
+    "entry_of",
     "fill_blank",
     "folded",
     "folded_choice",
@@ -398,4 +405,5 @@ __all__ = [
     "unfit_message",
     "used_by",
     "users_of",
+    "written_here",
 ]

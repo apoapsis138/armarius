@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import QWidget
 
 from .style.frame import CLOSE
@@ -35,3 +36,10 @@ class Notice(Window):
         self.add_close_row()
         self.close_button.setText("OK")
         self.setMinimumWidth(NARROW)
+
+    def showEvent(self, event: QShowEvent) -> None:
+        """Be as high as its words are at the width it opens at. Qt opens it as
+        high as they would be if it were wider."""
+        super().showEvent(event)
+        width = self.width()
+        self.resize(width, max(self.height(), self.heightForWidth(width)))

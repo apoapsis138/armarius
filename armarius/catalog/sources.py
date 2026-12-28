@@ -11,14 +11,9 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Any, Final, cast
+from typing import Any, cast
 
-from ..markup import BULLET
 from ..records import (
-    UNNAMED,
-    Character,
-    CreationSpend,
-    Grant,
     NonBlankText,
     SagaSource,
     SourceEntry,
@@ -38,19 +33,6 @@ from .virtues import VirtueOrFlaw, entry_ids_in, ids_chosen
 Labelled = tuple[str, CatalogEntry]
 #: An entry by its id, if anything says what it is.
 Known = Callable[[str], CatalogEntry | None]
-#: One character paired with the entries they hold from a source.
-Holding = tuple[Character, tuple[SourceEntry, ...]]
-#: What stands for a character whoever asked may not know of.
-HIDDEN_HOLDER: Final = "A character another storyguide runs"
-#: The most lines of a bulleted list a notice or box has room for.
-MOST_LINES: Final = 12
-
-
-def bulleted(lines: Sequence[str], most: int = MOST_LINES) -> str:
-    """`lines` as a bulleted list, capped at `most` with how many remain."""
-    left = len(lines) - most
-    shown = lines if left <= 0 else (*lines[:most], f"and {left} more")
-    return "\n".join(f"{BULLET} {line}" for line in shown)
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,14 +63,19 @@ def _raw_entries(text: str, label: str) -> list[dict[str, Any]]:
         raise CatalogError(f"{label}: isn't JSON a saga can keep.") from None
 
 
+def _fields(entry: str) -> dict[str, object]:
+    """What an entry's JSON says, or nothing if it is no entry at all."""
+    try:
+        raw: object = json.loads(entry)
+    except ValueError, RecursionError:
+        return {}
+    return cast("dict[str, object]", raw) if isinstance(raw, dict) else {}
+
+
 def titled(entry: SourceEntry) -> tuple[str, str]:
     """The kind and the name `entry` is written with, whether or not this
     version can read the rest of it."""
-    try:
-        raw: object = json.loads(entry.entry)
-    except ValueError, RecursionError:
-        raw = None
-    fields = cast("dict[str, object]", raw) if isinstance(raw, dict) else {}
+    fields = _fields(entry.entry)
     kind, name = fields.get("kind"), fields.get("name")
     return (
         kind.replace("_", " ").title() if isinstance(kind, str) else "Entry",
@@ -237,6 +224,52 @@ def _ids_used(entries: Iterable[CatalogEntry], known: Known) -> set[str]:
 def _prefixes_used(entries: Iterable[CatalogEntry], known: Known) -> set[str]:
     used = _ids_used(entries, known)
     return {each.partition(":")[0] for each in used if ":" in each}
+
+
+def entry_of(kept: SourceEntry) -> CatalogEntry:
+    """`kept` as this version reads it. CatalogError if it can't."""
+    label = ": ".join(titled(kept))
+    entry = parse_entry(kept.entry, label)
+    if entry.id != kept.id:
+        raise CatalogError(f"{label}: isn't the entry it was saved as.")
+    return entry
+
+
+def entries_using(
+    entry_id: str, sources: Collection[SagaSource], catalog: Catalog
+) -> tuple[SourceEntry, ...]:
+    """The other entries of `sources`, in play or not, that name `entry_id`. One
+    that can't be read does if any words in it are that id."""
+    read = {source.id: _read(source) for source in sources}
+    known = _known_by(catalog, read)
+    using = {
+        entry.id
+        for each in read.values()
+        for _, entry in each.entries
+        if entry.id != entry_id and entry_id in _ids_used((entry,), known)
+    }
+    for source in sources:
+        readable = {entry.id for _, entry in read[source.id].entries}
+        using |= {
+            kept.id
+            for kept in source.entries
+            if kept.id not in readable | {entry_id}
+            and entry_id in _words_in(_fields(kept.entry))
+        }
+    return tuple(e for source in sources for e in source.entries if e.id in using)
+
+
+def _words_in(value: object) -> Iterator[str]:
+    """Every text in what an entry's JSON says, however deep."""
+    waiting = [value]
+    while waiting:
+        each = waiting.pop()
+        if isinstance(each, str):
+            yield each
+        elif isinstance(each, dict):
+            waiting += cast("dict[str, object]", each).values()
+        elif isinstance(each, list):
+            waiting += cast("list[object]", each)
 
 
 def users_of(
@@ -447,13 +480,9 @@ def _read(source: SagaSource) -> _Read:
     entries: list[Labelled] = []
     problems: list[str] = []
     for kept in source.entries:
-        kind, name = titled(kept)
-        label = f"{kind}: {name}"
+        label = ": ".join(titled(kept))
         try:
-            entry = parse_entry(kept.entry, label)
-            if entry.id != kept.id:
-                raise CatalogError(f"{label}: isn't the entry it was saved as.")
-            entries.append((label, entry))
+            entries.append((label, entry_of(kept)))
         except CatalogError as error:
             problems.append(str(error))
     return _Read(tuple(entries), "\n".join(problems))
@@ -481,115 +510,28 @@ def abbreviation_problem(
     return ""
 
 
-def catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
-    """Each catalog id an edit can put on a character, after what it is there
-    as. The creation ledger is left out, since no edit changes it."""
-
-    def given(what: str, grant: Grant) -> Iterator[tuple[str, str]]:
-        if grant.by:
-            yield f"giver for this {what}", grant.by
-
-    if character.house is not None:
-        yield "House", character.house
-    if character.tradition_id is not None:
-        yield "Magical tradition", character.tradition_id
-    if character.mythic_kind is not None:
-        yield "Mythic Companion kind", character.mythic_kind
-    for what, held in (
-        ("Virtue or Flaw", character.virtues_and_flaws),
-        ("Spell", character.spells),
-    ):
-        for taken in held:
-            yield what, taken.id
-            if taken.grant:
-                yield from given(what, taken.grant)
-    for ability in character.abilities:
-        yield "Ability", ability.id
-        for grant in ability.grants:
-            yield from given("Ability", grant)
-    for reputation in character.reputations:
-        yield "Reputation type", reputation.type
-
-
-def _ids_on(character: Character, catalog: Catalog) -> Iterator[str]:
-    for _, held in catalog_ids(character):
-        yield held
-    for taken in character.virtues_and_flaws:
-        yield from catalog.chosen_ids(taken)
-    for reputation in character.reputations:
-        yield reputation.replaces_type
-    for line in character.creation_ledger:
-        yield line.budget
-        if isinstance(line, CreationSpend):
-            yield line.target
-
-
-def held_by(
-    character: Character, source: SagaSource, catalog: Catalog
-) -> tuple[SourceEntry, ...]:
-    """The entries of `source` that `character` has, wherever on them it is. What
-    someone wrote about them is no entry of theirs, whatever it says."""
-    ids = frozenset(_ids_on(character, catalog))
-    return tuple(entry for entry in source.entries if entry.id in ids)
-
-
-def holders(
-    characters: Iterable[Character], source: SagaSource, catalog: Catalog
-) -> list[Holding]:
-    """Those of `characters` with an entry of `source`, and which."""
-    having = [(each, held_by(each, source, catalog)) for each in characters]
-    return [each for each in having if each[1]]
-
-
-def copies_held(held: Iterable[Holding]) -> Mapping[str, Collection[Copies]]:
-    """Each entry in `held`, with the copies of it every character there has."""
-    copies: dict[str, list[Copies]] = {}
-    for character, entries in held:
-        for entry in entries:
-            taken = (t for t in character.virtues_and_flaws if t.id == entry.id)
-            copies.setdefault(entry.id, []).append(tuple(taken))
-    return copies
-
-
-def holder(holding: Holding) -> str:
-    return holding[0].name or UNNAMED
-
-
-def has_what(holding: Holding) -> str:
-    """As "Alys: Marsh-Born"."""
-    names = ", ".join(titled(entry)[1] for entry in holding[1])
-    return f"{holder(holding)}: {names}"
-
-
-def told_of(
-    held: Collection[Holding],
-    can_see: Callable[[Character], bool],
-    says: Callable[[Holding], str] = has_what,
-) -> tuple[str, ...]:
-    """What `says` has of each of `held`, naming only characters `can_see`
-    permits and collapsing any others into one anonymous entry."""
-    known = [each for each in held if can_see(each[0])]
-    hidden = [HIDDEN_HOLDER] if len(known) < len(held) else []
-    return (*map(says, known), *hidden)
-
-
-def unfit_holdings(now: Replacement, held: Iterable[Holding]) -> list[Holding]:
-    """Those of `held` that have an entry in `now.unfit`, paired with only
-    those unfit entries."""
-    ids = {entry.id for entry in now.unfit}
-    having = [(who, tuple(e for e in entries if e.id in ids)) for who, entries in held]
-    return [each for each in having if each[1]]
-
-
-def unfit_message(lines: Sequence[str]) -> str:
-    """Why a pack replacement can't land while characters hold unfit entries,
-    or nothing when `lines` is empty."""
+def written_here(source: SagaSource) -> str:
+    """Why a pack's newer copy can't take the place of `source`: it has House
+    rules written or changed in the saga. Nothing if it has none."""
+    if all(_as_delivered(entry, source.title) for entry in source.entries):
+        return ""
     return (
-        "The pack's copy is another kind of entry now, asks for other choices or "
-        f"may be had fewer times, than one a character has.\n\n{bulleted(lines)}"
-        "\n\nTake the entry off them first."
-        if lines
-        else ""
+        f"Its name belongs to {source.title}, which has House rules written or "
+        "changed in this saga. Replacing them would lose them. To have both, give "
+        "the pack another name."
+    )
+
+
+def _as_delivered(entry: SourceEntry, title: str) -> bool:
+    """Whether `entry` is as its pack brought it, but for citing its source's
+    new `title`."""
+    if entry.delivered is None or entry.entry == entry.delivered:
+        return entry.delivered is not None
+    now, was = _fields(entry.entry), _fields(entry.delivered)
+    return bool(now) and (
+        now == was
+        or now.get("book") == title
+        and {**now, "book": was.get("book")} == was
     )
 
 
