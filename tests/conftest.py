@@ -1,6 +1,8 @@
+import argparse
 import importlib
 import json
 import os
+import re
 import sys
 import threading
 from collections.abc import Callable, Iterable, Iterator, Mapping
@@ -275,6 +277,33 @@ def holding(writer: SingleWriter) -> tuple[threading.Event, threading.Event]:
 
     writer.on_change(hold)
     return entered, release
+
+
+def _shard(value: str) -> tuple[int, int]:
+    found = re.fullmatch(r"(\d+)/(\d+)", value)
+    if found is None or not 1 <= int(found[1]) <= int(found[2]):
+        raise argparse.ArgumentTypeError(f"{value!r} is not K/N with 1 <= K <= N")
+    return int(found[1]), int(found[2])
+
+
+def pytest_addoption(parser):
+    parser.addoption("--shard", type=_shard, help="run part K/N of the test files")
+
+
+def pytest_collection_modifyitems(config, items):
+    """Keep shard K of N: the collected files, screen tests first, dealt round
+    the shards a whole file at a time."""
+    shard = config.getoption("shard")
+    if shard is None:
+        return
+    number, count = shard
+    files = sorted(
+        {item.path for item in items},
+        key=lambda path: (not path.name.startswith("test_gui_"), path.as_posix()),
+    )
+    kept = set(files[number - 1 :: count])
+    config.hook.pytest_deselected(items=[i for i in items if i.path not in kept])
+    items[:] = [item for item in items if item.path in kept]
 
 
 def pytest_configure(config):

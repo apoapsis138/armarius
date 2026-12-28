@@ -52,7 +52,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
-    name: tests (${{ matrix.os }})
+        shard: [1, 2, 3, 4]
+    name: tests (${{ matrix.os }}, ${{ matrix.shard }}/4)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -68,16 +69,16 @@ jobs:
       # One worker per core of the runner, each taking tests from a busier one
       # when it runs out. A test that needs to run alone or in order is fixed,
       # not rerun.
-      # The whole suite's time budget, set by Windows, the slower of the two:
+      # Each shard's time budget, set by Windows, the slower of the two:
       # make the suite faster before raising it.
-      - name: Tests, within the suite's time budget
-        timeout-minutes: 6
+      - name: Tests, within the shard's time budget
+        timeout-minutes: 3
         # The tests' temporary folders go on the runner's work drive; on
         # Windows that is not the drive the default one is on.
         env:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
-        run: uv run pytest -q -n auto --dist worksteal --durations=25
+        run: uv run pytest -q -n auto --dist worksteal --durations=25 --shard=${{ matrix.shard }}/4
 
   # A pull request's description follows the template and describes the
   # change (CONTRIBUTING.md, "Writing a pull request"). The checker comes
