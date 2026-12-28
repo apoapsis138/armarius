@@ -42,8 +42,9 @@ def _write(change: Change, then: RuleContext) -> None:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DropVirtueOrFlaw(Command):
-    """Drop the copy they hold with that id, and all it gave them. One the
-    catalog no longer has is only the storyguide's to take off, by an edit.
+    """Drop the copy they hold with that id, and all it gave them. One whose
+    source is out of play may go too, but one the catalog knows nothing of is
+    only the storyguide's to take off, by an edit.
 
     In Creation the answer says how the character then stands. In Play it is
     their storyguide's ruling, and nothing is checked."""
@@ -54,18 +55,22 @@ class DropVirtueOrFlaw(Command):
 
     def changed(self, context: RuleContext) -> Character:
         """The character after it. ValueError if it can't be done."""
-        _known_copy(context.catalog, context.character, self.copy_id, dropped=True)
-        return settle_house(context, drop_entry(context.character, self.copy_id))
+        return self._dropped(context)[1]
+
+    def _dropped(self, context: RuleContext) -> tuple[Held, Character]:
+        """What goes, and the character without it."""
+        named = _known_copy(
+            context.catalog, context.character, self.copy_id, dropped=True
+        )
+        after = drop_entry(context.character, self.copy_id)
+        return named, settle_house(context, after)
 
     def apply(self, change: Change) -> str:
         context = read_character(
             change.saga, change.catalog, self.read, self.character_id
         )
         try:
-            named = _known_copy(
-                change.catalog, context.character, self.copy_id, dropped=True
-            )
-            character = self.changed(context)
+            named, character = self._dropped(context)
         except ValueError as error:
             raise Refusal(str(error)) from error
         _write(change, replace(context, character=character))

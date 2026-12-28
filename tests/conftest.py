@@ -64,7 +64,7 @@ def new_saga(folder: Path, *records: Record, info: SagaInfo = INFO) -> Path:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Place(Command):
+class KeepAsIs(Command):
     """A test's own: keep `record` as it stands, with none of an edit's checks."""
 
     record: Character
@@ -80,7 +80,7 @@ class Place(Command):
 def writer_on(path: Path, **options: Any) -> Iterator[SingleWriter]:
     """The saga's single writer with seeded dice, closed afterwards. `options`
     are SingleWriter's own; seats are the caller's to admit."""
-    permissions = {**PERMISSIONS, Place: lambda *_: True}
+    permissions = {**PERMISSIONS, KeepAsIs: lambda *_: True}
     usual = {"dice": SeededDice(1220), "permissions": permissions}
     single = SingleWriter(path, **{**usual, **options})
     try:

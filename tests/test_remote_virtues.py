@@ -3,12 +3,14 @@ seat: the Commands the desk's forms send, and what a seat may not make of them."
 
 from __future__ import annotations
 
+import ast
+import inspect
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
-from conftest import Place, saga_snapshot
+from conftest import KeepAsIs, saga_snapshot
 from seat_kit import (
     edit_ana,
     host_fixture,  # noqa: F401
@@ -79,7 +81,7 @@ def _asking(channel: SecureChannel, saga_path: Path, role: str = "player") -> As
 def _place_ben(writer: SingleWriter) -> None:
     """A character that Ana can read and doesn't play."""
     ben = Character(id="ch-ben", name="Ben", owner="ben", known=True)
-    placed = writer.submit(Place(record=replace(ben, play_state="In Creation")))
+    placed = writer.submit(KeepAsIs(record=replace(ben, play_state="In Creation")))
     assert isinstance(placed.result(5), Applied)
 
 
@@ -203,8 +205,15 @@ async def test_what_a_seat_may_not_choose_again(
     # In Play it is their storyguide's, and theirs alone.
     held = _ana(saga_path).virtues_and_flaws
     place_ana(writer, saga_path, play_state="In Play")
+    before = saga_snapshot(saga_path)
     _refused(await ask("change_virtues_and_flaws", takes=[exchanged]), "not permitted")
     guide = _asking(sg_channel, saga_path, "storyguide")
+    _refused(
+        await guide(
+            "change_virtues_and_flaws", takes=[{**exchanged, "instead_of": "given"}]
+        )
+    )
+    assert saga_snapshot(saga_path) == before
     done = await guide("change_virtues_and_flaws", takes=[exchanged])
     assert done["status"] == "applied"
     given, now = _ana(saga_path).virtues_and_flaws
@@ -290,8 +299,21 @@ async def test_renaming_an_ability_over_wire(
     )
     assert now.creation_ledger == (replace(paid, detail="Normandy"),)
     assert _diary(saga_path) == diary
+    # One saved under a longer name than a new one may be is still found.
+    long = "a" * 201
+    place_ana(
+        writer,
+        saga_path,
+        abilities=(AbilityXp(id=LORE, detail=long, xp=5),),
+        creation_ledger=(),
+    )
+    shorter = await ask("rename_ability", **{**named, "detail": long})
+    assert shorter["status"] == "applied"
+    assert _ana(saga_path).abilities[0].detail == "Normandy"
     place_ana(writer, saga_path, play_state="In Play")
-    _refused(await ask("rename_ability", **{**named, "detail": "Normandy"}))
+    before = saga_snapshot(saga_path)
+    _refused(await ask("rename_ability", target=LORE, detail="Normandy", to="Rhine"))
+    assert saga_snapshot(saga_path) == before
     pipe.close_peer()
 
 
@@ -300,9 +322,33 @@ def _diary(saga_path: Path) -> list[Any]:
         return saga.diary()
 
 
+def _names_built() -> set[str]:
+    """What `build_command` calls, itself or by the functions it calls."""
+    tree = ast.parse(inspect.getsource(protocol))
+    functions = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    called, to_read = set[str](), ["build_command"]
+    while to_read:
+        for node in ast.walk(functions[to_read.pop()]):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                if node.func.id in functions and node.func.id not in called:
+                    to_read.append(node.func.id)
+                called.add(node.func.id)
+    return called
+
+
 def test_every_command_has_a_message_or_a_reason_it_has_none() -> None:
-    """A Command the wire builds is one `remote/protocol.py` imports."""
-    built = {each for each in PERMISSIONS if vars(protocol).get(each.__name__) is each}
+    """A Command has a message if `build_command` makes it of one a seat may
+    send. Pyright holds that it answers every one in `CommandMessage`."""
+    called = _names_built()
+    built = {each for each in PERMISSIONS if each.__name__ in called}
+    assert all(vars(protocol)[each.__name__] is each for each in built)
+    cases = [
+        node.cls.id
+        for node in ast.walk(ast.parse(inspect.getsource(protocol.build_command)))
+        if isinstance(node, ast.MatchClass) and isinstance(node.cls, ast.Name)
+    ]
+    sent = [each.__name__ for each in get_args(protocol.CommandMessage)]
+    assert sorted(cases) == sorted(sent)
     waiting = {**HOST_ONLY_COMMANDS, **PENDING_REMOTE_WIRE}
     assert len(waiting) == len(HOST_ONLY_COMMANDS) + len(PENDING_REMOTE_WIRE)
     assert all(waiting.values())

@@ -15,6 +15,7 @@ from seat_kit import (
     identity_fixture,  # noqa: F401
     join_and_sign_in,
     place_ana,
+    recv_answer,
     recv_result,
     saga_path_fixture,  # noqa: F401
     send_json,
@@ -39,6 +40,8 @@ TRADITION = Grant(
 #: By their type, or by nothing they hold.
 TYPE = Grant(by="allowance_companion", reason="Companion", book="de")
 GAINED = Grant(gained="gained In Play", reason="A story", book="de")
+#: By what the catalog lacks, which the refusal doesn't tell of.
+UNKNOWN = Grant(by="gone_one", reason="A gift", book="de")
 NO_SAYING = "An edit can't change what a character was given, or say what gave it."
 
 
@@ -72,7 +75,10 @@ def _ana(saga_path: Path) -> Character:
 
 
 async def test_a_storyguides_edit_leaves_what_a_command_of_its_own_changes(
-    host: RemoteHost, identity: ident.HostIdentity, saga_path: Path
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
 ) -> None:
     channel, pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
     for name, asked in (
@@ -93,10 +99,66 @@ async def test_a_storyguides_edit_leaves_what_a_command_of_its_own_changes(
     after = _ana(saga_path)
     assert (after.stamina, after.reputations) == (2, ())
     assert after.play_state == "In Creation"
+    # What is set already is neither cleared nor changed.
+    held = {
+        "house": "house_flambeau",
+        "mythic_kind": "kind_devil_child",
+        "tradition_id": BEAST_MASTERS,
+    }
+    place_ana(writer, saga_path, **held)
+    for name, asked in (
+        ("D", dict.fromkeys(("house", "mythic_kind", "tradition_id"))),
+        ("E", {"house": "house_bonisagus", "tradition_id": None}),
+        ("F", {"tradition_id": None, "tradition_name": "The Old Ways"}),
+    ):
+        answer = await _put_ana(channel, saga_path, name=name, **asked)
+        assert answer["status"] == "applied"
+        kept = _ana(saga_path)
+        assert (kept.name, kept.tradition_name) == (name, "")
+        assert {each: getattr(kept, each) for each in held} == held
     pipe.close_peer()
 
 
-@pytest.mark.parametrize("grant", [HOUSE, KIND, TRADITION, TYPE, GAINED])
+async def test_a_storyguides_new_character_was_given_nothing(
+    host: RemoteHost, identity: ident.HostIdentity, saga_path: Path
+) -> None:
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
+
+    async def create(name: str, **more: Any) -> dict[str, Any]:
+        fields = asdict(Character(id="", name=name, **more))
+        del fields["id"]
+        message = {
+            "type": "create",
+            "request_id": "c",
+            "kind": "character",
+            "fields": fields,
+            "read": {},
+            "words": "Added.",
+            "as_role": "storyguide",
+        }
+        await send_json(channel, message)
+        return await recv_answer(channel)
+
+    before = saga_snapshot(saga_path)
+    tough = TakenEntry(id="vf_tough", grant=HOUSE)
+    answer = await create("Forged", virtues_and_flaws=(tough,))
+    assert (answer["status"], answer["words"]) == ("refused", NO_SAYING)
+    assert saga_snapshot(saga_path) == before
+    answer = await create(
+        "Plain",
+        house="house_flambeau",
+        mythic_kind="kind_devil_child",
+        tradition_id=BEAST_MASTERS,
+    )
+    assert answer["status"] == "applied"
+    with SagaReader.open(saga_path) as saga:
+        (made,) = (s.record for s in saga.find(Character) if s.record.name == "Plain")
+    assert (made.house, made.mythic_kind) == (None, None)
+    assert made.tradition_id is None
+    pipe.close_peer()
+
+
+@pytest.mark.parametrize("grant", [HOUSE, KIND, TRADITION, TYPE, GAINED, UNKNOWN])
 async def test_a_storyguides_edit_cant_say_that_something_was_given(
     host: RemoteHost,
     writer: SingleWriter,

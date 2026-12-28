@@ -43,7 +43,7 @@ from ..store import player_reference_problem
 from .command import Change, Command, RecordsRead, Refusal
 
 #: What a catalog id an edit adds to a character must name, in a refusal's
-#: words. What gave something may be an entry of any kind.
+#: words.
 _NAMED: Final[dict[str, type[CatalogEntry]]] = {
     "Virtue or Flaw": VirtueOrFlaw,
     "Ability": Ability,
@@ -284,9 +284,10 @@ class Create(Command):
         kept = put_back(change.viewer, change.saga, self.record, self.read.versions)
         _refuse_removed_or_demoted_players(kept, None, change)
         if isinstance(kept, Character):
+            kept = _settle_copies(kept, None)
             _refuse_unknown_ids(kept, None, change.catalog)
             _refuse_wrong_choices(kept, None, change.catalog)
-            kept = _settle_realms(_settle_copies(kept, None), None, change.catalog)
+            kept = _settle_realms(kept, None, change.catalog)
             kept = _settle_type(kept, None, change)
             _refuse_wrong_abilities(kept, None, change.catalog)
             _refuse_unoffered_states(kept, None, change)
@@ -326,9 +327,10 @@ class Put(Command):
             saved = change.saga.get(Character, kept.id).record
             if (saved.play_state, kept.play_state) == ("In Creation", "In Play"):
                 raise Refusal("A character goes In Play by finishing their creation.")
+            kept = _settle_copies(kept, saved)
             _refuse_unknown_ids(kept, saved, change.catalog)
             _refuse_wrong_choices(kept, saved, change.catalog)
-            kept = _settle_realms(_settle_copies(kept, saved), saved, change.catalog)
+            kept = _settle_realms(kept, saved, change.catalog)
             kept = _settle_type(kept, saved, change)
             _refuse_wrong_abilities(kept, saved, change.catalog)
             _refuse_unoffered_states(kept, saved, change)

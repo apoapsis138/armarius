@@ -633,9 +633,10 @@ class RenameAbilityMsg(_WireModel):
     request_id: PlainId
     character_id: PlainId
     read: dict[PlainId, int]
-    #: The Ability's catalog id, and what fills its blank before and after.
+    #: The Ability's catalog id, and what fills its blank before and after. What
+    #: is saved may be longer than a new name may be, and is only looked for.
     target: CatalogIdStr
-    detail: str = Field(max_length=200)
+    detail: str
     to: str = Field(min_length=1, max_length=200)
     as_role: Role
 

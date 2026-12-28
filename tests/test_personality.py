@@ -19,7 +19,7 @@ import pytest
 from conftest import (
     INFO,
     Falls,
-    Place,
+    KeepAsIs,
     assert_refused_unchanged,
     made_up_pack,
     new_saga,
@@ -127,7 +127,7 @@ def path(tmp_path: Path) -> Path:
 
 def ask(
     path: Path,
-    asked: RollPersonality | RollReputation | Put | Place | SwitchRule,
+    asked: RollPersonality | RollReputation | Put | KeepAsIs | SwitchRule,
     *faces: int,
     catalog: Catalog | None = None,
 ) -> Result:
@@ -381,7 +381,7 @@ def test_a_held_entry_gives_its_reputations_while_it_is_held(path: Path, pack: C
         taken_as("vf_house_outcast", "Bath"),
         taken_as("vf_house_outcast", "York", grant=free),
     )
-    held = Place(record=replace(DARIUS, virtues_and_flaws=entries))
+    held = KeepAsIs(record=replace(DARIUS, virtues_and_flaws=entries))
     assert isinstance(ask(path, held, catalog=pack), Applied)
     asked = replace(HEARD, read=RecordsRead({"ch": 2}), given_by=york)
     exile = replace(asked, content="Exile from York", reputation_type=GUILD, step=15)
