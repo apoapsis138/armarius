@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
+from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, Qt, QTimer
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -18,7 +18,8 @@ from PySide6.QtWidgets import (
 )
 
 from ..artwork import Concept
-from ..port import Act, SectionView
+from ..markup import escape
+from ..port import Act, Budget, SectionView
 from .cards import edit_button
 from .picks import Picks
 from .places import at, typing_in_a_field
@@ -62,12 +63,11 @@ def table_section(
     ask: Callable[[Act], object],
     *shown: QWidget,
     title: str = "",
-    but: Callable[[Act], bool] = lambda _: False,
 ) -> QWidget:
     """A section of a page: its heading, in place of which `title` may be
     said, with the buttons for what may be done there, over what is `shown`
     of it."""
-    buttons = list_buttons(listed, p, picks, ask, but, listed.entry_acts)
+    buttons = list_buttons(listed, p, picks, ask, listed.entry_acts)
     return section(title or listed.title, p, *shown, buttons=buttons)
 
 
@@ -76,23 +76,21 @@ def list_buttons(
     p: Palette,
     picks: Picks,
     ask: Callable[[Act], object],
-    but: Callable[[Act], bool] = lambda _: False,
     labels: tuple[str, ...] = (),
     within: QWidget | None = None,
 ) -> list[QPushButton]:
     """A button for each act of `listed`, then one for each label its entries'
     own acts have, which waits for one of them to be chosen, then one for each
-    of its `then`. An act `but` picks out has its button elsewhere. `within`
-    is what the buttons are put in, if those that wait are to be hidden until
-    then, and `labels` are those of buttons to have though no entry has such
-    an act."""
+    of its `then`. `within` is what the buttons are put in, if those that wait
+    are to be hidden until then, and `labels` are those of buttons to have
+    though no entry has such an act."""
     buttons = [
         act_button(act.label, p, partial(ask, act), listed.key, act.in_full)
         for act in listed.acts
     ]
     named = {entry.key: entry.cells[0] for entry in listed.entries}
     then = {act.label for act in listed.then}
-    own = (act.label for entry in listed.entries for act in entry.acts if not but(act))
+    own = (act.label for entry in listed.entries for act in entry.acts)
     for label in dict.fromkeys((*labels, *own)):
         if label not in then:
             acts = _own(listed, label)
@@ -227,8 +225,14 @@ class _RowActions(QObject):
                     partial(self._on_widget_menu, key, widget)
                 )
 
-    def _current_key(self) -> str:
+    def _selected_index(self) -> QModelIndex:
         index = self._view.currentIndex()
+        if not index.isValid() or not self._view.selectionModel().isSelected(index):
+            return QModelIndex()
+        return index
+
+    def _current_key(self) -> str:
+        index = self._selected_index()
         if not index.isValid():
             return ""
         return str(index.siblingAtColumn(0).data(KEY) or "")
@@ -256,7 +260,7 @@ class _RowActions(QObject):
         self._popup(key, widget.mapToGlobal(pos))
 
     def _open_for_current(self) -> None:
-        index = self._view.currentIndex()
+        index = self._selected_index()
         if not index.isValid():
             return
         key = str(index.siblingAtColumn(0).data(KEY) or "")
@@ -304,6 +308,20 @@ def wire_row_actions(
     """Install row context menu (right-click, Menu, Shift+F10) and Delete key
     on `view`, plus right-click row menu on any `spinboxes`."""
     _RowActions(view, row_acts, add_acts, ask, choose, spinboxes or {})
+
+
+def points_line(budget: Budget) -> str:
+    """The points spent and left, in markup: what is left in bold, one that is
+    over marked, and each budget named where there is more than one."""
+    said: list[str] = []
+    for meter in budget.meters:
+        named = f"{escape(meter.label)} " if len(budget.meters) > 1 else ""
+        words = (
+            f"{named}{meter.spent} of {meter.total} {meter.unit}, "
+            f"[b]{meter.left_words}[/]"
+        )
+        said.append(f"[$text-error]✘ {words}[/]" if meter.over else words)
+    return f"[b]Points:[/] {' · '.join(said)}"
 
 
 class ReleaseWatcher(QObject):

@@ -25,12 +25,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..markup import escape
 from ..port import (
     Act,
     Budget,
     Edit,
-    Entry,
     Picked,
     StepView,
     Typed,
@@ -38,11 +36,11 @@ from ..port import (
     XpRows,
     XpTableView,
 )
-from .acts import ReleaseWatcher, wire_row_actions
+from .acts import ReleaseWatcher, points_line, wire_row_actions
 from .eval_seam import DEFAULT_TIMEOUT_MS, Coalescer
 from .markup_html import to_html
-from .picks import Pick, Picks
-from .places import at
+from .picks import Picks
+from .places import Place, at
 from .plain_text import set_plain_tooltip
 from .sheet_parts import TextBlock
 from .style.pieces import serif, text
@@ -60,57 +58,31 @@ LABEL_WORDS = "Abilities: experience so far"
 CHANGE_ARROW = " → "
 
 type FieldKind = Literal["xp", "specialty"]
-type SaveResult = Literal["saved", "unchanged", "refused"]
+
+
+@dataclass(frozen=True, slots=True)
+class SaveOutcome:
+    """Result of saving one row; refusal notices run outside eventFilter."""
+
+    status: Literal["saved", "unchanged", "refused"]
+    words: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TableActions:
     """What a creation-step Abilities table asks of the window."""
 
-    #: Evaluates live edits on `stage_id`, delivering updated rows via callback
-    #: (synchronously at the desk, or asynchronously over the wire).
     evaluate: Callable[[str, Typed, Callable[[XpRows | None], None]], None]
-    #: Asks which Ability to add to `stage_id`; delivers None if cancelled.
     add: Callable[[str, Typed, Callable[[Picked | None], None]], None]
-    #: Holds a newly picked 0-xp Ability on `stage_id` and redraws the page.
     on_added: Callable[[str, Picked], None]
-    #: Saves one edited row on `stage_id`, reading the character's version afresh.
     save_row: Callable[
         [str, str, Edit[int] | None, Edit[str] | None, tuple[Picked, ...]],
-        SaveResult,
+        SaveOutcome,
     ]
-    #: Draws the page again, e.g. after a held row is added or a refusal reverts.
-    redraw: Callable[[], None]
-    #: Evaluated rows for each step, read in the same snapshot as the view.
+    on_refused: Callable[[str], None] = lambda _words: None
     initial: Mapping[str, XpRows] = field(default_factory=dict[str, XpRows])
-    #: Debounce window in ms for keystroke-driven table evaluation; 0 at desk.
     delay_ms: int = 0
-    #: Deadline in ms before an unanswered async evaluation expires.
     timeout_ms: int | None = DEFAULT_TIMEOUT_MS
-
-
-def xp_entries(step: str, rows: tuple[XpRow, ...]) -> dict[Pick, Entry]:
-    """Each row of a step's table, as the Inspector shows it."""
-    return {
-        Pick(step, row.key): Entry(
-            key=row.key, cells=(row.name,), details=row.details, acts=row.acts
-        )
-        for row in rows
-    }
-
-
-def points_line(budget: Budget) -> str:
-    """The points spent and left, in markup: what is left in bold, one that is
-    over marked, and each budget named where there is more than one."""
-    said: list[str] = []
-    for meter in budget.meters:
-        named = f"{escape(meter.label)} " if len(budget.meters) > 1 else ""
-        words = (
-            f"{named}{meter.spent} of {meter.total} {meter.unit}, "
-            f"[b]{meter.left_words}[/]"
-        )
-        said.append(f"[$text-error]✘ {words}[/]" if meter.over else words)
-    return f"[b]Points:[/] {' · '.join(said)}"
 
 
 def _button(words: str, on_click: Callable[[], None], step: str) -> QPushButton:
@@ -144,6 +116,7 @@ class AbilitiesTable(QWidget):
         self.hooks, self.moved, self.ask = actions, moved, ask
         self._choose = picks.chooser(step.key)
         self.editing: Typed = initial.typed
+        self._row_keys: tuple[str, ...] = tuple(r.key for r in initial.rows)
         self._saved_xp: dict[str, int] = {r.key: r.saved_xp for r in initial.rows}
         self._saved_specialty: dict[str, str] = {
             r.key: r.saved_specialty for r in initial.rows
@@ -164,12 +137,13 @@ class AbilitiesTable(QWidget):
         self.specialties: dict[str, QLineEdit] = {}
         #: Each row's cells for its total and its score, by its key.
         self._sums: dict[str, tuple[QStandardItem, QStandardItem]] = {}
+        add_act = ("Add an Ability…", self._add)
         self.view = self._rows(initial.rows, self._choose)
         picks.listed(step.key, partial(mark_key, self.view))
         wire_row_actions(
             self.view,
             {row.key: row.acts for row in initial.rows},
-            [("Add an Ability…", self._add)],
+            [add_act],
             ask,
             self._choose,
             spinboxes=self.boxes,
@@ -180,7 +154,7 @@ class AbilitiesTable(QWidget):
         column.addWidget(text(LABEL_WORDS, p["label"], serif(LABEL, caps=True)))
         column.addWidget(self.view)
         adding = QHBoxLayout()
-        adding.addWidget(_button("Add an Ability…", self._add, step.key))
+        adding.addWidget(_button(*add_act, step.key))
         adding.addStretch(1)
         column.addLayout(adding)
         foot = QHBoxLayout()
@@ -200,6 +174,20 @@ class AbilitiesTable(QWidget):
     def hold_added(self, picked: Picked) -> None:
         """Add a 0-xp row to this step's transient state."""
         self.editing = replace(self.editing, added=(*self.editing.added, picked))
+
+    def fallback_place(self, current: Place) -> Place | None:
+        """Next (or previous) row's xp box when the focused row disappears."""
+        keys = self._row_keys
+        for i, key in enumerate(keys):
+            if current.name in (
+                repr((self.step.key, key, "xp")),
+                repr((self.step.key, key, "specialty")),
+            ):
+                nxt = keys[i + 1] if i + 1 < len(keys) else (keys[i - 1] if i else "")
+                return Place(
+                    repr((self.step.key, nxt, "xp") if nxt else (self.step.key,))
+                )
+        return None
 
     def _set_editing(self, typed: Typed) -> None:
         self.editing = typed
@@ -283,7 +271,7 @@ class AbilitiesTable(QWidget):
 
         def edited(words: str) -> None:
             saved = self._saved_specialty.get(row.key, row.saved_specialty)
-            if words == saved:
+            if words.strip() == saved:
                 self._set_editing(self.editing.without_specialty(row.key))
             else:
                 self._set_editing(self.editing.with_specialty(row.key, saved, words))
@@ -301,7 +289,10 @@ class AbilitiesTable(QWidget):
             spin = self.boxes.get(key)
             blank = spin is not None and spin.lineEdit().text().strip() == ""
             return key in self.editing.xp or blank
-        return key in self.editing.specialties
+        line = self.specialties.get(key)
+        return key in self.editing.specialties or (
+            line is not None and line.text() != self._saved_specialty.get(key, "")
+        )
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if self._detached or watched not in self._widgets:
@@ -385,22 +376,24 @@ class AbilitiesTable(QWidget):
                 spin.lineEdit().setText(str(saved))
                 spin.blockSignals(False)
             self._set_editing(self.editing.without_xp(key))
-        else:
-            saved_words = self._saved_specialty.get(key, "")
-            if (line := self.specialties.get(key)) is not None:
-                line.blockSignals(True)
-                line.setText(saved_words)
-                line.blockSignals(False)
-            self._set_editing(self.editing.without_specialty(key))
+            return
+        saved_words = self._saved_specialty.get(key, "")
+        if (line := self.specialties.get(key)) is not None:
+            line.blockSignals(True)
+            line.setText(saved_words)
+            line.blockSignals(False)
+        self._set_editing(self.editing.without_specialty(key))
 
-    def _commit_field(self, key: str, kind: FieldKind) -> SaveResult:
+    def _commit_field(self, key: str, kind: FieldKind) -> SaveOutcome:
         if self._detached or self._committing:
-            return "unchanged"
+            return SaveOutcome("unchanged")
         if kind == "xp":
             self._sync_xp_widget(key)
+        else:
+            self._normalize_specialty(key)
         xp = self.editing.xp.get(key) if kind == "xp" else None
         spec = self.editing.specialties.get(key) if kind == "specialty" else None
-        # When a held 0-xp row gets xp > 0, save any held Specialty with it.
+        # A held 0-xp row can't persist a Specialty until it has xp.
         if (
             kind == "xp"
             and xp is not None
@@ -410,15 +403,21 @@ class AbilitiesTable(QWidget):
         ):
             spec = self.editing.specialties[key]
         if xp is None and spec is None:
-            return "unchanged"
+            return SaveOutcome("unchanged")
         return self._run_save(key, xp, spec)
 
+    def _normalize_specialty(self, key: str) -> None:
+        line = self.specialties.get(key)
+        saved = self._saved_specialty.get(key, "")
+        if line is not None and line.text() != saved and line.text().strip() == saved:
+            line.blockSignals(True)
+            line.setText(saved)
+            line.blockSignals(False)
+            self.editing = self.editing.without_specialty(key)
+
     def _run_save(
-        self,
-        key: str,
-        xp: Edit[int] | None,
-        spec: Edit[str] | None,
-    ) -> SaveResult:
+        self, key: str, xp: Edit[int] | None, spec: Edit[str] | None
+    ) -> SaveOutcome:
         self._committing = True
         try:
             outcome = self.hooks.save_row(
@@ -426,7 +425,7 @@ class AbilitiesTable(QWidget):
             )
         finally:
             self._committing = False
-        if outcome == "saved":
+        if outcome.status == "saved":
             self._eval.cancel()
             if xp is not None:
                 self._saved_xp[key] = xp.now
@@ -436,12 +435,12 @@ class AbilitiesTable(QWidget):
             if spec is not None:
                 self._saved_specialty[key] = spec.now.strip()
                 self.editing = self.editing.without_specialty(key)
-        elif outcome == "refused":
+        elif outcome.status == "refused":
             if xp is not None:
                 self._revert_field(key, "xp")
             if spec is not None:
                 self._revert_field(key, "specialty")
-            self.hooks.redraw()
+            self.hooks.on_refused(outcome.words)
         return outcome
 
     def flush_all(self) -> bool:
@@ -449,25 +448,21 @@ class AbilitiesTable(QWidget):
         if self._detached:
             return True
         self._release.disarm()
-        pending = list(self._deferred)
-        self._deferred.clear()
+        pending, self._deferred = list(self._deferred), []
         for key in list(self.boxes):
             self._sync_xp_widget(key)
-        ordered = (
-            *(k for k, _ in pending),
-            *self.editing.xp,
-            *self.editing.specialties,
-        )
-        for key in dict.fromkeys(ordered):
+        for key in list(self.specialties):
+            self._normalize_specialty(key)
+        keys = (*(k for k, _ in pending), *self.editing.xp, *self.editing.specialties)
+        for key in dict.fromkeys(keys):
             xp, spec = self.editing.xp.get(key), self.editing.specialties.get(key)
             if (xp is not None or spec is not None) and (
-                self._run_save(key, xp, spec) == "refused"
+                self._run_save(key, xp, spec).status == "refused"
             ):
                 return False
         return True
 
     def _apply(self, shown: XpRows | None) -> None:
-        """The totals, scores and points as they would be."""
         if shown is None or (shown.version, shown.columns) != (
             self._version,
             self._columns,
@@ -479,8 +474,9 @@ class AbilitiesTable(QWidget):
             total, score = self._sums[row.key]
             total.setText(str(row.total))
             changed = row.score != row.was
-            now = f"{CHANGE_ARROW}{row.score}" if changed else ""
-            score.setText(f"{row.was}{now}")
+            score.setText(
+                f"{row.was}{CHANGE_ARROW}{row.score}" if changed else f"{row.was}"
+            )
             font = score.font()
             font.setBold(changed)
             score.setFont(font)
@@ -491,9 +487,8 @@ class AbilitiesTable(QWidget):
         if not self.flush_all():
             return
         hooks, stage_id = self.hooks, self.table.stage_id
-
-        def added(picked: Picked | None) -> None:
-            if picked is not None:
-                hooks.on_added(stage_id, picked)
-
-        hooks.add(stage_id, self.editing, added)
+        hooks.add(
+            stage_id,
+            self.editing,
+            lambda picked: hooks.on_added(stage_id, picked) if picked else None,
+        )

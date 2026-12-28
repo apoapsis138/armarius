@@ -822,7 +822,6 @@ def test_non_diary_storyguide_creation_spend_triggers_left_to_host_across_restar
         with SagaReader.open(autumn) as saga:
             assert saga.diary() == diary_after_advance
 
-    # Restart writer: sg1 still gets LEFT_TO_HOST.
     with writer_on(autumn, permissions=_TEST_PERMISSIONS) as w2:
         w2.admit("sg1", "storyguide")
         assert_refused_unchanged(

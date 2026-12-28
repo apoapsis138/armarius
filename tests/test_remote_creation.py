@@ -318,6 +318,11 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
         {**spend, "grants": []},
         {**spend, "writes_diary": False},
         {**table, "writes_diary": False},
+        {
+            "type": "buy_characteristics",
+            "scores": {"stamina": 1},
+            "writes_diary": False,
+        },
         {**refund, "line": -1},
         {**refund, "amount": 60},
     ):

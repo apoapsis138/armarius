@@ -18,12 +18,14 @@ from gui_kit import (
     sagas_fixture,  # noqa: F401
     window_fixture,  # noqa: F401
 )
-from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtCore import QPoint, QPointF, Qt, QTimer
+from PySide6.QtGui import QContextMenuEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
+    QMenu,
     QPushButton,
     QScrollArea,
     QSpinBox,
@@ -31,8 +33,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from armarius.commands import Applied, Command, Desk, Put, RecordsRead
+from armarius.commands import (
+    AbilitySpend,
+    Applied,
+    Command,
+    Desk,
+    Put,
+    RecordsRead,
+    SetCreationXp,
+)
 from armarius.gui.form_window import FormWindow
+from armarius.gui.notice import Notice
 from armarius.gui.step_abilities import AbilitiesTable
 from armarius.gui.window import MainWindow
 from armarius.gui.worksheet import WorksheetPage
@@ -159,7 +170,7 @@ def _ten_abilities_nova() -> tuple[tuple[str, ...], Character]:
 def test_tabbing_arrows_and_blank_boxes_save_as_you_go(window: MainWindow, sagas: Path):
     """Leaving unchanged sends nothing; tabbing through ten boxes, adjusting
     with arrows, and clearing a box to blank all save cleanly."""
-    ten, nova = _ten_abilities_nova()
+    _, nova = _ten_abilities_nova()
     path = _sheet_of(window, sagas, nova)
     window.open_worksheet("ch-nova")
     click_rail(_worksheet(window).codex, "Later Life")
@@ -173,24 +184,40 @@ def test_tabbing_arrows_and_blank_boxes_save_as_you_go(window: MainWindow, sagas
     with SagaReader.open(path) as reader:
         assert reader.change_counter == before_counter
 
-    for index, ab in enumerate(ten, start=1):
-        spin = _table(window).boxes[ab]
-        spin.setFocus()
-        spin.selectAll()
-        QTest.keyClicks(spin, str(5 + index))
-        QTest.keyClick(spin, Qt.Key.Key_Tab)
+    # Tab carries focus through every xp box in table order (xp -> specialty ->
+    # next xp) without manually calling setFocus() after the first box.
+    order = list(_table(window).boxes)
+    assert len(order) >= 10
+    _table(window).boxes[order[0]].setFocus()
+    for index, key in enumerate(order[:10], start=1):
+        focused = QApplication.focusWidget()
+        assert focused in (
+            _table(window).boxes[key],
+            _table(window).boxes[key].lineEdit(),
+        )
+        _table(window).boxes[key].selectAll()
+        QTest.keyClicks(focused, str(5 + index))
+        QTest.keyClick(focused, Qt.Key.Key_Tab)
         QApplication.processEvents()
-    saved_xp = {a.id: a.xp for a in _saved(path).abilities}
-    for index, ab in enumerate(ten, start=1):
-        assert saved_xp[ab] == 5 + index
+        spec_focus = QApplication.focusWidget()
+        assert spec_focus is _table(window).specialties[key]
+        QTest.keyClick(spec_focus, Qt.Key.Key_Tab)
+        QApplication.processEvents()
+    saved_xp = {f"{a.id} {a.detail}".rstrip(): a.xp for a in _saved(path).abilities}
+    for index, key in enumerate(order[:10], start=1):
+        base = 75 if key.startswith("ab_living_language") else 0
+        assert saved_xp[key] == base + 5 + index
+
+    # Spaces-only Specialty clears back to saved text on leave without saving.
+    _check_spaces_clear_and_zero_tab_keeps_focus(window)
 
     spin = _table(window).boxes["ab_swim"]
     spin.setFocus()
     QTest.keyClick(spin, Qt.Key.Key_Up)
-    assert spin.value() == 16
+    assert spin.value() == 6
     QTest.keyClick(spin, Qt.Key.Key_Tab)
     QApplication.processEvents()
-    assert {a.id: a.xp for a in _saved(path).abilities}["ab_swim"] == 16
+    assert {a.id: a.xp for a in _saved(path).abilities}["ab_swim"] == 6
 
     spin = _table(window).boxes["ab_swim"]
     spin.setFocus()
@@ -198,13 +225,102 @@ def test_tabbing_arrows_and_blank_boxes_save_as_you_go(window: MainWindow, sagas
     QTest.keyClick(spin, Qt.Key.Key_Backspace)
     assert spin.lineEdit().text() == ""
     QTest.keyClick(spin, Qt.Key.Key_Escape)
-    assert spin.value() == 16 and spin.lineEdit().text() == "16"
+    assert spin.value() == 6 and spin.lineEdit().text() == "6"
 
     spin.selectAll()
     QTest.keyClick(spin, Qt.Key.Key_Backspace)
     QTest.keyClick(spin, Qt.Key.Key_Tab)
     QApplication.processEvents()
     assert "ab_swim" not in {a.id for a in _saved(path).abilities}
+
+
+def _check_spaces_clear_and_zero_tab_keeps_focus(window: MainWindow) -> None:
+    spec = _table(window).specialties["ab_brawl"]
+    spec.setFocus()
+    QTest.keyClicks(spec, "  ")
+    QTest.keyClick(spec, Qt.Key.Key_Tab)
+    QApplication.processEvents()
+    assert _table(window).specialties["ab_brawl"].text() == ""
+    assert not _table(window).editing.specialties
+
+    brawl = _table(window).boxes["ab_brawl"]
+    brawl.setFocus()
+    brawl.selectAll()
+    QTest.keyClicks(brawl, "0")
+    QTest.keyClick(brawl, Qt.Key.Key_Tab)
+    QApplication.processEvents()
+    assert "ab_brawl" not in _table(window).boxes
+    assert QApplication.focusWidget() in (
+        _table(window).boxes["ab_charm"],
+        _table(window).boxes["ab_charm"].lineEdit(),
+    )
+
+
+def test_real_refusal_notice_and_row_menu_with_dirty_box_do_not_crash_or_vanish(
+    window: MainWindow, sagas: Path
+):
+    """A real modal refusal Notice after Enter does not crash when the queued
+    redraw fires, and right-clicking another row while a box is dirty keeps the
+    menu open while saving the dirty box."""
+    _, nova = _ten_abilities_nova()
+    path = _sheet_of(window, sagas, nova)
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Later Life")
+
+    # Right-click Guile's xp box while Awareness has an unsaved edit: menu stays
+    # open across event ticks while Awareness commits cleanly.
+    _type_xp(window, "ab_awareness", "30")
+    guile_edit = _table(window).boxes["ab_guile"].lineEdit()
+    center = guile_edit.rect().center()
+    QTest.mousePress(guile_edit, Qt.MouseButton.RightButton, pos=center)
+    QTest.mouseRelease(guile_edit, Qt.MouseButton.RightButton, pos=center)
+    QApplication.sendEvent(
+        guile_edit,
+        QContextMenuEvent(
+            QContextMenuEvent.Reason.Mouse, center, guile_edit.mapToGlobal(center)
+        ),
+    )
+    QTest.qWait(150)
+    menu = QApplication.activePopupWidget()
+    assert isinstance(menu, QMenu) and menu.isVisible()
+    assert _awareness(path) == 30
+    menu.close()
+    QApplication.processEvents()
+
+    # Stale conflict on Enter with the real modal Notice (not stubbed):
+    # Notice opens and closes cleanly with no deleted-widget crash.
+    _type_xp(window, "ab_swim", "12")
+    with SagaReader.open(path) as reader:
+        version = reader.get(Character, "ch-nova").version
+    _elsewhere(
+        window,
+        SetCreationXp(
+            actor=Desk(),
+            read=RecordsRead({"ch-nova": version}),
+            character_id="ch-nova",
+            budget=LATER,
+            spends=(AbilitySpend(target="ab_swim", amount=15),),
+        ),
+    )
+    seen_notices: list[str] = []
+
+    def dismiss_real_notice() -> None:
+        for top in QApplication.topLevelWidgets():
+            if isinstance(top, Notice) and top.isVisible():
+                seen_notices.append(top.windowTitle())
+                top.accept()
+
+    timer = QTimer()
+    timer.setInterval(10)
+    timer.timeout.connect(dismiss_real_notice)
+    timer.start()
+    try:
+        QTest.keyClick(_table(window).boxes["ab_swim"], Qt.Key.Key_Return)
+        QTest.qWait(120)
+    finally:
+        timer.stop()
+    assert seen_notices == ["These Changes Weren't Saved"]
+    assert _table(window).boxes["ab_swim"].value() == 15
 
 
 def test_redraw_while_typing_help_click_play_and_close_preserve_edits(

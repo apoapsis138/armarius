@@ -39,6 +39,7 @@ from ..port import (
     StepView,
     Typed,
     WorksheetView,
+    XpRow,
     XpRows,
 )
 from ..rules import Check, Mark
@@ -46,11 +47,11 @@ from .acts import list_buttons, table_section, wire_row_actions
 from .cards import PageHeader, as_written, edit_button
 from .markup_html import MARK_COLOURS
 from .picks import Pick, Picks, Shown
-from .places import at
+from .places import Place, at
 from .plain_text import set_plain_tooltip
 from .sections import dim_line, fact_grid, link_line, section
 from .sheet_parts import TextBlock
-from .step_abilities import AbilitiesTable, TableActions, xp_entries
+from .step_abilities import AbilitiesTable, TableActions
 from .style.pieces import scrolling_page, serif, text
 from .style.tokens import HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
@@ -163,8 +164,13 @@ class WorksheetPage(QWidget):
             step = self.sheet.steps[old]
             if step.table is not None:
                 table.detach()
+                self.picks.clear_listed(step.key)
                 self._tables[step.table.stage_id] = step.table.initial_rows()
                 self.codex.rebuild_later(old, partial(self._step, step))
+
+    def fallback_focus(self, place: Place) -> Place | None:
+        table = self._active_table()
+        return None if table is None else table.fallback_place(place)
 
     def flush_edit(self) -> bool:
         """Commit any open in-place edit on the active step; False if refused."""
@@ -268,6 +274,16 @@ class WorksheetPage(QWidget):
         """Take less height, for a short window."""
         self.header.set_compact(compact)
         self.codex.set_compact(compact)
+
+
+def xp_entries(step: str, rows: tuple[XpRow, ...]) -> dict[Pick, Entry]:
+    """Each row of a step's table, as the Inspector shows it."""
+    return {
+        Pick(step, row.key): Entry(
+            key=row.key, cells=(row.name,), details=row.details, acts=row.acts
+        )
+        for row in rows
+    }
 
 
 def step_mark(mark: Mark, p: Palette) -> QIcon:

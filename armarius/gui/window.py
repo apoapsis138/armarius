@@ -272,9 +272,8 @@ class MainWindow(QMainWindow):
             self.open_saga(Path(chosen))
 
     def _saga_changed(self) -> None:
-        """Draw the page again. A step open over it is a window of its own,
-        so it keeps what is typed in it."""
-        self.redraw_in_place()
+        """Draw the page again, waiting while a row context menu is open."""
+        self.changes.on_saga_changed()
 
     def redraw_in_place(self, *, keep_place: bool = True) -> None:
         """Draw the page on show again, as far down as it was with
@@ -431,16 +430,19 @@ class MainWindow(QMainWindow):
         return self.saga.writer.catalog_for(self.saga.reader)
 
     def _show(self, page: QWidget, *, turned: bool = False) -> None:
-        """Put `page` in place of the one on show. The keyboard stays on what it
-        was on, unless the page is `turned`, or no longer has it."""
         lost = widgets.has_focus(self._page)
         place = widgets.Place() if turned else widgets.focused(self._page)
+        fallback = None if turned else self.changes.fallback_focus(place)
         self.changes.detach_page()
         widgets.clear_layout(self.sheet_layout)
         self._page = page
         self.sheet_layout.addWidget(page)
-        if (turned or lost) and not widgets.refocus(page, place):
-            widgets.focus_rail(page)
+        if turned or lost:
+            found = widgets.refocus(page, place) or (
+                fallback is not None and widgets.refocus(page, fallback)
+            )
+            if not found:
+                widgets.focus_rail(page)
 
     def crumb_names(self) -> list[str]:
         """The trail's pages, the one on show last."""

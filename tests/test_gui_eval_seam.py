@@ -29,7 +29,7 @@ from armarius.gui.eval_seam import Coalescer, FormEvaluator, TickForm, sync_eval
 from armarius.gui.form_window import FormWindow
 from armarius.gui.listed_field import ListedField
 from armarius.gui.picks import Picks
-from armarius.gui.step_abilities import AbilitiesTable, SaveResult, TableActions
+from armarius.gui.step_abilities import AbilitiesTable, SaveOutcome, TableActions
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
 from armarius.port import (
@@ -567,8 +567,7 @@ def _check_table_timeout(
         evaluate=lambda s, d, cb: dropped.append((s, d, cb)),
         add=lambda _s, _d, _cb: None,
         on_added=lambda _s, _p: None,
-        save_row=lambda _s, _k, _x, _sp, _a: "saved",
-        redraw=lambda: None,
+        save_row=lambda _s, _k, _x, _sp, _a: SaveOutcome("saved"),
         delay_ms=0,
         timeout_ms=35,
     )
@@ -835,7 +834,6 @@ def test_abilities_table_uses_debounced_async_evaluator_seam_and_preserves_draft
     added_picks: list[tuple[str, Picked]] = []
     saved: list[tuple[str, str, int | None]] = []
     budgets_seen: list[Budget] = []
-    redraws: list[bool] = []
 
     def save_row(
         stage: str,
@@ -843,16 +841,15 @@ def test_abilities_table_uses_debounced_async_evaluator_seam_and_preserves_draft
         xp: Any,
         _spec: Any,
         _added: tuple[Picked, ...],
-    ) -> SaveResult:
+    ) -> SaveOutcome:
         saved.append((stage, key, None if xp is None else xp.now))
-        return "saved"
+        return SaveOutcome("saved")
 
     actions = TableActions(
         evaluate=lambda s, d, cb: in_flight.append((s, d, cb)),
         add=lambda _s, _d, cb: add_callbacks.append(cb),
         on_added=lambda s, p: added_picks.append((s, p)),
         save_row=save_row,
-        redraw=lambda: redraws.append(True),
         delay_ms=20,
         timeout_ms=40,
     )

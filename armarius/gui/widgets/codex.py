@@ -391,6 +391,7 @@ class Codex(QSplitter):
 
     def _turn_to(self, row: int) -> None:
         if self._held:
+            # Only the place: the chapter is built when the page settles.
             self.pages.setCurrentIndex(row)
             return
         if self.before_turn is not None:

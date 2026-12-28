@@ -13,7 +13,8 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtWidgets import QFileDialog, QWidget
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QWidget
 
 from ..catalog import Catalog
 from ..commands import Applied, Command, NeedsConfirmation, Refused
@@ -42,7 +43,8 @@ from . import medallions, motion
 from .eval_seam import sync_eval
 from .form_window import FormWindow
 from .pictures import why_not_drawn
-from .step_abilities import SaveResult, TableActions
+from .places import Place
+from .step_abilities import SaveOutcome, TableActions
 from .widgets.reading import close_readings
 from .worksheet import WorksheetPage
 
@@ -55,10 +57,28 @@ class Changes:
 
     def __init__(self, window: MainWindow) -> None:
         self.window = window
+        self._redraw_after_menu = False
 
     def let_go(self) -> None:
         """Close what is open to read from the saga."""
+        self._redraw_after_menu = False
         close_readings(self.window)
+
+    def on_saga_changed(self) -> None:
+        """Redraw the page, deferring while a context menu is open so it isn't
+        destroyed mid-interaction."""
+        popup = QApplication.activePopupWidget()
+        if isinstance(popup, QMenu) and popup.isVisible():
+            if not self._redraw_after_menu:
+                self._redraw_after_menu = True
+                popup.aboutToHide.connect(self._after_menu_hide)
+            return
+        self.window.redraw_in_place()
+
+    def _after_menu_hide(self) -> None:
+        if self._redraw_after_menu:
+            self._redraw_after_menu = False
+            QTimer.singleShot(0, self.window.redraw_in_place)
 
     def ask_act(self, act: Act) -> Applied | None:
         """Make the change an act a page was handed is for, asking what it
@@ -213,6 +233,11 @@ class Changes:
         if isinstance(page, WorksheetPage):
             page.detach()
 
+    def fallback_focus(self, place: Place) -> Place | None:
+        """Neighbour box on the active Worksheet step when a focused row vanishes."""
+        page = self.window.current_page()
+        return page.fallback_focus(place) if isinstance(page, WorksheetPage) else None
+
     def worksheet_page(
         self,
         made: WorksheetView,
@@ -253,6 +278,7 @@ class Changes:
             held = {}
         tables = {s.table.stage_id: s.table for s in made.steps if s.table is not None}
         initial: dict[str, XpRows] = {}
+        superseded = False
         for sid, t in tables.items():
             draft = held.get(sid)
             ev = (
@@ -260,7 +286,18 @@ class Changes:
                 if draft
                 else None
             )
+            if (
+                draft is not None
+                and ev is not None
+                and _dropped_live_edit(draft, ev.typed)
+            ):
+                superseded = True
             initial[sid] = ev if ev is not None else t.initial_rows()
+        if superseded and isinstance(transient, WorksheetPage):
+            QTimer.singleShot(
+                0,
+                lambda: self.window.tell("These Changes Weren't Saved", OUT_OF_DATE),
+            )
         return initial
 
     def _eval_rows(
@@ -316,7 +353,7 @@ class Changes:
             xp: Edit[int] | None,
             specialty: Edit[str] | None,
             added: tuple[Picked, ...],
-        ) -> SaveResult:
+        ) -> SaveOutcome:
             for attempt in range(2):
                 reader = self._reads(
                     lambda s, v, c: xp_row_command(
@@ -332,30 +369,48 @@ class Changes:
                     )
                 )
                 if (prepared := win.reading(reader)) is None:
-                    return "refused"
+                    return SaveOutcome("refused")
                 if prepared.refused is not None:
-                    win.tell("These Changes Weren't Saved", prepared.refused.words)
-                    return "refused"
+                    return SaveOutcome("refused", prepared.refused.words)
                 if prepared.command is None:
-                    return "unchanged"
+                    return SaveOutcome("unchanged")
                 result = self._submit(prepared.command)
                 if isinstance(result, Applied):
-                    return "saved"
+                    return SaveOutcome("saved")
                 if (
                     attempt == 0
                     and isinstance(result, Refused)
                     and result.reason == "stale"
                 ):
                     continue
-                win.tell("These Changes Weren't Saved", result.words)
-                return "refused"
-            return "refused"
+                return SaveOutcome("refused", result.words)
+            return SaveOutcome("refused")
+
+        def on_refused(words: str) -> None:
+            def show() -> None:
+                if win.saga is not None:
+                    win.redraw_in_place()
+                if words:
+                    win.tell("These Changes Weren't Saved", words)
+
+            QTimer.singleShot(0, show)
 
         return TableActions(
             evaluate=evaluate,
             add=add,
             on_added=on_added,
             save_row=save_row,
-            redraw=win.redraw_in_place,
+            on_refused=on_refused,
             initial={} if initial is None else initial,
         )
+
+
+def _dropped_live_edit(before: Typed, after: Typed) -> bool:
+    """Whether any dirty xp or Specialty edit in `before` was dropped by a
+    concurrent save to that same value."""
+    if any(k not in after.xp and e.now != e.over for k, e in before.xp.items()):
+        return True
+    return any(
+        k not in after.specialties and e.now.strip() != e.over
+        for k, e in before.specialties.items()
+    )

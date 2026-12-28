@@ -777,8 +777,7 @@ def _check_fresh_version_conflicts_and_held_rows(path: Path) -> None:
         assert fresh_save.command is not None and fresh_save.refused is None
         assert isinstance(writer.submit(fresh_save.command).result(10), Applied)
 
-        # Now Awareness is 15: a stale edit over 5 is refused explicitly,
-        # while editing Awareness's Specialty over "" still succeeds.
+        # An xp conflict leaves a Specialty edit over its own baseline valid.
         with SagaReader.open(path) as saga:
             stale_conflict = xp_row_command(
                 saga,

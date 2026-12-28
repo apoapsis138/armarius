@@ -24,7 +24,7 @@ While a form or question is open, the keys act on it and not on the page.
 ### On a creation-step table
 <!-- help: keys-worksheet-table -->
 
-- `Enter` or `Tab` saves the experience or Specialty box you are editing and moves on.
+- `Enter` saves the experience or Specialty box you are editing; `Tab` saves it and moves to the next field.
 - `Esc` while editing an experience or Specialty box restores what was saved instead of leaving the page.
 - `Menu` or `Shift+F10` opens the chosen row's menu (the same as right-clicking the row).
 - `Delete` asks before deleting the chosen row when focus is on the table, never while editing inside a text or number box.

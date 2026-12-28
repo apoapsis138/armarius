@@ -33,6 +33,7 @@ from gui_kit import (
     words,
 )
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QContextMenuEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -157,7 +158,10 @@ def _elsewhere(window: MainWindow, command: Command) -> None:
 
 
 def _gives_way(window: MainWindow, path: Path, key: str) -> None:
-    """A half-typed edit gives way when another seat changes that same value."""
+    """When another seat changes the same value before leaving the box, the
+    redraw shows what is saved and tells the user why."""
+    refusals: list[list[str]] = []
+    answers(window, lambda box: refusals.append(words(box)))
     _type_xp(window, "ab_swim", "7")
     swim = AbilitySpend(target="ab_swim", amount=20, specialty="diving")
     with SagaReader.open(path) as reader:
@@ -173,7 +177,7 @@ def _gives_way(window: MainWindow, path: Path, key: str) -> None:
         ),
     )
     QApplication.processEvents()
-    assert _table(window).boxes["ab_swim"].value() == 20
+    assert refusals and _table(window).boxes["ab_swim"].value() == 20
     held = {each.id: each for each in _saved(path).abilities}
     assert held["ab_swim"].xp == 20
 
@@ -318,11 +322,9 @@ def test_a_steps_table_saves_each_row_as_you_go_and_reverts_on_escape(
     refusals: list[list[str]] = []
     asked = answers(window, add_swim, add_swim, lambda box: refusals.append(words(box)))
 
-    # No manual Save or Undo changes buttons exist on the table.
     labels = {b.text().strip() for b in _step(window).findChildren(QPushButton)}
     assert "Save" not in labels and "Undo changes" not in labels
 
-    # Live totals update while typing; Esc restores the saved value.
     click_row(_step(window), "Awareness")
     assert _worksheet(window).codex.inspector.title.text() == "Awareness"
     press_on(_step(window), "Add an Ability…")
@@ -331,11 +333,13 @@ def test_a_steps_table_saves_each_row_as_you_go_and_reverts_on_escape(
     assert left in _table(window).points.text()
     assert "0 → 1" in words(_step(window))
     QTest.keyClick(_table(window).boxes["ab_swim"], Qt.Key.Key_Escape)
-    assert _table(window).boxes["ab_swim"].value() == 0
-    assert _saved(path) == NOVA
-    # Leaving the step drops a held 0-xp row without saving it.
+    assert _table(window).boxes["ab_swim"].value() == 0 and _saved(path) == NOVA
+    # Leaving the step drops a held 0-xp row without saving it; returning after
+    # deferred deletion still lets rows be chosen cleanly.
     click_rail(_worksheet(window).codex, "Concept")
+    QApplication.processEvents()
     click_rail(_worksheet(window).codex, title)
+    click_row(_step(window), "Awareness")
     assert "Swim" not in words(_step(window)) and _saved(path) == NOVA
 
     # Add Swim again: typing Specialty first holds it until xp > 0 is typed,
@@ -692,16 +696,25 @@ def test_an_ability_is_edited_and_deleted_from_its_row(window: MainWindow, sagas
 def _check_ability_menus_and_keys(window: MainWindow, path: Path, lore: str) -> None:
     table = _table(window)
     (danube,) = [k for k in table.boxes if "danube" in k.casefold()]
-    # Right-clicking the xp spinbox opens the row menu; Specialty keeps Qt's
-    # default Cut/Copy/Paste context menu policy.
-    spin = table.boxes[danube]
-    spin.customContextMenuRequested.emit(spin.rect().center())
+    # Delivering a real QContextMenuEvent to the xp box's editor opens the row
+    # menu, while Specialty keeps Qt's standard Cut/Copy/Paste context menu.
+    edit = table.boxes[danube].lineEdit()
+    center = edit.rect().center()
+    event = QContextMenuEvent(
+        QContextMenuEvent.Reason.Mouse, center, edit.mapToGlobal(center)
+    )
+    QApplication.sendEvent(edit, event)
     menu = QApplication.activePopupWidget()
     assert isinstance(menu, QMenu)
     assert _menu_items(menu) == ["Edit…", "Delete", "---", "Add an Ability…"]
     menu.close()
     spec = table.specialties[danube]
-    assert spec.contextMenuPolicy() == Qt.ContextMenuPolicy.DefaultContextMenu
+    standard = spec.createStandardContextMenu()
+    standard_labels = {
+        a.text().replace("&", "").split("\t")[0] for a in standard.actions()
+    }
+    assert {"Cut", "Copy", "Paste"} <= standard_labels
+    standard.deleteLater()
 
     # Delete key inside a Specialty box edits text and never deletes the row.
     spec.setFocus()
@@ -711,24 +724,29 @@ def _check_ability_menus_and_keys(window: MainWindow, path: Path, lore: str) -> 
     assert spec.text() == "b"
     QTest.keyClick(spec, Qt.Key.Key_Escape)
 
+    # Clearing the pick via the Inspector disables Delete key on the table.
+    click_row(_step(window), "Area Lore: Danube")
+    _worksheet(window).picks.clear()
+    _table(window).view.setFocus()
+    QTest.keyClick(_table(window).view, Qt.Key.Key_Delete)
+    QApplication.processEvents()
+
     # Real mousePress + processEvents + mouseRelease on heading Delete while a
     # box is dirty saves the edit first and still delivers the Delete click.
+    click_row(_step(window), "Area Lore: Danube")
     _type_xp(window, danube, "20")
     delete_btn = _deletes(window)[0]
     QTest.mousePress(delete_btn, Qt.MouseButton.LeftButton)
     QApplication.processEvents()
     QTest.mouseRelease(delete_btn, Qt.MouseButton.LeftButton)
     QApplication.processEvents()
-    # First Delete was cancelled by Enter; edited 20 xp is saved on disk.
     assert {a.id: a.xp for a in _saved(path).abilities}[lore] == 29
 
-    # Second Delete via Delete key on the table confirms and refunds Childhood.
     click_row(_step(window), "Area Lore: Danube")
     _table(window).view.setFocus()
     QTest.keyClick(_table(window).view, Qt.Key.Key_Delete)
     QApplication.processEvents()
 
-    # Delete via row context menu action on Awareness (cancelled by Enter).
     click_row(_step(window), "Awareness")
     _table(window).view.setFocus()
     QTest.keyClick(
