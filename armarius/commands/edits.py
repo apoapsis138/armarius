@@ -270,9 +270,11 @@ def _settle_realms(
 
 def _settle_type(new: Character, saved: Character | None, change: Change) -> Character:
     """`new`, while In Creation, with what their type gives them if it is new to
-    them, and without what they entered on steps a changed one closes. Once they
-    are In Play a type gives and takes nothing."""
-    if new.play_state != "In Creation" or (saved and saved.type == new.type):
+    them, and without what they entered on steps a changed one closes. Changed
+    In Play, or as they leave it, a type gives and takes nothing."""
+    if new.play_state != "In Creation":
+        return new
+    if saved and (saved.play_state != "In Creation" or saved.type == new.type):
         return new
     context = _for_rules(new, change)
     return as_new_type(context) if saved else with_type_gifts(context)

@@ -27,6 +27,7 @@ from ..records import (
     AbilityKey,
     AbilityXp,
     Character,
+    CharacterType,
     Grant,
     SupernaturalRealm,
     TakenEntry,
@@ -667,10 +668,16 @@ def _from(gifts: tuple[Gift, ...], grant: Grant) -> bool:
     return any(_giver(grant) == _giver(gift.mark) for gift in gifts)
 
 
-def is_from_type(catalog: Catalog, grant: Grant) -> bool:
-    """Whether a type of character gave it. No pack has a type's entry, so it is
-    known whatever is in play."""
-    return isinstance(catalog.known(grant.by), VirtueFlawAllowance)
+def is_from_type(
+    catalog: Catalog, grant: Grant, kind: CharacterType | None = None
+) -> bool:
+    """Whether a type of character gave it: the one asked about, or any."""
+    if grant.by_house or grant.by_kind or grant.by_tradition or grant.by_copy:
+        return False
+    giver = catalog.get(grant.by)
+    if grant.gained or not isinstance(giver, VirtueFlawAllowance):
+        return False
+    return kind is None or giver == catalog.allowance_for(kind)
 
 
 def _giver(grant: Grant) -> tuple[object, ...]:

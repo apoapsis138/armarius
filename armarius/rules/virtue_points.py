@@ -277,7 +277,7 @@ def is_given_free(context: RuleContext, taken: TakenEntry) -> bool:
     if grant is None:
         return False
     given = grant.by_house or bool(grant.by_copy)
-    given = given or is_from_type(context.catalog, grant)
+    given = given or is_from_type(context.catalog, grant, context.character.type)
     return given or is_free_from_kind(context.catalog, kind_in_force(context), taken)
 
 

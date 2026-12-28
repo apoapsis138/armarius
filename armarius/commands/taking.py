@@ -204,7 +204,8 @@ def _known_copy(
     if held is None:
         raise ValueError("They don't have that Virtue or Flaw.")
     creating = character.play_state == "In Creation"
-    if dropped and creating and held.grant and is_from_type(catalog, held.grant):
+    given = held.grant and is_from_type(catalog, held.grant, character.type)
+    if dropped and creating and given:
         raise ValueError("Their type gives them that, so it can't be dropped.")
     if dropped and catalog.set_aside(held.id):
         return

@@ -224,3 +224,16 @@ def test_only_a_change_of_type_in_creation_gives_or_deletes(
         assert isinstance(edited, Applied)
         now = held(path)[0]
         assert now == replace(was, name=now.name, type=now.type)
+
+
+def test_what_a_type_gave_can_be_dropped_once_they_are_of_another(path: Path):
+    """Changed as they go back to creation, the type leaves what it gave."""
+    given = (TakenEntry(id=HERMETIC, copy_id="a", grant=BY_TYPE),)
+    was = replace(ENTERED, play_state="In Play", virtues_and_flaws=given)
+    with opened(path, was) as writer:
+        back = {"type": "companion", "play_state": "In Creation"}
+        assert isinstance(retype(writer, path, who=Desk(), **back), Applied)
+        now = held(path)[0]
+        assert now == replace(was, type="companion", play_state="In Creation")
+        assert isinstance(drop(writer, path, HERMETIC, actor=Desk()), Applied)
+        assert virtues(path) == []
