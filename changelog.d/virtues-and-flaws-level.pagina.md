@@ -1,0 +1,1 @@
+**The Virtues and Flaws columns now stay level.** Before, in a smaller window, choosing a card brought **Edit** and **Delete** up beside its column's title, which wrapped and pushed that column down. The buttons now have a line of their own under the title, so nothing moves when a card is chosen.
