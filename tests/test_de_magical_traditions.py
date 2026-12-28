@@ -491,7 +491,13 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
         tmp_path / "p1", {"traditions.json": [pack_trad]}, name="ep"
     )
     entries = source_entries(read_pack(pack_dir))
-    path = new_saga(tmp_path, _magus("ch-a", "A"), _magus("ch-b", "B"), info=INFO)
+    path = new_saga(
+        tmp_path,
+        _magus("ch-a", "A"),
+        _magus("ch-b", "B"),
+        # Another source's, under a prefix that starts the same.
+        info=replace(INFO, unoffered_traditions=("ep2:root",)),
+    )
 
     with writer_on(path, catalog=base) as writer:
         assert isinstance(
@@ -700,11 +706,11 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
         for cmd, unoffered in (
             (
                 SwitchSource(actor=Desk(), source_id=source_id, in_play=False),
-                ("ep:root", "tradition_beast_masters"),
+                ("ep2:root", "ep:root", "tradition_beast_masters"),
             ),
             (
                 RemoveSource(actor=Desk(), source_id=source_id),
-                ("tradition_beast_masters",),
+                ("ep2:root", "tradition_beast_masters"),
             ),
         ):
             assert isinstance(writer.submit(cmd).result(5), Applied)

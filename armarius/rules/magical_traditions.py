@@ -228,7 +228,12 @@ def resolve_house_picks(
             if isinstance(default, VirtueOrFlaw):
                 size = default.size.capitalize()
                 slot = TRADITION_HOUSE_SLOTS[gift.slot]
-                cat = (slot.category or default.category).replace("_", " ").title()
+                types = (
+                    (slot.category,)
+                    if slot.category
+                    else default.categories(gift.entry)
+                )
+                cat = " or ".join(types).replace("_", " ").title()
                 kind = default.kind.capitalize()
                 if slot.outside_category:
                     kind += f" that isn't {slot.outside_category.capitalize()}"
