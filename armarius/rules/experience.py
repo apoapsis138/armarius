@@ -113,11 +113,12 @@ def spend_xp(
     return replace(_with(character, paid), creation_ledger=(*ledger, spend))
 
 
-def refund_xp(character: Character, line: int) -> Character:
+def refund_xp(character: Character, line: int, *, keep_paid: bool = False) -> Character:
     """The character without that line of their ledger, counted from 0, or
     what it bought. What a storyguide has since taken away by hand isn't taken
-    twice, and what was given for free stays. An Ability's specialty goes with
-    the last of its experience. ValueError for no such line."""
+    twice, and what was given for free stays. With `keep_paid`, so does as
+    much of what they have as the lines left paid for. An Ability's specialty
+    goes with the last of its experience. ValueError for no such line."""
     ledger = character.creation_ledger
     if type(line) is not int or not 0 <= line < len(ledger):
         raise ValueError("The creation ledger has no such line.")
@@ -126,16 +127,36 @@ def refund_xp(character: Character, line: int) -> Character:
     if isinstance(spend, LabSeasons):
         return character
     if spend.buys == "arts" and (art := as_art(spend.target)):
-        return _with_art(character, art, -spend.amount)
+        has = next((a.xp for a in character.arts if a.art == art), 0)
+        spare = has - (_paid_for(character, spend) if keep_paid else 0)
+        return _with_art(character, art, -min(spend.amount, max(spare, 0)))
     if spend.buys == "spells":
         known = tuple(s for s in character.spells if s.grant or s.id != spend.target)
         return replace(character, spells=known)
     held = ability_held(character, spend.target, spend.detail)
     if held not in character.abilities:
         return character
-    left = max(held.xp - spend.amount, held.granted_xp)
+    kept = held.granted_xp + (_paid_for(character, spend) if keep_paid else 0)
+    left = max(held.xp - spend.amount, min(held.xp, kept))
     specialty = held.specialty if left else ""
     return _with(character, replace(held, xp=left, specialty=specialty))
+
+
+def _paid_for(character: Character, spend: CreationSpend) -> int:
+    """What the lines of their ledger put in the Art or Ability `spend` did."""
+
+    def named(line: CreationSpend) -> object:
+        if line.buys == "arts":
+            return as_art(line.target)
+        return ability_row(character, line.target, line.detail)
+
+    return sum(
+        line.amount
+        for line in character.creation_ledger
+        if isinstance(line, CreationSpend)
+        and line.buys == spend.buys
+        and named(line) == named(spend)
+    )
 
 
 def set_xp(

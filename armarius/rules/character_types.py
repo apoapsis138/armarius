@@ -31,15 +31,15 @@ def with_type_gifts(context: RuleContext) -> Character:
 def as_new_type(context: RuleContext) -> Character:
     """The character as `with_type_gifts` has them once their type has changed,
     without the lines of each step that isn't open to them, or what those
-    bought. A line of a step the catalog has lost stays, as nothing says whose
-    the step was."""
+    bought. What the other lines paid for stays, and so does a line of a step
+    the catalog has lost, as nothing says whose the step was."""
     character = with_type_gifts(context)
     now = replace(context, character=character)
     ledger = character.creation_ledger
     for line in reversed(range(len(ledger))):
         stage = now.budget(ledger[line].budget)
         if stage and not is_open_to(now, stage):
-            character = refund_xp(character, line)
+            character = refund_xp(character, line, keep_paid=True)
     return character
 
 
