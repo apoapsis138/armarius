@@ -471,11 +471,8 @@ def give(
             roomy = _with_room(context, character, given, (*stays, *new))
             now = replace(context, character=roomy)
             # It isn't left out for want of the room that a pick has.
-            others = [t for t in roomy.virtues_and_flaws if t.copy_id not in picked]
-            unpicked = replace(roomy, virtues_and_flaws=tuple(others))
-            if given.outright and limit_reached(
-                replace(context, character=unpicked), given.entry
-            ):
+            unpicked = replace(now, character=remove_grants(roomy, copy_ids=picked))
+            if given.outright and limit_reached(unpicked, given.entry):
                 continue
             character = take(now, given.entry, given.gives, given.mark, given.realm)
         character = _without_spare_copies(context, character, given)
