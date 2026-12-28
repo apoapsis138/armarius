@@ -50,8 +50,10 @@ def section(
         row = QHBoxLayout()
         row.setSpacing(XS)
         row.addWidget(chapter_title(title, p, rule=False), 1)
-        lines = _lines_of(buttons)
-        beside, *under = [[], *lines] if title_alone else lines
+        if title_alone:
+            beside, under = [], _lines_of(buttons, LINE_WIDTH)
+        else:
+            beside, *under = _lines_of(buttons, SIDE_WIDTH)
         for button in beside:
             row.addWidget(button, 0, Qt.AlignmentFlag.AlignBottom)
         head.addLayout(row)
@@ -71,14 +73,14 @@ def section(
     return box
 
 
-def _lines_of(buttons: Sequence[QWidget]) -> list[list[QWidget]]:
-    """`buttons` as the line beside a heading, then each line under it. One
+def _lines_of(buttons: Sequence[QWidget], first: int) -> list[list[QWidget]]:
+    """`buttons` as a line up to `first` wide, then lines of LINE_WIDTH. One
     that is hidden for now counts too, as it may be shown later."""
     lines: list[list[QWidget]] = [[]]
     used = 0
     for button in buttons:
         width = button.sizeHint().width()
-        most = SIDE_WIDTH if len(lines) == 1 else LINE_WIDTH
+        most = first if len(lines) == 1 else LINE_WIDTH
         if lines[-1] and used + width > most:
             lines.append([])
             used = 0

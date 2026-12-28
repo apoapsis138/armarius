@@ -57,6 +57,8 @@ from armarius.commands import Applied, Desk, DropVirtueOrFlaw, RecordsRead
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
 from armarius.gui.listed_field import ListedField
+from armarius.gui.sections import LINE_WIDTH, SIDE_WIDTH, section
+from armarius.gui.style import liveries
 from armarius.gui.style.opening import opening_lines
 from armarius.gui.style.ornaments import FleuronRule
 from armarius.gui.widgets import Codex
@@ -282,15 +284,41 @@ def test_the_two_sides_stay_level_whichever_card_is_chosen(
         return tops
 
     before = level()
-    for name in ("Book Learner", "Blatant Gift"):
-        assert {"Edit", "Delete"} <= {*_choose(window, name)}
+    for side, name in (("Virtues", "Book Learner"), ("Flaws", "Blatant Gift")):
+        shown = _choose(window, name)
         assert level() == before
+        page = _chapter(window)
+        (title,) = (
+            each
+            for each in page.findChildren(QLabel)
+            if each.property("chapterHeading") == each.text()
+            and each.text().startswith(side)
+        )
+        rule = before["rules"][0][0]
+        for button in (_add(window, f"Add {side}"), shown["Edit"], shown["Delete"]):
+            top = button.mapTo(page, QPoint()).y()
+            assert title.mapTo(page, title.rect().bottomLeft()).y() < top
+            assert top + button.height() <= rule
 
-    # A player has no buttons there while the character is In Play.
     monkeypatch.setattr("armarius.gui.window.DESKTOP", Viewer("ana", "player"))
     window.redraw()
     assert not _chapter(window).findChildren(QPushButton)
     level()
+
+
+def test_buttons_under_a_title_have_the_whole_line(app: QApplication):
+    """Wider together than there is room for beside a title."""
+    buttons = [QPushButton("A button of many more words") for _ in range(3)]
+    assert SIDE_WIDTH < sum(b.sizeHint().width() for b in buttons) < LINE_WIDTH
+    box = section(
+        "Virtues",
+        liveries.THEMES[0].palette_for(False),
+        buttons=buttons,
+        title_alone=True,
+    )
+    box.resize(LINE_WIDTH, 200)
+    box.show()
+    assert len({each.mapTo(box, QPoint()).y() for each in buttons}) == 1
 
 
 def test_what_an_entry_gives_is_picked_from_a_list_of_its_own(
