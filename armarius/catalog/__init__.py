@@ -9,6 +9,19 @@ from ..records import (
     parse_catalog_id,
 )
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry, ScoreOf, is_among
+from .asking import (
+    HasCharacteristic,
+    HasScore,
+    Holds,
+    HoldsKindVirtue,
+    HoldsShare,
+    IsAged,
+    IsOfHouse,
+    IsOfType,
+    JudgedAtTable,
+    WasAnswered,
+)
+from .blanks import Blank, Option, folded_choice
 from .conditions import (
     FACTS,
     AbilityFact,
@@ -22,21 +35,15 @@ from .conditions import (
     FactName,
     FactOfBlank,
     FeltAs,
-    HasCharacteristic,
     HasFact,
-    HasScore,
     HasTheGift,
-    Holds,
-    HoldsKindVirtue,
     IgnoresSpecialties,
     IgnoresTheGift,
-    IsAged,
-    IsOfHouse,
-    IsOfType,
-    JudgedAtTable,
     MayEnter,
     Not,
+    NoUntrainedUse,
     Opens,
+    Part,
     RemovesConfidence,
     Requirement,
     TrainedIn,
@@ -156,13 +163,10 @@ from .sources import (
 )
 from .tables import CitedTable, TableRow
 from .virtues import (
-    Blank,
     CitedWords,
     GainAdvice,
-    Option,
     VirtueFlawAllowance,
     VirtueOrFlaw,
-    folded_choice,
 )
 from .vocabulary import (
     ABILITY_TYPES,
@@ -278,6 +282,7 @@ __all__ = [
     "Holding",
     "Holds",
     "HoldsKindVirtue",
+    "HoldsShare",
     "House",
     "IgnoresSpecialties",
     "IgnoresTheGift",
@@ -295,6 +300,7 @@ __all__ = [
     "MustSpend",
     "MythicCompanionKind",
     "NewerPack",
+    "NoUntrainedUse",
     "Not",
     "NotApplied",
     "OpenSlot",
@@ -304,6 +310,7 @@ __all__ = [
     "OutOfPlay",
     "PackInfo",
     "PackLimits",
+    "Part",
     "PendingWarping",
     "PickOne",
     "Ratio",
@@ -335,6 +342,7 @@ __all__ = [
     "VirtueKind",
     "VirtueOrFlaw",
     "VirtueSize",
+    "WasAnswered",
     "XpIncrease",
     "ZeroAlwaysBotches",
     "abbreviation_problem",

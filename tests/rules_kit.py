@@ -26,6 +26,7 @@ from armarius.commands import (
     RecordsRead,
     Result,
     RollAbility,
+    RollPersonality,
     SingleWriter,
     SwitchRule,
 )
@@ -177,7 +178,9 @@ LOOK = RollAbility(
 )
 
 
-def roll_made(writer: SingleWriter, asked: CastSpell | RollAbility) -> tuple[Roll, str]:
+def roll_made(
+    writer: SingleWriter, asked: CastSpell | RollAbility | RollPersonality
+) -> tuple[Roll, str]:
     result = writer.submit(asked).result(10)
     assert isinstance(result, Applied)
     return result.rolls[0], result.roll_ids[0]

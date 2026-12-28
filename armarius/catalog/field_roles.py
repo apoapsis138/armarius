@@ -21,6 +21,7 @@ from .conditions import (
     HasTheGift,
     Holds,
     HoldsKindVirtue,
+    HoldsShare,
     IgnoresSpecialties,
     IgnoresTheGift,
     IsAged,
@@ -29,11 +30,13 @@ from .conditions import (
     JudgedAtTable,
     MayEnter,
     Not,
+    NoUntrainedUse,
     Opens,
     RemovesConfidence,
     Requirement,
     TrainedIn,
     UsesUntrained,
+    WasAnswered,
     ZeroAlwaysBotches,
 )
 from .contents import PackInfo
@@ -174,7 +177,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 nested="when if_chosen", plain="total change numerator denominator"
             ),
             CatalogEntry: _f(nested="citation", plain=_HEAD),
-            GivenReputation: _f("type", "if_chosen", "bad score content"),
+            GivenReputation: _f("type", "if_chosen when", "bad score content"),
             GivenTrait: _f(plain="name score or_more"),
             TraitLimit: _f(plain="least most most_roll"),
             VirtueFlawAllowance: _f(
@@ -211,6 +214,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                     HasTheGift,
                     BarsPositiveReputation,
                     UsesUntrained,
+                    NoUntrainedUse,
                     IgnoresSpecialties,
                     IgnoresTheGift,
                 ),
@@ -221,15 +225,20 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),
             Opens: _f("target stage", _FACT, "detail most_score share"),
-            Closes: _f("target apart_from", _FACT, "detail chosen creation_only"),
+            Closes: _f(
+                "target apart_from", _FACT, "detail chosen creation_only all_but_chosen"
+            ),
             ZeroAlwaysBotches: _f("target", _FACT, "detail chosen"),
             IsOfType: _f(plain="type"),
             HasFact: _f(nested="fact"),
             Holds: _f(
                 "entry",
                 "if_chosen",
-                "of_kind size category outside_category status_class changes gives least most",
+                "of_kind size category outside_category status_class changes gives "
+                "realm least most",
             ),
+            HoldsShare: _f("entry", plain="share"),
+            WasAnswered: _f(nested="answer"),
             IsOfHouse: _f("house"),
             HoldsKindVirtue: _f(),
             Not: _f(nested="condition"),
@@ -247,7 +256,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             Option: _f(plain="id name"),
             Blank: _f(
                 nested="options if_chosen",
-                plain="name kind types no_languages tells_apart several",
+                plain="name kind types no_languages tells_apart several count",
             ),
             NotApplied: _f(plain="effect moment rules at_table"),
             MustSpend: _f(nested="abilities", plain="xp"),

@@ -659,6 +659,18 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
                 }
             ],
         },
+        (shapes.HoldsShare, "entry", "a_reputation_s_when"): {
+            **virtue,
+            "id": "use:vf_known_when",
+            "name": "Known When",
+            "grants": {
+                "reputations": [
+                    {"type": "table_reputation_local", "content": "Deeds"}
+                    | {"bad": True, "score": 1}
+                    | {"when": {"kind": "holds_share", "entry": vf_id, "share": 2}}
+                ]
+            },
+        },
         (shapes.Answer, "value", "holds_if_chosen"): {
             **virtue,
             "id": "use:vf_holds_chosen",

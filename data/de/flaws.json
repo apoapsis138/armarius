@@ -504,6 +504,25 @@
         {
           "name": "group",
           "kind": "words"
+        },
+        {
+          "name": "level",
+          "kind": "list",
+          "options": [
+            {
+              "id": "1",
+              "name": "1"
+            },
+            {
+              "id": "2",
+              "name": "2"
+            },
+            {
+              "id": "3",
+              "name": "3"
+            }
+          ],
+          "tells_apart": false
         }
       ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -511,11 +530,41 @@
       "verified": true,
       "text": "You belong to a group that is both readily identifiable and distrusted or disliked. Examples in most of Europe include Jews, North Africans, and Arabs. For sagas set in Egypt, this Flaw is appropriate for Europeans.\n\nIf you live in society, take the Major version. You are shunned and often persecuted because of this, and your life and freedom may occasionally be in peril. You have a bad Reputation of level 1 to 3 (depending upon how easy it is to identify you) among members of the dominant social group of your area.\n\nIf you spend most of your life in a closed group, such as a city ghetto or covenant, where people like you are accepted, take the Minor version, as you are only shunned if you leave your home, and have somewhere relatively safe to run to if you find trouble. You still have the bad Reputation among members of the dominant social group, but do not meet them so often.\n\nAs a general rule, companions should take the Major version of this Social Status, as they probably interact with wider society often enough for it to be a major problem. Grogs may take the Minor version.\n\nIf the saga takes the character to an area where they are a member of the dominant culture (an Egyptian who lives in a covenant in Ireland travels to Egypt, for example), the troupe should decide on a suitable Social Status for the character. This should normally be a Free Social Status Virtue, unless there are established facts in the character's background that suggest a different choice.",
       "summary": "They belong to a group that is easy to identify and distrusted or disliked, such as Jews, North Africans and Arabs in most of Europe. They have a bad Reputation of 1 to 3, by how easy that is, among the area's dominant social group. Major: they live in wider society, are shunned and often persecuted, and their life and freedom may be in peril. Minor: they spend most of their life in a closed group that accepts them, such as a city ghetto or a covenant, so they are shunned only when they leave it, and have somewhere fairly safe to run to. Companions should normally take the Major version; grogs may take the Minor. If the saga moves to where they are of the dominant culture, the troupe picks a suitable Social Status, normally a Free one.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 1,
+            "content": "{group}",
+            "if_chosen": {
+              "blank": "level",
+              "value": "1"
+            }
+          },
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 2,
+            "content": "{group}",
+            "if_chosen": {
+              "blank": "level",
+              "value": "2"
+            }
+          },
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 3,
+            "content": "{group}",
+            "if_chosen": {
+              "blank": "level",
+              "value": "3"
+            }
+          }
+        ]
+      },
       "not_applied": [
-        {
-          "effect": "A bad Reputation of 1 to 3 among the dominant group",
-          "at_table": "The storyguide sets its score, and adds it."
-        },
         {
           "effect": "How they are shunned and persecuted",
           "at_table": "It makes stories, which the storyguide tells."
@@ -532,6 +581,25 @@
         {
           "name": "group",
           "kind": "words"
+        },
+        {
+          "name": "level",
+          "kind": "list",
+          "options": [
+            {
+              "id": "1",
+              "name": "1"
+            },
+            {
+              "id": "2",
+              "name": "2"
+            },
+            {
+              "id": "3",
+              "name": "3"
+            }
+          ],
+          "tells_apart": false
         }
       ],
       "book": "Ars Magica Fifth Edition: Definitive Edition",
@@ -539,6 +607,40 @@
       "verified": true,
       "text": "You belong to a group that is both readily identifiable and distrusted or disliked. Examples in most of Europe include Jews, North Africans, and Arabs. For sagas set in Egypt, this Flaw is appropriate for Europeans.\n\nIf you live in society, take the Major version. You are shunned and often persecuted because of this, and your life and freedom may occasionally be in peril. You have a bad Reputation of level 1 to 3 (depending upon how easy it is to identify you) among members of the dominant social group of your area.\n\nIf you spend most of your life in a closed group, such as a city ghetto or covenant, where people like you are accepted, take the Minor version, as you are only shunned if you leave your home, and have somewhere relatively safe to run to if you find trouble. You still have the bad Reputation among members of the dominant social group, but do not meet them so often.\n\nAs a general rule, companions should take the Major version of this Social Status, as they probably interact with wider society often enough for it to be a major problem. Grogs may take the Minor version.\n\nIf the saga takes the character to an area where they are a member of the dominant culture (an Egyptian who lives in a covenant in Ireland travels to Egypt, for example), the troupe should decide on a suitable Social Status for the character. This should normally be a Free Social Status Virtue, unless there are established facts in the character's background that suggest a different choice.",
       "summary": "They belong to a group that is easy to identify and distrusted or disliked, such as Jews, North Africans and Arabs in most of Europe. They have a bad Reputation of 1 to 3, by how easy that is, among the area's dominant social group. Major: they live in wider society, are shunned and often persecuted, and their life and freedom may be in peril. Minor: they spend most of their life in a closed group that accepts them, such as a city ghetto or a covenant, so they are shunned only when they leave it, and have somewhere fairly safe to run to. Companions should normally take the Major version; grogs may take the Minor. If the saga moves to where they are of the dominant culture, the troupe picks a suitable Social Status, normally a Free one.",
+      "grants": {
+        "reputations": [
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 1,
+            "content": "{group}",
+            "if_chosen": {
+              "blank": "level",
+              "value": "1"
+            }
+          },
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 2,
+            "content": "{group}",
+            "if_chosen": {
+              "blank": "level",
+              "value": "2"
+            }
+          },
+          {
+            "type": "table_reputation_local",
+            "bad": true,
+            "score": 3,
+            "content": "{group}",
+            "if_chosen": {
+              "blank": "level",
+              "value": "3"
+            }
+          }
+        ]
+      },
       "requires": [
         {
           "strength": "should",
@@ -553,10 +655,6 @@
         }
       ],
       "not_applied": [
-        {
-          "effect": "A bad Reputation of 1 to 3 among the dominant group",
-          "at_table": "The storyguide sets its score, and adds it."
-        },
         {
           "effect": "How they are shunned and persecuted",
           "at_table": "It makes stories, which the storyguide tells."
@@ -902,15 +1000,20 @@
       "page": 122,
       "verified": true,
       "text": "The character is the Animal Companion of another character (either a player character or a storyguide character) and therefore has little control over his own life. He is largely dependent on his master for food and shelter, and has an additional Personality Trait of \"Loyal to Master\" which represents this bond. Among people who know his master, the character is treated better than he would be, perhaps as that person's pet or bodyguard. Others most likely treat him as a brute or a dumb beast.",
+      "requires": [
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "They should have the Personality Trait Loyal to Master."
+        }
+      ],
       "not_applied": [
         {
           "effect": "Only for an animal",
           "moment": "Familiars and creatures",
           "rules": "Creatures"
-        },
-        {
-          "effect": "The Personality Trait Loyal to Master",
-          "at_table": "The book gives it no score, so whoever plays them sets one."
         }
       ]
     },

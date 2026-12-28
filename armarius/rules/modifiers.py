@@ -9,7 +9,7 @@ missing from the catalog are reported in `unknown` rather than dropped.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from typing import Literal
 
@@ -24,11 +24,14 @@ from ..catalog import (
     Condition,
     Fact,
     FactOfBlank,
+    GivenReputation,
     HasFact,
+    HasScore,
     HasState,
     HasTheGift,
     Holds,
     HoldsKindVirtue,
+    HoldsShare,
     InCircumstance,
     IsOfHouse,
     IsOfType,
@@ -39,10 +42,12 @@ from ..catalog import (
     Not,
     Opens,
     OtherPersonIs,
+    Part,
     Ratio,
     TotalKind,
     Unstacked,
     VirtueOrFlaw,
+    WasAnswered,
     check_modifier_aim,
     check_target,
     folded,
@@ -62,9 +67,9 @@ def matches(condition: Condition | Asked | None, context: RuleContext) -> bool:
     return condition is None or standing(condition, context) == "met"
 
 
-def standing(condition: Condition | Asked, context: RuleContext) -> Standing:
+def standing(condition: Condition | Asked | Part, context: RuleContext) -> Standing:
     """How `condition` stands with the character, and with what the roller
-    claims."""
+    claims. ValueError for one that only what an entry requires asks."""
     match condition:
         case HasState(state=state):
             # It counts only while something they hold lets them be in it.
@@ -91,18 +96,46 @@ def standing(condition: Condition | Asked, context: RuleContext) -> Standing:
             return "met" if so else "lacking"
         case Holds():
             return _how_many(condition, context)
+        case HoldsShare():
+            return _is_share(condition, context)
         case HoldsKindVirtue():
             return _of_their_kind(context)
+        case Not() | AnyOf():
+            return made_of(condition, context, lambda part: standing(part, context))
+        case HasScore() | WasAnswered():
+            raise ValueError("only what an entry requires asks that")
+
+
+def made_of(
+    condition: Not | AnyOf, context: RuleContext, how: Callable[[Part | Not], Standing]
+) -> Standing:
+    """How a condition made of others stands, where `how` says how each does."""
+    match condition:
         case Not(condition=Holds(entry=str(barred))) if barred not in context.catalog:
             # Nothing can say what one the catalog lacks may not be held with.
             return "met"
         case Not(condition=negated):
             # Nor can it say what one is of the sort that may not be.
-            return "broken" if standing(negated, context) == "met" else "met"
+            return "broken" if how(negated) == "met" else "met"
         case AnyOf(conditions=conditions):
-            each = {standing(part, context) for part in conditions}
+            each = {how(part) for part in conditions}
             order: tuple[Standing, ...] = ("met", "unknown", "broken", "lacking")
             return next(stands for stands in order if stands in each)
+
+
+def _is_share(asked: HoldsShare, context: RuleContext) -> Standing:
+    """How it stands. Any the catalog lacks may be of that entry's kind."""
+    held, unknown = held_entries(context)
+    if asked.entry in unknown:
+        return "unknown"
+    copies = [entry for entry, _ in held if entry.id == asked.entry]
+    kinds = {entry.kind for entry in copies}
+    of_its_kind = sum(entry.kind in kinds for entry, _ in held)
+    if len(copies) * asked.share <= of_its_kind:
+        return "met"
+    unread = sum(t.id in unknown for t in context.character.virtues_and_flaws)
+    may_be_met = len(copies) * asked.share <= of_its_kind + unread
+    return "unknown" if may_be_met else "broken"
 
 
 def _how_many(asked: Holds, context: RuleContext) -> Standing:
@@ -180,6 +213,17 @@ def social_statuses(
     ), unknown
 
 
+def given_reputations(
+    context: RuleContext,
+) -> Iterator[tuple[VirtueOrFlaw, TakenEntry, GivenReputation]]:
+    """Each Reputation that a Virtue or Flaw they hold gives them now, after
+    which of them does."""
+    for entry, taken in held_entries(context)[0]:
+        for given in entry.reputations(taken):
+            if matches(given.when, context):
+                yield entry, taken, given
+
+
 def declared_circumstances(context: RuleContext) -> frozenset[str]:
     """Every circumstance the held Virtues and Flaws name, for any total."""
     return frozenset(
@@ -195,14 +239,15 @@ def facts_in_force[F: Fact](
 ) -> Iterator[tuple[VirtueOrFlaw, TakenEntry, F]]:
     """Each fact of that shape that a Virtue or Flaw they hold makes so now,
     after which of them does. One about what fills a blank is a fact for each
-    of its answers."""
+    of its answers, but one about all else is a single fact."""
     for entry, taken in held_entries(context)[0]:
         for fact in entry.facts_of(shape):
             if not entry.was_chosen(fact.if_chosen, taken):
                 continue
             if not matches(fact.when, context):
                 continue
-            if not isinstance(fact, FactOfBlank) or not fact.chosen:
+            all_else = isinstance(fact, Closes) and fact.all_but_chosen
+            if all_else or not isinstance(fact, FactOfBlank) or not fact.chosen:
                 yield entry, taken, fact
                 continue
             for each in context.catalog.all_aimed_at(entry, taken, fact.chosen):
@@ -234,19 +279,19 @@ def _matches_target(
     total_kind: TotalKind,
     target: str | None,
     detail: str,
-    chosen: Chosen | None,
+    chosen: Iterable[Chosen],
 ) -> bool:
-    """`chosen` is what fills the blank a `Modifier` is aimed by. While nothing
-    does, it changes nothing."""
+    """`chosen` is each answer to the blank a `Modifier` is aimed by. While it
+    has none, it changes nothing."""
     if modifier.total != total_kind:
         return False
     spec = TARGETS.get(total_kind)
     if modifier.chosen:
-        if chosen is None:
-            return False
         if spec is not None and spec.entry_kind is Ability and target is not None:
-            return AbilityKey(chosen.value, chosen.detail) == AbilityKey(target, detail)
-        return (chosen.value, folded(chosen.detail)) == (target, folded(detail))
+            key = AbilityKey(target, detail)
+            return any(AbilityKey(each.value, each.detail) == key for each in chosen)
+        asked = (target, folded(detail))
+        return any((each.value, folded(each.detail)) == asked for each in chosen)
     if spec is not None and not spec.required:
         if modifier.target is None:
             return True
@@ -393,8 +438,7 @@ def collect_modifiers(
     found: list[tuple[VirtueOrFlaw, TakenEntry, AmountModifier]] = []
     for entry, taken in held:
         for modifier in entry.modifiers_of(taken, AmountModifier):
-            aim = modifier.chosen
-            chosen = context.catalog.aimed_at(entry, taken, aim) if aim else None
+            chosen = context.catalog.all_aimed_at(entry, taken, modifier.chosen)
             if (
                 modifier.affects == affects
                 and _matches_target(modifier, total_kind, target, detail, chosen)

@@ -20,11 +20,12 @@ from ..records import (
     parse_catalog_id,
 )
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
+from .blanks import Blank, folded_choice
 from .creation import CreationStage, GivenStage
 from .entries import ArtEntry
 from .shapes import NAME_BLANK, Authored, CatalogEntry, EntryRef, Held, folded, naming
 from .tables import CitedTable, measure_spec
-from .virtues import Blank, VirtueFlawAllowance, VirtueOrFlaw, folded_choice, ids_chosen
+from .virtues import VirtueFlawAllowance, VirtueOrFlaw, ids_chosen
 from .vocabulary import TYPE_BLANK, AbilityType, TableMeasure
 
 
@@ -287,16 +288,17 @@ class Catalog:
     def as_chosen[H: Held](self, held: H) -> H:
         """`held` with its answers as choices. One saved before an entry said
         what its blank asks for has its one answer as its detail: words, which
-        may be longer than a choice, or the name of what now has an id."""
+        may be longer than a choice, or the name of what now has an id. Where it
+        asks for more, that answers the one blank for the player's own words."""
         entry = self.known(held.id)
-        if (
-            held.choices
-            or not held.detail
-            or not isinstance(entry, VirtueOrFlaw)
-            or len(entry.blanks) != 1
-        ):
+        if held.choices or not held.detail or not isinstance(entry, VirtueOrFlaw):
             return held
-        [blank] = entry.blanks
+        blanks = entry.blanks
+        if len(blanks) > 1:
+            blanks = tuple(b for b in blanks if b.kind == "words" and not b.if_chosen)
+        if len(blanks) != 1:
+            return held
+        [blank] = blanks
         value = self._id_named(blank, held.detail)
         value = (value or held.detail)[:MAX_CHOICE_LENGTH].strip()
         chosen = (Chosen(blank=blank.name, value=value),)
@@ -332,9 +334,11 @@ class Catalog:
     ) -> None:
         """ValueError unless what `held` chooses are answers its Virtue or Flaw
         may have, one for each blank it asks as `held` has it, or different ones
-        for a blank that takes several, and none is missing where `every` one is
-        needed. Those `kept` as they were saved may be any. Of one the catalog
-        lacks, only that no blank is filled twice can be checked."""
+        for a blank that takes several and no more than its count, and none is
+        missing where `every` one is needed, but that one with a count may have
+        any fewer. Those `kept` as they were saved may
+        be any. Of one the catalog lacks, only that no blank is filled twice can
+        be checked."""
         entry = self.get(held.id)
         blanks = entry.asked_of(held) if isinstance(entry, VirtueOrFlaw) else ()
         asks = {blank.name: blank for blank in blanks}
@@ -357,7 +361,10 @@ class Catalog:
                 else "That Virtue or Flaw has nothing to fill in."
             )
         for chosen in new:
-            self._check_choice(asks[chosen.blank], chosen)
+            blank = asks[chosen.blank]
+            self._check_choice(blank, chosen)
+            if blank.count and given.count(blank.name) > blank.count:
+                raise ValueError(f"They can choose no more than {blank.how_many}.")
         groups = list(entry.choice_groups)
         if entry.choices_differ:
             groups += [
@@ -374,7 +381,8 @@ class Catalog:
             values = [v for _, v in filled]
             if any(values.count(v) > 1 and touched.intersection(g) for g, v in filled):
                 raise ValueError("Its choices must differ.")
-        if missing := [name for name in asks if every and name not in given]:
+        needed = [b.name for b in blanks if every and not b.count]
+        if missing := [name for name in needed if name not in given]:
             raise ValueError(
                 f"That Virtue or Flaw needs its {' and its '.join(missing)} chosen."
             )

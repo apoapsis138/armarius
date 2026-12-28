@@ -169,6 +169,11 @@ def _when(condition: dict[str, Any]) -> dict[str, Any]:
 _HELD: dict[str, Any] = {"entry": "vf_a", "least": 1}
 _HOLDS = {"kind": "holds", **_HELD}
 _BESIDE = {"condition": _HOLDS, "strength": "may_be_held_with"}
+_FEW = {"entry": "vf_a", "most": 2}
+_SCORE = {"id": "ab_a", "score": 1}
+_ANSWER = {"blank": "thing", "value": "a"}
+_ANSWERED = {"kind": "answered", "answer": _ANSWER}
+_ANSWERS = {"condition": _ANSWERED, "words": "They must."}
 _ANY_OF = {"kind": "any_of", "conditions": [_HOLDS, {"kind": "kind_virtue"}]}
 _GIFTED = {"name": "has_the_gift"}
 _TIMID = {"name": "removes_confidence"}
@@ -230,6 +235,8 @@ INVALID_ENTRY_CASES: list[tuple[str, dict[str, Any]]] = [
         (name, {"facts": [{"name": "may_enter", "target": "a", "when": when}]})
         for name, when in (
             ("a fact while another is so", {"kind": "fact", "fact": _GIFTED}),
+            ("a fact by a score", {"kind": "score", "any_of": [_SCORE]}),
+            ("a fact by no answer", {"kind": "not", "condition": _ANSWERED}),
             ("a fact a roll claims", {"kind": "circumstance", "circumstance": "a"}),
             ("a way into a state from a state", _RAGING),
             ("a way into one from no state", {"kind": "not", "condition": _RAGING}),
@@ -254,6 +261,11 @@ INVALID_ENTRY_CASES: list[tuple[str, dict[str, Any]]] = [
             ("any of any of", _asks("any_of", conditions=[_HOLDS, _ANY_OF])),
             ("not any of", _asks("not", condition=_ANY_OF)),
             ("not at most", _asks("not", condition={**_HOLDS, "most": 2})),
+            ("not at most any", _asks("not", condition={"kind": "holds", **_FEW})),
+            ("a share of all", _asks("holds_share", entry="vf_a", share=1)),
+            ("a share of no one", _asks("holds_share", share=2)),
+            ("a blank it hasn't", _asks("answered", answer=_ANSWER)),
+            ("no answer to a blank", _asks("not", condition={"kind": "answered"})),
             ("being of a House not named by id", _asks("house", house="A!")),
             ("being of a House that is none", _asks("house", house="vf_sample")),
             ("holding a class of no one", _asks("holds", status_class="odd")),
@@ -275,6 +287,7 @@ INVALID_ENTRY_CASES: list[tuple[str, dict[str, Any]]] = [
     ("a Tainted one of another realm", {"tainted": True, "realm": "magic"}),
     ("a realm no power is of", {"realm": "mundane"}),
     ("a type held with a status", _allowance(requires=[{**_BESIDE, "name": "A"}])),
+    ("a type with an answer", _allowance(requires=[{**_ANSWERS, "name": "A"}])),
     ("what a type needs unnamed", _allowance(requires=[_asks("kind_virtue")])),
     (
         "two needs of one name",
@@ -431,18 +444,24 @@ BAD_PACK_CASES: list[tuple[dict[str, Any], str]] = [
         "pack.json: entries.1.virtue.grants.reputations: Value error, "
         "the same Reputation could be given twice",
     ),
-    (  # The blank could be filled with the other's words.
-        {
-            "id": "vf_house_known",
-            "grants": {
-                "reputations": [
-                    _gives("table_reputation_local"),
-                    _gives("table_reputation_local", content="{deed}"),
-                ]
+    *(
+        (
+            {
+                "id": "vf_house_known",
+                "grants": {
+                    "reputations": [
+                        _gives("table_reputation_local", content="Great Deeds"),
+                        _gives("table_reputation_local", content=content),
+                    ]
+                },
             },
-        },
-        "pack.json: entries.1.virtue.grants.reputations: Value error, "
-        "the same Reputation could be given twice",
+            "pack.json: entries.1.virtue.grants.reputations: Value error, "
+            "the same Reputation could be given twice",
+        )
+        for content in (
+            "{deed}",  # which the other's words could fill
+            " great  deeds",
+        )
     ),
     (
         {
@@ -513,7 +532,38 @@ BAD_PACK_CASES: list[tuple[dict[str, Any], str]] = [
         {"id": "vf_house_odd", "facts": [{**_GIFTED, "when": {"kind": "C:/leak"}}]},
         "pack.json: entries.1.virtue.facts.0.when: kind should be one of "
         "'character_state', 'character_type', 'house', 'fact', 'holds', "
-        "'kind_virtue', 'not', 'any_of'",
+        "'holds_share', 'kind_virtue', 'not', 'any_of'",
+    ),
+    (
+        {
+            "id": "vf_house_wild",
+            "grants": {
+                "reputations": [{**_gives("table_reputation_local"), "when": _RAGING}]
+            },
+        },
+        "pack.json: entry 'vf_house_wild' grants.reputations.0.when names a state "
+        "nothing offers.",
+    ),
+    *(
+        (
+            {
+                "id": "vf_house_wild",
+                "grants": {
+                    "reputations": [{**_gives("table_reputation_local"), "when": when}]
+                },
+            },
+            f"pack.json: entries.1.virtue.grants.reputations.0{words}",
+        )
+        for when, words in (
+            (
+                {"kind": "not", "condition": _ANSWERED},
+                ".when: Value error, only what an entry requires asks that",
+            ),
+            (
+                {"kind": "fact", "fact": _GIFTED},
+                ".when: Value error, a Reputation can't depend on a fact",
+            ),
+        )
     ),
     (
         {"id": "vf_house_wild", **_when(_RAGING)},

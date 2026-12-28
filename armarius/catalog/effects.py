@@ -188,6 +188,11 @@ class Answer(Authored):
         return any((c.blank, c.value) == self.key for c in held.choices)
 
 
+def never_both(one: Answer | None, other: Answer | None) -> bool:
+    """Whether those are two answers to one blank, which no copy has both of."""
+    return bool(one and other and one.blank == other.blank and one != other)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AnyModifier(Authored):
     """What each way an entry may change a number has (ADR 0002)."""

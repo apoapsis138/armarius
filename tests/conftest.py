@@ -200,6 +200,7 @@ class Falls:
 BLANKS = {
     "vf_cautious_with_ability": "ability",
     "vf_custos": "abilities",
+    "vf_doctor_in_faculty": "faculty",
     "vf_ferocity": "situation",
     "vf_great_characteristic": "characteristic",
     "vf_greater_immunity": "hazard",
@@ -214,6 +215,7 @@ BLANKS = {
     "vf_puissant_art": "art",
     "vf_student_of_realm": "realm",
     "vf_templar_specialist": "abilities",
+    "vf_true_love_pc": "bond",
     "vf_unbearable_to_beings": "beings",
     "vf_ways_of_the_land": "land",
     "vf_wise_one": "abilities",

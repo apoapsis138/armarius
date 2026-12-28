@@ -13,15 +13,23 @@ from typing import Annotated, Any, ClassVar, Final, Literal, cast, get_args
 
 from ..records import (
     AbilityKey,
-    Characteristic,
-    CharacterType,
     check_catalog_id,
     check_int,
     check_plain_id,
 )
-from .abilities import ScoreOf
-from .effects import Answer, HasState
-from .grants import never_both
+from .asking import (
+    HasCharacteristic,
+    HasScore,
+    Holds,
+    HoldsKindVirtue,
+    HoldsShare,
+    IsAged,
+    IsOfHouse,
+    IsOfType,
+    JudgedAtTable,
+    WasAnswered,
+)
+from .effects import Answer, HasState, never_both
 from .shapes import (
     BY_KIND,
     Authored,
@@ -36,16 +44,10 @@ from .shapes import (
 from .vocabulary import (
     Barrable,
     BeingKind,
-    GiftKind,
     GiftManner,
     StageShare,
-    StatusClass,
     Strength,
-    TotalKind,
     Tradition,
-    VirtueCategory,
-    VirtueKind,
-    VirtueSize,
 )
 
 #: What a Virtue or Flaw may say is so of its holder, each a class below.
@@ -59,6 +61,7 @@ FactName = Literal[
     "barred_from",
     "bars_positive_reputation",
     "uses_untrained",
+    "no_untrained_use",
     "zero_always_botches",
     "ignores_specialties",
     "felt_as",
@@ -82,7 +85,7 @@ class AnyFact(Authored):
 
     def __post_init__(self) -> None:
         # It could make a fact wait on itself.
-        asked = leaves(self.when) if self.when else ()
+        asked = check_when(self.when)
         if any(isinstance(leaf, HasFact) for leaf in asked):
             raise ValueError("a fact can't depend on a fact")
 
@@ -141,6 +144,13 @@ class UsesUntrained(AnyFact):
     """Having no experience in an Ability hinders them less."""
 
     name: ClassVar[Literal["uses_untrained"]] = "uses_untrained"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NoUntrainedUse(AnyFact):
+    """They can't use an Ability they have no experience in."""
+
+    name: ClassVar[Literal["no_untrained_use"]] = "no_untrained_use"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -274,10 +284,15 @@ class Closes(FactOfBlank):
     #: The creation stage that still teaches an Ability it closes. What was
     #: learned there stays open.
     apart_from: str | None = None
+    #: Whether it closes every Ability but those `chosen`, and the Supernatural
+    #: ones their Virtues give them.
+    all_but_chosen: bool = False
 
     def __post_init__(self) -> None:
         if self.apart_from is not None:
             check_catalog_id(self.apart_from, "apart_from")
+        if self.all_but_chosen and not self.chosen:
+            raise BadField("it needs a 'chosen' blank", "all_but_chosen")
         FactOfBlank.__post_init__(self)
 
 
@@ -298,6 +313,7 @@ Fact = (
     | BarredFrom
     | BarsPositiveReputation
     | UsesUntrained
+    | NoUntrainedUse
     | ZeroAlwaysBotches
     | IgnoresSpecialties
     | FeltAs
@@ -328,6 +344,7 @@ _NOT_OF_ALL: Final[Mapping[str, tuple[object, str, str]]] = MappingProxyType(
         "stage": (None, "str", "takes no stage"),
         "creation_only": (False, "bool", "is never for creation only"),
         "apart_from": (None, "str", "is apart from no stage"),
+        "all_but_chosen": (False, "bool", "is never of all but some"),
         "most_score": (None, "int", "takes no most_score"),
         "share": (None, "str", "takes no share"),
         "target": (None, "str", "takes no target"),
@@ -420,14 +437,6 @@ BY_NAME: Final = ByName()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class IsOfType(Authored):
-    """True of a character of `type`."""
-
-    kind: ClassVar[Literal["character_type"]] = "character_type"
-    type: CharacterType
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
 class HasFact(Authored):
     """True of whoever holds a Virtue or Flaw that makes `fact` so."""
 
@@ -447,73 +456,11 @@ class HasFact(Authored):
             raise ValueError("a fact asked for has no condition of its own")
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Holds(Authored):
-    """True of whoever holds from `least` to `most` Virtues and Flaws of one
-    sort, those they were given for free included. The sort is one entry, or
-    all that are like each of the others, any of which may be left out."""
-
-    kind: ClassVar[Literal["holds"]] = "holds"
-    entry: str | None = None
-    #: What must have been chosen as that one entry was taken; anything, if None.
-    if_chosen: Answer | None = None
-    of_kind: VirtueKind | None = None
-    size: VirtueSize | None = None
-    category: VirtueCategory | None = None
-    #: A category that none of them is in as well.
-    outside_category: VirtueCategory | None = None
-    status_class: StatusClass | None = None
-    #: A total that each changes at all times, as Large does Size.
-    changes: TotalKind | None = None
-    #: What each gives its holder.
-    gives: GiftKind | None = None
-    least: int = 0
-    most: int | None = None
-
-    def __post_init__(self) -> None:
-        sort = (
-            self.of_kind,
-            self.size,
-            self.category,
-            self.outside_category,
-            self.status_class,
-            self.changes,
-            self.gives,
-        )
-        if self.entry is not None:
-            check_catalog_id(self.entry, "entry")
-        if (self.entry is None) == (set(sort) == {None}):
-            raise ValueError("holding needs an entry or a sort, and not both")
-        if self.if_chosen and self.entry is None:
-            raise BadField("only one entry has that blank", "if_chosen")
-        check_int(self.least, "least", minimum=0)
-        if self.most is not None:
-            check_int(self.most, "most", minimum=self.least)
-        elif not self.least:
-            raise ValueError("holding needs a least or a most")
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class IsOfHouse(Authored):
-    """True of whoever is of that House."""
-
-    kind: ClassVar[Literal["house"]] = "house"
-    house: str
-
-    def __post_init__(self) -> None:
-        check_catalog_id(self.house, "house")
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class HoldsKindVirtue(Authored):
-    """True of whoever holds the Virtue that names the kind of Mythic Companion
-    they chose (DE p. 63)."""
-
-    kind: ClassVar[Literal["kind_virtue"]] = "kind_virtue"
-
-
-#: What a condition asks that is made of no other.
-Leaf = HasState | IsOfType | IsOfHouse | HasFact | Holds | HoldsKindVirtue
+#: What a condition asks that is made of no other, and is so of a character
+#: whatever entry asks it.
+Leaf = HasState | IsOfType | IsOfHouse | HasFact | Holds | HoldsShare | HoldsKindVirtue
+#: What a condition made of others may be made of.
+Part = Leaf | HasScore | WasAnswered
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -521,10 +468,11 @@ class Not(Authored):
     """True while `condition` is not."""
 
     kind: ClassVar[Literal["not"]] = "not"
-    condition: Annotated[Leaf, BY_KIND]
+    condition: Annotated[Part, BY_KIND]
 
     def __post_init__(self) -> None:
-        if isinstance(self.condition, Holds) and self.condition.most is not None:
+        asks = self.condition
+        if isinstance(asks, Holds) and (not asks.least or asks.most is not None):
             raise ValueError("not holding takes a least alone")
 
 
@@ -533,7 +481,7 @@ class AnyOf(Authored):
     """True while any of `conditions` is."""
 
     kind: ClassVar[Literal["any_of"]] = "any_of"
-    conditions: tuple[Annotated[Leaf | Not, BY_KIND], ...]
+    conditions: tuple[Annotated[Part | Not, BY_KIND], ...]
 
     def __post_init__(self) -> None:
         if len(self.conditions) < 2:
@@ -545,83 +493,45 @@ class AnyOf(Authored):
 Asked = Leaf | Not | AnyOf
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class IsAged(Authored):
-    """True of whoever is from `least` to `most` years old."""
-
-    kind: ClassVar[Literal["age"]] = "age"
-    least: int | None = None
-    most: int | None = None
-    #: A Characteristic that takes its score from `least`, as in "(30 – Int)
-    #: years old".
-    less: Characteristic | None = None
-
-    def __post_init__(self) -> None:
-        if self.least is None and self.most is None:
-            raise ValueError("an age needs a least or a most")
-        check_counts(self, "least", "most", least=1)
-        if self.most is not None and self.most < (self.least or 0):
-            raise BadField("it is less than the least", "most")
-        if self.less and (self.least is None or self.most is not None):
-            raise BadField("it is taken from a least alone", "less")
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class HasScore(Authored):
-    """True of whoever has at least the score of any of these Abilities. One
-    that leaves out its detail is of any kind of it. Nothing that adds to a
-    score in use counts."""
-
-    kind: ClassVar[Literal["score"]] = "score"
-    any_of: tuple[ScoreOf, ...]
-
-    def __post_init__(self) -> None:
-        if not self.any_of:
-            raise BadField("it needs an Ability", "any_of")
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class HasCharacteristic(Authored):
-    """True of whoever has at least that score in a Characteristic."""
-
-    kind: ClassVar[Literal["characteristic"]] = "characteristic"
-    characteristic: Characteristic
-    least: int
-
-    def __post_init__(self) -> None:
-        check_int(self.least, "least")
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class JudgedAtTable(Authored):
-    """What no record of a character says, such as where they were born, so
-    that a `Requirement` can only remind of it."""
-
-    kind: ClassVar[Literal["at_table"]] = "at_table"
-
-
 #: What a `Requirement` alone asks, as a character is made.
-Measured = IsAged | HasScore | HasCharacteristic | JudgedAtTable
+Measured = IsAged | HasScore | WasAnswered | HasCharacteristic | JudgedAtTable
 
 
-def leaves(condition: Asked | Measured) -> tuple[Leaf, ...]:
-    """Each thing `condition` asks of what they are and hold, whether it is to
-    be so or not."""
-    if isinstance(condition, Measured):
+def leaves(condition: Asked | Measured) -> tuple[Part, ...]:
+    """Each thing `condition` asks of what they are, hold and know, whether it
+    is to be so or not."""
+    if isinstance(condition, IsAged | HasCharacteristic | JudgedAtTable):
         return ()
     parts = condition.conditions if isinstance(condition, AnyOf) else (condition,)
     return tuple(part.condition if isinstance(part, Not) else part for part in parts)
 
 
-def states_named(asked: Iterable[Leaf]) -> tuple[str, ...]:
+def check_when(when: Asked | None) -> tuple[Part, ...]:
+    """What `when` asks. ValueError if that is something only a `Requirement`
+    may ask, as scores and answers aren't read while totals are worked out."""
+    asked = leaves(when) if when else ()
+    if any(isinstance(leaf, HasScore | WasAnswered) for leaf in asked):
+        raise BadField("only what an entry requires asks that", "when")
+    return asked
+
+
+def states_named(asked: Iterable[Part]) -> tuple[str, ...]:
     """The id of each state any of `asked` names."""
     return tuple(leaf.state for leaf in asked if isinstance(leaf, HasState))
 
 
 def entries_named(condition: Asked | Measured) -> tuple[str, ...]:
     """The id of each Virtue and Flaw `condition` names."""
+    holding = (
+        leaf for leaf in leaves(condition) if isinstance(leaf, Holds | HoldsShare)
+    )
+    return tuple(leaf.entry for leaf in holding if leaf.entry)
+
+
+def answers_named(condition: Asked | Measured) -> tuple[Answer, ...]:
+    """Each answer to a blank of the entry asking that `condition` names."""
     asked = leaves(condition)
-    return tuple(leaf.entry for leaf in asked if isinstance(leaf, Holds) and leaf.entry)
+    return tuple(leaf.answer for leaf in asked if isinstance(leaf, WasAnswered))
 
 
 def houses_named(condition: Asked | Measured) -> tuple[str, ...]:

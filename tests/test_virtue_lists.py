@@ -178,6 +178,7 @@ def ids_named(catalog: Catalog) -> set[str]:
         if isinstance(entry, VirtueOrFlaw):
             give(entry.grants)
             named.update(*(ids_in(fact.when) for fact in entry.facts))
+            named.update(*(ids_in(each.when) for each in entry.grants.reputations))
             for spent in (entry.creation_xp, entry.must_spend):
                 named.update(each.id for each in (spent.abilities if spent else ()))
             opened = entry.facts_of(Opens)

@@ -62,9 +62,16 @@ from armarius.catalog import (
     load_catalog,
     load_definitive_edition,
 )
-from armarius.commands import CastSpell, Desk, RecordsRead, RollAbility
+from armarius.commands import (
+    CastSpell,
+    Desk,
+    RecordsRead,
+    RollAbility,
+    RollPersonality,
+)
 from armarius.records import (
     Character,
+    PersonalityTrait,
     SagaInfo,
     TakenEntry,
 )
@@ -86,6 +93,7 @@ CLAIMABLE: set[TotalKind] = {
     "formulaic_casting",
     "every_roll",
     "stress_roll",
+    "personality",
 }
 #: Totals with a circumstance in the shipped catalog whose roll Command isn't
 #: built. It may only shrink: a kind leaves it when its roll can claim one.
@@ -294,6 +302,7 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
         name="Aldric",
         spells=(TakenEntry(id="spell_pilum_of_fire"),),
         virtues_and_flaws=(TakenEntry(id="vf_everywhere"), *MAY_CAST),
+        personality_traits=(PersonalityTrait(name="Brave", score=3),),
     )
     place = Place(realm="mundane", aura=0)
     context = RuleContext(
@@ -306,12 +315,13 @@ def test_every_circumstance_is_on_a_total_some_roll_can_claim(tmp_path: Path) ->
         "actor": Desk(),
         "read": RecordsRead({"ch-1": 1}),
         "character_id": "ch-1",
-        "place": place,
-        "mode": "stress",
     }
-    look = RollAbility(**asker, ability_id="ab_awareness", characteristic="stamina")
-    cast = CastSpell(**asker, spell_id="spell_pilum_of_fire", within_focus=False)
-    assert look.claimable(context) | cast.claimable(context) == CLAIMABLE
+    placed: dict[str, Any] = {**asker, "place": place, "mode": "stress"}
+    look = RollAbility(**placed, ability_id="ab_awareness", characteristic="stamina")
+    cast = CastSpell(**placed, spell_id="spell_pilum_of_fire", within_focus=False)
+    decide = RollPersonality(**asker, trait="Brave", ease_factor=3)
+    rolls = (look, cast, decide)
+    assert set().union(*(roll.claimable(context) for roll in rolls)) == CLAIMABLE
     assert not CLAIMABLE & AWAITING_A_ROLL
     assert circumstances_no_roll_can_claim(pack) == [
         f"vf_everywhere: {total!r} on {total}"
@@ -360,6 +370,7 @@ ONE_SO_FAR: dict[FactName, str] = {
 }
 #: Facts one entry of the book alone says, though a pack's could.
 ONE_OF_A_KIND: dict[FactName, str] = {
+    "no_untrained_use": "Restricted Learning alone bars it (DE p. 143)",
     "has_the_gift": "a requirement asks for The Gift without naming its entry",
     "removes_confidence": "no number says Confidence Points are never had (DE p. 135)",
     "uses_untrained": "Jack-of-All-Trades alone lifts the untrained rule (DE p. 87)",
@@ -481,113 +492,14 @@ RESCUE_MOMENT: MomentName = "Make a magus"
 #: Baseline `(entry_id, effect)` pairs currently kept at the table (includes
 #: provisional rows awaiting final triage sign-off).
 APPROVED_AT_TABLE_FILE = Path(__file__).parent / "approved_at_table.json"
-PINNED_APPROVED_AT_TABLE = 280
+PINNED_APPROVED_AT_TABLE = 281
 
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
 #: Lower `MAX_RESCUING_IN_MOMENT_2` as entries are wired, and empty the set
 #: before raising `COMPLETED_MOMENT_COUNT` past Moment 2.
-MAX_RESCUING_IN_MOMENT_2 = 93
+MAX_RESCUING_IN_MOMENT_2 = 63
 RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
     {
-        (
-            "vf_magister_in_medicina",
-            "If Poor, the calamity behind it and a bad Reputation of 2",
-        ),
-        (
-            "vf_doctor_in_faculty",
-            "If Poor, the calamity behind it and a bad Reputation of 2",
-        ),
-        (
-            "vf_perfectus",
-            "The Vow they should normally take, and the danger from the Church",
-        ),
-        (
-            "vf_troubadour_trobairitz",
-            "A Reputation for their material and for courtly love, which they should have",
-        ),
-        (
-            "vf_ways_of_the_land",
-            "The same on a roll of a Characteristic with no Ability",
-        ),
-        (
-            "vf_arcane_lore",
-            "Parma Magica only with The Gift, and then an Enemy in the Order of Hermes "
-            "unless they are a magus or join it",
-        ),
-        (
-            "vf_forgettable_face",
-            "Nor any other Virtue of great beauty, charisma or commanding presence",
-        ),
-        ("vf_strong_willed", "+3 on a roll of a Personality Trait"),
-        (
-            "vf_true_love_pc",
-            "+3 to appropriate Personality Trait rolls, and up to +3 to reach or save "
-            "their love",
-        ),
-        ("vf_major_outsider", "A bad Reputation of 1 to 3 among the dominant group"),
-        ("vf_minor_outsider", "A bad Reputation of 1 to 3 among the dominant group"),
-        ("vf_companion_animal", "The Personality Trait Loyal to Master"),
-        (
-            "vf_restricted_learning",
-            "That they pick five Abilities, no more and no fewer",
-        ),
-        (
-            "vf_restricted_learning",
-            "They can't use an Ability they have no score in",
-        ),
-        ("vf_uninspirational", "–3 to Personality Rolls to stir or impress people"),
-        ("vf_clan_ilfetu", "Magic Lore specialty in the Great Beasts"),
-        (
-            "vf_demonic_blood",
-            "A Virtue that ties them to a realm other than the Infernal, which they "
-            "can't take",
-        ),
-        ("vf_demonic_might", "No more than half of their Virtues may be this one"),
-        ("vf_demonic_powers", "No more than half of their Virtues may be this one"),
-        (
-            "vf_folk_magic",
-            "No Healing with Infernal Lore, and no Evil Eye with Dominion Lore",
-        ),
-        (
-            "vf_magical_blood",
-            "Magic Animal: up to +3 to suitable activities, or new ones such as flight",
-        ),
-        (
-            "vf_magical_blood",
-            "Magic Human: a good Reputation of 3 among their bloodline",
-        ),
-        (
-            "vf_strong_angelic_heritage",
-            "Supernatural powers of another realm, which they can't have",
-        ),
-        (
-            "vf_corrupted_abilities",
-            "+3 to a selfish or sinful use of those Abilities, and –3 to any other",
-        ),
-        (
-            "vf_major_false_power",
-            "Not for an Infernal Virtue, nor for a Divine one unless the troupe allows it",
-        ),
-        (
-            "vf_major_false_power",
-            "Only for a Supernatural Virtue they have, and once for each",
-        ),
-        (
-            "vf_minor_false_power",
-            "Not for an Infernal Virtue, nor for a Divine one unless the troupe allows it",
-        ),
-        (
-            "vf_minor_false_power",
-            "Only for a Supernatural Virtue they have, and once for each",
-        ),
-        (
-            "vf_monstrous_blood",
-            "Magic Animal: –3 to activities the feature gets in the way of",
-        ),
-        (
-            "vf_monstrous_blood",
-            "Magic Human: a bad Reputation of 3 among other magic beings",
-        ),
         ("vf_apprentice", "The master's orders, and the troupe's approval"),
         ("vf_lasiq", "A band of up to six fida'is, and the status they pretend to"),
         ("vf_lupus_the_wolf", "Artes Liberales above 1 would be rare"),

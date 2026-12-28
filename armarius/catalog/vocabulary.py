@@ -35,6 +35,7 @@ TotalKind = Literal[
     "flaw_points",
     "every_roll",
     "stress_roll",
+    "personality",
 ]
 
 

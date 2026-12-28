@@ -172,7 +172,10 @@ def check_closed_classes(
     shut = {
         taken: False
         for entry, taken in held_entries(context)[0]
-        if any(fact.chosen or fact.if_chosen for fact in entry.facts_of(Closes))
+        if any(
+            (fact.chosen or fact.if_chosen) and not fact.all_but_chosen
+            for fact in entry.facts_of(Closes)
+        )
     }
     for _, taken, fact in facts_in_force(context, Closes):
         if shut.get(taken) is False:

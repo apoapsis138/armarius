@@ -8,14 +8,13 @@ from dataclasses import dataclass
 from typing import Final
 
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
+from .asking import HasScore, Holds
 from .conditions import (
     AbilityFact,
     Asked,
     Closes,
     Fact,
     HasFact,
-    HasScore,
-    Holds,
     Measured,
     Opens,
     ZeroAlwaysBotches,
@@ -277,16 +276,12 @@ def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             for i, fact in enumerate(entry.facts)
             if fact.when
         )
+        asked += (
+            (f"grants.reputations.{i}.when", given.when)
+            for i, given in enumerate(entry.grants.reputations)
+            if given.when
+        )
     for where, condition in asked:
-        if isinstance(condition, HasScore):
-            for need in condition.any_of:
-                yield EntryReference(
-                    where=where,
-                    target_id=need.id,
-                    expected_kind=Ability,
-                    detail=need.detail,
-                    may_await=True,
-                )
         for ids, expected in (
             (entries_named(condition), VirtueOrFlaw),
             (houses_named(condition), House),
@@ -296,7 +291,16 @@ def _condition_references(entry: CatalogEntry) -> Iterable[EntryReference]:
                     where=where, target_id=named, expected_kind=expected, may_await=True
                 )
         for leaf in leaves(condition):
-            if isinstance(leaf, Holds) and leaf.entry and leaf.if_chosen:
+            if isinstance(leaf, HasScore):
+                for need in leaf.any_of:
+                    yield EntryReference(
+                        where=where,
+                        target_id=need.id,
+                        expected_kind=Ability,
+                        detail=need.detail,
+                        may_await=True,
+                    )
+            elif isinstance(leaf, Holds) and leaf.entry and leaf.if_chosen:
                 yield EntryReference(
                     where=where,
                     target_id=leaf.entry,

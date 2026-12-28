@@ -274,7 +274,10 @@ def test_what_was_saved_before_choices_were_reads_as_it_did(path: Path):
     focus = replace(taken_as("vf_minor_magical_focus", copy_id="a"), detail="candles")
     art = replace(taken_as("vf_puissant_art", copy_id="b"), detail="Perdo")
     lost = replace(taken_as("vf_puissant_art", copy_id="c"), detail="Luck")
-    saved = replace(held(path)[0], virtues_and_flaws=(focus, art, lost), type="magus")
+    # One whose entry asks for a level besides the words it has.
+    outside = TakenEntry(id="vf_minor_outsider", detail="Jews", copy_id="d")
+    all_of_them = (focus, art, lost, outside)
+    saved = replace(held(path)[0], virtues_and_flaws=all_of_them, type="magus")
     seed(path, saved)
     # As it was written before a copy had any choices.
     with closing(sqlite3.connect(path)) as raw, raw:
@@ -289,6 +292,7 @@ def test_what_was_saved_before_choices_were_reads_as_it_did(path: Path):
         "Minor Magical Focus (candles)",
         "Puissant Perdo",
         "Puissant Luck",
+        "Minor Outsider (Jews)",
     ]
     cited = characteristic_total(now, "stamina").lines[0].citation
     assert from_entries(art_total(now, "perdo", cited)) == [("Puissant Perdo", 3, 105)]
@@ -301,7 +305,7 @@ def test_what_was_saved_before_choices_were_reads_as_it_did(path: Path):
         again = replace(focus, copy_id="")
         # The second takes the saved copy's place and leaves it another answer.
         moved = (again, taken_as("vf_minor_magical_focus", "x", copy_id="a"))
-        for more in ((*kept.virtues_and_flaws, again), (*moved, art, lost)):
+        for more in ((*kept.virtues_and_flaws, again), (*moved, *all_of_them[1:])):
             added = Put(
                 actor=Desk(),
                 read=read,
@@ -403,7 +407,13 @@ ASKS = {
     ),
     "a companion who is an Outsider": (
         (),
-        ref("vf_minor_outsider", "Jews"),
+        EntryRef(
+            id="vf_minor_outsider",
+            choices=(
+                Chosen(blank="group", value="Jews"),
+                Chosen(blank="level", value="2"),
+            ),
+        ),
         "☞ A companion should take the Major Outsider.",
     ),
 }

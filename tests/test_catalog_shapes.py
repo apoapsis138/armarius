@@ -13,6 +13,7 @@ from conftest import made_up_pack, write_content_pack
 from armarius.catalog import (
     DE_BOOK,
     Ability,
+    Answer,
     AnyOf,
     Blank,
     CatalogError,
@@ -24,10 +25,12 @@ from armarius.catalog import (
     GivenReputation,
     Grants,
     HasFact,
+    HasScore,
     HasState,
     HasTheGift,
     Holds,
     HoldsKindVirtue,
+    HoldsShare,
     House,
     InCircumstance,
     IsOfHouse,
@@ -49,6 +52,7 @@ from armarius.catalog import (
     TableRow,
     Unstacked,
     VirtueOrFlaw,
+    WasAnswered,
     load_catalog,
     load_definitive_edition,
     load_pack,
@@ -636,6 +640,7 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
     raging = {"kind": "character_state", "state": "raging"}
     holds = {"kind": "holds", "of_kind": "flaw", "size": "major", "most": 2}
     score = {"id": "ab_awareness", "detail": "", "score": 2}
+    answered = {"kind": "answered", "answer": {"blank": "foe", "value": "wolves"}}
     slot = {"key": "own", "name": "Own", "kind": "virtue", "size": "minor"}
     pick = {
         "key": "pick",
@@ -709,6 +714,7 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
                         "bad": True,
                         "score": 1,
                         "content": "Rage at {thing}",
+                        "when": {"kind": "holds", "realm": "faerie", "least": 1},
                     }
                 ],
             },
@@ -724,6 +730,17 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
                 {
                     "condition": {"kind": "fact", "fact": {"name": "has_the_gift"}},
                     "words": "The Gift.",
+                },
+                {
+                    "condition": {
+                        "kind": "any_of",
+                        "conditions": [
+                            {"kind": "score", "any_of": [score]},
+                            {"kind": "not", "condition": answered},
+                            {"kind": "holds_share", "entry": "vf_tough", "share": 2},
+                        ],
+                    },
+                    "words": "One of these.",
                 },
             ],
         },
@@ -797,6 +814,7 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
         return Citation(book="My House Rules", page=page, verified=False)
 
     awareness = ScoreOf(id="ab_awareness", score=2)
+    wolves = Answer(blank="foe", value="wolves")
     not_a_grog = Not(condition=IsOfType(type="grog"))
     assert [pack.get(entry["id"]) for entry in entries] == [
         VirtueOrFlaw(
@@ -868,6 +886,7 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
                         bad=True,
                         score=1,
                         content="Rage at {thing}",
+                        when=Holds(realm="faerie", least=1),
                     ),
                 ),
             ),
@@ -882,6 +901,17 @@ def test_a_pack_loads_every_shape_as_it_is_written(tmp_path: Path) -> None:
                 Requirement(
                     condition=HasFact(fact=HasTheGift()),
                     words="The Gift.",
+                    citation=on(4),
+                ),
+                Requirement(
+                    condition=AnyOf(
+                        conditions=(
+                            HasScore(any_of=(awareness,)),
+                            Not(condition=WasAnswered(answer=wolves)),
+                            HoldsShare(entry="vf_tough", share=2),
+                        )
+                    ),
+                    words="One of these.",
                     citation=on(4),
                 ),
             ),

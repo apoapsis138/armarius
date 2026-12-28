@@ -41,7 +41,13 @@ from creation_kit import (
 )
 from rules_kit import FLAMMA, LOOK, MUNDANE, cited_line, roll_made
 
-from armarius.catalog import Ability, CreationStage, EntryRef, load_definitive_edition
+from armarius.catalog import (
+    Ability,
+    CreationStage,
+    EntryRef,
+    HoldsShare,
+    load_definitive_edition,
+)
 from armarius.commands import (
     Applied,
     BotchDice,
@@ -58,12 +64,15 @@ from armarius.rules import (
     Pick,
     RuleContext,
     ability_access,
+    ability_total,
     characteristic_total,
     check_raised_scores,
     collect_modifiers,
+    held_reputations,
     points_held,
     size_total,
 )
+from armarius.rules.modifiers import standing
 from armarius.seats import DESKTOP
 from armarius.store import SagaReader
 
@@ -216,6 +225,7 @@ MIGHT, POWERS, BLOOD = (
     _taken(f"vf_demonic_{of}") for of in ("might", "powers", "blood")
 )
 ANGELIC = _taken("vf_strong_angelic_heritage")
+MENTORED = _taken("vf_mentored_by_demons")
 NEPHILIM, GREEDY = _taken("vf_blood_of_the_nephilim"), _taken("vf_minor_greedy")
 FLAWED, UNAGING = _taken("vf_flawed_powers"), _taken("vf_unaging")
 FIREPROOF = _taken("vf_greater_immunity", hazard="Fire")
@@ -228,6 +238,11 @@ HEALER = _taken("vf_folk_magic", magic="healing", realm="divine")
 SEER, FAERIE_SEER = (
     _taken("vf_folk_magic", magic="divination", realm=realm)
     for realm in ("infernal", "faerie")
+)
+DEVILS_HEALER = _taken("vf_folk_magic", magic="healing", realm="infernal")
+ANGELS_EYE, DEVILS_EYE = (
+    _taken("vf_folk_magic", magic="evil_eye", realm=realm)
+    for realm in ("divine", "infernal")
 )
 
 
@@ -246,6 +261,25 @@ SEER, FAERIE_SEER = (
         (75, ("companion", BLOOD, UNAGING), ("companion", BLOOD)),
         (110, ("companion", FAY, FAINTER), ("companion", FAY)),
         (81, ("companion", HEALER, SEER), ("companion", HEALER, FAERIE_SEER)),
+        (81, ("companion", DEVILS_HEALER), ("companion", HEALER)),
+        (81, ("companion", ANGELS_EYE), ("companion", DEVILS_EYE)),
+        # A copy is of the realm chosen for it, and Magic if none is.
+        (75, ("companion", BLOOD, FIREPROOF), ("companion", BLOOD, DEVILS_EYE)),
+        (75, ("companion", BLOOD, FAERIE_SEER), ("companion", BLOOD, SEER)),
+        (
+            109,
+            ("companion", ANGELIC, NEPHILIM, FIREPROOF),
+            ("companion", ANGELIC, NEPHILIM, HEALER),
+        ),
+        # One that is Tainted and General is no supernatural power.
+        (
+            109,
+            ("companion", ANGELIC, NEPHILIM, SEER),
+            ("companion", ANGELIC, NEPHILIM, MENTORED),
+        ),
+        # "no more than half", of all their Virtues.
+        (76, ("companion", BLOOD, MIGHT, MIGHT), ("companion", BLOOD, MIGHT)),
+        (76, ("companion", BLOOD, POWERS, POWERS), ("companion", BLOOD, POWERS)),
     ],
 )
 def test_one_is_marked_with_its_page_while_what_it_asks_is_not_so(
@@ -264,6 +298,15 @@ def test_one_is_marked_with_its_page_while_what_it_asks_is_not_so(
             assert isinstance(asked, Applied)
         checks = checks_of(writer, path)
         assert (page in {c.citation.page for c in checks if c.mark == "✘"}) is marked
+
+
+def test_a_share_of_what_the_catalog_lacks_is_not_known() -> None:
+    gone = TakenEntry(id="pack:vf_power")
+    who = replace(MAKING, virtues_and_flaws=(gone, gone))
+    context = RuleContext(
+        saga=INFO, character=who, place=NO_AURA, catalog=load_definitive_edition()
+    )
+    assert standing(HoldsShare(entry=gone.id, share=2), context) == "unknown"
 
 
 def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
@@ -308,6 +351,86 @@ def test_one_is_taken_as_often_and_of_the_realm_the_book_says(
         assert form is not None and not form.asks({}).problem
         assert isinstance(again.submit(form.build({})).result(10), Applied)
     assert held(older)[0].virtues_and_flaws == given
+
+
+@pytest.mark.parametrize(
+    ("ability", "detail", "corrupted"),
+    [
+        ("ab_guile", "", True),
+        ("ab_craft", "Potter", True),
+        ("ab_craft", "Smith", False),
+        ("ab_charm", "", False),
+    ],
+)
+def test_each_corrupted_ability_is_better_for_sin_and_worse_for_good(
+    ability: str, detail: str, corrupted: bool
+) -> None:
+    """DE p. 123: "a +3 bonus to the roll", "a –3 penalty", and "you can choose
+    to have it affect multiple Abilities"."""
+    choices = (
+        Chosen(blank="abilities", value="ab_guile"),
+        Chosen(blank="abilities", value="ab_craft", detail="Potter"),
+    )
+    taken = TakenEntry(id="vf_corrupted_abilities", choices=choices)
+    catalog = load_definitive_edition()
+    catalog.check_choices(taken)
+    context = RuleContext(saga=INFO, character=MAKING, place=NO_AURA, catalog=catalog)
+
+    def added(*claims: str, held: TakenEntry = taken) -> list[int]:
+        claimed = replace(
+            context,
+            character=replace(MAKING, virtues_and_flaws=(held,)),
+            claimed_circumstances=frozenset(claims),
+        )
+        found, _ = collect_modifiers(claimed, "ability", ability, detail=detail)
+        return [line.amount for line in found]
+
+    sin = "selfish_or_sinful_action"
+    assert added() == []
+    assert added(sin) == [3] * corrupted
+    assert added("neutral_or_selfless_action") == [-3] * corrupted
+
+    # Free words name no Ability, and an older copy's `detail` is read by name.
+    words = (Chosen(blank="abilities", value="Guile and Craft"),)
+    assert added(sin, held=replace(taken, choices=words)) == []
+    older = replace(taken, choices=(), detail="Guile")
+    assert added(sin, held=older) == [3] * (ability == "ab_guile")
+
+
+@pytest.mark.parametrize(
+    ("id", "claim", "picked", "added", "bad"),
+    [
+        ("vf_magical_blood", "their_animal_feature_helps", 2, 2, False),
+        ("vf_monstrous_blood", "their_animal_feature_hinders", None, -3, True),
+    ],
+)
+def test_magic_blood_gives_an_animal_s_feature_or_a_human_s_reputation(
+    id: str, claim: str, picked: int | None, added: int, bad: bool
+) -> None:
+    """DE pp. 93 and 138: "as much as a +3 bonus to appropriate activities", "a
+    –3 penalty to appropriate activities", and a Reputation of level 3."""
+    catalog = load_definitive_edition()
+    swim = catalog.get("ab_swim")
+    assert isinstance(swim, Ability)
+
+    def told(being: str) -> tuple[int, set[tuple[str, int, bool]]]:
+        """What the claim changes on Strength + Swim, and their Reputations."""
+        bearer = replace(MAKING, virtues_and_flaws=(_taken(id, being=being),))
+        plain = RuleContext(saga=INFO, character=bearer, place=NO_AURA, catalog=catalog)
+        claimed = replace(
+            plain,
+            claimed_circumstances=frozenset({claim}),
+            picked_amounts={} if picked is None else {id: picked},
+        )
+        before, after = (
+            ability_total(each, swim, characteristic="strength", specialty=False).total
+            for each in (plain, claimed)
+        )
+        known = held_reputations(plain)
+        return after - before, {(e.type, e.line.amount, e.bad) for e in known}
+
+    assert told("magic_animal") == (added, set())
+    assert told("magic_human") == (0, {("table_reputation_local", 3, bad)})
 
 
 @pytest.mark.parametrize(

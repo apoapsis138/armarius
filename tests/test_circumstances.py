@@ -34,9 +34,11 @@ from armarius.catalog import (
 from armarius.commands import (
     BotchDice,
     CastSpell,
+    Desk,
     Refused,
     RollAbility,
     RollEvent,
+    RollPersonality,
     Seat,
     SingleWriter,
 )
@@ -45,6 +47,7 @@ from armarius.records import (
     ArtXp,
     Character,
     Chosen,
+    PersonalityTrait,
     TakenEntry,
 )
 from armarius.remote.protocol import (
@@ -366,7 +369,10 @@ def test_a_claim_on_an_art_a_spell_compares_is_shown_though_another_is_used(
 @contextmanager
 def _holding(path: Path, *held: TakenEntry, dice: Any) -> Generator[SingleWriter]:
     """A writer for a saga where Ana plays Flamma, who holds only `held`."""
-    flamma: Character = replace(FLAMMA, owner="ana", virtues_and_flaws=held)
+    brave = PersonalityTrait(name="Brave", score=3)
+    flamma: Character = replace(
+        FLAMMA, owner="ana", virtues_and_flaws=held, personality_traits=(brave,)
+    )
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(flamma)
         tx.write_diary("", "Added Flamma.")
@@ -400,6 +406,64 @@ def test_a_printed_bonus_counts_only_where_the_roller_claims_its_circumstance(
     added = [each for each in claimed.lines if each not in plain.lines]
     assert added == [replace(line, circumstance=circumstance)]
     assert claimed.total == plain.total + line.amount
+
+
+@pytest.mark.parametrize(
+    ("held", "circumstance", "amount", "page"),
+    [
+        (TakenEntry(id="vf_strong_willed"), "strength_of_will", 3, 110),
+        (
+            TakenEntry(id="vf_uninspirational"),
+            "stirring_or_impressing_people",
+            -3,
+            148,
+        ),
+        (
+            taken_as("vf_true_love_pc", "true_love"),
+            "suffering_in_danger_or_dejected",
+            3,
+            113,
+        ),
+        (taken_as("vf_ways_of_the_land", "Forest"), "their_land", 3, 115),
+    ],
+)
+def test_what_an_entry_adds_to_a_personality_roll_counts_once_where_it_is_claimed(
+    path: Path, held: TakenEntry, circumstance: str, amount: int, page: int
+) -> None:
+    asked = RollPersonality(
+        actor=Desk(),
+        read=LOOK.read,
+        character_id=LOOK.character_id,
+        trait="Brave",
+        ease_factor=6,
+    )
+    claiming = replace(asked, claimed_circumstances=(circumstance,))
+    with _holding(path, held, dice=Falls(5, 5)) as writer:
+        plain, _ = roll_made(writer, asked)
+        claimed, _ = roll_made(writer, claiming)
+    assert [line.amount for line in plain.lines] == [3]
+    trait, added = claimed.lines
+    assert trait == plain.lines[0]
+    assert (added.source_id, added.amount, added.circumstance, added.citation.page) == (
+        held.id,
+        amount,
+        circumstance,
+        page,
+    )
+
+
+def test_true_love_adds_what_is_picked_to_save_them(path: Path) -> None:
+    """DE p. 113."""
+    held = taken_as("vf_true_love_pc", "true_love")
+    claim = "returning_to_or_saving_their_love"
+    asked = replace(BARE, claimed_circumstances=(claim,), picked_amounts={held.id: 3})
+    with _holding(path, held, dice=Falls(5)) as writer:
+        made, _ = roll_made(writer, asked)
+    assert [
+        (line.amount, line.citation.page)
+        for line in made.lines
+        if line.source_id == held.id
+    ] == [(3, 113)]
 
 
 OUTSIDE = "The storyguide picks what Luck adds, from +1 to +3."

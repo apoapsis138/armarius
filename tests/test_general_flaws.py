@@ -1,7 +1,7 @@
 """What the shipped General Flaws change, close, replace and take away.
 
 Books cited, all in Ars Magica Fifth Edition: Definitive Edition: pp. 87, 91,
-119, 120, 122, 126-131, 134, 135, 141, 148, 149 and 152, as each case says.
+119, 120, 122, 126-131, 134, 135, 141, 143, 148, 149 and 152, as each case says.
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ from rules_kit import MUNDANE
 
 from armarius.catalog import (
     Ability,
+    CreationStage,
     EntryRef,
     VirtueOrFlaw,
     load_definitive_edition,
@@ -45,11 +46,13 @@ from armarius.commands import (
     TakeVirtueOrFlaw,
 )
 from armarius.port.rolls import dice_line
+from armarius.port.taking import asked_of
 from armarius.records import (
     AbilityXp,
     Characteristic,
     Chosen,
     CreationSpend,
+    Grant,
     TakenEntry,
 )
 from armarius.remote.protocol import RollSummary
@@ -62,9 +65,11 @@ from armarius.rules import (
     check_raised_scores,
     check_requirements,
     confidence_score,
+    creation_stages,
     held_reputations,
     soak_total,
 )
+from armarius.rules.access import check_access
 from armarius.rules.rolls import base_botch_dice
 from armarius.rules.virtue_points import check_closed_abilities
 
@@ -429,6 +434,127 @@ def test_a_flaw_counts_once_with_an_ability_and_without(
         assert rolled.total == added
         dice = base_botch_dice(rolled, adjustment=1)
         assert sum(line.amount for line in dice) == 1 + untrained + botch_dice
+
+
+FIVE = (BRAWL, "ab_swim", "ab_guile", "ab_carouse", "ab_awareness")
+
+
+def picking(*abilities: str) -> TakenEntry:
+    return flaw("restricted_learning", *(("five abilities", a) for a in abilities))
+
+
+def test_restricted_learning_names_five_abilities(path: Path, writer: SingleWriter):
+    """DE p. 143: fewer are saved and marked, and a sixth is refused."""
+    must = "They must choose five Abilities."
+    for picked in ((), FIVE[:4], FIVE):
+        checks = check_requirements(whoever(picking(*picked)))
+        said = [(c.mark, c.citation.page) for c in checks if c.words == must]
+        assert said == ([] if picked == FIVE else [("✘", 143)])
+    six = partial(take, writer, path, picking(*FIVE, "ab_charm"))
+    most = "They can choose no more than five Abilities."
+    assert_refused_unchanged(writer, path, six, match=most)
+    assert isinstance(take(writer, path, picking()), Applied)
+    entry = SHIPPED.get("vf_restricted_learning")
+    assert isinstance(entry, VirtueOrFlaw)
+    _, offered = asked_of(whoever(), entry, {})
+    assert offered is not None and offered.entry.choices == ()
+
+
+def test_restricted_learning_closes_all_but_the_five_until_play():
+    """DE p. 143: but for the Supernatural Abilities their Virtues give."""
+    gift = Grant(by="vf_animal_ken", reason="given", book="Ars Magica", page=70)
+    given = AbilityXp(id="ab_animal_ken", xp=5, granted_xp=5, grants=(gift,))
+    rhine = Chosen(blank="five abilities", value="ab_area_lore", detail="Rhine")
+    four = picking(*FIVE[:4])
+    context = whoever(
+        replace(four, choices=(*four.choices, rhine)), TakenEntry(id="vf_animal_ken")
+    )
+    context = replace(context, character=replace(context.character, abilities=(given,)))
+    later = SHIPPED.get(LATER)
+    assert isinstance(later, CreationStage)
+
+    def may(ability: str, detail: str | None = "", *, in_play: bool = False) -> bool:
+        asked = SHIPPED.get(ability)
+        assert isinstance(asked, Ability)
+        at = "in_play" if in_play else later
+        return ability_access(context, asked, at, detail).allowed
+
+    assert may(BRAWL) and may("ab_animal_ken")
+    assert may("ab_area_lore", "rhine") and may("ab_area_lore", None)
+    assert not may("ab_area_lore", "Provence") and not may("ab_charm")
+    assert may("ab_charm", in_play=True)
+    assert not check_closed_abilities(context)
+
+    spent = (
+        CreationSpend(budget=LATER, buys="abilities", target=BRAWL, amount=5),
+        CreationSpend(budget=LATER, buys="abilities", target="ab_charm", amount=5),
+        CreationSpend(budget=LATER, buys="abilities", target=given.id, amount=5),
+        CreationSpend(
+            budget=NATIVE, target="ab_living_language", detail="Occitan", amount=75
+        ),
+    )
+
+    def closed(*holds: TakenEntry, gifts: tuple[Grant, ...] = (gift,)) -> set[str]:
+        who = replace(
+            context.character,
+            creation_ledger=spent,
+            virtues_and_flaws=holds,
+            abilities=(replace(given, grants=gifts),),
+        )
+        made = replace(context, character=who)
+        found = check_access(made, creation_stages(made))
+        return {each.step for each in found if "Restricted Learning" in each.words}
+
+    restricted, ken = context.character.virtues_and_flaws
+    others = {"Charm", "Living Language: Occitan"}
+    assert closed(restricted, ken) == others
+    # An older saga's gift names no copy, though the Virtue has an id.
+    assert closed(restricted, replace(ken, copy_id="first")) == others
+
+    # What they gained since neither excuses nor closes what creation taught.
+    since = replace(gift, gained="gained In Play")
+    second = replace(ken, copy_id="second", grant=since)
+    late = replace(since, by_copy="second")
+    assert closed(restricted, second, gifts=(late,)) == {*others, "Animal Ken"}
+    first = replace(ken, copy_id="first")
+    both = (replace(gift, by_copy="first"), late)
+    assert closed(restricted, first, second, gifts=both) == others
+    assert not closed(replace(restricted, grant=since), ken)
+    # An edit may leave the gift unmarked, or an older one without its Virtue.
+    unmarked = replace(gift, by_copy="second")
+    for holds, gifts in (((second,), (unmarked,)), ((), (gift,))):
+        assert closed(restricted, *holds, gifts=gifts) == {*others, "Animal Ken"}
+
+
+def test_restricted_learning_lets_them_use_no_ability_without_a_score(
+    path: Path, writer: SingleWriter
+):
+    """DE p. 143: even one of the five, and one that can be used untrained."""
+    swim = SHIPPED.get("ab_swim")
+    assert isinstance(swim, Ability)
+    context = whoever(picking(*FIVE))
+    use = partial(ability_total, characteristic="strength", specialty=False)
+    with pytest.raises(ValueError) as refused:
+        use(context, swim)
+    assert str(refused.value) == (
+        f"{MAKING.name} has no score in Swim, and Restricted Learning lets them "
+        "use none without one (DE p. 143)."
+    )
+    edit(writer, path, virtues_and_flaws=(picking(*FIVE),))
+    roll = partial(
+        send,
+        writer,
+        path,
+        RollAbility,
+        actor=Desk(),
+        place=MUNDANE,
+        mode="simple",
+        ability_id=swim.id,
+        characteristic="strength",
+    )
+    assert_refused_unchanged(writer, path, roll, match=str(refused.value))
+    able = replace(context.character, abilities=(AbilityXp(id=swim.id, xp=5),))
+    assert use(replace(context, character=able), swim).total == 1
 
 
 def test_each_flaw_does_what_it_says():

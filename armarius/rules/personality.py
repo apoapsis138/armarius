@@ -14,7 +14,7 @@ from ..catalog import DE_BOOK, Citation, EntryRef, TraitLimit, VirtueOrFlaw
 from ..records import NonBlankText, PersonalityTrait, TakenEntry
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
-from .modifiers import held_entries
+from .modifiers import collect_modifiers, held_entries
 
 PERSONALITY_CITATION = Citation(book=DE_BOOK, page=28, verified=True)
 
@@ -133,9 +133,10 @@ def _most_roll(context: RuleContext) -> Line | None:
 def personality_roll(
     context: RuleContext, *, trait: str, ease_factor: int
 ) -> tuple[Breakdown, Line]:
-    """What is added to the die for a Personality roll, the Trait and nothing
-    else, and the Ease Factor it has to reach (DE p. 28). ValueError for a
-    Trait the character doesn't have, or an Ease Factor its table doesn't."""
+    """What is added to the die for a Personality roll, the Trait and what the
+    entries they hold add to such a roll, and the Ease Factor it has to reach
+    (DE p. 28). ValueError for a Trait the character doesn't have, or an Ease
+    Factor its table doesn't."""
     try:
         wanted = NonBlankText(trait)
     except ValueError:
@@ -150,9 +151,13 @@ def personality_roll(
     table = context.catalog.table_for("personality_ease_factor")
     if table is None or table.lookup(ease_factor) is None:
         raise ValueError(f"A Personality roll has no Ease Factor {ease_factor}.")
+    added, unknown = collect_modifiers(context, "personality")
     return (
         Breakdown(
-            total_kind="personality", lines=(held.line,), most=_most_roll(context)
+            total_kind="personality",
+            lines=(held.line, *added),
+            most=_most_roll(context),
+            unknown=unknown,
         ),
         entry_line(table, "Ease Factor", ease_factor),
     )
