@@ -8,7 +8,7 @@ import sys
 import threading
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -19,10 +19,22 @@ import pytest
 from hypothesis import settings as hypothesis_settings
 
 from armarius.catalog import Catalog, EntryRef, load_catalog
-from armarius.commands import ChangeEvent, Command, Refused, SingleWriter, UndoSeason
+from armarius.commands import (
+    PERMISSIONS,
+    Actor,
+    Change,
+    ChangeEvent,
+    Command,
+    Desk,
+    RecordsRead,
+    Refused,
+    SingleWriter,
+    UndoSeason,
+)
 from armarius.commands.command import RefusedFor
-from armarius.records import Chosen, Record, SagaInfo, TakenEntry
+from armarius.records import Character, Chosen, Record, SagaInfo, TakenEntry
 from armarius.rules.dice import SeededDice
+from armarius.rules.taking import with_copy_ids, with_realms
 from armarius.store import KINDS, SagaReader, SagaStore, SeatAuthReader
 from armarius.store.snapshot import snapshot_path
 
@@ -51,11 +63,26 @@ def new_saga(folder: Path, *records: Record, info: SagaInfo = INFO) -> Path:
     return path
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class KeepAsIs(Command):
+    """A test's own: keep `record` as it stands, with none of an edit's checks."""
+
+    record: Character
+    actor: Actor = field(default_factory=Desk)
+    read: RecordsRead = field(default_factory=lambda: RecordsRead({}))
+
+    def apply(self, change: Change) -> str:
+        change.write.put(with_realms(with_copy_ids(self.record), change.catalog))
+        return "Placed."
+
+
 @contextmanager
 def writer_on(path: Path, **options: Any) -> Iterator[SingleWriter]:
     """The saga's single writer with seeded dice, closed afterwards. `options`
     are SingleWriter's own; seats are the caller's to admit."""
-    single = SingleWriter(path, **{"dice": SeededDice(1220), **options})
+    permissions = {**PERMISSIONS, KeepAsIs: lambda *_: True}
+    usual = {"dice": SeededDice(1220), "permissions": permissions}
+    single = SingleWriter(path, **{**usual, **options})
     try:
         yield single
     finally:

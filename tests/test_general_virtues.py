@@ -22,11 +22,12 @@ from creation_kit import (
     path_fixture,  # noqa: F401
     send,
     strict_fixture,  # noqa: F401
+    take_one,
     writer_fixture,  # noqa: F401
 )
 
 from armarius.catalog import EntryRef, load_definitive_edition
-from armarius.commands import Applied, SingleWriter, TakeVirtueOrFlaw
+from armarius.commands import Applied, SingleWriter
 from armarius.records import Character, Chosen, TakenEntry
 from armarius.rules import (
     NO_AURA,
@@ -107,7 +108,7 @@ def test_a_redcap_has_well_traveled_for_nothing_until_it_is_dropped(
     path: Path, writer: SingleWriter
 ) -> None:
     edit(writer, path, type="companion", virtues_and_flaws=())
-    result = send(writer, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_redcap"))
+    result = send(writer, path, take_one, entry=EntryRef(id="vf_redcap"))
     assert isinstance(result, Applied)
     now, _ = held(path)
     (given,) = (e for e in now.virtues_and_flaws if e.id == "vf_well_traveled")

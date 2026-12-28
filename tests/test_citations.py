@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from conftest import new_saga, writer_on
-from creation_kit import send
+from conftest import KeepAsIs, new_saga, writer_on
+from creation_kit import send, take_one
 
 from armarius.catalog import (
     DE_BOOK,
@@ -23,9 +23,6 @@ from armarius.commands import (
     ChooseHouse,
     ChooseMythicKind,
     Desk,
-    Put,
-    RecordsRead,
-    TakeVirtueOrFlaw,
 )
 from armarius.gui.widgets.inspector import summary_markup
 from armarius.port import Summary, character_sheet
@@ -257,7 +254,7 @@ def test_unpaged_grants_flow_through_rules_store_and_sheet_views(
             send(
                 writer,
                 magus_path,
-                TakeVirtueOrFlaw,
+                take_one,
                 actor=Desk(),
                 entry=EntryRef(id="hr:vf_patron"),
             ),
@@ -303,17 +300,7 @@ def test_unpaged_grants_flow_through_rules_store_and_sheet_views(
         ),
     )
     with writer_on(magus_path, catalog=catalog) as writer:
-        assert isinstance(
-            writer.submit(
-                Put(
-                    actor=Desk(),
-                    read=RecordsRead({"ch": stored.version}),
-                    record=updated,
-                    words="Kept paged grant.",
-                )
-            ).result(5),
-            Applied,
-        )
+        assert isinstance(writer.submit(KeepAsIs(record=updated)).result(5), Applied)
     with SagaReader.open(magus_path) as saga:
         reloaded = {e.id: e for e in saga.get(Character, "ch").record.virtues_and_flaws}
         assert (

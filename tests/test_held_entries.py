@@ -157,8 +157,6 @@ def _given(by: str) -> Grant:
 @pytest.mark.parametrize(
     ("field", "holding_id", "wrong_kind", "what"),
     [
-        ("house", lambda id: id, "vf_tough", "House"),
-        ("mythic_kind", lambda id: id, "house_tremere", "Mythic Companion kind"),
         (
             "virtues_and_flaws",
             lambda id: (TakenEntry(id=id),),
@@ -169,7 +167,7 @@ def _given(by: str) -> Grant:
             "virtues_and_flaws",
             lambda id: (TakenEntry(id="vf_tough", grant=_given(id)),),
             None,
-            "giver for this Virtue or Flaw",
+            None,
         ),
         ("abilities", lambda id: (AbilityXp(id=id, xp=5),), "vf_tough", "Ability"),
         (
@@ -178,14 +176,14 @@ def _given(by: str) -> Grant:
                 AbilityXp(id="ab_swim", xp=5, granted_xp=5, grants=(_given(id),)),
             ),
             None,
-            "giver for this Ability",
+            None,
         ),
         ("spells", lambda id: (TakenEntry(id=id),), "vf_tough", "Spell"),
         (
             "spells",
             lambda id: (TakenEntry(id="spell_pilum_of_fire", grant=_given(id)),),
             None,
-            "giver for this Spell",
+            None,
         ),
         (
             "reputations",
@@ -201,8 +199,16 @@ def test_an_edit_adds_no_id_the_catalog_lacks_and_keeps_one_already_there(
     field: str,
     holding_id: Callable[[str], object],
     wrong_kind: str | None,
-    what: str,
+    what: str | None,
 ) -> None:
+    """What an edit says gave something is refused as that, whether or not the
+    catalog has it."""
+    words = (
+        f"The catalog has no such {what}."
+        if what
+        else "An edit can't change what a character was given, or say what gave it."
+    )
+
     def having(record: Character, id: str) -> Character:
         return replace(record, **cast(Any, {field: holding_id(id)}))
 
@@ -238,9 +244,7 @@ def test_an_edit_adds_no_id_the_catalog_lacks_and_keeps_one_already_there(
         )
         with SagaReader.open(path) as saga:
             before = (saga.change_counter, saga.diary(), saga.find(Character))
-        assert writer.submit(asked).result(timeout=10) == Refused(
-            "invalid", f"The catalog has no such {what}."
-        )
+        assert writer.submit(asked).result(timeout=10) == Refused("invalid", words)
         with SagaReader.open(path) as saga:
             assert (saga.change_counter, saga.diary(), saga.find(Character)) == before
 

@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from abc import abstractmethod
 from dataclasses import dataclass, replace
-from typing import ClassVar
+from typing import Final
 
 from ..catalog import Catalog, EntryRef, Held, VirtueOrFlaw
 from ..records import Character, SupernaturalRealm
@@ -26,6 +25,9 @@ from ..rules import (
 from .command import Change, Command, RecordsRead, Refusal
 from .creation import FinishSteps, as_player_sees, read_character
 
+#: Drops and takes in one change, together.
+MOST_CHANGES: Final = 50
+
 _STEPS: FinishSteps[RuleContext] = FinishSteps(
     checks=(*VIRTUE_AND_FLAW_CHECKS, check_tradition, check_supernatural_abilities)
 )
@@ -39,85 +41,54 @@ def _write(change: Change, then: RuleContext) -> None:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class _EntryCommand(Command):
-    """Pattern: Template Method. Each says only what it does to the character.
+class DropVirtueOrFlaw(Command):
+    """Drop the copy they hold with that id, and all it gave them. One whose
+    source is out of play may go too, but one the catalog knows nothing of is
+    only the storyguide's to take off, by an edit.
 
     In Creation the answer says how the character then stands. In Play it is
     their storyguide's ruling, and nothing is checked."""
 
-    #: What was done, for the Diary: "Tough was taken for Darius."
-    done: ClassVar[str]
     read: RecordsRead
     character_id: str
+    copy_id: str
 
-    @abstractmethod
-    def named(self, character: Character) -> Held:
-        """The entry it is about. ValueError if they have none it can be."""
-
-    @abstractmethod
     def changed(self, context: RuleContext) -> Character:
         """The character after it. ValueError if it can't be done."""
+        return self._dropped(context)[1]
+
+    def _dropped(self, context: RuleContext) -> tuple[Held, Character]:
+        """What goes, and the character without it."""
+        named = _known_copy(
+            context.catalog, context.character, self.copy_id, dropped=True
+        )
+        after = drop_entry(context.character, self.copy_id)
+        return named, settle_house(context, after)
 
     def apply(self, change: Change) -> str:
         context = read_character(
             change.saga, change.catalog, self.read, self.character_id
         )
         try:
-            named = self.named(context.character)
-            character = self.changed(context)
+            named, character = self._dropped(context)
         except ValueError as error:
             raise Refusal(str(error)) from error
         _write(change, replace(context, character=character))
-        label = change.catalog.label(named)
-        return f"{label} was {self.done} {character.name}."
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class TakeVirtueOrFlaw(_EntryCommand):
-    """Take one for a character, with what it gives them for free, `picks`
-    answering the choices it offers. What breaks a limit of creation is saved
-    and marked; one more than the entry says may be taken is refused, and so is
-    a pick that answers none of its choices or a realm it can't be of. One that
-    makes them of a House moves them there, as `settle_house` does."""
-
-    done: ClassVar[str] = "taken for"
-    entry: EntryRef
-    picks: tuple[Pick, ...] = ()
-    #: The realm a Supernatural one is to be of, if they say.
-    realm: SupernaturalRealm | None = None
-
-    def named(self, character: Character) -> EntryRef:
-        return self.entry
-
-    def changed(self, context: RuleContext) -> Character:
-        return take_and_settle_house(context, self.entry, self.picks, realm=self.realm)
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class DropVirtueOrFlaw(_EntryCommand):
-    """Drop the copy they hold with that id, and all it gave them. One the
-    catalog no longer has is only the storyguide's to take off, by an edit."""
-
-    done: ClassVar[str] = "dropped from"
-    copy_id: str
-
-    def named(self, character: Character) -> Held:
-        held = held_copy(character, self.copy_id)
-        if held is None:
-            raise ValueError("They don't have that Virtue or Flaw.")
-        return held
-
-    def changed(self, context: RuleContext) -> Character:
-        _known_copy(context.catalog, context.character, self.copy_id, dropped=True)
-        return settle_house(context, drop_entry(context.character, self.copy_id))
+        return f"{change.catalog.label(named)} was dropped from {character.name}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Take:
-    """One to be taken, as `TakeVirtueOrFlaw` takes it."""
+    """One to be taken, with what it gives them for free. What breaks a limit
+    of creation is saved and marked; one more than the entry says may be taken
+    is refused, and so is a pick that answers none of its choices or a realm it
+    can't be of. One that makes them of a House moves them there, as
+    `settle_house` does."""
 
     entry: EntryRef
+    #: What answers the choices it offers.
     picks: tuple[Pick, ...] = ()
+    #: The realm a Supernatural one is to be of, if they say.
     realm: SupernaturalRealm | None = None
     #: The copy of the same entry that is chosen differently, by its id. It
     #: stays the same copy, gained when it was. Empty for one more.
@@ -133,8 +104,9 @@ class Take:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ChangeVirtuesAndFlaws(Command):
-    """Drop some, then take others, all in one change or none of it. Only the
-    host's own app asks for it: a seat takes and drops one at a time."""
+    """Drop some, then take others, all in one change or none of it. In
+    Creation the answer says how the character then stands. In Play it is their
+    storyguide's ruling, and nothing is checked."""
 
     read: RecordsRead
     character_id: str
@@ -145,11 +117,17 @@ class ChangeVirtuesAndFlaws(Command):
     def changed(self, context: RuleContext) -> Character:
         """The character after it. ValueError if any of it can't be done."""
         character = context.character
+        if len(self.drops) + len(self.takes) > MOST_CHANGES:
+            raise ValueError(f"One change takes and drops at most {MOST_CHANGES}.")
         for copy_id in self.drops:
             _known_copy(context.catalog, character, copy_id, dropped=True)
             now = replace(context, character=character)
             character = settle_house(now, drop_entry(character, copy_id))
         for take in self.takes:
+            # The new copy keeps the old one's mark, and one gained later is
+            # outside creation's points.
+            if take.exchange and character.play_state != "In Play":
+                raise ValueError("Only a character In Play exchanges one for another.")
             now = replace(context, character=character)
             if take.instead_of:
                 own, of_house = picks_apart(context.catalog, take.entry, take.picks)
@@ -196,9 +174,9 @@ class ChangeVirtuesAndFlaws(Command):
 
 def _known_copy(
     catalog: Catalog, character: Character, copy_id: str, *, dropped: bool = False
-) -> None:
-    """ValueError unless they hold a copy with that id that the catalog has, or
-    one to be `dropped` whose source is out of play. What their type gives stays
+) -> Held:
+    """The copy they hold with that id. ValueError unless the catalog has it, or
+    it is one to be `dropped` whose source is out of play. What their type gives stays
     while they are In Creation (DE p. 63)."""
     held = held_copy(character, copy_id)
     if held is None:
@@ -208,6 +186,7 @@ def _known_copy(
     if dropped and creating and given:
         raise ValueError("Their type gives them that, so it can't be dropped.")
     if dropped and catalog.set_aside(held.id):
-        return
+        return held
     if not isinstance(catalog.get(held.id), VirtueOrFlaw):
         raise ValueError("The catalog has no such Virtue or Flaw.")
+    return held
