@@ -159,7 +159,11 @@ class Changes:
             self.ask_act(edits.act(picture))
 
     def ask_form(
-        self, make: Callable[[], FormRequest | FormRequest[ActForm] | None]
+        self,
+        make: Callable[
+            [],
+            FormRequest | FormRequest[ActForm] | FormRequest[Command | ActForm] | None,
+        ],
     ) -> Applied | None:
         """Show the pop-up box for a change to the open saga: what came of it,
         or None if none was made. `make` asks the form from the saga as it is,
@@ -189,7 +193,10 @@ class Changes:
         if told is not None:
             self.window.tell(told.title, told.words)
 
-    def _make_now(self, request: FormRequest | FormRequest[ActForm]) -> Applied | None:
+    def _make_now(
+        self,
+        request: FormRequest | FormRequest[ActForm] | FormRequest[Command | ActForm],
+    ) -> Applied | None:
         """Make the change of a form that asks nothing, or tell why not."""
         made = request.command({})
         if not isinstance(made, Command):

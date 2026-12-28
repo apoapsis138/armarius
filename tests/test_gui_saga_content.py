@@ -40,6 +40,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QGraphicsOpacityEffect,
     QLabel,
+    QPlainTextEdit,
     QWidget,
 )
 from sources_kit import (
@@ -58,6 +59,7 @@ from armarius.gui.content_page import SAGA_CONTENT, SagaContentPage
 from armarius.gui.form_window import TALLEST, FormWindow
 from armarius.gui.notice import Notice
 from armarius.gui.saga_page import SagaPage
+from armarius.gui.season_panel import SeasonPanel
 from armarius.gui.widgets.switches import StateSwitch
 from armarius.gui.window import MainWindow
 from armarius.port import saga_content_view, saga_view
@@ -605,6 +607,9 @@ def test_words_on_a_faded_card_can_be_read_in_every_theme(
     for p in {p.name: p for pair in LIGHT_AND_DARK.values() for p in pair}.values():
         shown = SagaContentPage(view, p, lambda _act: None, lambda: None)
         shown.resize(1100, 700)
+        [season] = shown.findChildren(SeasonPanel)
+        for gilt in (season, shown.codex.inspector):
+            gilt.hide()  # slow to draw anew in every theme, and not read here
         shown.show()
         for chapter, name in (
             ("Books", "Practice Pack"),
@@ -702,7 +707,7 @@ def test_a_storyguide_writes_changes_and_deletes_a_house_rule(
     assert codex.chapters()[codex.rail.currentRow()] == "House Rules"
     assert "House Rules (2)" in words(page(window))
     choose(window, "Mist Sight: Major Virtue")
-    assert not button_of(page(window), "Edit").isEnabled()
+    assert button_of(page(window), "Edit").isEnabled()
     choose(window, "Mist Sight: Supernatural Ability")
     press_on(page(window), "Edit")
     assert "Mist Eyes" in inspected(window)
@@ -787,3 +792,104 @@ def test_a_long_box_and_a_long_notice_are_as_high_as_their_words(
     QApplication.processEvents()
     assert is_whole(notice)
     notice.close()
+
+
+def _set_description(box: FormWindow, text: str) -> None:
+    desc = rows(box)["Description"]
+    assert isinstance(desc, QPlainTextEdit)
+    desc.setPlainText(text)
+    press(box, "Save")
+
+
+def test_a_storyguide_writes_edits_and_confirms_live_virtue_house_rules(
+    window: MainWindow, sagas: Path
+):
+    hidden = replace(GUNNAR, known=False, storyguide_id="sg1")
+    pack_virtue = {
+        **MARSH_BORN,
+        "id": "practice:warden",
+        "name": "Warden of the Fen",
+        "category": "social_status",
+        "status_class": "rights_of_men",
+        "not_applied": [{"effect": "Sworn to guard the fen.", "at_table": "story"}],
+    }
+    path = made(sagas, ALYS, hidden)
+    practice(path, sagas, MARSH_BORN, FEN_LORE, pack_virtue)
+    house_rules(window, path)
+
+    def write_virtue(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Kind", "virtue")
+        typed(box, "Name", "Gift of the {craft}")
+        pick(box, "Category", "supernatural")
+        assert "Realm" in rows(box)
+        pick(box, "Realm", "magic")
+        pick(box, "Choice 1", "ability")
+        assert {"Choice 1 name", "Choice 2"} <= set(rows(box))
+        typed(box, "Choice 1 name", "craft")
+        pick(box, "Modifier 1", "ability")
+        pick(box, "Modifier 1 target", "chosen:craft")
+        typed(box, "Modifier 1 amount", "2")
+        assert "Modifier 2" in rows(box)
+        press(box, "Save")
+
+    def edit_pack(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        body = "\n".join(plain(box))
+        assert "Its Content pack gives this Virtue more than this box shows" in body
+        assert "Social Status class" in body
+        _set_description(box, "Guards the eastern fen.")
+
+    def prose_edit(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        body = "\n".join(plain(box))
+        assert "☞ Characters have Marsh-Born" in body and "Gunnar" not in body
+        assert "Alys" in body and "another storyguide" in body
+        _set_description(box, "Raised on the fen.")
+
+    def rule_edit(box: QDialog) -> None:
+        assert isinstance(box, FormWindow) and "Kind" in rows(box)
+        pick(box, "Size", "major")
+        press(box, "Save")
+
+    titles = answers(
+        window,
+        write_virtue,
+        edit_pack,
+        prose_edit,
+        rule_edit,
+        asked("Cancel", "Alys", "A character another storyguide runs"),
+        rule_edit,
+        asked("Save anyway", "Alys", "A character another storyguide runs"),
+    )
+    press_on(page(window), "Add")
+    assert "practice:vf_gift_of_the" in entry_ids(path)
+
+    choose(window, "Warden of the Fen")
+    press_on(page(window), "Edit")
+    saved_warden = json.loads(
+        next(
+            entry.entry
+            for entry in sources(path)["Practice Pack"].entries
+            if entry.id == "practice:warden"
+        )
+    )
+    assert (saved_warden["text"], saved_warden["status_class"]) == (
+        "Guards the eastern fen.",
+        "rights_of_men",
+    )
+    assert saved_warden["not_applied"] == pack_virtue["not_applied"]
+
+    choose(window, "Marsh-Born")
+    for expected in ("Raised on the fen.", "Minor Virtue", "Major Virtue"):
+        press_on(page(window), "Edit")
+        assert expected in inspected(window)
+    assert titles == [
+        "Add a House Rule",
+        "Edit Warden of the Fen",
+        "Edit Marsh-Born",
+        "Edit Marsh-Born",
+        "Save changes to Marsh-Born?",
+        "Edit Marsh-Born",
+        "Save changes to Marsh-Born?",
+    ]

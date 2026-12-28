@@ -282,7 +282,7 @@ class ActForm(Protocol):
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest | FormRequest[ActForm] | None:
+    ) -> FormRequest | FormRequest[ActForm] | FormRequest[Command | ActForm] | None:
         """The form as the saga now stands; None if `viewer` may not be asked
         it, or there is nothing left to ask. One whose answers settle what to
         ask next becomes that form in place of a Command."""
