@@ -67,12 +67,15 @@ def share_out(
         if isinstance(need, OpenSlot) and need.or_minors
     }
 
+    lacks = {i: slot.or_minors - len(answers[slot.key]) for i, slot in slots.items()}
+    # The slots that want fewest Minor ones come first, so more are met.
+    cheapest = sorted(slots, key=lambda index: lacks[index])
+
     def match(split: Collection[int]) -> dict[_Want, int]:
         """The copy each want has, with those slots met by Minor ones."""
         groups = [[(index, 0)] for index in range(len(needs)) if index not in split]
-        for index in sorted(split):
-            lacks = slots[index].or_minors - len(answers[slots[index].key])
-            groups.append([(index, part) for part in range(1, lacks + 1)])
+        for index in (each for each in cheapest if each in split):
+            groups.append([(index, part) for part in range(1, lacks[index] + 1)])
         found: dict[_Want, int] = {}
         for direct in (True, False):
             fits = {
@@ -92,7 +95,7 @@ def share_out(
 
     split = {index for index, slot in slots.items() if answers[slot.key]}
     found = match(split)
-    for index in sorted(slots.keys() - split):
+    for index in (each for each in cheapest if not answers[slots[each].key]):
         now = match(split | {index})
         if len({i for i, _ in now}) > len({i for i, _ in found}):
             split, found = split | {index}, now
