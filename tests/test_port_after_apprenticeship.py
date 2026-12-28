@@ -49,6 +49,7 @@ from armarius.port import (
 from armarius.port.forms import ActForm
 from armarius.records import (
     AbilityXp,
+    Art,
     ArtXp,
     Character,
     Chosen,
@@ -57,6 +58,7 @@ from armarius.records import (
     LabSeasons,
     TakenEntry,
 )
+from armarius.rules import as_art
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader
 
@@ -95,14 +97,16 @@ def _magus(
         CreationSpend(budget=SPELLS, buys="spells", target=PALM, amount=5),
     )
     ledger = base + after_ledger
-    arts: dict[str, int] = {}
+    arts: dict[Art, int] = {}
     abilities: dict[tuple[str, str], int] = {}
     spells: list[str] = []
     for line in ledger:
         if isinstance(line, LabSeasons):
             continue
         if line.buys == "arts":
-            arts[line.target] = arts.get(line.target, 0) + line.amount
+            art = as_art(line.target)
+            assert art is not None
+            arts[art] = arts.get(art, 0) + line.amount
         elif line.buys == "abilities":
             key = (line.target, line.detail)
             abilities[key] = abilities.get(key, 0) + line.amount
@@ -135,7 +139,7 @@ def _magus(
                 ),
             ),
         ),
-        arts=tuple(ArtXp(art=a, xp=x) for a, x in arts.items()),  # type: ignore[arg-type]
+        arts=tuple(ArtXp(art=a, xp=x) for a, x in arts.items()),
         abilities=tuple(
             AbilityXp(id=aid, detail=det, xp=xp) for (aid, det), xp in abilities.items()
         ),
@@ -144,7 +148,7 @@ def _magus(
     )
 
 
-#: 7 years after apprenticeship (ages 26-32), matching the agreed preview math:
+#: 7 years after apprenticeship (ages 26-32; DE pp. 50-51):
 #: Y1 (26): 30 spent -> 0 left (✔), MT 3 -> 15 vis
 #: Y2 (27): 18 spent -> 12 left (☞)
 #: Y3 (28): 12 carried in, 21 spent -> 21 left (☞)
