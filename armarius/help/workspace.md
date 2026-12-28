@@ -126,7 +126,7 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 - **Gone from pack:** rules removed from the pack stay in the saga as your own.
 - **Refused updates:** local rules with the same id as a new pack rule, or a pack copy that no longer fits what a character holds, stop the import without changing the saga.
 
-**The switch** puts a source in play or disables it. Use the **Left** and **Right** arrow keys when it has the keyboard. A disabled source's entries aren't offered. A character who has one keeps it, marked **Out of play**: it has no effect, though a Virtue or Flaw still counts its points. A source can't be disabled while another in play uses its entries.
+**The switch** puts a source in play or disables it. Click it or its state word, or use the **Left** and **Right** arrow keys when it has the keyboard. A disabled source's entries aren't offered. A character who has one keeps it, marked **Out of play**: it has no effect, though a Virtue or Flaw still counts its points. A source can't be disabled while another in play uses its entries.
 
 **Remove** takes out the source you have clicked, with everything in it. It can't be removed while a character has an entry from it or another source uses one.
 
@@ -137,7 +137,7 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 
 Every magical tradition a character in this saga may belong to, each a card under the book or Saga source it is from. The card says whether it is one that House Ex Miscellanea takes in, with Virtues and a Flaw of its own (DE pp. 243-246), or any other magical tradition.
 
-Its switch says whether it is in play. The storyguide clicks the switch, on the card or in the Inspector, to take it out or put it back. **Out of play**, nobody new can choose it. Its members keep it, with everything it gave them.
+Its switch says whether it is in play. The storyguide clicks the switch, on the card or in the Inspector, or the card's state word, to take it out or put it back. **Out of play**, nobody new can choose it. Its members keep it, with everything it gave them.
 
 Click a card to read in the Inspector what the tradition gives and requires, who founded it, its members and its description. **More** shows the whole of a long description. You see only the members you may know of.
 

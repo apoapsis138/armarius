@@ -81,13 +81,16 @@ class TraditionCards:
         top.setSpacing(XS)
         title = text(name, p["foreground"], serif(HEADING, bold=True), wrap=True)
         top.addWidget(as_written(title), 1)
-        top.addWidget(self._switch(view, self.listed.key))
+        switch = self._switch(view, self.listed.key)
+        top.addWidget(switch)
         card.column.addLayout(top)
         under = QHBoxLayout()
         under.setSpacing(XS)
         italic = serif(HINT, italic=True)
         under.addWidget(text(view.line, p["label"], italic, wrap=True), 1)
-        under.addWidget(text(state, tone, italic))
+        word = text(state, tone, italic)
+        switch.beside(word)
+        under.addWidget(word)
         card.column.addLayout(under)
         said = [f"{name}: {view.line}", state]
         if view.problem:
