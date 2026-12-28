@@ -374,11 +374,7 @@ class MainWindow(QMainWindow):
                     acts = self.open_character, changes.ask_new, portrait
                     to_content = partial(self.open_page, SAGA_CONTENT)
                     return SagaPage(front, p, *acts, to_content)
-                tables = (
-                    changes.evaluate_tables(made, reader, catalog, before)
-                    if made
-                    else {}
-                )
+                tables = changes.evaluate_tables(made, reader, catalog, before)
             if made is not None:
                 self._head(made, made.name, "Creation Worksheet")
                 return changes.worksheet_page(made, tables, before)

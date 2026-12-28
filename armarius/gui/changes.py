@@ -78,7 +78,7 @@ class Changes:
     def _after_menu_hide(self) -> None:
         if self._redraw_after_menu:
             self._redraw_after_menu = False
-            QTimer.singleShot(0, self.window.redraw_in_place)
+            QTimer.singleShot(0, self.window, self.window.redraw_in_place)
 
     def ask_act(self, act: Act) -> Applied | None:
         """Make the change an act a page was handed is for, asking what it
@@ -263,13 +263,25 @@ class Changes:
 
     def evaluate_tables(
         self,
-        made: WorksheetView,
+        made: WorksheetView | None,
         saga: SagaReads,
         catalog: Catalog,
         transient: Mapping[str, Typed] | QWidget | None,
     ) -> dict[str, XpRows]:
         """Evaluate the active step's transient edits for `made` inside the
         caller's snapshot, dropping closed steps and stale edits."""
+        if made is None:
+            if isinstance(transient, WorksheetPage) and any(
+                t.xp or t.specialties for t in transient.transient_state().values()
+            ):
+                QTimer.singleShot(
+                    0,
+                    self.window,
+                    lambda: self.window.tell(
+                        "These Changes Weren't Saved", OUT_OF_DATE
+                    ),
+                )
+            return {}
         if isinstance(transient, WorksheetPage) and transient.sheet.id == made.id:
             held: Mapping[str, Typed] = transient.transient_state()
         elif isinstance(transient, Mapping):
@@ -296,6 +308,7 @@ class Changes:
         if superseded and isinstance(transient, WorksheetPage):
             QTimer.singleShot(
                 0,
+                self.window,
                 lambda: self.window.tell("These Changes Weren't Saved", OUT_OF_DATE),
             )
         return initial
@@ -393,7 +406,7 @@ class Changes:
                 if words:
                     win.tell("These Changes Weren't Saved", words)
 
-            QTimer.singleShot(0, show)
+            QTimer.singleShot(0, win, show)
 
         return TableActions(
             evaluate=evaluate,

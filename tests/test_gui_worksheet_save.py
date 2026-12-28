@@ -38,6 +38,7 @@ from armarius.commands import (
     Applied,
     Command,
     Desk,
+    FinishCreation,
     Put,
     RecordsRead,
     SetCreationXp,
@@ -250,10 +251,82 @@ def _check_spaces_clear_and_zero_tab_keeps_focus(window: MainWindow) -> None:
     QTest.keyClick(brawl, Qt.Key.Key_Tab)
     QApplication.processEvents()
     assert "ab_brawl" not in _table(window).boxes
-    assert QApplication.focusWidget() in (
+    focused = QApplication.focusWidget()
+    assert focused in (
         _table(window).boxes["ab_charm"],
         _table(window).boxes["ab_charm"].lineEdit(),
     )
+    # Typing immediately replaces Charm's selected value (9) instead of prepending.
+    QTest.keyClicks(focused, "7")
+    assert _table(window).boxes["ab_charm"].value() == 7
+    QTest.keyClick(focused, Qt.Key.Key_Escape)
+    assert _table(window).boxes["ab_charm"].value() == 9
+
+
+def test_zeroing_before_shut_row_skips_to_next_open_and_in_play_explains(
+    window: MainWindow, sagas: Path
+):
+    """Clearing Guile to 0 on Early Childhood skips the shut Native Language
+    row and lands on Swim with its value selected; another seat moving the
+    character to In Play while a box is dirty explains why the edit was lost."""
+    childhood = "stage_childhood"
+    nova = replace(
+        NOVA,
+        abilities=(
+            AbilityXp(id="ab_living_language", detail="German", xp=75),
+            AbilityXp(id="ab_awareness", xp=10),
+            AbilityXp(id="ab_guile", xp=5),
+            AbilityXp(id="ab_swim", xp=5),
+        ),
+        creation_ledger=(
+            CreationSpend(
+                budget="stage_native_language",
+                target="ab_living_language",
+                detail="German",
+                amount=75,
+            ),
+            CreationSpend(budget=childhood, target="ab_awareness", amount=10),
+            CreationSpend(budget=childhood, target="ab_guile", amount=5),
+            CreationSpend(budget=childhood, target="ab_swim", amount=5),
+        ),
+    )
+    path = _sheet_of(window, sagas, nova)
+    window.activateWindow()
+    QApplication.processEvents()
+    window.open_worksheet("ch-nova")
+    click_rail(_worksheet(window).codex, "Early Childhood")
+    QApplication.processEvents()
+
+    guile = _table(window).boxes["ab_guile"]
+    guile.setFocus()
+    guile.selectAll()
+    QTest.keyClicks(guile, "0")
+    QTest.keyClick(guile, Qt.Key.Key_Tab)
+    QApplication.processEvents()
+    assert "ab_guile" not in _table(window).boxes
+    focused = QApplication.focusWidget()
+    assert focused in (
+        _table(window).boxes["ab_swim"],
+        _table(window).boxes["ab_swim"].lineEdit(),
+    )
+    QTest.keyClicks(focused, "9")
+    assert _table(window).boxes["ab_swim"].value() == 9
+
+    # Another seat moves Nova to In Play while Swim is still dirty: explains why.
+    refusals: list[str] = []
+    answers(window, lambda box: refusals.append(box.windowTitle()))
+    with SagaReader.open(path) as reader:
+        version = reader.get(Character, "ch-nova").version
+    _elsewhere(
+        window,
+        FinishCreation(
+            actor=Desk(), read=RecordsRead({"ch-nova": version}), character_id="ch-nova"
+        ),
+    )
+    QApplication.processEvents()
+    QApplication.processEvents()
+    assert refusals == ["These Changes Weren't Saved"]
+    assert _saved(path).play_state == "In Play"
 
 
 def test_real_refusal_notice_and_row_menu_with_dirty_box_do_not_crash_or_vanish(

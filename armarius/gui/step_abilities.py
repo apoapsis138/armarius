@@ -176,17 +176,20 @@ class AbilitiesTable(QWidget):
         self.editing = replace(self.editing, added=(*self.editing.added, picked))
 
     def fallback_place(self, current: Place) -> Place | None:
-        """Next (or previous) row's xp box when the focused row disappears."""
+        """Next (or previous) open xp box, whole value selected, when the
+        focused row disappears."""
         keys = self._row_keys
         for i, key in enumerate(keys):
             if current.name in (
                 repr((self.step.key, key, "xp")),
                 repr((self.step.key, key, "specialty")),
             ):
-                nxt = keys[i + 1] if i + 1 < len(keys) else (keys[i - 1] if i else "")
-                return Place(
-                    repr((self.step.key, nxt, "xp") if nxt else (self.step.key,))
-                )
+                candidates = (*keys[i + 1 :], *reversed(keys[:i]))
+                nxt = next((k for k in candidates if self.boxes[k].isEnabled()), "")
+                if not nxt:
+                    return Place(repr((self.step.key,)))
+                width = len(self.boxes[nxt].lineEdit().text())
+                return Place(repr((self.step.key, nxt, "xp")), width, -width)
         return None
 
     def _set_editing(self, typed: Typed) -> None:
