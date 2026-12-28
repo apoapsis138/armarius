@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import new_saga, write_content_pack, writer_on
 from pack_kit import pack_entry, write_sample_pack
 
 from armarius.catalog import (
@@ -901,3 +901,40 @@ def test_pack_virtue_picks_requirements_and_gift_checks_work_with_prefixed_ids(
     )
     with pytest.raises(CatalogError, match="gives more in turn"):
         load_pack(chained, base=load_definitive_edition())
+
+
+def test_has_fact_references_are_validated_in_packs(tmp_path: Path) -> None:
+    """Fact targets inside a Requirement's HasFact condition are checked by
+    load_pack."""
+    folder = write_content_pack(
+        tmp_path / "badfact",
+        {
+            "vf.json": [
+                {
+                    "id": "mypack:vf_bad",
+                    "kind": "virtue",
+                    "name": "Bad Fact",
+                    "book": "House Rules",
+                    "page": 1,
+                    "verified": False,
+                    "size": "minor",
+                    "category": "general",
+                    "requires": [
+                        {
+                            "condition": {
+                                "kind": "fact",
+                                "fact": {
+                                    "name": "opens",
+                                    "target": "vf_tough",
+                                    "detail": "wrong",
+                                },
+                            },
+                            "words": "Bad.",
+                        }
+                    ],
+                }
+            ]
+        },
+    )
+    with pytest.raises(CatalogError, match="requires.0.fact.target"):
+        load_pack(folder, base=load_definitive_edition())

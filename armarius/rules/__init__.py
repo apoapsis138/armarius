@@ -89,6 +89,8 @@ from .houses import (
     is_of_the_order,
     join_house,
     open_houses,
+    picks_apart,
+    settled,
 )
 from .ledger import (
     as_art,
@@ -337,6 +339,7 @@ __all__ = [
     "open_kinds",
     "other_person",
     "personality_roll",
+    "picks_apart",
     "points_held",
     "prorated_rate",
     "raise_confidence_score",
@@ -356,6 +359,7 @@ __all__ = [
     "round_up",
     "score_progress",
     "set_xp",
+    "settled",
     "shared_apprenticeship",
     "short_arts",
     "size_total",

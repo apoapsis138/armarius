@@ -568,10 +568,25 @@
       "page": 84,
       "verified": true,
       "text": "Magi with this Virtue are, politically, members of House Criamon, but may be created using the rules for any other House. Guests are offered membership, which Criamon see as a political formality, for many reasons. The troupe and player should determine why the character found it necessary to find sanctuary with this House.",
-      "not_applied": [
+      "blanks": [
         {
-          "effect": "Politically a member of House Criamon while built using another House's rules",
-          "at_table": "Political House sanctuary and background are agreed with the troupe."
+          "name": "house of origin",
+          "kind": "house",
+          "tells_apart": false,
+          "or_none": "Choose their House of Origin.",
+          "leaves_out": [
+            "house_criamon"
+          ]
+        }
+      ],
+      "beside_name": [
+        "house of origin"
+      ],
+      "facts": [
+        {
+          "name": "created_as_another_house",
+          "house": "house_criamon",
+          "chosen": "house of origin"
         }
       ]
     },

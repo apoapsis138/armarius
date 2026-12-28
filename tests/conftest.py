@@ -206,6 +206,7 @@ BLANKS = {
     "vf_ferocity": "situation",
     "vf_great_characteristic": "characteristic",
     "vf_greater_immunity": "hazard",
+    "vf_guest_of_house_criamon": "house of origin",
     "vf_house_outcast": "place",
     "vf_major_magical_focus": "focus",
     "vf_major_true_love_npc": "bond",

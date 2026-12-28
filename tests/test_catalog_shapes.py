@@ -248,7 +248,7 @@ def _row(**fields: Any) -> dict[str, Any]:
             ("virtue", _blank(**fields), f"blanks.0.{where}", words)
             for fields, where, words in (
                 ({"or_none": "None."}, "or_none", "any number may take none"),
-                ({"leaves_out": ["ab_a"]}, "leaves_out", "only an Ability blank"),
+                ({"leaves_out": ["ab_a"]}, "leaves_out", "only a blank for an"),
                 (
                     {"kind": "ability", "leaves_out": ["ab_a", "ab_a"]},
                     "leaves_out",

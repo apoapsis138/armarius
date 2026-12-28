@@ -66,6 +66,7 @@ FactName = Literal[
     "ignores_specialties",
     "felt_as",
     "ignores_the_gift",
+    "created_as_another_house",
 ]
 #: What says when a fact is so, and what says only how far it goes.
 _WHENEVER: Final = frozenset({"when", "if_chosen", "apart_from"})
@@ -206,6 +207,22 @@ class IgnoresTheGift(AnyFact):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class CreatedAsAnotherHouse(AnyFact):
+    """They are of one House, and were created by the rules for another."""
+
+    name: ClassVar[Literal["created_as_another_house"]] = "created_as_another_house"
+    #: The catalog id of the House they are of.
+    house: str
+    #: The blank that names the House they were created in.
+    chosen: str
+
+    def __post_init__(self) -> None:
+        with naming("house"):
+            check_catalog_id(self.house, "house")
+        AnyFact.__post_init__(self)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MayEnter(AnyFact):
     """They may be in the state it names."""
 
@@ -336,6 +353,7 @@ Fact = (
     | IgnoresSpecialties
     | FeltAs
     | IgnoresTheGift
+    | CreatedAsAnotherHouse
 )
 
 
@@ -472,7 +490,8 @@ class HasFact(Authored):
 
     def __post_init__(self) -> None:
         asked = self.fact
-        chosen = (isinstance(asked, FactOfBlank) and asked.chosen) or (
+        of_blank = isinstance(asked, FactOfBlank | CreatedAsAnotherHouse)
+        chosen = (of_blank and asked.chosen) or (
             isinstance(asked, Opens) and asked.detail_chosen
         )
         if asked.when or asked.if_chosen or chosen:

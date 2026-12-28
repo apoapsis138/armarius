@@ -174,16 +174,24 @@ class ChooseHouse(CreationCommand):
     #: The House's catalog id; None to be in none.
     house: str | None
     picks: tuple[Pick, ...] = ()
+    #: The catalog id of the House they were created in, for one whom a Virtue
+    #: makes of another. `picks` then answer what that one gives.
+    origin: str | None = None
 
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
-        house = None
-        if self.house is not None:
-            house = change.catalog.get(self.house)
+
+        def named(house_id: str | None) -> House | None:
+            if house_id is None:
+                return None
+            house = change.catalog.get(house_id)
             if not isinstance(house, House):
                 raise Refusal("The catalog has no such House.")
+            return house
+
+        house = named(self.house)
         try:
-            character = join_house(context, house, self.picks)
+            character = join_house(context, house, self.picks, named(self.origin))
         except ValueError as error:
             raise Refusal(str(error)) from error
         if character != context.character:

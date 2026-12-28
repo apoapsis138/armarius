@@ -14,6 +14,7 @@ from .conditions import (
     BarredFrom,
     BarsPositiveReputation,
     Closes,
+    CreatedAsAnotherHouse,
     FeltAs,
     HasCharacteristic,
     HasFact,
@@ -228,6 +229,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             BarsPositiveReputation: _f("of_type in_house", _FACT),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),
+            CreatedAsAnotherHouse: _f("house", _FACT, "chosen"),
             Opens: _f("target stage", _FACT, "detail most_score share detail_chosen"),
             Closes: _f(
                 "target apart_from", _FACT, "detail chosen creation_only all_but_chosen"

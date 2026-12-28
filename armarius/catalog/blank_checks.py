@@ -6,7 +6,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ..records import SUPERNATURAL_REALMS
-from .conditions import FactOfBlank, Opens, ZeroAlwaysBotches, answers_named
+from .conditions import (
+    CreatedAsAnotherHouse,
+    FactOfBlank,
+    Opens,
+    ZeroAlwaysBotches,
+    answers_named,
+)
 from .creation import XpIncrease
 from .effects import AIMED_BY, AmountModifier, Modifier
 from .shapes import NAME_BLANK, BadField, naming
@@ -90,6 +96,9 @@ def check_blanks(entry: VirtueOrFlaw) -> None:
             raise BadField("a {blank} in it isn't one of its blanks", where)
     _check_aims(entry)
     for index, fact in enumerate(entry.facts):
+        if isinstance(fact, CreatedAsAnotherHouse):
+            with naming("facts", index, "chosen"):
+                _check_other_house(entry, fact)
         if not isinstance(fact, FactOfBlank) or not fact.chosen:
             continue
         if kinds.get(fact.chosen) != "ability":
@@ -118,6 +127,21 @@ def check_blanks(entry: VirtueOrFlaw) -> None:
     if len(ranges) > 1:
         raise BadField("one range is picked from for all of them", "modifiers")
     _check_what_was_chosen(entry, once)
+
+
+def _check_other_house(entry: VirtueOrFlaw, fact: CreatedAsAnotherHouse) -> None:
+    """ValueError unless the blank `fact` names is for another House, and may be
+    left empty. What is picked as the entry is taken answers that House, so the
+    entry can have no choices of its own."""
+    blank = next((each for each in entry.blanks if each.name == fact.chosen), None)
+    if blank is None or blank.kind != "house":
+        raise ValueError("the entry has no such blank for a House")
+    if fact.house not in blank.leaves_out:
+        raise ValueError("that blank must leave out the House they are of")
+    if not blank.or_none:
+        raise ValueError("that blank must say what to do while it is empty")
+    if entry.grants.choices:
+        raise ValueError("the entry can't offer a choice of its own as well")
 
 
 def _check_what_was_chosen(entry: VirtueOrFlaw, once: set[str]) -> None:

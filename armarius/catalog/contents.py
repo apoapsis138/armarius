@@ -22,7 +22,7 @@ from ..records import (
 from .abilities import Ability, AbilityGroup, AbilityTypeEntry
 from .blanks import Blank, folded_choice
 from .creation import CreationStage, GivenStage
-from .entries import ArtEntry
+from .entries import ArtEntry, House
 from .shapes import NAME_BLANK, Authored, CatalogEntry, EntryRef, Held, folded, naming
 from .tables import CitedTable, measure_spec
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw, ids_chosen
@@ -272,11 +272,14 @@ class Catalog:
 
     def left_unsaid(self, held: Held) -> Iterator[tuple[str, str]]:
         """Each blank of `held` that its entry leaves out of what it is called,
-        by the blank's own word, with what fills it."""
+        by the blank's own word, with what fills it. A House is left to where
+        their own is told."""
         entry, held = self.known(held.id), self.as_chosen(held)
         if not isinstance(entry, VirtueOrFlaw):
             return
         for blank in entry.asked_of(held):
+            if blank.kind == "house":
+                continue
             said = [
                 self._shown(entry, chosen)
                 for chosen in held.choices
@@ -302,12 +305,12 @@ class Catalog:
 
     def _shown(self, entry: VirtueOrFlaw, chosen: Chosen) -> str:
         for blank in entry.asks:
-            if blank.name == chosen.blank and blank.kind != "ability":
+            if blank.name == chosen.blank and not blank.asks_for_an_entry:
                 return blank.shown(chosen.value)
-        ability = self.known(chosen.value)
-        if not isinstance(ability, Ability):
+        named = self.known(chosen.value)
+        if not isinstance(named, Ability | House):
             return chosen.value
-        return ability.label(chosen.detail)
+        return named.label(chosen.detail)
 
     def ref_of(self, held: Held) -> EntryRef:
         """What `held` is and what fills its blanks, however long ago it was
@@ -452,6 +455,8 @@ class Catalog:
                 raise ValueError("That Ability has nothing to fill in.")
         elif chosen.detail:
             raise ValueError("Only an Ability that is chosen has more to say.")
+        elif blank.kind == "house" and blank.takes(self.get(chosen.value)):
+            return
         elif blank.kind != "words" and chosen.value not in blank.ids:
             raise ValueError(f"What is chosen can't be its {blank.name}.")
 

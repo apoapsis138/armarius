@@ -10,7 +10,7 @@ missing from the catalog are reported in `unknown` rather than dropped.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from ..catalog import (
@@ -22,6 +22,7 @@ from ..catalog import (
     Asked,
     Closes,
     Condition,
+    CreatedAsAnotherHouse,
     Fact,
     FactOfBlank,
     GivenReputation,
@@ -283,6 +284,43 @@ def is_opened(context: RuleContext, entry_id: str) -> bool:
     """Whether a Virtue or Flaw they hold opens that entry to them, as Redcap
     does House Mercere (DE p. 105)."""
     return entry_id in fact_targets(context, Opens)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OtherHouse:
+    """What says they were created by the rules for a House but their own."""
+
+    held: TakenEntry
+    #: The House they are of by it, and the blank that names the other.
+    house: str
+    blank: str
+    #: The House they were created in; empty until it is named.
+    origin: str
+    #: What to say until then.
+    unnamed: str
+
+
+def other_house(context: RuleContext) -> OtherHouse | None:
+    """What they hold that makes them of one House and created in another, as
+    Guest of House Criamon does (DE p. 84)."""
+    for entry, held, fact in facts_in_force(context, CreatedAsAnotherHouse):
+        [blank] = (each for each in entry.blanks if each.name == fact.chosen)
+        chosen = entry.answer(held, fact.chosen)
+        return OtherHouse(
+            held=held,
+            house=fact.house,
+            blank=fact.chosen,
+            origin=chosen.value if chosen else "",
+            unnamed=blank.or_none,
+        )
+    return None
+
+
+def created_house(context: RuleContext) -> str | None:
+    """The id of the House whose rules they are created by, which is their own
+    unless what they hold names another."""
+    own, other = context.character.house, other_house(context)
+    return other.origin if other and other.origin and other.house == own else own
 
 
 def _matches_target(
