@@ -444,7 +444,8 @@ def give(
             if not (taken.grant and (among(taken.grant) or taken.grant.by_house))
         ]
         # What is given outright comes first, as nothing else can answer it.
-        for given in sorted(new, key=lambda given: not given.outright):
+        new.sort(key=lambda given: not given.outright)
+        for given in tuple(new):
             alike = (t for t in own if context.catalog.are_alike(t, given.entry))
             if (held := next(alike, None)) is not None:
                 own.remove(held)

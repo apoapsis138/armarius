@@ -155,6 +155,16 @@ def test_a_similar_entry_fits_the_houses_slot_as_well(tmp_path: Path) -> None:
     assert of_tradition is not None and of_tradition.mark == "☞"
 
 
+#: One that may be taken any number of times.
+REED = {
+    "id": "vf_reed",
+    "kind": "virtue",
+    "name": "Reed",
+    "size": "minor",
+    "category": "general",
+    "most_copies": None,
+    "most_alike": None,
+}
 ANY_MINOR = {"slots": [_slot("first"), _slot("second")]}
 MAJOR_FLAW = _slot("first", kind="flaw", size="major", or_minors=2)
 FOUR_FLAWS = [
@@ -246,16 +256,7 @@ def test_each_requirement_is_met_by_a_copy_of_its_own(
 def test_joining_uses_each_copy_they_held_once(tmp_path: Path) -> None:
     """One bought before joining stands for one of two alike, and the other is
     added, as the tradition's. Joining again changes neither."""
-    reed = {
-        "id": "vf_reed",
-        "kind": "virtue",
-        "name": "Reed",
-        "size": "minor",
-        "category": "general",
-        "most_copies": None,
-        "most_alike": None,
-    }
-    catalog = _fen(tmp_path, reed, required=ANY_MINOR)
+    catalog = _fen(tmp_path, REED, required=ANY_MINOR)
     path = new_saga(tmp_path, MAGUS)
     with writer_on(path, catalog=catalog) as writer:
 
@@ -340,6 +341,83 @@ def test_a_marked_copy_that_does_not_fit_leaves_the_rest_alone(tmp_path: Path) -
     assert (found.mark, found.words) == ("✘", "first: Tough isn't one.")
 
 
+SLANDER_AND_EVIL = ["vf_curse_of_slander", "vf_tainted_with_evil"]
+TWO_BY_NAME = [
+    _flaw("weak", "vf_weak_characteristics"),
+    _flaw("clumsy", "vf_clumsy_magic"),
+]
+
+
+@pytest.mark.parametrize(
+    ("required", "marked", "free", "unmet"),
+    [
+        # Two more for the slot that was begun, or one for each Flaw.
+        (
+            {"slots": [{**MAJOR_FLAW, "or_minors": 3}], "flaws": TWO_BY_NAME},
+            {"first": "vf_small_frame"},
+            SLANDER_AND_EVIL,
+            ["first"],
+        ),
+        # Two more for the first slot, or one for each of the others.
+        (
+            {
+                "slots": [
+                    {**MAJOR_FLAW, "or_minors": 3},
+                    {**MAJOR_FLAW, "key": "second", "name": "second"},
+                    {**MAJOR_FLAW, "key": "third", "name": "third"},
+                ]
+            },
+            {
+                "first": "vf_small_frame",
+                "second": "vf_judged_unfairly",
+                "third": "vf_visions",
+            },
+            SLANDER_AND_EVIL,
+            ["first"],
+        ),
+        # Dwarf fits the slot too, which two Minor ones can meet.
+        (
+            {
+                "slots": [{**MAJOR_FLAW, "category": "general"}],
+                "flaws": [{**_flaw("dwarf", "vf_dwarf"), "size": "major"}],
+            },
+            {},
+            ["vf_dwarf", "vf_major_ambitious", "vf_small_frame", "vf_judged_unfairly"],
+            [],
+        ),
+        # More slots than every way of meeting is tried for.
+        (
+            {
+                "slots": [
+                    _slot(f"slot_{at}", size="major", or_minors=2) for at in range(11)
+                ]
+            },
+            {},
+            ["vf_reed"] * 22,
+            [],
+        ),
+    ],
+    ids=["begun or two Flaws", "begun or two others", "by itself", "many"],
+)
+def test_slots_that_take_minor_ones_leave_most_requirements_met(
+    tmp_path: Path,
+    required: dict[str, Any],
+    marked: dict[str, str],
+    free: list[str],
+    unmet: list[str],
+) -> None:
+    catalog = _fen(tmp_path, REED, required=required)
+    kept = tuple(
+        TakenEntry(id=entry, grant=replace(BY_FEN, choice=key))
+        for key, entry in marked.items()
+    )
+    holds = _holding(*free)
+    holds = replace(holds, virtues_and_flaws=(*kept, *holds.virtues_and_flaws))
+    found = _stands(catalog, holds)
+    assert [key for key in ("first", "second", "third") if key in found.words] == unmet
+    assert found.mark == ("✘" if unmet else "✔")
+
+
 def test_a_required_ability_is_a_paid_minimum(tmp_path: Path) -> None:
     """Joining gives no experience in it, and a score of 1 meets it."""
     catalog = _fen(tmp_path, required=AWARENESS)
@@ -416,8 +494,11 @@ def test_releasing_what_a_giver_marked_keeps_what_they_have() -> None:
     )
 
 
-def test_a_flaw_they_hold_is_not_picked_for_another_choice(tmp_path: Path) -> None:
-    """It meets the Flaw required by name, so a slot can't have it too."""
+@pytest.mark.parametrize("holds", [("vf_small_frame",), ()], ids=["held", "new"])
+def test_a_flaw_required_by_name_is_not_picked_for_another_choice(
+    tmp_path: Path, holds: tuple[str, ...]
+) -> None:
+    """It can be taken once, for the Flaw required by name, held or not."""
     required = {
         "slots": [_slot("any", kind="flaw")],
         "flaws": [_flaw("small", "vf_small_frame")],
@@ -426,7 +507,7 @@ def test_a_flaw_they_hold_is_not_picked_for_another_choice(tmp_path: Path) -> No
     fen = catalog.get("fen")
     assert isinstance(fen, MagicalTradition)
     picks = (Pick(choice="any", entry=EntryRef(id="vf_small_frame")),)
-    context = _context(catalog, _holding("vf_small_frame"))
+    context = _context(catalog, _holding(*holds))
     with pytest.raises(ValueError, match="can't take that again"):
         choose_tradition(context, fen, picks=picks)
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
-from itertools import chain, combinations, islice
+from itertools import combinations
 from typing import Final
 
 from ..catalog import (
@@ -29,9 +29,9 @@ type _Copy = tuple[VirtueOrFlaw, TakenEntry]
 #: or 0 for the one that meets it alone.
 type _Want = tuple[int, int]
 
-#: How many ways to meet Major slots by Minor ones are tried: every one for up to
-#: ten such slots, and a limit on what a Content pack with more can cost.
-_MOST_TRIES: Final = 1024
+#: The most Major slots that every way of meeting some by Minor ones is tried for.
+#: With more, as only a Content pack has, they are added one at a time.
+_MOST_TRIED: Final = 6
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -76,10 +76,13 @@ def share_out(
     lacks = {i: slot.or_minors - len(answers[slot.key]) for i, slot in slots.items()}
 
     def match(split: Collection[int]) -> dict[_Want, int]:
-        """The copy each want has, with those slots met by Minor ones."""
-        groups = [[(index, 0)] for index in range(len(needs)) if index not in split]
-        for index in sorted(split):
-            groups.append([(index, part) for part in range(1, lacks[index] + 1)])
+        """The copy each want has, with those slots met by Minor ones. A slot
+        some are kept for already is met in no other way."""
+        begun = {index for index, slot in slots.items() if answers[slot.key]}
+        alone = [i for i in range(len(needs)) if i not in begun and i not in split]
+        alone.sort(key=lambda index: not isinstance(needs[index], RequiredFlaw))
+        groups = [[(i, part) for part in range(1, lacks[i] + 1)] for i in split]
+        groups += [[(index, 0)] for index in alone]
         found: dict[_Want, int] = {}
         for direct in (True, False):
             fits = {
@@ -97,23 +100,34 @@ def share_out(
                     found = trial
         return found
 
-    begun = {index for index, slot in slots.items() if answers[slot.key]}
+    def worth(split: Collection[int]) -> tuple[int, int, int]:
+        """How many are met so, then how many Flaws by themselves, and then the
+        fewest slots met by Minor ones."""
+        found = match(split)
+        themselves = sum(
+            isinstance(need := needs[index], RequiredFlaw)
+            and catalog.are_alike(free[at][1], need.entry)
+            for (index, _), at in found.items()
+        )
+        return len({index for index, _ in found}), themselves, -len(split)
+
     may_split = [
         index
-        for index in slots.keys() - begun
-        if sum(_meets(catalog, slots[index], c, True, direct=True) for c in free)
+        for index, slot in slots.items()
+        if sum(_meets(catalog, slot, c, True, direct=True) for c in free)
         >= lacks[index]
     ]
-    tries = chain.from_iterable(
-        combinations(sorted(may_split), many) for many in range(len(may_split) + 1)
-    )
-    found: dict[_Want, int] = {}
-    for more in islice(tries, _MOST_TRIES):
-        now = match(begun | {*more})
-        if len({i for i, _ in now}) > len({i for i, _ in found}):
-            found = now
-        if len({i for i, _ in found}) == len(needs):
-            break
+    split: tuple[int, ...] = ()
+    if len(may_split) <= _MOST_TRIED:
+        sizes = range(len(may_split) + 1)
+        split = max(
+            (each for many in sizes for each in combinations(may_split, many)),
+            key=worth,
+        )
+    else:
+        for index in sorted(may_split, key=lambda index: lacks[index]):
+            split = max(split, (*split, index), key=worth)
+    found = match(split)
 
     used = set(found.values())
     unused = [copy for at, copy in enumerate(free) if at not in used]
