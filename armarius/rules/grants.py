@@ -287,6 +287,20 @@ def _gifts_of(
     return (Gift(grants=grants, mark=mark),)
 
 
+def abilities_from(
+    catalog: Catalog, held: Iterable[TakenEntry]
+) -> frozenset[AbilityKey]:
+    """Each Ability that those copies give, by its id and detail."""
+    copies = ((catalog.get(copy.id), catalog.as_chosen(copy)) for copy in held)
+    return frozenset(
+        compared(ref)
+        for entry, copy in copies
+        if isinstance(entry, VirtueOrFlaw)
+        for gift in _gifts_of(catalog, entry, copy)
+        for ref in gift.grants.abilities
+    )
+
+
 def give(
     context: RuleContext,
     gifts: tuple[Gift, ...],

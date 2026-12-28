@@ -9,9 +9,11 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 from typing import Final
 
-from ..catalog import Catalog, House, MagicalTradition, VirtueOrFlaw
+from ..catalog import Catalog, House, MagicalTradition
 from ..commands import ChooseTradition
+from ..records import AbilityKey
 from ..rules import (
+    abilities_from,
     belongs_to_tradition,
     choose_tradition,
     created_house,
@@ -34,6 +36,7 @@ from .houses import (
 )
 from .learned import row_key, with_ability_acts
 from .sheet import Entry, SectionView, SeenContext
+from .taking import may_take
 from .tradition_choices import (
     NONE,
     TraditionAnswers,
@@ -53,13 +56,6 @@ _IN_PLAY: Final = (
 )
 
 
-def _may_choose(found: Subject) -> bool:
-    """Whoever runs or plays a character In Creation, and only their storyguide
-    once they are In Play."""
-    making = found.character.play_state == "In Creation"
-    return found.standing == "storyguide" or (making and found.standing != "anyone")
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ChooseTraditionForm:
     character_id: str
@@ -68,7 +64,7 @@ class ChooseTraditionForm:
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         found = subject(saga, viewer, self.character_id, catalog, play_state=None)
-        if found is None or not _may_choose(found):
+        if found is None or not may_take(found.seen):
             return None
         context = with_ids(found.context)
         character = context.character
@@ -81,6 +77,8 @@ class ChooseTraditionForm:
             if making and member and isinstance(giver, House):
                 return ask_of_a_house(asking, context, giver, before(giver.id))
             which = ask_which(asking, context)
+            if making and (which.tradition or which.name):
+                asking.says.append(_NOTHING_FREE)
             if not making or which.tradition is None:
                 return which
             offered = entries_of_tradition(which.tradition)
@@ -125,8 +123,6 @@ class ChooseTraditionForm:
                 if not making:
                     yield _IN_PLAY
                     return
-                if not member and belongs_to_tradition(after):
-                    yield _NOTHING_FREE
                 yield from told(context, after)
                 yield from told_of_paid(context, after)
                 yield how_they_stand(replace(context, character=after))
@@ -145,7 +141,7 @@ class ChooseTraditionForm:
 
 
 def with_choose_act(found: Subject, listed: SectionView) -> SectionView:
-    if not _may_choose(found):
+    if not may_take(found.seen):
         return listed
     form = ChooseTraditionForm(character_id=found.character.id)
     return replace(listed, acts=(Act(label="Choose tradition", form=form),))
@@ -165,16 +161,19 @@ def abilities_of_tradition(
     found = catalog.known(character.tradition_id or "")
     member = has_tradition_house(context.rules)
     named: set[str] = set()
-    brought: set[str] = set()
+    brought: set[AbilityKey] = set()
     if isinstance(found, MagicalTradition):
         named = {ref.id for ref in entries_of_tradition(found)}
-        brought = {held.id for held in found.required.abilities}
-    for held in character.virtues_and_flaws:
-        by_house = member and held.grant and held.grant.by_house
-        entry = catalog.get(held.id)
-        if (by_house or held.id in named) and isinstance(entry, VirtueOrFlaw):
-            brought |= {given.id for given in entry.grants.abilities}
-    keys = {row_key(held) for held in character.abilities if held.id in brought}
+        brought = {given.ability_key for given in found.required.abilities}
+    brought |= abilities_from(
+        catalog,
+        (
+            held
+            for held in character.virtues_and_flaws
+            if held.id in named or (member and held.grant and held.grant.by_house)
+        ),
+    )
+    keys = {row_key(held) for held in character.abilities if held.key in brought}
     return tuple(entry for entry in listed if entry.key in keys)
 
 

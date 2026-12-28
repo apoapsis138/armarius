@@ -40,9 +40,11 @@ def _about(line: Entry, title: str, on: On) -> QWidget:
     buttons: list[QWidget] = []
     if details.abridged:
         reading = Reading()
-        button = edit_button(READ_IN_FULL, p, lambda: None, "open")
-        button.clicked.connect(
-            lambda: reading.open(button.window(), p, details, line.citation)
+        button = edit_button(
+            READ_IN_FULL,
+            p,
+            lambda: reading.open(button.window(), p, details, line.citation),
+            "open",
         )
         buttons.append(button)
     said = prose(details.description, p)

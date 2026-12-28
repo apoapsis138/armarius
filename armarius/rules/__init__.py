@@ -78,6 +78,7 @@ from .experience import (
 )
 from .grants import (
     Pick,
+    abilities_from,
     exchange_with_gifts,
     fits_slot,
     grant_ability,
@@ -257,6 +258,7 @@ __all__ = [
     "SharedApprenticeship",
     "SystemDice",
     "TimeOfLife",
+    "abilities_from",
     "ability_access",
     "ability_held",
     "ability_key",
