@@ -422,7 +422,6 @@ def test_a_virtue_or_flaw_reveals_inline_rule_rows_progressively(path: Path):
         assert "Different choice each time" in with_choices
         assert "Choice 4" in with_choices
 
-        # Modifier 1 targets chosen blank; Modifier 2 is untargeted Soak.
         given |= {
             "m1_total": "ability",
             "m1_target": "chosen:craft",
@@ -605,11 +604,106 @@ def test_editing_a_pack_virtue_preserves_unexposed_fields_and_allows_kind_switch
             }
         ]
 
+    # Out-of-play source Virtue keeps unlisted grants, modifier targets, spell_mastery,
+    # unexposed house blank most_alike, and advanced creation_xp intact on prose edit.
+    off_ab = {**FEN_LORE, "id": "vale:ab_marsh", "name": "Marsh Craft"}
+    off_vf = {**MARSH_BORN, "id": "vale:vf_kin", "name": "Fen Kin"}
+    off_cat = {
+        **MARSH_BORN,
+        "id": "vale:vf_split",
+        "name": "Split Heritage",
+        "most_copies": None,
+        "most_alike": 1,
+        "blanks": [
+            {
+                "name": "house",
+                "kind": "house",
+                "or_none": "None",
+                "leaves_out": ["house_criamon"],
+            }
+        ],
+        "facts": [
+            {
+                "name": "created_as_another_house",
+                "house": "house_criamon",
+                "chosen": "house",
+            }
+        ],
+    }
+    off_main = {
+        **MARSH_BORN,
+        "id": "vale:vf_elder",
+        "name": "Fen Elder",
+        "blanks": [
+            {"name": "craft", "kind": "ability", "types": ["spell_mastery", "arcane"]},
+        ],
+        "modifiers": [{"total": "ability", "target": "vale:ab_marsh", "amount": 2}],
+        "grants": {
+            "abilities": [{"id": "vale:ab_marsh"}],
+            "entries": [{"id": "vale:vf_kin"}, {"id": "vale:vf_split"}],
+        },
+        "creation_xp": {
+            "xp": 20,
+            "ability_types": ["spell_mastery"],
+            "abilities": [{"id": "vale:ab_marsh"}],
+        },
+    }
+    with_sources(
+        path,
+        tmp_path,
+        (
+            "HV",
+            "The Vale",
+            pack(tmp_path, off_ab, off_vf, off_cat, off_main, name="vale"),
+        ),
+    )
+    vale_id = ids(path)["vale"]
+    with writer_on(path) as writer:
+        assert isinstance(
+            answer(
+                writer, SwitchSource(actor=Desk(), source_id=vale_id, in_play=False)
+            ),
+            Applied,
+        )
+        split_form = asked(
+            writer,
+            path,
+            EditHouseRuleForm(source_id=vale_id, entry_id="vale:vf_split"),
+        )
+        assert "Different choice each time" in labels(split_form, {})
+        assert isinstance(
+            answer(writer, filled(split_form, {"text": "Dual nature."})), Applied
+        )
+        off_form = asked(
+            writer,
+            path,
+            EditHouseRuleForm(source_id=vale_id, entry_id="vale:vf_elder"),
+        )
+        assert "Creation experience" not in labels(off_form, {})
+        assert isinstance(
+            answer(writer, filled(off_form, {"text": "Elder of the fen."})), Applied
+        )
+        with SagaReader.open(path) as saga:
+            entries_by_id = {
+                e.id: json.loads(e.entry)
+                for s in saga.saga_sources()
+                if s.id == vale_id
+                for e in s.entries
+            }
+        assert entries_by_id["vale:vf_split"]["most_alike"] == 1
+        saved_off = entries_by_id["vale:vf_elder"]
+        assert saved_off["text"] == "Elder of the fen."
+        assert saved_off["modifiers"] == off_main["modifiers"]
+        assert saved_off["grants"] == off_main["grants"]
+        assert saved_off["creation_xp"] == off_main["creation_xp"]
+        assert saved_off["blanks"][0]["types"] == ["spell_mastery", "arcane"]
+
 
 def test_editing_a_held_house_rule_warns_and_confirms_only_on_rule_changes(full: Path):
-    source_id = ids(full)["practice"]
+    source_id, vale_id = ids(full)["practice"], ids(full)["vale"]
     marsh = TakenEntry(id="practice:marsh_born", copy_id="m")
     lore = AbilityXp(id="practice:fen_lore", xp=5)
+    tide = TakenEntry(id="vale:tide")
     with SagaStore.open(full) as saga, saga.write() as tx:
         tx.put(
             Character(
@@ -618,6 +712,7 @@ def test_editing_a_held_house_rule_warns_and_confirms_only_on_rule_changes(full:
                 known=True,
                 virtues_and_flaws=(marsh,),
                 abilities=(lore,),
+                spells=(tide,),
             )
         )
         tx.put(
@@ -631,19 +726,16 @@ def test_editing_a_held_house_rule_warns_and_confirms_only_on_rule_changes(full:
             )
         )
     with writer_on(full) as writer:
-        # Host storyguide who cannot read hidden Gunnar sees Alys + hidden notice.
-        with SagaReader.open(full) as saga:
-            request = EditHouseRuleForm(
-                source_id=source_id, entry_id="practice:marsh_born"
-            ).request(saga, DESKTOP, writer.catalog_for(saga))
-        assert request is not None
+        request = asked(
+            writer,
+            full,
+            EditHouseRuleForm(source_id=source_id, entry_id="practice:marsh_born"),
+        )
         advice = request.asked().advice
-        assert advice.startswith("☞ Characters have Marsh-Born")
-        assert "Alys" in advice
-        assert "Gunnar" not in advice
-        assert "another storyguide" in advice.lower()
+        assert advice.startswith("☞ Characters have Marsh-Born") and "Alys" in advice
+        assert "Gunnar" not in advice and "another storyguide" in advice.lower()
+        assert "characters In Play keep what they have." in advice
 
-        # Prose/name-only edit saves directly as SaveHouseRule(confirmed=False).
         prose_answers = {
             each.key: each.now for each in request.asked({"text": "Revised."}).questions
         }
@@ -651,42 +743,47 @@ def test_editing_a_held_house_rule_warns_and_confirms_only_on_rule_changes(full:
         assert isinstance(prose_built, SaveHouseRule) and not prose_built.confirmed
         assert isinstance(answer(writer, prose_built), Applied)
 
-        # Rule edit chains to ConfirmHouseRuleEdit ("Save changes to ...?", "Save anyway").
-        with SagaReader.open(full) as saga:
-            request2 = EditHouseRuleForm(
-                source_id=source_id, entry_id="practice:marsh_born"
-            ).request(saga, DESKTOP, writer.catalog_for(saga))
-        assert request2 is not None
+        request2 = asked(
+            writer,
+            full,
+            EditHouseRuleForm(source_id=source_id, entry_id="practice:marsh_born"),
+        )
         rule_answers = {
             each.key: each.now for each in request2.asked({"size": "major"}).questions
         }
         confirm_form = request2.command(rule_answers)
         assert isinstance(confirm_form, ConfirmHouseRuleEdit)
-        with SagaReader.open(full) as saga:
-            confirm_req = confirm_form.request(saga, DESKTOP, writer.catalog_for(saga))
-        assert confirm_req is not None
-        assert confirm_req.title == "Save changes to Marsh-Born?"
-        assert confirm_req.confirm == "Save anyway"
+    with SagaStore.open(full) as saga, saga.write() as tx:
+        tx.put(
+            Character(id="beryl", name="Beryl", known=True, virtues_and_flaws=(marsh,))
+        )
+    with writer_on(full) as writer:
+        confirm_req = asked(writer, full, confirm_form)
+        assert (confirm_req.title, confirm_req.confirm) == (
+            "Save changes to Marsh-Born?",
+            "Save anyway",
+        )
         says = confirm_req.asked().says
-        assert "• Alys" in says
-        assert "• A character another storyguide runs" in says
-        assert "Gunnar" not in says
+        assert says.startswith("Characters already have Marsh-Born:")
+        assert {"• Alys", "• Beryl", "• A character another storyguide runs"} <= {
+            line.strip() for line in says.splitlines()
+        }
+        assert (
+            "characters In Play keep what they have." in says and "Gunnar" not in says
+        )
         confirmed_cmd = confirm_req.command({})
         assert isinstance(confirmed_cmd, SaveHouseRule) and confirmed_cmd.confirmed
         assert isinstance(answer(writer, confirmed_cmd), Applied)
 
-        # Held Ability edit also warns and confirms on rule change, then applies.
-        ab_req = asked(
-            writer,
-            full,
-            EditHouseRuleForm(source_id=source_id, entry_id="practice:fen_lore"),
-        )
-        assert "☞ Characters have Fen Lore" in ab_req.asked().advice
-        ab_rule_answers = {
-            each.key: each.now for each in ab_req.asked({"type": "arcane"}).questions
-        }
-        ab_confirm = ab_req.command(ab_rule_answers)
-        assert isinstance(ab_confirm, ConfirmHouseRuleEdit)
-        ab_confirm_req = asked(writer, full, ab_confirm)
-        assert ab_confirm_req.title == "Save changes to Fen Lore?"
-        assert isinstance(answer(writer, ab_confirm_req.command({})), Applied)
+        for src, eid, title, change in (
+            (source_id, "practice:fen_lore", "Fen Lore", {"type": "arcane"}),
+            (vale_id, "vale:tide", "Call the Tide", {"level": 35}),
+        ):
+            req = asked(writer, full, EditHouseRuleForm(source_id=src, entry_id=eid))
+            assert f"☞ Characters have {title}" in req.asked().advice
+            ans = {q.key: q.now for q in req.asked(change).questions}
+            confirm = req.command(ans)
+            assert isinstance(confirm, ConfirmHouseRuleEdit)
+            c_req = asked(writer, full, confirm)
+            assert c_req.title == f"Save changes to {title}?"
+            assert isinstance(answer(writer, c_req.command({})), Applied)

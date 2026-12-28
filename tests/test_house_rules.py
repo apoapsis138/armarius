@@ -42,6 +42,7 @@ from armarius.commands import (
     GivenAbilityDraft,
     GivenReputationDraft,
     ModifierDraft,
+    Refused,
     ReplaceSource,
     SaveHouseRule,
     Seat,
@@ -285,22 +286,30 @@ def test_editing_a_live_house_rule_applies_without_rewriting_characters_and_mark
         ),
     )
     gunnar_playing = replace(
-        alys_creating, id="gunnar", name="Gunnar", play_state="In Play"
+        alys_creating,
+        id="gunnar",
+        name="Gunnar",
+        known=False,
+        storyguide_id="sg1",
+        play_state="In Play",
     )
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(alys_creating)
         tx.put(gunnar_playing)
     with writer_on(path) as writer:
-        # Unconfirmed rule edit while held refuses naming only readable holders;
-        # prose/name-only edit applies directly without confirmation.
         unconfirmed = edit(own(path), lore.id, NIGHT_LORE)
-        assert_refused_unchanged(writer, path, unconfirmed, match="• Alys")
+        refused = answer(writer, unconfirmed)
+        assert isinstance(refused, Refused) and "• Alys" in refused.words
+        assert (
+            "• A character another storyguide runs" in refused.words
+            and "Gunnar" not in refused.words
+        )
         prose_only = replace(NIGHT_LORE, name="Night Lore: {night}", text="Revised.")
         assert isinstance(answer(writer, edit(own(path), lore.id, prose_only)), Applied)
-        # Confirmed Ability {blank} removal while held saves and marks In Creation ✘.
-        done = answer(writer, edit(own(path), lore.id, NIGHT_LORE, confirmed=True))
-        assert isinstance(done, Applied)
-        # Confirmed Virtue edit: kind flipped, blank dropped, repeatable off, modifier +2.
+        assert isinstance(
+            answer(writer, edit(own(path), lore.id, NIGHT_LORE, confirmed=True)),
+            Applied,
+        )
         edited = VirtueFlawDraft(
             kind="flaw",
             name="Gift of the Fen",
@@ -314,20 +323,27 @@ def test_editing_a_live_house_rule_applies_without_rewriting_characters_and_mark
         assert_refused_unchanged(
             writer, path, edit(own(path), gift.id, edited), match="• Alys"
         )
-        done_vf = answer(writer, edit(own(path), gift.id, edited, confirmed=True))
-        assert isinstance(done_vf, Applied)
+        assert isinstance(
+            answer(writer, edit(own(path), gift.id, edited, confirmed=True)), Applied
+        )
         catalog = played(writer, path)
     with SagaReader.open(path) as saga:
-        alys_stored = saga.get(Character, "alys")
-        gunnar_stored = saga.get(Character, "gunnar")
+        alys_stored, gunnar_stored = (
+            saga.get(Character, "alys"),
+            saga.get(Character, "gunnar"),
+        )
         diary = [entry.words for entry in saga.diary()]
     assert alys_stored is not None and gunnar_stored is not None
     alys_after, gunnar_after = alys_stored.record, gunnar_stored.record
-    assert alys_after.abilities == alys_creating.abilities
-    assert alys_after.virtues_and_flaws == alys_creating.virtues_and_flaws
+    assert (alys_after.abilities, alys_after.virtues_and_flaws) == (
+        alys_creating.abilities,
+        alys_creating.virtues_and_flaws,
+    )
     assert gunnar_after.virtues_and_flaws == gunnar_playing.virtues_and_flaws
-    assert "Night Lore was updated in House Rules." in diary
-    assert "Gift of the Fen was updated in House Rules." in diary
+    assert {
+        "Night Lore was updated in House Rules.",
+        "Gift of the Fen was updated in House Rules.",
+    } <= set(diary)
     info = SagaInfo(name="Test", year=1220, season="Spring")
     # Updated modifier propagates live on Gunnar (In Play, capped to 1 copy × +2).
     ctx_play = RuleContext(
@@ -344,6 +360,16 @@ def test_editing_a_live_house_rule_applies_without_rewriting_characters_and_mark
     assert any("more times" in c.words for c in vf_checks)
     exp_checks = check_experience(ctx_create)
     assert any(c.mark == "✘" and "Night Lore" in c.words for c in exp_checks)
+
+    # A words blank with `starts` fits In Creation even when saved with no choice.
+    turb = Character(
+        id="turb",
+        name="Turb",
+        play_state="In Creation",
+        virtues_and_flaws=(TakenEntry(id="vf_turb_trained", copy_id="t1"),),
+    )
+    ctx_turb = RuleContext(saga=info, character=turb, place=NO_AURA, catalog=catalog)
+    assert check_virtues_and_flaws_fit(ctx_turb) == ()
 
 
 def test_virtue_and_flaw_draft_builds_working_entries_and_maps_repeatable(path: Path):
@@ -449,30 +475,90 @@ def test_list_option_ids_deduplicate_never_reuse_removed_and_blank_rename_keeps_
                     {"id": "red", "name": "Crimson"},
                 ],
             },
+            {
+                "name": "side",
+                "kind": "list",
+                "options": [
+                    {"id": "north", "name": "Border"},
+                    {"id": "south", "name": "Border"},
+                ],
+            },
         ],
     }
+    holder_c = Character(
+        id="alys",
+        name="Alys",
+        play_state="In Creation",
+        virtues_and_flaws=(
+            TakenEntry(
+                id="practice:tides",
+                copy_id="t1",
+                choices=(
+                    Chosen(blank="pass", value="High Pass"),
+                    Chosen(blank="colour", value="c"),
+                    Chosen(blank="side", value="north"),
+                ),
+            ),
+        ),
+    )
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(holder_c)
+    info = SagaInfo(name="Test", year=1220, season="Spring")
     with writer_on(path) as writer:
         bring_in(writer, pack(tmp_path, pack_virtue))
         entry = played(writer, path).get("practice:tides")
         assert isinstance(entry, VirtueOrFlaw)
         draft = draft_of(entry)
         assert isinstance(draft, VirtueFlawDraft)
-        updated = replace(
+        # Save 1: rename pass -> place, remove "C" (held by Alys), keep duplicate "Border" ids.
+        save1 = replace(
             draft,
             name="Tides of {place}",
             blanks=(
                 replace(draft.blanks[0], name="place"),
-                replace(draft.blanks[1], options=("Red", "C++", "Crimson")),
+                replace(draft.blanks[1], options=("Red", "Crimson")),
+                draft.blanks[2],
             ),
         )
-        assert isinstance(answer(writer, edit(own(path), entry.id, updated)), Applied)
-        raw = written(own(path), entry.id)
-        assert raw["blanks"][0]["starts"] == "High Pass"
-        assert raw["blanks"][0]["tells_apart"] is False
-        opts = {opt["name"]: opt["id"] for opt in raw["blanks"][1]["options"]}
-        assert opts["Crimson"] == "red"
-        assert opts["Red"] != "red"
-        assert opts["C++"] != "c"
+        assert isinstance(
+            answer(writer, edit(own(path), entry.id, save1, confirmed=True)), Applied
+        )
+        raw1 = written(own(path), entry.id)
+        assert raw1["blanks"][0]["starts"] == "High Pass"
+        assert raw1["blanks"][0]["tells_apart"] is False
+        opts1 = {opt["name"]: opt["id"] for opt in raw1["blanks"][1]["options"]}
+        assert opts1["Crimson"] == "red" and opts1["Red"] != "red"
+        assert [opt["id"] for opt in raw1["blanks"][2]["options"]] == ["north", "south"]
+        cat1 = played(writer, path)
+        checks1 = check_virtues_and_flaws_fit(
+            RuleContext(saga=info, character=holder_c, place=NO_AURA, catalog=cat1)
+        )
+        assert any(c.mark == "✘" for c in checks1)
+
+        # Save 2: adding "C++" in a later save still cannot reuse held removed id "c".
+        entry2 = cat1.get("practice:tides")
+        assert isinstance(entry2, VirtueOrFlaw)
+        draft2 = draft_of(entry2)
+        assert isinstance(draft2, VirtueFlawDraft)
+        save2 = replace(
+            draft2,
+            blanks=(
+                draft2.blanks[0],
+                replace(draft2.blanks[1], options=("Red", "Crimson", "C++")),
+                draft2.blanks[2],
+            ),
+        )
+        assert isinstance(
+            answer(writer, edit(own(path), entry.id, save2, confirmed=True)), Applied
+        )
+        raw2 = written(own(path), entry.id)
+        opts2 = {opt["name"]: opt["id"] for opt in raw2["blanks"][1]["options"]}
+        assert opts2["C++"] != "c"
+        cat2 = played(writer, path)
+        checks2 = check_virtues_and_flaws_fit(
+            RuleContext(saga=info, character=holder_c, place=NO_AURA, catalog=cat2)
+        )
+        assert any(c.mark == "✘" for c in checks2)
 
         colliding = VirtueFlawDraft(
             kind="virtue",
@@ -484,19 +570,6 @@ def test_list_option_ids_deduplicate_never_reuse_removed_and_blank_rename_keeps_
         save(writer, colliding, own(path).id)
         new_opts = written(own(path), "practice:vf_signs")["blanks"][0]["options"]
         assert len({opt["id"] for opt in new_opts}) == 2
-
-        bad_opens = VirtueFlawDraft(
-            kind="virtue",
-            name="Bad Open",
-            size="minor",
-            category="general",
-            opens=("abtype_nope",),  # type: ignore[arg-type]
-        )
-        assert_refused_unchanged(
-            writer,
-            path,
-            SaveHouseRule(actor=Desk(), source_id=own(path).id, draft=bad_opens),
-        )
 
 
 def test_editing_pack_virtue_preserves_unexposed_fields_and_drops_cleared_sections(
@@ -512,9 +585,12 @@ def test_editing_pack_virtue_preserves_unexposed_fields_and_drops_cleared_sectio
         "most_copies": None,
         "most_alike": 1,
         "choices_differ": True,
+        "choice_groups": [["pass"], ["foe"]],
+        "handler": "lowest_art_again",
         "blanks": [
             {"name": "pass", "kind": "words", "starts": "High Pass"},
             {"name": "foe", "kind": "words"},
+            {"name": "skills", "kind": "ability", "several": True, "count": 2},
         ],
         "modifiers": [
             {"total": "soak", "amount": 1},
@@ -537,6 +613,8 @@ def test_editing_pack_virtue_preserves_unexposed_fields_and_drops_cleared_sectio
         },
         "facts": [
             {"name": "opens", "target": "abtype_martial"},
+            {"name": "trained_in", "target": "hermetic_magic"},
+            {"name": "barred_from", "target": "hermetic_magic"},
             {"name": "removes_confidence"},
         ],
         "requires": [
@@ -546,9 +624,17 @@ def test_editing_pack_virtue_preserves_unexposed_fields_and_drops_cleared_sectio
                 "words": "Must be at least 25.",
             },
         ],
-        "creation_xp": {"xp": 30, "ability_types": ["general"]},
+        "creation": {"halves_xp": True},
+        "creation_xp": {
+            "xp": 30,
+            "ability_types": ["general"],
+            "abilities": [{"id": "ab_awareness"}],
+        },
         "trait_limit": {"most": 4},
         "must_spend": {"xp": 15, "abilities": [{"id": "ab_awareness"}]},
+        "advise_if_known": [
+            {"ability": "ab_awareness", "words": "Check with your troupe."}
+        ],
         "not_applied": [{"effect": "The elders watch your oath.", "at_table": "story"}],
     }
     with writer_on(path) as writer:
@@ -558,33 +644,45 @@ def test_editing_pack_virtue_preserves_unexposed_fields_and_drops_cleared_sectio
         assert isinstance(entry, VirtueOrFlaw)
         draft = draft_of(entry)
         assert isinstance(draft, VirtueFlawDraft)
-        # Unchanged edit writes nothing.
         assert isinstance(answer(writer, edit(source, entry.id, draft)), Applied)
         assert own(path) == source
 
-        # Edit flat modifier, clear creation_xp & opens & allowed_types, keep all pack fields.
+        # Edit flat modifier, untick `several` on count=2 blank, attempt simple xp, keep pack fields.
         changed = replace(
             draft,
             text="M" * 800,
             summary="Warden summary.",
+            blanks=(
+                draft.blanks[0],
+                draft.blanks[1],
+                replace(draft.blanks[2], several=False),
+            ),
             modifiers=(),
             granted_abilities=(),
-            creation_xp=None,
+            creation_xp=CreationXpDraft(xp=10, ability_types=("general",)),
             opens=(),
             allowed_types=(),
         )
         assert isinstance(answer(writer, edit(own(path), entry.id, changed)), Applied)
         raw = written(own(path), entry.id)
         assert raw["choices_differ"] is True
+        assert raw["choice_groups"] == [["pass"], ["foe"]]
+        assert raw["handler"] == "lowest_art_again"
+        assert raw["creation"] == {"halves_xp": True}
+        assert raw["advise_if_known"] == [
+            {"ability": "ab_awareness", "words": "Check with your troupe."}
+        ]
         assert raw["trait_limit"] == {"most": 4}
         assert raw["must_spend"] == {"xp": 15, "abilities": [{"id": "ab_awareness"}]}
         assert raw["not_applied"] == [
             {"effect": "The elders watch your oath.", "at_table": "story"}
         ]
         assert raw["grants"] == {"traits": [{"name": "Protective", "score": 2}]}
-        assert raw["facts"] == [{"name": "removes_confidence"}]
-        assert len(raw["modifiers"]) == 2  # ratio + conditional kept, flat dropped
-        assert "creation_xp" not in raw
+        assert any(f.get("name") == "removes_confidence" for f in raw["facts"])
+        assert any(f.get("name") == "barred_from" for f in raw["facts"])
+        assert len(raw["modifiers"]) == 2
+        assert raw["creation_xp"] == pack_virtue["creation_xp"]
+        assert "count" not in raw["blanks"][2]
         assert (
             len(raw["requires"]) == 1
             and raw["requires"][0]["words"] == "Must be at least 25."

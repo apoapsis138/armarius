@@ -42,6 +42,7 @@ from ..commands import (
     OpenableType,
     VirtueFlawDraft,
 )
+from ..commands.virtue_drafts import is_editable_blank, is_simple_creation_xp
 from ..records import (
     BLANK_NAME,
     SUPERNATURAL_REALMS,
@@ -263,12 +264,14 @@ def _several_choices[K: str](
     return selected
 
 
+def _ability_type_choices(start: Collection[AbilityType]) -> dict[AbilityType, str]:
+    types = ABILITY_TYPES if "spell_mastery" in start else WRITTEN_ABILITY_TYPES
+    return {t: named_label(t) for t in types}
+
+
 def _ask_blanks(box: FormBox, old: VirtueFlawDraft | None) -> tuple[BlankDraft, ...]:
     prior = old.blanks if old else ()
     limit = _slot_limit(box.given, "c", "_kind", len(prior))
-    ab_types: dict[AbilityType, str] = {
-        t: named_label(t) for t in WRITTEN_ABILITY_TYPES
-    }
     blanks: list[BlankDraft] = []
     seen_names: set[str] = set()
     blank_choices: dict[str, str] = {NONE: "(none)", **_BLANK_LABELS}
@@ -299,12 +302,15 @@ def _ask_blanks(box: FormBox, old: VirtueFlawDraft | None) -> tuple[BlankDraft, 
         no_languages = False
         several = False
         if kind == "ability":
+            prior_types = (
+                was_blank.types if was_blank and was_blank.kind == "ability" else ()
+            )
             types = _several_choices(
                 box,
                 f"c{idx}_types",
                 f"Choice {idx} Ability types",
-                ab_types,
-                was_blank.types if was_blank and was_blank.kind == "ability" else (),
+                _ability_type_choices(prior_types),
+                prior_types,
                 opens="Choose Ability Types",
                 example="Any type",
             )
@@ -398,6 +404,8 @@ def _ask_modifiers(
                     start_target = f"chosen:{was_mod.chosen}"
                 elif was_mod.target is not None:
                     start_target = was_mod.target
+                    if start_target not in choices:
+                        choices[start_target] = start_target
             note = (
                 "Pick a fixed target or one of this entry's choices."
                 if matching
@@ -464,9 +472,11 @@ def _ask_granted_abilities(
 ) -> tuple[GivenAbilityDraft, ...]:
     by_id = {ab.id: ab for ab in abilities}
     start_ticks: list[Ticked] = []
+    unlisted: list[GivenAbilityDraft] = []
     if old:
         for ref in old.granted_abilities:
             if ref.id not in by_id:
+                unlisted.append(ref)
                 continue
             if ref.chosen:
                 start_ticks.append(
@@ -511,7 +521,7 @@ def _ask_granted_abilities(
         chosen = str(ans["chosen"]) if isinstance(ans.get("chosen"), str) else ""
         detail = str(ans["detail"]) if isinstance(ans.get("detail"), str) else ""
         out.append(GivenAbilityDraft(id=tick.value, detail=detail, chosen=chosen))
-    return tuple(out)
+    return (*out, *unlisted)
 
 
 def _ask_granted_entries(
@@ -531,7 +541,9 @@ def _ask_granted_entries(
         key=lambda e: (e.name.casefold(), e.id),
     )
     by_id = {vf.id: vf for vf in vfs}
-    start = tuple(eid for eid in (old.granted_entries if old else ()) if eid in by_id)
+    prior = old.granted_entries if old else ()
+    start = tuple(eid for eid in prior if eid in by_id)
+    unlisted = tuple(eid for eid in prior if eid not in by_id)
     raw = box.given.get("g_entries", tuple(Ticked(value=v) for v in start))
     ticks = raw if isinstance(raw, tuple) else ()
     ticks = tuple(t for t in ticks if t.value in by_id)
@@ -562,7 +574,7 @@ def _ask_granted_entries(
             ticked=", ".join(by_id[v].name for v in selected),
         )
     )
-    return selected
+    return (*selected, *unlisted)
 
 
 def _ask_reputations(
@@ -579,12 +591,14 @@ def _ask_reputations(
     if not tables:
         return old.granted_reputations if old else ()
     rep_choices = {NONE: "(none)", **{t.id: t.name for t in tables}}
-    prior = old.granted_reputations if old else ()
+    all_prior = old.granted_reputations if old else ()
+    prior = tuple(rep for rep in all_prior if rep.type in rep_choices)
+    unlisted = tuple(rep for rep in all_prior if rep.type not in rep_choices)
     limit = _slot_limit(box.given, "r", "_type", len(prior))
     out: list[GivenReputationDraft] = []
     for idx in range(1, limit + 1):
         was_rep = prior[idx - 1] if idx <= len(prior) else None
-        start_type = was_rep.type if was_rep and was_rep.type in rep_choices else NONE
+        start_type = was_rep.type if was_rep else NONE
         rep_type = box.pick(
             f"r{idx}_type", f"Granted Reputation {idx}", rep_choices, start_type
         )
@@ -618,7 +632,7 @@ def _ask_reputations(
                 content=content,
             )
         )
-    return tuple(out)
+    return (*out, *unlisted)
 
 
 def _ask_creation_xp(
@@ -631,15 +645,12 @@ def _ask_creation_xp(
         return None
     if xp == 0:
         return None
-    ab_types: dict[AbilityType, str] = {
-        t: named_label(t) for t in WRITTEN_ABILITY_TYPES
-    }
     start_types = old.creation_xp.ability_types if (old and old.creation_xp) else ()
     picked: tuple[AbilityType, ...] = _several_choices(
         box,
         "cxp_types",
         "Spent on Ability types",
-        ab_types,
+        _ability_type_choices(start_types),
         start_types,
         opens="Choose Ability Types",
         example="Choose types",
@@ -712,9 +723,22 @@ def virtue_asked(
     adding: bool,
     kind: VirtueKind,
     editing_id: str = "",
+    entry: VirtueOrFlaw | None = None,
 ) -> VirtueFlawDraft:
     """Ask every Virtue/Flaw question progressively and build `VirtueFlawDraft`."""
     old = was if isinstance(was, VirtueFlawDraft) else None
+    has_unexposed_telling = bool(
+        entry
+        and (
+            any(b.tells_apart and not is_editable_blank(b) for b in entry.blanks)
+            or entry.or_categories
+        )
+    )
+    has_unexposed_xp = bool(
+        entry
+        and entry.creation_xp is not None
+        and not is_simple_creation_xp(entry.creation_xp)
+    )
     if not adding:
         picked_kind = box.pick("kind", "Kind", _VF_KINDS, old.kind if old else kind)
         kind = "flaw" if picked_kind == "flaw" else "virtue"
@@ -752,9 +776,11 @@ def virtue_asked(
         old.repeatable if old else False,
     )
     different_choice = False
-    if repeatable and _has_active_blank(box.given, old):
+    if repeatable and (_has_active_blank(box.given, old) or has_unexposed_telling):
         start_diff = (
-            old.different_choice if (old and old.repeatable and old.blanks) else True
+            old.different_choice
+            if (old and old.repeatable and (old.blanks or has_unexposed_telling))
+            else True
         )
         different_choice = box.yes(
             "different_choice",
@@ -775,7 +801,7 @@ def virtue_asked(
     granted_abilities = _ask_granted_abilities(box, old, abilities)
     granted_entries = _ask_granted_entries(box, old, catalog, editing_id)
     granted_reputations = _ask_reputations(box, old, catalog)
-    creation_xp = _ask_creation_xp(box, old)
+    creation_xp = None if has_unexposed_xp else _ask_creation_xp(box, old)
     opens, hermetic, no_untrained, bars_pos_rep, allowed_types = _ask_facts(box, old)
     return VirtueFlawDraft(
         kind=kind,

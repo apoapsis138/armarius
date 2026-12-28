@@ -160,7 +160,9 @@ Write Virtues, Flaws, Abilities and spells of your own here. A new one is offere
 
 **Page** and **Description** may be left empty. The Inspector gives the page after the source. A description of more than 750 characters also needs a **Summary**, which the Inspector shows first.
 
-**Edit** changes the Virtue, Flaw, Ability or spell you have clicked; for a Virtue or Flaw, you can also switch its **Kind**. What a Content pack says of it that the box doesn't ask stays as it was, and a note says what is kept. When characters hold a House rule, the box warns who has it: wording, name, summary and page edits save straight away, while rule changes ask for confirmation before applying updated modifiers, facts and requirements across the saga (new grants apply when taken again). Character sheets are never rewritten; if saved choices no longer fit, characters In Creation show **✘** until updated and characters In Play keep what they have.
+**Edit** changes the Virtue, Flaw, Ability or spell you have clicked; for a Virtue or Flaw, you can also switch its **Kind**. What a Content pack says of it that the box doesn't ask stays as it was, and a note says what is kept.
+
+When characters hold a House rule, the box warns who has it. Wording, name, summary and page edits save straight away; rule changes ask for confirmation before applying updated rules across the saga (new grants apply when taken again). Character sheets are never rewritten: unfitting choices show **✘** In Creation, and In Play keeps what they have.
 
 **Delete** takes out the one you have clicked. It can't be deleted while a character has it or another entry uses it. Delete a Supernatural Ability's Virtue before the Ability.
 

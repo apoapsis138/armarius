@@ -8,7 +8,8 @@ edits untouched.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from types import MappingProxyType
 from typing import Final, Literal, cast, get_args
 
 from ..catalog import (
@@ -44,7 +45,6 @@ from .sources import plain_name, untaken
 
 Written = dict[str, object]
 
-#: All character types in catalog order.
 CHARACTER_TYPES: Final[tuple[CharacterType, ...]] = get_args(CharacterType)
 #: Ability type entries that the Virtue/Flaw form can open directly.
 OpenableType = Literal["abtype_martial", "abtype_academic", "abtype_arcane"]
@@ -61,7 +61,6 @@ AuthoredBlankKind = Literal[
     "list",
 ]
 AUTHORED_BLANK_KINDS: Final[tuple[AuthoredBlankKind, ...]] = get_args(AuthoredBlankKind)
-#: Hermetic magic fact state authored in the Virtue/Flaw form.
 HermeticFact = Literal["", "trained", "barred"]
 #: Totals editable as flat modifiers in the Virtue/Flaw form.
 EDITABLE_TOTALS: Final[tuple[TotalKind, ...]] = tuple(
@@ -228,13 +227,19 @@ def _allowed_types(requires: Sequence[Requirement]) -> tuple[CharacterType, ...]
     return tuple(each for each in CHARACTER_TYPES if each in allowed)
 
 
-def _hermetic_fact(facts: Sequence[Fact]) -> HermeticFact:
+def _primary_hermetic(facts: Sequence[Fact]) -> Fact | None:
     for fact in facts:
-        if is_editable_fact(fact):
-            if isinstance(fact, TrainedIn):
-                return "trained"
-            if isinstance(fact, BarredFrom):
-                return "barred"
+        if is_editable_fact(fact) and isinstance(fact, TrainedIn | BarredFrom):
+            return fact
+    return None
+
+
+def _hermetic_fact(facts: Sequence[Fact]) -> HermeticFact:
+    first = _primary_hermetic(facts)
+    if isinstance(first, TrainedIn):
+        return "trained"
+    if isinstance(first, BarredFrom):
+        return "barred"
     return ""
 
 
@@ -420,11 +425,16 @@ def virtue_fields(draft: VirtueFlawDraft) -> Written:
     return fields
 
 
+_EMPTY_HELD: Final[Mapping[str, frozenset[str]]] = MappingProxyType({})
+
+
 def merge_virtue_json(
     stored: Mapping[str, object],
     entry: VirtueOrFlaw,
     before: VirtueFlawDraft,
     now: VirtueFlawDraft,
+    *,
+    held_values: Mapping[str, frozenset[str]] = _EMPTY_HELD,
 ) -> Written | None:
     """Merge changed fields from `now` onto `stored`, preserving unexposed
     pack-authored fields untouched. Returns None when nothing changed."""
@@ -436,7 +446,7 @@ def merge_virtue_json(
     _merge_scalars(fields, entry, before, now)
     blanks_changed = now.blanks != before.blanks
     if blanks_changed:
-        _merge_blanks(fields, entry, now.blanks)
+        _merge_blanks(fields, entry, before.blanks, now.blanks, held_values)
     has_telling = _has_telling_blank(fields, entry)
     if (now.repeatable, now.different_choice) != (
         before.repeatable,
@@ -451,7 +461,9 @@ def merge_virtue_json(
         or now.granted_reputations != before.granted_reputations
     ):
         _merge_grants(fields, entry, before, now)
-    if now.creation_xp != before.creation_xp:
+    if now.creation_xp != before.creation_xp and (
+        entry.creation_xp is None or is_simple_creation_xp(entry.creation_xp)
+    ):
         if now.creation_xp is None:
             fields.pop("creation_xp", None)
         else:
@@ -533,23 +545,43 @@ def _has_telling_blank(fields: Mapping[str, object], entry: VirtueOrFlaw) -> boo
 def _write_blanks(
     blanks: Sequence[BlankDraft],
     existing: Sequence[Mapping[str, object]],
+    before_blanks: Sequence[BlankDraft] = (),
+    held_values: Mapping[str, frozenset[str]] = _EMPTY_HELD,
 ) -> list[Written]:
     by_key = {
         (str(item.get("name", "")), str(item.get("kind", ""))): item
         for item in existing
     }
+    before_by_key = {(b.name.strip(), b.kind): b for b in before_blanks}
     out: list[Written] = []
     for blank in blanks:
         name = blank.name.strip()
         lookup = blank.was_name.strip() or name
         prior = by_key.get((lookup, blank.kind)) or by_key.get((name, blank.kind)) or {}
+        if (
+            prior
+            and before_by_key.get((lookup, blank.kind)) == blank
+            and lookup == name
+        ):
+            out.append(dict(prior))
+            continue
         written: Written = dict(prior)
         written["name"] = name
         written["kind"] = blank.kind
         for key in ("options", "types", "no_languages", "several"):
             written.pop(key, None)
+        if blank.kind != "words":
+            written.pop("starts", None)
+        if blank.kind != "ability" or not blank.several:
+            written.pop("count", None)
+            written.pop("or_none", None)
         if blank.kind == "list":
-            written["options"] = _write_options(blank.options, prior.get("options"))
+            held_ids = held_values.get(name, frozenset()) | held_values.get(
+                lookup, frozenset()
+            )
+            written["options"] = _write_options(
+                blank.options, prior.get("options"), held_ids
+            )
         elif blank.kind == "ability":
             if blank.types:
                 written["types"] = [*blank.types]
@@ -561,9 +593,13 @@ def _write_blanks(
     return out
 
 
-def _write_options(labels: Sequence[str], prior: object) -> list[dict[str, str]]:
-    old_ids: dict[str, str] = {}
-    reserved: set[str] = set()
+def _write_options(
+    labels: Sequence[str],
+    prior: object,
+    held_ids: frozenset[str] = frozenset(),
+) -> list[dict[str, str]]:
+    old_ids: dict[str, list[str]] = {}
+    reserved: set[str] = set(held_ids)
     if isinstance(prior, list):
         for item in cast("list[dict[str, object]]", prior):
             old_name = item.get("name")
@@ -571,15 +607,22 @@ def _write_options(labels: Sequence[str], prior: object) -> list[dict[str, str]]
             if isinstance(old_id, str):
                 reserved.add(old_id)
                 if isinstance(old_name, str):
-                    old_ids[old_name] = old_id
+                    old_ids.setdefault(old_name, []).append(old_id)
     used: set[str] = set()
     options: list[dict[str, str]] = []
     for raw in labels:
         label = raw.strip()
         if not label:
             continue
-        if label in old_ids and old_ids[label] not in used:
-            opt_id = old_ids[label]
+        queued = old_ids.get(label)
+        reused = ""
+        while queued:
+            candidate = queued.pop(0)
+            if candidate not in used:
+                reused = candidate
+                break
+        if reused:
+            opt_id = reused
         else:
             preferred = plain_name((label,), "option")
             opt_id = untaken(preferred, reserved | used, MAX_ID_LENGTH)
@@ -589,7 +632,11 @@ def _write_options(labels: Sequence[str], prior: object) -> list[dict[str, str]]
 
 
 def _merge_blanks(
-    fields: Written, entry: VirtueOrFlaw, blanks: Sequence[BlankDraft]
+    fields: Written,
+    entry: VirtueOrFlaw,
+    before_blanks: Sequence[BlankDraft],
+    blanks: Sequence[BlankDraft],
+    held_values: Mapping[str, frozenset[str]],
 ) -> None:
     raw = fields.get("blanks")
     stored_list = cast("list[dict[str, object]]", raw) if isinstance(raw, list) else []
@@ -598,7 +645,10 @@ def _merge_blanks(
         for blank, item in zip(entry.blanks, stored_list, strict=False)
         if not is_editable_blank(blank)
     ]
-    merged = [*_write_blanks(blanks, stored_list), *kept_unexposed]
+    merged = [
+        *_write_blanks(blanks, stored_list, before_blanks, held_values),
+        *kept_unexposed,
+    ]
     if merged:
         fields["blanks"] = merged
     else:
@@ -732,10 +782,10 @@ def _write_creation_xp(gives: CreationXpDraft) -> Written:
 
 
 def _write_facts(draft: VirtueFlawDraft) -> list[Written]:
-    ordered = [target for target in OPENABLE_TYPES if target in draft.opens]
-    extras = [target for target in draft.opens if target not in OPENABLE_TYPES]
     facts: list[Written] = [
-        {"name": "opens", "target": target} for target in (*ordered, *extras)
+        {"name": "opens", "target": target}
+        for target in OPENABLE_TYPES
+        if target in draft.opens
     ]
     if draft.hermetic_magic == "trained":
         facts.append({"name": "trained_in", "target": "hermetic_magic"})
@@ -751,10 +801,12 @@ def _write_facts(draft: VirtueFlawDraft) -> list[Written]:
 def _merge_facts(fields: Written, entry: VirtueOrFlaw, draft: VirtueFlawDraft) -> None:
     raw = fields.get("facts")
     stored_list = cast("list[dict[str, object]]", raw) if isinstance(raw, list) else []
+    primary = _primary_hermetic(entry.facts)
     kept_unexposed = [
         item
         for fact, item in zip(entry.facts, stored_list, strict=False)
         if not is_editable_fact(fact)
+        or (isinstance(fact, TrainedIn | BarredFrom) and fact is not primary)
     ]
     merged = [*_write_facts(draft), *kept_unexposed]
     if merged:
@@ -802,26 +854,6 @@ def _merge_requires(
 
 def rule_fields_changed(before: VirtueFlawDraft, now: VirtueFlawDraft) -> bool:
     """Whether `now` changes anything beyond prose, name, summary, or page."""
-    return _rule_signature(before) != _rule_signature(now)
-
-
-def _rule_signature(draft: VirtueFlawDraft) -> tuple[object, ...]:
-    return (
-        draft.kind,
-        draft.size,
-        draft.category,
-        draft.realm,
-        draft.repeatable,
-        draft.different_choice,
-        draft.blanks,
-        draft.modifiers,
-        draft.granted_abilities,
-        draft.granted_entries,
-        draft.granted_reputations,
-        draft.creation_xp,
-        draft.opens,
-        draft.hermetic_magic,
-        draft.no_untrained_use,
-        draft.bars_positive_reputation,
-        draft.allowed_types,
+    return replace(before, name="", page=None, text="", summary="") != replace(
+        now, name="", page=None, text="", summary=""
     )

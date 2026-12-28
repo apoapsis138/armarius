@@ -629,16 +629,23 @@ def _spell_asked(box: _Box, was: Draft | None) -> SpellDraft:
 
 def _virtue_asker(
     kind: Literal["virtue", "flaw"],
-) -> Callable[[_Box, Draft | None, Catalog, bool, str], Draft]:
+) -> Callable[[_Box, Draft | None, Catalog, bool, str, VirtueOrFlaw | None], Draft]:
     def ask(
         box: _Box,
         was: Draft | None,
         catalog: Catalog,
         adding: bool,
         editing_id: str,
+        entry: VirtueOrFlaw | None,
     ) -> VirtueFlawDraft:
         return virtue_asked(
-            box, was, catalog, adding=adding, kind=kind, editing_id=editing_id
+            box,
+            was,
+            catalog,
+            adding=adding,
+            kind=kind,
+            editing_id=editing_id,
+            entry=entry,
         )
 
     return ask
@@ -646,12 +653,15 @@ def _virtue_asker(
 
 #: What asks for each kind of House rule that a box writes, in `KINDS` order.
 _ASKED: Final[
-    Mapping[RuleKind, Callable[[_Box, Draft | None, Catalog, bool, str], Draft]]
+    Mapping[
+        RuleKind,
+        Callable[[_Box, Draft | None, Catalog, bool, str, VirtueOrFlaw | None], Draft],
+    ]
 ] = {
     "virtue": _virtue_asker("virtue"),
     "flaw": _virtue_asker("flaw"),
-    "ability": lambda box, was, _cat, _add, _eid: _ability_asked(box, was),
-    "spell": lambda box, was, _cat, _add, _eid: _spell_asked(box, was),
+    "ability": lambda box, was, _cat, _add, _eid, _entry: _ability_asked(box, was),
+    "spell": lambda box, was, _cat, _add, _eid, _entry: _spell_asked(box, was),
 }
 
 
@@ -714,7 +724,7 @@ class AddHouseRuleForm:
             source_id = next(iter(sources), "")
             if sources:
                 source_id = box.pick("source", "Source", sources, source_id)
-            draft = _ASKED[cast("RuleKind", picked)](box, None, catalog, True, "")
+            draft = _ASKED[cast("RuleKind", picked)](box, None, catalog, True, "", None)
             return SaveHouseRule(
                 actor=actor_for(viewer), source_id=source_id, draft=draft
             )
@@ -737,11 +747,23 @@ class AddHouseRuleForm:
         return _box_request("Add a House Rule", asks, lambda _: said, tick=tick)
 
 
+def _propagation(*, is_virtue: bool) -> str:
+    grants = " (new grants apply when taken again)" if is_virtue else ""
+    return (
+        f"Saving applies updated rules across the saga{grants} without "
+        "rewriting their sheets. If their choices no longer fit, characters "
+        "In Creation will show a ✘ until updated; characters In Play keep "
+        "what they have."
+    )
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ConfirmHouseRuleEdit:
     """Warn of every character holding a House rule before applying a rule
     change across the saga."""
 
+    source_id: str
+    entry_id: str
     name: str
     is_virtue: bool
     names: tuple[str, ...]
@@ -752,19 +774,19 @@ class ConfirmHouseRuleEdit:
     ) -> FormRequest | None:
         if viewer.role != "storyguide":
             return None
-        propagation = (
-            "Saving applies updated modifiers, facts, and requirements across "
-            "the saga without rewriting their sheets (new grants apply when "
-            "taken again); if their choices no longer fit, characters In "
-            "Creation will show a ✘ until updated."
-            if self.is_virtue
-            else "Saving applies updated rules across the saga without "
-            "rewriting their sheets; if their choices no longer fit, "
-            "characters In Creation will show a ✘ until updated."
-        )
+        names = self.names
+        with saga.snapshot():
+            source = own_source(saga.saga_sources(), viewer, self.source_id)
+            kept = _kept(source, self.entry_id)
+            if source is not None and kept is not None:
+                alone = replace(source, entries=(kept,), deleted_ids=())
+                live = holders(everyone(saga), alone, catalog)
+                if live:
+                    names = told_of(live, lambda who: can_read(viewer, who), holder)
         says = (
-            f"These characters have {self.name}. {propagation}\n\n"
-            f"{bulleted(self.names)}"
+            f"Characters already have {self.name}:\n\n"
+            f"{bulleted(names)}\n\n"
+            f"{_propagation(is_virtue=self.is_virtue)}"
         )
         return agreeing(
             f"Save changes to {self.name}?", says, self.command, "Save anyway"
@@ -778,19 +800,7 @@ def _held_advice(name: str, names: tuple[str, ...], *, is_virtue: bool) -> str:
         each[0].lower() + each[1:] if each.startswith("A character ") else each
         for each in names
     )
-    if is_virtue:
-        return (
-            f"☞ Characters have {name} ({who}). Saving applies updated "
-            "modifiers, facts, and requirements across the saga without "
-            "rewriting their sheets (new grants apply when taken again); if "
-            "their choices no longer fit, characters In Creation will show a "
-            "✘ until updated."
-        )
-    return (
-        f"☞ Characters have {name} ({who}). Saving applies updated rules "
-        "across the saga without rewriting their sheets; if their choices no "
-        "longer fit, characters In Creation will show a ✘ until updated."
-    )
+    return f"☞ Characters have {name} ({who}). {_propagation(is_virtue=is_virtue)}"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -838,9 +848,12 @@ class EditHouseRuleForm:
         advice = _held_advice(name, names, is_virtue=is_virtue)
 
         def asks(box: _Box) -> Command | ActForm:
-            draft = ask(box, was, catalog, False, kept.id)
+            vf_entry = entry if isinstance(entry, VirtueOrFlaw) else None
+            draft = ask(box, was, catalog, False, kept.id, vf_entry)
             if held and draft_rules_changed(was, draft):
                 return ConfirmHouseRuleEdit(
+                    source_id=source.id,
+                    entry_id=kept.id,
                     name=name,
                     is_virtue=is_virtue,
                     names=names,

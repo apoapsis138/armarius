@@ -24,7 +24,7 @@ from ..catalog import (
     VirtueOrFlaw,
     VirtueSize,
 )
-from ..records import TakenEntry
+from ..records import Chosen, TakenEntry
 from .access import check_closed_classes
 from .breakdown import Breakdown, Line, entry_line
 from .context import RuleContext
@@ -375,18 +375,29 @@ def check_virtues_and_flaws_fit(context: RuleContext) -> tuple[Check, ...]:
         label = created.catalog.label(taken)
         problems: list[str] = []
         as_chosen = created.catalog.as_chosen(taken)
+        filled = {choice.blank for choice in as_chosen.choices}
+        defaults = tuple(
+            Chosen(blank=blank.name, value=blank.starts)
+            for blank in entry.asked_of(as_chosen)
+            if blank.starts and blank.name not in filled
+        )
+        effective = (
+            replace(as_chosen, choices=(*as_chosen.choices, *defaults))
+            if defaults
+            else as_chosen
+        )
         try:
-            created.catalog.check_choices(as_chosen)
+            created.catalog.check_choices(effective)
         except ValueError as error:
             problems.append(str(error))
         try:
-            entry.realm_for(taken.realm, as_chosen)
+            entry.realm_for(taken.realm, effective)
         except ValueError as error:
             problems.append(str(error))
         earlier = seen.setdefault(entry.id, [])
-        if not entry.has_room(as_chosen, earlier):
+        if not entry.has_room(effective, earlier):
             problems.append(f"{label} is held more times than the entry allows.")
-        earlier.append(as_chosen)
+        earlier.append(effective)
         if problems:
             words = " ".join(problems)
             found.append(

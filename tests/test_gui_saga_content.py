@@ -591,12 +591,27 @@ def test_a_long_box_and_a_long_notice_are_as_high_as_their_words(
     notice.close()
 
 
+def _set_description(box: FormWindow, text: str) -> None:
+    desc = rows(box)["Description"]
+    assert isinstance(desc, QPlainTextEdit)
+    desc.setPlainText(text)
+    press(box, "Save")
+
+
 def test_a_storyguide_writes_edits_and_confirms_live_virtue_house_rules(
     window: MainWindow, sagas: Path
 ):
     hidden = replace(GUNNAR, known=False, storyguide_id="sg1")
+    pack_virtue = {
+        **MARSH_BORN,
+        "id": "practice:warden",
+        "name": "Warden of the Fen",
+        "category": "social_status",
+        "status_class": "rights_of_men",
+        "not_applied": [{"effect": "Sworn to guard the fen.", "at_table": "story"}],
+    }
     path = made(sagas, ALYS, hidden)
-    practice(path, sagas)
+    practice(path, sagas, MARSH_BORN, FEN_LORE, pack_virtue)
     house_rules(window, path)
 
     def write_virtue(box: QDialog) -> None:
@@ -607,7 +622,7 @@ def test_a_storyguide_writes_edits_and_confirms_live_virtue_house_rules(
         assert "Realm" in rows(box)
         pick(box, "Realm", "magic")
         pick(box, "Choice 1", "ability")
-        assert "Choice 1 name" in rows(box) and "Choice 2" in rows(box)
+        assert {"Choice 1 name", "Choice 2"} <= set(rows(box))
         typed(box, "Choice 1 name", "craft")
         pick(box, "Modifier 1", "ability")
         pick(box, "Modifier 1 target", "chosen:craft")
@@ -615,26 +630,29 @@ def test_a_storyguide_writes_edits_and_confirms_live_virtue_house_rules(
         assert "Modifier 2" in rows(box)
         press(box, "Save")
 
+    def edit_pack(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        body = "\n".join(plain(box))
+        assert "Its Content pack gives this Virtue more than this box shows" in body
+        assert "Social Status class" in body
+        _set_description(box, "Guards the eastern fen.")
+
     def prose_edit(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
         body = "\n".join(plain(box))
-        assert "☞ Characters have Marsh-Born" in body
+        assert "☞ Characters have Marsh-Born" in body and "Gunnar" not in body
         assert "Alys" in body and "another storyguide" in body
-        assert "Gunnar" not in body
-        desc = rows(box)["Description"]
-        assert isinstance(desc, QPlainTextEdit)
-        desc.setPlainText("Raised on the fen.")
-        press(box, "Save")
+        _set_description(box, "Raised on the fen.")
 
     def rule_edit(box: QDialog) -> None:
-        assert isinstance(box, FormWindow)
-        assert "Kind" in rows(box)
+        assert isinstance(box, FormWindow) and "Kind" in rows(box)
         pick(box, "Size", "major")
         press(box, "Save")
 
     titles = answers(
         window,
         write_virtue,
+        edit_pack,
         prose_edit,
         rule_edit,
         asked("Cancel", "Alys", "A character another storyguide runs"),
@@ -642,24 +660,30 @@ def test_a_storyguide_writes_edits_and_confirms_live_virtue_house_rules(
         asked("Save anyway", "Alys", "A character another storyguide runs"),
     )
     press_on(page(window), "Add")
-    assert "house_rules:vf_gift_of_the" in entry_ids(path) or any(
-        eid.endswith(":vf_gift_of_the") for eid in entry_ids(path)
+    assert "practice:vf_gift_of_the" in entry_ids(path)
+
+    choose(window, "Warden of the Fen")
+    press_on(page(window), "Edit")
+    saved_warden = json.loads(
+        next(
+            entry.entry
+            for entry in sources(path)["Practice Pack"].entries
+            if entry.id == "practice:warden"
+        )
     )
+    assert (saved_warden["text"], saved_warden["status_class"]) == (
+        "Guards the eastern fen.",
+        "rights_of_men",
+    )
+    assert saved_warden["not_applied"] == pack_virtue["not_applied"]
 
     choose(window, "Marsh-Born")
-    press_on(page(window), "Edit")
-    # Prose edit applied directly without a confirmation dialog.
-    assert "Raised on the fen." in inspected(window)
-
-    # Rule edit cancelled keeps Minor size.
-    press_on(page(window), "Edit")
-    assert "Minor Virtue" in inspected(window)
-
-    # Rule edit confirmed with Save anyway updates Marsh-Born to Major.
-    press_on(page(window), "Edit")
-    assert "Major Virtue" in inspected(window)
+    for expected in ("Raised on the fen.", "Minor Virtue", "Major Virtue"):
+        press_on(page(window), "Edit")
+        assert expected in inspected(window)
     assert titles == [
         "Add a House Rule",
+        "Edit Warden of the Fen",
         "Edit Marsh-Born",
         "Edit Marsh-Born",
         "Save changes to Marsh-Born?",

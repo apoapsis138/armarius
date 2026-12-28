@@ -7,8 +7,9 @@ entry says, such as what its Content pack gave it, stays as it is written.
 from __future__ import annotations
 
 import json
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
+from types import MappingProxyType
 from typing import Final, Literal, cast
 
 from .. import catalog as catalog_queries
@@ -24,6 +25,7 @@ from ..catalog import (
 from ..records import (
     MAX_ID_LENGTH,
     Art,
+    Character,
     Form,
     SagaSource,
     SourceEntry,
@@ -51,6 +53,7 @@ from .virtue_drafts import (
 #: The source made for the first House rule of a saga that has none.
 DEFAULT_ABBREVIATION: Final = "HR"
 DEFAULT_TITLE: Final = "House Rules"
+_NO_HELD: Final[Mapping[str, frozenset[str]]] = MappingProxyType({})
 
 Written = dict[str, object]
 
@@ -242,7 +245,17 @@ class SaveHouseRule(SourceCommand):
             raise Refusal(f"{name} is another kind of entry.")
         if isinstance(self.draft, AbilityDraft) and self.draft.virtue is not None:
             raise Refusal("A Supernatural Virtue is only made with a new Ability.")
-        now = replace(was, entry=_rewritten(was.entry, entry, before, self.draft))
+        held_values: Mapping[str, frozenset[str]] = (
+            _held_choice_values(self.entry_id, change)
+            if isinstance(entry, VirtueOrFlaw)
+            else _NO_HELD
+        )
+        now = replace(
+            was,
+            entry=_rewritten(
+                was.entry, entry, before, self.draft, held_values=held_values
+            ),
+        )
         entries = tuple(now if each is was else each for each in source.entries)
         if now != was:
             if not self.confirmed and draft_rules_changed(before, self.draft):
@@ -359,8 +372,24 @@ def _refuse_if_broken(was: SagaSource, now: SagaSource, change: Change) -> None:
         raise Refusal(why)
 
 
+def _held_choice_values(entry_id: str, change: Change) -> dict[str, frozenset[str]]:
+    """Every saved choice value currently held on `entry_id`, grouped by blank."""
+    found: dict[str, set[str]] = {}
+    for stored in change.saga.find(Character):
+        for taken in stored.record.virtues_and_flaws:
+            if taken.id == entry_id:
+                for chosen in taken.choices:
+                    found.setdefault(chosen.blank, set()).add(chosen.value)
+    return {name: frozenset(values) for name, values in found.items()}
+
+
 def _rewritten(
-    stored: str, entry: Ability | Spell | VirtueOrFlaw, before: Draft, now: Draft
+    stored: str,
+    entry: Ability | Spell | VirtueOrFlaw,
+    before: Draft,
+    now: Draft,
+    *,
+    held_values: Mapping[str, frozenset[str]] = _NO_HELD,
 ) -> str:
     """The `stored` entry with only what differs between the two drafts
     written again."""
@@ -370,7 +399,7 @@ def _rewritten(
         and isinstance(before, VirtueFlawDraft)
         and isinstance(now, VirtueFlawDraft)
     ):
-        merged = merge_virtue_json(fields, entry, before, now)
+        merged = merge_virtue_json(fields, entry, before, now, held_values=held_values)
         if merged is None:
             return stored
         return json.dumps(merged, ensure_ascii=False, allow_nan=False)
