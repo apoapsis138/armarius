@@ -336,6 +336,16 @@
       "virtue_points": 10,
       "tainted_flaw_points": 5,
       "tainted_virtue_points": 5,
+      "grants": {
+        "entries": [
+          {
+            "id": "vf_the_gift"
+          },
+          {
+            "id": "vf_hermetic_magus"
+          }
+        ]
+      },
       "requires": [
         {
           "name": "Social Status",

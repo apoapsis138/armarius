@@ -6,7 +6,7 @@ from abc import abstractmethod
 from dataclasses import dataclass, replace
 from typing import ClassVar
 
-from ..catalog import EntryRef, Held, VirtueOrFlaw
+from ..catalog import Catalog, EntryRef, Held, VirtueOrFlaw
 from ..records import Character, SupernaturalRealm
 from ..rules import (
     VIRTUE_AND_FLAW_CHECKS,
@@ -17,6 +17,7 @@ from ..rules import (
     drop_entry,
     exchange_with_gifts,
     held_copy,
+    is_from_type,
     picks_apart,
     retake_with_gifts,
     settle_house,
@@ -107,7 +108,7 @@ class DropVirtueOrFlaw(_EntryCommand):
         return held
 
     def changed(self, context: RuleContext) -> Character:
-        _known_copy(context, context.character, self.copy_id, dropped=True)
+        _known_copy(context.catalog, context.character, self.copy_id, dropped=True)
         return settle_house(context, drop_entry(context.character, self.copy_id))
 
 
@@ -145,14 +146,14 @@ class ChangeVirtuesAndFlaws(Command):
         """The character after it. ValueError if any of it can't be done."""
         character = context.character
         for copy_id in self.drops:
-            _known_copy(context, character, copy_id, dropped=True)
+            _known_copy(context.catalog, character, copy_id, dropped=True)
             now = replace(context, character=character)
             character = settle_house(now, drop_entry(character, copy_id))
         for take in self.takes:
             now = replace(context, character=character)
             if take.instead_of:
                 own, of_house = picks_apart(context.catalog, take.entry, take.picks)
-                _known_copy(context, character, take.instead_of)
+                _known_copy(context.catalog, character, take.instead_of)
                 chosen = exchange_with_gifts if take.exchange else retake_with_gifts
                 taken = chosen(now, take.instead_of, take.entry, own, take.realm)
                 character = settle_house(now, taken, of_house)
@@ -194,14 +195,18 @@ class ChangeVirtuesAndFlaws(Command):
 
 
 def _known_copy(
-    context: RuleContext, character: Character, copy_id: str, *, dropped: bool = False
+    catalog: Catalog, character: Character, copy_id: str, *, dropped: bool = False
 ) -> None:
     """ValueError unless they hold a copy with that id that the catalog has, or
-    one to be `dropped` whose source is out of play."""
+    one to be `dropped` whose source is out of play. What their type gives stays
+    while they are In Creation (DE p. 63)."""
     held = held_copy(character, copy_id)
     if held is None:
         raise ValueError("They don't have that Virtue or Flaw.")
-    if dropped and context.catalog.set_aside(held.id):
+    creating = character.play_state == "In Creation"
+    if dropped and creating and held.grant and is_from_type(catalog, held.grant):
+        raise ValueError("Their type gives them that, so it can't be dropped.")
+    if dropped and catalog.set_aside(held.id):
         return
-    if not isinstance(context.catalog.get(held.id), VirtueOrFlaw):
+    if not isinstance(catalog.get(held.id), VirtueOrFlaw):
         raise ValueError("The catalog has no such Virtue or Flaw.")

@@ -20,6 +20,7 @@ from .changed_in_play import (
     status_refusal,
     touches_abilities,
 )
+from .character_types import as_new_type, steps_emptied, with_type_gifts
 from .characteristics import age, characteristic_roll, characteristic_total, size_total
 from .checklist import CHARACTER_CHECKS, CHECKS_BY_PART, CreationPart
 from .condition import FATIGUE_LEVELS, wound_ranges
@@ -82,6 +83,7 @@ from .grants import (
     exchange_with_gifts,
     fits_slot,
     grant_ability,
+    is_from_type,
     retake_with_gifts,
     take_with_gifts,
 )
@@ -273,6 +275,7 @@ __all__ = [
     "art_total",
     "as_art",
     "as_created",
+    "as_new_type",
     "award_confidence",
     "bare_casting_score",
     "base_botch_dice",
@@ -348,6 +351,7 @@ __all__ = [
     "is_begun",
     "is_free_from_kind",
     "is_from_creation",
+    "is_from_type",
     "is_given_free",
     "is_lost",
     "is_of_the_order",
@@ -407,6 +411,7 @@ __all__ = [
     "spends_of",
     "starting_spell_limit",
     "status_refusal",
+    "steps_emptied",
     "switch_tradition",
     "switched",
     "take_and_settle_house",
@@ -419,6 +424,7 @@ __all__ = [
     "with_every_roll",
     "with_realms",
     "with_reputation",
+    "with_type_gifts",
     "worst",
     "wound_ranges",
     "year_left",

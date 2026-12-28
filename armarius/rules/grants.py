@@ -1,4 +1,4 @@
-"""What a House, a Mythic Companion kind or a Virtue or Flaw gives, and how it
+"""What a House, a type, a Mythic Companion kind or a Virtue or Flaw gives, and how it
 stands with the character who has it.
 
 Pattern: Strategy reduced to a catalog entry. Each giver is data in the one
@@ -20,6 +20,7 @@ from ..catalog import (
     OpenSlot,
     PickOne,
     RequiredFlaw,
+    VirtueFlawAllowance,
     VirtueOrFlaw,
 )
 from ..records import (
@@ -324,9 +325,9 @@ def give(
     was, with its copy id or specialty and all it gave in turn, and the rest
     goes, with all that gave. Where `keep_existing` is true, an entry already
     held outside `among` satisfies the gift without being marked or replaced.
-    Where what they hold leaves no room for what a House gives, a copy of it
-    they paid for becomes the House's, or goes if they have the House's
-    already. Of the rest that is new, what is given outright is left out where
+    Where what they hold leaves no room for what a House or their type gives, a
+    copy of it they paid for becomes the giver's, or goes if they have the
+    giver's already. Of the rest that is new, what is given outright is left out where
     there is no room for it, and so is a required Flaw however it was picked.
     ValueError for any other pick they can't take again."""
     before = with_copy_ids(context.character)
@@ -429,9 +430,9 @@ class Given:
 def _paid_copies(
     catalog: Catalog, character: Character, given: Given
 ) -> tuple[TakenEntry, ...]:
-    """Each copy of what a House gives that they took themselves. Only a
-    House's gift makes a copy they paid for free."""
-    if not given.mark.by_house:
+    """Each copy of what a House or their type gives that they took themselves.
+    Only such a gift makes a copy they paid for free."""
+    if not (given.mark.by_house or is_from_type(catalog, given.mark)):
         return ()
     return paid_copies(catalog, character, given.entry)
 
@@ -664,6 +665,12 @@ def _no_room(context: RuleContext, giver: str, ref: EntryRef, remedy: str) -> st
 def _from(gifts: tuple[Gift, ...], grant: Grant) -> bool:
     """Whether whoever gives `gifts` gave it."""
     return any(_giver(grant) == _giver(gift.mark) for gift in gifts)
+
+
+def is_from_type(catalog: Catalog, grant: Grant) -> bool:
+    """Whether a type of character gave it. No pack has a type's entry, so it is
+    known whatever is in play."""
+    return isinstance(catalog.known(grant.by), VirtueFlawAllowance)
 
 
 def _giver(grant: Grant) -> tuple[object, ...]:

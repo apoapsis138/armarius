@@ -38,7 +38,7 @@ from .creation import (
     worst,
 )
 from .experience import creation_stages
-from .grants import check_gifts
+from .grants import check_gifts, is_from_type
 from .modifiers import collect_modifiers, entries_paid_for, held_entries
 from .mythic_kinds import (
     is_free_from_kind,
@@ -270,12 +270,14 @@ def _paid(giver: VirtueFlawAllowance | MythicCompanionKind, points: int) -> Line
 
 
 def is_given_free(context: RuleContext, taken: TakenEntry) -> bool:
-    """Whether a House, a kind or another Virtue or Flaw gave it at no cost, so
-    that it is outside every limit on points and on Minor Flaws (DE p. 63)."""
+    """Whether a House, their type, a kind or another Virtue or Flaw gave it at
+    no cost, so that it is outside every limit on points and on Minor Flaws (DE
+    p. 63)."""
     grant = taken.grant
     if grant is None:
         return False
     given = grant.by_house or bool(grant.by_copy)
+    given = given or is_from_type(context.catalog, grant)
     return given or is_free_from_kind(context.catalog, kind_in_force(context), taken)
 
 

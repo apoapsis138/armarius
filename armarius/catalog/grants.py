@@ -253,8 +253,9 @@ class Grants(Authored):
 
 
 def check_chosen(entry: CatalogEntry, *names: str) -> None:
-    """ValueError if what a House or a kind of Mythic Companion gives has a
-    Reputation or a Personality Trait in it, or an Ability named by a blank."""
+    """ValueError if what a House, a type of character or a kind of Mythic
+    Companion gives has a Reputation or a Personality Trait in it, or an Ability
+    named by a blank."""
     for name in names:
         with naming(name):
             given: Grants = getattr(entry, name)
