@@ -577,7 +577,6 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
                     source_id=source_id,
                     entries=source_entries(read_pack(prose_pack)),
                     instead_of=cur,
-                    keeping=(),
                 )
             ).result(5),
             Applied,
@@ -617,7 +616,6 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
                     source_id=source_id,
                     entries=bad_entries,
                     instead_of=cur,
-                    keeping=(),
                 ),
                 reason="invalid",
             )

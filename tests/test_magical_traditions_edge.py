@@ -212,7 +212,6 @@ def test_or_minors_mix_house_overlap_and_entry_order_lock(tmp_path: Path) -> Non
                 source_id=source_id,
                 entries=source_entries(read_pack(bad_dir)),
                 instead_of=cur,
-                keeping=(),
             ),
             reason="invalid",
         )

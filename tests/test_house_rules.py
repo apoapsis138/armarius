@@ -51,7 +51,7 @@ from armarius.commands import (
     VirtueFlawDraft,
     draft_of,
 )
-from armarius.port import Told
+from armarius.port import Act
 from armarius.records import (
     AbilityXp,
     Character,
@@ -797,7 +797,7 @@ def test_a_source_disabled_while_it_cannot_be_read_is_not_put_in_play(
 
 
 @pytest.mark.parametrize("changing", [False, True])
-def test_a_pack_does_not_take_the_place_of_what_was_written_here(
+def test_a_pack_update_keeps_house_rules_written_or_changed_here(
     tmp_path: Path, path: Path, changing: bool
 ):
     with writer_on(path) as writer:
@@ -811,18 +811,21 @@ def test_a_pack_does_not_take_the_place_of_what_was_written_here(
         folder = pack(tmp_path / "newer", FEN_LORE, MARSH_BORN)
         with SagaReader.open(path) as saga:
             catalog = writer.catalog_for(saga)
-            told = port.bring_in(folder, saga, DESKTOP, lambda: catalog)
-        assert isinstance(told, Told)
-        said = "Its name belongs to Practice Pack, which has House rules written or"
-        assert said in told.words
+            act = port.bring_in(folder, saga, DESKTOP, lambda: catalog)
+        assert isinstance(act, Act)
         replacing = ReplaceSource(
             actor=Desk(),
             source_id=source_id,
             instead_of=source.entries,
             entries=source_entries(read_pack(folder)),
-            keeping=(),
         )
-        assert_refused_unchanged(writer, path, replacing, match=said)
+        assert isinstance(answer(writer, replacing), Applied)
+        after = own(path)
+        assert "practice:marsh_born" in {e.id for e in after.entries}
+        if changing:
+            assert "Night Lore" in kept(after, "practice:fen_lore").entry
+        else:
+            assert kept(after, "practice:ab_night_lore").delivered is None
 
 
 def test_a_house_rule_deleted_and_written_again_is_deleted_no_longer(

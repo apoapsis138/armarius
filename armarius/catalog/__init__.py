@@ -126,6 +126,17 @@ from .holdings import (
     unfit_message,
 )
 from .loader import DATA_DE, load_catalog, load_definitive_edition, load_pack
+from .pack_merge import (
+    CONFLICT_CHOICES,
+    Conflict,
+    ConflictChoice,
+    Copies,
+    FieldDiff,
+    Replacement,
+    collision_message,
+    replacement,
+    titled,
+)
 from .packs import (
     DEFAULT_PACK_LIMITS,
     PACK_FORMAT_VERSION,
@@ -152,8 +163,6 @@ from .shapes import (
     folded,
 )
 from .sources import (
-    Copies,
-    Replacement,
     abbreviation_problem,
     catalog_problem,
     entries_using,
@@ -162,13 +171,10 @@ from .sources import (
     problem_beside,
     problem_if_played,
     problem_of,
-    replacement,
     saga_catalog,
     source_entries,
-    titled,
     used_by,
     users_of,
-    written_here,
 )
 from .tables import CitedTable, TableRow
 from .virtues import (
@@ -213,6 +219,7 @@ __all__ = [
     "ABILITY_TYPES",
     "AIMED_BY",
     "BOOK_CODES",
+    "CONFLICT_CHOICES",
     "DATA_DE",
     "DEFAULT_PACK_LIMITS",
     "DE_BOOK",
@@ -267,6 +274,8 @@ __all__ = [
     "Closes",
     "ColumnType",
     "Condition",
+    "Conflict",
+    "ConflictChoice",
     "Copies",
     "CreatedAsAnotherHouse",
     "CreationChange",
@@ -280,6 +289,7 @@ __all__ = [
     "FactName",
     "FactOfBlank",
     "FeltAs",
+    "FieldDiff",
     "FieldRole",
     "GainAdvice",
     "GiftManner",
@@ -373,6 +383,7 @@ __all__ = [
     "check_modifier_aim",
     "check_pack_name",
     "check_target",
+    "collision_message",
     "copies_held",
     "entries_named",
     "entries_using",
@@ -405,5 +416,4 @@ __all__ = [
     "unfit_message",
     "used_by",
     "users_of",
-    "written_here",
 ]

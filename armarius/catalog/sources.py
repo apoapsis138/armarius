@@ -17,18 +17,16 @@ from ..records import (
     NonBlankText,
     SagaSource,
     SourceEntry,
-    TakenEntry,
 )
-from .blanks import Blank
 from .contents import Catalog, OutOfPlay, PackInfo
 from .entries import MagicalTradition
-from .grants import Choice, Grants, OpenSlot, PickOne, RequiredFlaw
 from .loader import CatalogBuild
+from .pack_merge import entry_fields, titled
 from .packs import PACK_FORMAT_VERSION, ReadPack
 from .reading import CatalogError, parse_entry
-from .references import REFERENCE_CHECKS, given_by, virtues_given
-from .shapes import BOOK_CODES, NAME_BLANK, CatalogEntry
-from .virtues import VirtueOrFlaw, entry_ids_in, ids_chosen
+from .references import REFERENCE_CHECKS, virtues_given
+from .shapes import BOOK_CODES, CatalogEntry
+from .virtues import entry_ids_in, ids_chosen
 
 Labelled = tuple[str, CatalogEntry]
 #: An entry by its id, if anything says what it is.
@@ -61,26 +59,6 @@ def _raw_entries(text: str, label: str) -> list[dict[str, Any]]:
         return cast("dict[str, list[dict[str, Any]]]", json.loads(text))["entries"]
     except ValueError, RecursionError:
         raise CatalogError(f"{label}: isn't JSON a saga can keep.") from None
-
-
-def _fields(entry: str) -> dict[str, object]:
-    """What an entry's JSON says, or nothing if it is no entry at all."""
-    try:
-        raw: object = json.loads(entry)
-    except ValueError, RecursionError:
-        return {}
-    return cast("dict[str, object]", raw) if isinstance(raw, dict) else {}
-
-
-def titled(entry: SourceEntry) -> tuple[str, str]:
-    """The kind and the name `entry` is written with, whether or not this
-    version can read the rest of it."""
-    fields = _fields(entry.entry)
-    kind, name = fields.get("kind"), fields.get("name")
-    return (
-        kind.replace("_", " ").title() if isinstance(kind, str) else "Entry",
-        NAME_BLANK.sub(r"\1", name) if isinstance(name, str) else entry.id,
-    )
 
 
 def saga_catalog(books: Catalog, sources: Sequence[SagaSource]) -> Catalog:
@@ -254,7 +232,7 @@ def entries_using(
             kept.id
             for kept in source.entries
             if kept.id not in readable | {entry_id}
-            and entry_id in _words_in(_fields(kept.entry))
+            and entry_id in _words_in(entry_fields(kept.entry))
         }
     return tuple(e for source in sources for e in source.entries if e.id in using)
 
@@ -292,190 +270,6 @@ def used_by(
     return [each for each in sources if each.id != source.id and each.prefix in used]
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Replacement:
-    """What a pack brought in again makes of the source it replaces."""
-
-    added: tuple[SourceEntry, ...]
-    changed: tuple[SourceEntry, ...]
-    #: Gone from the pack, and staying as they were: held, or needed by one
-    #: that is.
-    kept: tuple[SourceEntry, ...]
-    removed: tuple[SourceEntry, ...]
-    #: Held, and another kind of entry now, asking for other choices or to be
-    #: taken fewer times, so that what a character has no longer fits.
-    unfit: tuple[SourceEntry, ...]
-    #: The source's entries from then on.
-    entries: tuple[SourceEntry, ...]
-
-
-#: One character's copies of an entry, none for one that isn't taken as a copy.
-Copies = tuple[TakenEntry, ...]
-
-
-def replacement(
-    source: SagaSource,
-    delivered: Sequence[SourceEntry],
-    held: Mapping[str, Collection[Copies]],
-    catalog: Catalog,
-) -> Replacement:
-    """`source` with the entries now `delivered`, while the ids in `held` are on
-    someone's sheet, each with the copies every character has of it. `catalog`
-    is what the saga is played by."""
-    was = {entry.id: entry for entry in source.entries}
-    now = {entry.id: entry for entry in delivered}
-    staying = _with_what_they_use(held, source, catalog).keys() - now.keys()
-    kept = tuple(entry for entry in source.entries if entry.id in staying)
-    changed = [e for e in delivered if e.id in was and not _alike(was[e.id], e)]
-    return Replacement(
-        added=tuple(entry for entry in delivered if entry.id not in was),
-        changed=tuple(changed),
-        kept=kept,
-        removed=tuple(
-            e for e in source.entries if e.id not in now and e.id not in staying
-        ),
-        unfit=tuple(
-            e for e in changed if e.id in held and not _fits(was[e.id], e, held[e.id])
-        ),
-        entries=(*delivered, *kept),
-    )
-
-
-def _with_what_they_use(
-    ids: Collection[str], source: SagaSource, catalog: Catalog
-) -> dict[str, CatalogEntry | None]:
-    """Those of `ids` that are `source`'s, and all else of it that they name."""
-    read = _read(source)
-    known = {entry.id: entry for _, entry in read.entries}
-    any_known = _known_by(catalog, {source.id: read})
-    found = {
-        entry.id: known.get(entry.id) for entry in source.entries if entry.id in ids
-    }
-    waiting = [entry for entry in found.values() if entry is not None]
-    while waiting:
-        used = _ids_used(waiting, any_known)
-        more = {i: known[i] for i in used if i in known.keys() - found}
-        found |= more
-        waiting = list(more.values())
-    return found
-
-
-def _alike(one: SourceEntry, other: SourceEntry) -> bool:
-    return json.loads(one.entry) == json.loads(other.entry)
-
-
-def _required_shape(grants: Grants) -> object:
-    """Structural equality key for `MagicalTradition.required`, ignoring
-    display-only wording (`name` and `about`) while keeping entry order."""
-    return (
-        grants.entries,
-        frozenset(grants.abilities),
-        frozenset(grants.reputations),
-        frozenset((pick.key, frozenset(pick.options)) for pick in grants.picks),
-        frozenset(
-            (
-                slot.key,
-                slot.kind,
-                slot.size,
-                slot.category,
-                slot.outside_category,
-                slot.or_minors,
-                slot.entry,
-            )
-            for slot in grants.slots
-        ),
-        frozenset(
-            (flaw.key, flaw.entry, flaw.size, flaw.substitute) for flaw in grants.flaws
-        ),
-    )
-
-
-def _fits(was: SourceEntry, now: SourceEntry, held: Collection[Copies]) -> bool:
-    """Whether what was chosen for a held entry still fits it, and each character
-    may still have the copies they do."""
-    if titled(was)[0] != titled(now)[0]:
-        return False
-    try:
-        before, after = parse_entry(was.entry, ""), parse_entry(now.entry, "")
-    except CatalogError:  # Nothing says what this version can't read asked for.
-        return True
-    if not _still_gives(after, before):
-        return False
-    if (
-        isinstance(before, MagicalTradition)
-        and isinstance(after, MagicalTradition)
-        and (
-            {(g.slot, g.entry, bool(g.or_similar)) for g in before.house_gifts}
-            != {(g.slot, g.entry, bool(g.or_similar)) for g in after.house_gifts}
-            or _required_shape(before.required) != _required_shape(after.required)
-        )
-    ):
-        return False
-    if not (isinstance(before, VirtueOrFlaw) and isinstance(after, VirtueOrFlaw)):
-        blanks = (set(NAME_BLANK.findall(each.name)) for each in (before, after))
-        return next(blanks) == next(blanks)
-    if after.choices_differ and not before.choices_differ:
-        return False
-    if after.choice_groups and after.choice_groups != before.choice_groups:
-        return False
-    if after.own_realm not in (None, before.own_realm):
-        return False
-    if after.realm_blank not in ("", before.realm_blank) or (
-        _may_be_supernatural(before) != _may_be_supernatural(after)
-    ):
-        return False
-    if any(_too_many(after, each) and not _too_many(before, each) for each in held):
-        return False
-    asked = {blank.name: blank for blank in after.asks}
-    return asked.keys() == {blank.name for blank in before.asks} and all(
-        _takes_what(asked[blank.name], blank) for blank in before.asks
-    )
-
-
-def _may_be_supernatural(entry: VirtueOrFlaw) -> bool:
-    return "supernatural" in entry.all_categories
-
-
-def _too_many(entry: VirtueOrFlaw, copies: Copies) -> bool:
-    """Whether one character can't have all of `copies` of `entry`."""
-    return any(not entry.has_room(copy, copies[:at]) for at, copy in enumerate(copies))
-
-
-def _still_gives(now: CatalogEntry, was: CatalogEntry) -> bool:
-    """Whether each choice among what `was` gives is one `now` gives too, and
-    takes every answer it did."""
-    after = {choice.key: choice for choice in _choices(now)}
-    return all(_answers_still(after.get(each.key), each) for each in _choices(was))
-
-
-def _choices(entry: CatalogEntry) -> Iterator[Choice]:
-    for given in given_by(entry).values():
-        yield from given.choices
-
-
-def _answers_still(now: Choice | None, was: Choice) -> bool:
-    if isinstance(now, PickOne) and isinstance(was, PickOne):
-        return set(was.options) <= set(now.options)
-    if isinstance(now, OpenSlot) and isinstance(was, OpenSlot):
-        return replace(was, name=now.name, about=now.about) == now
-    if isinstance(now, RequiredFlaw) and isinstance(was, RequiredFlaw):
-        return replace(was, name=now.name) == now
-    return False
-
-
-def _takes_what(now: Blank, was: Blank) -> bool:
-    """Whether every answer to `was` is still one to `now`."""
-    return (
-        (now.kind, now.several, now.if_chosen) == (was.kind, was.several, was.if_chosen)
-        and set(was.ids) <= set(now.ids)
-        and (not now.types or bool(was.types) and set(was.types) <= set(now.types))
-        and (not now.no_languages or was.no_languages)
-        and (now.count is None or was.count is not None and was.count <= now.count)
-        and (not was.or_none or bool(now.or_none))
-        and set(now.leaves_out) <= set(was.leaves_out)
-    )
-
-
 def _read(source: SagaSource) -> _Read:
     entries: list[Labelled] = []
     problems: list[str] = []
@@ -508,31 +302,6 @@ def abbreviation_problem(
     if asked in {NonBlankText(s.abbreviation) for s in sources if s != editing}:
         return f"The saga already has a source called {asked.text}."
     return ""
-
-
-def written_here(source: SagaSource) -> str:
-    """Why a pack's newer copy can't take the place of `source`: it has House
-    rules written or changed in the saga. Nothing if it has none."""
-    if all(_as_delivered(entry, source.title) for entry in source.entries):
-        return ""
-    return (
-        f"Its name belongs to {source.title}, which has House rules written or "
-        "changed in this saga. Replacing them would lose them. To have both, give "
-        "the pack another name."
-    )
-
-
-def _as_delivered(entry: SourceEntry, title: str) -> bool:
-    """Whether `entry` is as its pack brought it, but for citing its source's
-    new `title`."""
-    if entry.delivered is None or entry.entry == entry.delivered:
-        return entry.delivered is not None
-    now, was = _fields(entry.entry), _fields(entry.delivered)
-    return bool(now) and (
-        now == was
-        or now.get("book") == title
-        and {**now, "book": was.get("book")} == was
-    )
 
 
 def problem_of(source: SagaSource, catalog: Catalog) -> str:

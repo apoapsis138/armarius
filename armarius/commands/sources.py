@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 from typing import cast
 
 from .. import catalog as catalog_queries
-from ..catalog import MagicalTradition
+from ..catalog import CONFLICT_CHOICES, ConflictChoice, MagicalTradition
 from ..records import (
     MAX_PACK_NAME_LENGTH,
     Character,
@@ -211,43 +211,79 @@ class SwitchSource(SourceCommand):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ReplaceSource(SourceCommand):
-    """Have a Content pack's entries in place of those it brought before. One the
-    pack has no more stays as it was while a character has it, or something they
-    have needs it."""
+    """Apply a three-way update from a newer Content pack copy onto an existing
+    source: untouched entries take updates, locally edited entries stay or
+    resolve conflicts via `choices`, deleted pack ids stay deleted, entries gone
+    from the pack stay as local rules, and local-only entries stay untouched."""
 
     source_id: str
     #: The source's entries as whoever asked saw them, for them to be asked
     #: again if they have changed.
     instead_of: tuple[SourceEntry, ...]
     entries: tuple[SourceEntry, ...]
-    #: The ids of those that stay though the pack has them no more, as whoever
-    #: asked was told, for the same reason.
-    keeping: tuple[str, ...]
+    #: Per-conflict choices, each `(entry_id, "saga" | "pack")`.
+    choices: tuple[tuple[str, ConflictChoice], ...] = ()
+    #: Optional optimistic snapshots of `deleted_ids` and `title`.
+    instead_of_deleted: tuple[str, ...] | None = None
+    instead_of_title: str | None = None
 
     def apply(self, change: Change) -> str:
         sources = change.saga.saga_sources()
         source = called(sources, self.source_id)
-        if why := catalog_queries.written_here(source):
-            raise Refusal(why)
+        if _source_changed(
+            source, self.instead_of, self.instead_of_deleted, self.instead_of_title
+        ):
+            raise Refusal(f"{source.title} has changed since. Look it over again.")
+        choice_map = _validated_choices(self.choices)
         held = held_from(source, change)
         now = catalog_queries.replacement(
-            source, self.entries, catalog_queries.copies_held(held), change.catalog
+            source, self.entries, catalog_queries.copies_held(held), choice_map
         )
+        if why := catalog_queries.collision_message(source, now.collisions):
+            raise Refusal(why)
+        conflict_ids = {conflict.saga.id for conflict in now.conflicts}
+        if choice_map.keys() != conflict_ids:
+            raise Refusal(
+                "Choose whether to keep the saga's copy or take the pack's for "
+                "each conflicting House rule."
+            )
         unfit = catalog_queries.unfit_holdings(now, held)
         lines = catalog_queries.told_of(unfit, lambda who: can_read(change.viewer, who))
         if why := catalog_queries.unfit_message(lines):
             raise Refusal(why)
-        if (source.entries, tuple(entry.id for entry in now.kept)) != (
-            self.instead_of,
-            self.keeping,
-        ):
-            raise Refusal(f"{source.title} has changed since. Look it over again.")
         others = [s for s in sources if s.id != source.id]
-        source = source.with_entries(now.entries)
-        if why := catalog_queries.problem_beside(source, others, change.catalog):
+        updated = replace(source, entries=now.entries)
+        if why := catalog_queries.problem_beside(updated, others, change.catalog):
             raise Refusal(why)
-        change.write.keep_source(source)
+        if updated != source:
+            change.write.keep_source(updated)
         return f"{source.title} was replaced by a newer copy of its pack."
+
+
+def _source_changed(
+    source: SagaSource,
+    instead_of: tuple[SourceEntry, ...],
+    instead_of_deleted: tuple[str, ...] | None,
+    instead_of_title: str | None,
+) -> bool:
+    if source.entries != instead_of:
+        return True
+    if instead_of_deleted is not None and source.deleted_ids != instead_of_deleted:
+        return True
+    return instead_of_title is not None and source.title != instead_of_title
+
+
+def _validated_choices(
+    choices: tuple[tuple[str, ConflictChoice], ...],
+) -> dict[str, ConflictChoice]:
+    seen: dict[str, ConflictChoice] = {}
+    for entry_id, pick in choices:
+        if entry_id in seen:
+            raise Refusal("Each conflict may only be answered once.")
+        if pick not in CONFLICT_CHOICES:
+            raise Refusal("Choose whether to keep the saga's copy or take the pack's.")
+        seen[entry_id] = pick
+    return seen
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
