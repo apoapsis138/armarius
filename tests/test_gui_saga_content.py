@@ -53,7 +53,11 @@ from sources_kit import (
     with_sources,
 )
 
-from armarius.commands import Applied, Desk, SwitchSource
+from armarius.commands import (
+    Applied,
+    Desk,
+    SwitchSource,
+)
 from armarius.gui.cards import ClickableCard
 from armarius.gui.content_page import SAGA_CONTENT, SagaContentPage
 from armarius.gui.form_window import TALLEST, FormWindow
@@ -354,34 +358,40 @@ def test_a_pack_brought_in_again_lists_what_changes(
     content(window, path)
     newer = pack(sagas / "newer", {**MARSH_BORN, "text": "Changed."}, FEN_LORE)
     changes = (
-        "New\n•\nAbility: Fen Lore",
-        "Changed\n•\nVirtue: Marsh-Born (held by Alys: the elder)",
-        "No longer in the pack, removed\n•\nFlaw: Restless",
+        "Updated",
+        "Virtue: Marsh-Born (held by Alys: the elder)",
+        "New",
+        "Ability: Fen Lore",
+        "Gone from pack",
+        "Flaw: Restless",
     )
-    stays = "No longer in the pack, kept because a character has it"
-    no_change = f"It would change nothing. {stays}:\n• Virtue: Marsh-Born"
     titles = answers(
         window,
         asked("Cancel", *changes),
         asked("Replace", *changes),
         told("The saga already has this copy of it."),
-        asked("Replace", f"{stays}\n•\nVirtue: Marsh-Born", "New\n•\nFlaw: Restless"),
-        told(no_change),
         told("another kind of entry now", "• Alys: the elder: Marsh-Born"),
+        asked("Replace", "Gone from pack", "Virtue: Marsh-Born"),
+        told("The saga already has this copy of it."),
     )
     before = sources(path)
     from_folder(newer)
     assert sources(path) == before
     from_folder(newer)
-    entries = {each.id for each in sources(path)["Practice Pack"].entries}
-    assert entries == {"practice:marsh_born", "practice:fen_lore"}
+    after = {each.id: each for each in sources(path)["Practice Pack"].entries}
+    assert after.keys() == {
+        "practice:marsh_born",
+        "practice:fen_lore",
+        "practice:restless",
+    }
+    assert after["practice:restless"].delivered is None
     from_folder(newer)
-    fewer = pack(sagas / "fewer", FEN_LORE, OFTEN)
-    from_folder(fewer)
-    from_folder(fewer)
     from_folder(pack(sagas / "wrong", {**MARSH_BORN, "kind": "flaw"}))
+    fewer = pack(sagas / "fewer", FEN_LORE)
+    from_folder(fewer)
+    from_folder(fewer)
     ask, no = "Replace Practice Pack?", "Pack not imported"
-    assert titles == [ask, ask, no, ask, no, no]
+    assert titles == [ask, ask, no, no, ask, no]
 
 
 @pytest.mark.shows("tab/content/Books | Books > Saga Sources")

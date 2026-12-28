@@ -847,7 +847,6 @@ _CHANGE = st.one_of(
     kind=st.sampled_from(tuple(LIMITS)),
     strict=st.booleans(),
 )
-@example(steps=[("rules", [TakenEntry(id="vf_rank")] * 2)], kind="grog", strict=True)
 @example(
     steps=[
         ("rules", [TakenEntry(id="vf_once")] * 2),

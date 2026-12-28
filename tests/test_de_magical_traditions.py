@@ -40,6 +40,7 @@ from armarius.commands import (
     RecordsRead,
     RemoveSource,
     ReplaceSource,
+    SourceSnapshot,
     SwitchSource,
     SwitchTradition,
     TakeVirtueOrFlaw,
@@ -569,15 +570,14 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
             name="ep",
         )
         with SagaReader.open(path) as saga:
-            cur = saga.saga_sources()[0].entries
+            cur_src = saga.saga_sources()[0]
         assert isinstance(
             writer.submit(
                 ReplaceSource(
                     actor=Desk(),
                     source_id=source_id,
                     entries=source_entries(read_pack(prose_pack)),
-                    instead_of=cur,
-                    keeping=(),
+                    instead_of=SourceSnapshot.of(cur_src),
                 )
             ).result(5),
             Applied,
@@ -608,7 +608,7 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
             )
             bad_entries = source_entries(read_pack(bad_pack))
             with SagaReader.open(path) as saga:
-                cur = saga.saga_sources()[0].entries
+                cur_src = saga.saga_sources()[0]
             assert_refused_unchanged(
                 writer,
                 path,
@@ -616,8 +616,7 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
                     actor=Desk(),
                     source_id=source_id,
                     entries=bad_entries,
-                    instead_of=cur,
-                    keeping=(),
+                    instead_of=SourceSnapshot.of(cur_src),
                 ),
                 reason="invalid",
             )

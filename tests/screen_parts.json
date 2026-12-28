@@ -1536,7 +1536,7 @@
 {"screen": "tab/content/Handouts", "part": "Handouts > Share", "kind": "control", "left": "virtual tabletop, ported after 6.0.0"},
 {"screen": "tab/content/Handouts", "part": "Handouts > Show", "kind": "control", "left": "virtual tabletop, ported after 6.0.0"},
 {"screen": "tab/content/House Rules", "part": "House Rules > The house rules", "kind": "section", "id": "section-house-rules", "verbs": ["add", "remove", "edit"], "on_screen": true, "test": "tests/test_gui_saga_content.py::test_a_storyguide_writes_changes_and_deletes_a_house_rule"},
-{"screen": "tab/content/House Rules", "part": "House Rules > Move to Source", "kind": "control", "moment": 2},
+{"screen": "tab/content/House Rules", "part": "House Rules > Move to Source", "kind": "control", "on_screen": true, "test": "tests/test_gui_move_and_pack_update.py::test_a_storyguide_moves_house_rules_between_sources"},
 {"screen": "tab/content/House Rules", "part": "Inspector: House Rules records", "kind": "inspector", "id": "gap 55", "on_screen": true, "test": "tests/test_gui_saga_content.py::test_the_inspector_says_all_of_a_house_rule_even_one_it_cannot_read"},
 {"screen": "tab/content/Mystery Cults", "part": "Mystery Cults > Degrees", "kind": "section", "id": "section-content-cult-degrees", "verbs": ["add", "remove", "edit"], "moment": 6},
 {"screen": "tab/content/Mystery Cults", "part": "Mystery Cults > The Saga's Mystery Cults", "kind": "section", "id": "section-content-cults", "verbs": ["add", "remove", "edit"], "moment": 6},
