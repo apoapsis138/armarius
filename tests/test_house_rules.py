@@ -42,7 +42,6 @@ from armarius.commands import (
     GivenAbilityDraft,
     GivenReputationDraft,
     ModifierDraft,
-    Refused,
     ReplaceSource,
     SaveHouseRule,
     Seat,
@@ -298,8 +297,7 @@ def test_editing_a_live_house_rule_applies_without_rewriting_characters_and_mark
         tx.put(gunnar_playing)
     with writer_on(path) as writer:
         unconfirmed = edit(own(path), lore.id, NIGHT_LORE)
-        refused = answer(writer, unconfirmed)
-        assert isinstance(refused, Refused) and "• Alys" in refused.words
+        refused = assert_refused_unchanged(writer, path, unconfirmed, match="• Alys")
         assert (
             "• A character another storyguide runs" in refused.words
             and "Gunnar" not in refused.words
