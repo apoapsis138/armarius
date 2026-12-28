@@ -1,4 +1,11 @@
+---
+status: superseded
+---
+
 # A section's Add, Edit and Delete come from one core table
+
+Status: Superseded by [ADR 0051](0051-the-core-defines-the-port-the-desktop-draws.md):
+a sheet's acts come with its view, and `section_verbs.py` and the More menu are gone.
 
 `section_verbs.py` maps a record and one of its sheet's sections to that
 section's Add, Edit and Delete (`SectionOps`), through a plain dict of

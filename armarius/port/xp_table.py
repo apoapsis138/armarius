@@ -1,5 +1,5 @@
-"""The Abilities a creation step's experience is spent on, as a table to type
-in: what each earlier step gave, what this one gives, and the score that
+"""The Arts and Abilities a creation step's experience is spent on, as tables to
+type in: what each earlier step gave, what this one gives, and the score that
 makes. Each box saves its one row when left, reading the character's version
 afresh while checking its baseline value.
 
@@ -13,10 +13,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
-from ..catalog import Ability, Catalog, CreationStage
-from ..commands import Command, Refused
-from ..records import AbilityXp, check_catalog_id, check_int
+from ..catalog import Ability, Catalog, Citation, CreationStage
+from ..commands import Command, Refused, XpSpend
+from ..records import ARTS, AbilityXp, Art, check_catalog_id, check_int
 from ..rules import (
+    Breakdown,
     RuleContext,
     SharedApprenticeship,
     ability_access,
@@ -24,18 +25,24 @@ from ..rules import (
     ability_key,
     ability_row,
     ability_score,
+    art_score,
+    as_art,
     count,
+    counted_art_xp,
     counted_xp,
     creation_ability_cap,
     creation_stages,
     ending,
     halvings,
     interrupting,
+    is_open_to,
     is_theirs,
     label_of,
     prorated_rate,
+    set_art_xp,
     set_xp,
     shared_apprenticeship,
+    spends_from,
     spends_of,
     yearly_xp,
     years_given,
@@ -57,7 +64,7 @@ from .creation import (
 from .form_retry import OUT_OF_DATE
 from .forms import Act, FormRequest
 from .sheet import Fact, SeenContext, Summary
-from .views import ability_entry
+from .views import ability_entry, arts
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -92,8 +99,8 @@ class XpStep:
     @property
     def is_typed(self) -> bool:
         """Whether its points are typed in a table: those of years that go one
-        by one, and those that buy Arts or spells too, aren't."""
-        return self.stage.buys == ("abilities",) and not self.stage.follows
+        by one, and those that buy spells too, aren't."""
+        return "spells" not in self.stage.buys and not self.stage.follows
 
 
 def xp_steps(context: SeenContext) -> tuple[XpStep, ...]:
@@ -117,8 +124,7 @@ def xp_steps(context: SeenContext) -> tuple[XpStep, ...]:
     for stage in stages.values():
         if (
             stage.during
-            and (parent := stages.get(stage.during)) is not None
-            and shared_apprenticeship(rules, parent) is not None
+            and stage.during in stages
             and not (stage.buys == ("abilities",) and not stage.follows)
         ):
             during.setdefault(stage.during, []).append(stage)
@@ -138,9 +144,16 @@ def xp_steps(context: SeenContext) -> tuple[XpStep, ...]:
 
 def _during_meter(context: RuleContext, child: CreationStage) -> Meter:
     meter = stage_meter(context, child)
-    if child.buys == ("spells",):
-        return replace(meter, label="Spell levels", unit="levels")
-    return meter
+    return replace(meter, label="Spells") if child.buys == ("spells",) else meter
+
+
+def _own_meter(context: RuleContext, step: XpStep) -> Meter:
+    """Its own points, called by what they buy where that is more than
+    Abilities."""
+    meter, buys = stage_meter(context, step.stage), step.stage.buys
+    if not step.is_typed or "arts" not in buys:
+        return meter
+    return replace(meter, label="Arts and Abilities" if len(buys) > 1 else "Arts")
 
 
 def _format_rate(rate: Fraction) -> str:
@@ -189,7 +202,7 @@ def _shared_facts(
 
 
 def budget_of(context: RuleContext, step: XpStep) -> Budget:
-    stage, own = step.stage, stage_meter(context, step.stage)
+    stage, own = step.stage, _own_meter(context, step)
     extra_meters = tuple(_during_meter(context, child) for child in step.during)
     shared = shared_apprenticeship(context, stage)
     shared_facts = _shared_facts(context, stage, step.during, shared) if shared else ()
@@ -271,6 +284,9 @@ class XpRow:
     saved_xp: int = 0
     #: Its Specialty when read, matched against `Edit.over`.
     saved_specialty: str = ""
+    #: An Art's total as the rules work it out, and where the Art is printed.
+    breakdown: Breakdown | None = None
+    citation: Citation | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -283,7 +299,8 @@ class Edit[T]:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Typed:
-    """What was typed in the table and not saved, by its rows' keys. The table
+    """What was typed in the table and not saved, by its rows' keys: an Art's
+    name, or the id of an Ability and what fills its blank. The table
     drops an edit of what has since been saved otherwise, so that nobody saves
     over what they never saw."""
 
@@ -342,6 +359,8 @@ class XpRows:
     version: int
     columns: tuple[XpColumn, ...]
     typed: Typed = field(default_factory=Typed)
+    #: Every Art, in the book's order, if the step's points buy them.
+    arts: tuple[XpRow, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -354,7 +373,7 @@ class XpTableSave:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class XpTableView:
-    """Pure serializable view of one typed creation step's Abilities table."""
+    """Pure serializable view of one typed creation step's Arts and Abilities."""
 
     character_id: str
     stage_id: str
@@ -362,6 +381,8 @@ class XpTableView:
     columns: tuple[XpColumn, ...]
     rows: tuple[XpRow, ...]
     budget: Budget
+    #: As `XpRows.arts`.
+    arts: tuple[XpRow, ...] = ()
 
     def initial_rows(self) -> XpRows:
         return XpRows(
@@ -369,6 +390,7 @@ class XpTableView:
             budget=self.budget,
             version=self.version,
             columns=self.columns,
+            arts=self.arts,
         )
 
 
@@ -392,6 +414,7 @@ class _XpTable:
         or of a row that is gone, for good. An Ability added goes by the name
         it was saved with, once it is."""
         held, paid = self._held(typed.added), self.found.pays(self.step.stage)
+        in_arts = self._paid_in_arts()
         # Until it is held, its key is how it compares. Any other name was one
         # they held, and mustn't become another that differs only in case.
         added = {
@@ -409,7 +432,8 @@ class _XpTable:
             xp={
                 key: edit
                 for key, edit in xp.items()
-                if key in held and edit.over == paid.get(self._row(held[key]), 0)
+                if (key in held and edit.over == paid.get(self._row(held[key]), 0))
+                or ((art := as_art(key)) and edit.over == in_arts.get(art))
             },
             specialties={
                 key: edit
@@ -428,6 +452,10 @@ class _XpTable:
             if (xp := typed.xp_of(key, was)) != was:
                 bare = replace(ability, specialty="")
                 then = set_xp(then, stage.id, bare, xp)
+        in_arts = self._paid_in_arts()
+        for art, was in in_arts.items():
+            if (xp := typed.xp_of(art, was)) != was:
+                then = set_art_xp(then, stage.id, art, xp)
         after = replace(context, character=then)
         before = [
             [self.found.pays(each) for each in stages] for _, stages in self.earlier
@@ -467,7 +495,50 @@ class _XpTable:
             version=self.found.read.versions[self.found.character.id],
             columns=self.columns,
             typed=typed,
+            arts=self._art_rows(in_arts, typed, after),
         )
+
+    def _paid_in_arts(self) -> dict[Art, int]:
+        """What the step's points pay for in each Art; none at all if they buy
+        no Arts."""
+        stage = self.step.stage
+        if "arts" not in stage.buys:
+            return {}
+        paid = dict.fromkeys(ARTS, 0)
+        for line in spends_from(self.found.context, stage.id):
+            if line.buys == "arts" and (art := as_art(line.target)):
+                paid[art] += line.amount
+        return paid
+
+    def _art_rows(
+        self, paid: Mapping[Art, int], typed: Typed, after: RuleContext
+    ) -> tuple[XpRow, ...]:
+        context, stage = self.found.context, self.step.stage
+        if not paid:
+            return ()
+        rows: list[XpRow] = []
+        for entry in arts(self.found.viewed):
+            assert entry.art is not None and entry.details is not None
+            art, was = entry.art, paid[entry.art]
+            rows.append(
+                XpRow(
+                    key=art,
+                    name=entry.cells[0],
+                    earlier=(),
+                    xp=typed.xp_of(art, was),
+                    total=counted_art_xp(after, art),
+                    was=art_score(context, art),
+                    score=art_score(after, art),
+                    specialty="",
+                    is_open=was > 0 or is_open_to(context, stage),
+                    is_known=True,
+                    details=entry.details,
+                    saved_xp=was,
+                    breakdown=entry.breakdown,
+                    citation=entry.citation,
+                )
+            )
+        return tuple(rows)
 
     def add(self, typed: Typed) -> FormRequest[Picked]:
         """Ask for an Ability to add as a row."""
@@ -488,6 +559,11 @@ class _XpTable:
         spec_changed = specialty is not None and specialty.now.strip() != specialty.over
         if not (xp_changed or spec_changed):
             return XpTableSave()
+        if art := as_art(key):
+            if xp is None or self._paid_in_arts().get(art) != xp.over:
+                return XpTableSave(refused=Refused("stale", OUT_OF_DATE))
+            spend = XpSpend(target=art, amount=xp.now)
+            return XpTableSave(command=self.found.spend(self.step.stage, (spend,)))
         held, paid = self._held(added), self.found.pays(self.step.stage)
         added_map = {
             _key(ability_key(*each).canonical): _key(self._named(*each))
@@ -583,6 +659,7 @@ def xp_table_view(found: Subject, step: XpStep) -> XpTableView:
         columns=table.columns,
         rows=initial.rows,
         budget=initial.budget,
+        arts=initial.arts,
     )
 
 

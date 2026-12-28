@@ -1,8 +1,11 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # A value outside its set is repaired on load
+
+Status: Superseded by [ADR 0047](0047-a-saga-is-one-sqlite-file-with-its-pictures-beside-it.md):
+a stray word is refused at the store's door, with the record named, and nothing is reset.
 
 Amends ADR 0012. A field with a fixed set of values is typed as a `Literal`, and the check after building refused any other word, so one stray word (hand-edited, from a newer copy of the app whose set has grown, or from a bug since fixed) stopped the whole saga from opening. As more fields are typed, more saves could be lost that way.
 

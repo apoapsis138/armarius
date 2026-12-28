@@ -55,6 +55,7 @@ from .ledger import (
     listed,
     lost_step,
     spend_lines,
+    spend_row,
     spends_from,
     spends_of,
 )
@@ -145,59 +146,87 @@ def refund_xp(character: Character, line: int, *, keep_paid: bool = False) -> Ch
 def _paid_for(character: Character, spend: CreationSpend) -> int:
     """What the lines of their ledger put in the Art or Ability `spend` did."""
 
-    def named(line: CreationSpend) -> object:
-        if line.buys == "arts":
-            return as_art(line.target)
-        return ability_row(character, line.target, line.detail)
-
+    row = spend_row(character, spend.buys, spend.target, spend.detail)
     return sum(
         line.amount
-        for line in character.creation_ledger
-        if isinstance(line, CreationSpend)
-        and line.buys == spend.buys
-        and named(line) == named(spend)
+        for line in spends_of(character)
+        if spend_row(character, line.buys, line.target, line.detail) == row
     )
 
 
 def set_xp(
-    character: Character, budget: str, ability: AbilityXp, amount: int
+    character: Character,
+    budget: str,
+    ability: AbilityXp,
+    amount: int,
+    age: int | None = None,
 ) -> Character:
     """The character with exactly `amount` of the budget's experience in the
-    Ability, as one line where its first one stood, or none for 0, and with
-    the specialty `ability` has, an empty one included. An `amount` that is
-    what it pays already leaves its lines as they are, notes and all. Only the difference
-    from what the budget paid before is added or taken, so a storyguide's
-    change by hand stands, and what was given for free stays. ValueError for
-    less than none, and for a specialty with no experience left under it."""
-    check_int(amount, "Experience", minimum=0)
+    Ability, from the year they reached `age` in if it says, and with the
+    specialty `ability` has, an empty one included. What was given for free
+    stays. ValueError for less than none, and for a specialty with no
+    experience left under it."""
     held = ability_held(character, ability.id, ability.detail)
-    row = ability_row(character, held.id, held.detail)
+    asked = held.id, held.detail
+    character, added = _set_line(character, budget, "abilities", asked, amount, age)
+    xp = max(held.xp + added, held.granted_xp)
+    held = replace(held, xp=xp, specialty=ability.specialty)
+    if held.specialty and not held.xp:
+        raise ValueError(
+            "Give it some xp before its Specialty, or clear the Specialty."
+        )
+    return _with(character, held)
+
+
+def set_art_xp(
+    character: Character, budget: str, art: Art, amount: int, age: int | None = None
+) -> Character:
+    """`set_xp` for an Art."""
+    character, added = _set_line(character, budget, "arts", (art, ""), amount, age)
+    return _with_art(character, art, added) if added else character
+
+
+def _set_line(
+    character: Character,
+    budget: str,
+    buys: Purchase,
+    asked: tuple[str, str],
+    amount: int,
+    age: int | None,
+) -> tuple[Character, int]:
+    """The character whose ledger has the budget pay exactly `amount` for what
+    `asked` names, by target and detail, in the year they reached `age` in, and
+    how much more than before that is. It is one line where the first one stood,
+    or none for 0, and an `amount` that is what it pays already leaves its lines
+    as they are, notes and all."""
+    check_int(amount, "Experience", minimum=0)
+    target, detail = asked
+    row = spend_row(character, buys, target, detail)
     ledger: list[CreationSpend | LabSeasons] = []
     paid, at = 0, None
     for line in character.creation_ledger:
         if (
             isinstance(line, CreationSpend)
-            and (line.budget, line.buys) == (budget, "abilities")
-            and ability_row(character, line.target, line.detail) == row
+            and (line.budget, line.age) == (budget, age)
+            and spend_row(character, line.buys, line.target, line.detail) == row
         ):
             at = len(ledger) if at is None else at
             paid += line.amount
         else:
             ledger.append(line)
     if amount == paid:
-        ledger = list(character.creation_ledger)
-    elif amount:
+        return character, 0
+    if amount:
         spend = CreationSpend(
-            budget=budget, target=held.id, detail=held.detail, amount=amount
+            budget=budget,
+            buys=buys,
+            target=target,
+            detail=detail,
+            amount=amount,
+            age=age,
         )
         ledger.insert(len(ledger) if at is None else at, spend)
-    xp = held.xp if amount == paid else held.xp + amount - paid
-    held = replace(held, xp=max(xp, held.granted_xp), specialty=ability.specialty)
-    if held.specialty and not held.xp:
-        raise ValueError(
-            "Give it some xp before its Specialty, or clear the Specialty."
-        )
-    return replace(_with(character, held), creation_ledger=tuple(ledger))
+    return replace(character, creation_ledger=tuple(ledger)), amount - paid
 
 
 def renameable(context: RuleContext, held: AbilityXp) -> Ability | None:
@@ -687,13 +716,7 @@ def _check_by_hand(context: RuleContext) -> Check | None:
         shown[art_key] = ""
     spends = [s for s in spends_of(character) if s.buys != "spells"]
     for spend in spends:
-        if spend.buys == "abilities":
-            key: tuple[Purchase, str, str] = (
-                "abilities",
-                *ability_row(character, spend.target, spend.detail),
-            )
-        else:
-            key = (spend.buys, spend.target, spend.detail)
+        key = spend_row(character, spend.buys, spend.target, spend.detail)
         unpaid[key] = unpaid.get(key, 0) - spend.amount
         shown.setdefault(key, spend.detail)
     words = [

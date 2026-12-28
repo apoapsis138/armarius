@@ -35,7 +35,6 @@ from creation_kit import (
 
 from armarius.catalog import Catalog, CatalogError, EntryRef, load_definitive_edition
 from armarius.commands import (
-    AbilitySpend,
     Applied,
     Command,
     FinishCreation,
@@ -46,6 +45,7 @@ from armarius.commands import (
     SingleWriter,
     SpendCreationXp,
     TakeVirtueOrFlaw,
+    XpSpend,
 )
 from armarius.records import (
     AbilityXp,
@@ -138,7 +138,7 @@ def test_a_virtues_experience_is_a_budget_of_its_own(
     assert step and step.mark == "✘" and "can't be spent on" in step.words
     finish(ask, writer, path, strict)
 
-    row = AbilitySpend(target=never[0], detail=never[1], amount=0)
+    row = XpSpend(target=never[0], detail=never[1], amount=0)
     cleared = ask(SetCreationXp, budget=status, spends=(row,))
     assert (step := step_of(cleared, name)) and step.mark == "○"
     spend(ask, status, buys, 10)
@@ -151,7 +151,7 @@ def test_a_virtues_experience_is_a_budget_of_its_own(
 
     def left(amount: int, bought: tuple[str, str] = buys) -> Result:
         """Have the dropped Virtue pay for just this much."""
-        row = AbilitySpend(target=bought[0], detail=bought[1], amount=amount)
+        row = XpSpend(target=bought[0], detail=bought[1], amount=amount)
         return ask(SetCreationXp, budget=status, spends=(row,))
 
     before = everything(path)

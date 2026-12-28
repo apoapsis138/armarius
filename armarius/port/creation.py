@@ -11,7 +11,6 @@ from typing import Final
 
 from ..catalog import Ability, Catalog, CreationStage, VirtueKind
 from ..commands import (
-    AbilitySpend,
     Actor,
     BuyCharacteristics,
     Command,
@@ -20,6 +19,7 @@ from ..commands import (
     RecordsRead,
     Refused,
     SetCreationXp,
+    XpSpend,
 )
 from ..records import (
     CHARACTERISTICS,
@@ -97,11 +97,12 @@ class Meter:
 def stage_meter(context: RuleContext, stage: CreationStage) -> Meter:
     """What was bought with the stage's points, of all it gives."""
     spent = sum(line.amount for line in spends_from(context, stage.id))
+    unit = f"{stage.unit.removeprefix('spell ')}s"
     return Meter(
         label=stage.label(),
         spent=spent,
         total=experience_left(context, stage).total + spent,
-        unit="xp" if stage.unit == "experience point" else f"{stage.unit}s",
+        unit="xp" if stage.unit == "experience point" else unit,
     )
 
 
@@ -138,9 +139,7 @@ class Subject:
                 paid[row] = paid.get(row, 0) + line.amount
         return paid
 
-    def spend(
-        self, stage: CreationStage, spends: tuple[AbilitySpend, ...]
-    ) -> SetCreationXp:
+    def spend(self, stage: CreationStage, spends: tuple[XpSpend, ...]) -> SetCreationXp:
         return SetCreationXp(
             actor=self.actor,
             read=self.read,
@@ -442,7 +441,7 @@ class OneAbilityForm:
             held = ability_held(character, *chosen)
             if held not in character.abilities:
                 held = replace(held, detail=text(answers, "detail").strip())
-            asked = AbilitySpend(
+            asked = XpSpend(
                 target=held.id,
                 detail=held.detail,
                 amount=whole,
@@ -466,13 +465,13 @@ def goes_into_one(catalog: Catalog, stage: CreationStage) -> Ability | None:
 
 def row_spend(
     held: AbilityXp, paid: int, amount: int, specialty: str | None = None
-) -> AbilitySpend:
+) -> XpSpend:
     """`amount` in place of the `paid` a budget put in the Ability. With no
     `specialty` said it keeps its own, unless no experience is left under it."""
     if specialty is None:
         left = max(held.xp + amount - paid, held.granted_xp)
         specialty = held.specialty if left > 0 else ""
-    return AbilitySpend(
+    return XpSpend(
         target=held.id, detail=held.detail, amount=amount, specialty=specialty
     )
 

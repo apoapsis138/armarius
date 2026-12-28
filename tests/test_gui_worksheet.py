@@ -48,7 +48,6 @@ from PySide6.QtWidgets import (
 )
 
 from armarius.commands import (
-    AbilitySpend,
     Applied,
     Command,
     Desk,
@@ -57,6 +56,7 @@ from armarius.commands import (
     RecordsRead,
     SetCreationXp,
     SwitchRule,
+    XpSpend,
 )
 from armarius.gui.character_sheet import CharacterSheet
 from armarius.gui.form_window import FormWindow
@@ -169,7 +169,7 @@ def _gives_way(window: MainWindow, path: Path, key: str) -> None:
     refusals: list[list[str]] = []
     answers(window, lambda box: refusals.append(words(box)))
     _type_xp(window, "ab_swim", "7")
-    swim = AbilitySpend(target="ab_swim", amount=20, specialty="diving")
+    swim = XpSpend(target="ab_swim", amount=20, specialty="diving")
     with SagaReader.open(path) as reader:
         version = reader.get(Character, "ch-nova").version
     _elsewhere(
@@ -402,7 +402,7 @@ def _check_stale_row_refusal(
             read=RecordsRead({"ch-nova": version}),
             character_id="ch-nova",
             budget=key,
-            spends=(AbilitySpend(target="ab_swim", amount=15, specialty="diving"),),
+            spends=(XpSpend(target="ab_swim", amount=15, specialty="diving"),),
         ),
     )
     QTest.keyClick(_table(window).boxes["ab_swim"], Qt.Key.Key_Return)

@@ -353,7 +353,7 @@ Each Technique paired with each Form as a Casting Score (Technique + Form + Stam
 ### Known Spells
 <!-- help: section-known-spells -->
 
-The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. Adding a spell comes with a later version.
+The spells a magus knows. Choose one for **Delete**, which is their storyguide's, and their player's too once they are In Play. While a magus or an apprentice is In Creation, their spells are chosen on the [Apprenticeship](help:creation-worksheet-apprenticeship) step.
 
 ### Who may cast
 <!-- help: section-who-may-cast -->
@@ -469,7 +469,7 @@ See [Apprentices](help:creation-worksheet-apprentices) for current and abandoned
 ### Changing the type
 <!-- help: creation-worksheet-type -->
 
-**Edit type**, on the Concept step, changes what a character In Creation is. So does **Edit** in the header of their sheet. The worksheet's steps follow the type: only a magus has Apprenticeship, Starting Spells and After Apprenticeship, unless a Virtue or Flaw opens one of them for someone else.
+**Edit type**, on the Concept step, changes what a character In Creation is. So does **Edit** in the header of their sheet. The worksheet's steps follow the type: only a magus has Apprenticeship and After Apprenticeship, unless a Virtue or Flaw opens one of them for someone else.
 
 **Changing to magus** gives The Gift and Hermetic Magus, free (DE p. 63). If the character had already taken one of them, it becomes the one the type gives, and they don't get a second. While they are a magus In Creation, neither can be dropped.
 
@@ -544,7 +544,7 @@ Where the book leaves a rule open, Armarius reads it like this:
 
 Early Childhood and Later Life show the character's Abilities as one table. A row has the experience earlier steps gave, a box for this step's, the total, the score and the Specialty.
 
-The step's points are in a strip that stays in sight while the table scrolls, one bar for each budget, with its name and what is left, such as "90 xp left". One you have overspent turns red and shows **✘** and by how much, such as "✘ 15 xp over". Hover over a bar for what is spent of the whole. In a very short window the bars become one line of words. The Apprenticeship step has the same strip.
+The step's points are in a strip that stays in sight while the table scrolls, one bar for each budget, with its name and what is left, such as "90 xp left". One you have overspent turns red and shows **✘** and by how much, such as "✘ 15 xp over". Hover over a bar for what is spent of the whole. In a very short window the bars become one line of words. The [Apprenticeship](help:creation-worksheet-apprenticeship) step has the same strip and the same table.
 
 **You enter** this step's experience and any Specialty. To change what an earlier step gave, open that step. Totals, scores and the strip update as you enter numbers, and a score that would change shows as "2 → 3". A box is greyed out where the step's experience can't buy that Ability.
 
@@ -557,10 +557,25 @@ Each box saves that row on its own as soon as you leave it — with `Enter`, `Ta
 
 An Ability should have a specialty, so the last experience step lists those without one. Spell Mastery takes none.
 
+### Apprenticeship
+<!-- help: creation-worksheet-apprenticeship -->
+
+"The fifteen years of apprenticeship give the character 240 experience points, and 120 levels of spells" (DE p. 49). The experience buys Arts and Abilities, and the levels buy spells, so the strip has a bar for each. Virtues and Flaws such as Skilled Parens change them. An [apprentice](help:creation-worksheet-apprentices) has a share for each year served.
+
+**Arts.** Enter the experience spent on each of the fifteen Arts. It saves as you leave the box, as for [Abilities on a step](help:creation-worksheet-abilities). The Score counts what Virtues add, such as Affinity with (Art) and Elemental Magic, while the box keeps the experience you spent. Choose an Art to read about it.
+
+**Abilities.** Apprenticeship can buy "Arcane, Academic, and Martial Abilities" (DE p. 49), as well as General ones. A magus must have at least Parma Magica 1, Magic Theory 1 and Latin 1, or "would not be admitted to the Order" (DE p. 49). **Creation Checks** marks any that are missing.
+
+**Spells.** A spell costs its level. "The highest level spell you can learn is equal to Technique + Form + Intelligence + Magic Theory +3" (DE p. 50). Requisites count, and so do Virtues and Flaws that would change a Lab Total. **Limit** is that number for each spell, and choosing a spell shows what it is made of. One over its limit is marked **✘**, and stays until you delete it, even if it was within the limit before you lowered an Art.
+
+- **Add Spells…** lists the spells within your limit that you don't know yet. Search it, or narrow it by Technique and Form, and tick as many as you want: they are added together. The window says how many levels that leaves. **Show all** lists those over your limit too, marked **✘** with the limit and the level. You can still take one, and it is marked afterwards.
+- **Delete** takes a spell off once you agree, and its levels come back. The `Delete` key does the same, and so does the menu from right-clicking a row (or `Menu` or `Shift+F10`). A spell this step didn't pay for has no **Delete**.
+- **Edit…** is greyed out, as these spells have nothing to change.
+
 ### Apprentices
 <!-- help: creation-worksheet-apprentices -->
 
-A character holding **Apprentice** (DE p. 70) or **Abandoned Apprentice** (DE p. 119) with **The Gift** gets an **Apprenticeship** step on the Creation Worksheet showing their prorated apprenticeship experience and starting spell levels.
+A character holding **Apprentice** (DE p. 70) or **Abandoned Apprentice** (DE p. 119) with **The Gift** gets an **Apprenticeship** step on the Creation Worksheet with the same Arts, Abilities and Spells as a magus's [Apprenticeship](help:creation-worksheet-apprenticeship), and their prorated experience and spell levels.
 
 Because a full Hermetic apprenticeship spans 15 years for 240 experience points and 120 spell levels (DE pp. 49–50), the app infers an equal per-year share for each full year served: **16 experience points** and **8 spell levels** a year, with 0 in the first year and a cap at 15 years. **Skilled Parens** (DE p. 108) and **Weak Parens** (DE p. 152) are shared by the year in the same way (**±4 experience points** and **±2 spell levels** a year). Unlike a magus, an apprentice has no minimum Abilities to meet during creation.
 

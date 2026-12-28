@@ -1,8 +1,11 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # Pickers declare their filters in the core
+
+Status: Superseded by [ADR 0051](0051-the-core-defines-the-port-the-desktop-draws.md):
+a list is narrowed by the facets its entries carry (`port/filters.py`), and `catalog_filters` is gone.
 
 A picker is one of four kinds (`commands.PickerKind`), and its kind, not how many entries it has, decides its parts:
 

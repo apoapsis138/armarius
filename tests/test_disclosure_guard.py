@@ -42,6 +42,7 @@ from armarius.commands import (
     SingleWriter,
     SpendCreationXp,
     TakeStartingSpell,
+    TakeStartingSpells,
 )
 from armarius.records import Character, Secret
 from armarius.remote import identity as ident
@@ -62,6 +63,7 @@ AUDITED_NO_DIARY: frozenset[type[Command]] = frozenset(
         SpendCreationXp,
         SetCreationXp,
         TakeStartingSpell,
+        TakeStartingSpells,
         DeclareLabSeasons,
         RefundCreationXp,
         RenameAbility,

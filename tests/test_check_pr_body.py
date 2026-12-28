@@ -260,6 +260,7 @@ def test_a_blocked_name_fails_anywhere_without_printing_it():
 
 def test_a_blocked_name_is_a_whole_word():
     assert check.problems(_with("Quillon guards."), ("Quill",)) == []
+    assert check.problems(_with("`for_quill_only`"), ("Quill",)) != []
 
 
 def test_problems_name_their_line():
@@ -458,16 +459,17 @@ def _run(
 
 def test_the_script_reads_stdin_and_the_env():
     assert _run(GOOD).returncode == 0
-    bad = _run(_with("Thanks, Zephyrine."), "Quill,Zephyrine")
+    bad = _run(_with("Thanks, Zephyrine."), "Quill\r\nZephyrine\nOrrin,Vex")
     assert bad.returncode == 1
-    assert "blocked name" in bad.stdout
+    assert "blocked name #2 from BLOCKED_NAMES" in bad.stdout
     assert "Zephyrine" not in bad.stdout + bad.stderr
+    assert "blocked name #4" in _run(_with("Vex."), "Quill\nZed\nOrrin,Vex").stdout
 
 
 def test_the_script_reads_blocked_terms_from_the_env():
-    bad = _run(_with("Quillpen wrote it."), env_terms="scribe bot,Quillpen")
+    bad = _run(_with("Quillpen wrote it."), env_terms="scribe bot\nink,Quillpen")
     assert bad.returncode == 1
-    assert "blocked term #2 from BLOCKED_TERMS" in bad.stdout
+    assert "blocked term #3 from BLOCKED_TERMS" in bad.stdout
     assert "Quillpen" not in bad.stdout + bad.stderr
 
 

@@ -35,6 +35,17 @@ def spends_of(character: Character) -> Iterator[CreationSpend]:
     return (line for line in ledger if isinstance(line, CreationSpend))
 
 
+def spend_row(
+    character: Character, buys: Purchase, target: str, detail: str = ""
+) -> tuple[Purchase, str, str]:
+    """Which Art, Ability or spell a line of their ledger pays for: the same for
+    every line that pays for that one, however an Ability's name is written.
+    Only an Ability has a blank for `detail` to fill."""
+    if buys == "abilities":
+        return buys, *ability_row(character, target, detail)
+    return buys, target, ""
+
+
 def spends_from(context: RuleContext, stage_id: str) -> Iterator[CreationSpend]:
     return (each for each in spends_of(context.character) if each.budget == stage_id)
 

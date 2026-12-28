@@ -4,7 +4,7 @@ status: accepted
 
 # Remote seats are hosted in the storyguide's app, through one writer
 
-Supersedes ADR 0010, ADR 0011, ADR 0014, ADR 0022 and ADR 0042. Restates the security decisions of ADR 0013, ADR 0015 and ADR 0028, which stand.
+Supersedes ADR 0010, ADR 0011, ADR 0014, ADR 0017, ADR 0019, ADR 0022 and ADR 0042. Restates the security decisions of ADR 0013, ADR 0015 and ADR 0028, which stand.
 
 In 5.x the Remote seats listener is a process of its own beside the desktop, each with its own copy of the saga. A seat's change is merged onto the host's full record (ADR 0010), the desktop saves through a store that hides which copy it has (ADR 0011), a remote storyguide's season advance is folded back by the same merge (ADR 0014), and a headless host keeps its key in a file and follows the newest container image (ADR 0022, ADR 0042). Most of the hosting bugs lived in that seam: two copies, file polling, lock files and merges. Headless hosting is no longer offered.
 

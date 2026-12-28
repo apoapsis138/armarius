@@ -4,6 +4,8 @@ status: accepted
 
 # The core defines the port the desktop draws
 
+Supersedes ADR 0006, ADR 0030 and ADR 0035.
+
 ADR 0036 kept the seam between the core and the desktop, and in 5.x the core's side of it was a set of description types (sheets as rows, forms as fields, where each action is placed, the steps a change walks) that had grown around the desktop's pages. A form there applied its answers by changing a saga in memory, which a frozen Command applied by one writer (ADR 0048) can't be.
 
 So in Armarius 6 the core defines a small port of its own, `armarius/port/`, and the desktop is ported onto it a page at a time:

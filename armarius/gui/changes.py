@@ -44,7 +44,7 @@ from .eval_seam import sync_eval
 from .form_window import FormWindow
 from .pictures import why_not_drawn
 from .places import Place
-from .step_abilities import SaveOutcome, TableActions
+from .step_edits import SaveOutcome, TableActions
 from .widgets.reading import close_readings
 from .worksheet import WorksheetPage
 

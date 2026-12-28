@@ -2,8 +2,10 @@
 
 - No handler (or `contextlib.suppress`) in `armarius/` names `AttributeError`
   or `TypeError`: both are what a mistake in the code raises, so catching one
-  hides the mistake. One that catches every `Exception` is ruff's to refuse
-  (BLE001).
+  hides the mistake.
+- One that catches every `Exception` stands only with its reason in `ALLOWED`.
+  Ruff's BLE001 refuses one that swallows the error, but lets by one that logs
+  or re-raises, so this scan asks about each of them.
 - An `assert` says only that a value the code made isn't None. One about
   anything else, or about what was just looked up or parsed, is taken for a
   check of data that came in, which `python -O` drops: refuse that with an
@@ -24,6 +26,7 @@ from ast_kit import REPO, Scope, parsed, walk_scopes
 from test_import_contracts import QUARANTINED
 
 HIDES_MISTAKES = frozenset({"AttributeError", "TypeError"})
+REFUSED = HIDES_MISTAKES | {"Exception"}
 #: Calls that look something up or parse it, so None can come from the data:
 #: nothing found, no match, or a JSON null.
 LOOKS_UP = frozenset(
@@ -77,6 +80,54 @@ ALLOWED: Mapping[tuple[str, str], str] = {
         "catches TypeError from text = json.dumps(value, ensure_ascii=False, "
         "sort_keys=True, allow_nan=False)",
     ): "TypeError is how json.dumps says a value can't be written as JSON",
+    (
+        "armarius/commands/writer.py",
+        "catches Exception from listener(event)",
+    ): "a listener's failure is logged and the rest are still told",
+    (
+        "armarius/gui/eval_seam.py",
+        "catches Exception from self._evaluate(arg, deliver)",
+    ): "the flight is finished and the error raised again",
+    (
+        "armarius/gui/open_saga.py",
+        "catches Exception from callback()",
+    ): "closing must still release the saga",
+    (
+        "armarius/gui/widgets/codex.py",
+        "catches Exception from page = self.chapter(row) if row >= 0 else None",
+    ): "the click to skip is noted and the error raised again",
+    (
+        "armarius/remote/client.py",
+        "catches Exception from fn(arg)",
+    ): "a callback's failure is logged and the seat's loop goes on",
+    (
+        "armarius/remote/client.py",
+        "catches Exception from fn(view, role)",
+    ): "a view callback's failure is logged and the seat's loop goes on",
+    (
+        "armarius/remote/client.py",
+        "catches Exception from self._callbacks.on_connection_lost()",
+    ): "a callback's failure is logged and the seat still reconnects",
+    (
+        "armarius/remote/host.py",
+        "catches Exception from self._end_worker()",
+    ): "the error that stopped the host starting is the one the caller gets",
+    (
+        "armarius/remote/host.py",
+        "catches Exception from channel = await "
+        "asyncio.wait_for(SecureChannel.accept(wire, self._tls_context), "
+        "timeout=self._limits.handshake_timeout); session = _Session(channel=channel, "
+        "peer=peer, conn_key=f'conn-{next(self._conn_ids)}'); "
+        "self._sessions.add(session); await self._session_loop(session)",
+    ): "one seat's failure ends only that seat, never the listener's thread",
+    (
+        "armarius/remote/host.py",
+        "catches Exception from result = await asyncio.wrap_future(future)",
+    ): "the seat is answered with a refusal rather than left waiting",
+    (
+        "armarius/remote/host.py",
+        "catches Exception from await asyncio.shield(asyncio.wrap_future(entered))",
+    ): "a Command missing from the audit log ends the connection unanswered",
 }
 
 
@@ -98,7 +149,7 @@ def _named(scope: Scope, caught: ast.expr) -> set[str]:
 
 
 def _catches(node: ast.AST, scope: Scope) -> Iterator[tuple[int, str]]:
-    """Each catch of a mistake `node` makes: its line, and what it does."""
+    """Each catch `node` makes that needs a reason: its line, and what it does."""
     caught: list[tuple[int, set[str]]] = []
     match node:
         case ast.Try() | ast.TryStar():
@@ -117,7 +168,7 @@ def _catches(node: ast.AST, scope: Scope) -> Iterator[tuple[int, str]]:
             return
     tried = "; ".join(map(ast.unparse, node.body))
     for line, errors in caught:
-        if hidden := errors & HIDES_MISTAKES:
+        if hidden := errors & REFUSED:
             yield line, f"catches {' and '.join(sorted(hidden))} from {tried}"
 
 
@@ -188,8 +239,10 @@ def error_violations(
 def test_errors_are_caught_by_name_and_data_is_refused_not_asserted():
     bad = error_violations(ALLOWED)
     assert not bad, (
-        "Catch the error you expect instead of AttributeError or TypeError: check "
-        "the value first, or let the mistake show. Refuse data that came in with "
+        "Catch the error you expect instead of AttributeError, TypeError or "
+        "Exception: check the value first, or let the mistake show. A catch-all "
+        "that must stand at an edge goes in ALLOWED with its reason. Refuse data "
+        "that came in with "
         "an error that says what is wrong, instead of an assert; an assert says "
         "only that a value the code made isn't None.\n" + "\n".join(bad)
     )
@@ -252,6 +305,10 @@ def test_the_scan_finds_hidden_mistakes_and_asserted_data(tmp_path: Path):
         "        made()\n"
         "    except (KeyError,) + Wrong:\n"
         "        pass\n"
+        "    try:\n"
+        "        made.tell()\n"
+        "    except Exception:\n"
+        "        log.exception('x')\n"
         "    first = next((each for each in data if each), None)\n"
         "    assert first is not None\n"
         "    taken = data.pop('name', None)\n"
@@ -273,8 +330,9 @@ def test_the_scan_finds_hidden_mistakes_and_asserted_data(tmp_path: Path):
         "armarius/bad.py:24 asserts either is not None",
         "armarius/bad.py:27 catches AttributeError from made.go()",
         "armarius/bad.py:31 catches TypeError from made()",
-        "armarius/bad.py:34 asserts first is not None",
-        "armarius/bad.py:36 asserts taken is not None",
+        "armarius/bad.py:35 catches Exception from made.tell()",
+        "armarius/bad.py:38 asserts first is not None",
+        "armarius/bad.py:40 asserts taken is not None",
         "armarius/past.py:4 catches TypeError from found = json.loads(body)",
         "remove ALLOWED[('armarius/bad.py', 'asserts gone')]",
     ]

@@ -29,7 +29,8 @@ from armarius.gui.eval_seam import Coalescer, FormEvaluator, TickForm, sync_eval
 from armarius.gui.form_window import FormWindow
 from armarius.gui.listed_field import ListedField
 from armarius.gui.picks import Picks
-from armarius.gui.step_abilities import AbilitiesTable, SaveOutcome, TableActions
+from armarius.gui.step_abilities import AbilitiesTable
+from armarius.gui.step_edits import SaveOutcome, TableActions
 from armarius.gui.widgets import Codex
 from armarius.gui.window import MainWindow
 from armarius.port import (

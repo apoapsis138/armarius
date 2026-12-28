@@ -34,6 +34,8 @@ class Narrowing:
     #: The value wanted of each facet, by its name; one left out may be any.
     chosen: Mapping[str, str] = field(default_factory=dict[str, str])
     levels: Levels = ANY_LEVEL
+    #: Whether the entries a list leaves out at first are wanted too.
+    show_all: bool = False
 
     def filtered(self) -> bool:
         """Whether anything but the words narrows the list."""
@@ -52,7 +54,8 @@ class Narrowing:
         facets = {(fact.label, fact.value) for fact in entry.facets}
         level = next((value for name, value in facets if name == LEVEL), "")
         return (
-            all(word in said for word in self.words.lower().split())
+            (self.show_all or not entry.is_beyond)
+            and all(word in said for word in self.words.lower().split())
             and facets.issuperset(self.chosen.items())
             and self._in_levels(level)
         )

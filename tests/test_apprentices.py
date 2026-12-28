@@ -784,8 +784,8 @@ def test_apprentice_and_abandoned_apprentice_worksheet_and_abandoned_form(
         )
         wilm_app = next(s for s in wilm_sheet.steps if s.key == APPRENTICE)
         assert [(m.label, m.words) for m in wilm_app.meters] == [
-            ("Apprenticeship", "0 of 80 xp, 80 left"),
-            ("Spell levels", "0 of 40 levels, 40 left"),
+            ("Arts and Abilities", "0 of 80 xp, 80 left"),
+            ("Spells", "0 of 40 levels, 40 left"),
         ]
         assert [(f.label, f.value) for f in wilm_app.facts] == [
             ("Years served", "5 years, ages 7 to 12: 16 xp and 8 spell levels a year"),
@@ -795,8 +795,8 @@ def test_apprentice_and_abandoned_apprentice_worksheet_and_abandoned_form(
         # Skilled Parens updates per-year rate on the Apprenticeship step.
         skilled_app = next(s for s in skilled_sheet.steps if s.key == APPRENTICE)
         assert [(m.label, m.words) for m in skilled_app.meters] == [
-            ("Apprenticeship", "0 of 100 xp, 100 left"),
-            ("Spell levels", "0 of 50 levels, 50 left"),
+            ("Arts and Abilities", "0 of 100 xp, 100 left"),
+            ("Spells", "0 of 50 levels, 50 left"),
         ]
         assert (
             skilled_app.facts[0].value
@@ -814,8 +814,8 @@ def test_apprentice_and_abandoned_apprentice_worksheet_and_abandoned_form(
         )
         ida_app = next(s for s in ida_sheet.steps if s.key == APPRENTICE)
         assert [(m.label, m.words) for m in ida_app.meters] == [
-            ("Apprenticeship", "0 of 112 xp, 112 left"),
-            ("Spell levels", "0 of 56 levels, 56 left"),
+            ("Arts and Abilities", "0 of 112 xp, 112 left"),
+            ("Spells", "0 of 56 levels, 56 left"),
         ]
         assert [(f.label, f.value) for f in ida_app.facts] == [
             ("Age of Apprenticeship", "10"),
@@ -852,17 +852,8 @@ def test_apprentice_and_abandoned_apprentice_worksheet_and_abandoned_form(
 
 
 def _assert_scoped_during_folding(tmp_path: Path, wilm: Character) -> None:
-    """A full magus keeps Starting Spells as its own step; a pack Ability-only
-    stage during Apprenticeship keeps its typed step; and a non-integer
-    per-year rate (+10 xp over 15 yrs) displays as an exact mixed fraction."""
-    magus = Character(
-        id="ch-magus",
-        name="Flamma",
-        play_state="In Creation",
-        type="magus",
-        year_of_birth=1180,
-        apprenticed_at=10,
-    )
+    """A pack Ability-only stage during Apprenticeship keeps its typed step, and
+    a non-integer per-year rate (+10 xp over 15 yrs) displays as an exact mixed fraction."""
     pack_stage = CreationStage(
         id="pack:stage_chores",
         name="Chores",
@@ -915,11 +906,8 @@ def _assert_scoped_during_folding(tmp_path: Path, wilm: Character) -> None:
     )
     extra_dir = tmp_path / "extra"
     extra_dir.mkdir()
-    extra_path = new_saga(extra_dir, magus, odd_wilm, two_small_wilm)
+    extra_path = new_saga(extra_dir, odd_wilm, two_small_wilm)
     with SagaReader.open(extra_path) as reader:
-        magus_sheet = character_worksheet(reader, DESKTOP, "ch-magus", CATALOG)
-        assert magus_sheet is not None
-        assert "Starting Spells" in [s.title for s in magus_sheet.steps]
         odd_sheet = character_worksheet(reader, DESKTOP, "ch-odd-wilm", pack_cat)
         assert odd_sheet is not None
         chores = next(s for s in odd_sheet.steps if s.key == pack_stage.id)

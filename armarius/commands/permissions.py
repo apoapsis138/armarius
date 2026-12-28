@@ -34,6 +34,7 @@ from .experience import (
     SetCreationXp,
     SpendCreationXp,
     TakeStartingSpell,
+    TakeStartingSpells,
 )
 from .house_rules import DeleteHouseRule, MoveHouseRules, SaveHouseRule
 from .personality import RollPersonality, RollReputation
@@ -169,6 +170,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     RefundCreationXp: _may_act_for,
     RenameAbility: _may_act_for,
     TakeStartingSpell: _may_act_for,
+    TakeStartingSpells: _may_act_for,
     DeclareLabSeasons: _may_act_for,
     FinishCreation: _may_act_for,
     TakeVirtueOrFlaw: _may_take,

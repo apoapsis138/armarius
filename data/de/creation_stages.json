@@ -66,6 +66,7 @@
       "id": "stage_apprenticeship",
       "kind": "creation_stage",
       "name": "Apprenticeship",
+      "short": "Appr.",
       "character_types": [
         "magus"
       ],
