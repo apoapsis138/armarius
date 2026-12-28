@@ -1349,8 +1349,8 @@
           "total": "every_roll",
           "amount": -3,
           "when": {
-            "kind": "circumstance",
-            "circumstance": "social_with_jerbiton_magi"
+            "kind": "other_person",
+            "of_house": "house_jerbiton"
           }
         }
       ],

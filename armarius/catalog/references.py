@@ -23,7 +23,7 @@ from .conditions import (
     leaves,
 )
 from .creation import CreationStage
-from .effects import TARGETS, AmountModifier, Answer
+from .effects import TARGETS, AmountModifier, Answer, OtherPersonIs
 from .entries import Culture, House, MythicCompanionKind
 from .grants import Grants
 from .reading import CatalogError
@@ -84,6 +84,14 @@ def _modifier_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         return ()
     refs: list[EntryReference] = []
     for index, mod in enumerate(entry.modifiers):
+        if isinstance(mod.when, OtherPersonIs) and mod.when.of_house:
+            refs.append(
+                EntryReference(
+                    where=f"modifiers.{index}.when.of_house",
+                    target_id=mod.when.of_house,
+                    expected_kind=House,
+                )
+            )
         if not isinstance(mod, AmountModifier):
             continue
         if mod.total in STAGE_TOTALS and mod.target is not None:

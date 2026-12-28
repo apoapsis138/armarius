@@ -508,26 +508,21 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
         ]
     )
 
+    added = {"total": "ability", "target": target_id, "amount": 1}
+    with_house = {"kind": "other_person", "of_house": house_id}
     # Keyed by (model, field, variant) so covered fields are derived directly.
     cases: dict[tuple[type[Authored], str, str], dict[str, Any]] = {
         (shapes.Modifier, "target", "ability"): {
             **virtue,
             "id": "use:vf_mod_ab",
             "name": "Mod Ab",
-            "modifiers": [{"total": "ability", "target": target_id, "amount": 1}],
+            "modifiers": [added],
         },
         (shapes.Unstacked, "target", "ability"): {
             **virtue,
             "id": "use:vf_unstacked",
             "name": "Unstacked",
-            "modifiers": [
-                {
-                    "kind": "unstacked",
-                    "total": "ability",
-                    "target": target_id,
-                    "amount": 1,
-                }
-            ],
+            "modifiers": [{**added, "kind": "unstacked"}],
         },
         (shapes.Modifier, "target", "stage"): {
             **virtue,
@@ -708,6 +703,12 @@ def test_catalog_entry_id_fields_are_extracted_and_plain_fields_ignored() -> Non
             "requires": [
                 {"condition": {"kind": "house", "house": house_id}, "words": "Need."}
             ],
+        },
+        (shapes.OtherPersonIs, "of_house", "of_house"): {
+            **virtue,
+            "id": "use:vf_with_house",
+            "name": "With House",
+            "modifiers": [{"total": "every_roll", "amount": 1, "when": with_house}],
         },
         (shapes.EntryRef, "id", "creation_xp"): {
             **virtue,

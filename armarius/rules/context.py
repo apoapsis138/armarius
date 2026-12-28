@@ -84,6 +84,8 @@ class OtherPerson:
     #: The ways of working magic they have both The Gift and training for.
     trained_in: frozenset[Tradition] = frozenset()
     covenant_id: str | None = None
+    #: The id of their House, if they are of one; ask `is_of_house`.
+    house: str | None = None
     #: What makes The Gift of others nothing to them, whoever has it.
     protections: tuple[GiftExcuse, ...] = ()
     #: Whether they have a Parma Magica they can use; ask `kept_by_parma`.
@@ -97,6 +99,12 @@ class OtherPerson:
         asked may know it."""
         so = kind in self.kinds or or_trained_in in self.trained_in
         return so and (self.as_read is None or self.as_read.is_a(kind, or_trained_in))
+
+    def is_of_house(self, house: str) -> bool:
+        """Whether they are of that House, and whoever asked may know it."""
+        return self.house == house and (
+            self.as_read is None or self.as_read.is_of_house(house)
+        )
 
     @property
     def kept_by_parma(self) -> bool:

@@ -583,6 +583,44 @@ def test_allure_tells_nobody_of_a_training_they_cant_read() -> None:
         assert standing(allure, replace(_context(), other=other)) == stands
 
 
+def test_brutal_artist_takes_3_with_a_magus_of_house_jerbiton_alone(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DE p. 121. The players' answer leaves the line out while Ben's House is
+    kept from them, and has it once it isn't."""
+    ben = Character(id="ch-ben", name="Ben", known=True, house="house_jerbiton")
+    gus = replace(ben, id="ch-gus", name="Gus", house="house_flambeau")
+    nobody = replace(ben, id="ch-non", name="Non", house=None)
+    people = _flamma(*_held("brutal_artist")), ben, gus, nobody
+    line = [("Brutal Artist", -3)]
+    asked = replace(LOOK, with_whom=BEN)
+    with _saga(path, *people, dice=Falls(*[5] * 6)) as writer:
+        for whom in ("ch-gus", "ch-non"):
+            other = replace(asked, with_whom=WithCharacter(whom))
+            assert _added(roll_made(writer, other)[0]) == []
+        assert _added(roll_made(writer, replace(asked, actor=ANA))[0]) == line
+        hidden = Field("storyguide")
+        monkeypatch.setitem(FIELDS[Character].fields, "house", hidden)
+        players, _ = roll_made(writer, replace(asked, actor=ANA))
+        storyguides, _ = roll_made(writer, asked)
+    assert (_added(players), _added(storyguides)) == ([], line)
+    assert players.total == storyguides.total + 3
+
+
+def test_a_condition_on_a_house_tells_nobody_of_one_they_cant_read() -> None:
+    jerbiton = OtherPersonIs(of_house="house_jerbiton")
+    human = OtherPerson(kinds=frozenset({"mundane_humans"}))
+    member = replace(human, house="house_jerbiton")
+    for whole, read, stands in (
+        (member, member, "met"),
+        (member, human, "lacking"),
+        (human, member, "lacking"),
+        (member, None, "met"),
+    ):
+        other = replace(whole, as_read=read)
+        assert standing(jerbiton, replace(_context(), other=other)) == stands
+
+
 @pytest.mark.parametrize(
     "circumstance",
     [

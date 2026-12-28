@@ -163,7 +163,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             Citation: _f(plain="book page verified"),
             HasState: _f(plain="state"),
             InCircumstance: _f(plain="circumstance"),
-            OtherPersonIs: _f(plain="is_a or_trained_in parma_protects"),
+            OtherPersonIs: _f("of_house", plain="is_a or_trained_in parma_protects"),
             Answer: _f("value", plain="blank"),
             Modifier: _f(
                 "target",

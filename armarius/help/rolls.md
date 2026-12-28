@@ -12,6 +12,7 @@ A roll is a die and everything added to it. Each part has a line of its own, wit
 - **Offensive to** and **Unbearable to** each take 3 from a roll with the beings they name, demons included. A Parma Magica doesn't stop either.
 - **Alluring to** adds 3 to Communication and Presence with the beings it names. A Parma Magica keeps Alluring to Magical Beings from working on whoever it protects.
 - **Feral Scent** takes 1 from a roll with anyone.
+- **Brutal Artist** takes 3 from a roll with someone of House Jerbiton.
 - **Familiarity with the Fae** adds 2 to a roll with faeries.
 
 **What a character counts as.** The book says that these beings include characters associated with a realm through a Supernatural Virtue or Flaw. So a character with Faerie Blood counts as a faerie, and one with Demonic Blood as a demon. One with a tie to two realms counts as both, and one with none is a mundane human. A Supernatural Virtue or Flaw is of the Magic realm unless the book or you say otherwise.
