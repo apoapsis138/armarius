@@ -15,12 +15,14 @@ from ..commands import RefundCreationXp, TakeStartingSpells
 from ..records import CreationSpend, TakenEntry
 from ..rules import (
     Breakdown,
+    RuleContext,
     as_they_were,
     count,
     is_open_to,
     short_arts,
     spends_of,
     starting_spell_limit,
+    takes_no_year,
 )
 from ..seats import Viewer
 from ..store import SagaReads
@@ -41,12 +43,12 @@ def spells_section(found: Subject, stage: CreationStage) -> SectionView:
     ids = {"character_id": found.character.id, "stage": stage.id}
     adding = Act(label="Add Spells…", form=AddSpellsForm(**ids))
     return SectionView(
-        key="spells",
+        key=f"spells:{stage.id}",
         title="Spells",
         columns=(*_COLUMNS, *(("",) if wrong else ())),
         entries=tuple(entries),
         entry_acts=("Edit…", "Delete"),
-        acts=(adding,) if is_open_to(found.context, stage) else (),
+        acts=(adding,) if _can_add(found.context, stage) else (),
     )
 
 
@@ -182,7 +184,7 @@ class AddSpellsForm:
         if (
             found is None
             or not isinstance(stage, CreationStage)
-            or not is_open_to(found.context, stage)
+            or not _can_add(found.context, stage)
         ):
             return None
         offered = _offered(found)
@@ -225,6 +227,11 @@ class AddSpellsForm:
             ),
             tick=lambda _given, _key, value, _others: _ticking(offered[value]),
         )
+
+
+def _can_add(context: RuleContext, stage: CreationStage) -> bool:
+    """Whether `AddSpellsForm`, which says no year, may spend the stage."""
+    return is_open_to(context, stage) and takes_no_year(context, stage)
 
 
 def _offered(found: Subject) -> dict[str, Spell]:

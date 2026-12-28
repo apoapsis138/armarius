@@ -39,10 +39,11 @@ def spend_row(
     character: Character, buys: Purchase, target: str, detail: str = ""
 ) -> tuple[Purchase, str, str]:
     """Which Art, Ability or spell a line of their ledger pays for: the same for
-    every line that pays for that one, however an Ability's name is written."""
+    every line that pays for that one, however an Ability's name is written.
+    Only an Ability has a blank for `detail` to fill."""
     if buys == "abilities":
-        target, detail = ability_row(character, target, detail)
-    return buys, target, detail
+        return buys, *ability_row(character, target, detail)
+    return buys, target, ""
 
 
 def spends_from(context: RuleContext, stage_id: str) -> Iterator[CreationSpend]:

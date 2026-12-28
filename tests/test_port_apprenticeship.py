@@ -15,11 +15,13 @@ from typing import Any
 import pytest
 from conftest import new_saga, writer_on
 
-from armarius.catalog import load_definitive_edition
+from armarius.catalog import CreationStage, load_definitive_edition
 from armarius.commands import (
     Applied,
+    Desk,
     RefundCreationXp,
     SetCreationXp,
+    SwitchRule,
     TakeStartingSpells,
     XpSpend,
 )
@@ -46,6 +48,7 @@ from armarius.records import (
     Character,
     Chosen,
     CreationSpend,
+    Purchase,
     TakenEntry,
 )
 from armarius.seats import DESKTOP, Viewer
@@ -58,9 +61,9 @@ BALL, PALM = "spell_ball_of_abysmal_flame", "spell_palm_of_flame"
 PILUM, LIGHTNING = "spell_pilum_of_fire", "spell_the_incantation_of_lightning"
 
 
-def _paid(target: str, amount: int, buys: str = "arts") -> CreationSpend:
+def _paid(target: str, amount: int, buys: Purchase = "arts") -> CreationSpend:
     budget = SPELLS if buys == "spells" else APPRENTICE
-    return CreationSpend(budget=budget, buys=buys, target=target, amount=amount)  # type: ignore[arg-type]
+    return CreationSpend(budget=budget, buys=buys, target=target, amount=amount)
 
 
 #: 45 xp in Creo is a 9, and 36 in Ignem counts as 54 with the Affinity, a 9.
@@ -110,7 +113,7 @@ def _step(path: Path, viewer: Viewer = DESKTOP) -> StepView:
 
 
 def _spells(path: Path) -> SectionView:
-    (listed,) = _step(path).sections
+    (listed,) = _step(path).spells
     return listed
 
 
@@ -167,7 +170,13 @@ def test_apprenticeship_and_starting_spells_are_one_step(
 def test_xp_typed_in_an_art_shows_its_score_and_saves_that_art_alone(
     tmp_path: Path,
 ) -> None:
-    path = new_saga(tmp_path, MARCUS)
+    # An Art has no kinds, so what a saved line says of one changes nothing.
+    creo = _paid("creo", 45)
+    ledger = tuple(
+        replace(creo, detail="study") if line == creo else line
+        for line in MARCUS.creation_ledger
+    )
+    path = new_saga(tmp_path, replace(MARCUS, creation_ledger=ledger))
     table = _step(path, ANA).table
     assert table is not None
     arts = _arts(table.arts)
@@ -252,10 +261,13 @@ def test_a_starting_spell_shows_its_limit_and_is_taken_back(tmp_path: Path) -> N
     assert _asked(path, form) is None
 
     # A lower Art marks a spell that was within its limit.
-    lower = replace(MARCUS, arts=(ArtXp(art="creo", xp=1),))
-    (tmp_path / "lower").mkdir()
-    listed = _spells(new_saga(tmp_path / "lower", lower))
-    assert all(entry.cells[-1].startswith("✘") for entry in listed.entries[:1])
+    knows = replace(MARCUS, spells=(TakenEntry(id=PILUM),))
+    knows = replace(knows, creation_ledger=(_paid(PILUM, 20, "spells"),))
+    for arts, wrong in ((MARCUS.arts, ()), ((), ("✘ level 20, limit 8",))):
+        folder = tmp_path / f"arts-{len(arts)}"
+        folder.mkdir()
+        (pilum,) = _spells(new_saga(folder, replace(knows, arts=arts))).entries
+        assert pilum.cells[4:] == wrong
     # None of them over it, the column goes.
     (tmp_path / "within").mkdir()
     within = replace(MARCUS, spells=MARCUS.spells[:1])
@@ -278,6 +290,45 @@ def test_a_spell_no_step_paid_for_or_the_catalog_lost_is_listed_too(
     assert listed[PILUM].acts == ()
     assert listed["pack:gone"].cells[-1] == "Not in the catalog"
     assert [act.label for act in listed["pack:gone"].acts] == ["Delete"]
+
+
+def test_each_step_that_buys_only_spells_lists_and_adds_its_own(
+    tmp_path: Path,
+) -> None:
+    """A pack may have two in one apprenticeship, and one whose years go one
+    by one, which a form that says no year can't add to."""
+    levels = CATALOG.entries[SPELLS]
+    assert isinstance(levels, CreationStage)
+    more = replace(levels, id="ours:more")
+    yearly = replace(
+        levels,
+        id="ours:yearly",
+        during=None,
+        follows=APPRENTICE,
+        xp=0,
+        yearly_xp=5,
+    )
+    entries = {**CATALOG.entries, more.id: more, yearly.id: yearly}
+    catalog = replace(CATALOG, entries=entries)
+    path = new_saga(tmp_path, MARCUS)
+
+    def adds() -> dict[str, list[str]]:
+        with SagaReader.open(path) as saga:
+            made = character_worksheet(saga, DESKTOP, "ch-marcus", catalog)
+        assert made is not None
+        listed = [each for step in made.steps for each in step.spells]
+        assert len({each.key for each in listed}) == len(listed) == 3
+        return {each.key: [act.label for act in each.acts] for each in listed}
+
+    either = {f"spells:{SPELLS}": ["Add Spells…"], "spells:ours:more": ["Add Spells…"]}
+    assert adds() == {**either, "spells:ours:yearly": []}
+    form = AddSpellsForm(character_id="ch-marcus", stage=yearly.id)
+    with SagaReader.open(path) as saga:
+        assert form.request(saga, DESKTOP, catalog) is None
+    with writer_on(path) as writer:
+        on = SwitchRule(actor=Desk(), key="lump_sum_years", on=True)
+        assert isinstance(writer.submit(on).result(10), Applied)
+    assert adds() == {**either, "spells:ours:yearly": ["Add Spells…"]}
 
 
 def test_spells_are_added_together_within_the_levels_left(tmp_path: Path) -> None:

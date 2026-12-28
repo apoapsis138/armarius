@@ -96,6 +96,8 @@ class StepView:
     #: What the other steps still have to say, before the last is taken.
     review: Passage | None = None
     sections: tuple[SectionView, ...] = ()
+    #: The starting spells, for each of its stages that buys only those.
+    spells: tuple[SectionView, ...] = ()
     #: What the step's points are typed in, if they are.
     table: XpTableView | None = None
     acts: tuple[Act, ...] = ()
@@ -280,7 +282,7 @@ def _experience(found: Subject) -> Iterator[StepView]:
             pins_meters=True,
             facts=budget.facts,
             phrases=budget.phrases,
-            sections=tuple(
+            spells=tuple(
                 spells_section(found, stage)
                 for stage in step.stages
                 if stage.buys == ("spells",)

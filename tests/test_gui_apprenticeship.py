@@ -7,6 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from conftest import saga_snapshot
 from gui_kit import (
     answers,
     app_fixture,  # noqa: F401
@@ -21,10 +22,24 @@ from gui_kit import (
     window_fixture,  # noqa: F401
     words,
 )
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QMenu, QTableView, QWidget
-from test_port_apprenticeship import BALL, LIGHTNING, MARCUS, PALM, PILUM
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QDialog,
+    QMenu,
+    QTableView,
+    QWidget,
+)
+from test_port_apprenticeship import (
+    BALL,
+    LIGHTNING,
+    MARCUS,
+    PALM,
+    PILUM,
+    SPELLS,
+)
 
 from armarius.gui.form_window import FormWindow
 from armarius.gui.listed_field import ListedField
@@ -32,7 +47,8 @@ from armarius.gui.points_strip import PointsBar
 from armarius.gui.step_abilities import AbilitiesTable
 from armarius.gui.window import MainWindow
 from armarius.gui.worksheet import WorksheetPage
-from armarius.records import AbilityXp, Character, TakenEntry
+from armarius.port import Fact
+from armarius.records import AbilityXp, Character, CreationSpend, TakenEntry
 from armarius.store import SagaReader
 
 
@@ -45,6 +61,9 @@ def _open(window: MainWindow, sagas: Path, who: Character = MARCUS) -> Path:
     click_rail(page.codex, "Apprenticeship")
     QApplication.processEvents()
     return path
+
+
+SPELL_ROWS = f"spells:{SPELLS}"
 
 
 def _step(window: MainWindow) -> QWidget:
@@ -119,8 +138,14 @@ def _bars(window: MainWindow) -> list[str]:
 def test_an_art_shows_its_score_as_typed_and_saves_when_left(
     window: MainWindow, sagas: Path
 ) -> None:
-    path = _open(window, sagas)
-    assert _bars(window) == ["129 xp left", "80 levels left"]
+    pilum = CreationSpend(budget=SPELLS, buys="spells", target=PILUM, amount=20)
+    knows = replace(
+        MARCUS,
+        spells=(*MARCUS.spells, TakenEntry(id=PILUM)),
+        creation_ledger=(*MARCUS.creation_ledger, pilum),
+    )
+    path = _open(window, sagas, knows)
+    assert _bars(window) == ["129 xp left", "60 levels left"]
     assert (_score(window, "Creo"), _score(window, "Ignem")) == ("9", "9")
     _type(window, "creo", "66")
     assert _score(window, "Creo") == "9 → 11" and _arts(path)["creo"] == 45
@@ -149,7 +174,8 @@ def test_an_art_shows_its_score_as_typed_and_saves_when_left(
     )
     assert _wrong(window) == {"Ball of Abysmal Flame": "✘ level 35, limit 28"}
 
-    # An Art of 0 marks one that was within its limit, and leaves it known.
+    # Lowered Arts mark Pilum of Fire, which was within its limit, and leave it
+    # known.
     _type(window, "ignem", "0")
     QTest.keyClick(_table(window).boxes["ignem"], Qt.Key.Key_Return)
     QApplication.processEvents()
@@ -157,8 +183,11 @@ def test_an_art_shows_its_score_as_typed_and_saves_when_left(
     QTest.keyClick(_table(window).boxes["creo"], Qt.Key.Key_Return)
     QApplication.processEvents()
     assert _arts(path) == {}
-    assert _wrong(window)["Ball of Abysmal Flame"] == "✘ level 35, limit 8"
-    assert {each.id for each in _saved(path).spells} == {BALL, PALM}
+    assert _wrong(window) == {
+        "Ball of Abysmal Flame": "✘ level 35, limit 8",
+        "Pilum of Fire": "✘ level 20, limit 8",
+    }
+    assert {each.id for each in _saved(path).spells} == {BALL, PALM, PILUM}
 
 
 @pytest.mark.shows(
@@ -195,6 +224,18 @@ def test_an_apprentices_elemental_forms_rise_together_beside_their_abilities(
     QApplication.processEvents()
     assert _saved(path).abilities == (AbilityXp(id="ab_magic_theory", xp=50),)
 
+    # An Ability with no xp is let go of on another step, and every table here
+    # can still be chosen in.
+    page = window.page()
+    assert isinstance(page, WorksheetPage)
+    _table(window).hold_added(("ab_swim", ""))
+    click_rail(page.codex, "Later Life")
+    click_rail(page.codex, "Apprenticeship")
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    for name in ("Ignem", "Palm of Flame"):
+        click_row(_step(window), name)
+        assert page.picks.chosen is not None
+
 
 @pytest.mark.shows(
     "tab/worksheet/Apprenticeship | Inspector: spell description and parameters"
@@ -203,14 +244,17 @@ def test_a_spell_is_deleted_from_its_heading_its_menu_or_the_keyboard(
     window: MainWindow, sagas: Path
 ) -> None:
     path = _open(window, sagas)
-    edit = button_of(_step(window), "Edit…", "spells")
-    delete = button_of(_step(window), "Delete", "spells")
+    edit = button_of(_step(window), "Edit…", SPELL_ROWS)
+    delete = button_of(_step(window), "Delete", SPELL_ROWS)
     assert not edit.isEnabled() and not delete.isEnabled()
     view = _view(window, "Spells")
     click_row(_step(window), "Palm of Flame")
     assert delete.isEnabled() and not edit.isEnabled()
     inspected = " ".join(words(window.page()))
-    assert "Your limit" in inspected and "Intelligence" in inspected
+    for said in ("Your limit", "Intelligence", "A flame leaps up in your palm"):
+        assert said in inspected
+    for said in ("Touch", "Concentration", "Individual"):
+        assert said in inspected
 
     spot = view.visualRect(view.model().index(1, 0)).center()
     view.customContextMenuRequested.emit(QPoint(spot))
@@ -224,10 +268,11 @@ def test_a_spell_is_deleted_from_its_heading_its_menu_or_the_keyboard(
         assert "gets its 5 levels back" in box.says.text()
         press(box, "Cancel")
 
+    before = saga_snapshot(path)
     asked = answers(window, cancel)
     delete.click()
     assert asked == ["Delete Palm of Flame?"]
-    assert len(_saved(path).spells) == 2
+    assert saga_snapshot(path) == before
 
     def agree(box: QDialog) -> None:
         assert isinstance(box, FormWindow)
@@ -253,9 +298,21 @@ def test_several_spells_are_ticked_and_added_together(
         assert field is not None
         bar = field.bar
         assert not any(name.startswith("✘") for name in listed_in(box))
+        assert not box.confirm.isEnabled()
         shown, among = bar.count.text().split(" of ")
         assert shown == among and int(among) < len(field.listing.entries)
-        listed_in(box)["Pilum of Fire"].setCheckState(Qt.CheckState.Checked)
+        bar.search.setText("pilum")
+        assert set(listed_in(box)) == {"Pilum of Fire"}
+        bar.search.clear()
+        boxes = {each.accessibleName(): each for each in bar.findChildren(QComboBox)}
+        for name, value in (("Technique", "Creo"), ("Form", "Ignem")):
+            boxes[name].setCurrentText(value)
+            facets = {entry.cells[0]: entry.facets for entry in field.listing.entries}
+            found = listed_in(box)
+            assert len(found) > 1
+            assert all(Fact(label=name, value=value) in facets[n] for n in found)
+        found["Pilum of Fire"].setCheckState(Qt.CheckState.Checked)
+        bar.clear_filters()
         assert "Pilum of Fire" in box.says.text() and "60 levels left" in (
             box.says.text()
         )
@@ -271,11 +328,15 @@ def test_several_spells_are_ticked_and_added_together(
         bar.show_all.click()
         assert name not in listed_in(box)
         assert "The Incantation of Lightning" in box.says.text()
-        press(box, "Add 2")
+        press(box, "Add 2" if agrees else "Cancel")
 
-    asked = answers(window, drive)
+    before = saga_snapshot(path)
+    agrees = False
+    asked = answers(window, drive, drive)
     press_on(_step(window), "Add Spells…")
-    assert asked == ["Add Spells"]
+    assert asked == ["Add Spells"] and saga_snapshot(path) == before
+    agrees = True
+    press_on(_step(window), "Add Spells…")
     assert {each.id for each in _saved(path).spells} == {BALL, PALM, PILUM, LIGHTNING}
     assert set(_wrong(window)) == {
         "Ball of Abysmal Flame",

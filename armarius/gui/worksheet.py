@@ -99,7 +99,7 @@ class WorksheetPage(QWidget):
                         citation=fact.citation,
                         details=fact.details,
                     )
-            for listed in step.sections:
+            for listed in (*step.sections, *step.spells):
                 shown[listed.key] = Shown(manner=Manner(bold=True))
                 for entry in listed.entries:
                     entries[Pick(listed.key, entry.key)] = entry
@@ -177,7 +177,9 @@ class WorksheetPage(QWidget):
             step = self.sheet.steps[old]
             if step.table is not None:
                 table.detach()
-                self.picks.clear_listed(step.key)
+                tables = (each.key for each in (*step.sections, *step.spells))
+                for listed in (step.key, arts_key(step.key), *tables):
+                    self.picks.clear_listed(listed)
                 self._tables[step.table.stage_id] = step.table.initial_rows()
                 self.codex.rebuild_later(old, partial(self._step, step))
 
@@ -280,11 +282,10 @@ class WorksheetPage(QWidget):
             p,
             *(parts if strip is not None else [heading]),
             *(
-                spells_part(each, p, self.picks, self.ask)
-                if each.key == "spells"
-                else table_section(each, p, self.picks, self.ask, self._listed(each))
+                table_section(each, p, self.picks, self.ask, self._listed(each))
                 for each in step.sections
             ),
+            *(spells_part(each, p, self.picks, self.ask) for each in step.spells),
             section("Creation Checks", p, checks_view(step.checks, p)),
         )
         return area if strip is None else PinnedPage(heading, area)

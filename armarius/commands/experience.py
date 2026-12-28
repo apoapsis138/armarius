@@ -26,7 +26,6 @@ from ..rules import (
     check_experience,
     declare_lab_seasons,
     is_lost,
-    is_on,
     is_open_to,
     label_of,
     refund_xp,
@@ -38,6 +37,7 @@ from ..rules import (
     spend_xp,
     spends_of,
     take_starting_spell,
+    takes_no_year,
 )
 from .command import Change, Refusal
 from .creation import CreationCommand, as_player_sees
@@ -392,9 +392,9 @@ def _year_refused(context: RuleContext, stage: CreationStage, age: int | None) -
         except ValueError as error:
             raise Refusal(str(error)) from error
         return "" if stage.follows else f"{stage.label()} isn't spent year by year."
-    if stage.follows and not is_on(context.saga, "lump_sum_years"):
-        return f"Which year of {stage.label()} has to be said."
-    return ""
+    if takes_no_year(context, stage):
+        return ""
+    return f"Which year of {stage.label()} has to be said."
 
 
 def _check_year(context: RuleContext, stage: CreationStage, age: int | None) -> None:
