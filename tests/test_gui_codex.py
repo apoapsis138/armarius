@@ -55,7 +55,7 @@ from armarius.gui.cards import ClickableCard
 from armarius.gui.characteristic_cards import CharacterHeader
 from armarius.gui.markup_html import to_html
 from armarius.gui.themes import liveries
-from armarius.gui.widgets import Codex, offer_rows
+from armarius.gui.widgets import Codex, offer_rows, scroll_area_of
 from armarius.gui.widgets.ledgers import rows_model, rows_view
 from armarius.gui.window import MainWindow
 from armarius.markup import markdown_text, plain
@@ -264,8 +264,8 @@ def _assert_creation_scroll_resets(
     window.open_worksheet(creating.id)
     creating_codex = window.page().findChild(Codex)
     assert creating_codex is not None and creating_codex.open_chapter("Later Life")
-    creating_area = creating_codex.pages.currentWidget()
-    assert isinstance(creating_area, QScrollArea)
+    creating_area = scroll_area_of(window.page())
+    assert creating_area is not None
     bar = creating_area.verticalScrollBar()
     bar.setRange(0, 200)
     bar.setValue(120)

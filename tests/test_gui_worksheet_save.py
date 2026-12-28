@@ -46,6 +46,7 @@ from armarius.commands import (
 from armarius.gui.form_window import FormWindow
 from armarius.gui.notice import Notice
 from armarius.gui.step_abilities import AbilitiesTable
+from armarius.gui.widgets import scroll_area_of
 from armarius.gui.window import MainWindow
 from armarius.gui.worksheet import WorksheetPage
 from armarius.records import (
@@ -409,8 +410,8 @@ def test_redraw_while_typing_help_click_play_and_close_preserve_edits(
 
     window.resize(1100, 560)
     QApplication.processEvents()
-    area = _step(window)
-    assert isinstance(area, QScrollArea) and area.verticalScrollBar().maximum()
+    area = scroll_area_of(window.page())
+    assert area is not None and area.verticalScrollBar().maximum()
     area.verticalScrollBar().setValue(40)
     typing = _table(window).boxes["ab_awareness"]
     typing.setFocus()
@@ -435,8 +436,8 @@ def test_redraw_while_typing_help_click_play_and_close_preserve_edits(
         1,
         "2",
     )
-    assert isinstance(_step(window), QScrollArea)
-    assert _step(window).verticalScrollBar().value() == 40
+    area = scroll_area_of(window.page())
+    assert area is not None and area.verticalScrollBar().value() == 40
 
     window.help.open()
     QApplication.processEvents()
@@ -543,8 +544,8 @@ def test_the_wheel_over_a_box_scrolls_the_page_and_changes_nothing(
 
     window.resize(1100, 560)
     QApplication.processEvents()
-    page = _step(window)
-    assert isinstance(page, QScrollArea) and page.verticalScrollBar().maximum()
+    page = scroll_area_of(window.page())
+    assert page is not None and page.verticalScrollBar().maximum()
     page.verticalScrollBar().setValue(0)
     box = _table(window).boxes["ab_awareness"]
     _wheel(box)

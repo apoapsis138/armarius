@@ -12,6 +12,7 @@
     "hall.py": 2,
     "medallions.py": 1,
     "motion.py": 2,
+    "points_strip.py": 1,
     "portrait_frame.py": 1,
     "research.py": 2,
     "ruled_entry.py": 1,
@@ -32,8 +33,7 @@
     "updates.py": 1,
     "widgets/buttons.py": 1,
     "widgets/inspector.py": 2,
-    "widgets/switches.py": 1,
-    "worksheet.py": 1
+    "widgets/switches.py": 1
   },
   "set_style_sheet": {
     "atlas.py": 1,

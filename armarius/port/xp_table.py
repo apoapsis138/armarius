@@ -24,7 +24,6 @@ from ..rules import (
     ability_key,
     ability_row,
     ability_score,
-    bought_label,
     count,
     counted_xp,
     creation_ability_cap,
@@ -62,20 +61,13 @@ from .views import ability_entry
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Phrase:
-    """A line of plain words, and those of it to stress, which end it."""
-
-    words: str
-    stressed: str = ""
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
 class Budget:
     """How a step's experience stands."""
 
     meters: tuple[Meter, ...]
     facts: tuple[Fact, ...] = ()
-    phrases: tuple[Phrase, ...] = ()
+    #: Lines of words, such as the years counted.
+    phrases: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -207,31 +199,22 @@ def budget_of(context: RuleContext, step: XpStep) -> Budget:
             facts=shared_facts,
             phrases=(*_years(context, stage, own),),
         )
-    one, beside = step.beside, stage_meter(context, step.beside)
-    into = " and ".join(
-        f"{line.detail or bought_label(context, line)} ({line.amount} xp)"
-        for line in spends_of(context.character)
-        if line.budget == one.id
-    )
+    beside = stage_meter(context, step.beside)
     # "Early Childhood" beside its native language is "Other childhood xp".
     label = f"Other {stage.label().split()[-1].lower()} xp"
     return Budget(
         meters=(beside, replace(own, label=label), *extra_meters),
-        facts=(
-            Fact(label=one.label(), value=into or "(not set)"),
-            Fact(label=label, value=f"{own.spent} of {own.total}"),
-            *shared_facts,
-        ),
+        facts=shared_facts,
         phrases=(*_years(context, stage, own),),
     )
 
 
-def _years(context: RuleContext, stage: CreationStage, own: Meter) -> list[Phrase]:
+def _years(context: RuleContext, stage: CreationStage, own: Meter) -> list[str]:
     """The years a stage gives points for, and how high they may take an
     Ability."""
     if not stage.yearly_xp:
         return []
-    said: list[Phrase] = []
+    said: list[str] = []
     years, _ = years_given(context, stage)
     if years and not stage.follows:
         ends = ending(context, stage)
@@ -244,18 +227,14 @@ def _years(context: RuleContext, stage: CreationStage, own: Meter) -> list[Phras
         each = yearly_xp(context, stage)
         halved = ", halved" if halvings(context, stage, each.lines) else ""
         said.append(
-            Phrase(
-                words=f"{stage.label()}: age {ages} "
-                f"({until}), {count(years.count, 'year')} at "
-                f"{each.total} xp{halved} = {own.total} xp, ",
-                stressed=f"{own.spent} spent, {own.left_words}",
-            )
+            f"{stage.label()}: age {ages} ({until}), {count(years.count, 'year')} "
+            f"at {each.total} xp{halved} = {own.total} xp"
         )
     if cap := creation_ability_cap(context):
         table = context.catalog.table_for("creation_ability_cap")
         by_age = table and all(line.source_id == table.id for line in cap.lines)
         what = "Ability cap at this age" if by_age else "Ability cap"
-        said.append(Phrase(words=f"{what}: {cap.total}"))
+        said.append(f"{what}: {cap.total}")
     return said
 
 

@@ -779,8 +779,8 @@ def test_apprentice_and_abandoned_apprentice_worksheet_and_abandoned_form(
             "Edit Age of Apprenticeship",
         ]
         wilm_later = next(s for s in wilm_sheet.steps if s.key == LATER)
-        assert wilm_later.phrases[0].words.startswith(
-            "Later Life: age 5 to 7 (apprenticeship), 2 years at 15 xp = 30 xp, "
+        assert wilm_later.phrases[0] == (
+            "Later Life: age 5 to 7 (apprenticeship), 2 years at 15 xp = 30 xp"
         )
         wilm_app = next(s for s in wilm_sheet.steps if s.key == APPRENTICE)
         assert [(m.label, m.words) for m in wilm_app.meters] == [
@@ -809,8 +809,8 @@ def test_apprentice_and_abandoned_apprentice_worksheet_and_abandoned_form(
         assert [f.label for f in ida_concept.facts] == ["Type", "Age"]
         assert [a.label for a in ida_concept.acts] == ["Edit type", "Edit Age"]
         ida_later = next(s for s in ida_sheet.steps if s.key == LATER)
-        assert ida_later.phrases[0].words.startswith(
-            "Later Life: age 5 to 10 and 17 to 22 (now), 10 years at 15 xp = 150 xp, "
+        assert ida_later.phrases[0] == (
+            "Later Life: age 5 to 10 and 17 to 22 (now), 10 years at 15 xp = 150 xp"
         )
         ida_app = next(s for s in ida_sheet.steps if s.key == APPRENTICE)
         assert [(m.label, m.words) for m in ida_app.meters] == [

@@ -36,15 +36,13 @@ from ..port import (
     XpRows,
     XpTableView,
 )
-from .acts import ReleaseWatcher, points_line, wire_row_actions
+from .acts import ReleaseWatcher, wire_row_actions
 from .eval_seam import DEFAULT_TIMEOUT_MS, Coalescer
-from .markup_html import to_html
 from .picks import Picks
 from .places import Place, at
 from .plain_text import set_plain_tooltip
-from .sheet_parts import TextBlock
 from .style.pieces import serif, text
-from .style.tokens import LABEL, XS, S
+from .style.tokens import LABEL, S
 from .themes import Palette
 from .widgets.ledgers import mark_key, rows_model, rows_view
 
@@ -157,11 +155,6 @@ class AbilitiesTable(QWidget):
         adding.addWidget(_button(*add_act, step.key))
         adding.addStretch(1)
         column.addLayout(adding)
-        foot = QHBoxLayout()
-        foot.setContentsMargins(0, XS, 0, 0)
-        self.points = TextBlock("", p)
-        foot.addWidget(self.points, 1)
-        column.addLayout(foot)
         self._apply(initial)
 
     def detach(self) -> None:
@@ -483,7 +476,6 @@ class AbilitiesTable(QWidget):
             font = score.font()
             font.setBold(changed)
             score.setFont(font)
-        self.points.setText(to_html(points_line(shown.budget), self.p))
         self.moved(shown.budget)
 
     def _add(self) -> None:

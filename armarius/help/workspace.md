@@ -473,7 +473,9 @@ Where the book leaves a rule open, Armarius reads it like this:
 
 Early Childhood and Later Life show the character's Abilities as one table. A row has the experience earlier steps gave, a box for this step's, the total, the score and the Specialty.
 
-**You enter** this step's experience and any Specialty. To change what an earlier step gave, open that step. Totals, scores and the points left update as you enter numbers, and a score that would change shows as "2 → 3". A box is greyed out where the step's experience can't buy that Ability.
+The step's points are in a strip that stays in sight while the table scrolls, one bar for each budget, with its name and what is left, such as "90 xp left". One you have overspent turns red and shows **✘** and by how much, such as "✘ 15 xp over". Hover over a bar for what is spent of the whole. In a very short window the bars become one line of words. The Apprenticeship step has the same strip.
+
+**You enter** this step's experience and any Specialty. To change what an earlier step gave, open that step. Totals, scores and the strip update as you enter numbers, and a score that would change shows as "2 → 3". A box is greyed out where the step's experience can't buy that Ability.
 
 Each box saves that row on its own as soon as you leave it — with `Enter`, `Tab`, clicking elsewhere, changing step or page, opening Help, moving to In Play or closing the window. Press `Esc` while editing a box to restore what was saved. Leaving a box unchanged saves nothing. If someone else changed that same experience or Specialty first, the app says why and restores what they saved. Creation experience spends are kept in the character's creation ledger and never clutter the saga's Diary.
 
