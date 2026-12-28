@@ -471,9 +471,12 @@ def _barred(
     context: RuleContext, ability: Ability, at: TimeOfLife, name: str
 ) -> Access | None:
     """No if only another House, or another type of character, ever learns it,
-    even with something that opens it (DE pp. 158, 165)."""
-    theirs = context.character.house if at == "in_play" else created_house(context)
-    if ability.house and ability.house != theirs:
+    even with something that opens it (DE pp. 158, 165). In Play, both their
+    House and the one they were created in are theirs (DE p. 84)."""
+    theirs = {created_house(context)}
+    if at == "in_play":
+        theirs.add(context.character.house)
+    if ability.house and ability.house not in theirs:
         house = context.catalog.get(ability.house)
         whose = f"House {house.name}" if isinstance(house, House) else "another House"
         return Access(
