@@ -147,7 +147,18 @@ FIELDS: Table = {
         "unoffered_traditions",
     ),
     RuleChoice: _open("key", "on"),
-    SagaSource: _open("id", "prefix", "title", "abbreviation", "in_play", "entries"),
+    SagaSource: Shape(
+        {
+            "id": Field("anyone"),
+            "prefix": Field("anyone"),
+            "title": Field("anyone"),
+            "abbreviation": Field("anyone"),
+            "in_play": Field("anyone"),
+            "entries": Field("anyone"),
+            "deleted_ids": Field("storyguide"),
+        },
+        shown=_always,
+    ),
     SourceEntry: Shape(
         {
             "id": Field("anyone"),

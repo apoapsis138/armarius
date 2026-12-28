@@ -10,7 +10,17 @@ from typing import Any
 
 import pytest
 from conftest import assert_refused_unchanged, new_saga, writer_on
-from sources_kit import CITED, FEN_LORE, MARSH_BORN, damage, pack
+from sources_kit import (
+    CITED,
+    FEN_LORE,
+    MARSH_BORN,
+    answer,
+    bring_in,
+    damage,
+    holding,
+    pack,
+    played,
+)
 
 from armarius import port
 from armarius.catalog import (
@@ -29,12 +39,14 @@ from armarius.catalog import (
     source_entries,
 )
 from armarius.commands import (
+    AddEmptySource,
     AddSource,
     AdvanceSeason,
     Applied,
     Command,
     Desk,
     DropVirtueOrFlaw,
+    EditSource,
     NeedsConfirmation,
     Put,
     RecordsRead,
@@ -43,12 +55,12 @@ from armarius.commands import (
     ReplaceSource,
     Result,
     Seat,
-    SingleWriter,
     SwitchSource,
     UndoSeason,
     WholeSaga,
 )
 from armarius.port import (
+    Act,
     PackForm,
     PageView,
     RemoveSourceForm,
@@ -78,39 +90,6 @@ from armarius.store import (
     import_saga,
     sources,
 )
-
-
-def bring_in(
-    writer: SingleWriter,
-    folder: Path,
-    abbreviation: str = "PP",
-    title: str = "Practice Pack",
-) -> str:
-    """The new source's id."""
-    read = read_pack(folder)
-    done = answer(
-        writer,
-        AddSource(
-            actor=Desk(),
-            prefix=read.info.name,
-            abbreviation=abbreviation,
-            title=title,
-            entries=source_entries(read),
-        ),
-    )
-    assert isinstance(done, Applied), done
-    with SagaReader.open(folder.parent / "Durenmar.armarius") as saga:
-        return saga.saga_sources()[-1].id
-
-
-def answer(writer: SingleWriter, command: Command | UndoSeason) -> Result:
-    return writer.submit(command).result(timeout=10)
-
-
-def played(writer: SingleWriter, path: Path) -> Catalog:
-    """What the saga is played by now."""
-    with SagaReader.open(path) as saga:
-        return writer.catalog_for(saga)
 
 
 def test_a_source_changes_the_open_sagas_catalog_as_it_is_switched(
@@ -229,11 +208,55 @@ def test_an_entry_kept_in_the_saga_passes_the_checks_a_file_does(
         assert isinstance(answer(writer, off), Applied)
 
 
+def edited_by_hand(path: Path) -> SagaSource:
+    """Have the saga's source with its first entry its own and one deleted."""
+    with SagaStore.open(path) as saga:
+        [source] = saga.saga_sources()
+        first, *rest = source.entries
+        source = replace(
+            source,
+            entries=(replace(first, delivered=None), *rest),
+            deleted_ids=("practice:gone",),
+        )
+        with saga.write() as tx:
+            tx.keep_source(source)
+        assert saga.saga_sources() == (source,)
+    return source
+
+
+def test_an_entry_a_newer_pack_brings_back_is_deleted_no_longer(
+    tmp_path: Path, path: Path
+):
+    with writer_on(path) as writer:
+        bring_in(writer, pack(tmp_path, MARSH_BORN))
+    was = edited_by_hand(path)
+    back = {**FEN_LORE, "id": "practice:gone"}
+    folder = pack(tmp_path / "newer", MARSH_BORN, back)
+    newer = source_entries(read_pack(folder))
+    asked = ReplaceSource(
+        actor=Desk(),
+        source_id=was.id,
+        instead_of=was.entries,
+        entries=newer,
+        keeping=(),
+    )
+    with writer_on(path) as writer:
+        catalog = played(writer, path)
+        with SagaReader.open(path) as saga:
+            act = port.bring_in(folder, saga, DESKTOP, lambda: catalog)
+        assert isinstance(act, Act)
+        assert isinstance(answer(writer, asked), Applied)
+    with SagaReader.open(path) as saga:
+        assert saga.saga_sources() == (replace(was, entries=newer, deleted_ids=()),)
+
+
 def test_undoing_a_season_puts_the_sources_and_their_entries_back(
     tmp_path: Path, path: Path
 ):
     with writer_on(path) as writer:
         first = bring_in(writer, pack(tmp_path, MARSH_BORN))
+    edited_by_hand(path)
+    with writer_on(path) as writer:
         with SagaReader.open(path) as saga:
             as_it_was = saga.saga_sources()
             counter = saga.change_counter
@@ -256,11 +279,30 @@ def test_an_export_carries_the_sagas_sources(tmp_path: Path, path: Path):
     with writer_on(path) as writer:
         source = bring_in(writer, pack(tmp_path, MARSH_BORN, FEN_LORE))
         answer(writer, SwitchSource(actor=Desk(), source_id=source, in_play=False))
+    kept = edited_by_hand(path)
     (tmp_path / "copy").mkdir()
     with SagaStore.open(path) as saga:
         text = export_saga(saga)
         with import_saga(text, tmp_path / "copy" / path.name) as copy:
-            assert copy.saga_sources() == saga.saga_sources() != ()
+            assert copy.saga_sources() == saga.saga_sources() == (kept,)
+    older = json.loads(text)
+    del older["sources"][0]["deleted_ids"]
+    (tmp_path / "older").mkdir()
+    with import_saga(json.dumps(older), tmp_path / "older" / path.name) as copy:
+        assert copy.saga_sources() == (replace(kept, deleted_ids=()),)
+    for wrong in (
+        ["practice:marsh_born"],
+        ["practice:gone", "practice:gone"],
+        ["vale:gone"],
+        ["practice:../gone"],
+    ):
+        hostile = json.loads(text)
+        hostile["sources"][0]["deleted_ids"] = wrong
+        with pytest.raises(InvalidRecord):
+            import_saga(json.dumps(hostile), tmp_path / "older" / "Hostile.armarius")
+        assert not (tmp_path / "older" / "Hostile.armarius").exists()
+    with pytest.raises(ValueError, match="deleted_ids must each carry"):
+        replace(kept, deleted_ids=("vale:gone",))
     twice = json.loads(text)
     twice["sources"] *= 2
     (tmp_path / "other").mkdir()
@@ -315,13 +357,6 @@ DRILLED = {
     "name": "Drilled",
     "blanks": [SKILLS],
 }
-
-
-def holding(path: Path, *held: TakenEntry) -> None:
-    with SagaStore.open(path) as saga, saga.write() as tx:
-        tx.put(Character(id="alys", name="Alys", virtues_and_flaws=held))
-        wrote = AbilityXp(id="awareness", xp=5, specialty=held[0].id)
-        tx.put(Character(id="gunnar", name="Gunnar", abilities=(wrote,)))
 
 
 def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path: Path):
@@ -655,9 +690,21 @@ def test_only_a_storyguide_changes_the_sagas_sources(
         with SagaReader.open(path) as saga:
             before = saga.saga_sources(), saga.change_counter
         had = before[0][0].entries
+        assert '"book": "Practice Pack"' in had[0].entry
+        renamed = had[0].entry.replace('"Practice Pack"', '"Two"')
+        if role == "storyguide":
+            had = (replace(had[0], entry=renamed),)
         writer.admit("ana", role)
         ana = Seat("ana")
         for asked in (
+            AddEmptySource(actor=ana, abbreviation="HR", title=""),
+            EditSource(
+                actor=ana,
+                source_id=source,
+                instead_of=(before[0][0].abbreviation, before[0][0].title),
+                abbreviation="P2",
+                title="Two",
+            ),
             SwitchSource(actor=ana, source_id=source, in_play=False),
             ReplaceSource(
                 actor=ana, source_id=source, instead_of=had, entries=(), keeping=()

@@ -10,8 +10,18 @@ from typing import Any
 
 from conftest import write_content_pack, writer_on
 
-from armarius.catalog import read_pack, source_entries
-from armarius.commands import AddSource, Applied, Desk
+from armarius.catalog import Catalog, read_pack, source_entries
+from armarius.commands import (
+    AddSource,
+    Applied,
+    Command,
+    Desk,
+    Result,
+    SingleWriter,
+    UndoSeason,
+)
+from armarius.records import AbilityXp, Character, TakenEntry
+from armarius.store import SagaReader, SagaStore
 
 CITED = {"book": "Practice Pack", "page": 1, "verified": False}
 MARSH_BORN = {
@@ -72,3 +82,43 @@ def practice(path: Path, folder: Path, *entries: Mapping[str, Any]) -> None:
     """Have the Practice Pack in the saga."""
     chosen = entries or (MARSH_BORN, FEN_LORE)
     with_sources(path, folder, ("PP", "Practice Pack", pack(folder, *chosen)))
+
+
+def bring_in(
+    writer: SingleWriter,
+    folder: Path,
+    abbreviation: str = "PP",
+    title: str = "Practice Pack",
+) -> str:
+    """The new source's id."""
+    read = read_pack(folder)
+    done = answer(
+        writer,
+        AddSource(
+            actor=Desk(),
+            prefix=read.info.name,
+            abbreviation=abbreviation,
+            title=title,
+            entries=source_entries(read),
+        ),
+    )
+    assert isinstance(done, Applied), done
+    with SagaReader.open(folder.parent / "Durenmar.armarius") as saga:
+        return saga.saga_sources()[-1].id
+
+
+def answer(writer: SingleWriter, command: Command | UndoSeason) -> Result:
+    return writer.submit(command).result(timeout=10)
+
+
+def played(writer: SingleWriter, path: Path) -> Catalog:
+    """What the saga is played by now."""
+    with SagaReader.open(path) as saga:
+        return writer.catalog_for(saga)
+
+
+def holding(path: Path, *held: TakenEntry) -> None:
+    with SagaStore.open(path) as saga, saga.write() as tx:
+        tx.put(Character(id="alys", name="Alys", virtues_and_flaws=held))
+        wrote = AbilityXp(id="awareness", xp=5, specialty=held[0].id)
+        tx.put(Character(id="gunnar", name="Gunnar", abilities=(wrote,)))

@@ -52,7 +52,9 @@ from .rolling import LatestRoll, WithCharacter
 from .season import AdvanceSeason, UndoSeason
 from .seats import DeviceRevocation, SeatWriter
 from .sources import (
+    AddEmptySource,
     AddSource,
+    EditSource,
     RemoveSource,
     ReplaceSource,
     SwitchSource,
@@ -72,6 +74,7 @@ __all__ = [
     "PERMISSIONS",
     "AbilitySpend",
     "Actor",
+    "AddEmptySource",
     "AddSource",
     "AdvanceSeason",
     "Applied",
@@ -91,6 +94,7 @@ __all__ = [
     "Desk",
     "DeviceRevocation",
     "DropVirtueOrFlaw",
+    "EditSource",
     "FinishCreation",
     "FinishEffect",
     "FinishSteps",

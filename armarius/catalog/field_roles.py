@@ -134,7 +134,8 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             records.SourceEntry: _f(plain="id entry delivered"),
             records.SagaSource: _f(
-                nested="entries", plain="id prefix title abbreviation in_play"
+                nested="entries",
+                plain="id prefix title abbreviation in_play deleted_ids",
             ),
             records.Secret: _f(plain="id title text revealed_year revealed_season"),
             records.Covenant: _f(nested="secrets", plain="id name known storyguide_id"),

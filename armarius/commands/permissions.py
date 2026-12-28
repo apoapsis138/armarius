@@ -40,7 +40,9 @@ from .personality import RollPersonality, RollReputation
 from .rolling import LatestRoll, RollCommand
 from .season import AdvanceSeason, UndoSeason
 from .sources import (
+    AddEmptySource,
     AddSource,
+    EditSource,
     RemoveSource,
     ReplaceSource,
     SwitchSource,
@@ -149,6 +151,8 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     UndoSeason: _a_storyguide,
     SwitchRule: _a_storyguide,
     AddSource: _a_storyguide,
+    AddEmptySource: _a_storyguide,
+    EditSource: _a_storyguide,
     SwitchSource: _a_storyguide,
     SwitchTradition: _a_storyguide,
     ReplaceSource: _a_storyguide,

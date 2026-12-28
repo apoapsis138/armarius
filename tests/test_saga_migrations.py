@@ -11,7 +11,13 @@ import pytest
 from conftest import bare, new_saga
 
 from armarius.catalog import load_definitive_edition
-from armarius.records import Character, Covenant, TakenEntry
+from armarius.records import (
+    Character,
+    Covenant,
+    SagaSource,
+    SourceEntry,
+    TakenEntry,
+)
 from armarius.rules import Place, RuleContext, soak_total
 from armarius.store import (
     InvalidRecord,
@@ -45,7 +51,7 @@ def _set_user_version(path: Path, version: int) -> None:
 
 
 def test_a_new_saga_is_at_this_versions_schema(tmp_path: Path):
-    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 8
+    assert _user_version(_saga(tmp_path)) == len(MIGRATIONS) == 9
 
 
 def test_a_saga_from_before_copies_had_ids_gives_each_one_its_own(tmp_path: Path):
@@ -377,3 +383,48 @@ def test_a_v6_saga_gains_empty_saved_seat_tables_without_altering_game_state(
         assert saved.join_requests == ()
         assert saved.passcode_requests == ()
         assert saga.saga_sources() == ()
+
+
+def test_a_v8_saga_keeps_what_its_packs_delivered_and_has_no_entry_deleted(
+    tmp_path: Path,
+):
+    path = tmp_path / "Durenmar.armarius"
+    entries = tuple(
+        SourceEntry(id=f"pp:{name}", entry='{"now": 1}', delivered='{"then": 1}')
+        for name in ("willow", "alder")
+    )
+
+    def seed(connection: sqlite3.Connection) -> None:
+        connection.execute(
+            "INSERT INTO saga (id, year, season, change_counter, body, saga_id) "
+            "VALUES (1, 1220, 'Spring', 1, '{\"name\": \"Durenmar\"}', 'saga-v8')"
+        )
+        connection.execute(
+            "INSERT INTO saga_source (id, prefix, title, abbreviation, in_play) "
+            "VALUES ('source-1', 'pp', 'Practice Pack', 'PP', 0)"
+        )
+        connection.executemany(
+            "INSERT INTO source_entry (source_id, entry_id, entry, delivered) "
+            "VALUES ('source-1', ?, ?, ?)",
+            [(e.id, e.entry, e.delivered) for e in entries],
+        )
+
+    writer.create(path, seed, MIGRATIONS[:8]).close()
+
+    with SagaStore.open(path) as saga:
+        assert _user_version(path) == len(MIGRATIONS)
+        [source] = saga.saga_sources()
+        assert source == SagaSource(
+            id="source-1",
+            prefix="pp",
+            title="Practice Pack",
+            abbreviation="PP",
+            in_play=False,
+            entries=entries,
+        )
+        assert source.deleted_ids == ()
+        with saga.write() as tx:
+            tx.remove_source("source-1")
+    raw = sqlite3.connect(path)
+    assert raw.execute("SELECT count(*) FROM source_entry").fetchone() == (0,)
+    raw.close()
