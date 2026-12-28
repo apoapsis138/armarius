@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import uuid
 from collections.abc import Callable, Iterable
@@ -49,14 +50,24 @@ def load(rows: Rows) -> tuple[SagaSource, ...]:
                 "abbreviation": abbreviation,
                 "in_play": bool(in_play),
                 "entries": kept.get(source_id, []),
+                "deleted_ids": _ids_in(deleted_ids),
             },
             found_in="saga",
         )
-        for source_id, prefix, title, abbreviation, in_play in rows(
-            "SELECT id, prefix, title, abbreviation, in_play FROM saga_source "
-            "ORDER BY rowid"
+        for source_id, prefix, title, abbreviation, in_play, deleted_ids in rows(
+            "SELECT id, prefix, title, abbreviation, in_play, deleted_ids "
+            "FROM saga_source ORDER BY rowid"
         )
     )
+
+
+def _ids_in(text: str) -> object:
+    try:
+        return json.loads(text)
+    except ValueError:
+        raise InvalidRecord(
+            f"A {SOURCE.name} in the saga is damaged, its deleted ids can't be read."
+        ) from None
 
 
 def keep(connection: Connection, source: SagaSource) -> str:
@@ -65,16 +76,19 @@ def keep(connection: Connection, source: SagaSource) -> str:
     source = replace(source, id=source.id or f"source-{uuid.uuid4().hex}")
     try:
         connection.execute(
-            "INSERT INTO saga_source (id, prefix, title, abbreviation, in_play) "
-            "VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
+            "INSERT INTO saga_source "
+            "(id, prefix, title, abbreviation, in_play, deleted_ids) "
+            "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
             "prefix = excluded.prefix, title = excluded.title, "
-            "abbreviation = excluded.abbreviation, in_play = excluded.in_play",
+            "abbreviation = excluded.abbreviation, in_play = excluded.in_play, "
+            "deleted_ids = excluded.deleted_ids",
             (
                 source.id,
                 source.prefix,
                 source.title,
                 source.abbreviation,
                 source.in_play,
+                json.dumps(source.deleted_ids),
             ),
         )
         connection.execute("DELETE FROM source_entry WHERE source_id = ?", (source.id,))

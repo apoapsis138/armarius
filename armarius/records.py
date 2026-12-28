@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Iterable, Sequence
-from dataclasses import Field, dataclass
+from dataclasses import Field, dataclass, replace
 from enum import StrEnum
 from types import UnionType
 from typing import (
@@ -412,8 +412,9 @@ class SourceEntry(Kept):
     id: str
     #: The entry as the saga has it, as JSON.
     entry: str
-    #: The entry as its Content pack delivered it, as JSON.
-    delivered: str
+    #: The entry as its Content pack delivered it, as JSON; None for one that is
+    #: the saga's alone.
+    delivered: str | None = None
 
     def __post_init__(self) -> None:
         check_catalog_id(self.id, "entry id")
@@ -433,6 +434,8 @@ class SagaSource(Kept):
     abbreviation: str
     in_play: bool
     entries: tuple[SourceEntry, ...]
+    #: The ids of entries its Content pack delivered and the saga deleted.
+    deleted_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if self.id:
@@ -442,8 +445,19 @@ class SagaSource(Kept):
         _check_words(self.abbreviation, "abbreviation")
         ids = [entry.id for entry in self.entries]
         _check_distinct(ids, "entries")
-        if any(parse_catalog_id(each).prefix != self.prefix for each in ids):
-            raise ValueError("entries must each carry the source's prefix.")
+        _check_distinct([*self.deleted_ids], "deleted_ids")
+        for each_of, named in (("entries", ids), ("deleted_ids", self.deleted_ids)):
+            if any(parse_catalog_id(each).prefix != self.prefix for each in named):
+                raise ValueError(f"{each_of} must each carry the source's prefix.")
+        if not set(ids).isdisjoint(self.deleted_ids):
+            raise ValueError("deleted_ids must name no entry the source has.")
+
+    def with_entries(self, entries: tuple[SourceEntry, ...]) -> SagaSource:
+        """The source with exactly `entries`. One that was deleted and is back
+        is deleted no longer."""
+        back = {entry.id for entry in entries}
+        deleted = tuple(each for each in self.deleted_ids if each not in back)
+        return replace(self, entries=entries, deleted_ids=deleted)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

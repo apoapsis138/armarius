@@ -30,7 +30,9 @@ and neither is a link: an entry outlives the records it names.
 `saga_source` keeps the saga's own sources and `source_entry` their House
 rules, each as the JSON a pack's file has. They are no records: nothing links
 to them, and a character's catalog ids outlive them. `delivered` is the entry
-as its Content pack had it, whatever is done to `entry` later.
+as its Content pack had it, whatever is done to `entry` later, or NULL for
+one that is the saga's alone. `deleted_ids` names, as JSON, the entries a pack
+delivered that the saga deleted.
 """
 
 from __future__ import annotations
@@ -310,6 +312,26 @@ _V8 = (
     "CREATE INDEX source_entry_source ON source_entry (source_id)",
 )
 
+#: SQLite can't take NOT NULL off a column, so `source_entry` is made again.
+_V9 = (
+    "ALTER TABLE saga_source ADD COLUMN deleted_ids TEXT NOT NULL DEFAULT '[]' "
+    "CHECK (json_valid(deleted_ids))",
+    """
+    CREATE TABLE source_entry_now (
+        id INTEGER PRIMARY KEY,
+        source_id TEXT NOT NULL REFERENCES saga_source (id) ON DELETE CASCADE,
+        entry_id TEXT NOT NULL UNIQUE CHECK (entry_id <> ''),
+        entry TEXT NOT NULL CHECK (json_valid(entry)),
+        delivered TEXT CHECK (delivered IS NULL OR json_valid(delivered))
+    ) STRICT
+    """,
+    "INSERT INTO source_entry_now (id, source_id, entry_id, entry, delivered) "
+    "SELECT id, source_id, entry_id, entry, delivered FROM source_entry",
+    "DROP TABLE source_entry",
+    "ALTER TABLE source_entry_now RENAME TO source_entry",
+    "CREATE INDEX source_entry_source ON source_entry (source_id)",
+)
+
 
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
@@ -320,4 +342,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _migrate_v6,
     _statements(_V7),
     _statements(_V8),
+    _statements(_V9),
 )

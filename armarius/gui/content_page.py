@@ -1,5 +1,6 @@
 """The Saga Content page: the saga's own sources as cards, each with the switch
-that puts it in play, and the buttons that bring one in and take one out."""
+that puts it in play, and the buttons that make one, bring one in, edit one and
+take one out."""
 
 from __future__ import annotations
 
@@ -76,7 +77,8 @@ class SagaContentPage(QWidget):
             listed, p, self.picks, self.ask, labels=listed.entry_acts
         )
         if self.view.may_add:
-            buttons.insert(0, act_button("Add", p, self.bring_in, listed.key))
+            bring_in = act_button("Import Pack", p, self.bring_in, listed.key)
+            buttons.insert(len(listed.acts), bring_in)
         shown = card_grid([*cards.values()], 3) if cards else dim_line(listed.empty, p)
         return scrolling_page(p, section(listed.title, p, shown, buttons=buttons))
 

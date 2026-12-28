@@ -3,18 +3,27 @@ it brought is put in or out of play."""
 
 from __future__ import annotations
 
+import json
+import re
+import unicodedata
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field, replace
+from typing import cast
 
 from .. import catalog as catalog_queries
-from ..records import Character, SagaSource, SourceEntry
+from ..records import (
+    MAX_PACK_NAME_LENGTH,
+    Character,
+    SagaSource,
+    SourceEntry,
+)
 from ..seats import can_read
-from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal
 
 
-def _source_called(saga: SagaReads, source_id: str) -> SagaSource:
-    """Refusal if the saga has no such source."""
-    for source in saga.saga_sources():
+def _source_called(sources: Iterable[SagaSource], source_id: str) -> SagaSource:
+    """Refusal if the saga, which has `sources`, has no such one."""
+    for source in sources:
         if source.id == source_id:
             return source
     raise Refusal("The saga no longer has that source.")
@@ -58,6 +67,110 @@ class AddSource(SourceCommand):
         return f"{added.title} was added to the saga's sources, in play."
 
 
+def _prefix_for(names: tuple[str, ...], taken: Collection[str]) -> str:
+    """A plain id none of `taken` is, made from the first of `names` that has a
+    letter or digit an id may have."""
+    plain = (unicodedata.normalize("NFKD", name).casefold() for name in names)
+    slugs = (
+        re.sub(r"[^a-z0-9]+", "_", re.sub(r"[\u0300-\u036f]", "", each)).strip("_")
+        for each in plain
+    )
+    slug = next(filter(None, slugs), "source")[:MAX_PACK_NAME_LENGTH]
+    prefix, at = slug, 1
+    while prefix in taken:
+        at += 1
+        end = f"_{at}"
+        prefix = slug[: MAX_PACK_NAME_LENGTH - len(end)] + end
+    return prefix
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AddEmptySource(SourceCommand):
+    """Add a source with no entries, in play. The writer gives it a prefix."""
+
+    abbreviation: str
+    #: Empty for one known by its abbreviation alone.
+    title: str
+
+    def apply(self, change: Change) -> str:
+        sources = change.saga.saga_sources()
+        if said := catalog_queries.abbreviation_problem(self.abbreviation, sources):
+            raise Refusal(said)
+        abbreviation, title = self.abbreviation.strip(), self.title.strip()
+        taken = {source.prefix for source in sources} | change.catalog.packs.keys()
+        added = SagaSource(
+            id="",
+            prefix=_prefix_for((title, abbreviation), taken),
+            title=title or abbreviation,
+            abbreviation=abbreviation,
+            in_play=True,
+            entries=(),
+        )
+        change.write.keep_source(added)
+        return f"{added.title} was added to the saga's sources, in play."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EditSource(SourceCommand):
+    """Give the source another abbreviation and title. Its entries that cite it
+    by its title cite the new one."""
+
+    source_id: str
+    #: The abbreviation and title whoever asked saw, for them to be asked again
+    #: if they have changed.
+    instead_of: tuple[str, str]
+    abbreviation: str
+    #: Empty for one known by its abbreviation alone.
+    title: str
+
+    def apply(self, change: Change) -> str:
+        sources = change.saga.saga_sources()
+        source = _source_called(sources, self.source_id)
+        if why := catalog_queries.problem_of(source, change.catalog):
+            raise Refusal(
+                f"{source.title} can't be edited while it doesn't pass this "
+                f"version's checks.\n\n{why}"
+            )
+        if (source.abbreviation, source.title) != self.instead_of:
+            raise Refusal(f"{source.title} has changed since. Look it over again.")
+        if said := catalog_queries.abbreviation_problem(
+            self.abbreviation, sources, source
+        ):
+            raise Refusal(said)
+        abbreviation = self.abbreviation.strip()
+        title = self.title.strip() or abbreviation
+        edited = replace(
+            source,
+            abbreviation=abbreviation,
+            title=title,
+            entries=tuple(
+                _citing(entry, source.title, title) for entry in source.entries
+            ),
+        )
+        if edited != source:
+            change.write.keep_source(edited)
+        return (
+            f"The source {source.title} ({source.abbreviation}) was saved as "
+            f"{title} ({abbreviation})."
+        )
+
+
+def _citing(entry: SourceEntry, was: str, now: str) -> SourceEntry:
+    """`entry` citing the book `now` if it cites `was`, whatever spaces are
+    around it. One that can't be read or written again is left as it is: the
+    checks give no reason against it while the books have a pack of its name."""
+    try:
+        raw: object = json.loads(entry.entry)
+        fields = cast("dict[str, object]", raw) if isinstance(raw, dict) else {}
+        book = fields.get("book")
+        if was == now or not isinstance(book, str) or book.strip() != was.strip():
+            return entry
+        text = json.dumps({**fields, "book": now}, allow_nan=False)
+    except ValueError, RecursionError:
+        return entry
+    return replace(entry, entry=text)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SwitchSource(SourceCommand):
     """Have the source `in_play` or not from now on."""
@@ -66,7 +179,7 @@ class SwitchSource(SourceCommand):
     in_play: bool
 
     def apply(self, change: Change) -> str:
-        source = _source_called(change.saga, self.source_id)
+        source = _source_called(change.saga.saga_sources(), self.source_id)
         if source.in_play != self.in_play:
             if self.in_play:
                 _refuse_without_what_it_uses(source, change)
@@ -96,7 +209,8 @@ class ReplaceSource(SourceCommand):
     keeping: tuple[str, ...]
 
     def apply(self, change: Change) -> str:
-        source = _source_called(change.saga, self.source_id)
+        sources = change.saga.saga_sources()
+        source = _source_called(sources, self.source_id)
         held = _held(source, change)
         now = catalog_queries.replacement(
             source, self.entries, catalog_queries.copies_held(held), change.catalog
@@ -110,8 +224,8 @@ class ReplaceSource(SourceCommand):
             self.keeping,
         ):
             raise Refusal(f"{source.title} has changed since. Look it over again.")
-        others = [s for s in change.saga.saga_sources() if s.id != source.id]
-        source = replace(source, entries=now.entries)
+        others = [s for s in sources if s.id != source.id]
+        source = source.with_entries(now.entries)
         if why := catalog_queries.problem_beside(source, others, change.catalog):
             raise Refusal(why)
         change.write.keep_source(source)
@@ -125,7 +239,7 @@ class RemoveSource(SourceCommand):
     source_id: str
 
     def apply(self, change: Change) -> str:
-        source = _source_called(change.saga, self.source_id)
+        source = _source_called(change.saga.saga_sources(), self.source_id)
         held = _held(source, change)
         if held:
             lines = catalog_queries.told_of(
