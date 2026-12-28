@@ -1,6 +1,7 @@
 """The filter bar over a long list: the search box with the count and Clear
 filters at its right, then a control for each of the port's facets on a row
-under it, which goes on to a second line where they don't fit.
+under it, which goes on to a second line where they don't fit. A list that
+leaves entries out at first has **Show all** at the end of that row.
 
 A facet of 2 to 4 values is drawn as chips, filled when chosen; one of more, or
 the Book, as a drop-down; a level as From and To. The filters, but not the
@@ -13,8 +14,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import cast
 
-from PySide6.QtCore import QSignalBlocker
+from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QHBoxLayout,
     QLineEdit,
@@ -69,6 +71,8 @@ class FilterBar(QWidget):
         super().__init__()
         self.p, self.kept_as, self._changed = p, kept_as, changed
         self.entries = section.entries
+        #: How many are left out until all are asked for.
+        self.beyond = sum(entry.is_beyond for entry in section.entries)
         self.facets = offered(section.entries)
         levelled = any(f.label == LEVEL for e in section.entries for f in e.facets)
         kept = _kept(_kept(settings.load_settings(), PAGE_FILTERS), kept_as)
@@ -85,7 +89,14 @@ class FilterBar(QWidget):
         self._chips: dict[str, QWidget] = {}
         self._boxes: dict[str, QComboBox] = {}
         self._levels: tuple[QSpinBox, ...] = ()
-        column.addLayout(self._filter_row(section.key, levelled=levelled))
+        self.show_all = at(QCheckBox("Show all"), section.key, "show all")
+        self.show_all.setFont(serif(LABEL))
+        self.show_all.toggled.connect(self._show_all)
+        under = QHBoxLayout()
+        under.addLayout(self._filter_row(section.key, levelled=levelled), 1)
+        under.addWidget(self.show_all, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.show_all.setHidden(not self.beyond)
+        column.addLayout(under)
         self._draw()
 
     def _search_row(
@@ -165,6 +176,9 @@ class FilterBar(QWidget):
         )
         self._ask(replace(self.asked, levels=(low, high)))
 
+    def _show_all(self, on: bool) -> None:
+        self._ask(replace(self.asked, show_all=on))
+
     def _typed(self, words: str) -> None:
         self.asked = replace(self.asked, words=words)
         self._changed()
@@ -184,6 +198,8 @@ class FilterBar(QWidget):
     def _draw(self) -> None:
         """Set every control to what is asked for, in place, so the one just
         used keeps the focus."""
+        with QSignalBlocker(self.show_all):
+            self.show_all.setChecked(self.asked.show_all)
         for name, row in self._chips.items():
             chosen = self.asked.chosen.get(name)
             relight_chips(row, [v == chosen for v in self.facets[name]], self.p)
@@ -200,7 +216,8 @@ class FilterBar(QWidget):
 
     def show_count(self, shown: int) -> None:
         """Say how many are listed, or what is wrong with what is asked for."""
-        self.count.setText(self.asked.problem() or count(shown, len(self.entries)))
+        among = len(self.entries) - (0 if self.asked.show_all else self.beyond)
+        self.count.setText(self.asked.problem() or count(shown, among))
 
 
 def _kept(settings_: Mapping[str, object], name: str) -> dict[str, object]:

@@ -1,0 +1,45 @@
+"""The starting spells on a Creation Worksheet step, each beside the highest
+level it may be, with what is wrong with one in red."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import replace
+from functools import partial
+
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QWidget
+
+from ..port import Act, SectionView
+from .acts import table_section, wire_row_actions
+from .picks import Picks
+from .places import at
+from .step_abilities import under_table
+from .style.pieces import serif
+from .style.tokens import VALUE
+from .themes import Palette
+from .widgets.ledgers import mark_key, rows_model, rows_view
+
+#: Where the level and the limit are, and what is wrong.
+_FIGURES, _WRONG = (2, 3), 4
+
+
+def spells_part(
+    listed: SectionView, p: Palette, picks: Picks, ask: Callable[[Act], object]
+) -> QWidget:
+    """The spells under their heading, and what adds more under them."""
+    rows = [(entry.key, entry.cells) for entry in listed.entries]
+    model = rows_model(listed.columns, rows, _FIGURES)
+    for place, entry in enumerate(listed.entries):
+        if entry.cells[-1].startswith("✘"):
+            model.item(place, _WRONG).setFont(serif(VALUE, symbols=True))
+            model.item(place, _WRONG).setForeground(QColor(p["text-error"]))
+    choose = picks.chooser(listed.key)
+    view = at(rows_view(model, p, choose, stretch=0), listed.key)
+    view.setAccessibleName(listed.title)
+    picks.listed(listed.key, partial(mark_key, view))
+    adds = [(act.label, partial(ask, act)) for act in listed.acts]
+    acts = {entry.key: entry.acts for entry in listed.entries}
+    wire_row_actions(view, acts, adds, ask, choose)
+    under = under_table(view, adds, listed.key)
+    return table_section(replace(listed, acts=()), p, picks, ask, under)
