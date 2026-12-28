@@ -110,24 +110,31 @@ def test_commands_default_to_disclosing_and_none_opts_out_silently() -> None:
 
 def test_commands_default_to_writing_diary_and_none_opts_out_silently() -> None:
     """Every Command defaults to `writes_diary = True` as a class attribute
-    (never sender-chosen), and only Commands listed in `AUDITED_NO_DIARY`
-    may opt out."""
+    (never an instance or constructor field), and only Commands listed in
+    `AUDITED_NO_DIARY` may opt out."""
     assert Command.writes_diary is True
     assert _DefaultCommand.writes_diary is True
-    assert "writes_diary" not in {f.name for f in fields(Command)}
 
     concrete = {
         cls
         for cls in (_concrete_commands() | set(PERMISSIONS))
         if issubclass(cls, Command)
     }
+    instance_field = sorted(
+        cls.__name__
+        for cls in (Command, *concrete)
+        if "writes_diary" in {f.name for f in fields(cls)}
+    )
+    assert instance_field == []
     unaudited_false = sorted(
         cls.__name__
         for cls in concrete
-        if not cls.writes_diary and cls not in AUDITED_NO_DIARY
+        if cls not in AUDITED_NO_DIARY and cls.writes_diary is not True
     )
     assert unaudited_false == []
-    stale_audit = sorted(cls.__name__ for cls in AUDITED_NO_DIARY if cls.writes_diary)
+    stale_audit = sorted(
+        cls.__name__ for cls in AUDITED_NO_DIARY if cls.writes_diary is not False
+    )
     assert stale_audit == []
 
 
