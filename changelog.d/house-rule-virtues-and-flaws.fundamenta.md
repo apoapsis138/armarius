@@ -1,0 +1,1 @@
+**Write and edit Virtues and Flaws on House Rules.** On Saga Content › House Rules, Add and Edit now author Virtues and Flaws with choices, modifiers, grants, creation experience, facts and requirements, keeping unexposed pack rules intact. Editing a held House rule warns who has it and applies rule changes across the saga on confirmation.

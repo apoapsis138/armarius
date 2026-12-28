@@ -7,10 +7,9 @@ box asks.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Collection, Iterator, Mapping
 from dataclasses import dataclass, field, replace
-from typing import Final, Literal, cast
+from typing import Final, Literal, cast, get_args
 
 from ..catalog import (
     ABILITY_TYPES,
@@ -22,21 +21,28 @@ from ..catalog import (
     CatalogError,
     Holding,
     Spell,
+    VirtueKind,
     VirtueOrFlaw,
+    bulleted,
     entries_using,
     entry_of,
     holder,
     holders,
     problem_of,
     titled,
+    told_of,
 )
 from ..commands import (
     AbilityDraft,
+    Command,
     DeleteHouseRule,
     Draft,
     SaveHouseRule,
     SpellDraft,
+    VirtueFlawDraft,
     draft_of,
+    draft_rules_changed,
+    unexposed_virtue_parts,
 )
 from ..records import (
     ARTS,
@@ -51,11 +57,12 @@ from ..records import (
     Technique,
 )
 from ..rules import SIZE_POINTS, count, short_arts
-from ..seats import Viewer
+from ..seats import Viewer, can_read
 from ..store import SagaReads
 from .entry_choices import joined, types_of
 from .forms import (
     Act,
+    ActForm,
     Answer,
     AnswerKind,
     Asked,
@@ -67,6 +74,7 @@ from .forms import (
 )
 from .sheet import Entry, Fact, Passage, SectionView, Summary, with_text
 from .sources import agreeing, everyone, own_source
+from .virtue_form import listed, virtue_asked, virtue_tick
 
 HOUSE_RULES: Final = "house_rules"
 UNREAD: Final = "✘ This version can't read it"
@@ -372,15 +380,37 @@ class _Box:
         )
         return now
 
-    def pick(
-        self, key: str, label: str, names: Mapping[str, str], start: str = ""
+    def pick[K: str](
+        self,
+        key: str,
+        label: str,
+        names: Mapping[K, str],
+        start: str = "",
+        *,
+        note: str = "",
     ) -> str:
         """The key of `names` picked, or nothing until one is."""
         answer = self.given.get(key, start)
-        now = answer if isinstance(answer, str) and answer in names else ""
         choices = tuple(Choice(value=k, label=name) for k, name in names.items())
+        valid = {k for k in names}
+        now = answer if isinstance(answer, str) and answer in valid else ""
         self.questions.append(
-            Question(key=key, label=label, kind="pick", now=now, choices=choices)
+            Question(
+                key=key,
+                label=label,
+                kind="pick",
+                now=now,
+                choices=choices,
+                note=note,
+            )
+        )
+        return now
+
+    def number(self, key: str, label: str, start: int, *, note: str = "") -> int:
+        answer = self.given.get(key, start)
+        now = answer if type(answer) is int else start
+        self.questions.append(
+            Question(key=key, label=label, kind="number", now=now, note=note)
         )
         return now
 
@@ -537,7 +567,7 @@ def _ability_asked(box: _Box, was: Draft | None) -> AbilityDraft:
         name=name,
         type=kind,
         needs_experience=needs,
-        specialties=_listed(specialties, old.specialties if old else ()),
+        specialties=listed(specialties, old.specialties if old else ()),
         is_language=language,
         realm=realm,
         page=page,
@@ -545,15 +575,6 @@ def _ability_asked(box: _Box, was: Draft | None) -> AbilityDraft:
         summary=summary,
         virtue=virtue,
     )
-
-
-def _listed(said: str, before: Collection[str]) -> tuple[str, ...]:
-    """What `said` lists with a comma between each. One of `before` that has a
-    comma of its own stays whole."""
-    whole = sorted((each for each in before if "," in each), key=len, reverse=True)
-    ways = [*(rf"{re.escape(each)}(?=\s*(?:,|$))" for each in whole), "[^,]+"]
-    found = re.findall(rf"(?:^|,)\s*({'|'.join(ways)})", said)
-    return tuple(filter(None, map(str.strip, found)))
 
 
 #: The types of Ability a House rule may be of.
@@ -606,10 +627,31 @@ def _spell_asked(box: _Box, was: Draft | None) -> SpellDraft:
     )
 
 
-#: What asks for each kind of House rule that a box writes.
-_ASKED: Final[Mapping[RuleKind, Callable[[_Box, Draft | None], Draft]]] = {
-    "ability": _ability_asked,
-    "spell": _spell_asked,
+def _virtue_asker(
+    kind: Literal["virtue", "flaw"],
+) -> Callable[[_Box, Draft | None, Catalog, bool, str], Draft]:
+    def ask(
+        box: _Box,
+        was: Draft | None,
+        catalog: Catalog,
+        adding: bool,
+        editing_id: str,
+    ) -> VirtueFlawDraft:
+        return virtue_asked(
+            box, was, catalog, adding=adding, kind=kind, editing_id=editing_id
+        )
+
+    return ask
+
+
+#: What asks for each kind of House rule that a box writes, in `KINDS` order.
+_ASKED: Final[
+    Mapping[RuleKind, Callable[[_Box, Draft | None, Catalog, bool, str], Draft]]
+] = {
+    "virtue": _virtue_asker("virtue"),
+    "flaw": _virtue_asker("flaw"),
+    "ability": lambda box, was, _cat, _add, _eid: _ability_asked(box, was),
+    "spell": lambda box, was, _cat, _add, _eid: _spell_asked(box, was),
 }
 
 
@@ -621,13 +663,17 @@ def _ticking(value: str) -> FormRequest[Ticked]:
     )
 
 
-def _box_request(
+def _box_request[Built](
     title: str,
-    asks: Callable[[_Box], SaveHouseRule | None],
+    asks: Callable[[_Box], Built | None],
     said: Callable[[_Box], Asked],
-) -> FormRequest:
-    """A box that asks what `asks` does and makes the Command it gives, saying
-    what `said` has beside the questions."""
+    tick: Callable[
+        [Mapping[str, Answer], str, str, tuple[Ticked, ...]], FormRequest[Ticked]
+    ]
+    | None = None,
+) -> FormRequest[Built]:
+    """A box that asks what `asks` does and makes the Command or next form it
+    gives, saying what `said` has beside the questions."""
 
     def asked(given: Mapping[str, Answer]) -> Asked:
         box = _Box(given)
@@ -635,17 +681,17 @@ def _box_request(
         beside = said(box)
         return replace(beside, questions=tuple(box.questions), problem=box.problem)
 
-    def build(answers: Mapping[str, Answer]) -> SaveHouseRule:
-        command = asks(_Box(answers))
-        if command is None:
+    def build(answers: Mapping[str, Answer]) -> Built:
+        built = asks(_Box(answers))
+        if built is None:
             raise ValueError("What to write is still to be picked.")
-        return command
+        return built
 
     return FormRequest(
         title=title,
         asks=asked,
         build=build,
-        tick=lambda _given, _key, value, _others: _ticking(value),
+        tick=tick or (lambda _given, _key, value, _others: _ticking(value)),
         confirm="Save",
     )
 
@@ -668,17 +714,83 @@ class AddHouseRuleForm:
             source_id = next(iter(sources), "")
             if sources:
                 source_id = box.pick("source", "Source", sources, source_id)
-            draft = _ASKED[cast("RuleKind", picked)](box, None)
+            draft = _ASKED[cast("RuleKind", picked)](box, None, catalog, True, "")
             return SaveHouseRule(
                 actor=actor_for(viewer), source_id=source_id, draft=draft
             )
+
+        def tick(
+            given: Mapping[str, Answer],
+            key: str,
+            value: str,
+            _others: tuple[Ticked, ...],
+        ) -> FormRequest[Ticked]:
+            if given.get("kind") in get_args(VirtueKind):
+                return virtue_tick(given, key, value, catalog)
+            return _ticking(value)
 
         says = (
             "This saga has no Saga sources yet, so saving makes one for it: House "
             "Rules (HR), in play."
         )
         said = Asked(questions=(), says="" if sources else says)
-        return _box_request("Add a House Rule", asks, lambda _: said)
+        return _box_request("Add a House Rule", asks, lambda _: said, tick=tick)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ConfirmHouseRuleEdit:
+    """Warn of every character holding a House rule before applying a rule
+    change across the saga."""
+
+    name: str
+    is_virtue: bool
+    names: tuple[str, ...]
+    command: SaveHouseRule
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        if viewer.role != "storyguide":
+            return None
+        propagation = (
+            "Saving applies updated modifiers, facts, and requirements across "
+            "the saga without rewriting their sheets (new grants apply when "
+            "taken again); if their choices no longer fit, characters In "
+            "Creation will show a ✘ until updated."
+            if self.is_virtue
+            else "Saving applies updated rules across the saga without "
+            "rewriting their sheets; if their choices no longer fit, "
+            "characters In Creation will show a ✘ until updated."
+        )
+        says = (
+            f"These characters have {self.name}. {propagation}\n\n"
+            f"{bulleted(self.names)}"
+        )
+        return agreeing(
+            f"Save changes to {self.name}?", says, self.command, "Save anyway"
+        )
+
+
+def _held_advice(name: str, names: tuple[str, ...], *, is_virtue: bool) -> str:
+    if not names:
+        return ""
+    who = ", ".join(
+        each[0].lower() + each[1:] if each.startswith("A character ") else each
+        for each in names
+    )
+    if is_virtue:
+        return (
+            f"☞ Characters have {name} ({who}). Saving applies updated "
+            "modifiers, facts, and requirements across the saga without "
+            "rewriting their sheets (new grants apply when taken again); if "
+            "their choices no longer fit, characters In Creation will show a "
+            "✘ until updated."
+        )
+    return (
+        f"☞ Characters have {name} ({who}). Saving applies updated rules "
+        "across the saga without rewriting their sheets; if their choices no "
+        "longer fit, characters In Creation will show a ✘ until updated."
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -691,44 +803,87 @@ class EditHouseRuleForm:
 
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest | None:
-        source = own_source(saga.saga_sources(), viewer, self.source_id)
-        kept = _kept(source, self.entry_id)
-        if source is None or kept is None:
-            return None
+    ) -> FormRequest | FormRequest[Command | ActForm] | None:
+        with saga.snapshot():
+            sources = saga.saga_sources()
+            source = own_source(sources, viewer, self.source_id)
+            kept = _kept(source, self.entry_id)
+            if source is None or kept is None:
+                return None
+            alone = replace(source, entries=(kept,), deleted_ids=())
+            held = holders(everyone(saga), alone, catalog)
         kind, name = titled(kept)
         ask = _ASKED.get(KINDS.get(kind, "virtue"))
         if ask is None:
             return None
         entry, _ = _read(kept)
+        names = told_of(held, lambda who: can_read(viewer, who), holder)
 
-        def saving(draft: Draft) -> SaveHouseRule:
+        def saving(draft: Draft, *, confirmed: bool = False) -> SaveHouseRule:
             return SaveHouseRule(
                 actor=actor_for(viewer),
                 source_id=source.id,
                 entry_id=kept.id,
                 instead_of=kept.entry,
                 draft=draft,
+                confirmed=confirmed,
             )
 
         heading = f"Edit {name}"
-        if not isinstance(entry, Ability | Spell):
+        if not isinstance(entry, Ability | Spell | VirtueOrFlaw):
             as_it_is = AbilityDraft(name=name, type="general", needs_experience=False)
             return agreeing(heading, "", saving(as_it_is), "Save")
         was = draft_of(entry)
+        is_virtue = isinstance(entry, VirtueOrFlaw)
+        advice = _held_advice(name, names, is_virtue=is_virtue)
+
+        def asks(box: _Box) -> Command | ActForm:
+            draft = ask(box, was, catalog, False, kept.id)
+            if held and draft_rules_changed(was, draft):
+                return ConfirmHouseRuleEdit(
+                    name=name,
+                    is_virtue=is_virtue,
+                    names=names,
+                    command=saving(draft, confirmed=True),
+                )
+            return saving(draft, confirmed=False)
 
         def said(box: _Box) -> Asked:
-            keeps = [*_unasked(entry, box)] if isinstance(entry, Ability) else []
-            gives = "Its Content pack gives this Ability"
-            if kept.delivered is None:
-                gives = "This Ability has"
+            keeps: list[str] = []
+            if isinstance(entry, Ability):
+                keeps = [*_unasked(entry, box)]
+                noun = "Ability"
+            elif isinstance(entry, VirtueOrFlaw):
+                keeps = [*unexposed_virtue_parts(entry)]
+                noun = "Flaw" if entry.kind == "flaw" else "Virtue"
+            else:
+                noun = "Spell"
+            gives = (
+                f"This {noun} has"
+                if kept.delivered is None
+                else f"Its Content pack gives this {noun}"
+            )
             passage = Passage(
                 lead=f"{gives} more than this box shows: "
                 f"{joined(keeps) if keeps else ''}. That stays as it is."
             )
-            return Asked(questions=(), passages=(passage,) if keeps else ())
+            return Asked(
+                questions=(),
+                advice=advice,
+                passages=(passage,) if keeps else (),
+            )
 
-        return _box_request(heading, lambda box: saving(ask(box, was)), said)
+        def tick(
+            given: Mapping[str, Answer],
+            key: str,
+            value: str,
+            _others: tuple[Ticked, ...],
+        ) -> FormRequest[Ticked]:
+            if isinstance(was, VirtueFlawDraft):
+                return virtue_tick(given, key, value, catalog, was)
+            return _ticking(value)
+
+        return _box_request(heading, asks, said, tick=tick)
 
 
 def _unasked(ability: Ability, box: _Box) -> Iterator[str]:

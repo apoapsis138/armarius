@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
     QFileDialog,
+    QPlainTextEdit,
     QWidget,
 )
 from sources_kit import (
@@ -503,7 +504,7 @@ def test_a_storyguide_writes_changes_and_deletes_a_house_rule(
     assert codex.chapters()[codex.rail.currentRow()] == "House Rules"
     assert "House Rules (2)" in words(page(window))
     choose(window, "Mist Sight: Major Virtue")
-    assert not button_of(page(window), "Edit").isEnabled()
+    assert button_of(page(window), "Edit").isEnabled()
     choose(window, "Mist Sight: Supernatural Ability")
     press_on(page(window), "Edit")
     assert "Mist Eyes" in inspected(window)
@@ -588,3 +589,80 @@ def test_a_long_box_and_a_long_notice_are_as_high_as_their_words(
     QApplication.processEvents()
     assert is_whole(notice)
     notice.close()
+
+
+def test_a_storyguide_writes_edits_and_confirms_live_virtue_house_rules(
+    window: MainWindow, sagas: Path
+):
+    hidden = replace(GUNNAR, known=False, storyguide_id="sg1")
+    path = made(sagas, ALYS, hidden)
+    practice(path, sagas)
+    house_rules(window, path)
+
+    def write_virtue(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Kind", "virtue")
+        typed(box, "Name", "Gift of the {craft}")
+        pick(box, "Category", "supernatural")
+        assert "Realm" in rows(box)
+        pick(box, "Realm", "magic")
+        pick(box, "Choice 1", "ability")
+        assert "Choice 1 name" in rows(box) and "Choice 2" in rows(box)
+        typed(box, "Choice 1 name", "craft")
+        pick(box, "Modifier 1", "ability")
+        pick(box, "Modifier 1 target", "chosen:craft")
+        typed(box, "Modifier 1 amount", "2")
+        assert "Modifier 2" in rows(box)
+        press(box, "Save")
+
+    def prose_edit(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        body = "\n".join(plain(box))
+        assert "☞ Characters have Marsh-Born" in body
+        assert "Alys" in body and "another storyguide" in body
+        assert "Gunnar" not in body
+        desc = rows(box)["Description"]
+        assert isinstance(desc, QPlainTextEdit)
+        desc.setPlainText("Raised on the fen.")
+        press(box, "Save")
+
+    def rule_edit(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert "Kind" in rows(box)
+        pick(box, "Size", "major")
+        press(box, "Save")
+
+    titles = answers(
+        window,
+        write_virtue,
+        prose_edit,
+        rule_edit,
+        asked("Cancel", "Alys", "A character another storyguide runs"),
+        rule_edit,
+        asked("Save anyway", "Alys", "A character another storyguide runs"),
+    )
+    press_on(page(window), "Add")
+    assert "house_rules:vf_gift_of_the" in entry_ids(path) or any(
+        eid.endswith(":vf_gift_of_the") for eid in entry_ids(path)
+    )
+
+    choose(window, "Marsh-Born")
+    press_on(page(window), "Edit")
+    # Prose edit applied directly without a confirmation dialog.
+    assert "Raised on the fen." in inspected(window)
+
+    # Rule edit cancelled keeps Minor size.
+    press_on(page(window), "Edit")
+    assert "Minor Virtue" in inspected(window)
+
+    # Rule edit confirmed with Save anyway updates Marsh-Born to Major.
+    press_on(page(window), "Edit")
+    assert "Major Virtue" in inspected(window)
+    assert titles == [
+        "Add a House Rule",
+        "Edit Marsh-Born",
+        "Edit Marsh-Born",
+        "Save changes to Marsh-Born?",
+        "Edit Marsh-Born",
+        "Save changes to Marsh-Born?",
+    ]

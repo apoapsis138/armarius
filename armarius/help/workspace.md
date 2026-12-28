@@ -135,9 +135,17 @@ Every Virtue, Flaw, Ability and spell in the saga's own sources, each a card. Th
 ### The House Rules
 <!-- help: section-house-rules -->
 
-Write Abilities and spells of your own here. A new one is offered to characters as soon as you save it, if its source is in play.
+Write Virtues, Flaws, Abilities and spells of your own here. A new one is offered to characters as soon as you save it, if its source is in play.
 
 **Add** asks which kind it is, then the source to put it in. If the saga has no source, saving makes one called House Rules (HR).
+
+**For a Virtue or Flaw, you give:**
+
+- **Name**, **Size** (Free, Minor or Major), **Category** (with **Realm** when Supernatural, or Chosen when taken), and whether it **Can be taken more than once** (revealing **Different choice each time** once it asks for choices). For one with a choice in its name, put the choice in braces, as in Affinity with {art}.
+- **Choices** (`Choice 1`, revealing another row once filled): ask whoever takes it for an Ability, Art, Form, Technique, Characteristic, Realm, Words or a comma-separated List.
+- **Modifiers** (`Modifier 1`, revealing another row once filled): add or subtract a number from a total, aimed at a fixed target, Any Ability or one of the entry's choices.
+- **Grants** and **Creation experience**: Abilities at score 1, Virtues and Flaws, Reputations (`Granted Reputation 1`) and extra creation experience spent on chosen Ability types.
+- **Facts and requirements**: opening Martial, Academic or Arcane Abilities, training in or barring Hermetic magic, barring untrained Ability use or positive Reputations, and which character types may take it.
 
 **For an Ability, you give:**
 
@@ -152,7 +160,7 @@ Write Abilities and spells of your own here. A new one is offered to characters 
 
 **Page** and **Description** may be left empty. The Inspector gives the page after the source. A description of more than 750 characters also needs a **Summary**, which the Inspector shows first.
 
-**Edit** changes the Ability or spell you have clicked. What a Content pack says of it that the box doesn't ask stays as it was. The app refuses a change that would no longer fit what a character has. A Virtue or Flaw can be deleted here, but not edited.
+**Edit** changes the Virtue, Flaw, Ability or spell you have clicked; for a Virtue or Flaw, you can also switch its **Kind**. What a Content pack says of it that the box doesn't ask stays as it was, and a note says what is kept. When characters hold a House rule, the box warns who has it: wording, name, summary and page edits save straight away, while rule changes ask for confirmation before applying updated modifiers, facts and requirements across the saga (new grants apply when taken again). Character sheets are never rewritten; if saved choices no longer fit, characters In Creation show **✘** until updated and characters In Play keep what they have.
 
 **Delete** takes out the one you have clicked. It can't be deleted while a character has it or another entry uses it. Delete a Supernatural Ability's Virtue before the Ability.
 

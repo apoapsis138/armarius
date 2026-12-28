@@ -79,6 +79,7 @@ from .taking import (
 )
 from .virtue_drafts import (
     AUTHORED_BLANK_KINDS,
+    CHARACTER_TYPES,
     EDITABLE_TOTALS,
     OPENABLE_TYPES,
     AuthoredBlankKind,
@@ -96,6 +97,7 @@ from .writer import SingleWriter
 
 __all__ = [
     "AUTHORED_BLANK_KINDS",
+    "CHARACTER_TYPES",
     "DEFAULT_ABBREVIATION",
     "DEFAULT_TITLE",
     "EDITABLE_TOTALS",
