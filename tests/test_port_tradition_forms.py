@@ -50,7 +50,13 @@ TORTURE_TRADITION: dict[str, Any] = {
     "founder": "Bede",
     "house_gifts": [
         {"slot": "major_flaw", "entry": {"id": "vf_study_requirement"}},
-        {"slot": "minor_virtue", "entry": {"id": "vf_subtle_magic"}},
+        {
+            "slot": "minor_virtue",
+            "entry": {
+                "id": "vf_guest_of_house_criamon",
+                "choices": [{"blank": "house of origin", "value": "house_bonisagus"}],
+            },
+        },
         {"slot": "major_virtue", "entry": {"id": "vf_summon_animals"}},
     ],
     "required": {
@@ -65,11 +71,6 @@ TORTURE_TRADITION: dict[str, Any] = {
                 "id": "vf_corrupted_abilities",
                 "choices": [{"blank": "abilities", "value": "ab_awareness"}],
             },
-            {
-                "id": "vf_guest_of_house_criamon",
-                "choices": [{"blank": "house of origin", "value": "house_bonisagus"}],
-            },
-            {"id": "vf_guest_of_house_criamon"},
         ],
     },
     "suggested": [
@@ -118,6 +119,7 @@ DORMANT_ENTRIES: tuple[dict[str, Any], ...] = (
             {"slot": "major_virtue", "entry": {"id": "dormant:major_nh"}},
             {"slot": "major_flaw", "entry": {"id": "dormant:flaw_h"}},
         ],
+        "required": {"entries": [{"id": "vf_guest_of_house_criamon"}]},
     },
 )
 
@@ -165,11 +167,6 @@ def _assert_tricky_and_dormant_round_trips(tmp_path: Path, path: Path) -> None:
             id="vf_corrupted_abilities",
             choices=(Chosen(blank="abilities", value="ab_awareness"),),
         ),
-        EntryRef(
-            id="vf_guest_of_house_criamon",
-            choices=(Chosen(blank="house of origin", value="house_bonisagus"),),
-        ),
-        EntryRef(id="vf_guest_of_house_criamon"),
     )
     assert [r.id for r in t_cmd.draft.suggested] == [
         "vf_sufi",
@@ -178,6 +175,18 @@ def _assert_tricky_and_dormant_round_trips(tmp_path: Path, path: Path) -> None:
     ]
     assert t_cmd.draft.suggested[1].choices == ()
     t_base = {q.key: q.now for q in t_asked.questions}
+    cleared = t_req.command(
+        {
+            **t_base,
+            "house_minor_virtue:vf_guest_of_house_criamon:house of origin": "(none)",
+        }
+    )
+    assert isinstance(cleared, ConfirmTraditionEdit)
+    assert isinstance(cleared.command.draft, TraditionDraft)
+    minor = next(
+        g for g in cleared.command.draft.house_gifts if g.slot == "minor_virtue"
+    )
+    assert minor.entry == EntryRef(id="vf_guest_of_house_criamon")
     for blank_vf in (
         "vf_minor_magical_focus",
         "vf_puissant_ability",
@@ -214,6 +223,7 @@ def _assert_tricky_and_dormant_round_trips(tmp_path: Path, path: Path) -> None:
         "dormant:major_nh",
         "dormant:flaw_h",
     }
+    assert d_cmd.draft.required_entries == (EntryRef(id="vf_guest_of_house_criamon"),)
 
 
 def test_full_tradition_form_progressive_sections_house_pickers_and_long_summary(

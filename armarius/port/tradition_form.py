@@ -172,10 +172,13 @@ def _ask_vf_blanks(
             house_choices = {NONE: empty_label, **house_choices}
         had = before.choices if before else ()
         was = next((c.value for c in had if c.blank == blank.name), "")
-        start = was or (NONE if optional else "")
-        picked = sub.pick(
-            f"{under}{blank.name}", blank.name.capitalize(), house_choices, start
+        key = f"{under}{blank.name}"
+        start = (
+            NONE
+            if optional and given.get(key) == NONE
+            else (was or (NONE if optional else ""))
         )
+        picked = sub.pick(key, blank.name.capitalize(), house_choices, start)
         if picked and picked != NONE:
             ref = replace(
                 ref, choices=(*ref.choices, Chosen(blank=blank.name, value=picked))
