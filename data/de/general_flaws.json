@@ -3895,12 +3895,14 @@
             "kind": "circumstance",
             "circumstance": "stirring_or_impressing_people"
           }
-        }
-      ],
-      "not_applied": [
+        },
         {
-          "effect": "–3 to Personality Rolls to stir or impress people",
-          "at_table": "The storyguide allows for it as they ask for the roll."
+          "total": "personality",
+          "amount": -3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "stirring_or_impressing_people"
+          }
         }
       ]
     },

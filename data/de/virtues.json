@@ -6294,7 +6294,7 @@
       "most_copies": null,
       "modifiers": [
         {
-          "total": "ability",
+          "total": "every_roll",
           "amount": 3,
           "when": {
             "kind": "circumstance",
@@ -6302,7 +6302,7 @@
           }
         },
         {
-          "total": "ability",
+          "total": "every_roll",
           "affects": "botch_dice",
           "amount": -1,
           "when": {
@@ -6316,15 +6316,6 @@
           "effect": "+3 and one fewer botch die in combat there",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
-        },
-        {
-          "effect": "+3 to Casting Scores there, and one fewer botch die",
-          "moment": "Roll at the table",
-          "rules": "Casting"
-        },
-        {
-          "effect": "The same on a roll of a Characteristic with no Ability",
-          "at_table": "The storyguide allows for it as they ask for the roll."
         },
         {
           "effect": "Animals of the terrain leave them alone",
@@ -9206,12 +9197,14 @@
             "kind": "circumstance",
             "circumstance": "strength_of_will"
           }
-        }
-      ],
-      "not_applied": [
+        },
         {
-          "effect": "+3 on a roll of a Personality Trait",
-          "at_table": "The storyguide allows for it as they ask for the roll."
+          "total": "personality",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "strength_of_will"
+          }
         }
       ]
     },
@@ -9628,11 +9621,97 @@
           "words": "The other character must have this Virtue too."
         }
       ],
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "+3 to appropriate Personality Trait rolls, and up to +3 to reach or save their love",
-          "at_table": "The storyguide says when it counts, and allows for it."
+          "total": "personality",
+          "amount": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "suffering_in_danger_or_dejected"
+          }
         },
+        {
+          "total": "characteristic",
+          "target": "intelligence",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "returning_to_or_saving_their_love"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "perception",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "returning_to_or_saving_their_love"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "strength",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "returning_to_or_saving_their_love"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "stamina",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "returning_to_or_saving_their_love"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "presence",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "returning_to_or_saving_their_love"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "communication",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "returning_to_or_saving_their_love"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "dexterity",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "returning_to_or_saving_their_love"
+          }
+        },
+        {
+          "total": "characteristic",
+          "target": "quickness",
+          "amount": 1,
+          "amount_to": 3,
+          "when": {
+            "kind": "circumstance",
+            "circumstance": "returning_to_or_saving_their_love"
+          }
+        }
+      ],
+      "not_applied": [
         {
           "effect": "Penalties while they are kept apart",
           "at_table": "The storyguide judges it."

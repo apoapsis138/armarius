@@ -214,6 +214,7 @@ BLANKS = {
     "vf_puissant_art": "art",
     "vf_student_of_realm": "realm",
     "vf_templar_specialist": "abilities",
+    "vf_true_love_pc": "bond",
     "vf_unbearable_to_beings": "beings",
     "vf_ways_of_the_land": "land",
     "vf_wise_one": "abilities",
