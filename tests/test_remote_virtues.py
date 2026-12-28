@@ -283,6 +283,10 @@ async def test_renaming_an_ability_over_wire(
         {"target": "ab_none"},
     ):
         assert "_" not in _refused(await ask("rename_ability", **{**named, **wrong}))
+    long = "b" * 1_000
+    assert long not in _refused(
+        await ask("rename_ability", **{**named, "detail": long})
+    )
     _refused(await ask("rename_ability", **named, read={"ch-ana": 0}), "stale")
     theirs = {"character_id": "ch-ben", "read": {"ch-ben": 1}}
     _refused(await ask("rename_ability", **named, **theirs), "not permitted")
