@@ -86,8 +86,11 @@ def tradition_marked(tradition: MagicalTradition, catalog: Catalog) -> str:
     return f"{tradition.label()}  ·  {OUT_OF_PLAY}" if out else tradition.label()
 
 
-def tradition_summary(tradition: MagicalTradition, catalog: Catalog) -> Summary:
-    """What the sheet, Worksheet and tradition picker show of `tradition`."""
+def tradition_summary(
+    tradition: MagicalTradition, catalog: Catalog, *, in_full: bool = False
+) -> Summary:
+    """What the sheet, Worksheet and tradition picker show of `tradition`, or
+    all there is to say of it."""
     out, required = catalog.set_aside(tradition.id), tradition.required
 
     def named(refs: Iterable[EntryRef]) -> str:
@@ -95,14 +98,27 @@ def tradition_summary(tradition: MagicalTradition, catalog: Catalog) -> Summary:
 
     also = (
         named((*required.entries, *(flaw.entry for flaw in required.flaws))),
-        *(choice.name for choice in (*required.picks, *required.slots)),
+        *(choice.name for choice in required.picks),
+        *(
+            f"{slot.name} ({slot.about})" if in_full and slot.about else slot.name
+            for slot in required.slots
+        ),
+    )
+    gives = (
+        f"{catalog.label(gift.entry)} (or similar)"
+        if in_full and gift.or_similar
+        else catalog.label(gift.entry)
+        for gift in tradition.house_gifts
     )
     facts = {
-        "House Ex Miscellanea gives": named(g.entry for g in tradition.house_gifts),
+        "House Ex Miscellanea gives": ", ".join(gives),
         "Also required": ", ".join(filter(None, also)),
         "Suggested": named(tradition.suggested),
         "Founder": tradition.founder,
+        "Founded": tradition.year_founded if in_full else "",
         "Culture": tradition.culture,
+        "Favored Tribunals": tradition.favored_tribunals if in_full else "",
+        "History": tradition.history if in_full else "",
     }
     details = Summary(
         title=tradition.label(),

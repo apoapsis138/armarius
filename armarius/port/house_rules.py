@@ -27,7 +27,6 @@ from ..catalog import (
     entry_of,
     holder,
     holders,
-    problem_of,
     titled,
 )
 from ..commands import (
@@ -66,7 +65,7 @@ from .forms import (
     actor_for,
 )
 from .sheet import Entry, Fact, Passage, SectionView, Summary, with_text
-from .sources import agreeing, everyone, own_source
+from .sources import agreeing, everyone, own_source, why_not_played
 
 HOUSE_RULES: Final = "house_rules"
 UNREAD: Final = "✘ This version can't read it"
@@ -184,6 +183,7 @@ def _view(
         Fact(label="Source", value=_cited(source, entry)),
         *((Fact(label="Held by", value=", ".join(names)),) if names else ()),
     )
+    out = why_not_played(source, catalog)
     if entry is None:
         brief = _Brief(line=title, subtitle=title)
         details = Summary(
@@ -196,7 +196,7 @@ def _view(
                 title=name,
                 subtitle=brief.subtitle,
                 facts=(*brief.facts, *facts),
-                passages=() if playing else (_out_of_play(source, catalog),),
+                passages=() if playing else (Passage(lead=out),),
             ),
             entry,
         )
@@ -247,15 +247,6 @@ def _unread(why: str, runs: bool) -> Iterator[Passage]:
     )
     if runs:
         yield Passage(lead="Import a mended copy of the pack, or delete it.")
-
-
-def _out_of_play(source: SagaSource, catalog: Catalog) -> Passage:
-    why = (
-        "doesn't pass this version's checks"
-        if problem_of(source, catalog)
-        else "is disabled"
-    )
-    return Passage(lead=f"Out of play, because {source.title} {why}.")
 
 
 def _brief(entry: VirtueOrFlaw | Ability | Spell) -> _Brief:

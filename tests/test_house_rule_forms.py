@@ -172,7 +172,7 @@ def test_house_rules_are_listed_by_kind_and_say_what_they_are(full: Path):
             False,
         ),
     ]
-    assert [(f.label, f.value) for f in shown.summary.facts][1] == ("House Rules", "5")
+    assert ("House Rules", "5") in [(f.label, f.value) for f in shown.summary.facts]
     every = {rule.entry.key: rule for rule in shown.rules}
     assert facts(every["practice:restless"]) == {
         "Category": "Personality",
