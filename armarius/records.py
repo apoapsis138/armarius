@@ -399,9 +399,16 @@ class SagaInfo(Kept):
     description: str = ""
     #: Only the rules someone chose about; the others are as the list has them.
     rule_choices: tuple[RuleChoice, ...] = ()
+    #: Catalog ids of magical traditions the storyguide switched off for pickers.
+    #: Existing members keep them and stay checked; an id no longer loaded does
+    #: nothing.
+    unoffered_traditions: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         _check_distinct([choice.key for choice in self.rule_choices], "rule_choices")
+        for tradition_id in self.unoffered_traditions:
+            check_catalog_id(tradition_id, "unoffered tradition id")
+        _check_distinct(self.unoffered_traditions, "unoffered_traditions")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -491,8 +498,10 @@ class Grant(Kept):
     by_house: bool = False
     #: Whether `by` is a kind of Mythic Companion, kept for the same reason.
     by_kind: bool = False
+    #: Whether `by` is a magical tradition that added this required entry.
+    by_tradition: bool = False
     #: The `copy_id` of the held Virtue or Flaw that gave it, which it goes
-    #: with; empty when a House, a kind or nothing they hold did.
+    #: with; empty when a House, a kind, a tradition or nothing they hold did.
     by_copy: str = ""
     #: The choice it fills, by its key in the giver's catalog entry; empty for
     #: what was given outright.
@@ -510,13 +519,15 @@ class Grant(Kept):
         ):
             if value:
                 check_plain_id(value, what)
-        givers = (self.by_house, self.by_kind, bool(self.by_copy))
+        givers = (self.by_house, self.by_kind, self.by_tradition, bool(self.by_copy))
         if (self.choice or any(givers)) and not self.by:
             raise ValueError(
-                "A choice, a House, a kind or a copy needs the giver's id."
+                "A choice, a House, a kind, a tradition or a copy needs the giver's id."
             )
         if sum(givers) > 1:
-            raise ValueError("What gave it is a House, a kind or a held copy, not two.")
+            raise ValueError(
+                "What gave it is a House, a kind, a tradition or a held copy, not two."
+            )
         _check_trimmed(self.gained, "how it was gained")
         for value, what in ((self.reason, "reason"), (self.book, "book")):
             if not value.strip():
@@ -761,6 +772,11 @@ class Character(Record):
     play_state: PlayState = "In Play"
     #: Their Hermetic House, by catalog id; None if they have none.
     house: str | None = None
+    #: Their listed magical tradition, by catalog id; None if quick or none.
+    tradition_id: str | None = None
+    #: The typed name of a quick tradition on this character alone; mutually
+    #: exclusive with `tradition_id`.
+    tradition_name: str = ""
     #: The kind of Mythic Companion they are, by catalog id; None if they are
     #: none.
     mythic_kind: str | None = None
@@ -866,6 +882,15 @@ class Character(Record):
             raise ValueError("A character can't be their own voting sigil's holder.")
         if self.house is not None:
             check_catalog_id(self.house, "House id")
+        if self.tradition_id is not None:
+            check_catalog_id(self.tradition_id, "Magical tradition id")
+        _check_trimmed(self.tradition_name, "tradition_name")
+        if len(self.tradition_name) > MAX_CHOICE_LENGTH:
+            raise ValueError("A tradition's name is too long.")
+        if self.tradition_id is not None and self.tradition_name:
+            raise ValueError(
+                "A character can't have both a listed tradition and a typed tradition name."
+            )
         if self.mythic_kind is not None:
             check_catalog_id(self.mythic_kind, "Mythic Companion kind id")
         for state in self.states:

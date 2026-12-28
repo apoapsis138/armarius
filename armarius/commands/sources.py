@@ -6,7 +6,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .. import catalog as catalog_queries
+from ..catalog import MagicalTradition
 from ..records import Character, SagaSource, SourceEntry
+from ..rules import switch_tradition
 from ..seats import can_read
 from ..store import SagaReads
 from .command import Change, Command, RecordsRead, Refusal
@@ -140,6 +142,26 @@ class RemoveSource(SourceCommand):
         _refuse_if_used(source, change, "removed")
         change.write.remove_source(source.id)
         return f"{source.title} was removed from the saga's sources."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SwitchTradition(SourceCommand):
+    """Offer or switch off a magical tradition in pickers for the saga.
+    Existing members keep it and stay checked."""
+
+    tradition_id: str
+    offered: bool
+
+    def apply(self, change: Change) -> str:
+        entry = change.catalog.get(self.tradition_id)
+        if not isinstance(entry, MagicalTradition):
+            raise Refusal("The catalog has no such magical tradition.")
+        info = change.saga.info()
+        after = switch_tradition(info, self.tradition_id, offered=self.offered)
+        if after != info:
+            change.write.set_info(after)
+        state = "offered" if self.offered else "switched off"
+        return f"{entry.label()} was {state} for the saga."
 
 
 def _held(source: SagaSource, change: Change) -> list[catalog_queries.Holding]:

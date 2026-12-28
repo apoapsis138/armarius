@@ -22,6 +22,7 @@ from .creation import (
     BuyCharacteristics,
     ChooseHouse,
     ChooseMythicKind,
+    ChooseTradition,
     CreationCommand,
     FinishCreation,
 )
@@ -38,7 +39,13 @@ from .experience import (
 from .personality import RollPersonality, RollReputation
 from .rolling import LatestRoll, RollCommand
 from .season import AdvanceSeason, UndoSeason
-from .sources import AddSource, RemoveSource, ReplaceSource, SwitchSource
+from .sources import (
+    AddSource,
+    RemoveSource,
+    ReplaceSource,
+    SwitchSource,
+    SwitchTradition,
+)
 from .switches import SwitchRule
 from .taking import ChangeVirtuesAndFlaws, DropVirtueOrFlaw, TakeVirtueOrFlaw
 
@@ -118,7 +125,10 @@ def _runs_the_character(
 
 def _may_take(
     viewer: Viewer,
-    asked: TakeVirtueOrFlaw | DropVirtueOrFlaw | ChangeVirtuesAndFlaws,
+    asked: TakeVirtueOrFlaw
+    | DropVirtueOrFlaw
+    | ChangeVirtuesAndFlaws
+    | ChooseTradition,
     saga: SagaReads,
 ) -> bool:
     """Whoever runs or plays a character In Creation, and only their
@@ -140,11 +150,13 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     SwitchRule: _a_storyguide,
     AddSource: _a_storyguide,
     SwitchSource: _a_storyguide,
+    SwitchTradition: _a_storyguide,
     ReplaceSource: _a_storyguide,
     RemoveSource: _a_storyguide,
     BuyCharacteristics: _may_act_for,
     ChooseHouse: _may_act_for,
     ChooseMythicKind: _may_act_for,
+    ChooseTradition: _may_take,
     SpendCreationXp: _may_act_for,
     SetCreationXp: _may_act_for,
     SetAllCreationXp: _may_act_for,

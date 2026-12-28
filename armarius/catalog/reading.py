@@ -29,6 +29,7 @@ from .entries import (
     CharacteristicEntry,
     Culture,
     House,
+    MagicalTradition,
     MythicCompanionKind,
     Spell,
 )
@@ -164,6 +165,7 @@ _AnyEntry = Annotated[
     | Annotated[CreationStage, _kept(CreationStage), Tag("creation_stage")]
     | Annotated[Culture, _kept(Culture), Tag("culture")]
     | Annotated[House, _kept(House), Tag("house")]
+    | Annotated[MagicalTradition, _kept(MagicalTradition), Tag("magical_tradition")]
     | Annotated[
         MythicCompanionKind, _kept(MythicCompanionKind), Tag("mythic_companion_kind")
     ]

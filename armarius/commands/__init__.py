@@ -29,6 +29,7 @@ from .creation import (
     BuyCharacteristics,
     ChooseHouse,
     ChooseMythicKind,
+    ChooseTradition,
     FinishCreation,
     FinishEffect,
     FinishSteps,
@@ -50,7 +51,13 @@ from .questions import BotchDice
 from .rolling import LatestRoll, WithCharacter
 from .season import AdvanceSeason, UndoSeason
 from .seats import DeviceRevocation, SeatWriter
-from .sources import AddSource, RemoveSource, ReplaceSource, SwitchSource
+from .sources import (
+    AddSource,
+    RemoveSource,
+    ReplaceSource,
+    SwitchSource,
+    SwitchTradition,
+)
 from .switches import SwitchRule
 from .taking import (
     ChangeVirtuesAndFlaws,
@@ -77,6 +84,7 @@ __all__ = [
     "ChangeVirtuesAndFlaws",
     "ChooseHouse",
     "ChooseMythicKind",
+    "ChooseTradition",
     "Command",
     "Create",
     "DeclareLabSeasons",
@@ -116,6 +124,7 @@ __all__ = [
     "SpendCreationXp",
     "SwitchRule",
     "SwitchSource",
+    "SwitchTradition",
     "Take",
     "TakeStartingSpell",
     "TakeVirtueOrFlaw",

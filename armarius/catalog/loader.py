@@ -28,7 +28,8 @@ from .conditions import (
 )
 from .contents import Catalog, PackInfo
 from .effects import InCircumstance, OtherPersonIs
-from .entries import ArtEntry, House
+from .entries import ArtEntry, House, MagicalTradition
+from .grants import OpenSlot
 from .packs import DEFAULT_PACK_LIMITS, PACK_MANIFEST, PackLimits, os_error, read_pack
 from .reading import CatalogError, citations_in, parse_entries
 from .references import (
@@ -42,6 +43,7 @@ from .same_as import with_copied
 from .shapes import DE_BOOK, CatalogEntry
 from .tables import CitedTable
 from .virtues import VirtueFlawAllowance, VirtueOrFlaw
+from .vocabulary import HouseSlotKey
 
 DATA_DE = DATA_DIR / "de"
 #: The books whose advice on what is gained in play an entry may quote, though
@@ -319,6 +321,8 @@ def _check_gifts(catalog: Catalog, new_sources: Mapping[str, str]) -> None:
                     f"{said} and names the House they were created in, which is "
                     "the one that gives it."
                 )
+        if isinstance(giver, MagicalTradition):
+            _check_tradition_entries(catalog, giver, new_sources)
         for where, grants in given_by(giver).items():
             for index, slot in enumerate(grants.slots):
                 given = catalog.get(slot.entry) if slot.entry else None
@@ -332,6 +336,67 @@ def _check_gifts(catalog: Catalog, new_sources: Mapping[str, str]) -> None:
                     raise CatalogError(f"{said}, which has a choice to make.")
                 if not given.fits_slot(slot):
                     raise CatalogError(f"{said}, which doesn't fit that slot.")
+
+
+_TRADITION_SLOTS: Final[Mapping[HouseSlotKey, OpenSlot]] = {
+    "minor_virtue": OpenSlot(
+        key="minor_virtue",
+        name="Minor Hermetic Virtue",
+        kind="virtue",
+        size="minor",
+        category="hermetic",
+    ),
+    "major_virtue": OpenSlot(
+        key="major_virtue",
+        name="Major non-Hermetic Virtue",
+        kind="virtue",
+        size="major",
+        outside_category="hermetic",
+    ),
+    "major_flaw": OpenSlot(
+        key="major_flaw",
+        name="Major Hermetic Flaw",
+        kind="flaw",
+        size="major",
+        category="hermetic",
+    ),
+}
+
+
+def _check_tradition_entries(
+    catalog: Catalog,
+    tradition: MagicalTradition,
+    new_sources: Mapping[str, str],
+) -> None:
+    """Verify a magical tradition's House entries fit House Ex Miscellanea's
+    slots and its suggested entries have valid choices."""
+    for index, gift in enumerate(tradition.house_gifts):
+        given = catalog.get(gift.entry.id)
+        if not isinstance(given, VirtueOrFlaw):
+            continue
+        slot = _TRADITION_SLOTS[gift.slot]
+        if not given.fits_slot(slot, gift.entry):
+            source = new_sources.get(tradition.id) or new_sources.get(
+                given.id, "<base>"
+            )
+            raise CatalogError(
+                f"{source}: entry {tradition.id!r} house_gifts.{index}.entry "
+                f"names {given.id!r}, which doesn't fit {slot.name}."
+            )
+    for index, ref in enumerate(tradition.suggested):
+        given = catalog.get(ref.id)
+        if not isinstance(given, VirtueOrFlaw):
+            continue
+        try:
+            catalog.check_choices(ref, every=False)
+        except ValueError as error:
+            source = new_sources.get(tradition.id) or new_sources.get(
+                given.id, "<base>"
+            )
+            raise CatalogError(
+                f"{source}: entry {tradition.id!r} suggested.{index} names "
+                f"{ref.id!r}. {error}"
+            ) from None
 
 
 def load_catalog(

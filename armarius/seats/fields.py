@@ -138,7 +138,13 @@ def _open(*names: str) -> Shape:
 
 FIELDS: Table = {
     SagaInfo: _open(
-        "name", "year", "season", "storyguide", "description", "rule_choices"
+        "name",
+        "year",
+        "season",
+        "storyguide",
+        "description",
+        "rule_choices",
+        "unoffered_traditions",
     ),
     RuleChoice: _open("key", "on"),
     SagaSource: _open("id", "prefix", "title", "abbreviation", "in_play", "entries"),
@@ -174,6 +180,7 @@ FIELDS: Table = {
         "by",
         "by_house",
         "by_kind",
+        "by_tradition",
         "by_copy",
         "choice",
         "gained",
@@ -203,6 +210,8 @@ FIELDS: Table = {
             "concept": Field("anyone", change="player"),
             "type": Field("anyone", change="player", closed=_in_play),
             "house": Field("anyone", closed=_always),
+            "tradition_id": Field("anyone", closed=_always),
+            "tradition_name": Field("anyone", closed=_always),
             "mythic_kind": Field("anyone", closed=_always),
             "year_of_birth": Field("anyone", change="player", closed=_in_play),
             "apprenticed_at": Field("anyone", change="player", closed=_in_play),

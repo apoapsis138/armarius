@@ -8,7 +8,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 
-from ..catalog import Catalog, House, MythicCompanionKind
+from ..catalog import Catalog, House, MagicalTradition, MythicCompanionKind
 from ..records import CHARACTERISTICS, Character, Characteristic
 from ..rules import (
     CHARACTER_CHECKS,
@@ -20,10 +20,13 @@ from ..rules import (
     check_house,
     check_mythic_kind,
     check_raised_scores,
+    check_tradition,
+    choose_house_with_tradition,
     choose_kind,
+    choose_tradition,
+    has_tradition_house,
     is_on,
     is_unmet,
-    join_house,
 )
 from ..seats import Viewer, as_seen, seen
 from ..store import SagaReads, StoreError
@@ -169,7 +172,9 @@ class BuyCharacteristics(CreationCommand):
 class ChooseHouse(CreationCommand):
     """Put a character in a House, or in none, with what it gives them in
     place of what the one before did. A choice left unanswered, or answered
-    with a Virtue or Flaw it doesn't allow, is saved and marked."""
+    with a Virtue or Flaw it doesn't allow, is saved and marked. For a House
+    that declares traditions (or a Guest of House Criamon whose House of Origin
+    does), a listed or quick tradition may be chosen in the same change."""
 
     #: The House's catalog id; None to be in none.
     house: str | None
@@ -177,6 +182,16 @@ class ChooseHouse(CreationCommand):
     #: The catalog id of the House they were created in, for one whom a Virtue
     #: makes of another. `picks` then answer what that one gives.
     origin: str | None = None
+    #: Optional listed magical tradition catalog id; mutually exclusive with
+    #: `tradition_name`.
+    tradition_id: str | None = None
+    #: Optional quick tradition typed name; mutually exclusive with
+    #: `tradition_id`.
+    tradition_name: str = ""
+    #: Picks answering the chosen tradition's required choices or realms.
+    tradition_picks: tuple[Pick, ...] = ()
+    #: Optional paid Virtues or Flaws offered by the chosen tradition.
+    suggested: tuple[Pick, ...] = ()
 
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
@@ -189,22 +204,88 @@ class ChooseHouse(CreationCommand):
                 raise Refusal("The catalog has no such House.")
             return house
 
+        tradition: MagicalTradition | None = None
+        if self.tradition_id is not None:
+            found = change.catalog.get(self.tradition_id)
+            if not isinstance(found, MagicalTradition):
+                raise Refusal("The catalog has no such magical tradition.")
+            tradition = found
+
         house = named(self.house)
         try:
-            character = join_house(context, house, self.picks, named(self.origin))
+            character = choose_house_with_tradition(
+                context,
+                house,
+                self.picks,
+                named(self.origin),
+                tradition=tradition,
+                tradition_name=self.tradition_name,
+                tradition_picks=self.tradition_picks,
+                suggested=self.suggested,
+            )
         except ValueError as error:
             raise Refusal(str(error)) from error
         if character != context.character:
             change.write.put(character)
-        check = check_house(
-            as_player_sees(replace(context, character=character), change.saga)
-        )
+        shown = as_player_sees(replace(context, character=character), change.saga)
+        check = check_house(shown)
         if check:
             change.checks.append(check)
+        if trad_check := check_tradition(shown):
+            change.checks.append(trad_check)
         # A House's gift can put them in another House, so the saved one is named.
         joined = named(character.house)
         chosen = f"House {joined.label()}" if joined else "No House"
         return f"{chosen} was chosen for {character.name}."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ChooseTradition(Command):
+    """Join, change, or leave a magical tradition. Works In Creation (applying
+    House and required entries for members with House Ex Miscellanea's benefits
+    and optional paid suggested entries) and In Play (storyguide-only, changing
+    membership alone)."""
+
+    read: RecordsRead
+    character_id: str
+    tradition_id: str | None = None
+    tradition_name: str = ""
+    picks: tuple[Pick, ...] = ()
+    suggested: tuple[Pick, ...] = ()
+
+    def apply(self, change: Change) -> str:
+        context = read_character(
+            change.saga, change.catalog, self.read, self.character_id
+        )
+        tradition: MagicalTradition | None = None
+        if self.tradition_id is not None:
+            found = change.catalog.get(self.tradition_id)
+            if not isinstance(found, MagicalTradition):
+                raise Refusal("The catalog has no such magical tradition.")
+            tradition = found
+        try:
+            character = choose_tradition(
+                context,
+                tradition,
+                tradition_name=self.tradition_name,
+                picks=self.picks,
+                suggested=self.suggested,
+            )
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        if character != context.character:
+            change.write.put(character)
+        if character.play_state == "In Creation":
+            shown = as_player_sees(replace(context, character=character), change.saga)
+            if trad_check := check_tradition(shown):
+                change.checks.append(trad_check)
+            if has_tradition_house(shown) and (house_check := check_house(shown)):
+                change.checks.append(house_check)
+        if tradition is not None:
+            return f"{tradition.label()} was chosen as {character.name}'s tradition."
+        if self.tradition_name:
+            return f"{self.tradition_name} was chosen as {character.name}'s tradition."
+        return f"{character.name} left their tradition."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

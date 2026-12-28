@@ -13,6 +13,7 @@ from ..rules import (
     Pick,
     RuleContext,
     check_supernatural_abilities,
+    check_tradition,
     drop_entry,
     exchange_with_gifts,
     held_copy,
@@ -25,7 +26,7 @@ from .command import Change, Command, RecordsRead, Refusal
 from .creation import FinishSteps, as_player_sees, read_character
 
 _STEPS: FinishSteps[RuleContext] = FinishSteps(
-    checks=(*VIRTUE_AND_FLAW_CHECKS, check_supernatural_abilities)
+    checks=(*VIRTUE_AND_FLAW_CHECKS, check_tradition, check_supernatural_abilities)
 )
 
 

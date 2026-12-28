@@ -26,6 +26,7 @@ from ..records import (
 )
 from .blanks import Blank
 from .contents import Catalog, OutOfPlay, PackInfo
+from .entries import MagicalTradition
 from .grants import Choice, OpenSlot, PickOne, RequiredFlaw
 from .loader import CatalogBuild
 from .packs import PACK_FORMAT_VERSION, ReadPack
@@ -227,6 +228,9 @@ def _ids_used(entries: Iterable[CatalogEntry], known: Known) -> set[str]:
                     ids.update(entry_ids_in((ref.answer,), known(ref.target_id)))
         for _, given in virtues_given(entry):
             ids.update(ids_chosen(given, known(given.id)))
+        if isinstance(entry, MagicalTradition):
+            for ref in entry.suggested:
+                ids.update(ids_chosen(ref, known(ref.id)))
     return ids
 
 
@@ -338,6 +342,13 @@ def _fits(was: SourceEntry, now: SourceEntry, held: Collection[Copies]) -> bool:
         return True
     if not _still_gives(after, before):
         return False
+    if (
+        isinstance(before, MagicalTradition)
+        and isinstance(after, MagicalTradition)
+        and {(g.slot, g.entry) for g in before.house_gifts}
+        != {(g.slot, g.entry) for g in after.house_gifts}
+    ):
+        return False
     if not (isinstance(before, VirtueOrFlaw) and isinstance(after, VirtueOrFlaw)):
         blanks = (set(NAME_BLANK.findall(each.name)) for each in (before, after))
         return next(blanks) == next(blanks)
@@ -444,6 +455,8 @@ def catalog_ids(character: Character) -> Iterator[tuple[str, str]]:
 
     if character.house is not None:
         yield "House", character.house
+    if character.tradition_id is not None:
+        yield "Magical tradition", character.tradition_id
     if character.mythic_kind is not None:
         yield "Mythic Companion kind", character.mythic_kind
     for what, held in (
