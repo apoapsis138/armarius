@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from armarius import paths
 from armarius.gui import joined
-from armarius.gui.plain_text import plain_label
+from armarius.gui.plain_text import plain_label, rich_label
 from armarius.gui.style.ornaments import FleuronRule
 from armarius.gui.style.pieces import Card
 from armarius.gui.window import MainWindow
@@ -78,12 +78,17 @@ def test_the_selected_thing_is_found_again_after_a_redraw(window: MainWindow) ->
     assert found is label(window, "House")
 
 
-def test_a_thing_the_page_no_longer_shows_is_not_found(window: MainWindow) -> None:
-    where = address.of(label(window, "House"))
+def test_a_thing_the_page_no_longer_shows_is_let_go(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    click(tweaker.panel.inspect)
+    click(label(window, "House"))
 
     label(window, "House").hide()
+    tweaker.look_again()
 
-    assert where.find(window) is None
+    assert tweaker.selected is None
+    assert not any(o.isVisible() for o in window.findChildren(Outline))
 
 
 class Blocks(QObject):
@@ -109,12 +114,11 @@ def test_the_panel_stays_usable_while_a_dialog_of_the_app_is_open(
     seen: list[object] = []
 
     def use_the_panel() -> None:
-        tweaker.look_again()
-        click(tweaker.panel.inspect)
         click(tweaker.panel.player)
-        seen.extend(
-            (tweaker.inspecting, tweaker.panel.player.isEnabled(), window.viewer)
-        )
+        click(tweaker.panel.inspect)
+        player = tweaker.panel.player
+        seen.extend((tweaker.inspecting, player.isEnabled(), player.isChecked()))
+        seen.append(window.viewer)
         nested.accept()
 
     def open_nested() -> None:
@@ -126,7 +130,7 @@ def test_the_panel_stays_usable_while_a_dialog_of_the_app_is_open(
 
     window.ask(form)
 
-    assert seen == [True, False, DESKTOP]
+    assert seen == [True, False, False, DESKTOP]
     assert (panel.count, page.count) == (0, 1)
 
 
@@ -356,3 +360,11 @@ def test_no_saga_but_its_own_can_be_opened_until_it_closes(
 
     assert joined.join_saga is not refused
     assert window.choose_file == MainWindow.choose_file.__get__(window)
+
+
+def test_words_in_more_than_one_colour_are_not_given_one(
+    tweaker: Tweaker, window: MainWindow
+) -> None:
+    mixed = rich_label('Body <span style="color:#123456">aside</span>', window)
+
+    assert describe(mixed, window.palette_).lines[1].startswith("Several colours")

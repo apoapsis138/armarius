@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
@@ -46,7 +47,6 @@ _TEXT_WIDGETS = (
     QPlainTextEdit,
     QTextEdit,
 )
-_INLINE_INK = re.compile(r"(?<![-\w])color:\s*(#[0-9a-fA-F]{6})")
 _ONE_PIECE = "Drawn as one piece: its insides can't be changed here."
 _ONE_OFF = "Spacing may be a one-off number."
 
@@ -108,11 +108,33 @@ def _spacing(widget: QWidget) -> str:
     return _px(layout.spacing())
 
 
+def _inks(widget: QWidget) -> set[str]:
+    """The colours `widget`'s words are drawn in."""
+    base = widget.palette().color(widget.foregroundRole()).name()
+    if not (isinstance(widget, QLabel) and is_rich(widget)):
+        return {base}
+    document = QTextDocument()
+    document.setHtml(widget.text())
+    inks: set[str] = set()
+    block = document.begin()
+    while block.isValid():
+        pieces = block.begin()
+        while not pieces.atEnd():
+            piece = pieces.fragment()
+            if piece.text().strip():
+                brush = piece.charFormat().foreground()
+                unset = brush.style() == Qt.BrushStyle.NoBrush
+                inks.add(base if unset else brush.color().name())
+            pieces += 1
+        block = block.next()
+    return inks or {base}
+
+
 def _colour(widget: QWidget, p: Palette) -> str:
-    drawn = widget.palette().color(widget.foregroundRole()).name()
-    if isinstance(widget, QLabel) and is_rich(widget):
-        inline = _INLINE_INK.search(widget.text())
-        drawn = inline[1].lower() if inline else drawn
+    inks = _inks(widget)
+    if len(inks) > 1:
+        return "Several colours"
+    drawn = inks.pop()
     named = sorted(
         (key for key, value in p.colours.items() if value.lower() == drawn),
         key=lambda key: _INKS.index(key) if key in _INKS else len(_INKS),

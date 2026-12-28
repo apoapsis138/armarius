@@ -201,6 +201,7 @@ class Tweaker(QObject):
     def _view_as(self, *, player: bool) -> None:
         # An open form was read for the viewer who asked for it.
         if self._asking():
+            self._show()
             return
         window = self.window
         window.changes.flush_page()
