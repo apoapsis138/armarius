@@ -100,6 +100,7 @@ from .houses import (
 )
 from .ledger import (
     as_art,
+    as_they_were,
     bought_label,
     count,
     is_begun,
@@ -278,6 +279,7 @@ __all__ = [
     "as_art",
     "as_created",
     "as_new_type",
+    "as_they_were",
     "award_confidence",
     "bare_casting_score",
     "base_botch_dice",

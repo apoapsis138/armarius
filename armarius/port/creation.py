@@ -97,11 +97,12 @@ class Meter:
 def stage_meter(context: RuleContext, stage: CreationStage) -> Meter:
     """What was bought with the stage's points, of all it gives."""
     spent = sum(line.amount for line in spends_from(context, stage.id))
+    unit = f"{stage.unit.removeprefix('spell ')}s"
     return Meter(
         label=stage.label(),
         spent=spent,
         total=experience_left(context, stage).total + spent,
-        unit="xp" if stage.unit == "experience point" else f"{stage.unit}s",
+        unit="xp" if stage.unit == "experience point" else unit,
     )
 
 

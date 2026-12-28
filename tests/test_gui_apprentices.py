@@ -132,8 +132,8 @@ def test_apprentice_worksheet_abandoned_age_and_hermetic_sheet_offscreen(
 
     meters = [bar.accessibleName() for bar in _step(window).findChildren(PointsBar)]
     assert meters == [
-        "Apprenticeship: 0 of 112 xp, 112 left",
-        "Spell levels: 0 of 56 levels, 56 left",
+        "Arts and Abilities: 0 of 112 xp, 112 left",
+        "Spells: 0 of 56 levels, 56 left",
     ]
     app_text = " ".join(words(_step(window)))
     assert "7 years, ages 10 to 17: 16 xp and 8 spell levels a year" in app_text

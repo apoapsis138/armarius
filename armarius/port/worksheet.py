@@ -67,6 +67,7 @@ from .sheet import (
     SeenContext,
     Summary,
 )
+from .starting_spells import spells_section
 from .taking import SIDES, AddVirtuesForm, entry_acts
 from .traits import finishing_sections
 from .views import PAIRED, virtues_and_flaws
@@ -279,6 +280,11 @@ def _experience(found: Subject) -> Iterator[StepView]:
             pins_meters=True,
             facts=budget.facts,
             phrases=budget.phrases,
+            sections=tuple(
+                spells_section(found, stage)
+                for stage in step.stages
+                if stage.buys == ("spells",)
+            ),
             table=xp_table_view(found, step) if step.is_typed else None,
             acts=tuple(acts),
         )

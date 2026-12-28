@@ -64,6 +64,7 @@ from .sheet import (
     SheetView,
     Summary,
 )
+from .starting_spells import AddSpellsForm, DeleteSpellForm
 from .views import SECTIONS, character_sheet
 from .worksheet import (
     StepView,
@@ -91,6 +92,7 @@ __all__ = [
     "Act",
     "ActForm",
     "AddHouseRuleForm",
+    "AddSpellsForm",
     "Answer",
     "AnswerKind",
     "Asked",
@@ -100,6 +102,7 @@ __all__ = [
     "ConfirmPrompt",
     "DeleteAbilityForm",
     "DeleteHouseRuleForm",
+    "DeleteSpellForm",
     "Edit",
     "EditAbilityForm",
     "EditCharacteristicsForm",
