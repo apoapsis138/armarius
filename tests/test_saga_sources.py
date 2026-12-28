@@ -60,6 +60,7 @@ from armarius.commands import (
     WholeSaga,
 )
 from armarius.port import (
+    Act,
     PackForm,
     PageView,
     RemoveSourceForm,
@@ -230,7 +231,8 @@ def test_an_entry_a_newer_pack_brings_back_is_deleted_no_longer(
         bring_in(writer, pack(tmp_path, MARSH_BORN))
     was = edited_by_hand(path)
     back = {**FEN_LORE, "id": "practice:gone"}
-    newer = source_entries(read_pack(pack(tmp_path / "newer", MARSH_BORN, back)))
+    folder = pack(tmp_path / "newer", MARSH_BORN, back)
+    newer = source_entries(read_pack(folder))
     asked = ReplaceSource(
         actor=Desk(),
         source_id=was.id,
@@ -239,6 +241,10 @@ def test_an_entry_a_newer_pack_brings_back_is_deleted_no_longer(
         keeping=(),
     )
     with writer_on(path) as writer:
+        catalog = played(writer, path)
+        with SagaReader.open(path) as saga:
+            act = port.bring_in(folder, saga, DESKTOP, lambda: catalog)
+        assert isinstance(act, Act)
         assert isinstance(answer(writer, asked), Applied)
     with SagaReader.open(path) as saga:
         assert saga.saga_sources() == (replace(was, entries=newer, deleted_ids=()),)
