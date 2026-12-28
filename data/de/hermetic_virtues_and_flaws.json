@@ -804,7 +804,7 @@
         {
           "effect": "Know Wizard's Vigil at your highest Ritual spell level (upgraded automatically on learning a higher Ritual)",
           "moment": "A laboratory season",
-          "rules": "Spell design"
+          "rules": "Guidelines and spells"
         },
         {
           "effect": "Add Mastery scores in the cast spell and Wizard's Vigil to Wizard's Vigil's effective level; Ritual spells cost half the usual vis",

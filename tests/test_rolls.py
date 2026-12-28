@@ -531,9 +531,10 @@ def test_an_ability_nobody_rolls_is_refused_whoever_has_it(name: str) -> None:
     """DE p. 87, and its score still counts wherever another total adds it."""
     ability = _ability(f"ab_{name.lower().replace(' ', '_')}")
     jack = (TakenEntry(id="vf_jack_of_all_trades"),)
-    for held in ((), (AbilityXp(id=ability.id, xp=15),)):
+    learned = (AbilityXp(id=ability.id, xp=15),)
+    for held, holds in (((), ()), ((), jack), (learned, ()), (learned, jack)):
         context = _context(
-            Character(id="ch", name="Mus", abilities=held, virtues_and_flaws=jack)
+            Character(id="ch", name="Mus", abilities=held, virtues_and_flaws=holds)
         )
         with pytest.raises(ValueError) as refused:
             ability_total(
