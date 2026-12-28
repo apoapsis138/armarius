@@ -289,7 +289,9 @@ def test_changing_from_magus_says_what_goes_and_deletes_it(
         pick(box, "Type", "magus")
         assert gifts in words(box)
         box.show()
-        bar = box.findChild(Rows).verticalScrollBar()  # type: ignore[union-attr]
+        fields = box.findChild(Rows)
+        assert fields is not None
+        bar = fields.verticalScrollBar()
         assert not bar.isVisible() and bar.maximum() == 0
         press(box, "Save")
 

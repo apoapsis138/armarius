@@ -441,7 +441,7 @@ See [Apprentices](help:creation-worksheet-apprentices) for current and abandoned
 
 **Edit type**, on the Concept step, changes what a character In Creation is. So does **Edit** in the header of their sheet. The worksheet's steps follow the type: only a magus has Apprenticeship, Starting Spells and After Apprenticeship, unless a Virtue or Flaw opens one of them for someone else.
 
-**Changing to magus** gives The Gift and Hermetic Magus, free (DE p. 63). If the character had already paid for one of them, it becomes the free one and its points come back. While they are a magus In Creation, neither can be dropped.
+**Changing to magus** gives The Gift and Hermetic Magus, free (DE p. 63). If the character had already taken one of them, it becomes the one the type gives, and they don't get a second. While they are a magus In Creation, neither can be dropped.
 
 **Changing from magus** takes both back, and deletes what was entered on each step the new type doesn't have: the experience spent there on Arts and Abilities, and the spells learned there. The window names those steps before you save.
 
