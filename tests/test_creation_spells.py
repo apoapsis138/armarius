@@ -228,10 +228,7 @@ def test_a_starting_spell_over_its_limit_or_its_budget_is_saved_and_marked(
     assert isinstance(send(caster, path, RefundCreationXp, line=1), Applied)
     with SagaReader.open(path) as saga:
         words = {entry.words for entry in saga.diary()}
-    assert words >= {
-        "spell_over, level 27, was taken from Starting Spells for Darius.",
-        "27 spell levels spent on spell_over went back to Starting Spells for Darius.",
-    }
+    assert not any("spell_over" in entry for entry in words)
 
     # What raised the limit goes, and the spell stays, marked.
     edit(caster, path, virtues_and_flaws=())
@@ -388,8 +385,7 @@ def test_each_year_after_apprenticeship_has_points_of_its_own(
     assert len(held(path)[0].creation_ledger) == 3
     with SagaReader.open(path) as saga:
         words = [entry.words for entry in saga.diary()]
-    assert "3 lab seasons were declared for Darius at age 27." in words
-    assert words[-1] == "No lab seasons were declared for Darius at age 27."
+    assert not any("lab season" in entry.lower() for entry in words)
 
 
 def paid_later(age: int, target: str, amount: int) -> CreationSpend:

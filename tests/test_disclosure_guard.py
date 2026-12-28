@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 from concurrent.futures import Future
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -30,12 +30,18 @@ from armarius.commands import (
     Applied,
     Change,
     Command,
+    DeclareLabSeasons,
     NeedsConfirmation,
     Put,
     RecordsRead,
+    RefundCreationXp,
+    RenameAbility,
     SagaCommand,
     Seat,
+    SetCreationXp,
     SingleWriter,
+    SpendCreationXp,
+    TakeStartingSpell,
 )
 from armarius.records import Character, Secret
 from armarius.remote import identity as ident
@@ -47,6 +53,20 @@ from armarius.store import SagaReader
 #: across a role change. Add a Command here only after reviewing every reply
 #: and refusal it can emit.
 AUDITED_NON_DISCLOSING: frozenset[type[SagaCommand]] = frozenset()
+
+#: Commands explicitly audited to write no Diary entry (creation ledger spends
+#: and Ability renames In Creation; storyguide actors are still recorded in
+#: `storyguide_change` for Season Undo's `LEFT_TO_HOST` check).
+AUDITED_NO_DIARY: frozenset[type[Command]] = frozenset(
+    {
+        SpendCreationXp,
+        SetCreationXp,
+        TakeStartingSpell,
+        DeclareLabSeasons,
+        RefundCreationXp,
+        RenameAbility,
+    }
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -85,6 +105,29 @@ def test_commands_default_to_disclosing_and_none_opts_out_silently() -> None:
     stale_audit = sorted(
         cls.__name__ for cls in AUDITED_NON_DISCLOSING if cls.discloses
     )
+    assert stale_audit == []
+
+
+def test_commands_default_to_writing_diary_and_none_opts_out_silently() -> None:
+    """Every Command defaults to `writes_diary = True` as a class attribute
+    (never sender-chosen), and only Commands listed in `AUDITED_NO_DIARY`
+    may opt out."""
+    assert Command.writes_diary is True
+    assert _DefaultCommand.writes_diary is True
+    assert "writes_diary" not in {f.name for f in fields(Command)}
+
+    concrete = {
+        cls
+        for cls in (_concrete_commands() | set(PERMISSIONS))
+        if issubclass(cls, Command)
+    }
+    unaudited_false = sorted(
+        cls.__name__
+        for cls in concrete
+        if not cls.writes_diary and cls not in AUDITED_NO_DIARY
+    )
+    assert unaudited_false == []
+    stale_audit = sorted(cls.__name__ for cls in AUDITED_NO_DIARY if cls.writes_diary)
     assert stale_audit == []
 
 

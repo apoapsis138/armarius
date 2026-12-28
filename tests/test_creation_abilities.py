@@ -323,10 +323,7 @@ def test_an_art_is_bought_and_taken_back_like_an_ability(
     assert isinstance(send(writer, path, RefundCreationXp, line=0), Applied)
     assert held(path)[0].arts == (ArtXp(art="creo", xp=3),)
     with SagaReader.open(path) as saga:
-        assert [entry.words for entry in saga.diary()][-2:] == [
-            "7 experience points were spent on Creo from Apprenticeship for Darius.",
-            "7 experience points spent on Creo went back to Apprenticeship for Darius.",
-        ]
+        assert not any("Creo" in entry.words for entry in saga.diary())
 
 
 def test_renaming_an_ability_keeps_what_every_step_paid_for_in_it(
@@ -402,6 +399,4 @@ def test_renaming_an_ability_keeps_what_every_step_paid_for_in_it(
         *ledger[5:],
     )
     with SagaReader.open(path) as saga:
-        assert f"{now.name}'s Area Lore: Rhine is Area Lore: Elbe now." in {
-            entry.words for entry in saga.diary()
-        }
+        assert not any("Area Lore" in entry.words for entry in saga.diary())

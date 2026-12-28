@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from typing import ClassVar
 
 from ..catalog import Ability, Catalog, CreationStage, Spell
 from ..records import AbilityXp, Character, CreationSpend, LabSeasons, Purchase
@@ -38,6 +39,8 @@ from .creation import CreationCommand, as_player_sees
 class SpendCreationXp(CreationCommand):
     """Put experience from a creation budget into an Art or an Ability, with a
     line in the character's ledger that says so."""
+
+    writes_diary: ClassVar[bool] = False
 
     #: The budget's catalog id.
     budget: str
@@ -101,6 +104,8 @@ class SetCreationXp(CreationCommand):
     """Have a creation budget pay for exactly what `spends` says of each
     Ability it names, all of them or none. Those it doesn't name stay as they
     are. For a budget with no years of its own."""
+
+    writes_diary: ClassVar[bool] = False
 
     #: The budget's catalog id.
     budget: str
@@ -202,6 +207,8 @@ class TakeStartingSpell(CreationCommand):
     """Have a character know a spell, its level paid from a creation budget.
     One over the highest level they may start with is saved and marked."""
 
+    writes_diary: ClassVar[bool] = False
+
     #: The budget's catalog id, and the spell's.
     budget: str
     spell: str
@@ -234,6 +241,8 @@ class DeclareLabSeasons(CreationCommand):
     """Say how many seasons of a year before play went on lab work, which
     take from that year's points, in place of what was said before."""
 
+    writes_diary: ClassVar[bool] = False
+
     #: The budget's catalog id, and the age they reached in the year.
     budget: str
     age: int
@@ -261,6 +270,8 @@ class DeclareLabSeasons(CreationCommand):
 class RefundCreationXp(CreationCommand):
     """Take back one line of a character's ledger and what it bought, or the
     lab seasons it says."""
+
+    writes_diary: ClassVar[bool] = False
 
     #: Its place in the ledger as it was read, counted from 0. A line moves
     #: only when the character changes, and a Command that read them before
@@ -295,6 +306,8 @@ class RenameAbility(CreationCommand):
     """Have another word fill the blank of an Ability they have, such as the
     region of an Area Lore, on it and on every line of their ledger that paid
     for it. Its experience and its specialty stay."""
+
+    writes_diary: ClassVar[bool] = False
 
     #: The Ability's catalog id, and what fills its blank before and after.
     target: str

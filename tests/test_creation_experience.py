@@ -549,12 +549,7 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
     now, _ = held(path)
     assert (now.abilities, now.creation_ledger) == ((given,), ())
     with SagaReader.open(path) as saga:
-        assert [entry.words for entry in saga.diary()][-2:] == [
-            "30 experience points were spent on Awareness from Early Childhood "
-            "for Darius.",
-            "30 experience points spent on Awareness went back to Early Childhood "
-            "for Darius.",
-        ]
+        assert not any("Awareness" in entry.words for entry in saga.diary())
 
     # What a storyguide has taken away since isn't taken twice, and a
     # specialty goes with the last of the experience.
@@ -627,9 +622,10 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
         (LATER, "ab_swim", 20),
     ]
     with SagaReader.open(path) as saga:
-        assert "The Early Childhood experience of Darius was set: Swim 5." in {
-            entry.words for entry in saga.diary()
-        }
+        assert not any(
+            "Early Childhood" in entry.words or "Swim" in entry.words
+            for entry in saga.diary()
+        )
 
     before = everything(path)
     first = row("ab_awareness", 1)

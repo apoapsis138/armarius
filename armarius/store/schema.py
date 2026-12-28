@@ -33,6 +33,10 @@ to them, and a character's catalog ids outlive them. `delivered` is the entry
 as its Content pack had it, whatever is done to `entry` later, or NULL for
 one that is the saga's alone. `deleted_ids` names, as JSON, the entries a pack
 delivered that the saga deleted.
+
+`storyguide_change` keeps the change counter and actor of storyguide changes
+that write no Diary entry (creation-ledger spends and Ability renames), so
+Season Undo's `LEFT_TO_HOST` check holds across restarts.
 """
 
 from __future__ import annotations
@@ -333,6 +337,16 @@ _V9 = (
 )
 
 
+_V10 = (
+    """
+    CREATE TABLE storyguide_change (
+        change_counter INTEGER PRIMARY KEY CHECK (change_counter >= 1),
+        actor TEXT NOT NULL
+    ) STRICT
+    """,
+)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V1),
     _statements(_V2),
@@ -343,4 +357,5 @@ MIGRATIONS: tuple[Migration, ...] = (
     _statements(_V7),
     _statements(_V8),
     _statements(_V9),
+    _statements(_V10),
 )

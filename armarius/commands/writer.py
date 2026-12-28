@@ -48,6 +48,7 @@ from ..store import (
     SagaStore,
     SeatRepository,
     StoreError,
+    Transaction,
     player_reference_problem,
 )
 from ..store import snapshot as season_snapshot
@@ -399,13 +400,7 @@ class SingleWriter:
                         return _applied(None, rolls, checks)
                     if tx.sources:
                         catalog = self._catalog_with(tx.sources, store, catalog)
-                    about = tx.records | _found(command)
-                    tx.write_diary(
-                        actor_name(command.actor),
-                        words,
-                        about,
-                        as_player=viewer.role == "player",
-                    )
+                    _record_commit(tx, command, viewer, words)
                 except Refusal as error:
                     raise _Refuse(
                         Refused("invalid", str(error), tuple(checks))
@@ -692,3 +687,19 @@ def _found(command: Command) -> set[str]:
     if not isinstance(command.read, RecordsRead):
         return set()
     return {i for i, version in command.read.versions.items() if version}
+
+
+def _record_commit(
+    tx: Transaction, command: Command, viewer: Viewer, words: str
+) -> None:
+    """Write the Diary entry for `command`, or record the storyguide actor for
+    a non-Diary creation-ledger commit so Season Undo's `LEFT_TO_HOST` holds."""
+    if command.writes_diary:
+        tx.write_diary(
+            actor_name(command.actor),
+            words,
+            tx.records | _found(command),
+            as_player=viewer.role == "player",
+        )
+    elif viewer.role == "storyguide":
+        tx.record_storyguide_change(actor_name(command.actor))

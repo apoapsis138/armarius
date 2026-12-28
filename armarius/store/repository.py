@@ -323,11 +323,14 @@ class SagaReads:
 
     def other_storyguide_changed_since(self, change_counter: int, seat_id: str) -> bool:
         """Whether another storyguide (the host or another storyguide seat)
-        wrote a Diary entry after `change_counter`."""
+        made a change (Diary-recorded or creation-ledger) after `change_counter`."""
         rows = self._rows(
             "SELECT 1 FROM diary WHERE change_counter > ? "
-            "AND as_player = 0 AND actor <> ? LIMIT 1",
-            (change_counter, seat_id),
+            "AND as_player = 0 AND actor <> ? "
+            "UNION ALL "
+            "SELECT 1 FROM storyguide_change WHERE change_counter > ? "
+            "AND actor <> ? LIMIT 1",
+            (change_counter, seat_id, change_counter, seat_id),
         )
         return bool(rows)
 
@@ -430,6 +433,19 @@ class Transaction:
             "(change_counter, year, season, actor, words, about, as_player, records, saga_changed) "
             "SELECT change_counter, year, season, ?, ?, ?, ?, ?, ? FROM saga",
             (actor, words, _ids(about), as_player, touched, saga_flag),
+        )
+
+    def record_storyguide_change(self, actor: str) -> None:
+        """Record the storyguide `actor` (empty for the host) of a change
+        that writes no Diary entry, so Season Undo's `LEFT_TO_HOST` check
+        holds across restarts."""
+        if self._stamp is None:
+            raise StoreError("Nothing has changed to record.")
+        self._check_open()
+        self._connection.execute(
+            "INSERT INTO storyguide_change (change_counter, actor) "
+            "SELECT change_counter, ? FROM saga",
+            (actor,),
         )
 
     def keep_diary(
@@ -742,6 +758,7 @@ class Transaction:
             self._connection.execute("DELETE FROM record")
             self._connection.execute("DELETE FROM picture")
             self._connection.execute("DELETE FROM saga_source")
+            self._connection.execute("DELETE FROM storyguide_change")
             for source in saga_sources:
                 sources.keep(self._connection, source)
             for kind, name in kept_pictures:

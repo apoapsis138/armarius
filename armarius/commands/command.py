@@ -156,11 +156,15 @@ class SagaCommand(ABC):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Command(SagaCommand):
     takes_snapshot: ClassVar[bool] = False
+    #: Whether applying this Command writes a Diary entry. Command-declared,
+    #: never sender-chosen; defaults to True so no Command skips the Diary
+    #: without opting out explicitly.
+    writes_diary: ClassVar[bool] = True
     read: Read
 
     @abstractmethod
     def apply(self, change: Change) -> str:
-        """Make the change; the Diary's words for it."""
+        """Make the change; the Diary's words for it (unused when `writes_diary` is False)."""
 
 
 @dataclass(frozen=True, slots=True)

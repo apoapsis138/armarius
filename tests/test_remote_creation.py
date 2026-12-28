@@ -198,6 +198,11 @@ async def test_buying_checking_and_finishing_creation_over_wire(
     ana_pipe.close_peer()
 
 
+def _diary(saga_path: Path) -> list[Any]:
+    with SagaReader.open(saga_path) as saga:
+        return saga.diary()
+
+
 async def _send_of_ana(
     channel: SecureChannel,
     saga_path: Path,
@@ -222,7 +227,10 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     edit_ana(writer, saga_path, play_state="In Creation", year_of_birth=1100)
-    ana_ch, ana_pipe, _ = await join_and_sign_in(host, identity.pin, "ana")
+    diary_before, (ana_ch, ana_pipe, _) = (
+        _diary(saga_path),
+        await join_and_sign_in(host, identity.pin, "ana"),
+    )
     spend = {
         "type": "spend_creation_xp",
         "budget": "stage_childhood",
@@ -308,6 +316,8 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
         {**spend, "note": "x" * 201},
         {**spend, "specialty": "x" * 201},
         {**spend, "grants": []},
+        {**spend, "writes_diary": False},
+        {**table, "writes_diary": False},
         {**refund, "line": -1},
         {**refund, "amount": 60},
     ):
@@ -315,7 +325,7 @@ async def test_creation_experience_is_spent_and_taken_back_over_wire(
         while (got := await recv_json(ana_ch))["type"] == "view_update":
             pass
         assert (got["type"], got["code"]) == ("error", "malformed")
-    assert _everything(saga_path) == before
+    assert _everything(saga_path) == before and _diary(saga_path) == diary_before
     ana_pipe.close_peer()
 
 
