@@ -18,6 +18,7 @@ import importlib
 import pkgutil
 import re
 from collections import Counter
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, get_args
 
@@ -68,6 +69,7 @@ from armarius.catalog import (
     load_pack,
     saga_catalog,
 )
+from armarius.catalog.reading import citations_in
 from armarius.commands import (
     CastSpell,
     Desk,
@@ -723,17 +725,15 @@ def _assert_unpaged_pack_and_source(
     advice: list[dict[str, Any]],
 ) -> None:
     hr = {"book": "House Rules", "verified": False}
+    vf_base = {**hr, "kind": "virtue", "size": "minor", "category": "general"}
     pack_dir = write_content_pack(
         tmp_path / "unpaged_pack",
         {
             "entries.json": [
                 {
+                    **vf_base,
                     "id": "mypack:vf_house",
-                    "kind": "virtue",
                     "name": "House Virtue",
-                    "size": "minor",
-                    "category": "general",
-                    "book": "House Rules",
                     "verified": True,
                     "requires": need,
                 },
@@ -769,20 +769,17 @@ def _assert_unpaged_pack_and_source(
                     "gain_advice": advice,
                 },
                 {
-                    **hr,
+                    **vf_base,
                     "id": "mypack:vf_p",
-                    "kind": "virtue",
                     "name": "Paged Virtue",
-                    "size": "minor",
-                    "category": "general",
                     "page": 12,
                     "requires": need,
                 },
                 {
+                    **hr,
                     "id": "mypack:house_p",
                     "kind": "house",
                     "name": "Paged House",
-                    "book": "House Rules",
                     "page": 12,
                     "verified": True,
                     "warping": {"points": 1, "condition": "Unpaged warping."},
@@ -799,19 +796,15 @@ def _assert_unpaged_pack_and_source(
         }
     )
     loaded = load_pack(pack_dir, base=without_grog)
-    vf = loaded.get("mypack:vf_house")
-    house = loaded.get("mypack:house_custom")
+    vf, paged_vf = loaded.get("mypack:vf_house"), loaded.get("mypack:vf_p")
+    house, paged_house = loaded.get("mypack:house_custom"), loaded.get("mypack:house_p")
     stage = loaded.get("mypack:stage_custom")
     allowance = loaded.get("mypack:allowance_custom")
-    paged_vf = loaded.get("mypack:vf_p")
-    paged_house = loaded.get("mypack:house_p")
     assert isinstance(vf, VirtueOrFlaw) and isinstance(paged_vf, VirtueOrFlaw)
     assert isinstance(house, House) and house.warping is not None
     assert isinstance(paged_house, House) and paged_house.warping is not None
-    assert isinstance(stage, CreationStage)
-    assert stage.advice is not None and stage.lab_work is not None
-    assert isinstance(allowance, VirtueFlawAllowance)
-    assert allowance.no_confidence is not None
+    assert isinstance(stage, CreationStage) and stage.advice and stage.lab_work
+    assert isinstance(allowance, VirtueFlawAllowance) and allowance.no_confidence
     assert (vf.citation.page, vf.citation.verified, vf.citation.printed) == (
         None,
         False,
@@ -858,21 +851,10 @@ def _assert_unpaged_pack_and_source(
     assert (src_vf.citation.page, src_vf.citation.verified) == (None, False)
 
     for index, bad_page in enumerate((0, -2, True, 1.5, "5")):
+        bad_entry = {**vf_base, "id": "badpack:vf_bad", "name": "Bad", "page": bad_page}
         bad_pack = write_content_pack(
             tmp_path / f"bad_pack_{index}",
-            {
-                "entries.json": [
-                    {
-                        **hr,
-                        "id": "badpack:vf_bad",
-                        "kind": "virtue",
-                        "name": "Bad Page",
-                        "size": "minor",
-                        "category": "general",
-                        "page": bad_page,
-                    }
-                ]
-            },
+            {"entries.json": [bad_entry]},
             name="badpack",
         )
         with pytest.raises(CatalogError):
@@ -982,13 +964,21 @@ def test_shipped_book_gate_requires_printed_page_on_entries_and_nested_citations
         assert message == f"book.json: {expected}", label
         assert str(tmp_path) not in message, label
 
-    for mod_info in pkgutil.iter_modules([str(RULES_DIR)]):
-        module = importlib.import_module(f"armarius.rules.{mod_info.name}")
-        for attr, value in vars(module).items():
-            if isinstance(value, Citation):
-                assert value.verified is True, f"{mod_info.name}.{attr}"
-                assert value.page is not None and value.page >= 1, (
-                    f"{mod_info.name}.{attr}"
-                )
+    modules = [
+        *(f"armarius.rules.{m.name}" for m in pkgutil.iter_modules([str(RULES_DIR)])),
+        "armarius.port.views",
+    ]
+    found_citations = 0
+    for mod_name in modules:
+        for attr, value in vars(importlib.import_module(mod_name)).items():
+            items = value.values() if isinstance(value, Mapping) else (value,)
+            for item in items:
+                for _, citation in citations_in(item):
+                    found_citations += 1
+                    assert citation.verified is True, f"{mod_name}.{attr}"
+                    assert citation.page is not None and citation.page >= 1, (
+                        f"{mod_name}.{attr}"
+                    )
+    assert found_citations >= 30
 
     _assert_unpaged_pack_and_source(tmp_path, base, need, advice)
