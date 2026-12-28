@@ -503,7 +503,8 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
 
     def saved() -> object:
         with SagaReader.open(saga_path) as saga:
-            return saga.get(Character, "ch-ana"), saga.diary()
+            ana = saga.get(Character, "ch-ana")
+            return saga.change_counter, saga.diary(), ana
 
     before = saved()
     for kind in ("kind_devil_child", "kind_elsewhere"):
@@ -528,16 +529,16 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
         "choices": [{"blank": "heritage", "value": "dwarf_blood"}],
     }
     second = {"id": "vf_second_sight", "realm": "divine"}
-    for given, status in (
-        ([second], "applied"),
-        ([second, second], "refused"),
-        ([{**second, "id": "vf_hex"}], "refused"),
-    ):
+    await choose("kind_devil_child", {**blood, "gives": [second]})
+    assert (await recv_result(ana_ch, "k"))["status"] == "applied"
+    with SagaReader.open(saga_path) as saga:
+        taken = saga.get(Character, "ch-ana").record.virtues_and_flaws
+    assert [t.realm for t in taken if t.id == "vf_second_sight"] == ["divine"]
+    before = saved()
+    for given in ([second, second], [{**second, "id": "vf_hex"}]):
         await choose("kind_devil_child", {**blood, "gives": given})
-        assert (await recv_result(ana_ch, "k"))["status"] == status
-        with SagaReader.open(saga_path) as saga:
-            taken = saga.get(Character, "ch-ana").record.virtues_and_flaws
-        assert [t.realm for t in taken if t.id == "vf_second_sight"] == ["divine"]
+        assert (await recv_result(ana_ch, "k"))["status"] == "refused"
+        assert saved() == before
     await choose("kind_devil_child", pick)
     (check,) = (await recv_result(ana_ch, "k"))["checks"]
     assert (check["mark"], check["page"]) == ("✔", 56)
@@ -686,6 +687,8 @@ async def test_taking_and_dropping_over_wire(
         {"picks": [{**pick, "grant": None}]},
         {"picks": [{**pick, "realm": "mundane"}]},
         {"picks": [pick] * 21},
+        # One that answers no choice is there to say a realm.
+        {**SERVANT, "picks": [{"choice": "", "id": "vf_prohibition"}]},
     ):
         got = await ask("take", **{"id": "vf_tough", **more})
         assert (got["type"], got["code"]) == ("error", "malformed")

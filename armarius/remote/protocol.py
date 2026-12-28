@@ -472,6 +472,12 @@ class PickMsg(_WireModel):
     #: What it gives outright in turn.
     gives: list[GivenMsg] = Field(default_factory=list[GivenMsg], max_length=20)
 
+    @model_validator(mode="after")
+    def _realm_said_of_what_is_given(self) -> PickMsg:
+        if not (self.choice or self.realm or self.gives):
+            raise ValueError("realm is required when choice is empty.")
+        return self
+
 
 class ChooseHouseMsg(_WireModel):
     type: Literal["choose_house"]
