@@ -7,7 +7,7 @@ Pattern: Read Model, as the saga's own page is (`saga.py`).
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -51,7 +51,9 @@ from ..seats import Viewer, can_read, readable
 from ..store import SagaReads
 from .creation import characters_by_name
 from .forms import Act, Answer, Asked, FormRequest, Question, Told, actor_for
+from .house_rules import HouseRuleView, house_rules, listed_rules
 from .sheet import Entry, Fact, PageView, Passage, SectionView, Summary
+from .sources import agreeing, everyone, own_source
 
 SOURCES = "saga_sources"
 OWN: Final = "The saga's own source"
@@ -99,6 +101,9 @@ class SagaContentView(PageView):
     listed: SectionView
     #: Whether the viewer may bring a Content pack in.
     may_add: bool
+    #: The House rules of all of them, and the same as a section lists them.
+    rules: tuple[HouseRuleView, ...]
+    listed_rules: SectionView
 
 
 def saga_content_view(
@@ -114,9 +119,9 @@ def saga_content_view(
         )
     ]
     runs = viewer.role == "storyguide"
-    sources = tuple(
-        _source(source, holders(seen, source, catalog), catalog, runs) for source in own
-    )
+    held = {source.id: holders(seen, source, catalog) for source in own}
+    sources = tuple(_source(source, held[source.id], catalog, runs) for source in own)
+    rules = house_rules(own, held, catalog, runs)
     subtitle = f"What {info.name}'s pickers offer"
     return SagaContentView(
         saga_name=info.name,
@@ -126,7 +131,10 @@ def saga_content_view(
         summary=Summary(
             title="Saga Content",
             subtitle=subtitle,
-            facts=(Fact(label="Saga Sources", value=str(len(own))),),
+            facts=(
+                Fact(label="Saga Sources", value=str(len(own))),
+                Fact(label="House Rules", value=str(len(rules))),
+            ),
         ),
         sources=sources,
         listed=SectionView(
@@ -139,6 +147,8 @@ def saga_content_view(
             entry_acts=("Edit", "Remove") if runs and own else (),
         ),
         may_add=runs,
+        rules=rules,
+        listed_rules=listed_rules(rules, runs),
     )
 
 
@@ -226,22 +236,6 @@ def _tally(entries: Sequence[SourceEntry]) -> str:
     return ", ".join(said)
 
 
-def _found(
-    sources: Iterable[SagaSource], viewer: Viewer, source_id: str
-) -> SagaSource | None:
-    """The source, for a storyguide; None once it is gone."""
-    if viewer.role != "storyguide":
-        return None
-    return next((each for each in sources if each.id == source_id), None)
-
-
-def _everyone(saga: SagaReads) -> list[Character]:
-    """Every character by name, hidden ones too: a source is held whoever runs
-    who holds it."""
-    found = [stored.record for stored in saga.find(Character)]
-    return sorted(found, key=lambda each: (each.name.casefold(), each.id))
-
-
 def _naming(
     title: str,
     confirm: str,
@@ -322,7 +316,7 @@ class EditSourceForm:
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
         sources = saga.saga_sources()
-        source = _found(sources, viewer, self.source_id)
+        source = own_source(sources, viewer, self.source_id)
         if source is None:
             return None
 
@@ -338,7 +332,7 @@ class EditSourceForm:
         heading = f"Edit {source.title}"
         if problem_of(source, catalog):
             as_it_is = edit(source.abbreviation, source.title)
-            return _agreeing(heading, "", as_it_is, "Save")
+            return agreeing(heading, "", as_it_is, "Save")
         return _naming(heading, "Save", sources, edit, editing=source)
 
 
@@ -355,13 +349,13 @@ class SwitchSourceForm:
     ) -> FormRequest | None:
         with saga.snapshot():
             sources = saga.saga_sources()
-            source = _found(sources, viewer, self.source_id)
+            source = own_source(sources, viewer, self.source_id)
             if source is None:
                 return None
             title, says = f"Put {source.title} in play", ""
             if not self.in_play:
                 title = f"Disable {source.title}"
-                held = holders(_everyone(saga), source, catalog)
+                held = holders(everyone(saga), source, catalog)
                 # One another source uses is refused, so there is nothing to
                 # agree to.
                 if held and not users_of(source, sources, catalog):
@@ -376,7 +370,7 @@ class SwitchSourceForm:
         command = SwitchSource(
             actor=actor_for(viewer), source_id=source.id, in_play=self.in_play
         )
-        return _agreeing(title, says, command, "Go ahead")
+        return agreeing(title, says, command, "Go ahead")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -390,11 +384,11 @@ class RemoveSourceForm:
     ) -> FormRequest | None:
         with saga.snapshot():
             sources = saga.saga_sources()
-            source = _found(sources, viewer, self.source_id)
+            source = own_source(sources, viewer, self.source_id)
             if source is None:
                 return None
             used = users_of(source, sources, catalog)
-            in_use = used or holders(_everyone(saga), source, catalog)
+            in_use = used or holders(everyone(saga), source, catalog)
         title, says = f"Remove {source.title}", ""
         if not in_use:
             title += "?"
@@ -407,17 +401,7 @@ class RemoveSourceForm:
                 else f"{source.title} leaves this saga. It has no House rules."
             )
         command = RemoveSource(actor=actor_for(viewer), source_id=source.id)
-        return _agreeing(title, says, command, "Remove")
-
-
-def _agreeing(title: str, says: str, command: Command, confirm: str) -> FormRequest:
-    """`command` as a yes or no, or made at once if there is nothing to say."""
-    return FormRequest(
-        title=title,
-        asks=lambda _: Asked(questions=(), says=says),
-        build=lambda _: command,
-        confirm=confirm,
-    )
+        return agreeing(title, says, command, "Remove")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -463,7 +447,7 @@ class PackForm:
     def _instead_of(
         self, source: SagaSource, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest:
-        held = holders(_everyone(saga), source, catalog)
+        held = holders(everyone(saga), source, catalog)
         now = replacement(source, self.entries, copies_held(held), catalog)
         command = ReplaceSource(
             actor=actor_for(viewer),
@@ -477,7 +461,7 @@ class PackForm:
             "the ones in this copy."
         )
         says = "\n\n".join([intro, *_what_changes(now, held, viewer)])
-        return _agreeing(f"Replace {source.title}?", says, command, "Replace")
+        return agreeing(f"Replace {source.title}?", says, command, "Replace")
 
 
 def _what_changes(now: Replacement, held: list[Holding], viewer: Viewer) -> list[str]:
@@ -556,7 +540,7 @@ def _nothing_to_add(
             continue
         if why := written_here(source):
             return why
-        held = holders(_everyone(saga), source, catalog)
+        held = holders(everyone(saga), source, catalog)
         now = replacement(source, entries, copies_held(held), catalog)
         if why := unfit_message(_told(unfit_holdings(now, held), viewer)):
             return why

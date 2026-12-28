@@ -200,7 +200,7 @@
 {"screen": "tab/content/Catalogs", "help": "tab-content-catalogs", "moment": 5},
 {"screen": "tab/content/Goods", "help": "tab-content-goods", "left": "supplement only, waits for City & Guild"},
 {"screen": "tab/content/Handouts", "help": "saga-content", "left": "virtual tabletop, ported after 6.0.0"},
-{"screen": "tab/content/House Rules", "help": "tab-content-house-rules", "moment": 2},
+{"screen": "tab/content/House Rules", "help": "tab-content-house-rules", "on_screen": true, "test": "tests/test_gui_saga_content.py::test_a_storyguide_writes_changes_and_deletes_a_house_rule"},
 {"screen": "tab/content/Mystery Cults", "help": "tab-content-cults", "moment": 6},
 {"screen": "tab/content/Spells", "help": "tab-content-spells", "moment": 2},
 {"screen": "tab/content/Traditions", "help": "saga-content", "moment": 2},

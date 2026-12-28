@@ -19,6 +19,7 @@ from gui_kit import (
     button_of,
     buttons_of,
     click_rail,
+    pick,
     press,
     press_on,
     rows,
@@ -29,12 +30,25 @@ from gui_kit import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QWidget
-from sources_kit import FEN_LORE, MARSH_BORN, damage, pack, practice, with_sources
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QDialog,
+    QFileDialog,
+    QWidget,
+)
+from sources_kit import (
+    FEN_LORE,
+    MARSH_BORN,
+    damage,
+    pack,
+    practice,
+    with_sources,
+)
 
 from armarius.gui.cards import ClickableCard
 from armarius.gui.content_page import SAGA_CONTENT, SagaContentPage
-from armarius.gui.form_window import FormWindow
+from armarius.gui.form_window import TALLEST, FormWindow
 from armarius.gui.notice import Notice
 from armarius.gui.saga_page import SagaPage
 from armarius.gui.widgets.switches import StateSwitch
@@ -433,3 +447,144 @@ def test_a_player_sees_the_sources_and_changes_none(window: MainWindow, sagas: P
     assert "Alys: Marsh-Born" in said and "1 character" in said
     assert "Gunnar" not in said and "another" not in said
     assert not tried
+
+
+def house_rules(window: MainWindow, path: Path) -> SagaContentPage:
+    shown = content(window, path)
+    click_rail(shown.codex, "House Rules")
+    return shown
+
+
+def entry_ids(path: Path) -> list[str]:
+    return [entry.id for each in sources(path).values() for entry in each.entries]
+
+
+def is_whole(box: QDialog) -> bool:
+    """Whether the box is as high as what it says needs, or as high as one is."""
+    return box.height() >= min(box.heightForWidth(box.width()), TALLEST)
+
+
+@pytest.mark.shows("tab/content/House Rules")
+@pytest.mark.shows("tab/content/House Rules | House Rules > The house rules")
+def test_a_storyguide_writes_changes_and_deletes_a_house_rule(
+    window: MainWindow, sagas: Path
+):
+    path = made(sagas)
+    assert "No House rules yet." in words(house_rules(window, path))
+    assert [*buttons_of(page(window), "house_rules")] == ["Add"]
+
+    def write(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Kind", "ability")
+        typed(box, "Name", "Mist Sight")
+        pick(box, "Type", "supernatural")
+        also = rows(box)["Also add its Supernatural Virtue"]
+        assert isinstance(also, QCheckBox) and also.isChecked()
+        press(box, "Save")
+
+    def rename(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert "Kind" not in rows(box)
+        typed(box, "Name", "Mist Eyes")
+        press(box, "Save")
+
+    titles = answers(
+        window,
+        write,
+        rename,
+        told("can't be deleted while another entry uses it", "• Virtue: Mist Sight"),
+        asked("Cancel"),
+        asked("Delete", "No character has it."),
+    )
+    press_on(page(window), "Add")
+    ability, virtue = "house_rules:ab_mist_sight", "house_rules:vf_mist_sight"
+    assert entry_ids(path) == [ability, virtue]
+    codex = page(window).codex
+    assert codex.chapters()[codex.rail.currentRow()] == "House Rules"
+    assert "House Rules (2)" in words(page(window))
+    choose(window, "Mist Sight: Major Virtue")
+    assert not button_of(page(window), "Edit").isEnabled()
+    choose(window, "Mist Sight: Supernatural Ability")
+    press_on(page(window), "Edit")
+    assert "Mist Eyes" in inspected(window)  # it stays the one chosen
+    press_on(page(window), "Delete")
+    choose(window, "Mist Sight: Major Virtue")
+    press_on(page(window), "Delete")
+    assert entry_ids(path) == [ability, virtue]
+    press_on(page(window), "Delete")
+    assert entry_ids(path) == [ability]
+    ask = "Delete Mist Sight"
+    assert titles[1:] == ["Edit Mist Sight", "Delete Mist Eyes", f"{ask}?", f"{ask}?"]
+
+
+@pytest.mark.shows("tab/content/House Rules | Inspector: House Rules records")
+def test_the_inspector_says_all_of_a_house_rule_even_one_it_cannot_read(
+    window: MainWindow, sagas: Path
+):
+    path = made(sagas, ALYS)
+    long = {**MARSH_BORN, "text": "Reeds and mud." * 60, "summary": "A fen child."}
+    practice(path, sagas, long)
+    with_sources(
+        path,
+        sagas,
+        ("HV", "The Vale", pack(sagas, {**FEN_LORE, "id": "vale:lore"}, name="vale")),
+    )
+    damage(path, "vale:lore", {**FEN_LORE, "id": "vale:lore", "tidal": 3})
+    house_rules(window, path)
+    said = choose(window, "Marsh-Born")
+    assert "A fen child." in said and "Alys" in said and "Reeds" not in said
+    press_on(page(window).codex.inspector, "More")
+    reading = page(window).codex.inspector.reading.window
+    assert "Reeds and mud." in "\n".join(words(reading))
+
+    torn = card(page(window), "Fen Lore: Ability. Out of play")
+    assert "✘ This version can't read it" in words(torn)
+    assert "Import a mended copy" in choose(window, "Fen Lore")
+    titles = answers(window, told("Fen Lore can't be edited, because this version"))
+    press_on(page(window), "Edit", "house_rules")
+    assert titles == ["Edit Fen Lore"]
+
+
+def test_a_player_reads_the_house_rules_and_changes_none(
+    window: MainWindow, sagas: Path
+):
+    path = made(sagas, ALYS, GUNNAR)
+    practice(path, sagas)
+    tried = list[object]()
+    window.open_saga(path)
+    with SagaReader.open(path) as saga:
+        view = saga_content_view(saga, Viewer("ana", "player"), window.loaded_catalog())
+    shown = SagaContentPage(view, window.palette_, tried.append, lambda: None)
+    assert shown.codex.open_chapter("House Rules")
+    assert not buttons_of(shown, "house_rules")
+    QTest.mouseClick(card(shown, "Marsh-Born"), Qt.MouseButton.LeftButton)
+    said = "\n".join(words(shown.codex.inspector))
+    assert "Alys" in said and "Gunnar" not in said and not tried
+
+
+def test_a_long_box_and_a_long_notice_are_as_high_as_their_words(
+    window: MainWindow, sagas: Path
+):
+    house_rules(window, made(sagas))
+
+    def grow(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Kind", "spell")
+        QApplication.processEvents()
+        for field in ("Range", "Duration", "Target"):
+            pick(box, field, "other")
+        QApplication.processEvents()
+        tall = box.height()
+        assert is_whole(box) and tall <= TALLEST
+        pick(box, "Kind", "ability")
+        QApplication.processEvents()
+        assert is_whole(box) and box.height() < tall
+
+    answers(window, grow)
+    press_on(page(window), "Add")
+    said = "It has House rules written or changed in this saga. " * 8
+    notice = Notice("Pack not imported", said, window.palette_, window)
+    notice.show()
+    QApplication.processEvents()
+    assert is_whole(notice)
+    notice.close()

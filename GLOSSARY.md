@@ -278,8 +278,8 @@ from.
 _Avoid_: Database, list
 
 **House rule**:
-An entry of the saga's own (a Virtue, Flaw, Boon, Hook or Ability), offered
-beside the catalog's. It was made in the saga, or came in a Content pack.
+An entry of the saga's own (a Virtue, Flaw, Boon, Hook, Ability or spell),
+offered beside the catalog's. It was made in the saga, or came in a Content pack.
 _Avoid_: Custom entry
 
 **Optional rule**:

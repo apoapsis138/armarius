@@ -96,7 +96,7 @@ What a player may look up about the saga. **Content in Play** holds Saga Content
 
 What this saga's pickers offer beside the Definitive Edition. Open it from its card on the saga page's [Saga Settings](help:saga-settings). A player finds the card on the [Compendium](help:saga-compendium), and may look but not change anything.
 
-It has one chapter for now, [Books](help:tab-content-books). The books in play, catalogs and spells come with later versions.
+It has two chapters. [Books](help:tab-content-books) has the saga's own sources, and [House Rules](help:tab-content-house-rules) has every House rule in them.
 
 ## Books
 <!-- help: tab-content-books -->
@@ -117,13 +117,44 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 
 **The app works out** whether the pack can be read and played by. If not, it says why and the saga is left as it was. The saga keeps its own copy, so changing the pack's folder later changes nothing here.
 
-**Import the same pack again** to bring in a newer copy. The app first lists what is new, changed and gone. An entry the pack no longer has stays while a character has it. The app refuses a copy that would no longer fit what a character has.
+**Import the same pack again** to bring in a newer copy. The app first lists what is new, changed and gone. An entry the pack no longer has stays while a character has it. The app refuses a copy that would no longer fit what a character has. It also refuses one for a source with House rules you wrote or changed here, since replacing them would lose them. To have both, give the pack another name.
 
 **The switch** puts a source in play or disables it. Use the **Left** and **Right** arrow keys when it has the keyboard. A disabled source's entries aren't offered. A character who has one keeps it, marked **Out of play**: it has no effect, though a Virtue or Flaw still counts its points. A source can't be disabled while another in play uses its entries.
 
 **Remove** takes out the source you have clicked, with everything in it. It can't be removed while a character has an entry from it or another source uses one.
 
-**✘ Doesn't pass this version's checks** marks a source this version of Armarius can't read. It is out of play until you import a mended copy of its pack, and so is any source that uses it. The Inspector says what is wrong.
+**✘ Doesn't pass this version's checks** marks a source this version of Armarius can't read. It is out of play until you import a mended copy of its pack, and so is any source that uses it. The Inspector says what is wrong. You can also delete the House rule it can't read, on [House Rules](help:tab-content-house-rules).
+
+## House Rules
+<!-- help: tab-content-house-rules -->
+
+Every Virtue, Flaw, Ability and spell in the saga's own sources, each a card. The card says what it is, and ends with the abbreviation of its source. Click it to read all of it in the Inspector, with who has it. **More** shows the whole of a long description.
+
+**Out of play** marks one whose source is disabled or doesn't pass this version's checks. **✘ This version can't read it** marks one that keeps its source out of play. The Inspector says why.
+
+### The House Rules
+<!-- help: section-house-rules -->
+
+Write Abilities and spells of your own here. A new one is offered to characters as soon as you save it, if its source is in play.
+
+**Add** asks which kind it is, then the source to put it in. If the saga has no source, saving makes one called House Rules (HR).
+
+**For an Ability, you give:**
+
+- **Name**. For one with a choice in it, put the choice in braces, as in Fen Lore: {fen}. Each character then says which.
+- **Type**, such as General or Arcane.
+- **Needs experience**: tick it if a character with no experience in it can't use it at all.
+- **Suggested specialties**, with a comma between each.
+- **Language**, for a General Ability that is one.
+- **Realm**, for a Supernatural Ability. **Also add its Supernatural Virtue** makes the Major or Minor Virtue that characters take it through, with the same name and realm. Both are saved together.
+
+**For a spell, you give:** its Technique, Form, Requisites, Level, Range, Duration and Target, and whether it is a Ritual. The app lists the Definitive Edition's Ranges, Durations and Targets (pp. 111-114). **Other…** takes any other, in your own words. The app doesn't check that the level fits the guidelines.
+
+**Page** and **Description** may be left empty. A description of more than 750 characters also needs a **Summary**, which the Inspector shows first.
+
+**Edit** changes the Ability or spell you have clicked. What a Content pack says of it that the box doesn't ask stays as it was. The app refuses a change that would no longer fit what a character has. A Virtue or Flaw can be deleted here, but not edited.
+
+**Delete** takes out the one you have clicked. It can't be deleted while a character has it or another entry uses it. Delete a Supernatural Ability's Virtue before the Ability.
 
 # The Character sheet: Description
 <!-- help: tab-description -->
