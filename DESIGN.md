@@ -118,7 +118,7 @@ naming the change, who asks for it, and the version of each record it read.
 One single-writer executor applies each in one transaction, refusing it if
 a record it read has changed since, writes its Diary entry (unless the Command
 class opts out with `writes_diary: ClassVar[bool] = False`, audited in
-`tests/test_disclosure_guard.py` for the six creation-ledger Commands, which
+`tests/test_disclosure_guard.py` for the creation-ledger Commands, which
 still record storyguide actors in `storyguide_change` so Season Undo holds
 across restarts), then signals what changed (ADR 0048). Saved-seat persistence and seat admissions live on
 its `SeatWriter` collaborator (`SingleWriter.seats`, `armarius/commands/seats.py`),

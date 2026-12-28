@@ -130,6 +130,8 @@ class Entry:
     score: int | None = None
     #: What a long list of these may be narrowed by, in one order for them all.
     facets: tuple[Fact, ...] = ()
+    #: Whether a long list leaves it out until all of it is asked for.
+    is_beyond: bool = False
     #: Where it is printed; None for one the catalog lacks.
     citation: Citation | None = None
     #: A total among its cells as the rules work it out, term by term.

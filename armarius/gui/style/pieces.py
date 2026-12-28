@@ -176,7 +176,11 @@ PAGE_MARGIN = L
 def scrolling_page(p: Palette, *widgets: QWidget) -> QScrollArea:
     """A chapter: its parts one under another, closed by a tailpiece,
     scrolling."""
+    area = QScrollArea()
+    area.setWidgetResizable(True)
     body = QWidget()
+    # Before it is filled: Qt styles all that a widget holds each time it moves.
+    area.setWidget(body)
     column = QVBoxLayout(body)
     column.setContentsMargins(PAGE_MARGIN, XS, PAGE_MARGIN, M)
     column.setSpacing(M)
@@ -184,9 +188,6 @@ def scrolling_page(p: Palette, *widgets: QWidget) -> QScrollArea:
         column.addWidget(widget)
     column.addWidget(Tailpiece(p))
     column.addStretch(1)
-    area = QScrollArea()
-    area.setWidgetResizable(True)
-    area.setWidget(body)
     return area
 
 

@@ -55,7 +55,6 @@ from armarius.catalog import (
     load_definitive_edition,
 )
 from armarius.commands import (
-    AbilitySpend,
     Applied,
     BuyCharacteristics,
     Command,
@@ -65,6 +64,7 @@ from armarius.commands import (
     RecordsRead,
     Seat,
     SetCreationXp,
+    XpSpend,
 )
 from armarius.gui.cards import ClickableCard
 from armarius.gui.form_window import FormWindow
@@ -599,7 +599,7 @@ class Spending:
 
         def build(answers: Mapping[str, Answer]) -> Command:
             native = answers["ability"] == "ab_living_language"
-            spend = AbilitySpend(
+            spend = XpSpend(
                 target=str(answers["ability"]),
                 detail=str(answers.get("kind", "")),
                 amount=int(answers["xp"]),

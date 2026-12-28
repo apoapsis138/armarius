@@ -103,7 +103,8 @@ class ListedField(QWidget):
         split = QSplitter()
         split.addWidget(self.list)
         split.addWidget(self._facts_pane())
-        split.setSizes([360, 320])
+        # Rows that say why they are left out at first are longer.
+        split.setSizes([450, 230] if self.bar.beyond else [360, 320])
         self.column.addWidget(split, 1)
         self.empty = text("", p["dim"], serif(VALUE, italic=True))
         self.column.addWidget(self.empty)
@@ -168,13 +169,14 @@ class ListedField(QWidget):
         self._draft_pick = question.now
         self._draft_ticks = question.now if isinstance(question.now, tuple) else ()
         if question.listing is not None and question.listing != self.listing:
-            words = self.bar.search.text()
+            words, show_all = self.bar.search.text(), self.bar.asked.show_all
             self.listing = question.listing
             old, self.bar = self.bar, self._bar(self.listing)
             self.column.replaceWidget(old, self.bar)
             old.hide()
             old.deleteLater()
             self.bar.search.setText(words)
+            self.bar.show_all.setChecked(show_all)
             self.refilter()
             return
         if self._picks:

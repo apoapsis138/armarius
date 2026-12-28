@@ -9,7 +9,14 @@ from dataclasses import dataclass, replace
 from typing import ClassVar
 
 from ..catalog import Ability, Catalog, CreationStage, Spell
-from ..records import AbilityXp, Character, CreationSpend, LabSeasons, Purchase
+from ..records import (
+    AbilityXp,
+    Character,
+    CreationSpend,
+    LabSeasons,
+    Purchase,
+    check_int,
+)
 from ..rules import (
     RuleContext,
     ability_held,
@@ -19,16 +26,18 @@ from ..rules import (
     check_experience,
     declare_lab_seasons,
     is_lost,
-    is_on,
     is_open_to,
     label_of,
     refund_xp,
     rename_ability,
     renameable,
+    set_art_xp,
     set_xp,
+    spend_row,
     spend_xp,
     spends_of,
     take_starting_spell,
+    takes_no_year,
 )
 from .command import Change, Refusal
 from .creation import CreationCommand, as_player_sees
@@ -86,10 +95,10 @@ class SpendCreationXp(CreationCommand):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class AbilitySpend:
-    """What one creation budget is to have paid for in one Ability."""
+class XpSpend:
+    """What one creation budget is to have paid for in one Art or Ability."""
 
-    #: The Ability's catalog id, and what fills its blank.
+    #: An Art's name, or an Ability's catalog id and what fills its blank.
     target: str
     detail: str = ""
     #: All the budget pays, not what it adds; 0 for nothing.
@@ -100,50 +109,59 @@ class AbilitySpend:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SetCreationXp(CreationCommand):
-    """Have a creation budget pay for exactly what `spends` says of each
-    Ability it names, all of them or none. Those it doesn't name stay as they
-    are. For a budget with no years of its own."""
+    """Have a creation budget pay for exactly what `spends` says of each Art
+    and Ability it names, all of them or none. Those it doesn't name stay as
+    they are."""
 
     writes_diary: ClassVar[bool] = False
 
     #: The budget's catalog id.
     budget: str
-    spends: tuple[AbilitySpend, ...]
+    spends: tuple[XpSpend, ...]
+    #: The age they reached in the year it is from, for a budget that gives
+    #: each year's apart. What other years paid stays.
+    age: int | None = None
 
     def apply(self, change: Change) -> str:
         context = self.subject(change.saga, change.catalog)
-        character, words = _set_budget(context, self.budget, self.spends)
+        character, words = _set_budget(context, self.budget, self.spends, self.age)
         _keep(change, context, character)
         return words
 
 
 def _set_budget(
-    context: RuleContext, budget: str, spends: tuple[AbilitySpend, ...]
+    context: RuleContext, budget: str, spends: tuple[XpSpend, ...], age: int | None
 ) -> tuple[Character, str]:
-    """The character with the budget paying for just what `spends` says, and
-    what was done in words. Refusal if any of it can't be."""
+    """The character with the budget paying for just what `spends` says in that
+    year, and what was done in words. Refusal if any of it can't be."""
     stage, unopened = _asked_stage(context, budget)
     catalog, character, said = context.catalog, context.character, list[str]()
-    paid = Counter[tuple[str, str]]()
+    paid = Counter[tuple[str, str, str]]()
     for line in spends_of(character):
-        if (line.budget, line.buys) == (budget, "abilities"):
-            paid[ability_row(character, line.target, line.detail)] += line.amount
+        if (line.budget, line.age) == (budget, age) and line.buys != "spells":
+            row = spend_row(character, line.buys, line.target, line.detail)
+            paid[row] += line.amount
+    unopened = unopened or _year_refused(context, stage, age)
     if unopened and not paid:
         raise Refusal(unopened)
-    if stage.follows:
-        raise Refusal(f"{stage.label()} is spent year by year.")
     if not spends:
-        raise Refusal("No Ability was named.")
-    named: set[tuple[str, str]] = set()
+        raise Refusal("No Art or Ability was named.")
+    named: set[tuple[str, str, str]] = set()
     for spend in spends:
-        key = ability_row(context.character, spend.target, spend.detail)
+        art = as_art(spend.target)
+        buys: Purchase = "arts" if art else "abilities"
+        try:
+            key = spend_row(context.character, buys, spend.target, spend.detail)
+        except ValueError as error:
+            raise Refusal("The catalog has no such Art or Ability.") from error
         # One of a source out of play can still be taken back.
         less = spend.amount <= paid[key]
-        if not (key in paid and less and catalog.set_aside(spend.target)):
-            buys = _purchase(catalog, spend.target, spend.detail)
-            if buys != "abilities" or buys not in stage.buys:
-                raise Refusal(f"{stage.label()} can't be spent on that.")
-        label = label_of(context, "abilities", spend.target, spend.detail)
+        if (
+            not (key in paid and less and catalog.set_aside(spend.target))
+            and _purchase(catalog, spend.target, spend.detail) not in stage.buys
+        ):
+            raise Refusal(f"{stage.label()} can't be spent on that.")
+        label = label_of(context, buys, spend.target, spend.detail)
         # What it already pays for can still be taken back.
         if unopened and (key not in paid or spend.amount > paid[key]):
             raise Refusal(unopened)
@@ -153,13 +171,18 @@ def _set_budget(
             raise Refusal(f"{label} is there twice.")
         named.add(key)
         try:
-            asked = AbilityXp(
-                id=spend.target,
-                detail=spend.detail,
-                xp=0,
-                specialty=spend.specialty,
-            )
-            character = set_xp(character, budget, asked, spend.amount)
+            if art and spend.specialty:
+                raise Refusal("An Art has no specialty.")
+            if art:
+                character = set_art_xp(character, budget, art, spend.amount, age)
+            else:
+                asked = AbilityXp(
+                    id=spend.target,
+                    detail=spend.detail,
+                    xp=0,
+                    specialty=spend.specialty,
+                )
+                character = set_xp(character, budget, asked, spend.amount, age)
         except ValueError as error:
             raise Refusal(f"{label}: {error}") from error
         said.append(f"{label} {spend.amount}")
@@ -184,23 +207,51 @@ class TakeStartingSpell(CreationCommand):
     age: int | None = None
 
     def apply(self, change: Change) -> str:
-        context = self.subject(change.saga, change.catalog)
-        stage = _stage(context, self.budget)
-        spell = change.catalog.get(self.spell)
+        return _take_spells(self, change, self.budget, (self.spell,), self.age)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TakeStartingSpells(CreationCommand):
+    """`TakeStartingSpell` for several at once, all of them or none."""
+
+    writes_diary: ClassVar[bool] = False
+
+    budget: str
+    spells: tuple[str, ...]
+    age: int | None = None
+
+    def apply(self, change: Change) -> str:
+        return _take_spells(self, change, self.budget, self.spells, self.age)
+
+
+def _take_spells(
+    asked: CreationCommand,
+    change: Change,
+    budget: str,
+    spells: tuple[str, ...],
+    age: int | None,
+) -> str:
+    """Have the character know every one of `spells`, each paid from the budget,
+    and say so. Refusal if any of them can't be."""
+    context = asked.subject(change.saga, change.catalog)
+    stage = _stage(context, budget)
+    if not spells:
+        raise Refusal("No spell was named.")
+    if "spells" not in stage.buys:
+        raise Refusal(f"{stage.label()} can't be spent on that.")
+    _check_year(context, stage, age)
+    character, said = context.character, list[str]()
+    for id in spells:
+        spell = change.catalog.get(id)
         if not isinstance(spell, Spell):
             raise Refusal("The catalog has no such spell.")
-        if "spells" not in stage.buys:
-            raise Refusal(f"{stage.label()} can't be spent on that.")
-        _check_year(context, stage, self.age)
         try:
-            character = take_starting_spell(context.character, stage, spell, self.age)
+            character = take_starting_spell(character, stage, spell, age)
         except ValueError as error:
             raise Refusal(str(error)) from error
-        _keep(change, context, character)
-        return (
-            f"{spell.label()}, level {spell.level}, was taken from "
-            f"{stage.label()} for {character.name}."
-        )
+        said.append(f"{spell.label()}, level {spell.level}")
+    _keep(change, context, character)
+    return f"Taken from {stage.label()} for {character.name}: {', '.join(said)}."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -331,14 +382,24 @@ def _stage(context: RuleContext, budget: str) -> CreationStage:
     return stage
 
 
+def _year_refused(context: RuleContext, stage: CreationStage, age: int | None) -> str:
+    """What to say if a stage whose years go one by one is given no year, unless
+    the saga spends them as one sum, or if any other stage is given one; empty
+    if neither is so. Refusal of an age nobody can be."""
+    if age is not None:
+        try:
+            check_int(age, "age", minimum=0)
+        except ValueError as error:
+            raise Refusal(str(error)) from error
+        return "" if stage.follows else f"{stage.label()} isn't spent year by year."
+    if takes_no_year(context, stage):
+        return ""
+    return f"Which year of {stage.label()} has to be said."
+
+
 def _check_year(context: RuleContext, stage: CreationStage, age: int | None) -> None:
-    """Refusal if a stage whose years go one by one is given no year, unless
-    the saga spends them as one sum, or if any other stage is given one."""
-    as_one = is_on(context.saga, "lump_sum_years")
-    if stage.follows and age is None and not as_one:
-        raise Refusal(f"Which year of {stage.label()} has to be said.")
-    if age is not None and not stage.follows:
-        raise Refusal(f"{stage.label()} isn't spent year by year.")
+    if refused := _year_refused(context, stage, age):
+        raise Refusal(refused)
 
 
 def _purchase(catalog: Catalog, target: str, detail: str) -> Purchase:

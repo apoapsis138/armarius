@@ -54,7 +54,6 @@ from armarius.catalog import (
     load_definitive_edition,
 )
 from armarius.commands import (
-    AbilitySpend,
     Applied,
     BuyCharacteristics,
     Desk,
@@ -68,6 +67,7 @@ from armarius.commands import (
     SingleWriter,
     SpendCreationXp,
     TakeStartingSpell,
+    XpSpend,
 )
 from armarius.records import (
     CHARACTERISTICS,
@@ -229,7 +229,7 @@ def ask(writer: SingleWriter, path: Path, who: str, name: str, value: int) -> Re
         return send(writer, path, RefundCreationXp, line=value)
     if who == "sets":
         target, detail = XP[name][1]
-        row = AbilitySpend(target=target, detail=detail, amount=value)
+        row = XpSpend(target=target, detail=detail, amount=value)
         return send(writer, path, SetCreationXp, budget=name, spends=(row,))
     if who == "buys" and name in LEVELS:
         return send(writer, path, TakeStartingSpell, spell=name, budget=SPELLS)
@@ -570,15 +570,11 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
     """Each Ability named has just that much from the step, whatever it had,
     and one not named keeps its own. One thing wrong and none is saved."""
 
-    def ask(budget: str, *spends: AbilitySpend) -> Result:
+    def ask(budget: str, *spends: XpSpend) -> Result:
         return send(writer, path, SetCreationXp, budget=budget, spends=spends)
 
-    def row(
-        target: str, amount: int, detail: str = "", words: str = ""
-    ) -> AbilitySpend:
-        return AbilitySpend(
-            target=target, amount=amount, detail=detail, specialty=words
-        )
+    def row(target: str, amount: int, detail: str = "", words: str = "") -> XpSpend:
+        return XpSpend(target=target, amount=amount, detail=detail, specialty=words)
 
     tongue = "ab_living_language"
     assert isinstance(ask(NATIVE, row(tongue, 75, "Occitan")), Applied)
@@ -628,7 +624,7 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
         assert words in refused.words and "elsewhere" not in refused.words
         assert everything(path) == before
     nothing = ask(CHILDHOOD)
-    assert nothing == Refused("invalid", "No Ability was named.")
+    assert nothing == Refused("invalid", "No Art or Ability was named.")
     assert everything(path) == before
 
     # One step after another, each on what the one before it left.
@@ -659,7 +655,7 @@ def test_an_ability_saved_in_two_cases_has_a_row_for_each(
 
     def ask(*amounts: tuple[int, str]) -> object:
         spends = tuple(
-            AbilitySpend(target=tongue, amount=amount, detail=detail, specialty="")
+            XpSpend(target=tongue, amount=amount, detail=detail, specialty="")
             for amount, detail in amounts
         )
         asked = send(writer, path, SetCreationXp, budget=NATIVE, spends=spends)
@@ -667,7 +663,7 @@ def test_an_ability_saved_in_two_cases_has_a_row_for_each(
         return held(path)[0].abilities
 
     def step(budget: str, amount: int, detail: str) -> object:
-        spends = (AbilitySpend(target=tongue, amount=amount, detail=detail),)
+        spends = (XpSpend(target=tongue, amount=amount, detail=detail),)
         moved = send(writer, path, SetCreationXp, budget=budget, spends=spends)
         assert isinstance(moved, Applied)
         return held(path)[0].abilities

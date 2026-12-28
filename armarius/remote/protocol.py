@@ -29,7 +29,6 @@ from pydantic import (
 
 from ..catalog import BeingKind, EntryRef
 from ..commands import (
-    AbilitySpend,
     AdvanceSeason,
     AwardConfidence,
     BuyCharacteristics,
@@ -59,6 +58,7 @@ from ..commands import (
     TakeVirtueOrFlaw,
     UndoSeason,
     WholeSaga,
+    XpSpend,
 )
 from ..commands.confidence import MOST_NOTE
 from ..commands.rolling import RollCommand, With, WithCharacter
@@ -572,7 +572,7 @@ class SpendCreationXpMsg(_WireModel):
     as_role: Role
 
 
-class AbilitySpendMsg(_WireModel):
+class XpSpendMsg(_WireModel):
     target: CatalogIdStr
     detail: str = Field(default="", max_length=200)
     amount: int = Field(ge=0, le=_MOST_XP)
@@ -586,7 +586,8 @@ class SetCreationXpMsg(_WireModel):
     read: dict[PlainId, int]
     #: The creation budget's catalog id.
     budget: CatalogIdStr
-    spends: list[AbilitySpendMsg] = Field(min_length=1, max_length=200)
+    spends: list[XpSpendMsg] = Field(min_length=1, max_length=200)
+    age: int | None = Field(default=None, ge=0, le=_MOST_AGE)
     as_role: Role
 
 
@@ -930,7 +931,7 @@ def _ledger_command(
                 character_id=message.character_id,
                 budget=message.budget,
                 spends=tuple(
-                    AbilitySpend(
+                    XpSpend(
                         target=each.target,
                         detail=each.detail,
                         amount=each.amount,
@@ -938,6 +939,7 @@ def _ledger_command(
                     )
                     for each in message.spends
                 ),
+                age=message.age,
             )
         case TakeStartingSpellMsg():
             return TakeStartingSpell(

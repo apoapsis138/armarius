@@ -246,6 +246,12 @@ def _interrupted_years(
     return Years((until, range(again, reached + 1))), ()
 
 
+def takes_no_year(context: RuleContext, stage: CreationStage) -> bool:
+    """Whether what is spent from the stage may say no year: its years don't go
+    one by one, or the saga spends them as one sum."""
+    return not stage.follows or is_on(context.saga, "lump_sum_years")
+
+
 def years_given(
     context: RuleContext, stage: CreationStage
 ) -> tuple[Years, tuple[str, ...]]:

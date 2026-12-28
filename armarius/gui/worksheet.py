@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..artwork import Concept
+from ..artwork import Concept, art_symbol
 from ..markup import escape
 from ..port import (
     Act,
@@ -40,8 +40,9 @@ from ..port import (
     XpRow,
     XpRows,
 )
-from ..rules import Check, Mark
+from ..rules import Check, Mark, as_art
 from .acts import list_buttons, table_section, wire_row_actions
+from .arts_grid import arts_key
 from .cards import PageHeader, as_written, edit_button
 from .markup_html import MARK_COLOURS
 from .picks import Pick, Picks, Shown
@@ -50,11 +51,13 @@ from .plain_text import set_plain_tooltip
 from .points_strip import MeterBar, PointsStrip, fit_bars
 from .sections import dim_line, fact_grid, link_line, section
 from .sheet_parts import TextBlock
-from .step_abilities import AbilitiesTable, TableActions
+from .step_abilities import AbilitiesTable
+from .step_edits import TableActions
+from .step_spells import spells_part
 from .style.pieces import PinnedPage, scrolling_page, serif, text
 from .style.tokens import HINT, VALUE, XS, L, M, S
 from .themes import Palette
-from .widgets import Codex
+from .widgets import Codex, Symbol
 from .widgets.inspector import Manner
 from .widgets.ledgers import mark_key, rows_model, rows_view
 
@@ -96,7 +99,7 @@ class WorksheetPage(QWidget):
                         citation=fact.citation,
                         details=fact.details,
                     )
-            for listed in step.sections:
+            for listed in (*step.sections, *step.spells):
                 shown[listed.key] = Shown(manner=Manner(bold=True))
                 for entry in listed.entries:
                     entries[Pick(listed.key, entry.key)] = entry
@@ -107,6 +110,10 @@ class WorksheetPage(QWidget):
                 current = actions.initial.get(stage_id) or step.table.initial_rows()
                 self._tables[stage_id] = current
                 entries |= xp_entries(step.key, current.rows)
+                entries |= xp_entries(arts_key(step.key), current.arts)
+                shown[arts_key(step.key)] = Shown(
+                    manner=Manner(bold=True, together=2), symbol=_art_of
+                )
         self._has_bars = window_height >= BARS_FROM
         self.picks = Picks(self.codex, entries, shown)
         if (
@@ -170,7 +177,9 @@ class WorksheetPage(QWidget):
             step = self.sheet.steps[old]
             if step.table is not None:
                 table.detach()
-                self.picks.clear_listed(step.key)
+                tables = (each.key for each in (*step.sections, *step.spells))
+                for listed in (step.key, arts_key(step.key), *tables):
+                    self.picks.clear_listed(listed)
                 self._tables[step.table.stage_id] = step.table.initial_rows()
                 self.codex.rebuild_later(old, partial(self._step, step))
 
@@ -239,17 +248,15 @@ class WorksheetPage(QWidget):
         buttons = [self._act(step, act) for act in step.acts]
         if step.table is not None:
             current = self._tables[step.table.stage_id]
-            parts.append(
-                AbilitiesTable(
-                    step,
-                    step.table,
-                    current,
-                    p,
-                    self.table_actions,
-                    self.picks,
-                    show_budget,
-                    self.ask,
-                )
+            table = AbilitiesTable(
+                step,
+                step.table,
+                current,
+                p,
+                self.table_actions,
+                self.picks,
+                show_budget,
+                self.ask,
             )
             rows = xp_entries(step.key, current.rows)
             paid = SectionView(
@@ -258,9 +265,17 @@ class WorksheetPage(QWidget):
                 columns=("Ability",),
                 entries=tuple(rows.values()),
             )
-            buttons += list_buttons(
+            for_rows = list_buttons(
                 paid, p, self.picks, self.ask, labels=("Edit…", "Delete")
             )
+            if table.arts is None:
+                parts.append(table)
+                buttons += for_rows
+            else:
+                parts += [
+                    section("Arts", p, table.arts),
+                    section("Abilities", p, table, buttons=for_rows),
+                ]
         head = [strip] if strip is not None else parts
         heading = section(step.title, p, *head, buttons=buttons)
         area = scrolling_page(
@@ -270,6 +285,7 @@ class WorksheetPage(QWidget):
                 table_section(each, p, self.picks, self.ask, self._listed(each))
                 for each in step.sections
             ),
+            *(spells_part(each, p, self.picks, self.ask) for each in step.spells),
             section("Creation Checks", p, checks_view(step.checks, p)),
         )
         return area if strip is None else PinnedPage(heading, area)
@@ -305,11 +321,21 @@ class WorksheetPage(QWidget):
         self.codex.set_compact(compact)
 
 
+def _art_of(entry: Entry) -> Symbol:
+    return art_symbol(entry.art) if entry.art else None
+
+
 def xp_entries(step: str, rows: tuple[XpRow, ...]) -> dict[Pick, Entry]:
     """Each row of a step's table, as the Inspector shows it."""
     return {
         Pick(step, row.key): Entry(
-            key=row.key, cells=(row.name,), details=row.details, acts=row.acts
+            key=row.key,
+            cells=(row.name,),
+            details=row.details,
+            acts=row.acts,
+            breakdown=row.breakdown,
+            citation=row.citation,
+            art=as_art(row.key),
         )
         for row in rows
     }
