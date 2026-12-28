@@ -36,13 +36,14 @@ from .creation import (
 )
 from .edits import Create, Put, SetPortrait
 from .experience import (
-    AbilitySpend,
     DeclareLabSeasons,
     RefundCreationXp,
     RenameAbility,
     SetCreationXp,
     SpendCreationXp,
     TakeStartingSpell,
+    TakeStartingSpells,
+    XpSpend,
 )
 from .house_rules import (
     DEFAULT_ABBREVIATION,
@@ -84,7 +85,6 @@ __all__ = [
     "LEFT_TO_HOST",
     "PERMISSIONS",
     "AbilityDraft",
-    "AbilitySpend",
     "Actor",
     "AddEmptySource",
     "AddSource",
@@ -146,10 +146,12 @@ __all__ = [
     "SwitchTradition",
     "Take",
     "TakeStartingSpell",
+    "TakeStartingSpells",
     "TakeVirtueOrFlaw",
     "UndoSeason",
     "WholeSaga",
     "WithCharacter",
+    "XpSpend",
     "draft_of",
     "store_error_refusal",
 ]

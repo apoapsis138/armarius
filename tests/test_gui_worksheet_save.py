@@ -34,7 +34,6 @@ from PySide6.QtWidgets import (
 )
 
 from armarius.commands import (
-    AbilitySpend,
     Applied,
     Command,
     Desk,
@@ -42,6 +41,7 @@ from armarius.commands import (
     Put,
     RecordsRead,
     SetCreationXp,
+    XpSpend,
 )
 from armarius.gui.form_window import FormWindow
 from armarius.gui.notice import Notice
@@ -373,7 +373,7 @@ def test_real_refusal_notice_and_row_menu_with_dirty_box_do_not_crash_or_vanish(
             read=RecordsRead({"ch-nova": version}),
             character_id="ch-nova",
             budget=LATER,
-            spends=(AbilitySpend(target="ab_swim", amount=15),),
+            spends=(XpSpend(target="ab_swim", amount=15),),
         ),
     )
     seen_notices: list[str] = []

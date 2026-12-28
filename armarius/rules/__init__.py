@@ -74,6 +74,7 @@ from .experience import (
     refund_xp,
     rename_ability,
     renameable,
+    set_art_xp,
     set_xp,
     spend_xp,
 )
@@ -104,6 +105,7 @@ from .ledger import (
     is_begun,
     is_lost,
     label_of,
+    spend_row,
     spends_from,
     spends_of,
 )
@@ -396,6 +398,7 @@ __all__ = [
     "round_down",
     "round_up",
     "score_progress",
+    "set_art_xp",
     "set_xp",
     "settle_house",
     "shared_apprenticeship",
@@ -406,6 +409,7 @@ __all__ = [
     "soak_total",
     "social_statuses",
     "spend_confidence",
+    "spend_row",
     "spend_xp",
     "spends_from",
     "spends_of",

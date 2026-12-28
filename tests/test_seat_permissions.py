@@ -47,7 +47,6 @@ from seat_permissions_kit import (
 
 from armarius.catalog import EntryRef
 from armarius.commands import (
-    AbilitySpend,
     Actor,
     AdvanceSeason,
     Applied,
@@ -82,9 +81,11 @@ from armarius.commands import (
     SwitchRule,
     Take,
     TakeStartingSpell,
+    TakeStartingSpells,
     TakeVirtueOrFlaw,
     UndoSeason,
     WholeSaga,
+    XpSpend,
 )
 from armarius.records import (
     AbilityXp,
@@ -692,7 +693,7 @@ def test_who_may_buy_check_and_finish_for_which_character(
         target="ab_awareness",
         amount=5,
     )
-    six = (AbilitySpend(target="ab_awareness", amount=6),)
+    six = (XpSpend(target="ab_awareness", amount=6),)
     setting = SetCreationXp(**of_them, budget="stage_childhood", spends=six)
     learning = TakeStartingSpell(
         **of_them,
@@ -720,7 +721,10 @@ def test_who_may_buy_check_and_finish_for_which_character(
                 role: Role = "player" if actor in (ANA, BEN) else "storyguide"
                 words = f"A {role} may not make that change."
                 assert bought == checklist == Refused("not permitted", words)
-            spends = spending, setting, learning, working, refunding
+            several = TakeStartingSpells(
+                **of_them, budget=learning.budget, spells=(learning.spell,)
+            )
+            spends = spending, setting, learning, several, working, refunding
             for step in (joining, being, renaming, *spends):
                 assert writer.submit(step).result(10) == bought
             assert (saga.change_counter, saga.diary()) == (SEEDED, [])

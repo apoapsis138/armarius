@@ -396,7 +396,12 @@ async def test_a_year_after_apprenticeship_is_spent_over_wire(
     work = {**year, "type": "declare_lab_seasons", "seasons": 1}
     take = {**year, "type": "take_starting_spell", "spell": "spell_pilum_of_fire"}
     spend = {**year, "type": "spend_creation_xp", "target": "creo", "amount": 1}
-    for message, left in ((work, 20), (take, 0), (spend, -1)):
+    table = {
+        **year,
+        "type": "set_creation_xp",
+        "spends": [{"target": "creo", "amount": 3}, {"target": "ab_swim", "amount": 5}],
+    }
+    for message, left in ((work, 20), (take, 0), (spend, -1), (table, -8)):
         await _send_of_ana(ana_ch, saga_path, message)
         done = await recv_result(ana_ch, "x")
         checks = {check["step"]: check for check in done["checks"]}
@@ -415,6 +420,9 @@ async def test_a_year_after_apprenticeship_is_spent_over_wire(
         {**work, "points": 30},
         {**spend, "age": -1},
         {**take, "age": 1001},
+        {**table, "age": -1},
+        {**table, "age": 1001},
+        {**take, "type": "take_starting_spells", "spells": ["spell_pilum_of_fire"]},
     ):
         await _send_of_ana(ana_ch, saga_path, bad)
         while (got := await recv_json(ana_ch))["type"] == "view_update":

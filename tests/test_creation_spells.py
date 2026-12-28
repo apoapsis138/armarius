@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, writer_on
+from conftest import INFO, assert_refused_unchanged, writer_on
 from creation_kit import (
     AFTER,
     APPRENTICE,
@@ -45,10 +46,13 @@ from armarius.commands import (
     RefundCreationXp,
     Refused,
     Result,
+    SetCreationXp,
     SingleWriter,
     SpendCreationXp,
     SwitchRule,
     TakeStartingSpell,
+    TakeStartingSpells,
+    XpSpend,
 )
 from armarius.records import (
     AbilityXp,
@@ -66,6 +70,7 @@ from armarius.rules import (
     RuleContext,
     refund_xp,
     spend_xp,
+    spends_of,
     starting_spell_limit,
     switched,
     year_left,
@@ -189,6 +194,13 @@ def test_only_a_magus_or_whoever_it_is_opened_to_takes_starting_spells(
         )
     )
     refused(send(caster, path, TakeStartingSpell, spell="spell_over", budget=CHILDHOOD))
+    several = partial(send, caster, path, TakeStartingSpells)
+    for bad in ("spell_limit", "spell_elsewhere", "ab_swim", "spell_over"):
+        refused(several(spells=("spell_over", bad), budget=SPELLS))
+    refused(several(spells=("spell_over",), budget=CHILDHOOD))
+    refused(several(spells=("spell_over",), budget=SPELLS, age=26))
+    refused(several(spells=("spell_over",), budget=AFTER))
+    refused(several(spells=(), budget=SPELLS))
     refused(
         send(
             caster,
@@ -199,6 +211,98 @@ def test_only_a_magus_or_whoever_it_is_opened_to_takes_starting_spells(
             target="ab_awareness",
         )
     )
+
+
+def test_a_table_sets_what_a_step_or_a_year_of_one_pays_into_arts(
+    path: Path, caster: SingleWriter
+):
+    """An Art beside an Ability, each with just that much from the step, and
+    each year after apprenticeship apart from the others (DE pp. 49-50)."""
+    ask = partial(send, caster, path, SetCreationXp)
+
+    def rows(**amounts: int) -> tuple[XpSpend, ...]:
+        return tuple(XpSpend(target=key, amount=xp) for key, xp in amounts.items())
+
+    def paid() -> list[tuple[str, str, int, int | None]]:
+        ledger = spends_of(held(path)[0])
+        return [(line.budget, line.target, line.amount, line.age) for line in ledger]
+
+    apprenticed(caster, path)
+    edit(caster, path, year_of_birth=1190, apprenticed_at=10)
+    result = ask(budget=APPRENTICE, spends=rows(creo=66, ab_swim=5, perdo=20))
+    budget = step_of(result, "Apprenticeship")
+    assert budget and budget.budget and budget.budget.total == 240 - 66 - 5 - 20
+    assert isinstance(ask(budget=APPRENTICE, spends=rows(creo=45, perdo=0)), Applied)
+    # What they had from no step stays.
+    assert {art.art: art.xp for art in held(path)[0].arts} == {
+        "creo": 45,
+        "perdo": 55,
+        "corpus": 3,
+    }
+    in_steps = [(APPRENTICE, "creo", 45, None), (APPRENTICE, "ab_swim", 5, None)]
+    assert paid() == in_steps
+
+    for budget_id, age, bad, words in (
+        (CHILDHOOD, None, rows(creo=5), "can't be spent on that."),
+        (SPELLS, None, rows(creo=5), "can't be spent on that."),
+        (APPRENTICE, None, rows(creo=-1), "Creo: Experience must not be negative."),
+        (APPRENTICE, None, (*rows(creo=1), *rows(creo=2)), "Creo is there twice."),
+        (APPRENTICE, None, (XpSpend(target="creo", detail="a", amount=5),), "no kinds"),
+        (
+            APPRENTICE,
+            None,
+            (XpSpend(target="creo", amount=5, specialty="Fire"),),
+            "An Art has no specialty.",
+        ),
+        (APPRENTICE, 26, rows(creo=5), "isn't spent year by year."),
+        (AFTER, None, rows(creo=5), "has to be said."),
+        (AFTER, -1, rows(creo=5), "age must not be negative"),
+    ):
+        table = partial(ask, budget=budget_id, age=age, spends=(*rows(ignem=5), *bad))
+        assert_refused_unchanged(caster, path, table, reason="invalid", match=words)
+
+    for age, xp in ((26, 10), (27, 20), (26, 4)):
+        assert isinstance(ask(budget=AFTER, age=age, spends=rows(creo=xp)), Applied)
+    assert paid() == [*in_steps, (AFTER, "creo", 4, 26), (AFTER, "creo", 20, 27)]
+    assert max(art.xp for art in held(path)[0].arts) == 45 + 4 + 20
+    # A year they haven't had is saved and marked, as creation advises.
+    early = ask(budget=AFTER, age=25, spends=rows(creo=1))
+    marked = step_of(early, "After Apprenticeship: age 25")
+    assert marked and marked.mark == "✘"
+    for age in (25, 26, 27):
+        ask(budget=AFTER, age=age, spends=rows(creo=0))
+    assert paid() == in_steps
+
+
+def test_several_starting_spells_are_taken_at_once_or_none(
+    path: Path, caster: SingleWriter
+):
+    apprenticed(caster, path, "vf_perdo")
+    edit(caster, path, year_of_birth=1190, apprenticed_at=10)
+    both = send(
+        caster,
+        path,
+        TakeStartingSpells,
+        spells=("spell_over", "spell_limit"),
+        budget=SPELLS,
+    )
+    budget, over = (step_of(both, step) for step in ("Starting Spells", "spell_over"))
+    assert budget and budget.words == "67 spell levels left to spend."
+    assert over and over.mark == "✘"
+    of_year = {"budget": AFTER, "age": 26}
+    last = send(caster, path, TakeStartingSpells, spells=("spell_twice",), **of_year)
+    assert isinstance(last, Applied)
+    now, _ = held(path)
+    assert [spell.id for spell in now.spells] == [
+        "spell_over",
+        "spell_limit",
+        "spell_twice",
+    ]
+    assert [(line.budget, line.amount, line.age) for line in spends_of(now)] == [
+        (SPELLS, 27, None),
+        (SPELLS, 26, None),
+        (AFTER, 60, 26),
+    ]
 
 
 def test_a_starting_spell_over_its_limit_or_its_budget_is_saved_and_marked(

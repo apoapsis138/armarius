@@ -17,7 +17,6 @@ from conftest import assert_refused_unchanged, new_saga, writer_on
 from armarius.commands import (
     LEFT_TO_HOST,
     PERMISSIONS,
-    AbilitySpend,
     Actor,
     AdvanceSeason,
     Applied,
@@ -40,6 +39,7 @@ from armarius.commands import (
     SpendCreationXp,
     UndoSeason,
     WholeSaga,
+    XpSpend,
 )
 from armarius.commands.season import SeasonStep
 from armarius.records import Character, Covenant, Record, SagaInfo
@@ -762,7 +762,7 @@ def _set_xp(
             read=RecordsRead({character_id: ver}),
             character_id=character_id,
             budget="stage_childhood",
-            spends=(AbilitySpend(target="ab_awareness", amount=amount),),
+            spends=(XpSpend(target="ab_awareness", amount=amount),),
         )
     ).result(10)
 
