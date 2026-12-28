@@ -217,19 +217,22 @@ class WorksheetPage(QWidget):
     def _step(self, step: StepView) -> QWidget:
         p = self.p
         strip = PointsStrip(p, has_bars=self._has_bars) if step.pins_meters else None
-        points = BudgetView(p, self.picks.chooser(f"fact:{step.key}"))
+        # Empty, it would leave a gap over the table.
+        points = (
+            BudgetView(p, self.picks.chooser(f"fact:{step.key}"))
+            if strip is None or step.facts or step.phrases
+            else None
+        )
 
         def show_budget(budget: Budget) -> None:
             if strip is not None:
                 strip.show_meters(budget.meters)
                 budget = replace(budget, meters=())
-            points.show_budget(budget)
+            if points is not None:
+                points.show_budget(budget)
 
         show_budget(Budget(meters=step.meters, facts=step.facts, phrases=step.phrases))
-        # Empty, it would leave a gap over the table.
-        parts: list[QWidget] = []
-        if strip is None or step.facts or step.phrases:
-            parts.append(points)
+        parts: list[QWidget] = [] if points is None else [points]
         if (review := step.review) is not None:
             parts.append(book_text(f"{escape(review.title)}:", p))
             parts.append(_lines(review, p))

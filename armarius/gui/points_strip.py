@@ -19,7 +19,7 @@ from .sheet_parts import TextBlock
 from .style.pieces import serif
 from .style.tokens import LABEL, VALUE, XS, L, S
 from .themes import Palette
-from .widgets.layouts import rule
+from .widgets.layouts import discard, rule
 
 
 def _said_whole(meter: Meter) -> str:
@@ -59,7 +59,9 @@ class PointsStrip(QWidget):
             words = f"{escape(meter.label)}: [b]{meter.left_words}[/]"
             said.append(f"[$text-error]✘ {words}[/]" if meter.over else words)
         self._words.setText(to_html(" · ".join(said), self.p))
-        set_plain_tooltip(self._words, "\n".join(map(_said_whole, meters)))
+        whole = "\n".join(map(_said_whole, meters))
+        set_plain_tooltip(self._words, whole)
+        self._words.setAccessibleName(whole)
 
 
 class MeterBar(QWidget):
@@ -141,8 +143,7 @@ def fit_bars[Bar: MeterBar](
     """Show `meters` on `bars`, one each in order, and drop those left over.
     Answers with the bars it had to add, for the caller to place."""
     for bar in bars[len(meters) :]:
-        bar.hide()
-        bar.deleteLater()
+        discard(bar)
     del bars[len(meters) :]
     for bar, meter in zip(bars, meters, strict=False):
         bar.show_meter(meter)
@@ -166,7 +167,9 @@ class PointsBar(MeterBar):
 
     def shown_label(self) -> str:
         """Its name, cut short where what is left needs the room."""
-        words = QFontMetricsF(serif(VALUE, symbols=True)).horizontalAdvance(self.said)
+        words = QFontMetricsF(serif(self.WORDS, symbols=True)).horizontalAdvance(
+            self.said
+        )
         return QFontMetricsF(serif(LABEL, caps=True)).elidedText(
             self.meter.label, Qt.TextElideMode.ElideRight, self.width() - words - S
         )

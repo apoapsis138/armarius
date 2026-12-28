@@ -473,7 +473,7 @@ Where the book leaves a rule open, Armarius reads it like this:
 
 Early Childhood and Later Life show the character's Abilities as one table. A row has the experience earlier steps gave, a box for this step's, the total, the score and the Specialty.
 
-The step's points are in a strip across the top, one bar for each budget, with its name and what is left, such as "90 xp left". One you have overspent turns red and shows **✘** and by how much, such as "✘ 15 xp over". The strip stays in sight while the table scrolls. Hover over a bar for what is spent of the whole. In a very short window the bars become one line of words. The Apprenticeship step has the same strip.
+The step's points are in a strip that stays in sight while the table scrolls, one bar for each budget, with its name and what is left, such as "90 xp left". One you have overspent turns red and shows **✘** and by how much, such as "✘ 15 xp over". Hover over a bar for what is spent of the whole. In a very short window the bars become one line of words. The Apprenticeship step has the same strip.
 
 **You enter** this step's experience and any Specialty. To change what an earlier step gave, open that step. Totals, scores and the strip update as you enter numbers, and a score that would change shows as "2 → 3". A box is greyed out where the step's experience can't buy that Ability.
 

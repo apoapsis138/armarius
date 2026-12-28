@@ -16,7 +16,7 @@ from gui_kit import (
 )
 from PySide6.QtCore import QPoint
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 
 from armarius.gui.points_strip import MeterBar, PointsBar, PointsStrip
 from armarius.gui.step_abilities import AbilitiesTable
@@ -116,6 +116,8 @@ def test_the_strip_follows_typing_and_keeps_it_as_the_window_changes_height(
     assert not _bars(window)
     line = " ".join(words(_strip(window)))
     assert "0 xp left" in line and "✘" in line and "15 xp over" in line
+    named = [label.accessibleName() for label in _strip(window).findChildren(QLabel)]
+    assert any("Other childhood xp: 60 of 45 xp, 15 over" in name for name in named)
     # Drawn again, it has the words before the page is laid out.
     window.redraw_in_place()
     assert not any(bar.isVisibleTo(_step(window)) for bar in _strip(window).bars)
@@ -145,7 +147,6 @@ def test_the_strip_and_heading_stay_in_sight_over_what_scrolls(
     table = _step(window).findChild(AbilitiesTable)
     assert table is not None
     for widget in (bar, table):
-        # Its edges are the table's, with the scroll bar beside both.
         left = widget.mapTo(_step(window), QPoint(0, 0)).x()
         assert (left, right - left - widget.width()) == (18, 18)
     before = strip.mapTo(window, QPoint(0, 0))
@@ -178,7 +179,7 @@ def test_only_a_step_with_xp_has_the_strip_and_a_long_name_is_cut_not_its_words(
     strip = _strip(window)
     native, other = (each.meter for each in strip.bars)
     strip.show_meters([other])
-    assert [each.meter for each in _bars(window)] == [other]
+    assert [each.meter for each in strip.findChildren(PointsBar)] == [other]
     strip.show_meters([native, other])
     QApplication.processEvents()
     assert [each.meter for each in _bars(window)] == [native, other]

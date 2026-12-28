@@ -244,7 +244,7 @@ def _shows(path: Path, viewer: Viewer) -> None:
         "0 xp left",
         "35 xp left",
     ]
-    # The meters say what is spent and left, so nothing under them does.
+    # The table says which language, and the meters the sums.
     assert childhood.facts == () and childhood.phrases == ()
     assert later.phrases == (
         "Later Life: age 5 to 20 (now), 15 years at 15 xp = 225 xp",

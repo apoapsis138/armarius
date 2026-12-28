@@ -66,6 +66,7 @@ __all__ = [
     "GiltName",
     "NameTitle",
     "PaintedInitial",
+    "PinnedPage",
     "SettingValue",
     "StatusPill",
     "badge",
