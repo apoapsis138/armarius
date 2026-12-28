@@ -341,18 +341,19 @@ def _names_built() -> set[str]:
 
 
 def test_every_command_has_a_message_or_a_reason_it_has_none() -> None:
-    """A Command has a message if `build_command` makes it of one a seat may
-    send. Pyright holds that it answers every one in `CommandMessage`."""
+    """A Command has a message if a seat may send one named for it, and
+    `build_command` makes that Command. Pyright holds that it answers every one in
+    `CommandMessage`."""
     called = _names_built()
     built = {each for each in PERMISSIONS if each.__name__ in called}
     assert all(vars(protocol)[each.__name__] is each for each in built)
-    cases = [
-        node.cls.id
-        for node in ast.walk(ast.parse(inspect.getsource(protocol.build_command)))
-        if isinstance(node, ast.MatchClass) and isinstance(node.cls, ast.Name)
-    ]
-    sent = [each.__name__ for each in get_args(protocol.CommandMessage)]
-    assert sorted(cases) == sorted(sent)
+    otherwise = {
+        "Create": "CreateRecordMsg",
+        "Put": "PutRecordMsg",
+        "LatestRoll": "GetLatestRollMsg",
+    }
+    named = {otherwise.get(n, f"{n}Msg") for n in (each.__name__ for each in built)}
+    assert named == {each.__name__ for each in get_args(protocol.CommandMessage)}
     waiting = {**HOST_ONLY_COMMANDS, **PENDING_REMOTE_WIRE}
     assert len(waiting) == len(HOST_ONLY_COMMANDS) + len(PENDING_REMOTE_WIRE)
     assert all(waiting.values())
