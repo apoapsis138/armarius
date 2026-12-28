@@ -155,13 +155,21 @@ def test_a_source_that_does_not_pass_is_not_edited(
             assert_refused_unchanged(writer, path, asked, match="doesn't pass")
 
 
-def test_one_that_does_not_pass_is_not_edited_beside_the_books_pack_of_its_name(
-    tmp_path: Path, path: Path
+@pytest.mark.parametrize(
+    "entry", ["{}", "[]", '{"book": "Practice Pack", "page": 1e999}', "9" * 5000]
+)
+def test_an_entry_that_cannot_be_read_is_left_as_it_is_by_an_edit(
+    tmp_path: Path, path: Path, entry: str
 ):
+    """Which one is, only beside a pack of the same name loaded with the books:
+    no reason is then given why the source doesn't pass."""
     folder = pack(tmp_path, FEN_LORE)
     with writer_on(path) as writer:
         source = bring_in(writer, folder)
-    damage(path, "practice:fen_lore", {})
+    raw = sqlite3.connect(path)
+    with raw:
+        raw.execute("UPDATE source_entry SET entry = ?", (entry,))
+    raw.close()
     books = load_pack(folder, base=load_definitive_edition())
     asked = EditSource(
         actor=Desk(),
@@ -171,7 +179,9 @@ def test_one_that_does_not_pass_is_not_edited_beside_the_books_pack_of_its_name(
         title="Two",
     )
     with writer_on(path, catalog=books) as writer:
-        assert_refused_unchanged(writer, path, asked, match="doesn't pass")
+        assert isinstance(answer(writer, asked), Applied)
+    [now] = own_sources(path)
+    assert (now.title, now.entries[0].entry) == ("Two", entry)
 
 
 def test_a_source_keeps_an_abbreviation_only_an_export_could_give_it(

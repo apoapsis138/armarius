@@ -156,12 +156,18 @@ class EditSource(SourceCommand):
 
 
 def _citing(entry: SourceEntry, was: str, now: str) -> SourceEntry:
-    """`entry`, which passes the checks, citing the book `now` if it cites
-    `was`. Spaces around a book's title are no part of it."""
-    fields = cast("dict[str, object]", json.loads(entry.entry))
-    if was == now or str(fields["book"]).strip() != was.strip():
+    """`entry` citing the book `now` if it cites `was`, whatever spaces are
+    around it. One that can't be read or written again is left as it is: the
+    checks give no reason against it while the books have a pack of its name."""
+    try:
+        raw: object = json.loads(entry.entry)
+        fields = cast("dict[str, object]", raw) if isinstance(raw, dict) else {}
+        book = fields.get("book")
+        if was == now or not isinstance(book, str) or book.strip() != was.strip():
+            return entry
+        text = json.dumps({**fields, "book": now}, allow_nan=False)
+    except ValueError, RecursionError:
         return entry
-    text = json.dumps({**fields, "book": now}, allow_nan=False)
     return replace(entry, entry=text)
 
 
