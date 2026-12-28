@@ -254,16 +254,7 @@ class RemoveSource(SourceCommand):
                 "source instead."
             )
         _refuse_if_used(source, change, "removed")
-        removed_ids = {entry.id for entry in source.entries} | set(source.deleted_ids)
-        info = change.saga.info()
-        kept_unoffered = tuple(
-            entry_id
-            for entry_id in info.unoffered_traditions
-            if entry_id not in removed_ids
-        )
         change.write.remove_source(source.id)
-        if kept_unoffered != info.unoffered_traditions:
-            change.write.set_info(replace(info, unoffered_traditions=kept_unoffered))
         return f"{source.title} was removed from the saga's sources."
 
 

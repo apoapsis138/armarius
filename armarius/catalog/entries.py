@@ -229,20 +229,13 @@ class MagicalTradition(CatalogEntry):
         if len(set(self.suggested)) != len(self.suggested):
             with naming("suggested"):
                 raise ValueError("suggested must not repeat an entry")
-        # House gifts and required outright entries must not duplicate one another.
-        Grants(
-            entries=(
-                *(gift.entry for gift in self.house_gifts),
-                *self.required.entries,
-            )
-        )
+        house_entries = {gift.entry for gift in self.house_gifts}
+        if any(entry in house_entries for entry in self.required.entries):
+            with naming("required"):
+                raise ValueError("required entries must not repeat a house gift")
         if any(choice.key in HOUSE_SLOT_KEYS for choice in self.required.choices):
             with naming("required"):
                 raise ValueError("required choice keys must not reuse a House slot key")
-
-    def house_gift(self, slot: HouseSlotKey) -> TraditionGift | None:
-        """The House entry answering `slot`, if the tradition declares one."""
-        return next((gift for gift in self.house_gifts if gift.slot == slot), None)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

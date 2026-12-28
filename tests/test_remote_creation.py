@@ -844,7 +844,6 @@ async def test_magical_tradition_is_chosen_over_wire(
         )
         return await recv_answer(ch)
 
-    # 1. Choose House Ex Miscellanea + Beast Masters over wire.
     joined = await send_as(
         ana_ch,
         "player",
@@ -864,7 +863,6 @@ async def test_magical_tradition_is_chosen_over_wire(
     assert joined["status"] == "applied"
     assert any(c["step"] == "Tradition" for c in joined["checks"])
 
-    # 2. Switch to Tempestaria with 'or similar' swap over wire.
     swapped = await send_as(
         ana_ch,
         "player",
@@ -880,7 +878,6 @@ async def test_magical_tradition_is_chosen_over_wire(
     assert ana.tradition_id == "tradition_tempestaria"
     assert any(t.id == "vf_shapeshifter" for t in ana.virtues_and_flaws)
 
-    # 3. Clear tradition via choose_house clear_tradition=True, then pick quick name.
     cleared = await send_as(
         ana_ch,
         "player",
@@ -898,7 +895,24 @@ async def test_magical_tradition_is_chosen_over_wire(
     )
     assert quick["status"] == "applied"
 
-    # 4. switch_tradition has no wire message (malformed).
+    # Rejoin Beast Masters so the In Play test verifies listed entries survive.
+    rejoined = await send_as(
+        ana_ch,
+        "player",
+        {
+            "type": "choose_tradition",
+            "tradition_id": "tradition_beast_masters",
+            "picks": [
+                {
+                    "choice": "focus",
+                    "id": "vf_minor_magical_focus",
+                    "choices": [{"blank": "focus", "value": "wolves"}],
+                }
+            ],
+        },
+    )
+    assert rejoined["status"] == "applied"
+
     before = saga_snapshot(saga_path)
     await send_json(
         sg_ch,
@@ -914,7 +928,7 @@ async def test_magical_tradition_is_chosen_over_wire(
     assert (mal["type"], mal["code"]) == ("error", "malformed")
     assert saga_snapshot(saga_path) == before
 
-    # 5. Finish creation: player is refused In Play; storyguide changes membership only.
+    # Move In Play so player choice is refused while storyguide changes only membership.
     with SagaReader.open(saga_path) as saga:
         ver = saga.get(Character, "ch-ana").version
     assert isinstance(
@@ -925,6 +939,11 @@ async def test_magical_tradition_is_chosen_over_wire(
         ).result(5),
         Applied,
     )
+    with SagaReader.open(saga_path) as saga:
+        in_play_ana = saga.get(Character, "ch-ana").record
+    kept_vf_ids = sorted(t.id for t in in_play_ana.virtues_and_flaws)
+    kept_abilities = [(a.id, a.xp) for a in in_play_ana.abilities]
+
     before = saga_snapshot(saga_path)
     denied = await send_as(
         ana_ch,
@@ -943,5 +962,7 @@ async def test_magical_tradition_is_chosen_over_wire(
     with SagaReader.open(saga_path) as saga:
         ana = saga.get(Character, "ch-ana").record
     assert ana.tradition_id == "tradition_nemthengacha"
+    assert sorted(t.id for t in ana.virtues_and_flaws) == kept_vf_ids
+    assert [(a.id, a.xp) for a in ana.abilities] == kept_abilities
     ana_pipe.close_peer()
     sg_pipe.close_peer()

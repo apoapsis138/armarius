@@ -292,20 +292,43 @@ def give(
     gifts: tuple[Gift, ...],
     picks: tuple[Pick, ...],
     among: Callable[[Grant], bool],
+    *,
+    keep_existing: bool = False,
+    take: Callable[
+        [
+            RuleContext,
+            EntryRef,
+            tuple[Pick, ...],
+            Grant | None,
+            SupernaturalRealm | None,
+        ],
+        Character,
+    ] = take_with_gifts,
 ) -> Character:
     """The character with all of `gifts` in place of what the givers `among`
     picks out gave them before. What they are given once more stays just as it
     was, with its copy id or specialty and all it gave in turn, and the rest
-    goes, with all that gave. Where what they hold leaves no room for what a
-    House gives, a copy of it they paid for becomes the House's, or goes if they
-    have the House's already. Of the rest that is new, what is given outright is
-    left out where there is no room for it, and so is a required Flaw however it
-    was picked. ValueError for any other pick they can't take again."""
+    goes, with all that gave. Where `keep_existing` is true, an entry already
+    held outside `among` satisfies the gift without being marked or replaced.
+    Where what they hold leaves no room for what a House gives, a copy of it
+    they paid for becomes the House's, or goes if they have the House's
+    already. Of the rest that is new, what is given outright is left out where
+    there is no room for it, and so is a required Flaw however it was picked.
+    ValueError for any other pick they can't take again."""
     before = with_copy_ids(context.character)
+    own_existing = (
+        [t for t in before.virtues_and_flaws if not (t.grant and among(t.grant))]
+        if keep_existing
+        else []
+    )
     new: list[Given] = []
     stays: list[Given] = []
     goes = [t for t in before.virtues_and_flaws if t.grant and among(t.grant)]
     for given in all_given(context.catalog, gifts, picks):
+        if keep_existing and any(
+            context.catalog.are_alike(held, given.entry) for held in own_existing
+        ):
+            continue
         if (again := given.held_in(context.catalog, goes)) is None:
             new.append(given)
         else:
@@ -341,9 +364,7 @@ def give(
             now = replace(context, character=roomy)
             if given.outright and limit_reached(now, given.entry):
                 continue
-            character = take_with_gifts(
-                now, given.entry, given.gives, given.mark, given.realm
-            )
+            character = take(now, given.entry, given.gives, given.mark, given.realm)
         character = _without_spare_copies(context, character, given)
     return character
 

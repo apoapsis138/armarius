@@ -33,6 +33,7 @@ from armarius.commands import (
     Applied,
     ChooseHouse,
     ChooseTradition,
+    Create,
     Desk,
     DropVirtueOrFlaw,
     Put,
@@ -68,7 +69,7 @@ FOCUS_WOLVES = EntryRef(
 
 def _sample_tradition_pack(tmp_path: Path) -> Path:
     """A minimal valid pack with one tradition that requires paid entries and
-    one with an 'or similar' swap, for Slice 1 tests before DE data lands."""
+    one with an 'or similar' swap."""
     return write_content_pack(
         tmp_path / "trad_pack",
         {
@@ -204,8 +205,8 @@ def _with_sample_pack(tmp_path: Path) -> tuple[Path, Catalog]:
 def test_paid_required_entry_ownership_and_leave_preserves_preexisting_and_xp(
     tmp_path: Path,
 ) -> None:
-    """Riskiest part: a required entry bought before joining stays unmarked and
-    survives leaving, while tradition-added required entries go on leave and
+    """A required entry bought before joining stays unmarked and survives
+    leaving, while tradition-added required entries go on leave and
     player-spent Ability XP stays (DE p. 243)."""
     path, catalog = _with_sample_pack(tmp_path)
     with writer_on(path, catalog=catalog) as writer:
@@ -483,6 +484,16 @@ def test_tradition_fields_and_grants_are_closed_to_plain_edits(
                 ),
                 reason="invalid",
             )
+            assert_refused_unchanged(
+                writer,
+                path,
+                Create(
+                    actor=Seat("ana"),
+                    record=replace(bad_record, id=""),
+                    words="Create.",
+                ),
+                reason="invalid",
+            )
 
         # Storyguide Put refuses unknown or wrong-kind tradition_id.
         for bad_id in ("tpack:does_not_exist", "house_ex_miscellanea"):
@@ -525,13 +536,29 @@ def test_tradition_refusals_and_wire_limits_leave_saga_unchanged(
                 reason="invalid",
             )
 
-        # Switching a tradition off refuses new joiners.
-        off = writer.submit(
+        # Queued ChooseTradition submitted right behind SwitchTradition(offered=False)
+        # refuses cleanly and leaves the character and change_counter untouched.
+        off_fut = writer.submit(
             SwitchTradition(
                 actor=Desk(), tradition_id="tpack:storm_like", offered=False
             )
-        ).result(5)
-        assert isinstance(off, Applied)
+        )
+        queued_fut = writer.submit(
+            ChooseTradition(
+                actor=Desk(),
+                read=RecordsRead({"ch-ana": v}),
+                character_id="ch-ana",
+                tradition_id="tpack:storm_like",
+            )
+        )
+        assert isinstance(off_fut.result(5), Applied)
+        with SagaReader.open(path) as saga:
+            after_switch = saga.change_counter
+        queued_res = queued_fut.result(5)
+        assert not isinstance(queued_res, Applied)
+        with SagaReader.open(path) as saga:
+            assert saga.change_counter == after_switch
+            assert saga.get(Character, "ch-ana").record.tradition_id is None
         assert_refused_unchanged(
             writer,
             path,
@@ -737,3 +764,172 @@ def test_tradition_source_holders_and_out_of_play_checks(tmp_path: Path) -> None
         assert check.mark == "☞"
         assert "out of play" in check.words
         assert isinstance(out_catalog.known("tpack:beast_like"), MagicalTradition)
+
+
+def test_tradition_before_house_required_slot_flaw_and_unloaded_house(
+    tmp_path: Path,
+) -> None:
+    """Tradition picked before House fills House-three + required on ChooseHouse;
+    required OpenSlot ignores by_house copies and accepts multiple unmarked paid
+    copies; dropped RequiredFlaw raises ✘; unloaded House refuses ChooseTradition."""
+    base = load_definitive_edition()
+    pack_dir = write_content_pack(
+        tmp_path / "adv",
+        {
+            "traditions.json": [
+                {
+                    "id": "adv:order",
+                    "kind": "magical_tradition",
+                    "name": "Hedge Order",
+                    "text": "Requires a Minor Hermetic Virtue and a RequiredFlaw.",
+                    "house_gifts": [
+                        {"slot": "minor_virtue", "entry": {"id": "vf_subtle_magic"}},
+                        {"slot": "major_virtue", "entry": {"id": "vf_summon_animals"}},
+                        {"slot": "major_flaw", "entry": {"id": "vf_study_requirement"}},
+                    ],
+                    "required": {
+                        "slots": [
+                            {
+                                "key": "herm_v",
+                                "name": "Minor Hermetic Virtue",
+                                "kind": "virtue",
+                                "size": "minor",
+                                "category": "hermetic",
+                            }
+                        ],
+                        "flaws": [
+                            {
+                                "key": "req_flaw",
+                                "name": "Required Flaw",
+                                "entry": {"id": "vf_weak_characteristics"},
+                                "size": "minor",
+                            }
+                        ],
+                    },
+                    "book": "House Rules",
+                    "verified": False,
+                }
+            ]
+        },
+        name="adv",
+    )
+    catalog = load_pack(pack_dir, base=base)
+    out_house = Character(
+        id="ch-oh",
+        name="Out",
+        type="magus",
+        house="missing:house",
+        tradition_id="tradition_beast_masters",
+        play_state="In Creation",
+        known=True,
+    )
+    path = new_saga(
+        tmp_path,
+        Character(
+            id="ch-m",
+            name="Maga",
+            type="magus",
+            play_state="In Creation",
+            known=True,
+            year_of_birth=1195,
+        ),
+        out_house,
+        info=INFO,
+    )
+    with writer_on(path, catalog=catalog) as writer:
+        with SagaReader.open(path) as saga:
+            v = saga.get(Character, "ch-m").version
+        assert isinstance(
+            writer.submit(
+                ChooseTradition(
+                    actor=Desk(),
+                    read=RecordsRead({"ch-m": v}),
+                    character_id="ch-m",
+                    tradition_id="adv:order",
+                )
+            ).result(5),
+            Applied,
+        )
+        with SagaReader.open(path) as saga:
+            v = saga.get(Character, "ch-m").version
+        assert isinstance(
+            writer.submit(
+                ChooseHouse(
+                    actor=Desk(),
+                    read=RecordsRead({"ch-m": v}),
+                    character_id="ch-m",
+                    house="house_ex_miscellanea",
+                )
+            ).result(5),
+            Applied,
+        )
+        with SagaReader.open(path) as saga:
+            char = saga.get(Character, "ch-m").record
+            v = saga.get(Character, "ch-m").version
+        # House-three + RequiredFlaw added; free Subtle Magic must NOT satisfy herm_v slot.
+        assert {
+            t.id for t in char.virtues_and_flaws if t.grant and t.grant.by_house
+        } == {"vf_subtle_magic", "vf_summon_animals", "vf_study_requirement"}
+        chk_missing_slot = check_tradition(
+            RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+        )
+        assert chk_missing_slot is not None and chk_missing_slot.mark == "✘"
+
+        # Buy two paid Minor Hermetic Virtues -> satisfies herm_v with no false ✘.
+        for vid in ("vf_quiet_magic", "vf_inventive_genius"):
+            assert isinstance(
+                writer.submit(
+                    TakeVirtueOrFlaw(
+                        actor=Desk(),
+                        read=RecordsRead({"ch-m": v}),
+                        character_id="ch-m",
+                        entry=EntryRef(id=vid),
+                    )
+                ).result(5),
+                Applied,
+            )
+            with SagaReader.open(path) as saga:
+                v = saga.get(Character, "ch-m").version
+        with SagaReader.open(path) as saga:
+            char = saga.get(Character, "ch-m").record
+        chk_ok = check_tradition(
+            RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+        )
+        assert chk_ok is not None and chk_ok.mark == "✔"
+
+        # Dropping the RequiredFlaw raises ✘ on check_tradition.
+        req_f = next(
+            t for t in char.virtues_and_flaws if t.id == "vf_weak_characteristics"
+        )
+        assert isinstance(
+            writer.submit(
+                DropVirtueOrFlaw(
+                    actor=Desk(),
+                    read=RecordsRead({"ch-m": v}),
+                    character_id="ch-m",
+                    copy_id=req_f.copy_id,
+                )
+            ).result(5),
+            Applied,
+        )
+        with SagaReader.open(path) as saga:
+            char = saga.get(Character, "ch-m").record
+        chk_dropped = check_tradition(
+            RuleContext(saga=INFO, character=char, place=NO_AURA, catalog=catalog)
+        )
+        assert chk_dropped is not None and chk_dropped.mark == "✘"
+
+        # Unloaded pack House refuses In Creation ChooseTradition cleanly.
+        with SagaReader.open(path) as saga:
+            v_oh = saga.get(Character, "ch-oh").version
+        assert_refused_unchanged(
+            writer,
+            path,
+            ChooseTradition(
+                actor=Desk(),
+                read=RecordsRead({"ch-oh": v_oh}),
+                character_id="ch-oh",
+                tradition_id=None,
+            ),
+            reason="invalid",
+        )

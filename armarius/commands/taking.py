@@ -20,7 +20,7 @@ from ..rules import (
     picks_apart,
     retake_with_gifts,
     settle_house,
-    take_with_gifts,
+    take_and_settle_house,
 )
 from .command import Change, Command, RecordsRead, Refusal
 from .creation import FinishSteps, as_player_sees, read_character
@@ -89,9 +89,7 @@ class TakeVirtueOrFlaw(_EntryCommand):
         return self.entry
 
     def changed(self, context: RuleContext) -> Character:
-        own, of_house = picks_apart(context.catalog, self.entry, self.picks)
-        taken = take_with_gifts(context, self.entry, own, realm=self.realm)
-        return settle_house(context, taken, of_house)
+        return take_and_settle_house(context, self.entry, self.picks, realm=self.realm)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -152,14 +150,16 @@ class ChangeVirtuesAndFlaws(Command):
             character = settle_house(now, drop_entry(character, copy_id))
         for take in self.takes:
             now = replace(context, character=character)
-            own, of_house = picks_apart(context.catalog, take.entry, take.picks)
             if take.instead_of:
+                own, of_house = picks_apart(context.catalog, take.entry, take.picks)
                 _known_copy(context, character, take.instead_of)
                 chosen = exchange_with_gifts if take.exchange else retake_with_gifts
                 taken = chosen(now, take.instead_of, take.entry, own, take.realm)
+                character = settle_house(now, taken, of_house)
             else:
-                taken = take_with_gifts(now, take.entry, own, realm=take.realm)
-            character = settle_house(now, taken, of_house)
+                character = take_and_settle_house(
+                    now, take.entry, take.picks, realm=take.realm
+                )
         return character
 
     def apply(self, change: Change) -> str:

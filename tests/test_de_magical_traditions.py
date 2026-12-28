@@ -539,7 +539,8 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
         b_rec, v_b = _read_version(path, "ch-b")
         assert b_rec.house == "house_criamon"
 
-        # ChooseHouse without tradition fields keeps membership intact.
+        # Tradition picked before the House: joining Ex Miscellanea fills
+        # both the three House gifts and paid required entries automatically.
         _, v_a = _read_version(path, "ch-a")
         assert isinstance(
             writer.submit(
@@ -552,9 +553,35 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
             ).result(5),
             Applied,
         )
-        assert _read_version(path, "ch-a")[0].tradition_id == "ep:root"
+        a_rec, _ = _read_version(path, "ch-a")
+        assert a_rec.tradition_id == "ep:root"
+        assert {
+            t.id for t in a_rec.virtues_and_flaws if t.grant and t.grant.by_house
+        } == {"vf_subtle_magic", "vf_summon_animals", "vf_study_requirement"}
+        assert {
+            t.id for t in a_rec.virtues_and_flaws if t.grant and t.grant.by_tradition
+        } == {"vf_animal_ken"}
 
-        # ReplaceSource refuses dropping or_similar or adding required while held.
+        # ReplaceSource allows prose/about fixes while held and refuses structural edits.
+        prose_pack = write_content_pack(
+            tmp_path / "prose_ok",
+            {"traditions.json": [{**pack_trad, "text": "Updated root lore."}]},
+            name="ep",
+        )
+        with SagaReader.open(path) as saga:
+            cur = saga.saga_sources()[0].entries
+        assert isinstance(
+            writer.submit(
+                ReplaceSource(
+                    actor=Desk(),
+                    source_id=source_id,
+                    entries=source_entries(read_pack(prose_pack)),
+                    instead_of=cur,
+                    keeping=(),
+                )
+            ).result(5),
+            Applied,
+        )
         for label, mutated in (
             (
                 "drop_or_similar",
@@ -621,7 +648,9 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
             for t in a_rec.virtues_and_flaws
         )
 
-        # Re-enable, switch off, finish ch-b, leave In Play, move back In Creation.
+        # Leaving In Play releases by_tradition marks so entries survive a
+        # return to creation and no longer block RemoveSource; per SPEC-028,
+        # unoffered_traditions retains unloaded ids harmlessly.
         for cmd in (
             SwitchSource(actor=Desk(), source_id=source_id, in_play=True),
             SwitchTradition(actor=Desk(), tradition_id="ep:root", offered=False),
@@ -671,7 +700,7 @@ def test_pack_tradition_lifecycle_and_replace_source_lock(tmp_path: Path) -> Non
             Applied,
         )
         with SagaReader.open(path) as saga:
-            assert "ep:root" not in saga.info().unoffered_traditions
+            assert "ep:root" in saga.info().unoffered_traditions
 
 
 def test_tradition_slot_and_out_of_play_house_guards(tmp_path: Path) -> None:
@@ -879,21 +908,29 @@ def test_required_no_room_switch_off_and_older_save_compatibility(
             reason="invalid",
         )
 
-    # Older .armarius save compatibility: strip the new JSON fields directly in
-    # SQLite and confirm SagaReader opens it unchanged with empty defaults.
+    # Older .armarius save compatibility: strip new fields from saga, character,
+    # and a held Grant in SQLite and confirm SagaReader opens unchanged.
     with sqlite3.connect(path) as conn:
         row = conn.execute("SELECT body FROM saga").fetchone()
         saga_body = json.loads(row[0])
         saga_body.pop("unoffered_traditions", None)
         conn.execute("UPDATE saga SET body = ?", (json.dumps(saga_body),))
 
-        ch_row = conn.execute("SELECT body FROM character WHERE id = 'ch-n'").fetchone()
-        ch_body = json.loads(ch_row[0])
-        ch_body.pop("tradition_id", None)
-        ch_body.pop("tradition_name", None)
-        conn.execute(
-            "UPDATE character SET body = ? WHERE id = 'ch-n'", (json.dumps(ch_body),)
-        )
+        for cid in ("ch-m", "ch-n"):
+            ch_row = conn.execute(
+                "SELECT body FROM character WHERE id = ?", (cid,)
+            ).fetchone()
+            ch_body = json.loads(ch_row[0])
+            if cid == "ch-n":
+                ch_body.pop("tradition_id", None)
+                ch_body.pop("tradition_name", None)
+            for taken in ch_body.get("virtues_and_flaws", ()):
+                if isinstance(taken.get("grant"), dict):
+                    taken["grant"].pop("by_tradition", None)
+            conn.execute(
+                "UPDATE character SET body = ? WHERE id = ?",
+                (json.dumps(ch_body), cid),
+            )
         conn.commit()
 
     with SagaReader.open(path) as saga:
@@ -902,3 +939,4 @@ def test_required_no_room_switch_off_and_older_save_compatibility(
         assert older.tradition_id is None
         assert older.tradition_name == ""
         assert belongs_to_tradition(older) is False
+        assert saga.get(Character, "ch-m").record.virtues_and_flaws

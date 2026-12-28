@@ -1,10 +1,5 @@
 """Magical traditions: membership, offering switches, choosing, leaving, and
-creation checks (DE pp. 46, 83, 203, 243-246).
-
-Pattern: Strategy reduced to data. Each tradition is a `MagicalTradition`
-catalog entry read by the shared grant engine, so new traditions add data and
-no new rules code.
-"""
+creation checks (DE pp. 46, 83, 203, 243-246)."""
 
 from __future__ import annotations
 
@@ -32,27 +27,23 @@ from ..records import (
     Character,
     Grant,
     SagaInfo,
-    SupernaturalRealm,
     TakenEntry,
 )
 from .context import RuleContext
 from .creation import Check, Mark, worst
 from .grants import (
     Gift,
-    Given,
     Pick,
-    abilities_given,
     all_given,
     check_picks,
     compared,
     fits_slot,
+    give,
     holds_a_stray,
     how_answered,
-    take_with_gifts,
     why_unchecked,
-    with_realm,
 )
-from .houses import join_house, picks_apart, settle_house
+from .houses import join_house, take_and_settle_house
 from .modifiers import created_house, held_entries, other_house
 from .taking import as_created, limit_reached, remove_grants, with_copy_ids
 
@@ -117,12 +108,16 @@ def switch_tradition(info: SagaInfo, tradition_id: str, *, offered: bool) -> Sag
     return replace(info, unoffered_traditions=tuple(sorted(current)))
 
 
+def _allowance_joins_house(context: RuleContext) -> bool:
+    allowed = context.allowance
+    return allowed is not None and allowed.joins_a_house
+
+
 def has_tradition_house(context: RuleContext) -> bool:
     """Whether the character receives a tradition's House package and required
     checks: a type that joins a House, created by a House declaring traditions
     (including a Guest of House Criamon whose House of Origin is one)."""
-    allowed = context.allowance
-    if allowed is None or not allowed.joins_a_house:
+    if not _allowance_joins_house(context):
         return False
     effective = created_house(context) or context.character.house
     house = context.catalog.get(effective) if effective else None
@@ -143,7 +138,7 @@ def _check_tradition_inputs(
     if (
         tradition is not None
         and not is_tradition_offered(context.saga, tradition.id)
-        and context.character.tradition_id != tradition.id
+        and not belongs_to_tradition(context.character, tradition.id)
     ):
         raise ValueError("That tradition isn't offered in this saga.")
 
@@ -219,21 +214,6 @@ def _tradition_mark(tradition: MagicalTradition) -> Grant:
     )
 
 
-def _take_and_settle(
-    context: RuleContext,
-    entry: EntryRef,
-    picks: tuple[Pick, ...],
-    *,
-    grant: Grant | None,
-    realm: SupernaturalRealm | None,
-) -> Character:
-    """Take a Virtue or Flaw through the same path as `TakeVirtueOrFlaw`,
-    splitting House-of-Origin picks and settling any House move."""
-    own, of_house = picks_apart(context.catalog, entry, picks)
-    taken = take_with_gifts(context, entry, own, grant=grant, realm=realm)
-    return settle_house(context, taken, of_house)
-
-
 def _release_tradition_grants(character: Character) -> Character:
     """Clear `by_tradition` provenance when leaving or changing tradition In
     Play, keeping every Virtue, Flaw, Spell, and Ability XP on the sheet."""
@@ -267,15 +247,15 @@ def _release_tradition_grants(character: Character) -> Character:
 def _strip_before_house(
     context: RuleContext,
     tradition: MagicalTradition,
+    gifts: tuple[Gift, ...],
     required_picks: tuple[Pick, ...],
     house_picks: tuple[Pick, ...],
 ) -> Character:
     """Remove old `by_tradition` grants that will not stay before `join_house`
     runs, so they never block a House gift while matching copies stay intact
     when re-choosing the same tradition."""
-    if context.character.tradition_id != tradition.id:
+    if not belongs_to_tradition(context.character, tradition.id):
         return remove_grants(context.character, _by_tradition)
-    gifts = (Gift(grants=tradition.required, mark=_tradition_mark(tradition)),)
     before = with_copy_ids(context.character)
     house_ids = {pick.entry.id for pick in house_picks}
     goes = [t for t in before.virtues_and_flaws if t.grant and t.grant.by_tradition]
@@ -289,53 +269,49 @@ def _strip_before_house(
     return remove_grants(before, copy_ids={taken.copy_id for taken in goes})
 
 
-def _apply_required(
-    context: RuleContext,
-    tradition: MagicalTradition,
-    picks: tuple[Pick, ...],
-) -> Character:
-    """Apply `tradition.required` entries, keeping any already-held non-tradition
-    copies unmarked so they stay on leaving, and marking only newly added ones
-    `by_tradition=True`."""
-    mark = _tradition_mark(tradition)
-    gifts = (Gift(grants=tradition.required, mark=mark),)
-    check_picks(context.catalog, "tradition", gifts, picks)
-    before = with_copy_ids(context.character)
-    own_existing = [
-        t for t in before.virtues_and_flaws if not (t.grant and t.grant.by_tradition)
-    ]
-    goes = [t for t in before.virtues_and_flaws if t.grant and t.grant.by_tradition]
-    to_add: list[Given] = []
-    for given in all_given(context.catalog, gifts, picks):
-        if any(context.catalog.are_alike(held, given.entry) for held in own_existing):
+def _existing_house_picks(
+    catalog: Catalog, character: Character, tradition: MagicalTradition
+) -> tuple[Pick, ...]:
+    """Carry forward valid held House slot answers for `tradition` (such as an
+    `'or similar'` swap) when `ChooseHouse` is submitted with no picks."""
+    if not tradition.house_gifts:
+        return ()
+    by_slot = {gift.slot: gift for gift in tradition.house_gifts}
+    carried: list[Pick] = []
+    for taken in character.virtues_and_flaws:
+        grant = taken.grant
+        if not (grant and grant.by_house and grant.choice in HOUSE_SLOT_KEYS):
             continue
-        if (again := given.held_in(context.catalog, goes)) is not None:
-            goes.remove(again)
-            before = with_realm(context.catalog, before, again.copy_id, given.realm)
-        else:
-            to_add.append(given)
-    character = remove_grants(
-        replace(
-            before,
-            abilities=abilities_given(before, gifts, _by_tradition),
-            spells=tuple(
-                s for s in before.spells if not (s.grant and s.grant.by_tradition)
-            ),
-        ),
-        copy_ids={taken.copy_id for taken in goes},
-    )
-    for given in to_add:
-        now = replace(context, character=character)
-        if given.outright and limit_reached(now, given.entry):
+        gift = by_slot.get(grant.choice)
+        if gift is None:
             continue
-        character = _take_and_settle(
-            now,
-            given.entry,
-            given.gives,
-            grant=given.mark,
-            realm=given.realm,
+        ref = catalog.ref_of(taken)
+        if ref == gift.entry or (
+            gift.or_similar and _is_similar_entry(catalog, gift.entry, ref)
+        ):
+            carried.append(Pick(choice=grant.choice, entry=ref, realm=taken.realm))
+    return tuple(carried)
+
+
+def _existing_required_picks(
+    catalog: Catalog, character: Character, tradition: MagicalTradition
+) -> tuple[Pick, ...]:
+    """Carry forward currently held `by_tradition` choice answers when
+    `ChooseHouse` reapplies the character's existing tradition with no new
+    required picks."""
+    keys = {choice.key for choice in tradition.required.choices}
+    return tuple(
+        Pick(
+            choice=taken.grant.choice,
+            entry=catalog.ref_of(taken),
+            realm=taken.realm,
         )
-    return character
+        for taken in character.virtues_and_flaws
+        if taken.grant
+        and taken.grant.by_tradition
+        and taken.grant.by == tradition.id
+        and taken.grant.choice in keys
+    )
 
 
 def _is_offered_by_tradition(
@@ -375,7 +351,7 @@ def _apply_suggested(
             raise ValueError("An offered entry carries no choice key.")
         if not _is_offered_by_tradition(context.catalog, tradition, pick.entry):
             raise ValueError("That tradition does not offer that Virtue or Flaw.")
-        character = _take_and_settle(
+        character = take_and_settle_house(
             replace(context, character=character),
             pick.entry,
             pick.gives,
@@ -397,9 +373,9 @@ def _apply_house_and_tradition(
     suggested: tuple[Pick, ...],
     rejoin_house: bool,
 ) -> Character:
-    """Shared In Creation path for House Ex Miscellanea + tradition changes:
-    strip stale `by_tradition` grants first, then apply House gifts, required
-    entries, and suggested entries in order."""
+    """Shared In Creation path for House + tradition changes: strip stale
+    `by_tradition` grants first, then apply House gifts, required entries, and
+    suggested entries in order."""
     if tradition is None:
         if required_picks or suggested:
             raise ValueError("No listed tradition was chosen for those picks.")
@@ -416,14 +392,19 @@ def _apply_house_and_tradition(
     )
     gifts = (Gift(grants=tradition.required, mark=_tradition_mark(tradition)),)
     check_picks(context.catalog, "tradition", gifts, required_picks)
-    character = _strip_before_house(context, tradition, required_picks, resolved)
+    character = _strip_before_house(context, tradition, gifts, required_picks, resolved)
     if rejoin_house or tradition.house_gifts or house_picks:
         character = join_house(
             replace(context, character=character), house, resolved, origin
         )
     character = replace(character, tradition_id=tradition.id, tradition_name="")
-    character = _apply_required(
-        replace(context, character=character), tradition, required_picks
+    character = give(
+        replace(context, character=character),
+        gifts,
+        required_picks,
+        _by_tradition,
+        keep_existing=True,
+        take=take_and_settle_house,
     )
     return _apply_suggested(replace(context, character=character), tradition, suggested)
 
@@ -442,9 +423,9 @@ def choose_tradition(
     In Play, only membership changes (clearing `by_tradition` marks on leave or
     change while keeping every entry) and picks/suggested are refused.
     In Creation, outsiders change membership (and may take paid `suggested`
-    entries); members with House Ex Miscellanea's benefits also receive House
-    entries (as House gifts) and paid required entries (marked `by_tradition`,
-    leaving any already-held copies unmarked).
+    entries); members with a tradition-bearing House's benefits also receive
+    House entries (as House gifts) and paid required entries (marked
+    `by_tradition`, leaving any already-held copies unmarked).
     """
     _check_tradition_inputs(context, tradition, tradition_name)
     character = context.character
@@ -462,10 +443,15 @@ def choose_tradition(
             tradition_id=new_id,
             tradition_name=tradition_name,
         )
+    effective_house = created_house(context) or character.house
+    if effective_house and context.catalog.get(effective_house) is None:
+        raise ValueError(
+            "Their House isn't in play, so their tradition can't be changed here."
+        )
     if not has_tradition_house(context):
         if picks or house_picks:
             raise ValueError(
-                "Only a magus with House Ex Miscellanea's benefits takes tradition picks."
+                "Only a magus of a House with traditions takes tradition picks."
             )
         cleaned = remove_grants(character, _by_tradition)
         updated = replace(
@@ -521,7 +507,8 @@ def choose_house_with_tradition(
     """Choose a House together with an optional magical tradition (for Houses
     that declare `has_traditions`, or a Guest of House Criamon whose House of
     Origin does). Omitting `tradition`, a quick name, and `clear_tradition`
-    leaves existing tradition membership unchanged. Leaving a House with
+    keeps existing tradition membership (reapplying a loaded listed tradition
+    so its House gifts and required entries stay filled). Leaving a House with
     traditions keeps membership as an outsider while removing `by_tradition`
     entries before applying the new House's gifts."""
     _check_tradition_inputs(context, tradition, tradition_name)
@@ -530,7 +517,7 @@ def choose_house_with_tradition(
     ):
         raise ValueError("Cannot clear and choose a tradition at the same time.")
     giver = origin or house
-    if giver is None or not giver.has_traditions:
+    if giver is None or not giver.has_traditions or not _allowance_joins_house(context):
         if (
             tradition is not None
             or tradition_name
@@ -539,11 +526,29 @@ def choose_house_with_tradition(
             or suggested
         ):
             raise ValueError(
-                "A tradition can only be chosen with House Ex Miscellanea here."
+                "A tradition can only be chosen with a House that has traditions here."
             )
         cleaned = remove_grants(context.character, _by_tradition)
         return join_house(replace(context, character=cleaned), house, picks, origin)
     if tradition is None and not tradition_name and not clear_tradition:
+        if (current := character_tradition(context)) is not None:
+            carried_house = picks or _existing_house_picks(
+                context.catalog, context.character, current
+            )
+            carried_req = tradition_picks or _existing_required_picks(
+                context.catalog, context.character, current
+            )
+            return _apply_house_and_tradition(
+                context,
+                house,
+                origin,
+                tradition=current,
+                tradition_name="",
+                house_picks=carried_house,
+                required_picks=carried_req,
+                suggested=suggested,
+                rejoin_house=True,
+            )
         if tradition_picks or suggested:
             raise ValueError("No listed tradition was chosen for those picks.")
         return join_house(context, house, picks, origin)
@@ -613,11 +618,16 @@ def _check_house_gifts(
     }
     for gift in tradition.house_gifts:
         taken = house_held.get(gift.slot)
+        slot_name = _SLOT_LABELS[gift.slot]
         if taken is None:
+            expected = catalog.label(gift.entry)
+            yield (
+                "✘",
+                f"{slot_name}: {tradition.label()} calls for {expected}.",
+            )
             continue
         if catalog.ref_of(taken) == gift.entry:
             continue
-        slot_name = _SLOT_LABELS[gift.slot]
         if gift.or_similar and _is_similar_entry(
             catalog, gift.entry, catalog.ref_of(taken)
         ):
@@ -647,6 +657,9 @@ def _check_required(
     for ref in tradition.required.entries:
         if not any(catalog.are_alike(taken, ref) for taken in counted_taken):
             missing.append(ref)
+    for flaw in tradition.required.flaws:
+        if not _choice_matches(flaw, held, catalog):
+            missing.append(flaw.entry)
     for ref in missing:
         if limit := limit_reached(created, ref):
             yield (
@@ -673,7 +686,7 @@ def _choice_matches(
     catalog: Catalog,
 ) -> list[TakenEntry]:
     """Held copies answering `choice`: those marked `by_tradition` for it, or
-    any counted copy that fits it (so pre-existing paid copies satisfy it)."""
+    any non-House copy that fits it (so pre-existing paid copies satisfy it)."""
     marked = [
         taken
         for _, taken in held
@@ -681,15 +694,36 @@ def _choice_matches(
     ]
     if marked:
         return marked
+    eligible = [
+        (entry, taken)
+        for entry, taken in held
+        if not (taken.grant and taken.grant.by_house)
+    ]
     if isinstance(choice, OpenSlot):
-        return [taken for entry, taken in held if fits_slot(choice, entry, taken)]
+        exact = [
+            taken
+            for entry, taken in eligible
+            if fits_slot(choice, entry, taken) and entry.size == choice.size
+        ]
+        if exact:
+            return exact[:1]
+        minors = [taken for entry, taken in eligible if fits_slot(choice, entry, taken)]
+        limit = max(1, choice.or_minors)
+        return minors[:limit]
     if isinstance(choice, PickOne):
         return [
             taken
-            for _, taken in held
+            for _, taken in eligible
             if any(catalog.are_alike(taken, opt) for opt in choice.options)
+        ][:1]
+    direct = [taken for _, taken in eligible if catalog.are_alike(taken, choice.entry)]
+    if direct:
+        return direct[:1]
+    if choice.substitute:
+        return [taken for entry, taken in eligible if fits_slot(choice, entry, taken)][
+            :1
         ]
-    return [taken for _, taken in held if catalog.are_alike(taken, choice.entry)]
+    return []
 
 
 def _check(

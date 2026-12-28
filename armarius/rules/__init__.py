@@ -92,6 +92,7 @@ from .houses import (
     open_houses,
     picks_apart,
     settle_house,
+    take_and_settle_house,
 )
 from .ledger import (
     as_art,
@@ -398,6 +399,7 @@ __all__ = [
     "status_refusal",
     "switch_tradition",
     "switched",
+    "take_and_settle_house",
     "take_entry",
     "take_starting_spell",
     "take_with_gifts",

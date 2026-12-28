@@ -192,8 +192,12 @@ open transaction and a revoked seat's queued Command never applies.
   too, with a second `Grants` for what it requires, the least Abilities it
   asks for and the points its text gives, which are declared and not yet
   totalled; `ChooseMythicKind` writes it (`armarius/rules/mythic_kinds.py`).
-  Both read `Grants` through `armarius/rules/grants.py`. A player's edit can't touch
-  those marks.
+  Both read `Grants` through `armarius/rules/grants.py`. A magical tradition
+  (`MagicalTradition`) answers a tradition-bearing House's three free slots as
+  House gifts and lists any paid required entries through `Grants` as well;
+  `ChooseTradition` (and `ChooseHouse` with a tradition) writes membership and
+  marks newly added required entries `by_tradition` (`armarius/rules/magical_traditions.py`).
+  A player's edit can't touch those marks.
 - **A Virtue or Flaw is taken and dropped one at a time.** Every Command
   that changes what a character holds does it through
   `armarius/rules/taking.py`, choosing a House included, and a player has no

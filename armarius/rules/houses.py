@@ -17,7 +17,7 @@ from ..catalog import (
     Opens,
     VirtueOrFlaw,
 )
-from ..records import Character, Chosen, Grant
+from ..records import Character, Chosen, Grant, SupernaturalRealm
 from .breakdown import Line
 from .context import RuleContext
 from .creation import Check, Mark, concept_begun, left_empty, worst
@@ -28,6 +28,7 @@ from .grants import (
     give,
     holds_a_stray,
     how_gifts_stand,
+    take_with_gifts,
     why_unchecked,
 )
 from .modifiers import (
@@ -171,6 +172,20 @@ def picks_apart(
     if isinstance(known, VirtueOrFlaw) and known.facts_of(CreatedAsAnotherHouse):
         return (), picks
     return picks, ()
+
+
+def take_and_settle_house(
+    context: RuleContext,
+    entry: EntryRef,
+    picks: tuple[Pick, ...] = (),
+    grant: Grant | None = None,
+    realm: SupernaturalRealm | None = None,
+) -> Character:
+    """Take `entry` with its own gifts and settle any House move or House of
+    Origin it brings."""
+    own, of_house = picks_apart(context.catalog, entry, picks)
+    taken = take_with_gifts(context, entry, own, grant=grant, realm=realm)
+    return settle_house(context, taken, of_house)
 
 
 def settle_house(

@@ -27,7 +27,7 @@ from ..records import (
 from .blanks import Blank
 from .contents import Catalog, OutOfPlay, PackInfo
 from .entries import MagicalTradition
-from .grants import Choice, OpenSlot, PickOne, RequiredFlaw
+from .grants import Choice, Grants, OpenSlot, PickOne, RequiredFlaw
 from .loader import CatalogBuild
 from .packs import PACK_FORMAT_VERSION, ReadPack
 from .reading import CatalogError, parse_entry
@@ -331,6 +331,32 @@ def _alike(one: SourceEntry, other: SourceEntry) -> bool:
     return json.loads(one.entry) == json.loads(other.entry)
 
 
+def _required_shape(grants: Grants) -> object:
+    """Structural equality key for `MagicalTradition.required`, ignoring
+    display-only wording (`name` and `about`) so prose fixes fit."""
+    return (
+        frozenset(grants.entries),
+        frozenset(grants.abilities),
+        frozenset(grants.reputations),
+        frozenset((pick.key, frozenset(pick.options)) for pick in grants.picks),
+        frozenset(
+            (
+                slot.key,
+                slot.kind,
+                slot.size,
+                slot.category,
+                slot.outside_category,
+                slot.or_minors,
+                slot.entry,
+            )
+            for slot in grants.slots
+        ),
+        frozenset(
+            (flaw.key, flaw.entry, flaw.size, flaw.substitute) for flaw in grants.flaws
+        ),
+    )
+
+
 def _fits(was: SourceEntry, now: SourceEntry, held: Collection[Copies]) -> bool:
     """Whether what was chosen for a held entry still fits it, and each character
     may still have the copies they do."""
@@ -348,7 +374,7 @@ def _fits(was: SourceEntry, now: SourceEntry, held: Collection[Copies]) -> bool:
         and (
             {(g.slot, g.entry, bool(g.or_similar)) for g in before.house_gifts}
             != {(g.slot, g.entry, bool(g.or_similar)) for g in after.house_gifts}
-            or before.required != after.required
+            or _required_shape(before.required) != _required_shape(after.required)
         )
     ):
         return False
