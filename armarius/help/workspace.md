@@ -96,7 +96,7 @@ What a player may look up about the saga. **Content in Play** holds Saga Content
 
 What this saga's pickers offer beside the Definitive Edition. Open it from its card on the saga page's [Saga Settings](help:saga-settings). A player finds the card on the [Compendium](help:saga-compendium), and may look but not change anything.
 
-It has two chapters. [Books](help:tab-content-books) has the saga's own sources, and [House Rules](help:tab-content-house-rules) has every House rule in them.
+It has three chapters. [Books](help:tab-content-books) has the saga's own sources, [Traditions](help:tab-content-traditions) has the magical traditions a character may belong to, and [House Rules](help:tab-content-house-rules) has every House rule in them.
 
 ## Books
 <!-- help: tab-content-books -->
@@ -124,6 +124,17 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 **Remove** takes out the source you have clicked, with everything in it. It can't be removed while a character has an entry from it or another source uses one.
 
 **✘ Doesn't pass this version's checks** marks a source this version of Armarius can't read. It is out of play until you import a mended copy of its pack, and so is any source that uses it. The Inspector says what is wrong. You can also delete the House rule it can't read, on [House Rules](help:tab-content-house-rules).
+
+## Traditions
+<!-- help: tab-content-traditions -->
+
+Every magical tradition a character in this saga may belong to, each a card under the book or Saga source it is from. The card says whether it is one that House Ex Miscellanea takes in, with Virtues and a Flaw of its own (DE pp. 243-246), or any other magical tradition.
+
+Its switch says whether it is in play. The storyguide clicks the switch, on the card or in the Inspector, to take it out or put it back. **Out of play**, nobody new can choose it. Its members keep it, with everything it gave them.
+
+Click a card to read in the Inspector what the tradition gives and requires, who founded it, its members and its description. **More** shows the whole of a long description. You see only the members you may know of.
+
+A tradition is also out of play while its Saga source is. Its switch then does nothing until the source is in play on [Books](help:tab-content-books). **✘ Doesn't pass this version's checks** marks one whose source the app can't use, and Books says why.
 
 ## House Rules
 <!-- help: tab-content-house-rules -->

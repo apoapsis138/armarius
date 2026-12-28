@@ -4,12 +4,16 @@ share."""
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import Final
 
+from ..catalog import Catalog, problem_of
 from ..commands import Command
 from ..records import Character, SagaSource
 from ..seats import Viewer
 from ..store import SagaReads
 from .forms import Asked, FormRequest
+
+UNFIT: Final = "✘ Doesn't pass this version's checks"
 
 
 def own_source(
@@ -19,6 +23,16 @@ def own_source(
     if viewer.role != "storyguide":
         return None
     return next((each for each in sources if each.id == source_id), None)
+
+
+def why_not_played(source: SagaSource, catalog: Catalog) -> str:
+    """Said of what a source that is out of play holds."""
+    why = (
+        "doesn't pass this version's checks"
+        if problem_of(source, catalog)
+        else "is disabled"
+    )
+    return f"Out of play, because {source.title} {why}."
 
 
 def everyone(saga: SagaReads) -> list[Character]:

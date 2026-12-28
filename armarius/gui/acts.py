@@ -26,6 +26,7 @@ from .plain_text import set_plain_tooltip
 from .sections import section
 from .themes import Palette
 from .widgets.ledgers import KEY, mark_key
+from .widgets.switches import StateSwitch
 
 #: The icon of a button, by its label or the first word of it.
 _ICONS: Mapping[str, Concept] = {
@@ -54,6 +55,23 @@ def act_button(
     if in_full:
         button.setAccessibleName(in_full)
     return button
+
+
+def act_switch(
+    act: Act | None,
+    state: str,
+    tones: Mapping[str, str],
+    p: Palette,
+    ask: Callable[[Act], object],
+) -> StateSwitch:
+    """A switch at `state`, one of the stops `tones` names, that `act` moves
+    to the other; read only with no `act`."""
+
+    def pick(_stop: str) -> None:
+        if act is not None:
+            ask(act)
+
+    return StateSwitch([*tones], state, tones, p, None if act is None else pick)
 
 
 def table_section(

@@ -54,12 +54,12 @@ from ..store import SagaReads
 from .creation import characters_by_name
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question, Told, actor_for
 from .house_rules import HouseRuleView, house_rules, listed_rules
+from .saga_traditions import TraditionView, how_many_play, saga_traditions
 from .sheet import Entry, Fact, PageView, Passage, SectionView, Summary
-from .sources import agreeing, everyone, own_source
+from .sources import UNFIT, agreeing, everyone, own_source
 
 SOURCES = "saga_sources"
 OWN: Final = "The saga's own source"
-UNFIT: Final = "✘ Doesn't pass this version's checks"
 NOT_IMPORTED: Final = "Pack not imported"
 NO_RULES: Final = "No House rules"
 CONFLICT_KEY: Final = "conflict:"
@@ -110,6 +110,10 @@ class SagaContentView(PageView):
     #: The House rules of all of them, and the same as a section lists them.
     rules: tuple[HouseRuleView, ...]
     listed_rules: SectionView
+    #: The magical traditions of the books and of them all, and the same as a
+    #: section lists them.
+    traditions: tuple[TraditionView, ...]
+    listed_traditions: SectionView
 
 
 def saga_content_view(
@@ -118,16 +122,13 @@ def saga_content_view(
     with saga.snapshot():
         info, own = saga.info(), saga.saga_sources()
         characters = readable(saga, Character, viewer)
-    seen = [
-        each.character
-        for each in characters_by_name(
-            characters, viewer, {each.id for each in characters}
-        )
-    ]
+    people = characters_by_name(characters, viewer, {each.id for each in characters})
+    seen = [each.character for each in people]
     runs = viewer.role == "storyguide"
     held = {source.id: holders(seen, source, catalog) for source in own}
     sources = tuple(_source(source, held[source.id], catalog, runs) for source in own)
     rules = house_rules(own, held, catalog, runs)
+    traditions, listed = saga_traditions(info, own, people, catalog, runs)
     subtitle = f"What {info.name}'s pickers offer"
     return SagaContentView(
         saga_name=info.name,
@@ -139,6 +140,7 @@ def saga_content_view(
             subtitle=subtitle,
             facts=(
                 Fact(label="Saga Sources", value=str(len(own))),
+                Fact(label="Traditions", value=how_many_play(traditions)),
                 Fact(label="House Rules", value=str(len(rules))),
             ),
         ),
@@ -157,6 +159,8 @@ def saga_content_view(
         listed_rules=listed_rules(
             rules, runs, may_move=runs and len(own) >= 2 and bool(rules)
         ),
+        traditions=traditions,
+        listed_traditions=listed,
     )
 
 
