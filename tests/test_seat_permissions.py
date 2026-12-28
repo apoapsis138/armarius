@@ -743,7 +743,7 @@ def test_who_may_buy_check_and_finish_for_which_character(
                 since = writer.submit(step, expected_role="storyguide").result(10)
                 assert outcome(since) == "stale"
             assert outcome(writer.submit(step).result(10)) == "applied"
-        again = replace(finishing, read=RecordsRead({"making": SEEDED + 6}))
+        again = replace(finishing, read=RecordsRead({"making": SEEDED + 7}))
         assert outcome(writer.submit(again).result(10)) == "applied"
         assert saga.get(Character, "making").record == replace(
             MAKING,

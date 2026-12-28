@@ -52,7 +52,7 @@ BARE_REFUSALS = {
     "test_new_saga.py": 4,
     "test_personality.py": 4,
     "test_port_saga.py": 2,
-    "test_port_worksheet.py": 2,
+    "test_port_worksheet.py": 1,
     "test_saga_sources.py": 6,
     "test_saved_remote_seats.py": 3,
     "test_season_advance.py": 2,

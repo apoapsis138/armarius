@@ -266,9 +266,12 @@ class _RowActions(QObject):
         self._popup(key, self._view.viewport().mapToGlobal(rect.center()))
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if watched is not self._view or event.type() != QEvent.Type.KeyPress:
+        if (
+            watched is not self._view
+            or not isinstance(event, QKeyEvent)
+            or event.type() != QEvent.Type.KeyPress
+        ):
             return super().eventFilter(watched, event)
-        assert isinstance(event, QKeyEvent)
         key, mods = event.key(), event.modifiers()
         if key == Qt.Key.Key_Menu or (
             key == Qt.Key.Key_F10 and bool(mods & Qt.KeyboardModifier.ShiftModifier)
