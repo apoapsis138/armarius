@@ -161,7 +161,7 @@ def _view(
         details = replace(tradition_summary(tradition, catalog, in_full=True), note="")
     citation = tradition.citation if tradition else None
     if source and (citation is None or citation.book != source.title):
-        printed = f" ({citation.in_full})" if citation else ""
+        printed = f" ({catalog.cite_book(citation)})" if citation else ""
         said = Fact(label="Source", value=f"{source.title}{printed}")
         details, citation = replace(details, facts=(*details.facts, said)), None
     gives = tradition is not None and tradition.house_gifts

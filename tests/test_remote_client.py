@@ -606,6 +606,49 @@ def test_no_keychain_refuses_before_spending_invite_and_keeps_secrets_off_disk(
     assert drop_vault.load_pending(identity.pin, "s-drop") is not None
 
 
+def _assert_bad_cited_refused() -> None:
+    for bad_cited in ("", "   ", None, 42, True):
+        bad_cited_line = json.dumps(
+            {
+                "type": "botch_dice",
+                "request_id": "q-cited",
+                "can_botch": True,
+                "lines": [
+                    {
+                        "source_id": "x",
+                        "label": "X",
+                        "amount": 1,
+                        "book": "House Rules",
+                        "verified": False,
+                        "cited": bad_cited,
+                    }
+                ],
+            }
+        ).encode("utf-8")
+        with pytest.raises(UnreadableReply):
+            decode_server_message(bad_cited_line)
+
+        bad_cited_check = json.dumps(
+            {
+                "type": "creation_checks",
+                "request_id": "c-cited",
+                "checks": [
+                    {
+                        "step": "House",
+                        "mark": "✔",
+                        "words": "",
+                        "book": "House Rules",
+                        "verified": False,
+                        "cited": bad_cited,
+                        "budget": None,
+                    }
+                ],
+            }
+        ).encode("utf-8")
+        with pytest.raises(UnreadableReply):
+            decode_server_message(bad_cited_check)
+
+
 def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
     """LineMsg.page and CheckMsg.page accept absent, None, or positive int,
     refuse <= 0 or non-int (including bool), and omit None optional fields on encode."""
@@ -708,26 +751,7 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
     assert isinstance(parsed_null_check, ChecklistMsg)
     assert parsed_null_check.checks[0].page is None
 
-    for bad_cited in ("", "   ", None, 42, True):
-        bad_cited_line = json.dumps(
-            {
-                "type": "botch_dice",
-                "request_id": "q-cited",
-                "can_botch": True,
-                "lines": [
-                    {
-                        "source_id": "x",
-                        "label": "X",
-                        "amount": 1,
-                        "book": "House Rules",
-                        "verified": False,
-                        "cited": bad_cited,
-                    }
-                ],
-            }
-        ).encode("utf-8")
-        with pytest.raises(UnreadableReply):
-            decode_server_message(bad_cited_line)
+    _assert_bad_cited_refused()
 
     for bad_page in (0, -1, True, False, 1.5, "42", [], {}):
         bad_line_msg = json.dumps(

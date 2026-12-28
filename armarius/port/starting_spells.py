@@ -261,7 +261,7 @@ def _choice(spell: Spell, limit: Breakdown, catalog: Catalog) -> Entry:
         facets=(
             Fact(label="Technique", value=spell.technique.capitalize()),
             Fact(label="Form", value=spell.form.capitalize()),
-            Fact(label="Book", value=catalog.book_code(spell.citation.book)),
+            Fact(label="Book", value=catalog.book_code(spell.citation)),
         ),
         is_beyond=bool(over),
         citation=spell.citation,

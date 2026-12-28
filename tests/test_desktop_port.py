@@ -470,7 +470,7 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
     assert isinstance(berserk, VirtueOrFlaw) and isinstance(tough, VirtueOrFlaw)
     listed = {
         entry.key: entry
-        for entry in listing((berserk, tough), "Virtues", CATALOG.book_codes).entries
+        for entry in listing((berserk, tough), "Virtues", CATALOG).entries
     }
     long, short = (listed[each.id].details for each in (berserk, tough))
     assert long is not None and short is not None

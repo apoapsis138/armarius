@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
@@ -18,7 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...catalog import BOOK_CODES, Citation
+from ...catalog import SHIPPED_CODES, BookCodes, Citation
 from ...markup import BULLET, escape, markdown_text
 from ...port import Passage, Summary
 from ...rules import Breakdown
@@ -56,9 +55,8 @@ class Manner:
     together: int = 1
     #: Whether a total comes in bold after its terms, not before them.
     total_last: bool = False
-    #: Where it is printed: on a line of its own, beside the description, or
-    #: left out.
-    source: Literal["line", "aside", "none"] = "line"
+    #: Where it is printed: on a line of its own, or beside the description.
+    source: Literal["line", "aside"] = "line"
     #: What to say under the title in place of what kind of thing it is, which
     #: then opens the words, after its name.
     under: str = ""
@@ -89,7 +87,7 @@ def summary_markup(
     manner: Manner = PLAIN,
     idle: bool = False,
     problem: str = "",
-    book_codes: Mapping[str, str] = BOOK_CODES,
+    book_codes: BookCodes,
 ) -> str:
     """Format a port `Summary` (with optional `Breakdown` and `Citation`) into
     the app's markup for the Inspector, `manner` saying how it is set out.
@@ -187,9 +185,7 @@ class Inspector(QFrame):
     #: before can let go of its outline.
     shown = Signal()
 
-    def __init__(
-        self, p: Palette, *, book_codes: Mapping[str, str] = BOOK_CODES
-    ) -> None:
+    def __init__(self, p: Palette, *, book_codes: BookCodes = SHIPPED_CODES) -> None:
         super().__init__()
         self.p, self.book_codes = p, book_codes
         self.setObjectName("inspector")

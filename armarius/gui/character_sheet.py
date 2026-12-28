@@ -87,7 +87,7 @@ class CharacterSheet(QWidget):
             p,
             sheet.summary,
             _cant_draw(frame, sheet, read),
-            book_codes=dict(sheet.book_codes),
+            book_codes=sheet.book_codes,
         )
         self.codex.set_foot(SeasonPanel(sheet.season, sheet.year, p))
         entries = {

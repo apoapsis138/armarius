@@ -61,7 +61,7 @@ class SagaPage(QWidget):
             )
             for person in view.people
         }
-        self.codex = Codex(p, view.summary, book_codes=dict(view.book_codes))
+        self.codex = Codex(p, view.summary, book_codes=view.book_codes)
         self.codex.set_foot(SeasonPanel(view.season, view.year, p))
         for title, chapter in CHAPTERS.items():
             if chapter.shown(view):

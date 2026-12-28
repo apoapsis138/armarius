@@ -26,7 +26,7 @@ import logging
 import socket
 import threading
 import time
-from collections.abc import Callable, Coroutine, Mapping
+from collections.abc import Callable, Coroutine
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from functools import partial
@@ -35,6 +35,7 @@ from typing import Any
 
 from aiohttp import WSMsgType, web
 
+from ..catalog import SHIPPED_CODES, BookCodes
 from ..commands import (
     Applied,
     BotchDice,
@@ -867,11 +868,10 @@ class RemoteHost:
                     refused = Refused(
                         "stale", "That seat's role has changed since it asked."
                     )
-                    codes = self._writer.book_codes_at()
                     answer = (
-                        _question_message(msg, refused, codes)
+                        _question_message(msg, refused, SHIPPED_CODES)
                         if isinstance(msg, QuestionMessage)
-                        else _result_message(msg.request_id, refused, codes)
+                        else _result_message(msg.request_id, refused)
                     )
                     await self._send_safe(session, answer)
                     await self._push_view(session, always=True)
@@ -1167,15 +1167,15 @@ class RemoteHost:
 
     def _ask_writer(
         self, session: _Session, msg: QuestionMessage
-    ) -> tuple[BotchDice | tuple[Check, ...] | Refused, Mapping[str, str]]:
+    ) -> tuple[BotchDice | tuple[Check, ...] | Refused, BookCodes]:
         """The writer's answer and its active book codes, read from the saga as
         it is now. For the worker alone."""
         assert self._reader is not None and session.seat_id is not None
         seat_id = session.seat_id
         if self._live_state(session) is None:
-            return Refused("revoked", "That seat has been closed."), {}
+            return Refused("revoked", "That seat has been closed."), SHIPPED_CODES
         with self._reader.snapshot():
-            book_codes = self._writer.catalog_for(self._reader).book_codes
+            book_codes = self._writer.catalog_for(self._reader).codes
             match msg:
                 case BaseBotchDiceMsg():
                     answer: BotchDice | tuple[Check, ...] | Refused = (
@@ -1289,15 +1289,9 @@ class RemoteHost:
             # In a task of its own, since closing cancels this one.
             self._spawn(self._close_session(session))
             return
-        counter = (
-            result.event.change_counter
-            if isinstance(result, Applied) and result.event is not None
-            else None
-        )
-        book_codes = self._writer.book_codes_at(counter)
         await self._send_safe(
             session,
-            _result_message(msg.request_id, result, book_codes),
+            _result_message(msg.request_id, result),
             # The seat may not be able to read what the answer is about in the
             # role it has been given since.
             require_role=msg.as_role if discloses else None,
@@ -1330,7 +1324,7 @@ def _refusal(refused: InviteError, otherwise: ErrorCode) -> WireProtocolError:
 def _question_message(
     msg: QuestionMessage,
     answer: BotchDice | tuple[Check, ...] | Refused,
-    book_codes: Mapping[str, str],
+    book_codes: BookCodes,
 ) -> ServerMessage:
     match answer:
         case Refused():
@@ -1356,19 +1350,17 @@ def _question_message(
 
 
 def _check_messages(
-    checks: tuple[Check, ...], book_codes: Mapping[str, str]
+    checks: tuple[Check, ...], book_codes: BookCodes
 ) -> list[CheckMsg] | None:
     return [CheckMsg.of(check, book_codes) for check in checks] or None
 
 
-def _result_message(
-    request_id: str, result: Result, book_codes: Mapping[str, str]
-) -> ServerMessage:
+def _result_message(request_id: str, result: Result) -> ServerMessage:
     match result:
         case Applied():
             rolls = (
                 [
-                    RollSummary.of(roll, roll_id, book_codes)
+                    RollSummary.of(roll, roll_id, result.book_codes)
                     for roll, roll_id in zip(result.rolls, result.roll_ids, strict=True)
                 ]
                 if result.rolls
@@ -1381,7 +1373,7 @@ def _result_message(
                 ),
                 created_id=result.created_id,
                 rolls=rolls,
-                checks=_check_messages(result.checks, book_codes),
+                checks=_check_messages(result.checks, result.book_codes),
             )
         case NeedsConfirmation():
             return CommandNeedsConfirmationMsg(
@@ -1396,5 +1388,5 @@ def _result_message(
                 request_id=request_id,
                 reason=result.reason,
                 words=result.words,
-                checks=_check_messages(result.checks, book_codes),
+                checks=_check_messages(result.checks, result.book_codes),
             )

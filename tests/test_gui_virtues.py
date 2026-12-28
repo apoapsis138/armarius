@@ -609,6 +609,16 @@ def _covenant_rules_entries() -> tuple[SourceEntry, ...]:
             },
         ),
         _entry(
+            "cr:vf_charter_oath",
+            {
+                "kind": "virtue",
+                "name": "Charter Oath",
+                "size": "minor",
+                "category": "general",
+                "page": 4,
+            },
+        ),
+        _entry(
             "cr:ab_law",
             {
                 "kind": "ability",
@@ -673,14 +683,18 @@ def _assert_abbreviations_in_theme(
         assert field is not None
         items = _combo_items(field)
         assert "CR" in items and "DE" in items and "Covenant Rules" not in items
-        for row in range(field.list.count()):
-            item = field.list.item(row)
-            if item and item.text().startswith("Voice of the Council"):
-                field.list.setCurrentRow(row)
-                break
-        QApplication.processEvents()
-        assert "Source: CR" in _plain(field.facts)
-        assert "Covenant Rules" not in _plain(field.facts)
+        for title, expected in (
+            ("Charter Oath", "Source: CR p. 4"),
+            ("Voice of the Council", "Source: CR"),
+        ):
+            for row in range(field.list.count()):
+                item = field.list.item(row)
+                if item and item.text().startswith(title):
+                    field.list.setCurrentRow(row)
+                    break
+            QApplication.processEvents()
+            said = _plain(field.facts)
+            assert said.endswith(expected) and "Covenant Rules" not in said
         box.reject()
 
     answers(window, inspect_picker)

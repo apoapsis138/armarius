@@ -492,7 +492,7 @@ def spells(context: SeenContext) -> tuple[Entry, ...]:
                 Fact(label="Level", value=str(spell.level)),
                 Fact(
                     label="Book",
-                    value=context.catalog.book_code(spell.citation.book),
+                    value=context.catalog.book_code(spell.citation),
                 ),
             ),
             citation=spell.citation,
@@ -738,7 +738,7 @@ def character_sheet(
         saga_name=viewed.saga.name,
         season=viewed.saga.season,
         year=viewed.saga.year,
-        book_codes=tuple(catalog.book_codes.items()),
+        book_codes=catalog.codes,
         id=character.id,
         play_state=character.play_state,
         move=_move(viewed.seen),

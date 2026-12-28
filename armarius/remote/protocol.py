@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import base64
 import json
-from collections.abc import Mapping
 from dataclasses import replace
 from typing import Annotated, Any, Literal, cast
 
@@ -28,7 +27,7 @@ from pydantic import (
     model_validator,
 )
 
-from ..catalog import BeingKind, EntryRef
+from ..catalog import BeingKind, BookCodes, EntryRef
 from ..commands import (
     AdvanceSeason,
     AwardConfidence,
@@ -1278,7 +1277,7 @@ class LineMsg(_WireModel):
     cited: CitedText
 
     @classmethod
-    def of(cls, line: Line, book_codes: Mapping[str, str]) -> LineMsg:
+    def of(cls, line: Line, book_codes: BookCodes) -> LineMsg:
         return cls(
             source_id=line.source_id,
             label=line.label,
@@ -1286,7 +1285,7 @@ class LineMsg(_WireModel):
             book=line.citation.book,
             page=line.citation.page,
             verified=line.citation.verified,
-            cited=line.citation.printed_with(book_codes),
+            cited=book_codes.cite(line.citation),
         )
 
 
@@ -1325,7 +1324,7 @@ class RollSummary(_WireModel):
     margin: int | None = None
 
     @classmethod
-    def of(cls, roll: Roll, roll_id: str, book_codes: Mapping[str, str]) -> RollSummary:
+    def of(cls, roll: Roll, roll_id: str, book_codes: BookCodes) -> RollSummary:
         outcome, always = roll.outcome, roll.breakdown.always_botches
         return cls(
             id=roll_id,
@@ -1381,7 +1380,7 @@ class BudgetMsg(_WireModel):
     lines: list[LineMsg]
 
     @classmethod
-    def of(cls, budget: Breakdown, book_codes: Mapping[str, str]) -> BudgetMsg:
+    def of(cls, budget: Breakdown, book_codes: BookCodes) -> BudgetMsg:
         return cls(
             total=budget.total,
             lines=[LineMsg.of(line, book_codes) for line in budget.lines],
@@ -1406,7 +1405,7 @@ class CheckMsg(_WireModel):
     pending: list[LineMsg] = Field(default_factory=list[LineMsg])
 
     @classmethod
-    def of(cls, check: Check, book_codes: Mapping[str, str]) -> CheckMsg:
+    def of(cls, check: Check, book_codes: BookCodes) -> CheckMsg:
         return cls(
             step=check.step,
             mark=check.mark,
@@ -1414,7 +1413,7 @@ class CheckMsg(_WireModel):
             book=check.citation.book,
             page=check.citation.page,
             verified=check.citation.verified,
-            cited=check.citation.printed_with(book_codes),
+            cited=book_codes.cite(check.citation),
             budget=check.budget and BudgetMsg.of(check.budget, book_codes),
             limit=check.limit and BudgetMsg.of(check.limit, book_codes),
             pending=[LineMsg.of(line, book_codes) for line in check.pending],

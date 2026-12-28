@@ -36,7 +36,7 @@ from creation_kit import (
 from rules_kit import MUNDANE
 
 from armarius.catalog import (
-    BOOK_CODES,
+    SHIPPED_CODES,
     Ability,
     CreationStage,
     EntryRef,
@@ -162,7 +162,7 @@ def test_any_zero_with_an_ability_they_are_careless_with_is_a_botch(
     assert isinstance(rolled, Applied)
     [roll] = rolled.rolls
     assert (roll.botches, roll.botched) == (botches, botches > 0)
-    always = RollSummary.of(roll, "r1", BOOK_CODES).always_botches
+    always = RollSummary.of(roll, "r1", SHIPPED_CODES).always_botches
     assert (always and always.label) == (
         "Careless with Brawl" if ability == BRAWL else None
     )

@@ -21,7 +21,14 @@ from sources_kit import (
 )
 
 from armarius.catalog import load_definitive_edition, load_pack
-from armarius.commands import AddEmptySource, Applied, Desk, EditSource, SwitchSource
+from armarius.commands import (
+    AddEmptySource,
+    AddSource,
+    Applied,
+    Desk,
+    EditSource,
+    SwitchSource,
+)
 from armarius.records import SagaSource, TakenEntry
 from armarius.store import (
     InvalidRecord,
@@ -67,6 +74,14 @@ def test_a_new_source_is_empty_and_in_play_under_a_prefix_no_other_has(
         ):
             dup = AddEmptySource(actor=Desk(), abbreviation="ZZ", title=title)
             assert_refused_unchanged(writer, path, dup)
+            dup_pack = AddSource(
+                actor=Desk(),
+                prefix="dup_pack",
+                abbreviation="ZZ",
+                title=title,
+                entries=(),
+            )
+            assert_refused_unchanged(writer, path, dup_pack)
         catalog = played(writer, path)
     _, *made = own_sources(path)
     assert [(each.prefix, each.title) for each in made] == [

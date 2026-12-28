@@ -27,6 +27,7 @@ from .shapes import (
     BOOK_CODES,
     NAME_BLANK,
     Authored,
+    BookCodes,
     CatalogEntry,
     Citation,
     EntryRef,
@@ -95,8 +96,13 @@ class Catalog:
     #: The saga's own sources that aren't. Only names and text are read from
     #: them, by `known`.
     out_of_play: tuple[OutOfPlay, ...] = ()
-    #: Book and Saga source titles mapped to their short codes (Registry).
+    #: Authored book and Saga source titles mapped to short codes; missing keys
+    #: fall back to the authored title.
     book_codes: Mapping[str, str] = field(default_factory=lambda: BOOK_CODES)
+    #: Saga source prefixes mapped to short codes so entries from distinct
+    #: sources never collide on shared authored book titles.
+    pack_codes: Mapping[str, str] = field(default_factory=dict[str, str])
+    _codes: BookCodes = field(init=False, repr=False, compare=False)
     _hash: int = field(init=False, repr=False, compare=False)
     _tables_by_measure: Mapping[TableMeasure, tuple[CitedTable, ...]] = field(
         init=False, repr=False, compare=False
@@ -158,7 +164,14 @@ class Catalog:
         object.__setattr__(self, "entries", frozen)
         object.__setattr__(self, "packs", frozen_packs)
         frozen_codes = MappingProxyType(dict(self.book_codes))
+        frozen_pack_codes = MappingProxyType(dict(self.pack_codes))
+        codes = BookCodes(
+            books=tuple(sorted(frozen_codes.items())),
+            packs=tuple(sorted(frozen_pack_codes.items())),
+        )
         object.__setattr__(self, "book_codes", frozen_codes)
+        object.__setattr__(self, "pack_codes", frozen_pack_codes)
+        object.__setattr__(self, "_codes", codes)
         object.__setattr__(self, "_allowances", MappingProxyType(allowances))
         object.__setattr__(self, "_ability_types", MappingProxyType(ability_types))
         object.__setattr__(self, "_arts", MappingProxyType(arts))
@@ -178,7 +191,7 @@ class Catalog:
                 (
                     tuple(sorted(frozen.items())),
                     tuple(sorted(frozen_packs.items())),
-                    tuple(sorted(frozen_codes.items())),
+                    codes,
                 )
             ),
         )
@@ -186,24 +199,35 @@ class Catalog:
     def __hash__(self) -> int:
         return self._hash
 
-    def book_code(self, book: str) -> str:
-        """The short code for `book` (a shipped book or Saga source title), or
-        `book` itself when it has none."""
+    @property
+    def codes(self) -> BookCodes:
+        """The immutable citation code lookup (by source prefix and book title)."""
+        return self._codes
+
+    def book_code(self, book: Citation | str) -> str:
+        """The short code for `book` (a `Citation` or authored title), or the
+        title itself when it has none."""
+        if isinstance(book, Citation):
+            return self._codes.code_for(book)
         return self.book_codes.get(book) or book
 
     def cite(self, citation: Citation) -> str:
-        """`citation` in its compact form using this catalog's `book_codes`."""
+        """`citation` in its compact form using source prefix and book codes."""
+        return self._codes.cite(citation)
+
+    def cite_book(self, citation: Citation) -> str:
+        """`citation` shortened by book/source title alone, without substituting
+        an entry's own source prefix for another authored book title."""
         return citation.printed_with(self.book_codes)
 
     def grant_citation(self, by: str, book: str, page: int | None) -> Citation:
-        """The citation for a saved grant: the giver's current book if known,
-        falling back to the saved `book`."""
+        """The citation for a saved grant: the giver's current citation if
+        known (keeping book, page and source prefix together), falling back to
+        the saved `book` and `page`."""
         giver = self.known(by) if by else None
-        return Citation(
-            book=giver.citation.book if giver is not None else book,
-            page=page,
-            verified=False,
-        )
+        if giver is not None:
+            return replace(giver.citation, verified=False)
+        return Citation(book=book, page=page, verified=False)
 
     def get(self, entry_id: str) -> CatalogEntry | None:
         """The entry in play with that id."""

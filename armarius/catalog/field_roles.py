@@ -169,7 +169,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "place_of_origin religion title_profession height weight hair "
                 "eyes handedness appearance biography",
             ),
-            Citation: _f(plain="book page verified"),
+            Citation: _f(plain="book page verified pack"),
             HasState: _f(plain="state"),
             InCircumstance: _f(plain="circumstance"),
             OtherPersonIs: _f("of_house", plain="is_a or_trained_in parma_protects"),

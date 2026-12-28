@@ -197,7 +197,7 @@ def _view(
     playing = source.prefix in catalog.packs
     names = [holder((who, having)) for who, having in held if kept in having]
     facts = (
-        Fact(label="Source", value=_cited(source, entry)),
+        Fact(label="Source", value=_cited(source, entry, catalog)),
         *((Fact(label="Held by", value=", ".join(names)),) if names else ()),
     )
     out = why_not_played(source, catalog)
@@ -235,13 +235,13 @@ def _view(
     )
 
 
-def _cited(source: SagaSource, entry: CatalogEntry | None) -> str:
+def _cited(source: SagaSource, entry: CatalogEntry | None, catalog: Catalog) -> str:
     """`source`, with the page `entry` gives, if any, and its book if another."""
     if entry is None or entry.citation.page is None:
         return source.title
     if entry.citation.book == source.title:
         return f"{source.title}, p. {entry.citation.page}"
-    return f"{source.title} ({entry.citation.in_full})"
+    return f"{source.title} ({catalog.cite_book(entry.citation)})"
 
 
 def _read(

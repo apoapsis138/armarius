@@ -21,6 +21,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QScrollArea
 
+from armarius.catalog import SHIPPED_CODES
 from armarius.commands import (
     AdvanceSeason,
     Applied,
@@ -55,7 +56,7 @@ def test_a_features_page_opens_in_the_shell_and_is_drawn_again_on_a_change(
                 saga_name="Durenmar",
                 season="Winter",
                 year=1221,
-                book_codes=(),
+                book_codes=SHIPPED_CODES,
             ),
             page,
         )

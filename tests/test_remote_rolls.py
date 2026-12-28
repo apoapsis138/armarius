@@ -33,6 +33,7 @@ from armarius.catalog import (
     source_entries,
 )
 from armarius.commands import (
+    AddEmptySource,
     AddSource,
     Applied,
     ChooseHouse,
@@ -788,6 +789,7 @@ async def _assert_unpaged_roll_and_checks_over_wire(
     )
     assert "page" not in keen_botch and base_botch["page"] == 7
     assert keen_botch["cited"] == "HR" and base_botch["cited"] == "DE p. 7"
+    assert b"Secret Rules" not in botch_raw and b'"SR"' not in botch_raw
     assert (
         next(line.page for line in botch_msg.lines if line.label == "Keen Table Eye")
         is None
@@ -807,6 +809,7 @@ async def _assert_unpaged_roll_and_checks_over_wire(
         if line["label"] == "Keen Table Eye"
     )
     assert "page" not in keen_line and keen_line["cited"] == "HR"
+    assert b"Secret Rules" not in roll_raw and b'"SR"' not in roll_raw
     assert any(
         line.label == "Keen Table Eye" and line.page is None and line.cited == "HR"
         for line in roll_msg.rolls[0].lines
@@ -838,6 +841,7 @@ async def _assert_unpaged_roll_and_checks_over_wire(
     house_msg = next(c for c in checks_msg.checks if c.step == "House")
     assert house_msg.page is None and house_msg.pending[0].page is None
     assert house_msg.cited == "HR" and house_msg.pending[0].cited == "HR"
+    assert b"Secret Rules" not in checks_raw and b'"SR"' not in checks_raw
 
 
 async def test_unpaged_and_paged_entries_round_trip_over_remote_wire(
@@ -895,6 +899,12 @@ async def test_unpaged_and_paged_entries_round_trip_over_remote_wire(
                     title="House Rules",
                     entries=pack_entries,
                 )
+            ).result(5),
+            Applied,
+        )
+        assert isinstance(
+            writer.submit(
+                AddEmptySource(actor=Desk(), abbreviation="SR", title="Secret Rules")
             ).result(5),
             Applied,
         )

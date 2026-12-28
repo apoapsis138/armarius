@@ -657,11 +657,13 @@ def _abilities(
 
 def _listed_house(catalog: Catalog, house: House, *, marked: bool = False) -> Entry:
     label = house_marked(house, catalog) if marked else house.label()
+    details = house_summary(house, catalog)
+    source = Fact(label="Source", value=catalog.cite(house.text_citation))
     return Entry(
         key=house.id,
         cells=(label,),
         citation=house.text_citation,
-        details=house_summary(house, catalog),
+        details=replace(details, facts=(*details.facts, source)),
     )
 
 
@@ -669,7 +671,7 @@ def _listed_kind(catalog: Catalog, kind: MythicCompanionKind) -> Entry:
     """The kind by the Virtue that says they are of it."""
     virtue = catalog.get(kind.type_virtue)
     if isinstance(virtue, VirtueOrFlaw):
-        return replace(listed_entry(virtue, catalog.book_codes), key=kind.id)
+        return replace(listed_entry(virtue, catalog), key=kind.id)
     name = kind.label()
     facts = (Fact(label="Name", value=name),)
     return Entry(key=kind.id, cells=(name,), details=Summary(title=name, facts=facts))

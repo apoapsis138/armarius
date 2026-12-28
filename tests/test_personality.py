@@ -917,7 +917,7 @@ def test_an_entry_may_hold_a_personality_roll_to_a_most(
     total = int(said.partition("counted as ")[2].split()[0] if "," in said else said)
     assert (made.total, made.outcome) == (total, (total >= 6, total - 6))
     assert f" = {said} vs 6" in dice_line(made, "Brave +1")
-    told = RollSummary.of(made, "r1", catalog.book_codes)
+    told = RollSummary.of(made, "r1", catalog.codes)
     assert (told.total, told.most and told.most.label) == (total, most)
 
     heard = ask(

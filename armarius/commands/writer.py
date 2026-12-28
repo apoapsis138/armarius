@@ -38,7 +38,13 @@ from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..catalog import Catalog, catalog_problem, load_definitive_edition, saga_catalog
+from ..catalog import (
+    BookCodes,
+    Catalog,
+    catalog_problem,
+    load_definitive_edition,
+    saga_catalog,
+)
 from ..records import Record
 from ..rules import Check
 from ..rules.dice import DieSource
@@ -176,18 +182,6 @@ class SingleWriter:
                     return catalog
             # It reads the saga as it was before any that is still kept.
             return saga_catalog(self._books, saga.saga_sources())
-
-    def book_codes_at(self, change_counter: int | None = None) -> Mapping[str, str]:
-        """The book and Saga source codes active at `change_counter`, or the
-        latest catalog's codes when None."""
-        catalogs = self._catalogs
-        if not catalogs:
-            return self._books.book_codes
-        if change_counter is not None:
-            for since, catalog in reversed(catalogs):
-                if since <= change_counter:
-                    return catalog.book_codes
-        return catalogs[-1][1].book_codes
 
     def _play_by(self, catalog: Catalog, since: int) -> None:
         """Have the saga played by `catalog` from that change on. Called before
@@ -409,13 +403,13 @@ class SingleWriter:
                 try:
                     words = command.apply(change)
                     if tx.change_counter is None:
-                        return _applied(None, rolls, checks)
+                        return _applied(None, rolls, checks, catalog.codes)
                     if tx.sources:
                         catalog = self._catalog_with(tx.sources, store, catalog)
                     _record_commit(tx, command, viewer, words)
                 except Refusal as error:
                     raise _Refuse(
-                        Refused("invalid", str(error), tuple(checks))
+                        Refused("invalid", str(error), tuple(checks), catalog.codes)
                     ) from error
                 except StoreError as error:
                     raise _Refuse(store_error_refusal(error)) from error
@@ -445,7 +439,7 @@ class SingleWriter:
             _publish_or_clear_snapshot(staged_snapshot, store.path)
         # An id could be put back for another character.
         self._drop_rolls(lambda character_id, _: character_id in removed)
-        return _applied(event, rolls, checks, created_id)
+        return _applied(event, rolls, checks, catalog.codes, created_id)
 
     def _catalog_with(
         self, changed: Collection[str], store: SagaStore, before: Catalog
@@ -614,6 +608,7 @@ def _applied(
     event: ChangeEvent | None,
     rolls: Sequence[RollEvent],
     checks: Sequence[Check],
+    book_codes: BookCodes,
     created_id: str | None = None,
 ) -> Applied:
     return Applied(
@@ -622,6 +617,7 @@ def _applied(
         tuple(made.id for made in rolls),
         created_id=created_id,
         checks=tuple(checks),
+        book_codes=book_codes,
     )
 
 

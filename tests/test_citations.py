@@ -13,6 +13,7 @@ from creation_kit import send
 
 from armarius.catalog import (
     DE_BOOK,
+    SHIPPED_CODES,
     Citation,
     EntryRef,
     load_definitive_edition,
@@ -29,6 +30,7 @@ from armarius.commands import (
 )
 from armarius.gui.widgets.inspector import summary_markup
 from armarius.port import Entry, Summary, character_sheet
+from armarius.port.houses import EditHouseForm
 from armarius.port.learned import AddAbilityForm
 from armarius.port.starting_spells import AddSpellsForm
 from armarius.port.taking import AddVirtuesForm
@@ -90,7 +92,9 @@ def test_a_citation_reads_the_books_code_or_its_full_title(
     citation = Citation(book=book, page=page, verified=page is not None)
     assert citation.printed == shown
     assert citation.in_full == full
-    markup = summary_markup(Summary(title="An entry"), citation=citation)
+    markup = summary_markup(
+        Summary(title="An entry"), citation=citation, book_codes=SHIPPED_CODES
+    )
     assert f"[i]{full}[/i]" in markup
 
 
@@ -406,6 +410,16 @@ def test_saga_source_abbreviations_reach_sheet_pickers_and_facets(
                 "ritual": False,
             },
         ),
+        _entry(
+            "cr:house_charter",
+            {
+                "kind": "house",
+                "name": "Charter",
+                "page": 4,
+                "grants": {"entries": [{"id": "vf_tough"}]},
+                "warping": {"points": 1, "condition": "Always."},
+            },
+        ),
     )
     source = SagaSource(
         id="src-cr",
@@ -417,7 +431,7 @@ def test_saga_source_abbreviations_reach_sheet_pickers_and_facets(
     )
     catalog = saga_catalog(load_definitive_edition(), (source,))
     grant = Grant(
-        by="cr:vf_voice",
+        by="cr:house_charter",
         reason="free from Covenant Charter",
         book="Covenant Rules",
         page=4,
@@ -448,7 +462,8 @@ def test_saga_source_abbreviations_reach_sheet_pickers_and_facets(
     with SagaReader.open(path) as saga:
         sheet = character_sheet(saga, player, magus.id, catalog)
         assert sheet is not None
-        assert dict(sheet.book_codes)["Covenant Rules"] == "CR"
+        assert dict(sheet.book_codes.books)["Covenant Rules"] == "CR"
+        assert dict(sheet.book_codes.packs)["cr"] == "CR"
         sec = {section.key: section for section in sheet.sections}
         assert {e.key: _facets(e)["Book"] for e in sec["spells"].entries} == {
             "spell_pilum_of_fire": "DE",
@@ -487,3 +502,9 @@ def test_saga_source_abbreviations_reach_sheet_pickers_and_facets(
         sp = next(iter(sp_req.asked().questions[0].listing.entries))
         assert _facets(sp)["Book"] == "DE"
         assert _facts(sp)["Source"].startswith("DE p. ")
+        house_req = EditHouseForm(character_id=magus.id).request(saga, player, catalog)
+        assert (
+            house_req is not None and house_req.asked().questions[0].listing is not None
+        )
+        houses = {e.key: e for e in house_req.asked().questions[0].listing.entries}
+        assert _facts(houses["cr:house_charter"])["Source"] == "CR p. 4"

@@ -67,7 +67,7 @@ def saga_catalog(books: Catalog, sources: Sequence[SagaSource]) -> Catalog:
     dependants, and the rest of the saga reads on without it."""
     if not sources:
         return books
-    read = {source.id: _read(source) for source in sources}
+    read = {source.id: _read(source, books.book_codes) for source in sources}
     playing = [s for s in sources if s.in_play and not read[s.id].problem]
     known = _known_by(books, read)
     waiting = {
@@ -94,7 +94,8 @@ def saga_catalog(books: Catalog, sources: Sequence[SagaSource]) -> Catalog:
     return replace(
         catalog,
         out_of_play=out,
-        book_codes=_book_codes(books, sources, catalog.packs, read),
+        book_codes=_book_codes(books, sources, catalog.packs),
+        pack_codes=_pack_codes(sources),
     )
 
 
@@ -102,26 +103,27 @@ def _book_codes(
     books: Catalog,
     sources: Sequence[SagaSource],
     in_play_prefixes: Collection[str],
-    read: Mapping[str, _Read],
 ) -> Mapping[str, str]:
-    """Shipped book codes plus each Saga source's title and its own non-shipped
-    entry books mapped to its abbreviation. In-play sources override out-of-play
-    ones, a source's own title overrides another source's entry book, and
-    shipped book codes are never overwritten."""
-    out = tuple(source for source in sources if source.prefix not in in_play_prefixes)
-    playing = tuple(source for source in sources if source.prefix in in_play_prefixes)
-    ordered = (*out, *playing)
-    codes: dict[str, str] = {}
-    for source in ordered:
-        if not (abbr := source.abbreviation.strip()):
-            continue
-        for _, entry in read[source.id].entries:
-            if entry.citation.book not in books.book_codes:
-                codes[entry.citation.book] = abbr
-    for source in ordered:
-        if abbr := source.abbreviation.strip():
-            codes[source.title] = abbr
+    """Shipped book codes plus each Saga source's title mapped to its
+    abbreviation. In-play sources override out-of-play ones, and shipped book
+    codes are never overwritten."""
+    out = (source for source in sources if source.prefix not in in_play_prefixes)
+    playing = (source for source in sources if source.prefix in in_play_prefixes)
+    codes = {
+        source.title: abbr
+        for source in (*out, *playing)
+        if (abbr := source.abbreviation.strip())
+    }
     return codes | dict(books.book_codes)
+
+
+def _pack_codes(sources: Sequence[SagaSource]) -> Mapping[str, str]:
+    """Each Saga source's unique prefix mapped to its abbreviation."""
+    return {
+        source.prefix: abbr
+        for source in sources
+        if (abbr := source.abbreviation.strip())
+    }
 
 
 def problem_if_played(
@@ -328,13 +330,18 @@ def used_by(
     return [each for each in sources if each.id != source.id and each.prefix in used]
 
 
-def _read(source: SagaSource) -> _Read:
+def _read(source: SagaSource, shipped_books: Mapping[str, str] = BOOK_CODES) -> _Read:
     entries: list[Labelled] = []
     problems: list[str] = []
     for kept in source.entries:
         label = ": ".join(titled(kept))
         try:
-            entries.append((label, entry_of(kept)))
+            entry = entry_of(kept)
+            if entry.citation.book not in shipped_books:
+                entry = replace(
+                    entry, citation=replace(entry.citation, pack=source.prefix)
+                )
+            entries.append((label, entry))
         except CatalogError as error:
             problems.append(str(error))
     return _Read(tuple(entries), "\n".join(problems))
@@ -374,8 +381,6 @@ def title_problem(
     if not effective:
         return ""
     asked = NonBlankText(effective)
-    if editing is not None and asked == NonBlankText(editing.title):
-        return ""
     shipped = {NonBlankText(name) for name in (*BOOK_CODES, *BOOK_TITLES.values())}
     if asked in shipped:
         return f"{asked.text} is already a book's title."

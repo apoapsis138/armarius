@@ -720,82 +720,114 @@ def test_the_definitive_edition_is_read_once_and_cannot_be_changed():
 def _assert_pack_and_rename_citations(
     shipped: Catalog, source: SagaSource, de: Citation
 ) -> None:
-    pack_entries = (
-        SourceEntry(
-            id="pp:vf_local",
+    def _virtue(
+        entry_id: str, book: str, page: int, verified: bool = False
+    ) -> SourceEntry:
+        return SourceEntry(
+            id=entry_id,
             entry=json.dumps(
                 {
-                    "id": "pp:vf_local",
+                    "id": entry_id,
                     "kind": "virtue",
-                    "name": "Local Rule",
+                    "name": entry_id,
                     "size": "minor",
                     "category": "general",
-                    "book": "Practice Pack",
-                    "page": 4,
-                    "verified": False,
+                    "book": book,
+                    "page": page,
+                    "verified": verified,
                 }
             ),
-        ),
-        SourceEntry(
-            id="pp:vf_de_ref",
-            entry=json.dumps(
-                {
-                    "id": "pp:vf_de_ref",
-                    "kind": "virtue",
-                    "name": "Shipped Ref",
-                    "size": "minor",
-                    "category": "general",
-                    "book": DE_BOOK,
-                    "page": 113,
-                    "verified": True,
-                }
-            ),
-        ),
-    )
-    imported = SagaSource(
+        )
+
+    # Two packs authoring the same book title, plus a third source titled after
+    # that book, never collide because each entry carries its own source prefix.
+    pack_pp = SagaSource(
         id="src-pp",
         prefix="pp",
         title="My Pack",
         abbreviation="PP",
         in_play=True,
-        entries=pack_entries,
+        entries=(
+            _virtue("pp:vf_local", "Practice Pack", 4),
+            _virtue("pp:vf_de", DE_BOOK, 113, True),
+        ),
     )
-    with_pack = saga_catalog(shipped, (imported,))
+    pack_qq = SagaSource(
+        id="src-qq",
+        prefix="qq",
+        title="Second Pack",
+        abbreviation="QQ",
+        in_play=True,
+        entries=(_virtue("qq:vf_other", "Practice Pack", 9),),
+    )
+    pack_xx = SagaSource(
+        id="src-xx",
+        prefix="xx",
+        title="Practice Pack",
+        abbreviation="XX",
+        in_play=True,
+        entries=(),
+    )
+    with_packs = saga_catalog(shipped, (pack_pp, pack_qq, pack_xx))
+    pp_entry, qq_entry, de_entry = (
+        with_packs.get("pp:vf_local"),
+        with_packs.get("qq:vf_other"),
+        with_packs.get("pp:vf_de"),
+    )
+    assert pp_entry is not None and qq_entry is not None and de_entry is not None
     assert (
-        with_pack.cite(Citation(book="Practice Pack", page=4, verified=False))
-        == "PP p. 4"
-    )
-    assert with_pack.cite(de) == "DE p. 113"
+        with_packs.cite(pp_entry.citation),
+        with_packs.book_code(pp_entry.citation),
+    ) == ("PP p. 4", "PP")
+    assert (
+        with_packs.cite(qq_entry.citation),
+        with_packs.book_code(qq_entry.citation),
+    ) == ("QQ p. 9", "QQ")
+    assert (
+        with_packs.cite(de_entry.citation),
+        with_packs.cite_book(de_entry.citation),
+    ) == ("DE p. 113", "DE p. 113")
 
+    # Legacy sagas with two sources sharing a title still cite each by its own prefix.
+    dup_a = SagaSource(
+        id="src-a",
+        prefix="a",
+        title="House Rules",
+        abbreviation="HR",
+        in_play=True,
+        entries=(_virtue("a:vf_one", "House Rules", 4),),
+    )
+    dup_b = SagaSource(
+        id="src-b",
+        prefix="b",
+        title="House Rules",
+        abbreviation="H2",
+        in_play=True,
+        entries=(_virtue("b:vf_two", "House Rules", 4),),
+    )
+    with_dups = saga_catalog(shipped, (dup_a, dup_b))
+    e_a, e_b = with_dups.get("a:vf_one"), with_dups.get("b:vf_two")
+    assert e_a is not None and e_b is not None
+    assert (with_dups.cite(e_a.citation), with_dups.cite(e_b.citation)) == (
+        "HR p. 4",
+        "H2 p. 4",
+    )
+
+    # A grant whose giver changed both book and page takes the giver's whole citation.
     renamed = replace(
         source,
         title="New Rules",
         abbreviation="NR",
-        entries=(
-            SourceEntry(
-                id="covenant_rules:vf_lore",
-                entry=json.dumps(
-                    {
-                        "id": "covenant_rules:vf_lore",
-                        "kind": "virtue",
-                        "name": "Covenant Lore-Master",
-                        "size": "minor",
-                        "category": "general",
-                        "book": "New Rules",
-                        "page": 4,
-                        "verified": False,
-                    }
-                ),
-            ),
-        ),
+        entries=(_virtue("covenant_rules:vf_lore", "New Rules", 30),),
     )
     with_renamed = saga_catalog(shipped, (renamed,))
     stale_grant = with_renamed.grant_citation(
-        "covenant_rules:vf_lore", "Covenant Rules", 4
+        "covenant_rules:vf_lore", "Covenant Rules", 12
     )
-    assert (stale_grant.book, with_renamed.cite(stale_grant)) == (
+    assert (stale_grant.book, stale_grant.page, with_renamed.cite(stale_grant)) == (
         "New Rules",
-        "NR p. 4",
+        30,
+        "NR p. 30",
     )
 
 

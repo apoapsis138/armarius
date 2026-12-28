@@ -10,7 +10,7 @@ buttons do goes back through the window, which draws the page again.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from functools import partial
 
@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..artwork import Concept, art_symbol
-from ..catalog import BOOK_CODES
+from ..catalog import BookCodes
 from ..markup import escape
 from ..port import (
     Act,
@@ -84,7 +84,7 @@ class WorksheetPage(QWidget):
         super().__init__()
         self.sheet, self.p, self.ask, self.table_actions = sheet, p, ask, actions
         self.header = PageHeader(sheet.name, sheet.subtitle, p, "character")
-        self.codex = Codex(p, sheet.summary, book_codes=dict(sheet.book_codes))
+        self.codex = Codex(p, sheet.summary, book_codes=sheet.book_codes)
         self.codex.before_turn = self._flush_on_turn
         entries: dict[Pick, Entry] = {}
         shown: dict[str, Shown] = {}
@@ -290,7 +290,7 @@ class WorksheetPage(QWidget):
             section(
                 "Creation Checks",
                 p,
-                checks_view(step.checks, p, dict(self.sheet.book_codes)),
+                checks_view(step.checks, p, self.sheet.book_codes),
             ),
         )
         return area if strip is None else PinnedPage(heading, area)
@@ -374,9 +374,7 @@ def _lines(passage: Passage, p: Palette) -> TextBlock:
     return TextBlock("\n".join(f"  {escape(it)}" for it in passage.lines), p, mono=True)
 
 
-def checks_view(
-    checks: Sequence[Check], p: Palette, book_codes: Mapping[str, str] = BOOK_CODES
-) -> QWidget:
+def checks_view(checks: Sequence[Check], p: Palette, book_codes: BookCodes) -> QWidget:
     """Each creation check, marked, with the page of its rule at the right."""
     if not checks:
         return book_text("No creation checks at this step.", p)

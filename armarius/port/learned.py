@@ -148,7 +148,7 @@ def _listed(ability: Ability, catalog: Catalog) -> Entry:
         cells=(name, category),
         facets=(
             Fact(label="Category", value=category),
-            Fact(label="Book", value=catalog.book_code(ability.citation.book)),
+            Fact(label="Book", value=catalog.book_code(ability.citation)),
         ),
         citation=ability.citation,
         details=with_text(
