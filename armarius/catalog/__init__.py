@@ -87,6 +87,7 @@ from .effects import (
     check_target,
 )
 from .entries import (
+    TRADITION_HOUSE_SLOTS,
     ArtEntry,
     CharacteristicEntry,
     Culture,
@@ -246,6 +247,7 @@ __all__ = [
     "STAGE_TOTALS",
     "TABLE_MEASURES",
     "TARGETS",
+    "TRADITION_HOUSE_SLOTS",
     "TYPE_BLANK",
     "Ability",
     "AbilityCap",

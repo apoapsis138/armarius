@@ -847,7 +847,14 @@ _CHANGE = st.one_of(
     kind=st.sampled_from(tuple(LIMITS)),
     strict=st.booleans(),
 )
-@example(steps=[("rules", [TakenEntry(id="vf_rank")] * 2)], kind="grog", strict=True)
+@example(
+    steps=[
+        ("rules", [TakenEntry(id="vf_once")] * 2),
+        ("takes", [TakenEntry(id="vf_slight")]),
+    ],
+    kind="grog",
+    strict=True,
+)
 def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
     sorts: Catalog,
     steps: list[tuple[str, list[TakenEntry]]],

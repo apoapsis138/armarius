@@ -289,7 +289,8 @@ def _validated_choices(
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RemoveSource(SourceCommand):
-    """Take the source and its entries out of the saga."""
+    """Take the source and its entries out of the saga, and forget which of its
+    traditions were switched off, for another source to have its prefix."""
 
     source_id: str
 
@@ -308,6 +309,14 @@ class RemoveSource(SourceCommand):
             )
         _refuse_if_used(source, change, "removed")
         change.write.remove_source(source.id)
+        info = change.saga.info()
+        left = tuple(
+            each
+            for each in info.unoffered_traditions
+            if not each.startswith(f"{source.prefix}:")
+        )
+        if left != info.unoffered_traditions:
+            change.write.set_info(replace(info, unoffered_traditions=left))
         return f"{source.title} was removed from the saga's sources."
 
 
