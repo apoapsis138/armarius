@@ -28,6 +28,7 @@ from .shapes import (
     check_counts,
     check_non_blank,
     check_trimmed,
+    folded,
     naming,
 )
 from .vocabulary import VirtueCategory, VirtueKind, VirtueSize
@@ -63,8 +64,8 @@ class GivenReputation(Authored):
         words may fill a blank of."""
         if NAME_BLANK.search(self.content) and NAME_BLANK.search(other.content):
             return True
-        parts = (re.escape(part) for part in NAME_BLANK.split(self.content)[::2])
-        return re.fullmatch(".+".join(parts), other.content, re.IGNORECASE) is not None
+        parts = map(re.escape, NAME_BLANK.split(folded(self.content))[::2])
+        return re.fullmatch(".+".join(parts), folded(other.content)) is not None
 
 
 def check_given(given: Iterable[GivenReputation]) -> None:

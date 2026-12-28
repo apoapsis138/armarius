@@ -236,7 +236,7 @@ INVALID_ENTRY_CASES: list[tuple[str, dict[str, Any]]] = [
         for name, when in (
             ("a fact while another is so", {"kind": "fact", "fact": _GIFTED}),
             ("a fact by a score", {"kind": "score", "any_of": [_SCORE]}),
-            ("a fact by no score", {"kind": "not", "condition": _ANSWERED}),
+            ("a fact by no answer", {"kind": "not", "condition": _ANSWERED}),
             ("a fact a roll claims", {"kind": "circumstance", "circumstance": "a"}),
             ("a way into a state from a state", _RAGING),
             ("a way into one from no state", {"kind": "not", "condition": _RAGING}),
@@ -444,18 +444,24 @@ BAD_PACK_CASES: list[tuple[dict[str, Any], str]] = [
         "pack.json: entries.1.virtue.grants.reputations: Value error, "
         "the same Reputation could be given twice",
     ),
-    (  # The blank could be filled with the other's words.
-        {
-            "id": "vf_house_known",
-            "grants": {
-                "reputations": [
-                    _gives("table_reputation_local"),
-                    _gives("table_reputation_local", content="{deed}"),
-                ]
+    *(
+        (
+            {
+                "id": "vf_house_known",
+                "grants": {
+                    "reputations": [
+                        _gives("table_reputation_local", content="Great Deeds"),
+                        _gives("table_reputation_local", content=content),
+                    ]
+                },
             },
-        },
-        "pack.json: entries.1.virtue.grants.reputations: Value error, "
-        "the same Reputation could be given twice",
+            "pack.json: entries.1.virtue.grants.reputations: Value error, "
+            "the same Reputation could be given twice",
+        )
+        for content in (
+            "{deed}",  # which the other's words could fill
+            " great  deeds",
+        )
     ),
     (
         {
