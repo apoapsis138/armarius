@@ -31,6 +31,7 @@ from creation_kit import (
     send,
     step_of,
     strict_fixture,  # noqa: F401
+    take_one,
     writer_fixture,  # noqa: F401
 )
 from rules_kit import MUNDANE
@@ -50,7 +51,6 @@ from armarius.commands import (
     RollAbility,
     SingleWriter,
     SpendCreationXp,
-    TakeVirtueOrFlaw,
 )
 from armarius.port.creation import checks_of as creation_checks
 from armarius.port.rolls import dice_line
@@ -106,7 +106,7 @@ AT_SEA = flaw("fish_out_of_water_terrain", ("terrain", "The Sea"))
 
 def take(writer: SingleWriter, path: Path, wanted: TakenEntry) -> Applied | Refused:
     asked = EntryRef(id=wanted.id, choices=wanted.choices)
-    result = send(writer, path, TakeVirtueOrFlaw, entry=asked, picks=())
+    result = send(writer, path, take_one, entry=asked, picks=())
     assert isinstance(result, Applied | Refused)
     return result
 

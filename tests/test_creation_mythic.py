@@ -24,6 +24,7 @@ from creation_kit import (
     place,
     send,
     strict_fixture,  # noqa: F401
+    take_one,
     xp_of,
 )
 
@@ -42,7 +43,6 @@ from armarius.commands import (
     Refused,
     SingleWriter,
     SpendCreationXp,
-    TakeVirtueOrFlaw,
 )
 from armarius.port.houses import StatusVirtueForm
 from armarius.records import (
@@ -352,7 +352,7 @@ def test_changing_kind_takes_back_only_what_the_old_one_gave(
     # Chosen again, each copy stays with what it gave, and another kind takes both.
     by_it = from_copy(now.virtues_and_flaws[1].copy_id, "vf_scholar")
     more = TakenEntry(id="vf_tough", grant=by_it)
-    edit(chooser, path, virtues_and_flaws=(*now.virtues_and_flaws, more))
+    place(chooser, path, virtues_and_flaws=(*now.virtues_and_flaws, more))
     then, _ = held(path)
     send(chooser, path, ChooseMythicKind, kind="kind_ours")
     assert held(path)[0] == then
@@ -436,7 +436,7 @@ def test_what_a_kind_gives_that_they_took_already_is_marked(
 ):
     edit(chooser, path, type="Mythic Companion")
     for own in ("vf_scholar", "vf_slip"):
-        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id=own))
+        send(chooser, path, take_one, entry=EntryRef(id=own))
     result = send(chooser, path, ChooseMythicKind, kind="kind_ours")
     assert isinstance(result, Applied) and result.checks[0].mark == "✘"
     # Naming the Flaw it requires asks for no more than leaving it to the kind.

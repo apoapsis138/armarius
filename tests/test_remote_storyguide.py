@@ -14,6 +14,7 @@ from seat_kit import (
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
     join_and_sign_in,
+    place_ana,
     recv_result,
     saga_path_fixture,  # noqa: F401
     send_json,
@@ -21,7 +22,7 @@ from seat_kit import (
 )
 
 from armarius.commands import SingleWriter
-from armarius.records import AbilityXp, Character, Grant, TakenEntry
+from armarius.records import AbilityXp, Character, Chosen, Grant, TakenEntry
 from armarius.remote import identity as ident
 from armarius.remote.host import RemoteHost
 from armarius.remote.secure import SecureChannel
@@ -38,6 +39,7 @@ TRADITION = Grant(
 #: By their type, or by nothing they hold.
 TYPE = Grant(by="allowance_companion", reason="Companion", book="de")
 GAINED = Grant(gained="gained In Play", reason="A story", book="de")
+NO_SAYING = "An edit can't change what a character was given, or say what gave it."
 
 
 async def _put_ana(
@@ -114,6 +116,54 @@ async def test_a_storyguides_edit_cant_say_that_something_was_given(
     ):
         answer = await _put_ana(channel, saga_path, **forged)
         assert (answer["status"], answer["reason"]) == ("refused", "invalid")
-        assert answer["words"] == "An edit can't say what gave a character something."
+        assert answer["words"] == NO_SAYING
         assert saga_snapshot(saga_path) == before
+    pipe.close_peer()
+
+
+async def test_a_storyguides_edit_cant_change_what_was_given(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+) -> None:
+    """Neither what a kept mark is on, nor a mark that names a copy they hold,
+    the marked copy itself among them."""
+    focus = TakenEntry(
+        id="vf_minor_magical_focus",
+        copy_id="c-focus",
+        choices=(Chosen(blank="focus", value="fire"),),
+        grant=HOUSE,
+    )
+    tough = TakenEntry(id="vf_tough", copy_id="c-tough")
+    aware = AbilityXp(id="ab_awareness", xp=5, granted_xp=5, grants=(HOUSE,))
+    place_ana(writer, saga_path, virtues_and_flaws=(focus, tough), abilities=(aware,))
+    by_tough = Grant(by=tough.id, by_copy=tough.copy_id, reason="Tough", book="de")
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
+    before = saga_snapshot(saga_path)
+    water = replace(focus, choices=(Chosen(blank="focus", value="water"),))
+    for forged in (
+        {"virtues_and_flaws": (water, tough)},
+        {"virtues_and_flaws": (focus, replace(tough, grant=by_tough))},
+        {
+            "virtues_and_flaws": (
+                focus,
+                tough,
+                TakenEntry(
+                    id="vf_second_sight",
+                    grant=replace(by_tough, gained="gained In Play"),
+                ),
+            )
+        },
+        {"abilities": (replace(aware, xp=500, granted_xp=500),)},
+    ):
+        answer = await _put_ana(channel, saga_path, **forged)
+        assert (answer["status"], answer["reason"]) == ("refused", "invalid")
+        assert answer["words"] == NO_SAYING
+        assert saga_snapshot(saga_path) == before
+    # What was paid for beside it still changes, and so does what is theirs.
+    more = replace(aware, xp=15, specialty="alertness")
+    answer = await _put_ana(channel, saga_path, abilities=(more,))
+    assert answer["status"] == "applied"
+    assert _ana(saga_path).abilities == (more,)
     pipe.close_peer()

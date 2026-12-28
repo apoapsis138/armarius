@@ -43,6 +43,7 @@ from creation_kit import (
     seed,
     send,
     strict_fixture,  # noqa: F401
+    take_one,
 )
 
 from armarius.catalog import (
@@ -65,7 +66,6 @@ from armarius.commands import (
     Put,
     Refused,
     SingleWriter,
-    TakeVirtueOrFlaw,
 )
 from armarius.records import (
     AbilityXp,
@@ -258,7 +258,7 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     by_it = from_copy(now.virtues_and_flaws[1].copy_id, "vf_scholar")
     more = TakenEntry(id="vf_tough", grant=by_it)
     ride = AbilityXp(id="ab_ride", xp=5, granted_xp=5, grants=(by_it,))
-    edit(
+    place(
         chooser,
         path,
         virtues_and_flaws=(*now.virtues_and_flaws, more),
@@ -332,7 +332,7 @@ def test_what_a_house_gives_that_they_paid_for_becomes_the_free_one(
     comes back, whether it is given outright or for a choice."""
     edit(chooser, path, type="magus")
     for own in ("vf_scholar", "vf_quiet"):
-        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id=own))
+        send(chooser, path, take_one, entry=EntryRef(id=own))
     paid = held(path)[0].virtues_and_flaws
     more = TakenEntry(id="vf_tough", grant=from_copy(paid[0].copy_id, "vf_scholar"))
     place(chooser, path, virtues_and_flaws=(*paid, more))
@@ -348,7 +348,7 @@ def test_what_a_house_gives_that_they_paid_for_becomes_the_free_one(
     assert virtues_left(chooser, path) == left + 2
     unchanged = everything(path)
     assert isinstance(
-        send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_scholar")), Refused
+        send(chooser, path, take_one, entry=EntryRef(id="vf_scholar")), Refused
     )
     send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
     assert everything(path) == unchanged
@@ -403,7 +403,7 @@ def test_an_entry_that_can_be_held_twice_is_kept_beside_the_houses(
     """What a House gives is outside the points, and an entry may say it can be
     taken more than once (DE p. 63)."""
     edit(chooser, path, type="magus")
-    send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_double"))
+    send(chooser, path, take_one, entry=EntryRef(id="vf_double"))
     (own,) = held(path)[0].virtues_and_flaws
     chosen = send(chooser, path, ChooseHouse, house="house_ours", picks=double)
     assert marks(chosen) == ["✔"]
@@ -415,7 +415,7 @@ def test_an_entry_that_can_be_held_twice_is_kept_beside_the_houses(
     assert held(path)[0] == now
     # With both of them paid for, one becomes the House's.
     send(chooser, path, ChooseHouse, house=None)
-    send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id="vf_double"))
+    send(chooser, path, take_one, entry=EntryRef(id="vf_double"))
     left = virtues_left(chooser, path)
     send(chooser, path, ChooseHouse, house="house_ours", picks=double)
     kept = [t for t in held(path)[0].virtues_and_flaws if t.id == "vf_double"]
@@ -433,7 +433,7 @@ def test_a_paid_copy_makes_room_for_all_a_house_gives(
     left = virtues_left(chooser, path)
     for value in own:
         paid = ref("vf_paired", value)
-        send(chooser, path, TakeVirtueOrFlaw, entry=paid)
+        send(chooser, path, take_one, entry=paid)
     theirs = {taken.copy_id for taken in held(path)[0].virtues_and_flaws}
 
     chosen = send(chooser, path, ChooseHouse, house="house_paired")
@@ -781,9 +781,9 @@ def test_a_guest_of_criamon_keeps_the_house_they_were_made_in(
     send(chooser, path, ChooseHouse, house="house_bonisagus", picks=picks)
     before, _ = held(path)
 
-    refused(chooser, path, TakeVirtueOrFlaw, entry=ref(GUEST, "house_flambeau"))
+    refused(chooser, path, take_one, entry=ref(GUEST, "house_flambeau"))
 
-    assert isinstance(send(chooser, path, TakeVirtueOrFlaw, entry=ref(GUEST)), Applied)
+    assert isinstance(send(chooser, path, take_one, entry=ref(GUEST)), Applied)
     now, _ = held(path)
     assert of_house(path) == (
         "house_criamon",
@@ -813,17 +813,17 @@ def test_a_criamon_magus_names_the_house_they_were_made_in(
         (ref(GUEST, "ab_brawl"), ()),
         (ref(GUEST), ignem),
     ):
-        refused(chooser, path, TakeVirtueOrFlaw, entry=entry, picks=picks)
+        refused(chooser, path, take_one, entry=entry, picks=picks)
 
     # Until one is named, they have what Criamon gives.
-    assert isinstance(send(chooser, path, TakeVirtueOrFlaw, entry=ref(GUEST)), Applied)
+    assert isinstance(send(chooser, path, take_one, entry=ref(GUEST)), Applied)
     assert of_house(path) == ("house_criamon", {"vf_the_enigma"}, "")
     assert house_check(chooser, path) == ("○", "Choose their House of Origin.")
     assert isinstance(drop(chooser, path, GUEST, of_house(path)[2]), Applied)
     assert held(path)[0] == criamon
 
     entry = ref(GUEST, "house_flambeau")
-    send(chooser, path, TakeVirtueOrFlaw, entry=entry, picks=ignem)
+    send(chooser, path, take_one, entry=entry, picks=ignem)
     assert of_house(path) == ("house_criamon", {"vf_puissant_art"}, "house_flambeau")
     assert held(path)[0].abilities == ()
     for house, origin in (
@@ -886,7 +886,7 @@ def test_a_house_may_give_what_makes_them_a_guest(
             send_it(house="house_criamon")
             paid = ref(GUEST, "house_flambeau")
             fill = picked(("virtue", "vf_puissant_art", "ignem"))
-            take = partial(send, writer, path, TakeVirtueOrFlaw, actor=Desk())
+            take = partial(send, writer, path, take_one, actor=Desk())
             assert isinstance(take(entry=paid, picks=fill), Applied)
 
         assert isinstance(send_it(house=house, picks=guest), Applied)
@@ -910,10 +910,8 @@ def test_only_who_may_join_a_house_is_moved_to_one(path: Path, guests: Catalog):
         ask = partial(send, writer, path, actor=Desk())
         edit(writer, path, type="companion")
         named = ref(GUEST, "house_tytalus")
-        assert_refused_unchanged(
-            writer, path, lambda: ask(TakeVirtueOrFlaw, entry=named)
-        )
-        assert isinstance(ask(TakeVirtueOrFlaw, entry=ref(GUEST)), Applied)
+        assert_refused_unchanged(writer, path, lambda: ask(take_one, entry=named))
+        assert isinstance(ask(take_one, entry=ref(GUEST)), Applied)
         assert of_house(path) == (None, set(), "")
 
         edit(writer, path, type="Mythic Companion", virtues_and_flaws=())
@@ -923,8 +921,8 @@ def test_only_who_may_join_a_house_is_moved_to_one(path: Path, guests: Catalog):
 
         place(writer, path, type="magus", mythic_kind=None, virtues_and_flaws=())
         ask(ChooseHouse, house="house_bjornaer")
-        assert isinstance(ask(TakeVirtueOrFlaw, entry=ref(GUEST)), Applied)
-        second = partial(ask, TakeVirtueOrFlaw, entry=ref("vf_of_own"))
+        assert isinstance(ask(take_one, entry=ref(GUEST)), Applied)
+        second = partial(ask, take_one, entry=ref("vf_of_own"))
         assert_refused_unchanged(writer, path, second)
 
         # A House that makes them its own by one can't have another named.
@@ -950,7 +948,7 @@ def test_an_older_sagas_guest_stays_as_it_was_saved(path: Path, houses: Catalog)
     seed(path, saved)
     with writer_on(path, catalog=houses) as writer:
         assert held(path)[0] == saved
-        take = partial(send, writer, path, TakeVirtueOrFlaw, actor=Desk())
+        take = partial(send, writer, path, take_one, actor=Desk())
         assert isinstance(take(entry=ref("vf_quiet")), Applied)
         now, _ = held(path)
         assert (now.house, now.arts) == (saved.house, saved.arts)
@@ -969,7 +967,7 @@ def test_a_guest_in_play_changes_house_and_nothing_a_house_gave(
     gifts = of_house(path)[1]
     assert gifts
     with writer_on(path, catalog=houses) as writer:
-        take = partial(send, writer, path, TakeVirtueOrFlaw, actor=Desk())
+        take = partial(send, writer, path, take_one, actor=Desk())
         for origin_named in ("house_tytalus", house):
             named = partial(take, entry=ref(GUEST, origin_named))
             assert_refused_unchanged(writer, path, named)
@@ -986,14 +984,14 @@ def test_a_guest_is_checked_as_of_the_house_they_were_made_in(
     edit(chooser, path, type="magus")
     send(chooser, path, ChooseHouse, house="house_verditius")
     tools = EntryRef(id="vf_consumed_casting_tools")
-    send(chooser, path, TakeVirtueOrFlaw, entry=tools)
+    send(chooser, path, take_one, entry=tools)
 
     def amiss() -> list[str]:
         checks = checks_of(chooser, path)
         return [c.words for c in checks if "Consumed Casting Tools is" in c.words]
 
     assert not amiss()
-    send(chooser, path, TakeVirtueOrFlaw, entry=ref(GUEST))
+    send(chooser, path, take_one, entry=ref(GUEST))
     assert held(path)[0].house == "house_criamon" and not amiss()
     send(chooser, path, ChooseHouse, house="house_criamon", origin="house_tytalus")
     assert amiss()

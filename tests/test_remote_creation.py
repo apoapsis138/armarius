@@ -508,9 +508,11 @@ async def test_choosing_a_house_over_wire(
     for bad in (
         choose("Not Plain!"),
         choose("house_criamon", origin="Not Plain!"),
-        choose("house_flambeau", {**pick, "grant": None}),
-        choose("house_flambeau", {**pick, "choices": [{**IGNEM, "value": " a"}]}),
-        choose("house_flambeau", *[pick] * 21),
+        choose("house_flambeau", {**NOT_OFFERED, "grant": None}),
+        choose(
+            "house_flambeau", {**NOT_OFFERED, "choices": [{**IGNEM, "value": " a"}]}
+        ),
+        choose("house_flambeau", *[NOT_OFFERED] * 21),
         choose(None, opens=["house_flambeau"]),
     ):
         await bad
@@ -592,11 +594,11 @@ async def test_choosing_a_mythic_companion_kind_over_wire(
     monkeypatch.setattr(host, "_limits", Limits(max_message=4096, max_strikes=99))
     for bad in (
         choose("Not Plain!"),
-        choose("kind_devil_child", {**pick, "grant": None}),
+        choose("kind_devil_child", {**NOT_OFFERED, "grant": None}),
         choose("kind_devil_child", {**blood, "gives": [second] * 21}),
         choose("kind_devil_child", {**blood, "gives": [{"id": "vf_second_sight"}]}),
         choose("kind_devil_child", {**blood, "gives": [{**second, "gives": []}]}),
-        choose("kind_devil_child", *[pick] * 21),
+        choose("kind_devil_child", *[NOT_OFFERED] * 21),
         choose(None, opens=["kind_devil_child"]),
     ):
         await bad
@@ -621,6 +623,7 @@ SERVANT: dict[str, Any] = {
     "choices": [{"blank": "land", "value": "Rhine"}],
 }
 OF_FAERIE = {"choice": "", "id": "vf_prohibition", "realm": "faerie"}
+NOT_OFFERED = {"choice": "not_offered", "id": "vf_tough"}
 
 
 async def test_taking_and_dropping_over_wire(
@@ -639,13 +642,14 @@ async def test_taking_and_dropping_over_wire(
             return saga.get(Character, "ch-ana")
 
     async def ask(verb: str, role: Role = "player", **more: object) -> dict[str, Any]:
+        take = verb == "take"
         message = {
-            "type": f"{verb}_virtue_or_flaw",
+            "type": "change_virtues_and_flaws" if take else "drop_virtue_or_flaw",
             "request_id": "v",
             "character_id": "ch-ana",
             "read": {"ch-ana": stored().version},
             "as_role": role,
-            **more,
+            **({"takes": [more]} if take else more),
         }
         channel = ana_ch if role == "player" else sg_ch
         await send_json(channel, message)
@@ -671,10 +675,9 @@ async def test_taking_and_dropping_over_wire(
             return saga.change_counter, saga.diary(), saga.get(Character, "ch-ana")
 
     before = kept()
-    pick = {"choice": "not_offered", "id": "vf_tough"}
     for refused in (
         await ask("drop", copy_id="not_held"),
-        await ask("take", id="vf_redcap", picks=[pick]),
+        await ask("take", id="vf_redcap", picks=[NOT_OFFERED]),
         await ask("take", id="vf_tough", realm="magic"),
         await ask("take", **SERVANT, picks=[{**OF_FAERIE, "id": sight["id"]}]),
         await ask("take", **SERVANT, picks=[OF_FAERIE, OF_FAERIE]),
@@ -736,10 +739,10 @@ async def test_taking_and_dropping_over_wire(
         {"by_copy": "made_up"},
         {"giver": "vf_redcap"},
         *({"realm": realm} for realm in ("mundane", "Magic", "", 1)),
-        {"picks": [{**pick, "id": "Not Plain!"}]},
-        {"picks": [{**pick, "grant": None}]},
-        {"picks": [{**pick, "realm": "mundane"}]},
-        {"picks": [pick] * 21},
+        {"picks": [{**NOT_OFFERED, "id": "Not Plain!"}]},
+        {"picks": [{**NOT_OFFERED, "grant": None}]},
+        {"picks": [{**NOT_OFFERED, "realm": "mundane"}]},
+        {"picks": [NOT_OFFERED] * 21},
         # One that answers no choice is there to say a realm.
         {**SERVANT, "picks": [{"choice": "", "id": "vf_prohibition"}]},
     ):

@@ -45,6 +45,7 @@ from creation_kit import (
     place,
     send,
     strict_fixture,  # noqa: F401
+    take_one,
     writer_fixture,  # noqa: F401
 )
 from rules_kit import CAST, FLAMMA, LOOK, MUNDANE, roll_made
@@ -62,7 +63,6 @@ from armarius.commands import (
     Result,
     SingleWriter,
     SpendCreationXp,
-    TakeVirtueOrFlaw,
 )
 from armarius.port.entry_choices import Asking
 from armarius.records import (
@@ -257,7 +257,7 @@ def test_hermetic_reputations_creation_xp_and_ability_modifiers(
         creation_ledger=(),
     )
     assert isinstance(
-        send(writer, path, TakeVirtueOrFlaw, entry=_entry("vf_clan_ilfetu")), Applied
+        send(writer, path, take_one, entry=_entry("vf_clan_ilfetu")), Applied
     )
     assert isinstance(
         send(
@@ -313,10 +313,10 @@ def test_hermetic_blanks_and_copy_limits_save_and_survive_reload(
     path: Path, writer: SingleWriter
 ) -> None:
     """Art/Form/Technique blanks (including four-blank Incompatible Arts) save
-    through TakeVirtueOrFlaw, enforce copy limits and survive reload."""
+    when taken, enforce copy limits and survive reload."""
 
     def taking(ref: EntryRef) -> Callable[[], Result]:
-        return lambda: send(writer, path, TakeVirtueOrFlaw, entry=ref)
+        return lambda: send(writer, path, take_one, entry=ref)
 
     edit(writer, path, type="magus", virtues_and_flaws=())
 
@@ -561,7 +561,7 @@ def test_hermetic_house_prerequisites_and_exclusions_mark_without_refusing(
     for (house, entries), marked in ((amiss, True), (well, False)):
         place(writer, path, type="magus", house=house, virtues_and_flaws=())
         for ref in entries:
-            assert isinstance(send(writer, path, TakeVirtueOrFlaw, entry=ref), Applied)
+            assert isinstance(send(writer, path, take_one, entry=ref), Applied)
         checks = checks_of(writer, path)
         assert (page in {c.citation.page for c in checks if c.mark == "✘"}) is marked
 
@@ -606,7 +606,7 @@ def test_hermetic_gifts_grant_and_drop_cleanly(
 ) -> None:
     """Fixed gifts and open-slot gifts cost 0 points and drop with their giver."""
     edit(writer, path, type="magus", virtues_and_flaws=(), abilities=())
-    taken = send(writer, path, TakeVirtueOrFlaw, entry=giver, picks=picks)
+    taken = send(writer, path, take_one, entry=giver, picks=picks)
     assert isinstance(taken, Applied)
     now, _ = held(path)
     for gift_id in gift_ids:
@@ -632,7 +632,7 @@ def test_hermetic_gifts_grant_and_drop_cleanly(
             Pick(choice="personality_flaw", entry=_entry("vf_minor_proud")),
         )
         assert isinstance(
-            send(writer, path, TakeVirtueOrFlaw, entry=giver, picks=wrong_focus),
+            send(writer, path, take_one, entry=giver, picks=wrong_focus),
             Applied,
         )
         assert any(
@@ -663,7 +663,7 @@ def test_house_virtues_grant_their_ability_once_and_drop_cleanly(
         assert isinstance(send(writer, path, ChooseHouse, house=None), Applied)
         assert held(path)[0].abilities == ()
         assert isinstance(
-            send(writer, path, TakeVirtueOrFlaw, entry=_entry(virtue_id)), Applied
+            send(writer, path, take_one, entry=_entry(virtue_id)), Applied
         )
         assert [(a.id, a.xp) for a in held(path)[0].abilities] == [(ability_id, 5)]
         assert isinstance(drop(writer, path, virtue_id), Applied)
@@ -678,7 +678,7 @@ def test_affinity_with_art_increases_creation_art_xp_rounded_up_once(
     catalog = load_definitive_edition()
     edit(writer, path, type="magus", virtues_and_flaws=(), arts=(), creation_ledger=())
     ref = _entry("vf_affinity_with_art", art="ignem")
-    assert isinstance(send(writer, path, TakeVirtueOrFlaw, entry=ref), Applied)
+    assert isinstance(send(writer, path, take_one, entry=ref), Applied)
 
     # Two spends of 1 xp -> total 2 xp * 1.5 = 3 xp (rounded up once, not 2+2=4).
     for _ in range(2):

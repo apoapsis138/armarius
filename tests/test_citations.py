@@ -9,7 +9,7 @@ from typing import Any, cast
 
 import pytest
 from conftest import Place, new_saga, writer_on
-from creation_kit import send
+from creation_kit import send, take_one
 
 from armarius.catalog import (
     DE_BOOK,
@@ -23,7 +23,6 @@ from armarius.commands import (
     ChooseHouse,
     ChooseMythicKind,
     Desk,
-    TakeVirtueOrFlaw,
 )
 from armarius.gui.widgets.inspector import summary_markup
 from armarius.port import Summary, character_sheet
@@ -255,7 +254,7 @@ def test_unpaged_grants_flow_through_rules_store_and_sheet_views(
             send(
                 writer,
                 magus_path,
-                TakeVirtueOrFlaw,
+                take_one,
                 actor=Desk(),
                 entry=EntryRef(id="hr:vf_patron"),
             ),

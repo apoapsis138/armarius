@@ -40,6 +40,7 @@ from creation_kit import (
     send,
     stands,
     strict_fixture,  # noqa: F401
+    take_one,
     writer_fixture,  # noqa: F401
     xp_of,
 )
@@ -66,7 +67,6 @@ from armarius.commands import (
     SingleWriter,
     SpendCreationXp,
     TakeStartingSpell,
-    TakeVirtueOrFlaw,
 )
 from armarius.records import (
     AbilityXp,
@@ -169,7 +169,7 @@ def test_affinity_lasts_as_long_as_what_was_spent_and_the_virtue(
     edit(writer, path, type="companion")
     chosen = Chosen(blank="ability", value=SWIM)
     entry = EntryRef(id="vf_affinity_with_ability", choices=(chosen,))
-    assert isinstance(send(writer, path, TakeVirtueOrFlaw, entry=entry), Applied)
+    assert isinstance(send(writer, path, take_one, entry=entry), Applied)
 
     def swims() -> tuple[int, int]:
         now, _ = held(path)
@@ -323,9 +323,7 @@ def test_a_savant_is_made_with_half_the_experience(
     given = {LATER: 225, NATIVE: 75}
     for half, taken in ((1, None), (2, entry)):
         if taken:
-            assert isinstance(
-                send(writer, path, TakeVirtueOrFlaw, entry=taken), Applied
-            )
+            assert isinstance(send(writer, path, take_one, entry=taken), Applied)
         who, _ = held(path)
         for id, xp in given.items():
             stage = CATALOG.get(id)
@@ -439,7 +437,7 @@ def test_only_a_redcap_spends_the_years_of_their_apprenticeship(
         check.stage for check in checks_of(writer, path) if "525" in check.words
     }
     entry = EntryRef(id="vf_redcap")
-    assert isinstance(send(writer, path, TakeVirtueOrFlaw, entry=entry), Applied)
+    assert isinstance(send(writer, path, take_one, entry=entry), Applied)
     edit(writer, path, apprenticed_at=20)
     said = {check.stage: check for check in checks_of(writer, path)}
     assert "300" in said[LATER].words and "300" in said[REDCAPS].words
@@ -476,7 +474,7 @@ def test_only_a_redcap_spends_the_years_of_their_apprenticeship(
     edit(writer, path, apprenticed_at=41)
     age = "Age of Apprenticeship"
     assert age not in {check.step for check in checks_of(writer, path)}
-    assert isinstance(send(writer, path, TakeVirtueOrFlaw, entry=entry), Applied)
+    assert isinstance(send(writer, path, take_one, entry=entry), Applied)
     found = next(check for check in checks_of(writer, path) if check.step == age)
     assert found.mark == "✘" and future in found.words
     edit(writer, path, hair="Grey")

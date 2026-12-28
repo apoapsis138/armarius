@@ -18,6 +18,7 @@ from creation_kit import (
     path_fixture,  # noqa: F401
     send,
     strict_fixture,  # noqa: F401
+    take_one,
     writer_fixture,  # noqa: F401
 )
 
@@ -29,7 +30,7 @@ from armarius.catalog import (
     EntryRef,
     load_definitive_edition,
 )
-from armarius.commands import Applied, SingleWriter, TakeVirtueOrFlaw
+from armarius.commands import Applied, SingleWriter
 from armarius.records import Chosen, Grant, Reputation, TakenEntry
 from armarius.rules import (
     NO_AURA,
@@ -167,7 +168,7 @@ def test_a_story_flaw_gives_its_reputation_and_its_other_flaw(
     ]
 
     deal = EntryRef(id="vf_a_deal_with_the_devil")
-    taken = send(writer, path, TakeVirtueOrFlaw, entry=deal, picks=())
+    taken = send(writer, path, take_one, entry=deal, picks=())
     assert isinstance(taken, Applied)
     pact, plague = held(path)[0].virtues_and_flaws
     assert SHIPPED.label(plague) == "Plagued by Supernatural Entity (Hell's agents)"

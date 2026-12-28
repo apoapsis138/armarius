@@ -16,6 +16,7 @@ from conftest import (
     write_content_pack,
     writer_on,
 )
+from creation_kit import take_one
 
 from armarius.catalog import (
     Catalog,
@@ -43,7 +44,6 @@ from armarius.commands import (
     SpendCreationXp,
     SwitchSource,
     SwitchTradition,
-    TakeVirtueOrFlaw,
 )
 from armarius.records import (
     AbilityXp,
@@ -214,7 +214,7 @@ def test_paid_required_entry_ownership_and_leave_preserves_preexisting_and_xp(
         with SagaReader.open(path) as saga:
             v = saga.get(Character, "ch-ana").version
         bought = writer.submit(
-            TakeVirtueOrFlaw(
+            take_one(
                 actor=Desk(),
                 read=RecordsRead({"ch-ana": v}),
                 character_id="ch-ana",
@@ -864,7 +864,7 @@ def test_tradition_before_house_required_slot_flaw_and_unloaded_house(
         for vid in ("vf_quiet_magic", "vf_inventive_genius"):
             assert isinstance(
                 writer.submit(
-                    TakeVirtueOrFlaw(
+                    take_one(
                         actor=Desk(),
                         read=RecordsRead({"ch-m": v}),
                         character_id="ch-m",

@@ -31,6 +31,7 @@ from creation_kit import (
     step_of,
     strict_fixture,  # noqa: F401
     take,
+    take_one,
     the,
     vf_entry,
 )
@@ -56,7 +57,6 @@ from armarius.commands import (
     Result,
     SingleWriter,
     SpendCreationXp,
-    TakeVirtueOrFlaw,
 )
 from armarius.records import AbilityXp, Character, CharacterType, Grant, TakenEntry
 from armarius.rules import (
@@ -182,12 +182,12 @@ def test_an_entry_gives_what_it_says_in_the_same_write(
     assert "can be taken only" in the(take_checks(taker, path), GIVES).words
     edit(taker, path, virtues_and_flaws=slips)
 
-    # What an edit says it gave, and it doesn't give, is marked.
+    # What a saved mark says it gave, and it doesn't give, is marked.
     take(taker, path, "vf_tough")
     now, _ = held(path)
     stray = from_copy(now.virtues_and_flaws[-1].copy_id)
     odd = TakenEntry(id="vf_scholar", grant=stray)
-    edit(taker, path, virtues_and_flaws=(*now.virtues_and_flaws, odd))
+    place(taker, path, virtues_and_flaws=(*now.virtues_and_flaws, odd))
     found = the(checks_of(taker, path), "What Tough gives")
     assert found.mark == "✘" and "doesn't give them" in found.words
     drop(taker, path, "vf_tough")
@@ -225,7 +225,7 @@ def test_an_ability_a_virtue_gives_is_theirs_while_they_hold_it(
         writer.admit("ana", "player")
         edit(writer, path, type="companion", virtues_and_flaws=slips, abilities=(own,))
         # Its blank is the Virtue's own, and what they have in another case is it.
-        result = send(writer, path, TakeVirtueOrFlaw, entry=ref("vf_keen", "Rhine"))
+        result = send(writer, path, take_one, entry=ref("vf_keen", "Rhine"))
         assert isinstance(result, Applied)
         assert abilities() == [("ab_area_lore", "rhine", 10, 5)]
         assert step_of(result, "What Keen on Rhine gives") is None
@@ -534,7 +534,7 @@ def test_what_they_may_not_hold_together_is_saved_and_marked(
     assert isinstance(finish(asked, path), Applied if ready else Refused)
     edit(asked, path, play_state="In Creation")
     entry = ref(last, "candles" if last == "vf_major_magical_focus" else "")
-    result = send(asked, path, TakeVirtueOrFlaw, entry=entry)
+    result = send(asked, path, take_one, entry=entry)
     assert isinstance(result, Applied)
     found = the(result.checks, step)
     assert (found.mark, found.citation.page) == ("✘", page)
@@ -588,9 +588,9 @@ def test_two_that_may_not_be_held_together_are_marked_whichever_came_first(
         return ref(key, "candles" if key in FOCI else "")
 
     holding(asked, path, kind, *ENOUGH[kind], *PAYING)
-    result = send(asked, path, TakeVirtueOrFlaw, entry=entry(first))
+    result = send(asked, path, take_one, entry=entry(first))
     assert isinstance(result, Applied) and not amiss(result.checks)
-    result = send(asked, path, TakeVirtueOrFlaw, entry=entry(second))
+    result = send(asked, path, take_one, entry=entry(second))
     assert isinstance(result, Applied)
     assert {check.citation.page for check in amiss(result.checks)} == pages
     before = everything(path)
@@ -601,7 +601,7 @@ def test_two_that_may_not_be_held_together_are_marked_whichever_came_first(
     assert isinstance(result, Applied) and not amiss(result.checks)
     # In Play nothing is checked, and what is gained then isn't counted later.
     assert isinstance(finish(asked, path), Applied)
-    result = send(asked, path, TakeVirtueOrFlaw, entry=entry(first), actor=Desk())
+    result = send(asked, path, take_one, entry=entry(first), actor=Desk())
     assert isinstance(result, Applied) and not result.checks
     edit(asked, path, play_state="In Creation")
     amiss_now = {check.citation.page for check in amiss(checks_of(asked, path))}
@@ -648,7 +648,7 @@ def test_an_entry_is_marked_while_what_it_needs_is_gone(
         ("vf_minor_potent_magic", "candles"),
         ("vf_minor_potent_magic", "bees"),
     ):
-        result = send(asked, path, TakeVirtueOrFlaw, entry=ref(key, value))
+        result = send(asked, path, take_one, entry=ref(key, value))
         assert isinstance(result, Applied) and not amiss(result.checks)
 
 
@@ -866,7 +866,7 @@ def test_a_held_entry_says_whether_they_began_play_with_it(
     unchecked = FinishSteps[RuleContext](checks=())
     send(taker, path, FinishCreation, steps=unchecked)
     entry = EntryRef(id="vf_sight")
-    result = send(taker, path, TakeVirtueOrFlaw, entry=entry, actor=Desk())
+    result = send(taker, path, take_one, entry=entry, actor=Desk())
     assert isinstance(result, Applied)
     now = held(path)[0].virtues_and_flaws
     begun_with = {taken.id for taken in now if is_from_creation(taken)}

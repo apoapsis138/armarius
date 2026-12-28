@@ -16,10 +16,14 @@ the saga in a field is refused, since what its methods read isn't counted.
 A nested function is counted where it is called. One that reads the saga and is
 handed on counts as several, from inside a snapshot too, as it may be called
 once the snapshot has ended: a form's `build` works from what the form read.
-Only `map` and the like may be given one inside a snapshot.
+Only `map` and the like may be given one inside a snapshot. The saga's own
+methods, and the saga, may be given there to a function, but not to a class or
+to `partial`, which keep them, nor take another name. A nested class that
+reads the saga counts as several.
 
-Not seen: what a generator made inside a snapshot reads after it has ended,
-unless it is written in the `return` itself. QUARANTINED modules are left out.
+Not seen: what a generator, a `map` or a `filter` made inside a snapshot reads
+after it has ended, unless it is a generator written in the `return` itself.
+QUARANTINED modules are left out.
 """
 
 from __future__ import annotations
@@ -199,6 +203,8 @@ class _Counting:
                 count = min(max(count, self.nested.get(node.name, 0)), MANY)
                 self.nested[node.name] = count
                 return self.all(_outside(node)) + (count if count >= MANY else 0)
+            case ast.ClassDef():
+                return MANY if self._names_a_saga(node) else 0
             case ast.For() | ast.AsyncFor():
                 return self.of(node.iter) + self._again([*node.body, *node.orelse])
             case ast.While():
@@ -229,22 +235,48 @@ class _Counting:
                 return self.all(ast.iter_child_nodes(node))
 
     def _let_out(self, snapshot: ast.With | ast.AsyncWith) -> int:
-        """The reads of a function handed on from inside `snapshot`, which may
-        be called once it has ended."""
+        """The reads of what is handed on from inside `snapshot`, which may be
+        called once it has ended: a function, a nested class, a method of the
+        saga, or the saga itself."""
         parts = [part for each in snapshot.body for part in ast.walk(each)]
         run_there: set[ast.expr] = set()
         for part in parts:
+            if isinstance(part, ast.Attribute):
+                run_there.add(part.value)
             if isinstance(part, ast.Call):
                 run_there.add(part.func)
+                called = ast.unparse(part.func).rpartition(".")[2]
+                if called != "partial" and not called[:1].isupper():
+                    given = (*part.args, *(k.value for k in part.keywords))
+                    run_there.update(
+                        each
+                        for each in given
+                        if self._is_a_saga(each) or self._is_a_method(each)
+                    )
                 if isinstance(part.func, ast.Name) and part.func.id in APPLIES:
                     run_there.update(part.args, (k.value for k in part.keywords))
         return self.all(
             part
             for part in parts
-            if isinstance(part, ast.Lambda)
+            if isinstance(part, ast.Lambda | ast.ClassDef)
+            or self._is_a_saga(part)
+            or self._is_a_method(part)
             or (isinstance(part, ast.Name) and self.nested.get(part.id))
             if part not in run_there
         )
+
+    def _is_a_saga(self, node: ast.AST) -> bool:
+        return isinstance(node, ast.Name) and node.id in self.sagas
+
+    def _is_a_method(self, node: ast.AST) -> bool:
+        return (
+            isinstance(node, ast.Attribute)
+            and self._is_a_saga(node.value)
+            and self._read(node.attr, called=False) >= MANY
+        )
+
+    def _names_a_saga(self, node: ast.AST) -> bool:
+        return any(map(self._is_a_saga, ast.walk(node)))
 
     def _again(self, nodes: Iterable[ast.AST]) -> int:
         """Reads that may be made any number of times."""
@@ -482,6 +514,24 @@ def later_from_a_snapshot(saga: SagaReads):
 def later_in_a_lambda(saga: SagaReads):
     with saga.snapshot():
         return Request(build=lambda answers: saga.info())
+def later_by_a_method(saga: SagaReads):
+    with saga.snapshot():
+        return Request(build=saga.info)
+def later_by_partial(saga: SagaReads):
+    with saga.snapshot():
+        return Request(build=partial(_bare, saga))
+def later_by_another_name(saga: SagaReads):
+    with saga.snapshot():
+        other = saga
+        return Request(build=lambda answers: other.info())
+def later_by_a_default(saga: SagaReads):
+    with saga.snapshot():
+        def build(answers, other=saga): return other.info()
+        return Request(build=build)
+def later_by_a_class(saga: SagaReads):
+    class Build:
+        def __call__(self, answers): return saga.info()
+    return Request(build=Build())
 class Form:
     def request(self, saga: SagaReads): return self._both(saga)
     def _both(self, saga: SagaReads): return saga.info(), saga.diary()
@@ -544,6 +594,11 @@ def test_the_scan_finds_reads_from_more_than_one_moment(tmp_path: Path):
         "later",
         "later_from_a_snapshot",
         "later_in_a_lambda",
+        "later_by_a_method",
+        "later_by_partial",
+        "later_by_another_name",
+        "later_by_a_default",
+        "later_by_a_class",
         "Form.request",
         "SagaReads.look_up",
         "SagaReads.helped",

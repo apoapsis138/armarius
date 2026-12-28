@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 from conftest import bare, holding
+from creation_kit import take_one
 from seat_permissions_kit import (
     ANA,
     AWARE,
@@ -82,7 +83,6 @@ from armarius.commands import (
     Take,
     TakeStartingSpell,
     TakeStartingSpells,
-    TakeVirtueOrFlaw,
     UndoSeason,
     WholeSaga,
     XpSpend,
@@ -796,7 +796,7 @@ def test_who_may_take_or_drop_a_virtue_or_flaw(
     path: Path, writer: SingleWriter, actor: Actor, character_id: str, expected: str
 ):
     tough = EntryRef(id="vf_tough")
-    take = TakeVirtueOrFlaw(
+    take = take_one(
         actor=actor,
         read=RecordsRead({character_id: SEEDED}),
         character_id=character_id,
