@@ -11,7 +11,15 @@ from typing import Any, cast
 
 import pytest
 from conftest import assert_refused_unchanged, writer_on
-from sources_kit import FEN_LORE, MARSH_BORN, answer, damage, pack, with_sources
+from sources_kit import (
+    FEN_LORE,
+    MARSH_BORN,
+    NIGHT_LORE,
+    answer,
+    damage,
+    pack,
+    with_sources,
+)
 
 from armarius.commands import (
     AbilityDraft,
@@ -46,7 +54,7 @@ TIDE: dict[str, Any] = {
     "name": "Call the Tide",
     "technique": "rego",
     "form": "aquam",
-    "requisites": ["mentem"],
+    "requisites": ["mentem", "corpus"],
     "level": 30,
     "range": "Sight",
     "duration": "Until the tide turns",
@@ -63,6 +71,7 @@ SIGHT: dict[str, Any] = {
     "name": "Second Sight: {thing}",
     "type": "supernatural",
     "takes_specialization": False,
+    "specialties": ["rivers, especially fords", "reeds"],
     "may_penetrate": True,
 }
 RESTLESS: dict[str, Any] = {
@@ -74,6 +83,7 @@ RESTLESS: dict[str, Any] = {
     "category": "personality",
     "most_copies": None,
     "blanks": [{"name": "place", "kind": "words"}],
+    "book": "Fen Tales",
 }
 CULTURE: dict[str, Any] = {
     "id": "practice:fenfolk",
@@ -156,7 +166,7 @@ def test_house_rules_are_listed_by_kind_and_say_what_they_are(full: Path):
         ("Second Sight: thing", "Supernatural Ability", "Magic  ·  PP", "", True),
         (
             "Call the Tide",
-            "ReAq(Me) Ritual  ·  Sight, Until the tide turns, Part",
+            "ReAq(Me, Co) Ritual  ·  Sight, Until the tide turns, Part",
             "HV",
             "Level 30",
             False,
@@ -168,8 +178,10 @@ def test_house_rules_are_listed_by_kind_and_say_what_they_are(full: Path):
         "Category": "Personality",
         "Points": "Free Flaw: no points. May be taken more than once.",
         "Asks for": "place",
-        "Source": "Practice Pack",
+        "Source": "Practice Pack (Fen Tales, p. 1)",
     }
+    assert facts(every["practice:fen_lore"])["Source"] == "Practice Pack, p. 1"
+    assert facts(every["vale:tide"])["Source"] == "Vale"
     tide = every["vale:tide"].entry.details
     assert tide is not None
     assert (tide.abridged, tide.full_description) == (True, TIDE["text"])
@@ -315,11 +327,15 @@ def test_an_edit_starts_from_what_is_written_and_says_what_it_leaves(full: Path)
         start = {each.key: each.now for each in tide.asked().questions}
         assert start["duration"] == OTHER
         assert start["duration_words"] == TIDE["duration"]
-        for form in (sight, tide):  # nothing changed writes nothing
+        for form in (sight, tide):
             assert isinstance(answer(writer, filled(form, {})), Applied)
         with SagaReader.open(full) as saga:
             stored = [e for source in saga.saga_sources() for e in source.entries]
         assert all(each.entry == each.delivered for each in stored)
+
+        more = filled(sight, {"specialties": "fens, rivers, especially fords"})
+        assert isinstance(more.draft, AbilityDraft)
+        assert more.draft.specialties == ("fens", "rivers, especially fords")
 
         short = filled(tide, {"text": "The tide comes in.", "level": 35})
         assert isinstance(answer(writer, short), Applied)
@@ -328,6 +344,14 @@ def test_an_edit_starts_from_what_is_written_and_says_what_it_leaves(full: Path)
         expected = {**TIDE, "text": "The tide comes in.", "level": 35}
         del expected["summary"]
         assert json.loads(now.entry) == expected
+
+        ours = replace(NIGHT_LORE, is_language=True)
+        source_id = sources["practice"]
+        saving = SaveHouseRule(actor=Desk(), source_id=source_id, draft=ours)
+        assert isinstance(answer(writer, saving), Applied)
+        tongue = edit("practice", "practice:ab_night_lore")
+        [kept] = tongue.asked({"type": "academic"}).passages
+        assert kept.lead.startswith("This Ability has more than this box shows")
 
 
 def test_deleting_asks_first_unless_it_would_be_refused(full: Path):

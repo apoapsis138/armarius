@@ -2,11 +2,12 @@
 boxes that write, change and delete one.
 
 Pattern: Strategy, as plain functions looked up by an entry's kind: what its
-card says, and what its box asks.
+box asks.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Collection, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Final, Literal, cast
@@ -180,7 +181,7 @@ def _view(
     playing = source.prefix in catalog.packs
     names = [holder((who, having)) for who, having in held if kept in having]
     facts = (
-        Fact(label="Source", value=source.title),
+        Fact(label="Source", value=_cited(source, entry)),
         *((Fact(label="Held by", value=", ".join(names)),) if names else ()),
     )
     if entry is None:
@@ -215,6 +216,15 @@ def _view(
         in_play=playing,
         problem=UNREAD if entry is None else "",
     )
+
+
+def _cited(source: SagaSource, entry: CatalogEntry | None) -> str:
+    """`source`, with the page `entry` gives, if any, and its book if another."""
+    if entry is None or entry.citation.page is None:
+        return source.title
+    if entry.citation.book == source.title:
+        return f"{source.title}, p. {entry.citation.page}"
+    return f"{source.title} ({entry.citation.printed})"
 
 
 def _read(
@@ -387,13 +397,16 @@ class _Box:
     def requisites(
         self, start: tuple[Art, ...], own: Collection[str]
     ) -> tuple[Art, ...]:
-        """The Arts ticked, none of them one of the spell's `own`."""
+        """The Arts ticked, none of them one of the spell's `own`. Those of
+        `start` keep their order."""
         answer = self.given.get("requisites", tuple(Ticked(value=a) for a in start))
         ticks = answer if isinstance(answer, tuple) else ()
         left: list[Art] = [art for art in ARTS if art not in own]
         ticks = tuple(tick for tick in ticks if tick.value in left)
         chosen = {tick.value for tick in ticks}
-        arts: tuple[Art, ...] = tuple(art for art in left if art in chosen)
+        arts: tuple[Art, ...] = tuple(
+            art for art in dict.fromkeys((*start, *left)) if art in chosen
+        )
         rows = tuple(
             Entry(
                 key=art,
@@ -520,12 +533,11 @@ def _ability_asked(box: _Box, was: Draft | None) -> AbilityDraft:
             size = box.pick("virtue_size", "The Virtue's size", sizes, "major")
             virtue = "minor" if size == "minor" else "major"
     page, text, summary = box.described(was)
-    said = (each.strip() for each in specialties.split(","))
     return AbilityDraft(
         name=name,
         type=kind,
         needs_experience=needs,
-        specialties=tuple(filter(None, said)),
+        specialties=_listed(specialties, old.specialties if old else ()),
         is_language=language,
         realm=realm,
         page=page,
@@ -533,6 +545,15 @@ def _ability_asked(box: _Box, was: Draft | None) -> AbilityDraft:
         summary=summary,
         virtue=virtue,
     )
+
+
+def _listed(said: str, before: Collection[str]) -> tuple[str, ...]:
+    """What `said` lists with a comma between each. One of `before` that has a
+    comma of its own stays whole."""
+    whole = sorted((each for each in before if "," in each), key=len, reverse=True)
+    ways = [*(rf"{re.escape(each)}(?=\s*(?:,|$))" for each in whole), "[^,]+"]
+    found = re.findall(rf"(?:^|,)\s*({'|'.join(ways)})", said)
+    return tuple(filter(None, map(str.strip, found)))
 
 
 #: The types of Ability a House rule may be of.
@@ -698,8 +719,11 @@ class EditHouseRuleForm:
 
         def said(box: _Box) -> Asked:
             keeps = [*_unasked(entry, box)] if isinstance(entry, Ability) else []
+            gives = "Its Content pack gives this Ability"
+            if kept.delivered is None:
+                gives = "This Ability has"
             passage = Passage(
-                lead="Its Content pack gives this Ability more than this box shows: "
+                lead=f"{gives} more than this box shows: "
                 f"{joined(keeps) if keeps else ''}. That stays as it is."
             )
             return Asked(questions=(), passages=(passage,) if keeps else ())

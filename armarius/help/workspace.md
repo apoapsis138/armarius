@@ -150,7 +150,7 @@ Write Abilities and spells of your own here. A new one is offered to characters 
 
 **For a spell, you give:** its Technique, Form, Requisites, Level, Range, Duration and Target, and whether it is a Ritual. The app lists the Definitive Edition's Ranges, Durations and Targets (pp. 111-114). **Other…** takes any other, in your own words. The app doesn't check that the level fits the guidelines.
 
-**Page** and **Description** may be left empty. A description of more than 750 characters also needs a **Summary**, which the Inspector shows first.
+**Page** and **Description** may be left empty. The Inspector gives the page after the source. A description of more than 750 characters also needs a **Summary**, which the Inspector shows first.
 
 **Edit** changes the Ability or spell you have clicked. What a Content pack says of it that the box doesn't ask stays as it was. The app refuses a change that would no longer fit what a character has. A Virtue or Flaw can be deleted here, but not edited.
 
