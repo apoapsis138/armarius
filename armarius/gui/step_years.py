@@ -257,7 +257,11 @@ class YearStrip(QWidget):
                 draft=draft,
                 on_live=self._on_lab_live,
             )
-            if draft is not None and draft.over == view.lab_seasons:
+            if (
+                draft is not None
+                and draft.over == view.lab_seasons
+                and 0 <= draft.now <= view.lab_max
+            ):
                 self._live_lab = draft.now
         self.lab_spin = spin
         lab_row.addWidget(spin)

@@ -65,11 +65,11 @@ def remember_shown_years(
 def reconcile_lab_drafts(
     made: WorksheetView, held: Mapping[tuple[str, int], Edit[int]]
 ) -> tuple[dict[tuple[str, int], Edit[int]], bool]:
-    """Keep live lab-seasons drafts whose saved value still matches `edit.over`;
-    return `(surviving, superseded)`."""
+    """Keep live lab-seasons drafts whose saved value still matches `edit.over`
+    and whose typed value still fits `lab_max`; return `(surviving, superseded)`."""
     if not held:
         return {}, False
-    saved_now: dict[tuple[str, int], int] = {}
+    saved_now: dict[tuple[str, int], tuple[int, int]] = {}
     for step in made.steps:
         if (
             step.years is not None
@@ -77,15 +77,24 @@ def reconcile_lab_drafts(
             and step.years.lab_editable
         ):
             saved_now[(step.years.stage_id, step.years.selected_age)] = (
-                step.years.lab_seasons
+                step.years.lab_seasons,
+                step.years.lab_max,
             )
         if step.lab_years is not None:
             for row in step.lab_years.rows:
-                saved_now[(step.lab_years.stage_id, row.age)] = row.seasons
+                saved_now[(step.lab_years.stage_id, row.age)] = (
+                    row.seasons,
+                    row.lab_max,
+                )
     surviving: dict[tuple[str, int], Edit[int]] = {}
     superseded = False
     for key, edit in held.items():
-        if key in saved_now and saved_now[key] == edit.over:
+        current = saved_now.get(key)
+        if (
+            current is not None
+            and current[0] == edit.over
+            and 0 <= edit.now <= current[1]
+        ):
             surviving[key] = edit
         elif edit.now != edit.over:
             superseded = True
@@ -163,9 +172,14 @@ class LabBoxBinder(QObject):
         if on_live is not None:
             spin.valueChanged.connect(on_live)
 
-            def text_changed(raw: str, cb: Callable[[int], None] = on_live) -> None:
-                if raw.strip() == "":
+            def text_changed(
+                raw: str, box: QSpinBox = spin, cb: Callable[[int], None] = on_live
+            ) -> None:
+                stripped = raw.strip()
+                if stripped == "":
                     cb(0)
+                elif stripped.isdigit():
+                    cb(min(box.maximum(), max(box.minimum(), int(stripped))))
 
             spin.lineEdit().textChanged.connect(text_changed)
 

@@ -387,14 +387,59 @@ def _check_lab_redraw_survival(window: MainWindow, path: Path) -> None:
     strip = _strip(window)
     assert strip.lab_spin is not None and strip.lab_spin.value() == 3
 
+    # Raising lab seasons above a newly tightened lab_max is superseded with notice.
+    strip.lab_spin.selectAll()
+    QTest.keyClicks(strip.lab_spin, "4")
+    shrink_notices = answers(window, lambda box: press(box, "OK"))
+    with SagaReader.open(path) as reader:
+        renamed = reader.get(Character, "ch-tillitus")
+    assert isinstance(
+        window.saga.writer.submit(
+            Put(
+                actor=Desk(),
+                read=RecordsRead({"ch-tillitus": renamed.version}),
+                record=replace(renamed.record, year_of_birth=1192),
+                words="Shrank age.",
+            )
+        ).result(5),
+        Applied,
+    )
+    QApplication.processEvents()
+    QApplication.processEvents()
+    assert shrink_notices == ["These Changes Weren't Saved"]
+    strip = _strip(window)
+    assert strip.lab_spin is not None and strip.lab_spin.value() == 2
+    assert strip.lab_spin.maximum() == 2
+    assert "(−" not in " ".join(words(strip))
+
+    # Restore age 32, type 3, and have another seat save 1 season concurrently.
+    with SagaReader.open(path) as reader:
+        shrunk = reader.get(Character, "ch-tillitus")
+    assert isinstance(
+        window.saga.writer.submit(
+            Put(
+                actor=Desk(),
+                read=RecordsRead({"ch-tillitus": shrunk.version}),
+                record=replace(shrunk.record, year_of_birth=1188),
+                words="Restored age.",
+            )
+        ).result(5),
+        Applied,
+    )
+    QApplication.processEvents()
+    strip = _strip(window)
+    assert strip.lab_spin is not None
+    strip.lab_spin.selectAll()
+    QTest.keyClicks(strip.lab_spin, "3")
+
     notices = answers(window, lambda box: press(box, "OK"))
     with SagaReader.open(path) as reader:
-        after_rename = reader.get(Character, "ch-tillitus").version
+        after_restore = reader.get(Character, "ch-tillitus").version
     assert isinstance(
         window.saga.writer.submit(
             DeclareLabSeasons(
                 actor=Desk(),
-                read=RecordsRead({"ch-tillitus": after_rename}),
+                read=RecordsRead({"ch-tillitus": after_restore}),
                 character_id="ch-tillitus",
                 budget=AFTER,
                 age=29,
@@ -426,8 +471,17 @@ def test_lab_seasons_vis_overspend_and_short_window(
     assert "(−20 pts)" in " ".join(words(strip))
     assert _bars(window) == ["31 points left (21 carried in)"]
 
-    # Live typing updates deduction and carry-over bar before save; Esc reverts both.
+    # Live typing updates deduction and carry-over bar before save; blanking and
+    # retyping the saved value restores both, and Esc reverts a live change.
     strip.lab_spin.setFocus()
+    strip.lab_spin.selectAll()
+    QTest.keyClick(strip.lab_spin, Qt.Key.Key_Backspace)
+    assert "(−20 pts)" not in " ".join(words(strip))
+    assert _bars(window) == ["51 points left (21 carried in)"]
+    QTest.keyClicks(strip.lab_spin, "2")
+    assert "(−20 pts)" in " ".join(words(strip))
+    assert _bars(window) == ["31 points left (21 carried in)"]
+
     strip.lab_spin.selectAll()
     QTest.keyClicks(strip.lab_spin, "3")
     assert "(−30 pts)" in " ".join(words(strip))
