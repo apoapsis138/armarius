@@ -15,6 +15,7 @@ from seat_kit import (
     host_fixture,  # noqa: F401
     identity_fixture,  # noqa: F401
     join_and_sign_in,
+    place_ana,
     recv_answer,
     recv_json,
     recv_result,
@@ -705,7 +706,7 @@ async def test_taking_and_dropping_over_wire(
     assert taken.grant and taken.grant.gained == "gained In Play"
 
     # Who is of House Criamon already can't become its guest In Play.
-    edit_ana(writer, saga_path, type="magus", house="house_criamon")
+    place_ana(writer, saga_path, type="magus", house="house_criamon")
     before = kept()
     refused = await ask("take", "storyguide", id="vf_guest_of_house_criamon")
     assert (refused.get("reason"), refused.get("words")) == (

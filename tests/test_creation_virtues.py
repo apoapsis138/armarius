@@ -26,6 +26,7 @@ from creation_kit import (
     held,
     houses_fixture,  # noqa: F401
     path_fixture,  # noqa: F401
+    place,
     saga_at,
     seed,
     send,
@@ -247,8 +248,8 @@ def test_a_picked_supernatural_virtue_is_of_the_realm_they_choose(
                 pick = Pick(choice=choice, entry=EntryRef(id=entry), realm=realm)
                 return send(writer, path, command, picks=(pick,), **chosen)
 
-            edit(writer, path, type=kind, virtues_and_flaws=(), house=None)
-            edit(writer, path, mythic_kind=None)
+            place(writer, path, type=kind, virtues_and_flaws=(), house=None)
+            place(writer, path, mythic_kind=None)
             before = everything(path)
             for realm, entry in (
                 *(("mundane", "vf_sight"), ("", "vf_sight"), ("magic", "vf_weak")),
@@ -269,7 +270,7 @@ def test_a_picked_supernatural_virtue_is_of_the_realm_they_choose(
         # One they paid for and a House then gives them is asked of the same way.
         for realm, now in ((None, "faerie"), ("infernal", "infernal")):
             paid = TakenEntry(id="vf_sight", realm="faerie")
-            edit(writer, path, type="magus", virtues_and_flaws=(paid,), house=None)
+            place(writer, path, type="magus", virtues_and_flaws=(paid,), house=None)
             pick = Pick(
                 choice="major_virtue", entry=EntryRef(id="vf_sight"), realm=realm
             )
@@ -448,7 +449,7 @@ def test_one_taken_in_play_says_how_it_was_gained(path: Path, writer: SingleWrit
     # Of copies alike, the one named goes, whatever gave it and wherever it is.
     alike = replace(tough, copy_id="")
     three = tuple(replace(alike, grant=each) for each in (None, house, tough.grant))
-    edit(writer, path, virtues_and_flaws=three)
+    place(writer, path, virtues_and_flaws=three)
     for at in (1, 1, 0):
         copies = list(held(path)[0].virtues_and_flaws)
         named = copies.pop(at)
@@ -552,7 +553,7 @@ def test_an_edit_makes_up_no_copy_id_and_moves_none(path: Path, chooser: SingleW
 
     given = TakenEntry(id="vf_sight", grant=from_copy(tough.copy_id))
     marked = replace(tough, grant=Grant(reason="Ours", book="House Rules", page=9))
-    edit(chooser, path, virtues_and_flaws=(marked, given))
+    place(chooser, path, virtues_and_flaws=(marked, given))
     first, second = held(path)[0].virtues_and_flaws
     assert first == marked
     assert second == replace(given, copy_id=second.copy_id, realm="magic")
@@ -807,7 +808,7 @@ def test_a_limit_the_book_sets_on_a_type_is_marked_where_it_is_broken(
         expected = {steps[word] for word in broken.split()}
         assert broken_limits(kind, tuple(entries)) == expected
         *there, last = entries
-        edit(
+        place(
             writer,
             path,
             type=kind,
@@ -855,22 +856,22 @@ def test_every_broken_limit_is_marked_and_a_strict_saga_holds_it_back(
     strict: bool,
 ):
     """Taking and dropping by the player, their plain edit, which is refused if
-    it changes anything, and a storyguide's edit by hand, which isn't."""
+    it changes anything, whatever they were left holding by hand."""
     with tempfile.TemporaryDirectory() as folder:
         path = saga_at(Path(folder), strict=strict)
         with writer_on(path, catalog=sorts) as writer:
             writer.admit("ana", "player")
             own = {"type": kind, "house": "house_plain" if kind == "magus" else None}
-            edit(writer, path, **own, year_of_birth=SERVED, stamina=1, abilities=LEAST)
+            place(writer, path, **own, year_of_birth=SERVED, stamina=1, abilities=LEAST)
             for who, entries in steps:
                 before, now = everything(path), held(path)[0].virtues_and_flaws
                 if who in ("edits", "rules"):
                     listed = tuple(entries)
-                    actor = ANA if who == "edits" else Desk()
-                    result = put_entries(writer, path, actor, listed)
-                    lands = who == "rules" or listed == now == ()
-                    assert isinstance(result, Applied if lands else Refused)
-                    if not lands:
+                    if who == "rules":
+                        place(writer, path, virtues_and_flaws=listed)
+                    elif listed != now or now:
+                        result = put_entries(writer, path, ANA, listed)
+                        assert isinstance(result, Refused)
                         assert everything(path) == before
                     after = held(path)[0].virtues_and_flaws
                     assert marked(checks_of(writer, path)) == broken_limits(kind, after)

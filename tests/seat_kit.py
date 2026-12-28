@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import INFO, MAY_CAST, writer_on
+from conftest import INFO, MAY_CAST, Place, writer_on
 
 from armarius.commands import Applied, Desk, Put, RecordsRead, SingleWriter
 from armarius.records import (
@@ -335,6 +335,14 @@ def edit_ana(writer: SingleWriter, saga_path: Path, **changed: Any) -> None:
         words="Changed.",
     )
     assert isinstance(writer.submit(edited).result(5), Applied)
+
+
+def place_ana(writer: SingleWriter, saga_path: Path, **changed: Any) -> None:
+    """Set up what no edit of Ana's character could."""
+    with SagaReader.open(saga_path) as saga:
+        ana = saga.get(Character, "ch-ana").record
+    placed = writer.submit(Place(record=replace(ana, **changed)))
+    assert isinstance(placed.result(5), Applied)
 
 
 LOOK: dict[str, Any] = {

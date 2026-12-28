@@ -12,10 +12,7 @@ from ..catalog import (
     Catalog,
     CatalogEntry,
     CitedTable,
-    House,
-    MagicalTradition,
     MayEnter,
-    MythicCompanionKind,
     Spell,
     VirtueOrFlaw,
     catalog_ids,
@@ -46,12 +43,9 @@ from ..seats import put_back
 from ..store import player_reference_problem
 from .command import Change, Command, RecordsRead, Refusal
 
-#: What a catalog id on a character must name, in a refusal's words. What gave
-#: something may be an entry of any kind.
+#: What a catalog id an edit adds to a character must name, in a refusal's
+#: words. What gave something may be an entry of any kind.
 _NAMED: Final[dict[str, type[CatalogEntry]]] = {
-    "House": House,
-    "Magical tradition": MagicalTradition,
-    "Mythic Companion kind": MythicCompanionKind,
     "Virtue or Flaw": VirtueOrFlaw,
     "Ability": Ability,
     "Spell": Spell,
@@ -137,11 +131,11 @@ def _copies(character: Character | None) -> dict[str, str]:
     return {taken.copy_id: taken.id for taken in held if taken.copy_id}
 
 
-def _copy_marks(
+def _marks(
     character: Character | None,
 ) -> Counter[tuple[tuple[str, ...], Grant]]:
-    """Each mark that says a held copy gave something, after which held thing
-    it is on: a copy by its id, and anything else by its entry and detail."""
+    """Each mark that says what gave something, after which held thing it is
+    on: a copy by its id, and anything else by its entry and detail."""
     marks: Counter[tuple[tuple[str, ...], Grant]] = Counter()
     if character is None:
         return marks
@@ -157,7 +151,7 @@ def _copy_marks(
         marks.update(
             (("Ability", held.id, held.detail), grant) for grant in held.grants
         )
-    return Counter({mark: n for mark, n in marks.items() if mark[1].by_copy})
+    return marks
 
 
 def _for_rules(character: Character, change: Change) -> RuleContext:
@@ -219,14 +213,17 @@ def _refuse_bad_apprenticeship_ages(
 def _settle_copies(new: Character, saved: Character | None) -> Character:
     """An edited character, what a copy it drops had given going too, and each
     copy it adds with an id of its own. Refuses an id the edit made up or moved
-    to another entry, and a mark it adds unless they go on holding the copy it
-    names, of the entry it names."""
+    to another entry, and a mark it adds unless that names a copy they go on
+    holding, of the entry it names: only a Command that gives something can say
+    what else gave it."""
     had, has = _copies(saved), _copies(new)
     if has.items() - had.items():
         raise Refusal("An edit can't choose a Virtue or Flaw's copy id.")
     settled = remove_grants(new, copy_ids=had.keys() - has.keys())
     stay = _copies(settled)
-    for _, grant in _copy_marks(new) - _copy_marks(saved):
+    for _, grant in _marks(new) - _marks(saved):
+        if not grant.by_copy:
+            raise Refusal("An edit can't say what gave a character something.")
         if stay.get(grant.by_copy) != grant.by:
             raise Refusal("They hold no copy of a Virtue or Flaw that gave that.")
     return with_copy_ids(settled)

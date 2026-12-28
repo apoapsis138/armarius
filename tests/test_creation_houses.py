@@ -39,6 +39,7 @@ from creation_kit import (
     marks,
     path_fixture,  # noqa: F401
     picked,
+    place,
     seed,
     send,
     strict_fixture,  # noqa: F401
@@ -223,7 +224,7 @@ def test_a_house_choice_the_book_doesnt_allow_is_saved_and_marked(
     mark: Mark,
 ):
     edit(chooser, path, type="magus", year_of_birth=SERVED, stamina=3, presence=1)
-    edit(chooser, path, abilities=LEAST, virtues_and_flaws=SUITED)
+    place(chooser, path, abilities=LEAST, virtues_and_flaws=SUITED)
     chosen = send(chooser, path, ChooseHouse, house=house, picks=picked(*picks))
     assert isinstance(chosen, Applied) and marks(chosen) == [mark]
     given = [taken.id for taken in held(path)[0].virtues_and_flaws if taken.grant]
@@ -284,7 +285,7 @@ def test_changing_house_takes_back_only_what_the_old_one_gave(
     assert held(path)[0] == then
 
     spell = TakenEntry(id="spell_pilum_of_fire", grant=now.virtues_and_flaws[1].grant)
-    edit(chooser, path, virtues_and_flaws=then.virtues_and_flaws, spells=(spell,))
+    place(chooser, path, virtues_and_flaws=then.virtues_and_flaws, spells=(spell,))
     send(chooser, path, ChooseHouse, house="house_bjornaer")
     assert held(path)[0].spells == ()
     ours = replace(held(path)[0].abilities[1], specialty="Bears")
@@ -334,7 +335,7 @@ def test_what_a_house_gives_that_they_paid_for_becomes_the_free_one(
         send(chooser, path, TakeVirtueOrFlaw, entry=EntryRef(id=own))
     paid = held(path)[0].virtues_and_flaws
     more = TakenEntry(id="vf_tough", grant=from_copy(paid[0].copy_id, "vf_scholar"))
-    edit(chooser, path, virtues_and_flaws=(*paid, more))
+    place(chooser, path, virtues_and_flaws=(*paid, more))
     before, left = held(path)[0].virtues_and_flaws, virtues_left(chooser, path)
 
     result = send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
@@ -364,7 +365,7 @@ def test_what_a_house_gives_that_they_paid_for_becomes_the_free_one(
     assert (value_of(vim), vim.grant, value_of(given)) == ("Vim", None, "Creo")
     assert given.grant and given.grant.by == "house_fond"
     # A second copy of what it gave takes nothing from the first.
-    edit(chooser, path, virtues_and_flaws=(own, given, replace(given, copy_id="")))
+    place(chooser, path, virtues_and_flaws=(own, given, replace(given, copy_id="")))
     (check,) = (each for each in checks_of(chooser, path) if each.step == "House")
     assert check.mark == "✔"
     # One that can be taken only once in all, with a choice the House's hasn't,
@@ -387,7 +388,7 @@ def test_a_paid_copy_an_edit_left_beside_the_houses_goes_when_it_is_chosen_again
     given = chosen.virtues_and_flaws
     paid = tuple(TakenEntry(id=key) for key in ("vf_scholar", "vf_quiet", "vf_quiet"))
     both = (*paid, *given) if theirs_first else (*given, *paid)
-    edit(chooser, path, virtues_and_flaws=both)
+    place(chooser, path, virtues_and_flaws=both)
 
     result = send(chooser, path, ChooseHouse, house="house_ours", picks=picked(OURS))
     assert marks(result) == ["✔"]
@@ -580,7 +581,7 @@ def test_a_companion_joins_a_house_only_through_what_opens_it(
     )
     now, _ = held(path)
     suited = (*now.virtues_and_flaws, *SUITED)
-    edit(chooser, path, stamina=1, abilities=LEAST, virtues_and_flaws=suited)
+    place(chooser, path, stamina=1, abilities=LEAST, virtues_and_flaws=suited)
     assert isinstance(send(chooser, path, FinishCreation), Applied)
     refused("house_flambeau")
 
@@ -605,7 +606,7 @@ def test_what_a_house_gave_a_magus_is_marked_once_it_isnt_theirs(
     asked = Put(actor=ANA, read=read, record=turned, words="Set.")
     assert isinstance(chooser.submit(asked).result(10), Applied)
     assert checklist(chooser, path) == ["✘", "☞", "○", *UNSPENT, "✔", "✔"]
-    edit(chooser, path, house=None)
+    place(chooser, path, house=None)
     assert checklist(chooser, path) == ["✘", "☞", "○", *UNSPENT, "✔", "✔"]
     if strict:
         assert isinstance(send(chooser, path, FinishCreation), Refused)
@@ -920,7 +921,7 @@ def test_only_who_may_join_a_house_is_moved_to_one(path: Path, guests: Catalog):
         assert GUEST in {t.id for t in held(path)[0].virtues_and_flaws}
         assert of_house(path) == (None, set(), "")
 
-        edit(writer, path, type="magus", mythic_kind=None, virtues_and_flaws=())
+        place(writer, path, type="magus", mythic_kind=None, virtues_and_flaws=())
         ask(ChooseHouse, house="house_bjornaer")
         assert isinstance(ask(TakeVirtueOrFlaw, entry=ref(GUEST)), Applied)
         second = partial(ask, TakeVirtueOrFlaw, entry=ref("vf_of_own"))

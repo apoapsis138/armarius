@@ -157,8 +157,6 @@ def _given(by: str) -> Grant:
 @pytest.mark.parametrize(
     ("field", "holding_id", "wrong_kind", "what"),
     [
-        ("house", lambda id: id, "vf_tough", "House"),
-        ("mythic_kind", lambda id: id, "house_tremere", "Mythic Companion kind"),
         (
             "virtues_and_flaws",
             lambda id: (TakenEntry(id=id),),

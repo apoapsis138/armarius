@@ -24,6 +24,7 @@ from creation_kit import (
     everything,
     held,
     path_fixture,  # noqa: F401
+    place,
     seed,
     send,
     stages_fixture,  # noqa: F401
@@ -101,7 +102,7 @@ def test_each_step_buys_only_the_types_of_ability_the_book_allows(
     with writer_on(path, catalog=catalog) as writer:
         writer.admit("ana", "player")
         held_now = (*SUITED, *((TakenEntry(id="vf_opener"),) if opened else ()))
-        edit(
+        place(
             writer,
             path,
             type="magus",
@@ -109,7 +110,7 @@ def test_each_step_buys_only_the_types_of_ability_the_book_allows(
             year_of_birth=SERVED,
             stamina=1,
         )
-        edit(writer, path, abilities=LEAST, virtues_and_flaws=held_now)
+        place(writer, path, abilities=LEAST, virtues_and_flaws=held_now)
         spent = send(
             writer, path, SpendCreationXp, budget=stage, amount=5, target="ab_ours"
         )
@@ -210,7 +211,7 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
         writer.admit("ana", "player")
 
         def finished(mark: Mark, step: str, *abilities: AbilityXp) -> Result:
-            edit(
+            place(
                 writer, path, play_state="In Creation", abilities=(*abilities, *others)
             )
             result = send(writer, path, FinishCreation)
@@ -218,7 +219,7 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
             assert check and check.mark == mark
             return result
 
-        edit(
+        place(
             writer,
             path,
             type="magus",
@@ -237,7 +238,7 @@ def test_only_a_least_ability_missed_holds_a_magus_back_and_only_in_a_strict_sag
         for _ in range(2):
             send(writer, path, RefundCreationXp, line=0)
         # Too much Parma Magica, and less than is recommended.
-        edit(writer, path, play_state="In Creation", abilities=LEAST)
+        place(writer, path, play_state="In Creation", abilities=LEAST)
         more = replace(parma, xp=20)
         assert isinstance(
             send(

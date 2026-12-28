@@ -25,6 +25,7 @@ from creation_kit import (
     houses_fixture,  # noqa: F401
     path_fixture,  # noqa: F401
     picked,
+    place,
     send,
     stands,
     step_of,
@@ -177,7 +178,7 @@ def test_an_entry_gives_what_it_says_in_the_same_write(
     drop(taker, path, "vf_giving")
     later = Grant(gained="In Play", reason="Later", book="House Rules", page=9)
     gained = TakenEntry(id="vf_scholar", grant=later)
-    edit(taker, path, virtues_and_flaws=(*slips, gained))
+    place(taker, path, virtues_and_flaws=(*slips, gained))
     assert "can be taken only" in the(take_checks(taker, path), GIVES).words
     edit(taker, path, virtues_and_flaws=slips)
 
@@ -441,9 +442,9 @@ def holding(writer: SingleWriter, path: Path, kind: CharacterType, *ids: str) ->
     how = {"": None, "free": free, "later": replace(free, gained="gained In Play")}
     split = (key.rpartition(" ") for key in ids)
     taken = tuple(TakenEntry(id=key, grant=how[given]) for given, _, key in split)
-    edit(writer, path, play_state="In Creation", type=kind, virtues_and_flaws=taken)
+    place(writer, path, play_state="In Creation", type=kind, virtues_and_flaws=taken)
     ours = "kind_ours" if kind == "Mythic Companion" else None
-    edit(writer, path, mythic_kind=ours)
+    place(writer, path, mythic_kind=ours)
 
 
 def finish(writer: SingleWriter, path: Path) -> Applied | Refused:

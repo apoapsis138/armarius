@@ -42,6 +42,7 @@ from creation_kit import (
     held,
     path_fixture,  # noqa: F401
     picked,
+    place,
     send,
     strict_fixture,  # noqa: F401
     writer_fixture,  # noqa: F401
@@ -246,7 +247,7 @@ def test_hermetic_reputations_creation_xp_and_ability_modifiers(
     clan = catalog.budget("vf_clan_ilfetu")
     assert isinstance(clan, CreationStage)
     assert experience_left(of(_taken("vf_clan_ilfetu")), clan).total == 50
-    edit(
+    place(
         writer,
         path,
         type="magus",
@@ -558,7 +559,7 @@ def test_hermetic_house_prerequisites_and_exclusions_mark_without_refusing(
 ) -> None:
     """Wrong House and barred pairs are saved and marked ✘ with their page."""
     for (house, entries), marked in ((amiss, True), (well, False)):
-        edit(writer, path, type="magus", house=house, virtues_and_flaws=())
+        place(writer, path, type="magus", house=house, virtues_and_flaws=())
         for ref in entries:
             assert isinstance(send(writer, path, TakeVirtueOrFlaw, entry=ref), Applied)
         checks = checks_of(writer, path)
@@ -652,7 +653,9 @@ def test_house_virtues_grant_their_ability_once_and_drop_cleanly(
         ("house_bjornaer", "vf_heartbeast", "ab_heartbeast"),
         ("house_criamon", "vf_the_enigma", "ab_enigmatic_wisdom"),
     ):
-        edit(writer, path, type="magus", house=None, virtues_and_flaws=(), abilities=())
+        place(
+            writer, path, type="magus", house=None, virtues_and_flaws=(), abilities=()
+        )
         assert isinstance(send(writer, path, ChooseHouse, house=house), Applied)
         after_house, _ = held(path)
         assert [(a.id, a.xp) for a in after_house.abilities] == [(ability_id, 5)]

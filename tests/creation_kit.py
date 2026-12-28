@@ -26,6 +26,7 @@ from typing import Any
 import pytest
 from conftest import (
     INFO,
+    Place,
     made_up_pack,
     new_saga,
     ref,
@@ -518,6 +519,13 @@ def edit(writer: SingleWriter, path: Path, **changed: Any) -> None:
     for record in edited:
         asked = Put(actor=Desk(), read=held(path)[1], record=record, words="Set.")
         assert isinstance(writer.submit(asked).result(10), Applied)
+
+
+def place(writer: SingleWriter, path: Path, **changed: Any) -> None:
+    """Set up what no edit could: a House or a kind without what it gives, or a
+    mark that something was given."""
+    record = replace(held(path)[0], **changed)
+    assert isinstance(writer.submit(Place(record=record)).result(10), Applied)
 
 
 def checks_of(writer: SingleWriter, path: Path) -> tuple[Check, ...]:

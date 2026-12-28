@@ -1,0 +1,119 @@
+"""What a storyguide's seat may change of a character by a plain edit, over the
+wire: not what the grants of a House, a tradition or a kind hang on."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import saga_snapshot
+from seat_kit import (
+    edit_ana,
+    host_fixture,  # noqa: F401
+    identity_fixture,  # noqa: F401
+    join_and_sign_in,
+    recv_result,
+    saga_path_fixture,  # noqa: F401
+    send_json,
+    writer_fixture,  # noqa: F401
+)
+
+from armarius.commands import SingleWriter
+from armarius.records import AbilityXp, Character, Grant, TakenEntry
+from armarius.remote import identity as ident
+from armarius.remote.host import RemoteHost
+from armarius.remote.secure import SecureChannel
+from armarius.store import SagaReader
+
+HOUSE = Grant(by="house_flambeau", by_house=True, reason="Flambeau", book="de")
+KIND = Grant(
+    by="kind_devil_child", by_kind=True, reason="Devil Child", book="de", page=1
+)
+BEAST_MASTERS = "tradition_beast_masters"
+TRADITION = Grant(
+    by=BEAST_MASTERS, by_tradition=True, reason="Beast Masters", book="de"
+)
+#: By their type, or by nothing they hold.
+TYPE = Grant(by="allowance_companion", reason="Companion", book="de")
+GAINED = Grant(gained="gained In Play", reason="A story", book="de")
+
+
+async def _put_ana(
+    channel: SecureChannel, saga_path: Path, **changed: Any
+) -> dict[str, Any]:
+    """The answer to the storyguide's edit of Ana's character."""
+    with SagaReader.open(saga_path) as saga:
+        ana = saga.get(Character, "ch-ana")
+    fields = asdict(replace(ana.record, **changed))
+    del fields["id"]
+    await send_json(
+        channel,
+        {
+            "type": "put",
+            "request_id": "p",
+            "kind": "character",
+            "id": "ch-ana",
+            "fields": fields,
+            "read": {"ch-ana": ana.version, "cov-1": 1},
+            "words": "Edited.",
+            "as_role": "storyguide",
+        },
+    )
+    return await recv_result(channel, "p")
+
+
+def _ana(saga_path: Path) -> Character:
+    with SagaReader.open(saga_path) as saga:
+        return saga.get(Character, "ch-ana").record
+
+
+async def test_a_storyguides_edit_leaves_what_a_command_of_its_own_changes(
+    host: RemoteHost, identity: ident.HostIdentity, saga_path: Path
+) -> None:
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
+    for name, asked in (
+        ("A", {"house": "house_flambeau", "mythic_kind": "kind_devil_child"}),
+        ("B", {"tradition_id": BEAST_MASTERS}),
+        ("C", {"tradition_name": "The Old Ways"}),
+    ):
+        answer = await _put_ana(channel, saga_path, name=name, **asked)
+        assert answer["status"] == "applied"
+        kept = _ana(saga_path)
+        assert (kept.name, kept.house, kept.mythic_kind) == (name, None, None)
+        assert (kept.tradition_id, kept.tradition_name) == (None, "")
+    # What their forms do change by an edit still changes.
+    answer = await _put_ana(
+        channel, saga_path, stamina=2, reputations=(), play_state="In Creation"
+    )
+    assert answer["status"] == "applied"
+    after = _ana(saga_path)
+    assert (after.stamina, after.reputations) == (2, ())
+    assert after.play_state == "In Creation"
+    pipe.close_peer()
+
+
+@pytest.mark.parametrize("grant", [HOUSE, KIND, TRADITION, TYPE, GAINED])
+async def test_a_storyguides_edit_cant_say_that_something_was_given(
+    host: RemoteHost,
+    writer: SingleWriter,
+    identity: ident.HostIdentity,
+    saga_path: Path,
+    grant: Grant,
+) -> None:
+    edit_ana(writer, saga_path, abilities=(AbilityXp(id="ab_awareness", xp=5),))
+    channel, pipe, _ = await join_and_sign_in(host, identity.pin, "sg", "storyguide")
+    before, ana = saga_snapshot(saga_path), _ana(saga_path)
+    tough = TakenEntry(id="vf_tough", grant=grant)
+    aware = AbilityXp(id="ab_awareness", xp=5, granted_xp=5, grants=(grant,))
+    for forged in (
+        {"virtues_and_flaws": (*ana.virtues_and_flaws, tough)},
+        {"spells": (replace(ana.spells[0], grant=grant),)},
+        {"abilities": (aware,)},
+    ):
+        answer = await _put_ana(channel, saga_path, **forged)
+        assert (answer["status"], answer["reason"]) == ("refused", "invalid")
+        assert answer["words"] == "An edit can't say what gave a character something."
+        assert saga_snapshot(saga_path) == before
+    pipe.close_peer()
