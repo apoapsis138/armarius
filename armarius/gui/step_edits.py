@@ -52,6 +52,9 @@ class TableActions:
     save_lab: Callable[[str, int, Edit[int]], SaveOutcome] = (
         lambda _stage, _age, _seasons: SaveOutcome("unchanged")
     )
+    lab_drafts: Mapping[tuple[str, int], Edit[int]] = field(
+        default_factory=dict[tuple[str, int], Edit[int]]
+    )
     initial: Mapping[str, XpRows] = field(default_factory=dict[str, XpRows])
     delay_ms: int = 0
     timeout_ms: int | None = DEFAULT_TIMEOUT_MS
@@ -236,7 +239,10 @@ class StepEdits(QWidget):
         return super().eventFilter(watched, event)
 
     def _on_focus_out(self, key: str, kind: FieldKind, event: QFocusEvent) -> bool:
-        if self._committing or event.reason() == Qt.FocusReason.PopupFocusReason:
+        if self._committing or event.reason() in (
+            Qt.FocusReason.PopupFocusReason,
+            Qt.FocusReason.ActiveWindowFocusReason,
+        ):
             return False
         if kind == "xp" and (spin := self.boxes.get(key)) is not None:
             now = QApplication.focusWidget()
@@ -395,3 +401,14 @@ class StepEdits(QWidget):
             font.setBold(changed)
             score.setFont(font)
         self.moved(shown.budget)
+
+
+def dropped_live_edit(before: Typed, after: Typed) -> bool:
+    """Whether any dirty xp or Specialty edit in `before` was dropped by a
+    concurrent save to that same value."""
+    if any(k not in after.xp and e.now != e.over for k, e in before.xp.items()):
+        return True
+    return any(
+        k not in after.specialties and e.now.strip() != e.over
+        for k, e in before.specialties.items()
+    )

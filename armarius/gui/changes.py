@@ -47,7 +47,8 @@ from .eval_seam import sync_eval
 from .form_window import FormWindow
 from .pictures import why_not_drawn
 from .places import Place
-from .step_edits import SaveOutcome, TableActions
+from .step_edits import SaveOutcome, TableActions, dropped_live_edit
+from .step_lab_years import reconcile_lab_drafts, remember_shown_years
 from .widgets.reading import close_readings
 from .worksheet import WorksheetPage
 
@@ -260,14 +261,32 @@ class Changes:
         tables: Mapping[str, XpRows],
         before: QWidget | None,
     ) -> WorksheetPage:
-        ask = partial(self.ask_making, made)
-        ages = {
-            s.table.stage_id: s.table.age for s in made.steps if s.table is not None
-        }
-        actions = self.table_actions(made.id, tables, ages)
-        window = self.window
+        remember_shown_years(self._chosen_years, made)
+        held_lab = (
+            before.transient_lab_state()
+            if isinstance(before, WorksheetPage) and before.sheet.id == made.id
+            else {}
+        )
+        lab_drafts, lab_superseded = reconcile_lab_drafts(made, held_lab)
+        if lab_superseded:
+            self._tell_unsaved()
+        ages = {s.table.stage_id: s.table.age for s in made.steps if s.table}
+        actions = self.table_actions(made.id, tables, ages, lab_drafts)
+        win = self.window
         return WorksheetPage(
-            made, window.palette_, ask, actions, before, window_height=window.height()
+            made,
+            win.palette_,
+            partial(self.ask_making, made),
+            actions,
+            before,
+            window_height=win.height(),
+        )
+
+    def _tell_unsaved(self) -> None:
+        QTimer.singleShot(
+            0,
+            self.window,
+            lambda: self.window.tell("These Changes Weren't Saved", OUT_OF_DATE),
         )
 
     def ask_making(self, made: WorksheetView, act: Act) -> None:
@@ -293,16 +312,11 @@ class Changes:
         """Evaluate the active step's transient edits for `made` inside the
         caller's snapshot, dropping closed steps and stale edits."""
         if made is None:
-            if isinstance(transient, WorksheetPage) and any(
-                t.xp or t.specialties for t in transient.transient_state().values()
+            if isinstance(transient, WorksheetPage) and (
+                any(t.xp or t.specialties for t in transient.transient_state().values())
+                or bool(transient.transient_lab_state())
             ):
-                QTimer.singleShot(
-                    0,
-                    self.window,
-                    lambda: self.window.tell(
-                        "These Changes Weren't Saved", OUT_OF_DATE
-                    ),
-                )
+                self._tell_unsaved()
             return {}
         held_ages: Mapping[str, int | None] = {}
         if isinstance(transient, WorksheetPage) and transient.sheet.id == made.id:
@@ -316,26 +330,25 @@ class Changes:
         initial: dict[str, XpRows] = {}
         superseded = False
         for sid, t in tables.items():
+            raw_draft = held.get(sid)
             same_year = sid not in held_ages or held_ages[sid] == t.age
-            draft = held.get(sid) if same_year else None
+            if (
+                raw_draft is not None
+                and not same_year
+                and (raw_draft.xp or raw_draft.specialties)
+            ):
+                superseded = True
+            draft = raw_draft if same_year else None
             ev = (
                 xp_table_rows(saga, DESKTOP, made.id, sid, catalog, draft, age=t.age)
                 if draft
                 else None
             )
-            if (
-                draft is not None
-                and ev is not None
-                and _dropped_live_edit(draft, ev.typed)
-            ):
+            if draft and ev and dropped_live_edit(draft, ev.typed):
                 superseded = True
             initial[sid] = ev if ev is not None else t.initial_rows()
         if superseded and isinstance(transient, WorksheetPage):
-            QTimer.singleShot(
-                0,
-                self.window,
-                lambda: self.window.tell("These Changes Weren't Saved", OUT_OF_DATE),
-            )
+            self._tell_unsaved()
         return initial
 
     def _eval_rows(
@@ -379,6 +392,7 @@ class Changes:
         character_id: str,
         initial: Mapping[str, XpRows] | None = None,
         ages: Mapping[str, int | None] | None = None,
+        lab_drafts: Mapping[tuple[str, int], Edit[int]] | None = None,
     ) -> TableActions:
         """What their Worksheet's tables and year controls ask of the window."""
         win, by_stage = self.window, ages or {}
@@ -472,16 +486,6 @@ class Changes:
             on_refused=on_refused,
             choose_year=choose_year,
             save_lab=save_lab,
+            lab_drafts={} if lab_drafts is None else lab_drafts,
             initial={} if initial is None else initial,
         )
-
-
-def _dropped_live_edit(before: Typed, after: Typed) -> bool:
-    """Whether any dirty xp or Specialty edit in `before` was dropped by a
-    concurrent save to that same value."""
-    if any(k not in after.xp and e.now != e.over for k, e in before.xp.items()):
-        return True
-    return any(
-        k not in after.specialties and e.now.strip() != e.over
-        for k, e in before.specialties.items()
-    )

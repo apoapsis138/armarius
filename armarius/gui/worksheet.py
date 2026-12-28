@@ -30,6 +30,7 @@ from ..markup import escape
 from ..port import (
     Act,
     Budget,
+    Edit,
     Entry,
     Fact,
     Passage,
@@ -56,7 +57,12 @@ from .step_abilities import AbilitiesTable
 from .step_edits import TableActions
 from .step_lab_years import LabYearsSection, lab_entries, lab_section_key
 from .step_spells import spells_part
-from .step_years import YearStrip
+from .step_years import (
+    YearStrip,
+    detach_year_labs,
+    flush_year_labs,
+    transient_year_labs,
+)
 from .style.pieces import PinnedPage, scrolling_page, serif, text
 from .style.tokens import HINT, VALUE, XS, L, M, S
 from .themes import Palette
@@ -204,14 +210,7 @@ class WorksheetPage(QWidget):
             table.flush_all()
         ):
             return False
-        if (years := current.findChild(YearStrip)) is not None and not (
-            years.flush_lab()
-        ):
-            return False
-        return not (
-            (labs := current.findChild(LabYearsSection)) is not None
-            and not labs.flush_lab()
-        )
+        return flush_year_labs(current)
 
     def transient_state(self) -> dict[str, Typed]:
         """The active step's live edit and held 0-xp rows, to carry across an
@@ -228,6 +227,10 @@ class WorksheetPage(QWidget):
         table = self._active_table()
         return {} if table is None else {table.table.stage_id: table.table.age}
 
+    def transient_lab_state(self) -> dict[tuple[str, int], Edit[int]]:
+        """Unsaved lab-seasons edits on the active step."""
+        return transient_year_labs(self.codex.pages.currentWidget())
+
     def hold_added(self, stage_id: str, picked: Picked) -> bool:
         """Keep a newly picked 0-xp Ability on the active step if it matches."""
         table = self._active_table()
@@ -240,10 +243,7 @@ class WorksheetPage(QWidget):
         """Disable teardown focus saves before this page is replaced."""
         for table in self.findChildren(AbilitiesTable):
             table.detach()
-        for years in self.findChildren(YearStrip):
-            years.detach()
-        for labs in self.findChildren(LabYearsSection):
-            labs.detach()
+        detach_year_labs(self)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)

@@ -9,6 +9,7 @@ Pattern: Composite (assembles the picker, lab spinbox, vis line, and
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 
 from PySide6.QtCore import (
@@ -40,7 +41,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..port import Meter, YearStripView
+from ..port import Edit, Meter, YearStripView
 from ..rules import Mark
 from .choices import CHOSEN_WASH, HOVER_WASH, MARGIN, ROW_HEIGHT, OwnRows, choice_ink
 from .markup_html import MARK_COLOURS
@@ -56,9 +57,7 @@ from .themes import Palette, murex
 
 #: Minimum width of the closed year drop-down, and of its open slip.
 _COMBO_WIDTH, _SLIP_WIDTH = 190, 310
-#: Width of the inline lab-seasons spinbox.
 _LAB_SPIN_WIDTH = 54
-#: Fixed square size for the ‹ and › year buttons.
 _ARROW_SIZE = 28
 
 
@@ -219,6 +218,9 @@ class YearStrip(QWidget):
 
         self.lab_spin: QSpinBox | None = None
         self.vis_label: QLabel | None = None
+        self._lab_hint: QLabel | None = None
+        self._base_meters: tuple[Meter, ...] = ()
+        self._live_lab = view.lab_seasons
         if view.vis_pawns is not None or view.lab_editable or view.lab_seasons > 0:
             top.addLayout(self._build_lab_row(step_key, view, p, has_bars=has_bars))
 
@@ -242,14 +244,27 @@ class YearStrip(QWidget):
         spin.setEnabled(view.lab_editable)
         spin.setFixedWidth(_LAB_SPIN_WIDTH)
         spin.setAccessibleName("Lab seasons")
+        draft = (
+            self._actions.lab_drafts.get((view.stage_id, view.selected_age))
+            if view.selected_age is not None
+            else None
+        )
         if view.selected_age is not None and view.lab_editable:
-            self._binder.watch(spin, view.selected_age, view.lab_seasons)
+            self._binder.watch(
+                spin,
+                view.selected_age,
+                view.lab_seasons,
+                draft=draft,
+                on_live=self._on_lab_live,
+            )
+            if draft is not None and draft.over == view.lab_seasons:
+                self._live_lab = draft.now
         self.lab_spin = spin
         lab_row.addWidget(spin)
-        if view.lab_taken > 0:
-            lab_row.addWidget(
-                text(f"(−{view.lab_taken} pts)", p["label"], serif(HINT, italic=True))
-            )
+        hint = text("", p["label"], serif(HINT, italic=True))
+        self._lab_hint = hint
+        lab_row.addWidget(hint)
+        self._update_lab_hint(self._live_lab)
         if view.vis_text:
             lab_row.addSpacing(S if not has_bars else M)
             vis = text(
@@ -261,6 +276,31 @@ class YearStrip(QWidget):
             self.vis_label = vis
             lab_row.addWidget(vis)
         return lab_row
+
+    def _cost_for(self, seasons: int) -> int:
+        if 0 <= seasons < len(self.view.lab_costs):
+            return self.view.lab_costs[seasons]
+        return self.view.lab_taken if seasons == self.view.lab_seasons else 0
+
+    def _update_lab_hint(self, seasons: int) -> None:
+        if self._lab_hint is None:
+            return
+        taken = self._cost_for(seasons)
+        self._lab_hint.setText(f"(−{taken} pts)" if taken > 0 else "")
+        self._lab_hint.setVisible(taken > 0)
+
+    def _adjusted(self, meters: tuple[Meter, ...]) -> tuple[Meter, ...]:
+        delta = self.view.lab_taken - self._cost_for(self._live_lab)
+        if not delta or not meters:
+            return meters
+        first, *rest = meters
+        return (replace(first, total=first.total + delta), *rest)
+
+    def _on_lab_live(self, seasons: int) -> None:
+        self._live_lab = seasons
+        self._update_lab_hint(seasons)
+        if self._base_meters:
+            self.points.show_meters(self._adjusted(self._base_meters))
 
     def _arrow(
         self,
@@ -294,7 +334,11 @@ class YearStrip(QWidget):
             self.combo.blockSignals(False)
 
     def show_meters(self, meters: tuple[Meter, ...]) -> None:
-        self.points.show_meters(meters)
+        self._base_meters = meters
+        self.points.show_meters(self._adjusted(meters))
+
+    def transient_lab_edits(self) -> dict[tuple[str, int], Edit[int]]:
+        return self._binder.transient_edits()
 
     def show_bars(self, has_bars: bool) -> None:
         self.points.show_bars(has_bars)
@@ -308,3 +352,38 @@ class YearStrip(QWidget):
 
     def detach(self) -> None:
         self._binder.detach()
+
+
+def flush_year_labs(widget: QWidget) -> bool:
+    """Commit any open lab-seasons edit inside `widget`; False if refused."""
+    from .step_lab_years import LabYearsSection
+
+    if (years := widget.findChild(YearStrip)) is not None and not years.flush_lab():
+        return False
+    return not (
+        (labs := widget.findChild(LabYearsSection)) is not None and not labs.flush_lab()
+    )
+
+
+def transient_year_labs(widget: QWidget | None) -> dict[tuple[str, int], Edit[int]]:
+    """Unsaved lab-seasons edits inside `widget`."""
+    from .step_lab_years import LabYearsSection
+
+    if widget is None:
+        return {}
+    drafts: dict[tuple[str, int], Edit[int]] = {}
+    if (years := widget.findChild(YearStrip)) is not None:
+        drafts |= years.transient_lab_edits()
+    if (labs := widget.findChild(LabYearsSection)) is not None:
+        drafts |= labs.transient_lab_edits()
+    return drafts
+
+
+def detach_year_labs(widget: QWidget) -> None:
+    """Disable teardown focus saves on all lab-seasons boxes inside `widget`."""
+    from .step_lab_years import LabYearsSection
+
+    for years in widget.findChildren(YearStrip):
+        years.detach()
+    for labs in widget.findChildren(LabYearsSection):
+        labs.detach()

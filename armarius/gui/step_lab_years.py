@@ -8,7 +8,7 @@ the window Mediator via `TableActions`.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import partial
 
 from PySide6.QtCore import QEvent, QObject, Qt
@@ -22,7 +22,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..port import Act, Edit, Entry, Fact, LabYearsView, SectionView, Summary
+from ..port import (
+    Act,
+    Edit,
+    Entry,
+    Fact,
+    LabYearsView,
+    SectionView,
+    Summary,
+    WorksheetView,
+)
 from .acts import ReleaseWatcher, list_buttons, under_table, wire_row_actions
 from .picks import Picks
 from .places import at
@@ -39,8 +48,48 @@ LAB_KEY_PREFIX = "lab:"
 
 
 def lab_section_key(stage_id: str) -> str:
-    """Section key for a step's Lump-sum Lab years table."""
     return f"{LAB_KEY_PREFIX}{stage_id}"
+
+
+def remember_shown_years(
+    chosen: dict[str, dict[str, int | None]], made: WorksheetView
+) -> None:
+    """Keep each yearly step's currently shown year across subsequent redraws."""
+    for step in made.steps:
+        if step.years is not None:
+            chosen.setdefault(made.id, {})[step.years.stage_id] = (
+                step.years.selected_age
+            )
+
+
+def reconcile_lab_drafts(
+    made: WorksheetView, held: Mapping[tuple[str, int], Edit[int]]
+) -> tuple[dict[tuple[str, int], Edit[int]], bool]:
+    """Keep live lab-seasons drafts whose saved value still matches `edit.over`;
+    return `(surviving, superseded)`."""
+    if not held:
+        return {}, False
+    saved_now: dict[tuple[str, int], int] = {}
+    for step in made.steps:
+        if (
+            step.years is not None
+            and step.years.selected_age is not None
+            and step.years.lab_editable
+        ):
+            saved_now[(step.years.stage_id, step.years.selected_age)] = (
+                step.years.lab_seasons
+            )
+        if step.lab_years is not None:
+            for row in step.lab_years.rows:
+                saved_now[(step.lab_years.stage_id, row.age)] = row.seasons
+    surviving: dict[tuple[str, int], Edit[int]] = {}
+    superseded = False
+    for key, edit in held.items():
+        if key in saved_now and saved_now[key] == edit.over:
+            surviving[key] = edit
+        elif edit.now != edit.over:
+            superseded = True
+    return surviving, superseded
 
 
 def lab_entries(view: LabYearsView) -> tuple[Entry, ...]:
@@ -84,18 +133,54 @@ class LabBoxBinder(QObject):
         self._on_refused = on_refused
         self._boxes: dict[int, QSpinBox] = {}
         self._saved: dict[int, int] = {}
+        self._on_live: dict[int, Callable[[int], None]] = {}
         self._widgets: dict[QObject, int] = {}
         self._deferred: list[int] = []
         self._detached = False
         self._committing = False
         self._release = ReleaseWatcher(self, self._commit_deferred)
 
-    def watch(self, spin: QSpinBox, age: int, saved: int) -> None:
+    def watch(
+        self,
+        spin: QSpinBox,
+        age: int,
+        saved: int,
+        *,
+        draft: Edit[int] | None = None,
+        on_live: Callable[[int], None] | None = None,
+    ) -> None:
         self._boxes[age] = spin
         self._saved[age] = saved
+        if on_live is not None:
+            self._on_live[age] = on_live
+        if draft is not None and draft.over == saved:
+            spin.blockSignals(True)
+            spin.setValue(draft.now)
+            spin.blockSignals(False)
         for widget in (spin, spin.lineEdit()):
             self._widgets[widget] = age
             widget.installEventFilter(self)
+        if on_live is not None:
+            spin.valueChanged.connect(on_live)
+
+            def text_changed(raw: str, cb: Callable[[int], None] = on_live) -> None:
+                if raw.strip() == "":
+                    cb(0)
+
+            spin.lineEdit().textChanged.connect(text_changed)
+
+    def transient_edits(self) -> dict[tuple[str, int], Edit[int]]:
+        """Unsaved lab-seasons edits to carry across an in-place redraw."""
+        out: dict[tuple[str, int], Edit[int]] = {}
+        for age, spin in self._boxes.items():
+            if not self._is_dirty(age):
+                continue
+            raw = spin.lineEdit().text().strip()
+            now = 0 if raw == "" else spin.value()
+            saved = self._saved[age]
+            if now != saved:
+                out[(self._stage_id, age)] = Edit(over=saved, now=now)
+        return out
 
     def detach(self) -> None:
         self._detached = True
@@ -115,6 +200,8 @@ class LabBoxBinder(QObject):
         spin.setValue(saved)
         spin.lineEdit().setText(str(saved))
         spin.blockSignals(False)
+        if (cb := self._on_live.get(age)) is not None:
+            cb(saved)
 
     def _sync(self, age: int) -> int:
         spin = self._boxes[age]
@@ -184,7 +271,10 @@ class LabBoxBinder(QObject):
                 self._commit(age)
                 return True
         if etype == QEvent.Type.FocusOut and isinstance(event, QFocusEvent):
-            if self._committing or event.reason() == Qt.FocusReason.PopupFocusReason:
+            if self._committing or event.reason() in (
+                Qt.FocusReason.PopupFocusReason,
+                Qt.FocusReason.ActiveWindowFocusReason,
+            ):
                 return False
             spin = self._boxes[age]
             now = QApplication.focusWidget()
@@ -262,7 +352,12 @@ class LabYearsSection(QWidget):
                 spin.setRange(0, row.lab_max)
                 spin.setValue(row.seasons)
                 spin.setAccessibleName(f"Age {row.age}: Lab seasons")
-                self._binder.watch(spin, row.age, row.seasons)
+                self._binder.watch(
+                    spin,
+                    row.age,
+                    row.seasons,
+                    draft=actions.lab_drafts.get((view.stage_id, row.age)),
+                )
                 self.spinboxes[row.age] = spin
                 spins_by_key[str(row.age)] = spin
                 table.setIndexWidget(model.index(place, 2), spin)
@@ -291,6 +386,9 @@ class LabYearsSection(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(section("Lab years", p, body, buttons=buttons))
+
+    def transient_lab_edits(self) -> dict[tuple[str, int], Edit[int]]:
+        return self._binder.transient_edits()
 
     def flush_lab(self) -> bool:
         return self._binder.flush_all()

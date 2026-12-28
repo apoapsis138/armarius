@@ -5,6 +5,7 @@ In Play."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -44,7 +45,14 @@ from test_port_after_apprenticeship import (
     _magus,
 )
 
-from armarius.commands import Applied, Desk, SwitchRule
+from armarius.commands import (
+    Applied,
+    DeclareLabSeasons,
+    Desk,
+    Put,
+    RecordsRead,
+    SwitchRule,
+)
 from armarius.gui.character_sheet import CharacterSheet
 from armarius.gui.form_window import FormWindow
 from armarius.gui.points_strip import PointsBar
@@ -155,6 +163,18 @@ def _turn_to(window: MainWindow, chapter: str) -> None:
     QApplication.processEvents()
 
 
+def _pick_year_row(strip: YearStrip, index: int) -> None:
+    """Open the Year drop-down popup and click row `index`."""
+    strip.combo.showPopup()
+    QApplication.processEvents()
+    popup = strip.combo.view()
+    cell = popup.model().index(index, 0)
+    popup.scrollTo(cell)
+    pos = popup.visualRect(cell).center()
+    QTest.mouseClick(popup.viewport(), Qt.MouseButton.LeftButton, pos=pos)
+    QApplication.processEvents()
+
+
 def _bars(window: MainWindow) -> list[str]:
     return [bar.said for bar in _step(window).findChildren(PointsBar)]
 
@@ -203,40 +223,13 @@ def test_no_years_empty_state_transitions_to_year_mode_when_ages_set(
     assert strip.view.selected_age == 26
     assert _bars(window) == ["30 points left"]
 
+    # Completing the opening year without touching the picker keeps age 26 selected.
+    _enter_xp(window, "creo", "30")
+    assert _strip(window).view.selected_age == 26
+    assert _bars(window) == ["0 points left"]
 
-def _exercise_year3_ability_and_spells(window: MainWindow, path: Path) -> None:
-    def pick_swim(box: QDialog) -> None:
-        assert isinstance(box, FormWindow)
-        pick(box, "Ability", "ab_swim")
-        press(box, "Add")
 
-    answers(window, pick_swim)
-    press_on(_step(window), "Add an Ability…")
-    _enter_xp(window, "ab_swim", "5")
-    assert _strip(window).view.selected_age == 28
-    assert any(
-        isinstance(line, CreationSpend)
-        and line.budget == AFTER
-        and line.target == "ab_swim"
-        and line.age == 28
-        for line in _saved(path).creation_ledger
-    )
-
-    click_row(_step(window), "Swim")
-
-    def confirm_delete(box: QDialog) -> None:
-        assert isinstance(box, FormWindow)
-        assert "age 28" in box.says.text()
-        press(box, "Delete")
-
-    answers(window, confirm_delete)
-    button_of(_step(window), "Delete", AFTER).click()
-    QApplication.processEvents()
-    assert not any(
-        isinstance(line, CreationSpend) and line.target == "ab_swim"
-        for line in _saved(path).creation_ledger
-    )
-
+def _exercise_year3_spells(window: MainWindow, path: Path) -> None:
     spells_key = f"spells:{AFTER}"
     edit_btn = button_of(_step(window), "Edit…", spells_key)
     del_btn = button_of(_step(window), "Delete", spells_key)
@@ -245,11 +238,20 @@ def _exercise_year3_ability_and_spells(window: MainWindow, path: Path) -> None:
     click_row(_step(window), "Conjure the Sturdy Vine")
     assert del_btn.isEnabled() and not edit_btn.isEnabled()
 
-    asked = answers(window, lambda box: press(box, "Delete"))
+    before_spell_del = saga_snapshot(path)
+    asked = answers(
+        window,
+        lambda box: press(box, "Cancel"),
+        lambda box: press(box, "Delete"),
+    )
     spells_view.setFocus()
     QTest.keyClick(spells_view, Qt.Key.Key_Delete)
     QApplication.processEvents()
-    assert asked == ["Delete Conjure the Sturdy Vine?"]
+    assert saga_snapshot(path) == before_spell_del
+    spells_view.setFocus()
+    QTest.keyClick(spells_view, Qt.Key.Key_Delete)
+    QApplication.processEvents()
+    assert asked == ["Delete Conjure the Sturdy Vine?"] * 2
     assert not any(sp.id == VINE for sp in _saved(path).spells)
     assert "No spells taken in this year." in " ".join(words(_step(window)))
 
@@ -276,6 +278,47 @@ def _exercise_year3_ability_and_spells(window: MainWindow, path: Path) -> None:
         and line.age == 28
         for line in _saved(path).creation_ledger
     )
+
+
+def _exercise_year3_ability_and_spells(window: MainWindow, path: Path) -> None:
+    def pick_swim(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        pick(box, "Ability", "ab_swim")
+        press(box, "Add")
+
+    answers(window, pick_swim)
+    press_on(_step(window), "Add an Ability…")
+    _enter_xp(window, "ab_swim", "5")
+    assert _strip(window).view.selected_age == 28
+    assert any(
+        isinstance(line, CreationSpend)
+        and line.budget == AFTER
+        and line.target == "ab_swim"
+        and line.age == 28
+        for line in _saved(path).creation_ledger
+    )
+
+    click_row(_step(window), "Swim")
+
+    def confirm_delete(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert "age 28" in box.says.text()
+        press(box, "Delete" if confirm_del else "Cancel")
+
+    before_del = saga_snapshot(path)
+    confirm_del = False
+    answers(window, confirm_delete, confirm_delete)
+    button_of(_step(window), "Delete", AFTER).click()
+    QApplication.processEvents()
+    assert saga_snapshot(path) == before_del
+    confirm_del = True
+    button_of(_step(window), "Delete", AFTER).click()
+    QApplication.processEvents()
+    assert not any(
+        isinstance(line, CreationSpend) and line.target == "ab_swim"
+        for line in _saved(path).creation_ledger
+    )
+    _exercise_year3_spells(window, path)
 
 
 @pytest.mark.shows("tab/worksheet/Years past Gauntlet")
@@ -321,6 +364,52 @@ def test_year_picker_carry_over_arts_abilities_and_spells(
     assert _strip(window).view.selected_age == 27
 
 
+def _check_lab_redraw_survival(window: MainWindow, path: Path) -> None:
+    strip = _strip(window)
+    assert strip.lab_spin is not None
+    strip.lab_spin.selectAll()
+    QTest.keyClicks(strip.lab_spin, "3")
+    assert window.saga is not None
+    with SagaReader.open(path) as reader:
+        stored = reader.get(Character, "ch-tillitus")
+    assert isinstance(
+        window.saga.writer.submit(
+            Put(
+                actor=Desk(),
+                read=RecordsRead({"ch-tillitus": stored.version}),
+                record=replace(stored.record, name="Tillitus the Bold"),
+                words="Renamed.",
+            )
+        ).result(5),
+        Applied,
+    )
+    QApplication.processEvents()
+    strip = _strip(window)
+    assert strip.lab_spin is not None and strip.lab_spin.value() == 3
+
+    notices = answers(window, lambda box: press(box, "OK"))
+    with SagaReader.open(path) as reader:
+        after_rename = reader.get(Character, "ch-tillitus").version
+    assert isinstance(
+        window.saga.writer.submit(
+            DeclareLabSeasons(
+                actor=Desk(),
+                read=RecordsRead({"ch-tillitus": after_rename}),
+                character_id="ch-tillitus",
+                budget=AFTER,
+                age=29,
+                seasons=1,
+            )
+        ).result(5),
+        Applied,
+    )
+    QApplication.processEvents()
+    QApplication.processEvents()
+    assert notices == ["These Changes Weren't Saved"]
+    strip = _strip(window)
+    assert strip.lab_spin is not None and strip.lab_spin.value() == 1
+
+
 @pytest.mark.shows(
     "tab/worksheet/Years past Gauntlet | Years, lab seasons, points and working conditions, with meter"
 )
@@ -328,46 +417,47 @@ def test_lab_seasons_vis_overspend_and_short_window(
     window: MainWindow, sagas: Path
 ) -> None:
     path = _open_after(window, sagas, _magus(after_ledger=SEVEN_YEARS))
-    diary_before = _diary_count(path)
 
-    # Pick Year 4 (age 29, index 3) via drop-down activated signal.
-    strip = _strip(window)
-    strip.combo.setCurrentIndex(3)
-    strip.combo.activated.emit(3)
-    QApplication.processEvents()
+    _pick_year_row(_strip(window), 3)
     strip = _strip(window)
     assert strip.view.selected_age == 29
     assert strip.lab_spin is not None and strip.lab_spin.value() == 2
     assert strip.vis_label is not None and "15 pawns" in strip.vis_label.text()
     assert "(−20 pts)" in " ".join(words(strip))
+    assert _bars(window) == ["31 points left (21 carried in)"]
 
-    # Esc reverts dirty lab spinbox; Enter saves DeclareLabSeasons with no Diary entry.
+    # Live typing updates deduction and carry-over bar before save; Esc reverts both.
     strip.lab_spin.setFocus()
     strip.lab_spin.selectAll()
-    QTest.keyClicks(strip.lab_spin, "4")
+    QTest.keyClicks(strip.lab_spin, "3")
+    assert "(−30 pts)" in " ".join(words(strip))
+    assert _bars(window) == ["21 points left (21 carried in)"]
     QTest.keyClick(strip.lab_spin, Qt.Key.Key_Escape)
     assert strip.lab_spin.value() == 2
+    assert "(−20 pts)" in " ".join(words(strip))
+    assert _bars(window) == ["31 points left (21 carried in)"]
 
+    _check_lab_redraw_survival(window, path)
+
+    # Changing year flushes the dirty lab box with no Diary entry, then opens Year 5.
+    diary_before = _diary_count(path)
+    strip = _strip(window)
+    assert strip.lab_spin is not None
+    strip.lab_spin.setFocus()
     strip.lab_spin.selectAll()
     QTest.keyClicks(strip.lab_spin, "3")
-    QTest.keyClick(strip.lab_spin, Qt.Key.Key_Return)
+    strip.next_button.click()
     QApplication.processEvents()
     assert _diary_count(path) == diary_before
     assert any(
         isinstance(line, LabSeasons) and line.age == 29 and line.seasons == 3
         for line in _saved(path).creation_ledger
     )
-    assert "(−30 pts)" in " ".join(words(_strip(window)))
-
-    # Step to Year 5 (age 30): overspent bar + Magic Theory 4 -> 20 pawns vis.
-    _strip(window).next_button.click()
-    QApplication.processEvents()
     strip = _strip(window)
     assert strip.view.selected_age == 30
     assert strip.vis_label is not None and "20 pawns" in strip.vis_label.text()
     assert _bars(window)[0].startswith("✘ ")
 
-    # Short window (< BARS_FROM = 680) collapses bar to compact words & shortens Vis.
     window.resize(1366, 620)
     QApplication.processEvents()
     strip = _strip(window)
@@ -388,7 +478,13 @@ def test_lump_sum_years_and_lab_years_section(window: MainWindow, sagas: Path) -
     del_btn = button_of(_step(window), "Delete", lab_section_key(AFTER))
     assert not del_btn.isEnabled()
 
-    _enter_spin(labs.spinboxes[29], "1")
+    # Tab out of the inline lab spinbox saves the change.
+    spin_29 = labs.spinboxes[29]
+    spin_29.setFocus()
+    spin_29.selectAll()
+    QTest.keyClicks(spin_29, "1")
+    QTest.keyClick(spin_29, Qt.Key.Key_Tab)
+    QApplication.processEvents()
     assert _bars(window) == ["62 points left"]
 
     def add_age_26(box: QDialog) -> None:
@@ -446,9 +542,7 @@ def test_out_of_range_years_and_redcap_apprentice_unaffected(
     )  # ages 26-27
     strip = _strip(window)
     out_idx = next(i for i, c in enumerate(strip.view.choices) if c.age == 33)
-    strip.combo.setCurrentIndex(out_idx)
-    strip.combo.activated.emit(out_idx)
-    QApplication.processEvents()
+    _pick_year_row(strip, out_idx)
 
     # Out-of-range year hides Add buttons, disables 0-xp Arts, allows taking Creo back to 0.
     assert "Add an Ability…" not in buttons_of(_step(window))

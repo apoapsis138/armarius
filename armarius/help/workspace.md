@@ -575,15 +575,27 @@ An Ability should have a specialty, so the last experience step lists those with
 ### After Apprenticeship
 <!-- help: creation-worksheet-after-apprenticeship -->
 
-A magus who begins play older than the end of apprenticeship has **After Apprenticeship** years to spend (DE pp. 44, 50–51). Set **Age** and **Age of Apprenticeship** on the Concept step first; until a magus has at least one year past apprenticeship, the step shows a note pointing back to Concept.
+A magus who begins play older than the end of apprenticeship has **After Apprenticeship** years to spend (DE pp. 44, 50–51). Set **Age** and **Age of Apprenticeship** on Concept first; without at least one year after apprenticeship, the step shows a note pointing back to Concept.
 
-**Book rules.** Each year after apprenticeship gives **30 points** to divide among Arts, Abilities and spell levels (1 point per spell level), and every season spent in the laboratory takes **10 points** from that year's allowance (down to 0, up to 4 seasons in a year; DE pp. 50–51). Each year also gives raw vis up to **Magic Theory × 5** pawns, which does not carry over from year to year (DE p. 51). Starting spells taken in a year are checked against the character's Arts and Magic Theory as they stood in that year (`Technique + Form + Intelligence + Magic Theory + 3`; DE p. 50).
+**Book rules**
 
-**Stepping through the years.** Use **Previous year** (**‹**), **Next year** (**›**) or the **Year** drop-down to move between years. The drop-down lists every year with its mark (**✔** spent in full, **☞** points left, **✘** overspent or outside the age range) and any lab seasons declared. The Arts, Abilities and Spells tables show `Before` as it stood through the prior year, and `Score` as it stands in the chosen year, ignoring spends from later years. Changing an earlier year updates later years and marks any that go over. If changing a magus's ages leaves saved spends outside the range, those years stay listed with **✘** so you can open them and take the spends back.
+- **30 points a year** divide among Arts, Abilities and spell levels (1 point per spell level; DE pp. 44, 50).
+- **Lab seasons** (0–4 in a year) each take **10 points** from that year's allowance, down to 0 (DE p. 51).
+- **Raw vis** is at most **Magic Theory × 5** pawns a year, and does not carry over from year to year (DE p. 51).
+- **Starting spells** taken in a year are checked against the Arts and Magic Theory as they stood in that year (`Technique + Form + Intelligence + Magic Theory + 3`; DE p. 50).
 
-**Carrying points and Lump-sum years (troupe choices).** By default, unspent points (or overspent points) carry from each year into the next, noted in the year's bar (such as "21 points left (12 carried in)" or "22 points left (8 over earlier)"). When the saga turns on **Lump-sum years** (as in the book's worked example for Darius on DE p. 51), the year picker is hidden, all years pool into one combined bar, and **Lab years** lists only the years with declared lab seasons: edit a row's **Lab seasons** box inline (setting it to 0 removes the year), choose a row for **Delete**, or click **Add lab year…** to declare another.
+**Stepping through the years**
 
-**Lab seasons** save as soon as you leave the box (with `Enter`, `Tab`, clicking elsewhere, or switching year; `Esc` restores what was saved) and never clutter the saga's Diary.
+- Use **Previous year** (**‹**), **Next year** (**›**) or the **Year** drop-down to switch years.
+- Each entry in the drop-down carries its mark (**✔** spent in full, **☞** points left, **✘** overspent or outside the age range) and any lab seasons declared.
+- The Arts, Abilities and Spells tables show `Before` through the prior year and `Score` in the chosen year, ignoring spends from later years.
+- Changing an earlier year updates later years and marks any that go over. Saved spends whose year falls outside the age range stay listed with **✘** so you can open them and take them back.
+- **Lab seasons** update totals as you type, save as soon as you leave the box (`Enter`, `Tab`, clicking elsewhere or switching year; `Esc` restores what was saved), and never clutter the saga's Diary.
+
+**Troupe choices**
+
+- **Carrying points.** By default, unspent or overspent points carry from each year into the next, noted in the year's bar (such as "21 points left (12 carried in)" or "22 points left (8 over earlier)").
+- **Lump-sum years.** When the saga switches on **Lump-sum years** (as in the worked example for Darius on DE p. 51), the year picker is hidden, all years pool into one bar, and **Lab years** lists only years with declared lab seasons: edit a row's **Lab seasons** box inline (0 removes the year), choose a row for **Delete**, or click **Add lab year…** to declare another.
 
 ### Apprentices
 <!-- help: creation-worksheet-apprentices -->
