@@ -22,6 +22,7 @@ from ..rules import (
     Check,
     Pick,
     RuleContext,
+    belongs_to_tradition,
     check_house,
     choose_house_with_tradition,
     choose_kind,
@@ -43,7 +44,12 @@ from .description import ORIGIN, house_marked, house_summary
 from .entry_choices import Asking, GivenFor, joined, listed_entry, tick_from
 from .forms import Act, Answer, Asked, Choice, FormRequest, Question
 from .sheet import Entry, Fact, SectionView, Summary
-from .tradition_choices import TraditionAnswers, ask_of_a_house, listed_tradition
+from .tradition_choices import (
+    TraditionAnswers,
+    ask_of_a_house,
+    listed_tradition,
+    without_gifts,
+)
 
 #: What a pick says for having none, which no catalog id or record id is.
 NONE = "(none)"
@@ -122,7 +128,7 @@ class EditHouseForm:
                 origin=origin.id if origin else None,
                 tradition_id=theirs.tradition.id if theirs.tradition else None,
                 tradition_name=theirs.name,
-                clear_tradition=theirs.leaves,
+                clear_tradition=theirs.none and belongs_to_tradition(character),
                 tradition_picks=theirs.required,
                 suggested=theirs.paid,
             )
@@ -468,9 +474,12 @@ def _asked_origin(
 
 def asking_of_a_house(context: RuleContext, given: Mapping[str, Answer]) -> Asking:
     """What asks for a House's gifts, which need no room beside what the last
-    one gave, or beside a copy they paid for, which becomes the House's."""
+    one gave, or beside a copy they paid for, which becomes the House's. What
+    their tradition required has no need of any once they leave it."""
     character = context.character
-    without = remove_grants(character, lambda grant: grant.by_house)
+    now = {"house": character.house, "tradition": character.tradition_id}
+    leaving = any(given.get(key, held) != held for key, held in now.items())
+    without = without_gifts(character, tradition=leaving)
     rest = tuple(held for held in without.virtues_and_flaws if held.grant)
     room = replace(context, character=replace(without, virtues_and_flaws=rest))
     return Asking(room, given, had=character.virtues_and_flaws)

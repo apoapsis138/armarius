@@ -17,6 +17,7 @@ from ..rules import (
     Mark,
     age,
     as_created,
+    belongs_to_tradition,
     characteristic_total,
     concept_begun,
     confidence_points,
@@ -24,6 +25,7 @@ from ..rules import (
     count,
     flaw_points,
     has_apprenticeship,
+    has_tradition_house,
     is_abandoned_apprentice,
     is_begun,
     minor_flaws,
@@ -46,7 +48,13 @@ from .creation import (
     checks_of,
     subject,
 )
-from .description import house_fact, origin_fact, personality_traits, reputations
+from .description import (
+    house_fact,
+    origin_fact,
+    personality_traits,
+    reputations,
+    tradition_fact,
+)
 from .forms import Act
 from .houses import still_to_come
 from .identity import concept_step_acts
@@ -284,6 +292,8 @@ def _concept(context: SeenContext) -> Iterator[Fact]:
         yield house_fact(context.catalog, character.house, empty="(none)")
     if origin := origin_fact(context, empty="(none)"):
         yield origin
+    if has_tradition_house(context.rules) or belongs_to_tradition(character):
+        yield tradition_fact(context, empty="(none)")
     years, born = age(context.rules), character.year_of_birth
     known = years is not None
     yield Fact(label="Age", value=f"{years} (born {born})" if known else "(set Age)")

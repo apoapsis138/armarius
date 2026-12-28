@@ -619,6 +619,7 @@ def test_a_sheet_shows_each_characteristic_and_a_maguss_arts_and_casting_scores(
         "biographical_detail",
         "abilities",
         "virtues_and_flaws",
+        "tradition_line",
         "secrets",
     ]
     strength = theirs.sections[0].entries[2]
@@ -689,6 +690,7 @@ def test_a_viewer_is_shown_only_the_sheets_and_sections_they_may_read(
         "biographical_detail",
         "abilities",
         "virtues_and_flaws",
+        "tradition_line",
         "known_secrets",
         "peek",
     ]

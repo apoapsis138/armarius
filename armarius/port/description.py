@@ -77,6 +77,9 @@ def house_summary(house: House, catalog: Catalog) -> Summary:
     return with_text(details, house)
 
 
+OF_THEIR_OWN: Final = "A tradition of their own."
+
+
 def tradition_marked(tradition: MagicalTradition, catalog: Catalog) -> str:
     """The name of their tradition, and that it is out of play if it is."""
     out = catalog.set_aside(tradition.id)
@@ -124,6 +127,14 @@ def tradition_fact(context: SeenContext, *, empty: str = "") -> Fact:
         citation=found.citation,
         details=tradition_summary(found, catalog),
     )
+
+
+def tradition_line(context: SeenContext) -> tuple[Entry, ...]:
+    """The one tradition they belong to, if they do."""
+    fact, character = tradition_fact(context), context.character
+    unlisted = "Not in the catalog." if character.tradition_id else OF_THEIR_OWN
+    note = "" if fact.details else unlisted
+    return tuple(replace(each, note=note) for each in _told((fact,)) if fact.value)
 
 
 def _told(facts: Iterable[Fact]) -> tuple[Entry, ...]:

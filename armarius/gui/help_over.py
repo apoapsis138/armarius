@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QPushButton, QWidget
 
 from ..help_topics import help_book
 from . import pictures, widgets
-from .character_sheet import CharacterSheet
+from .character_sheet import TRADITION, CharacterSheet
 from .content_page import SagaContentPage
 from .help import HelpPage
 from .plain_text import set_plain_tooltip
@@ -51,6 +51,7 @@ CHAPTER_TOPICS: dict[type[QWidget], dict[str, str]] = {
         "Abilities": "tab-abilities",
         "Virtues & Flaws": "tab-virtues-flaws",
         "Hermetic Magic": "tab-hermetic",
+        TRADITION: "tradition-chapter",
         "Secrets": "tab-secrets",
         "Known": "section-known-secrets",
         "Manage": "tab-manage",
@@ -68,7 +69,9 @@ def _chapters(page: QWidget) -> dict[str, str]:
     codex = widgets.codex_of(page)
     topics = CHAPTER_TOPICS.get(type(page), {})
     titles = codex.chapters() if codex is not None else []
-    return {title: topics[title] for title in titles if title in topics}
+    renamed = page.renamed if isinstance(page, CharacterSheet) else {}
+    names = {title: renamed.get(title, title) for title in titles}
+    return {title: topics[name] for title, name in names.items() if name in topics}
 
 
 def _places(page: QWidget) -> dict[str, str]:

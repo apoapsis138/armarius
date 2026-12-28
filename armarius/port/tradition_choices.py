@@ -17,20 +17,20 @@ from ..catalog import (
     MagicalTradition,
     VirtueOrFlaw,
 )
-from ..records import TakenEntry
+from ..records import Character, TakenEntry
 from ..rules import (
     Pick,
     RuleContext,
-    belongs_to_tradition,
     character_tradition,
     given_by_house,
     gives_a_tradition,
     limit_reached,
     offered_traditions,
+    remove_grants,
     similar_entries,
 )
 from .description import tradition_marked, tradition_summary
-from .entry_choices import Asking, GivenFor, listed_entry
+from .entry_choices import Asking, GivenFor, listed_entry, tick_from
 from .forms import Answer, Asked, FormRequest, Question, Ticked
 from .sheet import Entry, SectionView, Summary
 
@@ -47,8 +47,8 @@ class TraditionAnswers:
 
     tradition: MagicalTradition | None = None
     name: str = ""
-    #: They have one, and leave it for none.
-    leaves: bool = False
+    #: The answer is to have none.
+    none: bool = False
     house_picks: tuple[Pick, ...] = ()
     required: tuple[Pick, ...] = ()
     #: What they take of it beside that, and pay for.
@@ -100,7 +100,16 @@ def ask_which(asking: Asking, context: RuleContext) -> TraditionAnswers:
     return TraditionAnswers(
         tradition=offered.get(picked),
         name=name,
-        leaves=picked == NONE and belongs_to_tradition(character),
+        none=picked == NONE,
+    )
+
+
+def without_gifts(character: Character, *, tradition: bool = True) -> Character:
+    """Them without what their House gave, or what their `tradition` had them
+    take."""
+    return remove_grants(
+        character,
+        lambda grant: grant.by_house or (tradition and grant.by_tradition),
     )
 
 
@@ -131,12 +140,18 @@ def ask_of_a_house(
         picks = _ask_swaps(asking, tradition, gifts, before)
     if tradition is None:
         return replace(which, house_picks=picks)
+    # What the last one brought goes, and takes no room from what this suggests.
+    without = replace(context, character=without_gifts(context.character))
     return replace(
         which,
         house_picks=picks,
         required=_ask_required(asking, context, tradition),
         paid=ask_paid(
-            asking, context, tradition.suggested, label="Suggested", key="suggested"
+            asking,
+            context if context.character.tradition_id == tradition.id else without,
+            tradition.suggested,
+            label="Suggested",
+            key=f"{tradition.id}+suggested",
         ),
     )
 
@@ -148,14 +163,16 @@ def _ask_swaps(
     before: GivenFor,
 ) -> tuple[Pick, ...]:
     """Ask what takes the place of each free entry that a similar one may
-    (DE p. 245). The rest come by themselves."""
+    (DE p. 245). The rest come by themselves. What another tradition had there
+    is no answer to what this one gives."""
     catalog = asking.context.catalog
+    same = asking.context.character.tradition_id == tradition.id
     names = {choice.key: choice.name for each in gifts for choice in each.choices}
     made: list[Pick] = []
     for gift in tradition.house_gifts:
         if not gift.or_similar:
             continue
-        held = next(iter(before(gift.slot)), None)
+        held = next(iter(before(gift.slot)), None) if same else None
         page = tradition.citation.printed
         ref = asking.one_or_similar(
             f"{tradition.id}+{gift.slot}",
@@ -220,15 +237,14 @@ def ask_paid(
     for ref in offered:
         entry = catalog.get(ref.id)
         if isinstance(entry, VirtueOrFlaw) and not limit_reached(context, ref):
-            answers = (f"{each.blank}={each.value}" for each in ref.choices)
-            entries[":".join((ref.id, *answers))] = entry, ref
+            entries[repr(ref) if ref.choices or ref.detail else ref.id] = entry, ref
     if not entries:
         return ()
 
     def listed(at: str) -> Entry:
         entry, ref = entries[at]
         shown = listed_entry(entry)
-        name = catalog.label(ref)
+        name = catalog.label(ref) if at != ref.id else shown.cells[0]
         return replace(shown, key=at, cells=(name, *shown.cells[1:]))
 
     def taking(at: str, given: Mapping[str, Answer]) -> tuple[Asking, Pick | None]:
@@ -241,6 +257,9 @@ def ask_paid(
         return sub, Pick(choice="", entry=whole, gives=gives)
 
     def ticking(at: str, _others: tuple[Ticked, ...]) -> FormRequest[Ticked]:
+        if at not in entries:
+            raise ValueError(f"{label} has no {at}.")
+
         def asks(given: Mapping[str, Answer]) -> Asked:
             return taking(at, given)[0].asked()
 
@@ -248,8 +267,8 @@ def ask_paid(
             title=listed(at).cells[0],
             asks=asks,
             build=lambda answers: Ticked(value=at, answers=tuple(answers.items())),
-            tick=lambda given, key, value, others: taking(at, given)[0].ticks[key](
-                value, others
+            tick=lambda given, key, value, others: tick_from(
+                taking(at, given)[0], key, value, others
             ),
             confirm="Tick it",
         )

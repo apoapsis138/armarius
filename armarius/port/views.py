@@ -86,7 +86,13 @@ from .creation import (
     checks_of,
     signed,
 )
-from .description import DESCRIPTION, OUT_OF_PLAY, SECRETS, why_out_of_play
+from .description import (
+    DESCRIPTION,
+    OUT_OF_PLAY,
+    SECRETS,
+    tradition_line,
+    why_out_of_play,
+)
 from .forms import Act, actor_for
 from .houses import sigil_holder, with_sigil
 from .identity import header_acts, score_edits
@@ -114,6 +120,12 @@ from .sheet import (
     Summary,
     for_magi,
     with_text,
+)
+from .traditions import (
+    abilities_of_tradition,
+    as_chapter,
+    belongs,
+    with_choose_act,
 )
 from .traits import with_reputation_acts, with_trait_acts
 
@@ -292,6 +304,15 @@ def _ability_groups(context: SeenContext) -> tuple[Group, ...]:
         for each in ABILITY_TYPES
         if each in types
     )
+
+
+def _tradition_abilities(context: SeenContext) -> tuple[Entry, ...]:
+    return abilities_of_tradition(context, abilities(context))
+
+
+def _tradition_groups(context: SeenContext) -> tuple[Group, ...]:
+    types = {entry.group for entry in _tradition_abilities(context)}
+    return tuple(each for each in _ability_groups(context) if each.key in types)
 
 
 def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
@@ -555,6 +576,7 @@ def _confidence(context: SeenContext) -> Confidence | None:
 _MODIFIED = ("virtues_and_flaws", "states", "type", "house", "mythic_kind")
 #: What an Art's or an Ability's score is worked out from.
 _SCORED = ("creation_ledger", *_MODIFIED)
+_TRADITION = ("tradition_id", "tradition_name")
 _CAST = ("arts", "stamina", "year_of_birth", "encumbrance", *_SCORED)
 
 #: A character sheet's sections by key, in the order they are shown.
@@ -613,6 +635,20 @@ SECTIONS: dict[str, Section] = {
         entries=spells,
         given=for_magi,
     ),
+    "tradition_line": Section(
+        title="Magical Tradition",
+        columns=("Fact", "Value", "Note"),
+        reads=_TRADITION,
+        entries=tradition_line,
+    ),
+    "tradition": Section(
+        title="Magical Tradition",
+        columns=("Ability", "Specialty", "Score", "Experience"),
+        reads=(*_TRADITION, "abilities", *_SCORED),
+        entries=_tradition_abilities,
+        groups=_tradition_groups,
+        given=belongs,
+    ),
     **SECRETS,
 }
 
@@ -642,6 +678,8 @@ _ACTS: Final[Mapping[str, Callable[[Subject, SectionView], SectionView]]] = {
     "spells": with_spell_acts,
     "personality_traits": with_trait_acts,
     "reputations": with_reputation_acts,
+    "tradition_line": with_choose_act,
+    "tradition": as_chapter,
     "notes": with_notes_act,
     "biographical_detail": with_biography_act,
     "secrets": with_secret_acts,

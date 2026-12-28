@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QWidget
 
 from ..markup import escape, markdown_text
 from ..port import Act, Entry, Fact, SectionView, SheetView
-from .acts import table_section
+from .acts import list_buttons, table_section
 from .picks import Picks, mark_among
 from .places import at
 from .score_bars import Band, trait_list
@@ -55,7 +55,11 @@ def _facts(
     columns: int,
     choose: Callable[[str], None] | None = None,
 ) -> QWidget:
-    facts = [
+    return fact_grid(_as_facts(entries), p, columns, choose=choose)
+
+
+def _as_facts(entries: Sequence[Entry]) -> list[Fact]:
+    return [
         Fact(
             label=entry.cells[0],
             value=entry.cells[1],
@@ -64,7 +68,6 @@ def _facts(
         )
         for entry in entries
     ]
-    return fact_grid(facts, p, columns, choose=choose)
 
 
 def _cells(entries: Sequence[Entry]) -> list[tuple[str, str]]:
@@ -133,9 +136,19 @@ PARTS: dict[str, Callable[[SectionView, On], QWidget]] = {
 }
 
 
+def _glance(sheet: SheetView, line: SectionView | None, on: On) -> QWidget:
+    """What is seen of them at once, with the tradition they belong to."""
+    if line is None:
+        return _part("At a Glance", on.p, fact_grid(sheet.glance, on.p, 6))
+    facts = (*sheet.glance, *_as_facts(line.entries))
+    shown = fact_grid(facts, on.p, 6, choose=on.picks.chooser(line.key))
+    buttons = list_buttons(line, on.p, on.picks, on.ask)
+    return _spaced(section("At a Glance", on.p, shown, buttons=buttons))
+
+
 def description_parts(sheet: SheetView, sections: Sections, on: On) -> list[QWidget]:
     return [
-        _part("At a Glance", on.p, fact_grid(sheet.glance, on.p, 6)),
+        _glance(sheet, sections.get("tradition_line"), on),
         *(draw(sections[key], on) for key, draw in PARTS.items() if key in sections),
     ]
 
