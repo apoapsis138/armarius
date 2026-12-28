@@ -5,7 +5,8 @@
 
 Runs `pytest -n 8 --dist worksteal`, ruff's import sorting (applied),
 `ruff format`, `ruff check` and `pyright`. A `--full` run that passes on a
-clean tree records HEAD in `<git-common-dir>/story-check-passed/`.
+clean tree writes `<git-common-dir>/story-check-passed/<HEAD>`: the commit, then
+pytest's summary line.
 """
 
 from __future__ import annotations
@@ -45,8 +46,8 @@ def committed_head() -> str | None:
     return head if status == "" and head else None
 
 
-def record_pass(tested: str | None) -> str:
-    """Record `tested` as passing if the tree still holds it, or say why not."""
+def record_pass(tested: str | None, summary: str) -> str:
+    """Record `tested` and pytest's `summary` if the tree still holds it, or say why not."""
     common = _git("rev-parse", "--path-format=absolute", "--git-common-dir")
     if tested is None or not common:
         return (
@@ -60,7 +61,7 @@ def record_pass(tested: str | None) -> str:
         )
     folder = Path(common) / PASSED_COMMITS_DIR
     folder.mkdir(exist_ok=True)
-    (folder / tested).touch()
+    (folder / tested).write_text(f"{tested}\n{summary}\n", encoding="utf-8")
     return f"ok    recorded {tested[:9]} as passing"
 
 
@@ -85,12 +86,14 @@ def main(argv: list[str]) -> int:
         ("pyright", [*UV, "pyright"], 800, False),
     ]
     bad = 0
+    summary = ""
     for name, command, keep, show_tail in steps:
         code, output = _run(command)
         if code == 0:
             tail = (
                 output.strip().splitlines()[-1] if show_tail and output.strip() else ""
             )
+            summary = tail or summary
             print(f"ok    {name}" + (f" ({tail})" if tail else ""))
         else:
             bad += 1
@@ -98,7 +101,7 @@ def main(argv: list[str]) -> int:
     if bad:
         return 1
     if full:
-        print(record_pass(tested))
+        print(record_pass(tested, summary))
     else:
         print("\nAll clear. Story done? Run it once with --full.")
     return 0
