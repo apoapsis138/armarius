@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import replace
 from typing import Final
 
@@ -297,8 +298,18 @@ def _gifts(context: RuleContext, house: House | None) -> tuple[Gift, ...]:
         book=house.citation.book,
         page=house.citation.page,
     )
-    given = (_given_by(context.catalog, e, house.id) for e in house.grants.entries)
-    return (Gift(grants=replace(house.grants, entries=tuple(given)), mark=mark),)
+    grants = house.grants
+
+    def named(entries: Iterable[EntryRef]) -> tuple[EntryRef, ...]:
+        return tuple(_given_by(context.catalog, each, house.id) for each in entries)
+
+    given = replace(
+        grants,
+        entries=named(grants.entries),
+        picks=tuple(replace(p, options=named(p.options)) for p in grants.picks),
+        flaws=tuple(replace(f, entry=named((f.entry,))[0]) for f in grants.flaws),
+    )
+    return (Gift(grants=given, mark=mark),)
 
 
 def _check(
