@@ -29,13 +29,13 @@ Exits 1 and prints one line per problem:
   even inside code;
 - a gendered pronoun, as tests/test_neutral_pronouns.py finds them in
   screen text, but for Herbam written as an Art ("(He)", "He 15");
-- a term listed in the BLOCKED_TERMS environment variable (comma
-  separated), outside code;
-- a name listed in the BLOCKED_NAMES environment variable (comma
-  separated), anywhere.
+- a term listed in the BLOCKED_TERMS environment variable (separated by
+  commas or new lines), outside code;
+- a name listed in the BLOCKED_NAMES environment variable (likewise),
+  anywhere.
 
 A blocked term or name is matched as a whole word or phrase, ignoring
-case, and the problem gives its place in its list, never the word itself:
+case (a name also as one part of a snake_case word), and the problem gives its place in its list, never the word itself:
 the lists are kept as repository secrets.
 
 Code spans and blocks are left out of the wording checks; quoted text (a
@@ -340,11 +340,19 @@ def _layout_problems(body: str) -> Iterator[str]:
     yield from _story_problems(blanked.get("Story", []))
 
 
-def _listed(words: Sequence[str]) -> list[tuple[int, re.Pattern[str]]]:
+def _listed(
+    words: Sequence[str], in_word: str = r"\w"
+) -> list[tuple[int, re.Pattern[str]]]:
     """Each listed word or phrase with its place in the list, as a
-    case-blind whole-word pattern."""
+    case-blind pattern that no `in_word` character may touch."""
     return [
-        (place, re.compile(rf"(?<!\w){re.escape(word.strip())}(?!\w)", re.IGNORECASE))
+        (
+            place,
+            re.compile(
+                rf"(?<!{in_word}){re.escape(word.strip())}(?!{in_word})",
+                re.IGNORECASE,
+            ),
+        )
         for place, word in enumerate(words, 1)
         if word.strip()
     ]
@@ -376,7 +384,7 @@ def _wording_problems(body: str, blocked_terms: Sequence[str]) -> Iterator[str]:
 
 def _anywhere_problems(body: str, blocked_names: Sequence[str]) -> Iterator[str]:
     """Attribution lines and blocked names, looked for in code and comments too."""
-    names = _listed(blocked_names)
+    names = _listed(blocked_names, r"[^\W_]")
     for number, line in enumerate(body.splitlines(), 1):
         if _ATTRIBUTION.search(line):
             yield f"line {number}: attribution line"
@@ -404,8 +412,8 @@ def main(argv: Sequence[str]) -> int:
         body = sys.stdin.buffer.read().decode("utf-8")
     found = problems(
         body,
-        os.environ.get("BLOCKED_NAMES", "").split(","),
-        os.environ.get("BLOCKED_TERMS", "").split(","),
+        re.split(r"[,\n]", os.environ.get("BLOCKED_NAMES", "")),
+        re.split(r"[,\n]", os.environ.get("BLOCKED_TERMS", "")),
     )
     for problem in found:
         print(problem)

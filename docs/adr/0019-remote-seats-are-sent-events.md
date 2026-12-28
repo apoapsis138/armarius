@@ -1,8 +1,11 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # Remote seats are sent events
+
+Status: Superseded by [ADR 0048](0048-remote-seats-are-hosted-in-the-storyguides-app-through-one-writer.md):
+a change reaches each seat as a message from the one writer, and protocol 2's events connection is gone.
 
 Protocol 2 of Remote seats adds the first messages the host starts: when an entry is added to a Session's Chronicle (a roll, a whisper, a scene set, a Show), the host sends each seat in that entry's Audience an event frame, inside the pinned inner TLS of ADR 0009. Events travel on a second connection the seat opens only for them, so the request connection and its one-request-one-answer loop are unchanged: the seat says `events_since(n)` once, and the host then sends every later entry it may see down that connection. Entries are numbered per Session, so a seat that joins late or reconnects asks from the last number it holds and catches up. Who may see an entry is decided at the host before it is sent: an entry a seat may not see is never sent to it, rather than sent and hidden by the client. Event traffic is rate-limited through `remote/limits.py`, as requests already are, and each frame stays within the existing frame cap. A seat still connects out (ADR 0009); only the direction of messages changes. This is the Observer pattern: seats subscribe to the Chronicle and are told of each new entry.
 

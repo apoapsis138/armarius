@@ -1,4 +1,11 @@
+---
+status: superseded
+---
+
 # A build runs itself in place of Python
+
+Status: Superseded by [ADR 0048](0048-remote-seats-are-hosted-in-the-storyguides-app-through-one-writer.md):
+there is no headless host and nothing to relaunch: hosting runs inside the desktop.
 
 Superseded in part by [ADR 0036](0036-one-core-one-front-end-the-seam-stays.md):
 the terminal and its browser hosting are gone, so the table of words is

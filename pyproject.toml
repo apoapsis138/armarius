@@ -73,7 +73,9 @@ ignore = ["UP045", "ISC004", "TRY004"]
 # Too many statements in one function (default limit 50). The functions
 # already over it carry a noqa until they are broken up.
 # RUF100 drops unused noqa directives when their cause goes.
-extend-select = ["PLR0915", "RUF100"]
+# BLE001 refuses `except Exception` that neither logs nor re-raises;
+# tests/test_error_handling.py asks a reason of the ones it lets by.
+extend-select = ["BLE001", "PLR0915", "RUF100"]
 
 [tool.pyright]
 # The project's own environment, so an editor's pyright sees the same

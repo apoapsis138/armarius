@@ -1,8 +1,11 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # Data coming in is shape-checked before and after building
+
+Status: Superseded by [ADR 0047](0047-a-saga-is-one-sqlite-file-with-its-pictures-beside-it.md):
+every record is checked against its schema at the store's door (`store/boundary.py`), and `shapes.py` and `from_dict` are gone.
 
 A saga file, an import, a Remote seat's change and the snapshot a player's app receives all become records through each record's own `from_dict`. Those quietly migrate older saves (renamed keys, text that became a list) and pass values through unchecked, so data of the wrong shape either failed deep inside a constructor as a TypeError (caught, which also hid real bugs) or loaded and crashed a sheet later.
 
