@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import made_up_pack, writer_on
+from conftest import made_up_pack, write_content_pack, writer_on
 from seat_kit import (
     BRAVE,
     HEARD,
@@ -27,19 +27,23 @@ from seat_kit import (
     writer_fixture,  # noqa: F401
 )
 
-from armarius.catalog import load_definitive_edition
+from armarius.catalog import load_definitive_edition, load_pack
 from armarius.commands import (
     Applied,
+    ChooseHouse,
     Create,
     Desk,
+    RecordsRead,
     RollEvent,
     SingleWriter,
     SwitchRule,
 )
-from armarius.records import Character, Chosen, Covenant, TakenEntry
+from armarius.records import Character, Chosen, Covenant, Grant, TakenEntry
 from armarius.remote import identity as ident
+from armarius.remote.client import decode_server_message, parse_remote_view
 from armarius.remote.host import RemoteHost
 from armarius.remote.limits import Limits
+from armarius.remote.protocol import BotchDiceMsg, ChecklistMsg, CommandAppliedMsg
 from armarius.remote.secure import SecureChannel
 from armarius.seats import FIELDS, Field, Role
 from armarius.store import SagaReader
@@ -699,3 +703,221 @@ async def test_a_roll_with_a_character_over_wire_leaves_out_what_its_asker_cant_
     for told in ("Faeries", "used to them"):
         assert told not in json.dumps(answer)
     ana_pipe.close_peer()
+
+
+async def _assert_bad_grant_pages_refused(
+    host: RemoteHost, identity: ident.HostIdentity, saga_path: Path
+) -> None:
+    sg_ch, sg_pipe, _ = await join_and_sign_in(
+        host, identity.pin, "sg", role="storyguide"
+    )
+    try:
+        with SagaReader.open(saga_path) as saga:
+            stored = saga.get(Character, "ch-ana")
+            before_counter = saga.change_counter
+        fields = adapter(Character).dump_python(
+            stored.record, mode="json", exclude={"id"}
+        )
+        for bad_page in (0, True, "46"):
+            bad_vf = [
+                {
+                    "id": "vf_large",
+                    "grant": {
+                        "gained": "In Play",
+                        "reason": "Story",
+                        "book": "House Rules",
+                        "page": bad_page,
+                    },
+                }
+            ]
+            await send_json(
+                sg_ch,
+                {
+                    "type": "put",
+                    "request_id": "bad-grant",
+                    "kind": "character",
+                    "id": "ch-ana",
+                    "read": {"ch-ana": stored.version},
+                    "fields": {**fields, "virtues_and_flaws": bad_vf},
+                    "words": "Bad grant page.",
+                    "as_role": "storyguide",
+                },
+            )
+            refused = await recv_json(sg_ch)
+            assert (refused["type"], refused["code"]) == ("error", "malformed")
+        with SagaReader.open(saga_path) as saga:
+            assert saga.change_counter == before_counter
+    finally:
+        sg_pipe.close_peer()
+
+
+async def _assert_unpaged_roll_and_checks_over_wire(
+    ana_ch: SecureChannel, version: int
+) -> None:
+    look = {**LOOK, "read": {"ch-ana": version}}
+    await send_json(
+        ana_ch,
+        {
+            "type": "base_botch_dice",
+            "request_id": "q1",
+            "roll": look,
+            "as_role": "player",
+        },
+    )
+    botch_raw = await ana_ch.receive()
+    botch_dict = json.loads(botch_raw)
+    botch_msg = decode_server_message(botch_raw)
+    assert isinstance(botch_msg, BotchDiceMsg)
+    keen_botch = next(
+        line for line in botch_dict["lines"] if line["label"] == "Keen Table Eye"
+    )
+    base_botch = next(
+        line for line in botch_dict["lines"] if line["label"] == "Base botch die"
+    )
+    assert "page" not in keen_botch and base_botch["page"] == 7
+    assert (
+        next(line.page for line in botch_msg.lines if line.label == "Keen Table Eye")
+        is None
+    )
+
+    await send_json(
+        ana_ch,
+        {**look, "request_id": "r1", "as_role": "player", "cant_botch": True},
+    )
+    roll_raw = await ana_ch.receive()
+    roll_dict = json.loads(roll_raw)
+    roll_msg = decode_server_message(roll_raw)
+    assert isinstance(roll_msg, CommandAppliedMsg) and roll_msg.rolls
+    keen_line = next(
+        line
+        for line in roll_dict["rolls"][0]["lines"]
+        if line["label"] == "Keen Table Eye"
+    )
+    assert "page" not in keen_line
+    assert any(
+        line.label == "Keen Table Eye" and line.page is None
+        for line in roll_msg.rolls[0].lines
+    )
+    assert any(line.page == 158 for line in roll_msg.rolls[0].lines)
+
+    await send_json(
+        ana_ch,
+        {
+            "type": "creation_checklist",
+            "request_id": "c1",
+            "character_id": "ch-ana",
+            "read": {"ch-ana": version},
+            "as_role": "player",
+        },
+    )
+    checks_raw = await ana_ch.receive()
+    checks_dict = json.loads(checks_raw)
+    checks_msg = decode_server_message(checks_raw)
+    assert isinstance(checks_msg, ChecklistMsg)
+    house_dict = next(c for c in checks_dict["checks"] if c["step"] == "House")
+    char_dict = next(c for c in checks_dict["checks"] if c["step"] == "Characteristics")
+    assert "page" not in house_dict and "page" not in house_dict["pending"][0]
+    assert char_dict["page"] == 48
+    house_msg = next(c for c in checks_msg.checks if c.step == "House")
+    assert house_msg.page is None and house_msg.pending[0].page is None
+
+
+async def test_unpaged_and_paged_entries_round_trip_over_remote_wire(
+    saga_path: Path,
+    identity: ident.HostIdentity,
+    tmp_path: Path,
+) -> None:
+    """Paged shipped entries and unpaged pack entries round-trip across host
+    and player views (`LineMsg`, `CheckMsg`, `SeatView`), omitting `page` when
+    None while keeping hidden records excluded and refusing bad `Grant.page`."""
+    pack_dir = write_content_pack(
+        tmp_path / "unpaged_wire",
+        {
+            "entries.json": [
+                {
+                    "id": "hr:vf_keen",
+                    "kind": "virtue",
+                    "name": "Keen Table Eye",
+                    "size": "minor",
+                    "category": "general",
+                    "book": "House Rules",
+                    "verified": False,
+                    "modifiers": [
+                        {"total": "ability", "amount": 3},
+                        {"total": "ability", "amount": 1, "affects": "botch_dice"},
+                    ],
+                },
+                {
+                    "id": "hr:house_custom",
+                    "kind": "house",
+                    "name": "Custom",
+                    "book": "House Rules",
+                    "verified": False,
+                    "grants": {"entries": [{"id": "vf_tough"}]},
+                    "warping": {"points": 1, "condition": "Always."},
+                },
+            ]
+        },
+        name="hr",
+    )
+    catalog = load_pack(pack_dir, base=load_definitive_edition())
+    paged_grant = Grant(
+        reason="Story",
+        book="Ars Magica Fifth Edition: Definitive Edition",
+        page=46,
+        gained="In Play",
+    )
+    with writer_on(saga_path, catalog=catalog) as writer:
+        edit_ana(
+            writer,
+            saga_path,
+            type="magus",
+            play_state="In Creation",
+            virtues_and_flaws=(
+                TakenEntry(id="hr:vf_keen"),
+                TakenEntry(id="vf_large", grant=paged_grant),
+            ),
+        )
+        with SagaReader.open(saga_path) as saga:
+            ver = saga.get(Character, "ch-ana").version
+        assert isinstance(
+            writer.submit(
+                ChooseHouse(
+                    actor=Desk(),
+                    read=RecordsRead({"ch-ana": ver}),
+                    character_id="ch-ana",
+                    house="hr:house_custom",
+                )
+            ).result(5),
+            Applied,
+        )
+        host = RemoteHost(
+            writer=writer,
+            saga_path=saga_path,
+            identity=identity,
+            limits=Limits(max_message=4096, max_strikes=99),
+        )
+        try:
+            ana_ch, ana_pipe, welcome = await join_and_sign_in(
+                host, identity.pin, "ana"
+            )
+            remote_view = parse_remote_view(welcome["view"])
+            assert "cov-hidden" not in {c.id for c in remote_view.covenants}
+            ana_rec = next(c for c in remote_view.characters if c.id == "ch-ana")
+            grants_by_id = {t.id: t.grant for t in ana_rec.virtues_and_flaws}
+            assert (
+                grants_by_id["vf_tough"] is not None
+                and grants_by_id["vf_tough"].page is None
+            )
+            assert (
+                grants_by_id["vf_large"] is not None
+                and grants_by_id["vf_large"].page == 46
+            )
+
+            with SagaReader.open(saga_path) as saga:
+                version = saga.get(Character, "ch-ana").version
+            await _assert_unpaged_roll_and_checks_over_wire(ana_ch, version)
+            await _assert_bad_grant_pages_refused(host, identity, saga_path)
+            ana_pipe.close_peer()
+        finally:
+            host.stop()

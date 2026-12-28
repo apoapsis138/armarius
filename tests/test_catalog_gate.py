@@ -927,6 +927,53 @@ def test_shipped_book_gate_requires_printed_page_on_entries_and_nested_citations
         allowance.gain_advice[0].citation.page,
     ) == (None, None, None)
 
+    # Verified citations still require a printed page even outside catalog loading.
+    with pytest.raises(ValueError, match="requires a page"):
+        Citation(book=DE_BOOK, verified=True)
+
+    # Paged pack parents keep their own page; requires inherits it while
+    # warping/advice/lab_work/no_confidence stay unpaged when they omit page.
+    paged_parent_pack = write_content_pack(
+        tmp_path / "paged_parent_pack",
+        {
+            "entries.json": [
+                {
+                    "id": "pagedpack:vf_p",
+                    "kind": "virtue",
+                    "name": "Paged Virtue",
+                    "size": "minor",
+                    "category": "general",
+                    "book": "House Rules",
+                    "page": 12,
+                    "verified": False,
+                    "requires": [
+                        {
+                            "condition": {"kind": "kind_virtue"},
+                            "words": "Inherits 12.",
+                        }
+                    ],
+                },
+                {
+                    "id": "pagedpack:house_p",
+                    "kind": "house",
+                    "name": "Paged House",
+                    "book": "House Rules",
+                    "page": 12,
+                    "verified": False,
+                    "warping": {"points": 1, "condition": "Unpaged warping."},
+                },
+            ]
+        },
+        name="pagedpack",
+    )
+    paged_loaded = load_pack(paged_parent_pack, base=base)
+    paged_vf = paged_loaded.get("pagedpack:vf_p")
+    paged_house = paged_loaded.get("pagedpack:house_p")
+    assert isinstance(paged_vf, VirtueOrFlaw)
+    assert isinstance(paged_house, House) and paged_house.warping is not None
+    assert (paged_vf.citation.page, paged_vf.requires[0].citation.page) == (12, 12)
+    assert (paged_house.citation.page, paged_house.warping.citation.page) == (12, None)
+
     # Invalid page values are still refused in Content packs.
     for index, bad_page in enumerate((0, -2, True, 1.5, "5")):
         bad_pack = write_content_pack(

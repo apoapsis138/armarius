@@ -743,3 +743,44 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
         ).encode("utf-8")
         with pytest.raises(UnreadableReply):
             decode_server_message(bad_check_msg)
+
+    # Grant.page inside SeatView accepts None or positive int, and refuses bad values.
+    def view_with_grant_page(page_value: object) -> dict[str, Any]:
+        return {
+            "change_counter": 1,
+            "info": {"name": "Durenmar", "year": 1220, "season": "Spring"},
+            "records": [
+                {
+                    "kind": "character",
+                    "version": 1,
+                    "fields": {
+                        "id": "ch-1",
+                        "name": "Alys",
+                        "virtues_and_flaws": [
+                            {
+                                "id": "mypack:vf_a",
+                                "grant": {
+                                    "by": "mypack:house_a",
+                                    "by_house": True,
+                                    "reason": "House Custom",
+                                    "book": "House Rules",
+                                    "page": page_value,
+                                },
+                            }
+                        ],
+                    },
+                }
+            ],
+            "pictures": [],
+            "diary": [],
+        }
+
+    unpaged_view = parse_remote_view(view_with_grant_page(None))
+    unpaged_grant = unpaged_view.characters[0].virtues_and_flaws[0].grant
+    assert unpaged_grant is not None and unpaged_grant.page is None
+    paged_view = parse_remote_view(view_with_grant_page(46))
+    paged_grant = paged_view.characters[0].virtues_and_flaws[0].grant
+    assert paged_grant is not None and paged_grant.page == 46
+    for bad_page in (0, -1, True, False, 1.5, "46"):
+        with pytest.raises(UnreadableReply):
+            parse_remote_view(view_with_grant_page(bad_page))

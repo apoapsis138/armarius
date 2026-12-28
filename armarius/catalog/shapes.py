@@ -268,10 +268,13 @@ class Citation(Authored):
         with naming("book"):
             book = NonBlankText(self.book)
         object.__setattr__(self, "book", book.text)
+        check_bool(self.verified, "Citation verified")
         if self.page is not None:
             with naming("page"):
                 check_int(self.page, "Citation page", minimum=1)
-        check_bool(self.verified, "Citation verified")
+        elif self.verified:
+            with naming("page"):
+                raise ValueError("a verified citation requires a page.")
 
     @property
     def printed(self) -> str:
