@@ -120,7 +120,7 @@ def _row(**fields: Any) -> dict[str, Any]:
         ("virtue", {"id": "creo"}, "id", "can't be the name of an Art"),
         ("virtue", {"name": " "}, "name", "must not be empty"),
         ("virtue", {"book": " "}, "book", "must not be empty"),
-        ("virtue", {"page": None}, "page", "Field required"),
+        ("virtue", {"page": 0}, "page", "greater than or equal to 1"),
         ("virtue", {"verified": "yes"}, "verified", "valid boolean"),
         ("virtue", {"citation": {}}, "", ""),
         ("virtue", {"grants": {"flaws": [FLAW]}}, "grants", "counts goes in requires"),
@@ -485,11 +485,11 @@ def _row(**fields: Any) -> dict[str, Any]:
         ("characteristic", {"description": " "}, "description", "must not be empty"),
         (
             "creation_stage",
-            {**AFTER, "lab_work": {"season_points": 10, "vis_per_score": 5}},
+            {**AFTER, "lab_work": {"season_points": 10, "vis_per_score": 5, "page": 0}},
             "lab_work.page",
-            "Field required",
+            "greater than or equal to 1",
         ),
-        ("creation_stage", {"advice": {"page": None}}, "advice.page", "valid integer"),
+        ("creation_stage", {"advice": {"page": True}}, "advice.page", "valid integer"),
         (
             "creation_stage",
             {k: v for k, v in AFTER.items() if k != "lab_ability"}

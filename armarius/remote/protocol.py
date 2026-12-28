@@ -101,6 +101,7 @@ def _no_id(fields: dict[str, Any]) -> dict[str, Any]:
 
 PlainId = Annotated[str, AfterValidator(check_plain_id)]
 CatalogIdStr = Annotated[str, AfterValidator(check_catalog_id)]
+PageNumber = Annotated[int, Field(ge=1)]
 Claimed = Annotated[list[str], AfterValidator(check_claimed)]
 RecordFields = Annotated[dict[str, Any], AfterValidator(_no_id)]
 RecordKindName = Literal["covenant", "character"]
@@ -1145,13 +1146,13 @@ class PictureErrorMsg(_WireModel):
 
 
 class LineMsg(_WireModel):
-    """One term of a roll or a budget, with the book and page it comes from."""
+    """One term of a roll or a budget, with the book and optional page it comes from."""
 
     source_id: str
     label: str
     amount: int
     book: str
-    page: int
+    page: PageNumber | None = None
     verified: bool
 
     @classmethod
@@ -1263,7 +1264,7 @@ class CheckMsg(_WireModel):
     mark: Mark
     words: str
     book: str
-    page: int
+    page: PageNumber | None = None
     verified: bool
     budget: BudgetMsg | None
     #: The most the step allows, worked out as a budget is.
@@ -1352,14 +1353,37 @@ ServerMessage = (
 )
 
 
+def _strip_optional_none(model: _WireModel, dumped: dict[str, Any]) -> dict[str, Any]:
+    """Omit optional `None` fields at every nested `_WireModel` depth while
+    preserving required nullable fields (such as `CheckMsg.budget` and
+    `CommandAppliedMsg.change_counter`) as explicit `null`."""
+    fields = type(model).model_fields
+    payload: dict[str, Any] = {}
+    for key, info in fields.items():
+        raw = getattr(model, key)
+        if raw is None and not info.is_required():
+            continue
+        value = dumped[key]
+        if isinstance(raw, _WireModel):
+            value = _strip_optional_none(raw, value)
+        elif isinstance(raw, list):
+            value = [
+                _strip_optional_none(item, item_dumped)
+                if isinstance(item, _WireModel)
+                else item_dumped
+                for item, item_dumped in zip(
+                    cast("list[object]", raw), value, strict=True
+                )
+            ]
+        payload[key] = value
+    return payload
+
+
 def encode_server_message(message: ServerMessage) -> bytes:
-    """Serialize a typed server response or push event to compact UTF-8 JSON."""
-    fields = type(message).model_fields
-    payload = {
-        key: value
-        for key, value in message.model_dump(mode="json").items()
-        if value is not None or fields[key].is_required()
-    }
+    """Serialize a typed server response or push event to compact UTF-8 JSON,
+    omitting optional `None` fields recursively across nested wire models and
+    emitting required nullable fields as `null`."""
+    payload = _strip_optional_none(message, message.model_dump(mode="json"))
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode(
         "utf-8"
     )

@@ -499,7 +499,7 @@ class Grant(Kept):
     choice: str = ""
     reason: str
     book: str
-    page: int
+    page: int | None = None
 
     def __post_init__(self) -> None:
         if self.by:
@@ -521,7 +521,8 @@ class Grant(Kept):
         for value, what in ((self.reason, "reason"), (self.book, "book")):
             if not value.strip():
                 raise ValueError(f"{what} must not be empty.")
-        check_int(self.page, "page", minimum=1)
+        if self.page is not None:
+            check_int(self.page, "page", minimum=1)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
