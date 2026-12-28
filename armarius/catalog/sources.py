@@ -114,6 +114,7 @@ def saga_catalog(books: Catalog, sources: Sequence[SagaSource]) -> Catalog:
     except CatalogError:
         catalog, broken = _all_that_pass(books, playing, read, known)
     broken |= {i: why for i, why in waiting.items() if why}
+    played = {source.id for source in playing} - broken.keys()
     out = tuple(
         OutOfPlay(
             source_id=source.id,
@@ -123,7 +124,7 @@ def saga_catalog(books: Catalog, sources: Sequence[SagaSource]) -> Catalog:
             problem=read[source.id].problem or broken.get(source.id, ""),
         )
         for source in sources
-        if source.prefix not in catalog.packs
+        if source.id not in played
     )
     return replace(catalog, out_of_play=out)
 

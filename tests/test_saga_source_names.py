@@ -155,6 +155,25 @@ def test_a_source_that_does_not_pass_is_not_edited(
             assert_refused_unchanged(writer, path, asked, match="doesn't pass")
 
 
+def test_one_that_does_not_pass_is_not_edited_beside_the_books_pack_of_its_name(
+    tmp_path: Path, path: Path
+):
+    folder = pack(tmp_path, FEN_LORE)
+    with writer_on(path) as writer:
+        source = bring_in(writer, folder)
+    damage(path, "practice:fen_lore", {})
+    books = load_pack(folder, base=load_definitive_edition())
+    asked = EditSource(
+        actor=Desk(),
+        source_id=source,
+        instead_of=("PP", "Practice Pack"),
+        abbreviation="P2",
+        title="Two",
+    )
+    with writer_on(path, catalog=books) as writer:
+        assert_refused_unchanged(writer, path, asked, match="doesn't pass")
+
+
 def test_a_source_keeps_an_abbreviation_only_an_export_could_give_it(
     tmp_path: Path, path: Path
 ):
