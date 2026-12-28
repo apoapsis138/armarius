@@ -22,6 +22,7 @@ from creation_kit import (
 )
 
 from armarius.catalog import (
+    DE_BOOK,
     Ability,
     CatalogError,
     CreationStage,
@@ -29,7 +30,7 @@ from armarius.catalog import (
     load_definitive_edition,
 )
 from armarius.commands import Applied, SingleWriter, TakeVirtueOrFlaw
-from armarius.records import Chosen, Reputation, TakenEntry
+from armarius.records import Chosen, Grant, Reputation, TakenEntry
 from armarius.rules import (
     NO_AURA,
     RuleContext,
@@ -190,8 +191,8 @@ def test_a_story_flaw_gives_its_reputation_and_its_other_flaw(
     ],
 )
 def test_a_reputation_says_who_holds_it(entry: TakenEntry, content: str):
-    """DE pp. 82, 106, 112, 120. A saga saved while it was called by what they
-    chose alone still says which bad one another is meant to replace."""
+    """DE pp. 82, 106, 112, 120. What they chose for it is enough to say which bad
+    one another is meant to replace, as older sagas do."""
     context = whoever(entry)
     (given,) = held_reputations(context)
     assert given.content == content
@@ -218,6 +219,9 @@ def test_no_good_hermetic_reputation_is_known_in_the_house_that_scorns_them(
         for name in ("Painter", "Hermetic Prestige")
     ]
     assert not check_good_reputations(whoever(artist))
+    later = Grant(reason="A story", book=DE_BOOK, page=272, gained="In Play")
+    won = replace(prestige, grant=later)
+    assert len(check_good_reputations(whoever(artist, won))) == 1
 
     bars = {"name": "bars_positive_reputation"}
     pack = {"id": "vf_odd", "kind": "flaw", "name": "Odd", "size": "minor"}

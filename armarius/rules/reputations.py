@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from itertools import chain
 
 from ..catalog import DE_BOOK, NAME_BLANK, Catalog, Citation, CitedTable, EntryRef
 from ..records import Character, NonBlankText, Reputation, check_int
@@ -119,9 +118,7 @@ def _match_reputation(
     given_by: EntryRef | None | object = ...,
 ) -> HeldReputation | None:
     """Find a Reputation preferring exact content spelling first, then canonical
-    `NonBlankText` equality so legacy case-twins stay addressable, then what was
-    chosen for it, which is all that a saga saved before the catalog said among
-    whom it is known has of it."""
+    `NonBlankText` equality so legacy case-twins stay addressable."""
     try:
         wanted = NonBlankText(content)
     except ValueError:
@@ -136,20 +133,23 @@ def _match_reputation(
     exact = next((each for each in pool if each.content == wanted.text), None)
     if exact is not None:
         return exact
-    folded = (each for each in pool if NonBlankText(each.content) == wanted)
-    chosen = (
-        each for each in pool if each.chosen and NonBlankText(each.chosen) == wanted
-    )
-    return next(chain(folded, chosen), None)
+    return next((each for each in pool if NonBlankText(each.content) == wanted), None)
 
 
 def replaced_by(context: RuleContext, held: Reputation) -> HeldReputation | None:
     """The bad Reputation that `held`, which is kept on them, is meant to
-    replace (DE p. 386); None if they have no such one now."""
+    replace (DE p. 386); None if they have no such one now. One an entry gives
+    may be named by what was chosen for it alone."""
     if not held.replaces:
         return None
-    return _match_reputation(
-        held_reputations(context), held.replaces, held.replaces_type, bad_only=True
+    theirs = held_reputations(context)
+    found = _match_reputation(theirs, held.replaces, held.replaces_type, bad_only=True)
+    if found is not None:
+        return found
+    wanted = NonBlankText(held.replaces)
+    chosen = (each for each in theirs if each.bad and each.type == held.replaces_type)
+    return next(
+        (e for e in chosen if e.chosen and NonBlankText(e.chosen) == wanted), None
     )
 
 
