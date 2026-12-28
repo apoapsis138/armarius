@@ -4,7 +4,10 @@ says an author went wrong (ADR 0049)."""
 from __future__ import annotations
 
 import json
+from dataclasses import fields, is_dataclass
+from enum import Enum
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import pytest
@@ -678,3 +681,31 @@ def test_an_entry_of_no_kind_is_refused_without_repeating_it(
     assert str(raised.value).startswith("pack.json: entries.0: ")
     assert words in str(raised.value)
     assert "leak" not in str(raised.value)
+
+
+def test_the_definitive_edition_is_read_once_and_cannot_be_changed():
+    shipped = load_definitive_edition()
+    assert load_definitive_edition() is shipped
+
+    seen: set[int] = set()
+    changeable: set[str] = set()
+    left: list[object] = [shipped]
+    while left:
+        value = left.pop()
+        if id(value) in seen:
+            continue
+        seen.add(id(value))
+        if isinstance(value, list | dict | set | bytearray):
+            changeable.add(type(value).__name__)
+        elif isinstance(value, MappingProxyType):
+            left += [*value.keys(), *value.values()]
+        elif isinstance(value, tuple | frozenset):
+            left += value
+        elif is_dataclass(value) and not isinstance(value, type):
+            if not type(value).__dict__["__dataclass_params__"].frozen:
+                changeable.add(type(value).__name__)
+            left += [getattr(value, field.name) for field in fields(value)]
+        elif not isinstance(value, str | int | float | bytes | Enum | type | None):
+            changeable.add(type(value).__name__)
+    assert len(seen) > len(shipped.entries)
+    assert not changeable

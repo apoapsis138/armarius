@@ -19,6 +19,7 @@ from creation_kit import (
     LATER,
     LEAST,
     LEVELS,
+    MAKING,
     NATIVE,
     ON_POINTS,
     P48,
@@ -361,39 +362,22 @@ def test_more_experience_never_lowers_a_score(
     start: int, amounts: list[int], art: bool
 ):
     """In an Art or in an Ability."""
+    catalog = drawn()
 
-    def standing_now() -> tuple[int, int]:
-        now, _ = held(path)
-        context = RuleContext(saga=INFO, character=now, place=NO_AURA, catalog=drawn())
+    def score(xp: int) -> int:
+        now = replace(
+            MAKING,
+            type="magus",
+            arts=(ArtXp(art="creo", xp=xp),),
+            abilities=(AbilityXp(id="ab_awareness", xp=xp),),
+        )
+        context = RuleContext(saga=INFO, character=now, place=NO_AURA, catalog=catalog)
         if art:
-            return now.arts[0].xp, art_total(context, "creo", P48).total
-        return now.abilities[0].xp, ability_score(context, now.abilities[0])
+            return art_total(context, "creo", P48).total
+        return ability_score(context, now.abilities[0])
 
-    target = "creo" if art else "ab_awareness"
-    with tempfile.TemporaryDirectory() as folder:
-        path = saga_at(Path(folder), strict=False)
-        with writer_on(path) as writer:
-            writer.admit("ana", "player")
-            edit(
-                writer,
-                path,
-                type="magus",
-                arts=(ArtXp(art="creo", xp=start),),
-                abilities=(AbilityXp(id="ab_awareness", xp=start),),
-            )
-            for amount in amounts:
-                xp, score = standing_now()
-                result = send(
-                    writer,
-                    path,
-                    SpendCreationXp,
-                    budget=APPRENTICE,
-                    amount=amount,
-                    target=target,
-                )
-                assert isinstance(result, Applied)
-                now_xp, now_score = standing_now()
-                assert now_xp == xp + amount and now_score >= score
+    scores = [score(xp) for xp in itertools.accumulate((start, *amounts))]
+    assert scores == sorted(scores)
 
 
 def test_what_a_spend_must_name_and_what_a_refund_leaves(

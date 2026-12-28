@@ -10,6 +10,7 @@ from pathlib import Path
 from ast_kit import (
     REPO,
     module_name,
+    parsed,
     resolve_import_from,
     tracked_files,
     tracked_python_files,
@@ -269,7 +270,7 @@ def test_tests_reuse_ast_kit_for_git_ls_files() -> None:
         rel = path.relative_to(REPO).as_posix()
         if rel in ("tests/ast_kit.py", "tests/test_ast_kit.py"):
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+        tree = parsed(path)
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and node.value == "ls-files":
                 offenders.append(f"{rel}:{node.lineno}")
@@ -277,3 +278,18 @@ def test_tests_reuse_ast_kit_for_git_ls_files() -> None:
         "Use `tracked_files` or `tracked_python_files` from tests/ast_kit.py "
         "instead of calling `git ls-files` directly: " + ", ".join(offenders)
     )
+
+
+def test_a_listing_is_a_copy_and_a_rewritten_file_is_parsed_again(
+    tmp_path: Path,
+) -> None:
+    listed = tracked_files(REPO)
+    listed.clear()
+    assert tracked_files(REPO)
+
+    module = tmp_path / "module.py"
+    module.write_text("a = 1\n", encoding="utf-8")
+    tree = parsed(module)
+    assert parsed(module) is tree
+    module.write_text("b = 2\n", encoding="utf-8")
+    assert ast.unparse(parsed(module)) == "b = 2"

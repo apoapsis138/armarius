@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Literal, cast
 
 import pytest
-from ast_kit import REPO, module_name, resolve_import_from
+from ast_kit import REPO, module_name, parsed, resolve_import_from
 from pydantic import ValidationError
 from test_import_contracts import QUARANTINED
 
@@ -143,7 +143,7 @@ def _top_imports(tree: ast.Module) -> list[ast.ImportFrom]:
 
 def _package() -> dict[Path, ast.Module]:
     return {
-        path: ast.parse(path.read_text(encoding="utf-8"))
+        path: parsed(path)
         for path in sorted(PACKAGE.rglob("*.py"))
         if path not in QUARANTINED_PATHS
     }

@@ -4,6 +4,7 @@ path resolution, and scope-aware import/alias/rebind resolution."""
 from __future__ import annotations
 
 import ast
+import functools
 import subprocess
 from collections.abc import Iterator
 from pathlib import Path
@@ -14,8 +15,7 @@ type _Binding = str | tuple[ast.expr, Scope] | None
 type _Seen = frozenset[tuple[int, str]]
 
 
-def tracked_files(repo: Path = REPO, *patterns: str) -> list[str]:
-    """Git-tracked relative POSIX paths in `repo`, optionally filtered by pathspec."""
+def _ls_files(repo: Path, patterns: tuple[str, ...]) -> tuple[str, ...]:
     out = subprocess.run(
         ["git", "ls-files", "-z", *patterns],
         cwd=repo,
@@ -23,7 +23,29 @@ def tracked_files(repo: Path = REPO, *patterns: str) -> list[str]:
         encoding="utf-8",
         check=True,
     ).stdout
-    return [name for name in out.split("\0") if name]
+    return tuple(name for name in out.split("\0") if name)
+
+
+_repo_files = functools.cache(_ls_files)
+
+
+def tracked_files(repo: Path = REPO, *patterns: str) -> list[str]:
+    """Git-tracked relative POSIX paths in `repo`, optionally filtered by pathspec.
+
+    This checkout is listed once per process, another `repo` at every call."""
+    listing = _repo_files if repo == REPO else _ls_files
+    return list(listing(repo, patterns))
+
+
+@functools.cache
+def _tree(source: str, filename: str) -> ast.Module:
+    return ast.parse(source, filename)
+
+
+def parsed(path: Path) -> ast.Module:
+    """The tree of `path` as it now reads. Every guard that asks shares it, so
+    read it and never change it."""
+    return _tree(path.read_text(encoding="utf-8"), str(path))
 
 
 def tracked_python_files(repo: Path = REPO) -> list[Path]:
