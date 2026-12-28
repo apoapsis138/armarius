@@ -357,7 +357,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
                 confirm="Choose",
             )
             sub = ev.scoped(given, Asked(questions=(cur,)), only) if ev else None
-            if picked := self._asked_first(request, sub):
+            if (picked := self._asked_first(request, sub)) is not None:
                 said(picked)
 
         def show(now: Question) -> None:
