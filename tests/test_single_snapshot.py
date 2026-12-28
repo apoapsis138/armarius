@@ -16,13 +16,15 @@ the saga in a field is refused, since what its methods read isn't counted.
 A nested function is counted where it is called. One that reads the saga and is
 handed on counts as several, from inside a snapshot too, as it may be called
 once the snapshot has ended: a form's `build` works from what the form read.
-Only `map` and the like may be given one inside a snapshot. The saga's own
-methods, and the saga, may be given there to a function, but not to a class or
-to `partial`, which keep them, nor take another name. A nested class that
-reads the saga counts as several.
+Only `map` and the like may be given one inside a snapshot, or one of the
+saga's own methods, which `SagaReads` alone may give to any function. The saga
+may be given there to a function, but not to a class or to `partial`, which
+keep it, nor take another name. A nested class that reads the saga, itself or
+by a nested function, counts as several.
 
 Not seen: what a generator, a `map` or a `filter` made inside a snapshot reads
-after it has ended, unless it is a generator written in the `return` itself.
+after it has ended, unless it is a generator written in the `return` itself;
+and what a private function given the saga there keeps to read later.
 QUARANTINED modules are left out.
 """
 
@@ -42,7 +44,8 @@ READERS = frozenset({READS, "SagaReader"})
 NOT_READ = frozenset({"path"})
 #: The open file `SagaReads` holds: a call on it is one read.
 CONNECTION = "_connection"
-#: What calls the function it is given any number of times and keeps none.
+#: What calls the function it is given any number of times: all at once, or for
+#: `map` and `filter` as each is asked for.
 APPLIES = frozenset({"as_seen", "filter", "map", "max", "min", "sorted"})
 #: "More than once": no count goes higher.
 MANY = 2
@@ -251,7 +254,8 @@ class _Counting:
                     run_there.update(
                         each
                         for each in given
-                        if self._is_a_saga(each) or self._is_a_method(each)
+                        if self._is_a_saga(each)
+                        or (self.owner == READS and self._is_a_method(each))
                     )
                 if isinstance(part.func, ast.Name) and part.func.id in APPLIES:
                     run_there.update(part.args, (k.value for k in part.keywords))
@@ -276,7 +280,11 @@ class _Counting:
         )
 
     def _names_a_saga(self, node: ast.AST) -> bool:
-        return any(map(self._is_a_saga, ast.walk(node)))
+        return any(
+            self._is_a_saga(part)
+            or (isinstance(part, ast.Name) and self.nested.get(part.id))
+            for part in ast.walk(node)
+        )
 
     def _again(self, nodes: Iterable[ast.AST]) -> int:
         """Reads that may be made any number of times."""
@@ -532,6 +540,14 @@ def later_by_a_class(saga: SagaReads):
     class Build:
         def __call__(self, answers): return saga.info()
     return Request(build=Build())
+def later_by_a_class_and_a_function(saga: SagaReads):
+    def info(): return saga.info()
+    class Build:
+        def __call__(self, answers): return info()
+    return Request(build=Build())
+def later_by_a_factory(saga: SagaReads):
+    with saga.snapshot():
+        return _form(saga.info)
 class Form:
     def request(self, saga: SagaReads): return self._both(saga)
     def _both(self, saga: SagaReads): return saga.info(), saga.diary()
@@ -599,6 +615,8 @@ def test_the_scan_finds_reads_from_more_than_one_moment(tmp_path: Path):
         "later_by_another_name",
         "later_by_a_default",
         "later_by_a_class",
+        "later_by_a_class_and_a_function",
+        "later_by_a_factory",
         "Form.request",
         "SagaReads.look_up",
         "SagaReads.helped",
