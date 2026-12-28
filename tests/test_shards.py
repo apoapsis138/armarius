@@ -19,8 +19,8 @@ def test_every_test_file_is_collected_by_exactly_one_shard():
     shards = [_collected((k, 4), files) for k in range(1, 5)]
     assert sorted(f for shard in shards for f in shard) == files
     screens = [f for f in files if f.name.startswith("test_gui_")]
-    held = [sum(f.stat().st_size for f in s if f in screens) for s in shards]
-    assert max(held) - min(held) <= max(f.stat().st_size for f in screens)
+    largest = sorted(screens, key=lambda f: -f.stat().st_size)
+    assert all(top in shard for top, shard in zip(largest, shards, strict=False))
     assert _collected(None, files) == files
 
 
