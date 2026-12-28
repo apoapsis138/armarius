@@ -14,6 +14,8 @@ from typing import Final
 
 from ..catalog import (
     DE_BOOK,
+    REALM_BLANK,
+    Answer,
     AnyOf,
     Asked,
     BarsPositiveReputation,
@@ -30,7 +32,7 @@ from ..catalog import (
     VirtueOrFlaw,
     WasAnswered,
 )
-from ..records import TakenEntry
+from ..records import SupernaturalRealm, TakenEntry
 from .characteristics import age, characteristic_total
 from .context import RuleContext
 from .creation import Check, Concern, Mark, left_empty
@@ -64,6 +66,50 @@ _MUST: Final[dict[Standing, Mark]] = {
 }
 
 
+#: What the realm of a Supernatural entry needs (DE p. 64), where the entry says
+#: nothing of its own about realms and that isn't its usual one.
+_REALM_NEEDS: Final[tuple[tuple[SupernaturalRealm, Requirement], ...]] = tuple(
+    (
+        realm,
+        Requirement(
+            condition=JudgedAtTable(),
+            strength="should",
+            if_chosen=Answer(blank=REALM_BLANK, value=realm),
+            words=f"The {realm.capitalize()} realm needs the troupe's approval.",
+            citation=Citation(book=DE_BOOK, page=64, verified=True),
+        ),
+    )
+    for realm in ("divine", "infernal")
+)
+
+
+def _needs_of(entry: VirtueOrFlaw) -> tuple[Requirement, ...]:
+    """All that `entry` asks, what its realm needs included."""
+    if entry.own_realm or any(
+        need.if_chosen and need.if_chosen.blank == REALM_BLANK
+        for need in entry.requires
+    ):
+        return entry.requires
+    theirs = (need for realm, need in _REALM_NEEDS if realm != entry.usual_realm)
+    return (*entry.requires, *theirs)
+
+
+def advice_on(
+    context: RuleContext, entry: VirtueOrFlaw, held: TakenEntry, blank: str
+) -> tuple[str, ...]:
+    """What `entry` advises of the answer `held` has to that blank, while it
+    isn't followed."""
+    return tuple(
+        need.words
+        for need in _needs_of(entry)
+        if need.strength == "should"
+        and need.if_chosen
+        and need.if_chosen.blank == blank
+        and entry.was_chosen(need.if_chosen, held)
+        and _stands(context, need, (entry, held))[0] != "met"
+    )
+
+
 def bars(context: RuleContext, need: Requirement) -> bool:
     """Whether `need` says an entry isn't for their type."""
     return need.bars_a_type and _stands(context, need)[0] != "met"
@@ -82,7 +128,7 @@ def check_requirements(context: RuleContext) -> tuple[Check, ...]:
     for entry, taken in held_entries(created)[0]:
         needs = tuple(
             need
-            for need in entry.requires
+            for need in _needs_of(entry)
             if not (need.bars_a_type or need.allows_beside)
             and entry.was_chosen(need.if_chosen, taken)
         )

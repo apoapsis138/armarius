@@ -55,9 +55,11 @@ from .taking import (
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Pick:
-    """What a player answers one of an entry's choices with."""
+    """What a player answers one of an entry's choices with, or which realm they
+    say something it gives with no choice is of."""
 
-    #: The choice's key in the chosen entry.
+    #: The choice's key in the chosen entry. Empty for something that entry, or
+    #: what is picked for it, gives outright.
     choice: str
     entry: EntryRef
     #: The realm a Supernatural one is to be of. None is the one it already has,
@@ -90,13 +92,22 @@ def grant_ability(character: Character, ability: EntryRef, grant: Grant) -> Char
 def check_picks(
     catalog: Catalog, giver: str, gifts: tuple[Gift, ...], picks: tuple[Pick, ...]
 ) -> None:
-    """ValueError for a pick that answers none of the choices, for one answered
+    """ValueError for a pick that answers none of the choices and is of nothing
+    given outright, for one answered
     more often than it can be, or for a pick that isn't a Virtue or Flaw the
     catalog knows or the choice names, or can't be of the realm it says. One
     with a choice of its own is refused too, as nothing could answer that."""
     choices = {choice.key: choice for gift in gifts for choice in gift.grants.choices}
     answered: list[str] = []
+    outright = [ref for gift in gifts for ref in gift.grants.entries]
+    outright += (ref for pick in picks for ref in _given_by(catalog, pick))
     for pick in picks:
+        if not pick.choice:
+            if pick.entry not in outright:
+                raise ValueError(f"That {giver} doesn't give that.")
+            outright.remove(pick.entry)
+            realm_held(catalog, pick.entry, pick.realm)
+            continue
         if (choice := choices.get(pick.choice)) is None:
             raise ValueError(f"That {giver} doesn't offer that choice.")
         answered.append(pick.choice)
@@ -111,6 +122,12 @@ def check_picks(
             raise ValueError("What is picked can't have a choice of its own to make.")
         catalog.check_choices(pick.entry)
         realm_held(catalog, pick.entry, pick.realm)
+
+
+def _given_by(catalog: Catalog, pick: Pick) -> tuple[EntryRef, ...]:
+    """What the entry that answers a choice gives outright in turn."""
+    entry = catalog.get(pick.entry.id) if pick.choice else None
+    return entry.grants.entries if isinstance(entry, VirtueOrFlaw) else ()
 
 
 def take_with_gifts(
@@ -268,13 +285,13 @@ def give(
     new: list[_Given] = []
     stays: list[_Given] = []
     goes = [t for t in before.virtues_and_flaws if t.grant and among(t.grant)]
-    for given in _all_given(gifts, picks):
+    for given in _all_given(context.catalog, gifts, picks):
         if (again := given.held_in(context.catalog, goes)) is None:
             new.append(given)
         else:
             stays.append(given)
             goes.remove(again)
-            before = with_realm(context.catalog, before, again.copy_id, given.realm)
+            before = _with_realms_of(context.catalog, before, again.copy_id, given)
     character = remove_grants(
         replace(
             before,
@@ -294,14 +311,14 @@ def give(
         ):
             copy_id = _paid_copies(context.catalog, character, given)[0].copy_id
             character = free_copy(now, given.entry, given.mark)
-            character = with_realm(context.catalog, character, copy_id, given.realm)
+            character = _with_realms_of(context.catalog, character, copy_id, given)
         else:
             roomy = _with_room(context, character, given, (*stays, *new))
             now = replace(context, character=roomy)
             if given.outright and limit_reached(now, given.entry):
                 continue
             character = take_with_gifts(
-                now, given.entry, grant=given.mark, realm=given.realm
+                now, given.entry, given.gives, given.mark, given.realm
             )
         character = _without_spare_copies(context, character, given)
     return character
@@ -316,6 +333,8 @@ class _Given:
     #: Whether it is left out, not refused, where there is no room for it.
     outright: bool
     realm: SupernaturalRealm | None = None
+    #: The realm said for each thing it gives outright in turn.
+    gives: tuple[Pick, ...] = ()
 
     def held_in(
         self, catalog: Catalog, among: Iterable[TakenEntry]
@@ -376,11 +395,38 @@ def _without_spare_copies(
     return character
 
 
-def _all_given(gifts: tuple[Gift, ...], picks: tuple[Pick, ...]) -> Iterator[_Given]:
+def _with_realms_of(
+    catalog: Catalog, character: Character, copy_id: str, given: _Given
+) -> Character:
+    """The character with that copy, and what it gave them, of the realms that
+    `given` says."""
+    character = with_realm(catalog, character, copy_id, given.realm)
+    for pick in given.gives:
+        for held in character.virtues_and_flaws:
+            by = held.grant.by_copy if held.grant else ""
+            if by == copy_id and catalog.ref_of(held) == pick.entry:
+                character = with_realm(catalog, character, held.copy_id, pick.realm)
+    return character
+
+
+def _all_given(
+    catalog: Catalog, gifts: tuple[Gift, ...], picks: tuple[Pick, ...]
+) -> Iterator[_Given]:
     """Each Virtue and Flaw given with `picks`, those with no choice first."""
+    said = [pick for pick in picks if not pick.choice]
+
+    def said_of(entries: Iterable[EntryRef]) -> Iterator[Pick]:
+        """What they say of each of `entries`, once for each time it is given."""
+        for entry in entries:
+            if pick := next((each for each in said if each.entry == entry), None):
+                said.remove(pick)
+                yield pick
+
     for gift in gifts:
         for entry in gift.grants.entries:
-            yield _Given(entry=entry, mark=gift.mark, outright=True)
+            pick = next(said_of((entry,)), None)
+            realm = pick.realm if pick else None
+            yield _Given(entry=entry, mark=gift.mark, outright=True, realm=realm)
     for gift in gifts:
         for choice in gift.grants.choices:
             mark = replace(gift.mark, choice=choice.key)
@@ -394,6 +440,7 @@ def _all_given(gifts: tuple[Gift, ...], picks: tuple[Pick, ...]) -> Iterator[_Gi
                     mark=mark,
                     outright=pick.entry == required,
                     realm=pick.realm,
+                    gives=tuple(said_of(_given_by(catalog, pick))),
                 )
 
 

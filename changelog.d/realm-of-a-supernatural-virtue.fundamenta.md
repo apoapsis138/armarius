@@ -1,0 +1,1 @@
+**A Supernatural Virtue or Flaw asks which realm it is associated with.** Before, every one with no realm of its own was taken as Magic. Now you choose Magic, Faerie, Divine or Infernal as you add it, for what another Virtue or Flaw gives as well, and it says when the troupe must approve. The Inspector shows the realm (DE p. 64).

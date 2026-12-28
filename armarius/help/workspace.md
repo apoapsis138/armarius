@@ -403,8 +403,14 @@ Someone who isn't a magus can join only the House a Virtue opens to them: a Redc
 
 **Edit…** changes the choice of the row you have chosen, and a row's **×** takes that one off. What a House or another Virtue or Flaw gave for free has neither, as it goes when its giver does.
 
+**Associated with** says which realm a Supernatural Virtue or Flaw is of: Magic, Faerie, Divine or Infernal. The book says to choose the Magic realm "if the character concept does not suggest another option", and that the Divine or the Infernal may be right "with the troupe's approval" (DE p. 64). So it starts on Magic, and **☞** says when that approval is needed. It isn't asked where the book names the realm. The Inspector shows the realm of one they have.
+
 Where the book leaves a rule open, Armarius reads it like this:
 
+- **Hex and Cursed Guile.** The book says that Hex is "most often associated with the Infernal realm" (DE p. 85), and that Cursed Guile "probably results from Infernal influence" (DE p. 124). Armarius starts them on Infernal, and shows no **☞** for it.
+- **Bound to (Realm), (Realm) Stigmatic and Necessary (Realm) Aura.** The book has you choose a realm for each of these (DE pp. 120, 142, 138), and doesn't say whether the Flaw is of that realm too. Armarius asks for both, and starts **Associated with** on the realm you chose.
+- **What another Virtue or Flaw gives.** Servant of the (Land) gives a Prohibition, Strong Faerie Blood gives Second Sight, and Bound to (Role) gives Unaging. The book doesn't say which realm those are of. Armarius asks, starting on the realm of the one that gives it.
+- **Warped by Magic.** With the troupe's permission, the Warping may be from another realm (DE p. 151). The book doesn't say what that does to the Magic Lore it opens. Armarius opens that realm's Lore at creation in place of Magic Lore: Faerie, Infernal or Dominion.
 - **Enfeebled.** The book closes Martial Abilities and "any other skills involving physical exertion" to someone Enfeebled, and names none (DE p. 127). Armarius reads those as Athletics, Brawl, Ride and Swim.
 - **Failed Student.** The book says that a Failed Student can't be a Doctor in (Faculty) (DE p. 128). Armarius reads that as Magister in Medicina too, since it is a doctorate in medicine.
 - **Independent Craftsman.** The book says to treat Independent Craftsman as a Personality Flaw without the rules of *City & Guild* (DE p. 134). Armarius does so.

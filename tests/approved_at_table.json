@@ -308,6 +308,10 @@
     "Which of the two they are showing, with no middle ground"
   ],
   [
+    "vf_focus_power",
+    "Powers from another book's system"
+  ],
+  [
     "vf_follower",
     "Whom they follow"
   ],
@@ -354,6 +358,10 @@
   [
     "vf_greater_malediction",
     "What the curse does"
+  ],
+  [
+    "vf_greater_power",
+    "Powers from another book's system"
   ],
   [
     "vf_grudge",
@@ -438,6 +446,10 @@
   [
     "vf_lesser_malediction",
     "What the curse does"
+  ],
+  [
+    "vf_lesser_power",
+    "Powers from another book's system"
   ],
   [
     "vf_license_of_absence",
@@ -864,6 +876,10 @@
     "With True Faith, Purity and Transcendence can be taken as Virtues"
   ],
   [
+    "vf_personal_power",
+    "Powers from another book's system"
+  ],
+  [
     "vf_pessimistic",
     "How sure they are of the worst"
   ],
@@ -920,6 +936,10 @@
     "What trouble their colleagues bring them"
   ],
   [
+    "vf_ritual_power",
+    "Powers from another book's system"
+  ],
+  [
     "vf_secretive",
     "What they keep from their sodales"
   ],
@@ -966,6 +986,10 @@
   [
     "vf_soft_hearted",
     "What suffering they can't bear, and what they give up to prevent it"
+  ],
+  [
+    "vf_spiritual_pact",
+    "A group of spirits"
   ],
   [
     "vf_spiritual_pact",

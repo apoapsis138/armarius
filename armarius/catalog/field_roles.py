@@ -279,7 +279,7 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
                 "creation_xp must_spend trait_limit creation advise_if_known",
                 f"{_HEAD} kind size category and_categories or_categories "
                 "choices_differ choice_groups text summary status_class most_copies "
-                "most_alike realm tainted handler",
+                "most_alike realm realm_blank usual_realm tainted handler",
             ),
             PendingWarping: _f(nested="citation", plain="points condition"),
             House: _f(

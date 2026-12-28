@@ -276,7 +276,9 @@ def with_realm(
         if taken.copy_id != copy_id:
             return taken
         known = catalog.get(taken.id)
-        may_stay = not isinstance(known, VirtueOrFlaw) or known.may_have_a_realm(taken)
+        may_stay = not isinstance(known, VirtueOrFlaw) or (
+            known.may_have_a_realm(taken) and not known.realm_blank
+        )
         if realm is None and taken.realm and may_stay:
             return taken
         return replace(taken, realm=realm_held(catalog, taken, realm))

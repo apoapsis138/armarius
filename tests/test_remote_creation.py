@@ -549,6 +549,14 @@ def block(name: str, *abilities: str) -> dict[str, object]:
     return {"id": "vf_ability_block", "choices": choices}
 
 
+#: One that gives a Prohibition outright, and the realm that is said to be of.
+SERVANT: dict[str, Any] = {
+    "id": "vf_servant_of_the_land",
+    "choices": [{"blank": "land", "value": "Rhine"}],
+}
+OF_FAERIE = {"choice": "", "id": "vf_prohibition", "realm": "faerie"}
+
+
 async def test_taking_and_dropping_over_wire(
     host: RemoteHost,
     writer: SingleWriter,
@@ -586,10 +594,11 @@ async def test_taking_and_dropping_over_wire(
         taken_as("vf_minor_magical_focus", "candles"),
     )
     sight = {"id": "vf_second_sight", "realm": "faerie"}
-    assert (await ask("take", **sight))["status"] == "applied"
-    (_, seeing) = stored().record.virtues_and_flaws
-    assert (seeing.id, seeing.realm) == ("vf_second_sight", "faerie")
-    assert (await ask("drop", copy_id=seeing.copy_id))["status"] == "applied"
+    for asked in (sight, {**SERVANT, "picks": [OF_FAERIE]}):
+        assert (await ask("take", **asked))["status"] == "applied"
+        (_, own, *given) = stored().record.virtues_and_flaws
+        assert own.id == asked["id"] and (given or [own])[-1].realm == "faerie"
+        assert (await ask("drop", copy_id=own.copy_id))["status"] == "applied"
 
     def kept() -> tuple[object, ...]:
         with SagaReader.open(saga_path) as saga:
@@ -601,6 +610,8 @@ async def test_taking_and_dropping_over_wire(
         await ask("drop", copy_id="not_held"),
         await ask("take", id="vf_redcap", picks=[pick]),
         await ask("take", id="vf_tough", realm="magic"),
+        await ask("take", **SERVANT, picks=[{**OF_FAERIE, "id": sight["id"]}]),
+        await ask("take", **SERVANT, picks=[OF_FAERIE, OF_FAERIE]),
         await ask("take", id=focus["id"], choices=[CANDLES, {**CANDLES, "value": "b"}]),
         await ask("take", **block("Street skills")),
         await ask("take", **block("Street skills", "ab_guile", "ab_guile")),

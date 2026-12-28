@@ -453,7 +453,8 @@ class BuyCharacteristicsMsg(_WireModel):
 
 
 class PickMsg(_WireModel):
-    choice: PlainId
+    #: Empty to say only which realm something given outright is of.
+    choice: PlainId | Literal[""]
     id: CatalogIdStr
     choices: Choices = Field(default_factory=list[Chosen])
     #: As for a Virtue or Flaw taken directly, but one they hold from the same

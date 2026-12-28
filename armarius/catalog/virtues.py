@@ -15,6 +15,7 @@ from ..records import (
     TakenEntry,
     check_catalog_id,
     check_int,
+    realm_named,
 )
 from .asking import Holds
 from .blanks import Blank, Option, folded_choice
@@ -52,6 +53,7 @@ from .shapes import (
     naming,
 )
 from .vocabulary import (
+    REALM_BLANK,
     TYPE_BLANK,
     GiftKind,
     HandlerName,
@@ -195,6 +197,14 @@ def check_status(
         raise ValueError("only a Social Status has a class or may be held with one")
 
 
+def check_own_names(names: list[str], kept: set[str]) -> None:
+    """ValueError unless each name is said once, and none is one of those
+    `kept` for the app."""
+    if len(set(names)) != len(names) or not kept.isdisjoint(names):
+        others = " or ".join(map(repr, sorted(kept)))
+        raise ValueError(f"each needs a name of its own, not {others}")
+
+
 def check_realm(realm: SupernaturalRealm | None, *, tainted: bool) -> None:
     """ValueError if a Tainted entry says it is of a realm but the Infernal."""
     if tainted and realm not in (None, "infernal"):
@@ -232,6 +242,11 @@ class VirtueOrFlaw(CatalogEntry):
     #: The one realm it is ever of, if the book says. A Tainted one needn't
     #: say, as it is always of the Infernal (DE pp. 64, 66).
     realm: SupernaturalRealm | None = None
+    #: The blank whose answer is the realm it is of; empty if the realm is asked
+    #: apart, or is always the same.
+    realm_blank: str = ""
+    #: The realm it is of until someone chooses another.
+    usual_realm: SupernaturalRealm = "magic"
     tainted: bool = False
     #: The entry whose numbers, gifts, facts and handler it has, copied as the
     #: catalog loads, if it is written as the same as another.
@@ -279,6 +294,7 @@ class VirtueOrFlaw(CatalogEntry):
         if len(set(self.replaces_stages)) != len(self.replaces_stages):
             raise BadField("each is named once", "replaces_stages")
         check_realm(self.realm, tainted=self.tainted)
+        self._check_realm_blank()
         if self.creation_xp and (named := self.creation_xp.years_chosen):
             ids = {id for b in self.blanks if b.name == named for id in b.ids}
             if ids != {str(years) for years in range(self.creation_xp.years + 1)}:
@@ -287,6 +303,21 @@ class VirtueOrFlaw(CatalogEntry):
                     "creation_xp",
                     "years_chosen",
                 )
+
+    def _check_realm_blank(self) -> None:
+        if self.usual_realm not in SUPERNATURAL_REALMS:
+            raise BadField("no Virtue or Flaw is of that realm", "usual_realm")
+        if not self.realm_blank:
+            return
+        with naming("realm_blank"):
+            if self.own_realm:
+                raise ValueError("it is always of one realm")
+            for blank in self.blanks:
+                if blank.name != self.realm_blank or blank.if_chosen:
+                    continue
+                if blank.ids and set(blank.ids) <= set(SUPERNATURAL_REALMS):
+                    return
+            raise ValueError("the entry has no such blank for a realm")
 
     def _check_categories(self) -> None:
         if self.and_categories and self.or_categories:
@@ -324,9 +355,9 @@ class VirtueOrFlaw(CatalogEntry):
         kinds = {blank.name: blank.kind for blank in self.blanks}
         once = {b.name for b in self.blanks if not (b.several or b.if_chosen)}
         several = {b.name for b in self.blanks if b.several}
+        kept = {TYPE_BLANK, REALM_BLANK}
         with naming("blanks"):
-            if len(kinds) != len(self.blanks) or TYPE_BLANK in kinds:
-                raise ValueError(f"each needs a name of its own, not {TYPE_BLANK!r}")
+            check_own_names([blank.name for blank in self.blanks], kept)
         if self.choices_differ and len(kinds) < 2:
             raise BadField("it has no two blanks to tell apart", "choices_differ")
         self._check_choice_groups()
@@ -377,6 +408,8 @@ class VirtueOrFlaw(CatalogEntry):
                     "if_chosen",
                 )
             answers |= {(blank.name, each) for each in blank.ids}
+        if "supernatural" in self.all_categories and not self.own_realm:
+            answers |= {(REALM_BLANK, each) for each in SUPERNATURAL_REALMS}
         for path, items in (
             (("facts",), self.facts),
             (("modifiers",), self.modifiers),
@@ -526,13 +559,29 @@ class VirtueOrFlaw(CatalogEntry):
     def may_have_a_realm(self, held: Held) -> bool:
         return "supernatural" in self.categories(held)
 
+    def asks_its_realm(self, held: Held) -> bool:
+        """Whether whoever takes it so says which realm it is of, over what
+        fills its blanks."""
+        return self.may_have_a_realm(held) and not (self.own_realm or self.realm_blank)
+
+    def first_realm(self, held: Held) -> SupernaturalRealm:
+        """The realm it is of while nobody says: the one that fills a blank for
+        one, or its usual one."""
+        asked = {blank.name for blank in self.asked_of(held) if blank.kind == "realm"}
+        asked.add(self.realm_blank)
+        for chosen in held.choices:
+            if chosen.blank in asked and (realm := realm_named(chosen.value)):
+                return realm
+        return self.usual_realm
+
     def realm_for(
         self, asked: SupernaturalRealm | None, held: Held
     ) -> SupernaturalRealm | None:
         """The realm it is `held` with by whoever asks for that one: only a
-        Supernatural one has any, and it is Magic if neither they nor the book
-        say (DE p. 64). ValueError for one it can't be of."""
-        own = self.own_realm
+        Supernatural one has any, and it is its `first_realm` if neither they
+        nor the book say (DE p. 64). ValueError for one it can't be of."""
+        first = self.first_realm(held)
+        own = first if self.realm_blank else self.own_realm
         if not self.may_have_a_realm(held):
             if asked is not None:
                 raise ValueError("Only a Supernatural Virtue or Flaw is of a realm.")
@@ -540,22 +589,20 @@ class VirtueOrFlaw(CatalogEntry):
         if asked is not None and asked not in SUPERNATURAL_REALMS:
             raise ValueError("No Virtue or Flaw is of that realm.")
         if own and asked not in (None, own):
-            raise ValueError(f"That is always of the {own.capitalize()} realm.")
-        return own or asked or "magic"
+            of = "of" if self.realm_blank else "always of"
+            raise ValueError(f"That is {of} the {own.capitalize()} realm.")
+        return own or asked or first
 
     def realm_of(self, held: Held) -> SupernaturalRealm | None:
-        """The realm `held` is of, if it is Supernatural: the one the book says, then
-        the one that fills a blank for it, then the one saved."""
+        """The realm `held` is of, if it is Supernatural: the one the book says or
+        its blank for one, then the one saved, then its `first_realm`."""
         if not self.may_have_a_realm(held):
             return None
         if self.own_realm:
             return self.own_realm
-        asks = {blank.name for blank in self.asked_of(held) if blank.kind == "realm"}
-        for chosen in held.choices:
-            for realm in SUPERNATURAL_REALMS:
-                if chosen.blank in asks and chosen.value == realm:
-                    return realm
-        return (isinstance(held, TakenEntry) and held.realm) or "magic"
+        if isinstance(held, TakenEntry) and held.realm and not self.realm_blank:
+            return held.realm
+        return self.first_realm(held)
 
     @property
     def always_changes(self) -> frozenset[TotalKind]:
@@ -571,6 +618,8 @@ class VirtueOrFlaw(CatalogEntry):
         looked for."""
         if asked is None:
             return True
+        if asked.blank == REALM_BLANK:
+            return self.realm_of(held) == asked.value
         led = next((b.if_chosen for b in self.asks if b.name == asked.blank), None)
         return asked.was_given(held) and self.was_chosen(led, held)
 

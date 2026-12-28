@@ -489,15 +489,14 @@ COMPLETED_MOMENTS: frozenset[MomentName] = frozenset(
 #: Moment whose closing requires `RESCUING_IN_MOMENT_2` to be empty.
 RESCUE_MOMENT: MomentName = "Make a magus"
 
-#: Baseline `(entry_id, effect)` pairs currently kept at the table (includes
-#: provisional rows awaiting final triage sign-off).
+#: Baseline `(entry_id, effect)` pairs currently kept at the table .
 APPROVED_AT_TABLE_FILE = Path(__file__).parent / "approved_at_table.json"
-PINNED_APPROVED_AT_TABLE = 290
+PINNED_APPROVED_AT_TABLE = 296
 
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
 #: Lower `MAX_RESCUING_IN_MOMENT_2` as entries are wired, and empty the set
 #: before raising `COMPLETED_MOMENT_COUNT` past Moment 2.
-MAX_RESCUING_IN_MOMENT_2 = 20
+MAX_RESCUING_IN_MOMENT_2 = 13
 RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
     {
         ("vf_lasiq", "A band of up to six fida'is, and the status they pretend to"),
@@ -533,32 +532,7 @@ RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
             "Politically a member of House Criamon while built using another House's "
             "rules",
         ),
-        (
-            "vf_focus_power",
-            "The realm it belongs to, and powers from another book's system",
-        ),
-        (
-            "vf_greater_power",
-            "The realm it belongs to, and powers from another book's system",
-        ),
-        (
-            "vf_lesser_power",
-            "The realm it belongs to, and powers from another book's system",
-        ),
-        (
-            "vf_personal_power",
-            "The realm it belongs to, and powers from another book's system",
-        ),
-        (
-            "vf_ritual_power",
-            "The realm it belongs to, and powers from another book's system",
-        ),
-        (
-            "vf_spiritual_pact",
-            "A spirit of another realm, or a group of spirits",
-        ),
         ("vf_prohibition", "What they must obey, and the curse if they don't"),
-        ("vf_warped_by_magic", "Warping from another realm"),
     }
 )
 

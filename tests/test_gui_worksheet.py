@@ -510,10 +510,15 @@ def test_a_virtue_is_chosen_differently_and_one_taken_off(
         listed_in(box)["Visions"].setCheckState(Qt.CheckState.Checked)
         press(box, "Add 1")
 
+    def of_its_realm(box: QDialog) -> None:
+        assert isinstance(box, FormWindow)
+        assert "Associated with" in rows(box)
+        press(box, "Tick it")
+
     def delete(box: QDialog) -> None:
         press(box, "Delete")
 
-    asked = answers(window, another, supernatural, delete, flaw)
+    asked = answers(window, another, supernatural, delete, flaw, of_its_realm)
     edit, flaws = _edits(window)
     # A side with nothing on it to choose differently has the button all the same.
     assert not flaws.isEnabled()
@@ -537,6 +542,7 @@ def test_a_virtue_is_chosen_differently_and_one_taken_off(
         "Change Sufi",
         "Delete Tough?",
         "Add Flaws",
+        "Visions",
     ]
     # Each stays the copy it was, and so does what it gave.
     held = _saved(path).virtues_and_flaws

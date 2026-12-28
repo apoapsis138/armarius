@@ -135,7 +135,7 @@ from .reputations import (
     rollable_type,
     with_reputation,
 )
-from .requirements import check_raised_scores, check_requirements
+from .requirements import advice_on, check_raised_scores, check_requirements
 from .rolls import (
     MOST_BOTCH_ADJUSTMENT,
     MOST_BOTCH_DICE,
@@ -243,6 +243,7 @@ __all__ = [
     "ability_score",
     "ability_score_total",
     "ability_total",
+    "advice_on",
     "against",
     "age",
     "art_score",

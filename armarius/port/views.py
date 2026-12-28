@@ -300,6 +300,7 @@ def virtues_and_flaws(context: SeenContext) -> tuple[Entry, ...]:
         facts = (
             Fact(label="Category", value=category),
             Fact(label="Tier", value=size),
+            *_associated_with(entry, held),
             *_how_it_came(rules, held),
         )
         return Entry(
@@ -338,6 +339,12 @@ def _remarks(context: RuleContext) -> tuple[tuple[Remark, ...], ...]:
             for each in check.about:
                 found[each.copy_id].append(Remark(mark=check.mark, words=each.words))
     return tuple(tuple(found[each.copy_id]) for each in character.virtues_and_flaws)
+
+
+def _associated_with(entry: VirtueOrFlaw, held: TakenEntry) -> Iterator[Fact]:
+    """The realm a Supernatural one is of (DE p. 64)."""
+    if realm := entry.realm_of(held):
+        yield Fact(label="Associated with", value=realm.capitalize())
 
 
 def _how_it_came(context: RuleContext, held: TakenEntry) -> Iterator[Fact]:

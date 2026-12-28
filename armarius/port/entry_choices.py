@@ -12,6 +12,7 @@ from typing import Final
 from ..catalog import (
     BOOK_CODES,
     NAME_BLANK,
+    REALM_BLANK,
     Ability,
     Blank,
     Catalog,
@@ -27,8 +28,21 @@ from ..catalog import (
 from ..catalog import (
     Choice as GiftChoice,
 )
-from ..records import Chosen, TakenEntry
-from ..rules import Pick, RuleContext, covered, fits_slot, limit_reached
+from ..records import (
+    SUPERNATURAL_REALMS,
+    Chosen,
+    SupernaturalRealm,
+    TakenEntry,
+    realm_named,
+)
+from ..rules import (
+    Pick,
+    RuleContext,
+    advice_on,
+    covered,
+    fits_slot,
+    limit_reached,
+)
 from .creation import WHICH, number, text
 from .forms import Answer, Asked, Choice, FormRequest, Question, Ticked
 from .sheet import Entry, Fact, SectionView, Summary, with_text
@@ -42,6 +56,15 @@ LISTS: Final[Mapping[str, str]] = {
 
 #: What they hold already in answer to the choice with that key.
 type GivenFor = Callable[[str], Sequence[TakenEntry]]
+
+
+def given_by_copy(
+    had: Iterable[TakenEntry], giver: TakenEntry | None
+) -> tuple[TakenEntry, ...]:
+    """What that copy gave them, of all they `had`."""
+    if giver is None or not giver.copy_id:
+        return ()
+    return tuple(t for t in had if t.grant and t.grant.by_copy == giver.copy_id)
 
 
 def _nothing(_key: str) -> Sequence[TakenEntry]:
@@ -210,6 +233,8 @@ class Asking:
     unmade: bool = False
     #: Pick questions still waiting for a valid choice.
     unanswered: list[Question] = field(default_factory=list[Question])
+    #: All they held before what is being chosen again was set aside.
+    had: Sequence[TakenEntry] = ()
 
     @property
     def _catalog(self) -> Catalog:
@@ -218,9 +243,19 @@ class Asking:
     def entry(
         self, entry: VirtueOrFlaw, before: Held | None = None, under: str = ""
     ) -> EntryRef | None:
+        """As `filled`, or None while a blank is empty."""
+        ref, whole = self.filled(entry, before, under)
+        return ref if whole else None
+
+    def filled(
+        self, entry: VirtueOrFlaw, before: Held | None = None, under: str = ""
+    ) -> tuple[EntryRef, bool]:
         """What fills each blank of `entry`, starting from what `before` has in
-        it. Every question's key starts with `under`."""
+        it, and whether all of them are filled. Every question's key starts
+        with `under`."""
         ref, whole = EntryRef(id=entry.id), True
+        #: Which question asks each blank with a list of answers.
+        asked: dict[str, int] = {}
         for blank in entry.asks:
             if not entry.was_chosen(blank.if_chosen, ref):
                 continue
@@ -234,7 +269,89 @@ class Asking:
                 made = (one,) if one else ()
             whole = whole and bool(made or blank.count)
             ref = replace(ref, choices=(*ref.choices, *made))
-        return ref if whole else None
+            if made and blank.ids:
+                asked[blank.name] = len(self.questions) - 1
+        held = TakenEntry(id=ref.id, choices=ref.choices)
+        for name, at in asked.items():
+            self._advise(at, entry, held, name)
+            if name == entry.realm_blank:
+                self._advise(at, entry, held, REALM_BLANK)
+        return ref, whole
+
+    def _advise(
+        self, at: int, entry: VirtueOrFlaw, held: TakenEntry, blank: str
+    ) -> None:
+        """Say under the question `at` what `entry` advises of its answer."""
+        if advice := advice_on(self.context, entry, held, blank):
+            question = self.questions[at]
+            said = (question.note, *(f"☞ {words}" for words in advice))
+            note = "\n".join(filter(None, said))
+            self.questions[at] = replace(question, note=note)
+
+    def realm(
+        self,
+        entry: VirtueOrFlaw,
+        ref: EntryRef,
+        was: TakenEntry | None,
+        under: str,
+        *,
+        named: str = "",
+        first: SupernaturalRealm | None = None,
+    ) -> SupernaturalRealm | None:
+        """Which realm `entry`, filled as `ref`, is of (DE p. 64), starting from
+        the one it `was` of, then `first`. None if that isn't chosen apart from
+        its blanks. `named` is the entry's name where it is given."""
+        if not entry.asks_its_realm(ref):
+            return None
+        start = first or entry.first_realm(ref)
+        if was and was.realm and entry.first_realm(was) == entry.first_realm(ref):
+            start = was.realm
+        picked = self.pick(
+            f"{under}+{REALM_BLANK}",
+            f"{named} associated with" if named else "Associated with",
+            {each: each.capitalize() for each in SUPERNATURAL_REALMS},
+            start,
+        )
+        realm = realm_named(picked)
+        held = TakenEntry(id=ref.id, choices=ref.choices, realm=realm)
+        self._advise(len(self.questions) - 1, entry, held, REALM_BLANK)
+        return realm
+
+    def outright(
+        self,
+        entry: VirtueOrFlaw,
+        ref: EntryRef,
+        realm: SupernaturalRealm | None,
+        was: TakenEntry | None,
+        under: str,
+    ) -> tuple[Pick, ...]:
+        """Which realm each thing `entry` gives outright is of, starting from
+        the giver's own: `realm`, or the one it is always of."""
+        first = realm or entry.realm_of(ref)
+        gave = given_by_copy(self.had, was)
+        made: list[Pick] = []
+        for gift in entry.grants.entries:
+            known = self._catalog.get(gift.id)
+            if not isinstance(known, VirtueOrFlaw):
+                continue
+            before = next((t for t in gave if self._catalog.ref_of(t) == gift), None)
+            here, name = f"{under}+{gift.id}", unfilled(known)
+            if of := self.realm(known, gift, before, here, named=name, first=first):
+                made.append(Pick(choice="", entry=gift, realm=of))
+        return tuple(made)
+
+    def _picked_for(
+        self, choice: str, ref: EntryRef, was: TakenEntry | None, under: str
+    ) -> Iterator[Pick]:
+        """`ref` as the answer to `choice`, with its realm and that of what it
+        gives, starting from the copy they had, if that `was` the same."""
+        entry, realm = self._catalog.get(ref.id), None
+        if isinstance(entry, VirtueOrFlaw):
+            same = was if was and was.id == ref.id else None
+            realm = self.realm(entry, ref, same, under, named=unfilled(entry))
+            yield from self.outright(entry, ref, realm, same, under)
+        # One that says no realm leaves what they are given again with its own.
+        yield Pick(choice=choice, entry=ref, realm=realm)
 
     def _fill(
         self, entry: VirtueOrFlaw, blank: Blank, was: Chosen | None, key: str
@@ -356,30 +473,30 @@ class Asking:
             held = tuple(map(self._catalog.as_chosen, before(choice.key)))
             # No blank has a "+" in its name, so neither's key can be the other's.
             key = f"{under}+{choice.key}"
-            # A pick that says no realm leaves one they are given again with its own.
-            made += (
-                Pick(choice=choice.key, entry=ref)
-                for ref in self._gift(choice, held, key)
-            )
+            made += self._gift(choice, held, key)
         return tuple(made)
 
     def _gift(
         self, choice: GiftChoice, held: Sequence[TakenEntry], key: str
-    ) -> Iterator[EntryRef]:
+    ) -> Iterator[Pick]:
+        had = held[0] if held else None
         if isinstance(choice, PickOne):
             named = {self._catalog.label(ref): ref for ref in choice.options}
-            now = self._catalog.label(held[0]) if held else ""
+            now = self._catalog.label(had) if had else ""
             picked = self.pick(key, choice.name, {name: name for name in named}, now)
             if picked:
-                yield named[picked]
+                under = f"{key}:{picked}:"
+                yield from self._picked_for(choice.key, named[picked], had, under)
             return
         if isinstance(choice, RequiredFlaw) and not choice.substitute:
-            return  # It comes by itself.
+            # It comes by itself, and only its realm is ever asked.
+            yield from self._picked_for(choice.key, choice.entry, had, f"{key}:")
+            return
         fitting = self._fitting(choice)
         own = choice.entry if isinstance(choice, RequiredFlaw) else None
-        if own is not None and held and held[0].id == own.id and held[0].choices:
+        if own is not None and had and had.id == own.id and had.choices:
             # The answer they gave stands before the one the book prints.
-            own = replace(own, choices=held[0].choices)
+            own = replace(own, choices=had.choices)
         if not fitting and own is None:
             return  # The books in play have none, so it is left to be done.
         most = choice.or_minors if isinstance(choice, OpenSlot) else 0
@@ -399,16 +516,18 @@ class Asking:
                 note if not nth else "",
             )
             if own is not None and picked == own.id:
-                yield own
+                under = f"{here}:{picked}:"
+                yield from self._picked_for(choice.key, own, was, under)
                 return
             if picked not in fitting:
                 return
             entry = fitting[picked]
             same = was if was and was.id == picked else None
-            if ref := self.entry(entry, same, f"{here}:{picked}:"):
+            under = f"{here}:{picked}:"
+            if ref := self.entry(entry, same, under):
                 if not fits_slot(choice, entry, ref):
                     self.wrong(f"{self._catalog.label(ref)} can't be that.")
-                yield ref
+                yield from self._picked_for(choice.key, ref, same, under)
             if entry.size != "minor":
                 return
 

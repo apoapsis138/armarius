@@ -77,9 +77,9 @@ def other_person(context: RuleContext) -> OtherPerson:
     mundane human unless a Supernatural Virtue or Flaw ties them to a realm
     (DE pp. 69, 86, 139, 148)."""
     kinds: set[BeingKind] = {
-        KIND_OF_REALM[entry.own_realm or taken.realm or "magic"]
+        KIND_OF_REALM[realm]
         for entry, taken in held_entries(context)[0]
-        if entry.may_have_a_realm(taken)
+        if (realm := entry.realm_of(taken))
     }
     parma = _usable_parma(context)
     ignoring = [entry for entry, *_ in facts_in_force(context, IgnoresTheGift)]

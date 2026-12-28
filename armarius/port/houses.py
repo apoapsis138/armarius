@@ -81,7 +81,7 @@ class EditHouseForm:
         room = replace(context, character=replace(without, virtues_and_flaws=rest))
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, ChooseHouse]:
-            asking = Asking(room, given)
+            asking = Asking(room, given, had=character.virtues_and_flaws)
             now = held_house or NONE
             question = Question(
                 key="house",
@@ -162,7 +162,8 @@ class StatusVirtueForm:
         )
 
         def answered(given: Mapping[str, Answer]) -> tuple[Asking, ChooseMythicKind]:
-            asking = Asking(replace(context, character=without), given)
+            room = replace(context, character=without)
+            asking = Asking(room, given, had=character.virtues_and_flaws)
             question = Question(
                 key="kind",
                 label="Status Virtue",
