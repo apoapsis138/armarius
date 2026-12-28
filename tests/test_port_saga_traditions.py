@@ -17,8 +17,8 @@ from sources_kit import CITED, MARSH_BORN, damage, pack, with_sources
 from armarius.commands import Applied, Command, Desk, SwitchSource, SwitchTradition
 from armarius.port import SagaContentView, TraditionView, saga_content_view
 from armarius.port.house_rules import UNREAD
-from armarius.port.sources import UNFIT
-from armarius.records import Character
+from armarius.port.sources import UNFIT, everyone
+from armarius.records import Character, TakenEntry
 from armarius.seats import DESKTOP, Viewer
 from armarius.store import SagaReader, SagaStore
 
@@ -32,12 +32,20 @@ FROST: dict[str, Any] = {
     "text": "Seers who read the coming year in the ice.",
     "founder": "Ylva",
     "year_founded": "1140",
+    "required": {"abilities": [{"id": "ab_area_lore", "detail": "Denmark"}]},
     "culture": "Danish",
     "favored_tribunals": "Rhine",
     "history": "Known in Denmark since the first Tribunals.",
 }
 HARDY = {**MARSH_BORN, "id": "winter:hardy", "name": "Winter-Hardy"}
-HILD = Character(id="hild", name="Hild", known=True, tradition_id=BEASTS)
+KEN = TakenEntry(id="vf_animal_ken", copy_id="ken")
+HILD = Character(
+    id="hild",
+    name="Hild",
+    known=True,
+    tradition_id=BEASTS,
+    virtues_and_flaws=(KEN,),
+)
 WULF = Character(id="wulf", name="Wulf", known=False, tradition_id=BEASTS)
 EBBA = Character(id="ebba", name="Ebba", known=True, tradition_id=READERS)
 
@@ -59,10 +67,15 @@ def do(path: Path, *commands: Command) -> None:
             assert isinstance(done, Applied), done
 
 
-def disable_winter(path: Path) -> None:
+def switch_winter(path: Path, *, in_play: bool) -> None:
     with SagaReader.open(path) as saga:
         (source,) = saga.saga_sources()
-    do(path, SwitchSource(actor=Desk(), source_id=source.id, in_play=False))
+    do(path, SwitchSource(actor=Desk(), source_id=source.id, in_play=in_play))
+
+
+def people(path: Path) -> list[Character]:
+    with SagaReader.open(path) as saga:
+        return everyone(saga)
 
 
 def switching(path: Path, view: TraditionView, viewer: Viewer = DESKTOP) -> Command:
@@ -148,7 +161,9 @@ def test_a_book_s_traditions_come_first_and_a_source_s_under_its_title(
 
 def test_switching_one_off_and_on_leaves_its_members_alone(tmp_path: Path) -> None:
     path = made(tmp_path)
+    before = people(path)
     do(path, switching(path, one(path, BEASTS)))
+    assert HILD in before and people(path) == before
     off = one(path, BEASTS)
     assert not off.in_play
     assert told(off)[0] == "Out of play. Its members keep it."
@@ -163,7 +178,7 @@ def test_one_of_a_disabled_source_says_why_and_keeps_its_own_switch_for_later(
 ) -> None:
     path = made(tmp_path)
     do(path, switching(path, one(path, READERS)))
-    disable_winter(path)
+    switch_winter(path, in_play=False)
     why = "Out of play, because The Winter Road is disabled."
     first = "Put The Winter Road in play on Books first."
     held = one(path, READERS)
@@ -173,6 +188,10 @@ def test_one_of_a_disabled_source_says_why_and_keeps_its_own_switch_for_later(
     theirs = one(path, READERS, ANA)
     assert (told(theirs)[0], theirs.held_back) == (why, why)
     assert held.entry.details and not held.entry.details.note
+    switch_winter(path, in_play=True)
+    back = one(path, READERS)
+    assert told(back)[0] == "Out of play. Its members keep it."
+    assert not back.in_play and back.switch
 
 
 def test_one_of_a_source_that_fails_its_checks_is_still_listed(tmp_path: Path) -> None:
@@ -186,6 +205,7 @@ def test_one_of_a_source_that_fails_its_checks_is_still_listed(tmp_path: Path) -
     unread = one(path, READERS)
     assert unread.entry.cells == ("Frost-Readers",)
     assert told(unread)[1].startswith(UNREAD)
+    assert facts(unread) == {"Source": "The Winter Road"}
 
 
 def test_the_inspector_says_all_the_book_and_the_entry_do(tmp_path: Path) -> None:
@@ -193,13 +213,17 @@ def test_the_inspector_says_all_the_book_and_the_entry_do(tmp_path: Path) -> Non
     beasts = facts(one(path, BEASTS))
     assert beasts["House Ex Miscellanea gives"]
     assert "Minor Magical Focus (" in beasts["Also required"]
+    book = one(path, BEASTS).entry
+    assert book.citation and book.citation.page == 243
     frost = one(path, READERS)
     assert facts(frost) == {
+        "Also required": "Area Lore: Denmark",
         "Founder": "Ylva",
         "Founded": "1140",
         "Culture": "Danish",
         "Favored Tribunals": "Rhine",
         "History": "Known in Denmark since the first Tribunals.",
+        "Source": "The Winter Road (Practice Pack, p. 1)",
     }
     assert frost.entry.details and frost.entry.details.description == FROST["text"]
-    assert frost.entry.citation and frost.entry.citation.page == 1
+    assert not frost.entry.citation, "the source is said once"

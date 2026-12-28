@@ -97,7 +97,13 @@ def tradition_summary(
         return ", ".join(map(catalog.label, refs))
 
     also = (
-        named((*required.entries, *(flaw.entry for flaw in required.flaws))),
+        named(
+            (
+                *required.entries,
+                *(flaw.entry for flaw in required.flaws),
+                *required.abilities,
+            )
+        ),
         *(choice.name for choice in required.picks),
         *(
             f"{slot.name} ({slot.about})" if in_full and slot.about else slot.name

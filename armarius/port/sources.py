@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Final
 
-from ..catalog import Catalog, problem_of
+from ..catalog import Catalog, CatalogEntry, problem_of
 from ..commands import Command
 from ..records import Character, SagaSource
 from ..seats import Viewer
@@ -23,6 +23,15 @@ def own_source(
     if viewer.role != "storyguide":
         return None
     return next((each for each in sources if each.id == source_id), None)
+
+
+def cited(source: SagaSource, entry: CatalogEntry | None) -> str:
+    """`source`, with the page `entry` gives, if any, and its book if another."""
+    if entry is None or entry.citation.page is None:
+        return source.title
+    if entry.citation.book == source.title:
+        return f"{source.title}, p. {entry.citation.page}"
+    return f"{source.title} ({entry.citation.printed})"
 
 
 def why_not_played(source: SagaSource, catalog: Catalog) -> str:

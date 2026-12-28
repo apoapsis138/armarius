@@ -65,7 +65,7 @@ from .forms import (
     actor_for,
 )
 from .sheet import Entry, Fact, Passage, SectionView, Summary, with_text
-from .sources import agreeing, everyone, own_source, why_not_played
+from .sources import agreeing, cited, everyone, own_source, why_not_played
 
 HOUSE_RULES: Final = "house_rules"
 UNREAD: Final = "✘ This version can't read it"
@@ -180,7 +180,7 @@ def _view(
     playing = source.prefix in catalog.packs
     names = [holder((who, having)) for who, having in held if kept in having]
     facts = (
-        Fact(label="Source", value=_cited(source, entry)),
+        Fact(label="Source", value=cited(source, entry)),
         *((Fact(label="Held by", value=", ".join(names)),) if names else ()),
     )
     out = why_not_played(source, catalog)
@@ -216,15 +216,6 @@ def _view(
         in_play=playing,
         problem=UNREAD if entry is None else "",
     )
-
-
-def _cited(source: SagaSource, entry: CatalogEntry | None) -> str:
-    """`source`, with the page `entry` gives, if any, and its book if another."""
-    if entry is None or entry.citation.page is None:
-        return source.title
-    if entry.citation.book == source.title:
-        return f"{source.title}, p. {entry.citation.page}"
-    return f"{source.title} ({entry.citation.printed})"
 
 
 def _read(
