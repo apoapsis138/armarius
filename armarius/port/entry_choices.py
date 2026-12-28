@@ -10,7 +10,6 @@ from dataclasses import dataclass, field, replace
 from typing import Final
 
 from ..catalog import (
-    BOOK_CODES,
     NAME_BLANK,
     REALM_BLANK,
     Ability,
@@ -87,20 +86,25 @@ def types_of(entry: VirtueOrFlaw) -> str:
     return (" or " if entry.or_categories else ", ").join(said)
 
 
-def listing(entries: Iterable[VirtueOrFlaw], title: str) -> SectionView:
+def listing(
+    entries: Iterable[VirtueOrFlaw],
+    title: str,
+    catalog: Catalog,
+) -> SectionView:
     """The `entries` by name, as a list to search and narrow."""
     return SectionView(
         key=title,
         title=title,
         columns=("Name", "Sort"),
-        entries=tuple(map(listed_entry, sorted(entries, key=unfilled))),
+        entries=tuple(
+            listed_entry(entry, catalog) for entry in sorted(entries, key=unfilled)
+        ),
     )
 
 
-def listed_entry(entry: VirtueOrFlaw) -> Entry:
+def listed_entry(entry: VirtueOrFlaw, catalog: Catalog) -> Entry:
     """What a long list shows of `entry`, not yet taken."""
-    name, book = unfilled(entry), entry.citation.book
-    source = BOOK_CODES.get(book, book)
+    name = unfilled(entry)
     size = entry.size.capitalize()
     return Entry(
         key=entry.id,
@@ -111,7 +115,7 @@ def listed_entry(entry: VirtueOrFlaw) -> Entry:
                 Fact(label="Category", value=each.replace("_", " ").title())
                 for each in entry.all_categories
             ),
-            Fact(label="Book", value=source),
+            Fact(label="Book", value=catalog.book_code(entry.citation)),
         ),
         citation=entry.citation,
         details=with_text(
@@ -121,7 +125,7 @@ def listed_entry(entry: VirtueOrFlaw) -> Entry:
                     Fact(label="Name", value=name),
                     Fact(label="Category", value=types_of(entry)),
                     Fact(label="Tier", value=size),
-                    Fact(label="Source", value=source),
+                    Fact(label="Source", value=catalog.cite(entry.citation)),
                 ),
             ),
             entry,
@@ -129,15 +133,16 @@ def listed_entry(entry: VirtueOrFlaw) -> Entry:
     )
 
 
-def _listed_ability(ability: Ability) -> Entry:
+def _listed_ability(ability: Ability, catalog: Catalog) -> Entry:
     """What a long list shows of `ability`."""
     name, sort = ability.unfilled(), f"{ability.type} Ability".title()
-    book = ability.citation.book
-    source = BOOK_CODES.get(book, book)
     return Entry(
         key=ability.id,
         cells=(name, sort),
-        facets=(Fact(label="Type", value=sort), Fact(label="Book", value=source)),
+        facets=(
+            Fact(label="Type", value=sort),
+            Fact(label="Book", value=catalog.book_code(ability.citation)),
+        ),
         citation=ability.citation,
         details=with_text(
             Summary(
@@ -145,7 +150,7 @@ def _listed_ability(ability: Ability) -> Entry:
                 facts=(
                     Fact(label="Name", value=name),
                     Fact(label="Type", value=sort),
-                    Fact(label="Source", value=source),
+                    Fact(label="Source", value=catalog.cite(ability.citation)),
                 ),
             ),
             ability,
@@ -522,7 +527,10 @@ class Asking:
                     key="Abilities",
                     title="Abilities",
                     columns=("Name", "Sort"),
-                    entries=tuple(map(_listed_ability, abilities.values())),
+                    entries=tuple(
+                        _listed_ability(each, self._catalog)
+                        for each in abilities.values()
+                    ),
                 ),
                 again=frozenset(
                     each.value for each in ticks if abilities[each.value].has_blank
@@ -633,14 +641,14 @@ class Asking:
     ) -> SectionView:
         """The list of `entries`, after the one that comes by itself, if one
         does, as it comes."""
-        listed = listing(entries, "Virtues and Flaws")
+        listed = listing(entries, "Virtues and Flaws", self._catalog)
         if own is None:
             return listed
         known = self._catalog.get(own.id)
         name = self._catalog.label(own)
         first = Entry(key=own.id, cells=(name,))
         if isinstance(known, VirtueOrFlaw):
-            entry = listed_entry(known)
+            entry = listed_entry(known, self._catalog)
             first = replace(entry, cells=(name, *entry.cells[1:]))
         others = (each for each in listed.entries if each.key != own.id)
         return replace(listed, entries=(first, *others))
@@ -688,7 +696,9 @@ class Asking:
     ) -> str:
         """Ask for one of `entries`, a long list, each of them a `what`: the id
         of the one picked, or empty while none is."""
-        return self._from_list(key, label, what, listing(entries, LISTS[what]))
+        return self._from_list(
+            key, label, what, listing(entries, LISTS[what], self._catalog)
+        )
 
     def _from_list(
         self,

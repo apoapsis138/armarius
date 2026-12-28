@@ -21,6 +21,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QScrollArea
 
+from armarius.catalog import SHIPPED_CODES
 from armarius.commands import (
     AdvanceSeason,
     Applied,
@@ -50,7 +51,15 @@ def test_a_features_page_opens_in_the_shell_and_is_drawn_again_on_a_change(
         assert found is not None
         assert isinstance(found.record, Character)
         page.setWidget(QLabel(f"{viewer.id} reads {found.record.name}"))
-        return PageView(saga_name="Durenmar", season="Winter", year=1221), page
+        return (
+            PageView(
+                saga_name="Durenmar",
+                season="Winter",
+                year=1221,
+                book_codes=SHIPPED_CODES,
+            ),
+            page,
+        )
 
     monkeypatch.setitem(SHELL_PAGES, "chronicle", ShellPage("Chronicle", build))
     # Under any key, a feature's page is never what a saga opens on.

@@ -152,7 +152,7 @@ can hold yet are listed at the end with what will hold them.
   non-blank checks and canonical case-folded equality live in one place while
   display casing is preserved and saved/wire fields stay plain strings.
   `Citation.book` uses `NonBlankText` for trimming and non-blank validation
-  with exact title lookup in `BOOK_CODES`.
+  with title and Saga source lookup in `Catalog.book_codes` / `BOOK_CODES`.
 - **Every record and catalog field classifies entry-id references vs plain data.**
   Classify every field on `Kept` records and `Authored` catalog models in
   `FIELD_ROLES` (`armarius/catalog/field_roles.py`,

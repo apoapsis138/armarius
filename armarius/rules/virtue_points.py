@@ -323,7 +323,7 @@ def _line(context: RuleContext, entry: VirtueOrFlaw, taken: TakenEntry) -> Line:
     label, grant = context.catalog.label(taken), taken.grant
     if grant and is_given_free(context, taken):
         # A saved citation is never taken as verified.
-        page = Citation(book=grant.book, page=grant.page, verified=False)
+        page = context.catalog.grant_citation(grant.by, grant.book, grant.page)
         given = f"{label} (free, {grant.reason})"
         return Line(source_id=entry.id, label=given, amount=0, citation=page)
     points = SIZE_POINTS[entry.size]

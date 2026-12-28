@@ -606,6 +606,49 @@ def test_no_keychain_refuses_before_spending_invite_and_keeps_secrets_off_disk(
     assert drop_vault.load_pending(identity.pin, "s-drop") is not None
 
 
+def _assert_bad_cited_refused() -> None:
+    for bad_cited in ("", "   ", None, 42, True):
+        bad_cited_line = json.dumps(
+            {
+                "type": "botch_dice",
+                "request_id": "q-cited",
+                "can_botch": True,
+                "lines": [
+                    {
+                        "source_id": "x",
+                        "label": "X",
+                        "amount": 1,
+                        "book": "House Rules",
+                        "verified": False,
+                        "cited": bad_cited,
+                    }
+                ],
+            }
+        ).encode("utf-8")
+        with pytest.raises(UnreadableReply):
+            decode_server_message(bad_cited_line)
+
+        bad_cited_check = json.dumps(
+            {
+                "type": "creation_checks",
+                "request_id": "c-cited",
+                "checks": [
+                    {
+                        "step": "House",
+                        "mark": "✔",
+                        "words": "",
+                        "book": "House Rules",
+                        "verified": False,
+                        "cited": bad_cited,
+                        "budget": None,
+                    }
+                ],
+            }
+        ).encode("utf-8")
+        with pytest.raises(UnreadableReply):
+            decode_server_message(bad_cited_check)
+
+
 def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
     """LineMsg.page and CheckMsg.page accept absent, None, or positive int,
     refuse <= 0 or non-int (including bool), and omit None optional fields on encode."""
@@ -616,6 +659,7 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
         book="House Rules",
         page=None,
         verified=False,
+        cited="HR",
     )
     paged_line = LineMsg(
         source_id="base",
@@ -624,6 +668,7 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
         book="Ars Magica Fifth Edition: Definitive Edition",
         page=7,
         verified=True,
+        cited="DE p. 7",
     )
     botch_encoded = encode_server_message(
         BotchDiceMsg(request_id="q1", lines=[unpaged_line, paged_line], can_botch=True)
@@ -631,9 +676,11 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
     botch_payload = json.loads(botch_encoded)
     assert "page" not in botch_payload["lines"][0]
     assert botch_payload["lines"][1]["page"] == 7
+    assert [line["cited"] for line in botch_payload["lines"]] == ["HR", "DE p. 7"]
     decoded_botch = decode_server_message(botch_encoded)
     assert isinstance(decoded_botch, BotchDiceMsg)
     assert [line.page for line in decoded_botch.lines] == [None, 7]
+    assert [line.cited for line in decoded_botch.lines] == ["HR", "DE p. 7"]
 
     unpaged_check = CheckMsg(
         step="House",
@@ -642,6 +689,7 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
         book="House Rules",
         page=None,
         verified=False,
+        cited="HR",
         budget=None,
         pending=[unpaged_line],
     )
@@ -672,6 +720,7 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
                     "book": "House Rules",
                     "page": None,
                     "verified": False,
+                    "cited": "HR",
                 }
             ],
         }
@@ -692,6 +741,7 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
                     "book": "House Rules",
                     "page": None,
                     "verified": False,
+                    "cited": "HR",
                     "budget": None,
                 }
             ],
@@ -700,6 +750,8 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
     parsed_null_check = decode_server_message(explicit_null_check)
     assert isinstance(parsed_null_check, ChecklistMsg)
     assert parsed_null_check.checks[0].page is None
+
+    _assert_bad_cited_refused()
 
     for bad_page in (0, -1, True, False, 1.5, "42", [], {}):
         bad_line_msg = json.dumps(
@@ -715,6 +767,7 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
                         "book": "House Rules",
                         "page": bad_page,
                         "verified": False,
+                        "cited": "HR",
                     }
                 ],
             }
@@ -734,6 +787,7 @@ def test_wire_line_and_check_optional_page_validation_and_encoding() -> None:
                         "book": "House Rules",
                         "page": bad_page,
                         "verified": False,
+                        "cited": "HR",
                         "budget": None,
                     }
                 ],

@@ -85,7 +85,7 @@ def _advice(
         many = 1 + sum(one.is_of(sort, kept) for one, kept in held_entries(context)[0])
         if many > sort.most:
             so_many = f"That makes {many} {each.called}; " if each.called else ""
-            yield f"{so_many}{each.words} ({each.citation.printed})."
+            yield f"{so_many}{each.words} ({context.catalog.cite(each.citation)})."
 
 
 def status_refusal(context: RuleContext, old: Held, new: Held) -> str:

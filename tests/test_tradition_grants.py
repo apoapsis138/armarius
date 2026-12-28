@@ -30,11 +30,12 @@ from armarius.catalog import (
 )
 from armarius.commands import (
     Applied,
+    ChangeVirtuesAndFlaws,
     ChooseHouse,
     ChooseTradition,
     Desk,
     SpendCreationXp,
-    TakeVirtueOrFlaw,
+    Take,
 )
 from armarius.records import AbilityXp, Character, Grant, TakenEntry
 from armarius.rules import (
@@ -276,7 +277,12 @@ def test_joining_uses_each_copy_they_held_once(tmp_path: Path) -> None:
             )
 
         for entry in ("vf_reed", "vf_tough"):
-            took = send(writer, path, TakeVirtueOrFlaw, entry=EntryRef(id=entry))
+            took = send(
+                writer,
+                path,
+                ChangeVirtuesAndFlaws,
+                takes=(Take(entry=EntryRef(id=entry)),),
+            )
             assert isinstance(took, Applied)
         # Tough can be taken only once, so it can't answer both.
         assert_refused_unchanged(
