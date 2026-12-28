@@ -8,6 +8,8 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import chain, combinations, islice
+from typing import Final
 
 from ..catalog import (
     Catalog,
@@ -26,6 +28,10 @@ type _Copy = tuple[VirtueOrFlaw, TakenEntry]
 #: One copy that is wanted: of which requirement, and which of its Minor ones,
 #: or 0 for the one that meets it alone.
 type _Want = tuple[int, int]
+
+#: How many ways to meet Major slots by Minor ones are tried: every one for up to
+#: ten such slots, and a limit on what a Content pack with more can cost.
+_MOST_TRIES: Final = 1024
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -68,13 +74,11 @@ def share_out(
     }
 
     lacks = {i: slot.or_minors - len(answers[slot.key]) for i, slot in slots.items()}
-    # The slots that want fewest Minor ones come first, so more are met.
-    cheapest = sorted(slots, key=lambda index: lacks[index])
 
     def match(split: Collection[int]) -> dict[_Want, int]:
         """The copy each want has, with those slots met by Minor ones."""
         groups = [[(index, 0)] for index in range(len(needs)) if index not in split]
-        for index in (each for each in cheapest if each in split):
+        for index in sorted(split):
             groups.append([(index, part) for part in range(1, lacks[index] + 1)])
         found: dict[_Want, int] = {}
         for direct in (True, False):
@@ -93,12 +97,23 @@ def share_out(
                     found = trial
         return found
 
-    split = {index for index, slot in slots.items() if answers[slot.key]}
-    found = match(split)
-    for index in (each for each in cheapest if not answers[slots[each].key]):
-        now = match(split | {index})
+    begun = {index for index, slot in slots.items() if answers[slot.key]}
+    may_split = [
+        index
+        for index in slots.keys() - begun
+        if sum(_meets(catalog, slots[index], c, True, direct=True) for c in free)
+        >= lacks[index]
+    ]
+    tries = chain.from_iterable(
+        combinations(sorted(may_split), many) for many in range(len(may_split) + 1)
+    )
+    found: dict[_Want, int] = {}
+    for more in islice(tries, _MOST_TRIES):
+        now = match(begun | {*more})
         if len({i for i, _ in now}) > len({i for i, _ in found}):
-            split, found = split | {index}, now
+            found = now
+        if len({i for i, _ in found}) == len(needs):
+            break
 
     used = set(found.values())
     unused = [copy for at, copy in enumerate(free) if at not in used]

@@ -86,7 +86,8 @@ type GiverName = Literal["House", "type", "kind", "Virtue", "Flaw", "tradition"]
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GiverPolicy:
-    """How one sort of giver differs from the others."""
+    """Which marks are of one sort of giver, whether what they hold already
+    counts, and what a player is told when something is missing."""
 
     #: Whether a mark is of this sort, when it is giving these gifts.
     gave: Callable[[Catalog, tuple[Gift, ...], Grant], bool]
@@ -442,7 +443,8 @@ def give(
             for taken in character.virtues_and_flaws
             if not (taken.grant and (among(taken.grant) or taken.grant.by_house))
         ]
-        for given in tuple(new):
+        # What is given outright comes first, as nothing else can answer it.
+        for given in sorted(new, key=lambda given: not given.outright):
             alike = (t for t in own if context.catalog.are_alike(t, given.entry))
             if (held := next(alike, None)) is not None:
                 own.remove(held)
@@ -703,9 +705,12 @@ def how_gifts_stand(
         for held in character.abilities
         if any(_from(gifts, grant) for grant in held.grants)
     }
-    for words in filter(None, (no_room(ref) for _, ref in missing)):
-        yield "✘", words
-    left = [(gift, ref) for gift, ref in missing if not no_room(ref)]
+    left: list[tuple[Gift, EntryRef]] = []
+    for gift, ref in missing:
+        if words := no_room(ref):
+            yield "✘", words
+        else:
+            left.append((gift, ref))
     left += [
         (gift, ref)
         for gift in gifts

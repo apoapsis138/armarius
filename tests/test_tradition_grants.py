@@ -23,6 +23,7 @@ from creation_kit import send as ask
 from armarius.catalog import (
     Catalog,
     EntryRef,
+    Grants,
     MagicalTradition,
     load_definitive_edition,
 )
@@ -45,7 +46,7 @@ from armarius.rules import (
     choose_tradition,
     similar_entries,
 )
-from armarius.rules.grants import CheckedPicks
+from armarius.rules.grants import CheckedPicks, Gift, check_picks
 from armarius.rules.taking import release_grants
 
 send = partial(ask, actor=Desk())
@@ -155,6 +156,13 @@ def test_a_similar_entry_fits_the_houses_slot_as_well(tmp_path: Path) -> None:
 
 
 ANY_MINOR = {"slots": [_slot("first"), _slot("second")]}
+MAJOR_FLAW = _slot("first", kind="flaw", size="major", or_minors=2)
+FOUR_FLAWS = [
+    "vf_dark_secret",
+    "vf_visions",
+    "vf_primogeniture_lineage",
+    "vf_small_frame",
+]
 
 
 @pytest.mark.parametrize(
@@ -203,8 +211,28 @@ ANY_MINOR = {"slots": [_slot("first"), _slot("second")]}
             ["vf_flawless_magic", "vf_tough"],
             ["vf_flawless_magic", "vf_tough", "vf_great_characteristic"],
         ),
+        # Minor ones could meet the first, but only its Major one leaves enough
+        # for the other two.
+        (
+            {
+                "slots": [
+                    {**MAJOR_FLAW, "category": "story"},
+                    {**MAJOR_FLAW, "key": "other", "outside_category": "hermetic"},
+                    {**MAJOR_FLAW, "key": "hermetic", "category": "hermetic"},
+                ]
+            },
+            FOUR_FLAWS,
+            [*FOUR_FLAWS, "vf_clumsy_magic"],
+        ),
     ],
-    ids=["slots", "entry and pick", "flaws", "narrow slot", "minors for a major"],
+    ids=[
+        "slots",
+        "entry and pick",
+        "flaws",
+        "narrow slot",
+        "minors for a major",
+        "minors for two of three",
+    ],
 )
 def test_each_requirement_is_met_by_a_copy_of_its_own(
     tmp_path: Path, required: dict[str, Any], too_few: list[str], enough: list[str]
@@ -388,6 +416,24 @@ def test_releasing_what_a_giver_marked_keeps_what_they_have() -> None:
     )
 
 
+def test_a_flaw_they_hold_is_not_picked_for_another_choice(tmp_path: Path) -> None:
+    """It meets the Flaw required by name, so a slot can't have it too."""
+    required = {
+        "slots": [_slot("any", kind="flaw")],
+        "flaws": [_flaw("small", "vf_small_frame")],
+    }
+    catalog = _fen(tmp_path, required=required)
+    fen = catalog.get("fen")
+    assert isinstance(fen, MagicalTradition)
+    picks = (Pick(choice="any", entry=EntryRef(id="vf_small_frame")),)
+    context = _context(catalog, _holding("vf_small_frame"))
+    with pytest.raises(ValueError, match="can't take that again"):
+        choose_tradition(context, fen, picks=picks)
+
+
 def test_picks_nothing_has_checked_cannot_be_given() -> None:
+    gift = Gift(grants=Grants(), mark=BY_FEN)
+    with pytest.raises(TypeError, match="marked"):
+        check_picks(Catalog({}), "House", (gift,), ())
     with pytest.raises(TypeError, match="check_picks"):
         CheckedPicks(giver="House", gifts=(), picks=())
