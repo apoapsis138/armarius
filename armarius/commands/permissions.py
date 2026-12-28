@@ -36,7 +36,12 @@ from .experience import (
     TakeStartingSpell,
     TakeStartingSpells,
 )
-from .house_rules import DeleteHouseRule, MoveHouseRules, SaveHouseRule
+from .house_rules import (
+    DeleteHouseRule,
+    MoveHouseRules,
+    SaveHouseRule,
+    SaveTraditionAndJoin,
+)
 from .personality import RollPersonality, RollReputation
 from .rolling import LatestRoll, RollCommand
 from .season import AdvanceSeason, UndoSeason
@@ -116,7 +121,7 @@ def _may_roll(viewer: Viewer, asked: RollCommand, saga: SagaReads) -> bool:
 
 def _runs_the_character(
     viewer: Viewer,
-    asked: AwardConfidence | RaiseConfidenceScore | RollCommand,
+    asked: AwardConfidence | RaiseConfidenceScore | RollCommand | SaveTraditionAndJoin,
     saga: SagaReads,
 ) -> bool:
     """The character's own storyguide alone, whoever plays them."""
@@ -156,6 +161,7 @@ PERMISSIONS: Mapping[type[SagaCommand], Rule] = {
     ReplaceSource: _a_storyguide,
     RemoveSource: _a_storyguide,
     SaveHouseRule: _a_storyguide,
+    SaveTraditionAndJoin: _runs_the_character,
     DeleteHouseRule: _a_storyguide,
     MoveHouseRules: _a_storyguide,
     BuyCharacteristics: _may_act_for,
@@ -203,6 +209,7 @@ PENDING_REMOTE_WIRE: Mapping[type[SagaCommand], str] = {
     SwitchTradition: _SOURCE,
     RemoveSource: _SOURCE,
     SaveHouseRule: _HOUSE_RULE,
+    SaveTraditionAndJoin: _HOUSE_RULE,
     DeleteHouseRule: _HOUSE_RULE,
     MoveHouseRules: "It moves a list of entries, which needs a limit of its own.",
     TakeStartingSpells: "A seat takes starting spells one at a time.",

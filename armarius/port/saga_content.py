@@ -27,6 +27,7 @@ from ..catalog import (
     has_what,
     holder,
     holders,
+    is_house_rule,
     problem_beside,
     problem_of,
     read_pack,
@@ -160,7 +161,11 @@ def saga_content_view(
         may_add=runs,
         rules=rules,
         listed_rules=listed_rules(
-            rules, runs, may_move=runs and len(own) >= 2 and bool(rules)
+            rules,
+            runs,
+            may_move=runs
+            and len(own) >= 2
+            and any(is_house_rule(e) for s in own for e in s.entries),
         ),
         traditions=traditions,
         listed_traditions=listed,

@@ -14,7 +14,15 @@ from typing import Any
 
 import pytest
 from conftest import new_saga, writer_on
-from sources_kit import FEN_LORE, MARSH_BORN, NIGHT_LORE, pack, played, with_sources
+from sources_kit import (
+    FEN_LORE,
+    MARSH_BORN,
+    NIGHT_LORE,
+    PACK_TRADITION,
+    pack,
+    played,
+    with_sources,
+)
 
 import armarius.port
 from armarius.catalog import Catalog, load_definitive_edition
@@ -254,7 +262,7 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
     """What each form in the port asks round-trips through JSON, whoever it is
     asked of. A form added later is found here, and fails until it is opened."""
     path = new_saga(tmp_path, KNOWN, *CAST)
-    marsh = pack(tmp_path, MARSH_BORN, FEN_LORE)
+    marsh = pack(tmp_path, MARSH_BORN, FEN_LORE, PACK_TRADITION)
     with_sources(
         path,
         tmp_path,
@@ -293,7 +301,9 @@ def test_every_form_asks_only_what_a_wire_can_carry(tmp_path: Path) -> None:
             "source_id": (first.id,),
             "in_play": (True, False),
             "entry_id": (rule,),
+            "EditTraditionForm.entry_id": ("practice:pack_wardens",),
             "ConfirmHouseRuleEdit.name": ("Marsh-Born",),
+            "ConfirmTraditionEdit.name": ("Pack Wardens",),
             "is_virtue": (True,),
             "names": (("Flamma",),),
             "command": (

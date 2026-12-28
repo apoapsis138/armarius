@@ -45,6 +45,7 @@ from armarius.commands import (
     ReplaceSource,
     SaveHouseRule,
     Seat,
+    SeenEntry,
     SingleWriter,
     SourceSnapshot,
     SpellDraft,
@@ -112,8 +113,17 @@ def save(writer: SingleWriter, draft: Draft, source_id: str = "") -> None:
     assert isinstance(done, Applied), done
 
 
+def counter(path: Path) -> int:
+    with SagaReader.open(path) as saga:
+        return saga.change_counter
+
+
 def edit(
-    source: SagaSource, entry_id: str, draft: Draft, *, confirmed: bool = False
+    source: SagaSource,
+    entry_id: str,
+    draft: Draft,
+    *,
+    confirm_at: int | None = None,
 ) -> SaveHouseRule:
     return SaveHouseRule(
         actor=Desk(),
@@ -121,7 +131,7 @@ def edit(
         entry_id=entry_id,
         instead_of=kept(source, entry_id).entry,
         draft=draft,
-        confirmed=confirmed,
+        confirm_at=confirm_at,
     )
 
 
@@ -131,7 +141,7 @@ def delete(path: Path, entry_id: str) -> DeleteHouseRule:
         actor=Desk(),
         source_id=source.id,
         entry_id=entry_id,
-        instead_of=kept(source, entry_id).entry,
+        instead_of=SeenEntry.of(kept(source, entry_id)),
     )
 
 
@@ -306,7 +316,9 @@ def test_editing_a_live_house_rule_applies_without_rewriting_characters_and_mark
         prose_only = replace(NIGHT_LORE, name="Night Lore: {night}", text="Revised.")
         assert isinstance(answer(writer, edit(own(path), lore.id, prose_only)), Applied)
         assert isinstance(
-            answer(writer, edit(own(path), lore.id, NIGHT_LORE, confirmed=True)),
+            answer(
+                writer, edit(own(path), lore.id, NIGHT_LORE, confirm_at=counter(path))
+            ),
             Applied,
         )
         edited = VirtueFlawDraft(
@@ -323,7 +335,8 @@ def test_editing_a_live_house_rule_applies_without_rewriting_characters_and_mark
             writer, path, edit(own(path), gift.id, edited), match="• Alys"
         )
         assert isinstance(
-            answer(writer, edit(own(path), gift.id, edited, confirmed=True)), Applied
+            answer(writer, edit(own(path), gift.id, edited, confirm_at=counter(path))),
+            Applied,
         )
         catalog = played(writer, path)
     with SagaReader.open(path) as saga:
@@ -520,7 +533,8 @@ def test_list_option_ids_deduplicate_never_reuse_removed_and_blank_rename_keeps_
             ),
         )
         assert isinstance(
-            answer(writer, edit(own(path), entry.id, save1, confirmed=True)), Applied
+            answer(writer, edit(own(path), entry.id, save1, confirm_at=counter(path))),
+            Applied,
         )
         raw1 = written(own(path), entry.id)
         assert raw1["blanks"][0]["starts"] == "High Pass"
@@ -548,7 +562,8 @@ def test_list_option_ids_deduplicate_never_reuse_removed_and_blank_rename_keeps_
             ),
         )
         assert isinstance(
-            answer(writer, edit(own(path), entry.id, save2, confirmed=True)), Applied
+            answer(writer, edit(own(path), entry.id, save2, confirm_at=counter(path))),
+            Applied,
         )
         raw2 = written(own(path), entry.id)
         opts2 = {opt["name"]: opt["id"] for opt in raw2["blanks"][1]["options"]}

@@ -141,7 +141,15 @@ Its switch says whether it is in play. The storyguide clicks the switch, on the 
 
 Click a card to read in the Inspector what the tradition gives and requires, who founded it, its members and its description. **More** shows the whole of a long description. You see only the members you may know of.
 
+**Add** writes a new magical tradition into a Saga source (creating **House Rules (HR)** if the saga has no sources yet). Leave all three House Ex Miscellanea pickers blank for a tradition outside that House, or fill all three together, and use **Add a section…** for Year founded, Culture or Favored Tribunals.
+
+**Edit** changes a tradition from a Saga source. Renaming or editing words, Founder, History, optional sections or Suggested entries saves straight away without losing members. Changing the House's three or Required entries while characters belong to it asks for confirmation first and applies without rewriting existing sheets: members In Creation show **✘** until updated, members In Play keep their current Virtues and Flaws, and new members take the updated entries. What a Content pack says of it that the box doesn't ask stays as it was.
+
+**Delete** removes a Saga-source tradition once no character belongs to it. Shipped book traditions can be switched in or out of play, never edited or deleted.
+
 A tradition is also out of play while its Saga source is. Its switch then does nothing until the source is in play on [Books](help:tab-content-books). **✘ Doesn't pass this version's checks** marks one whose source the app can't use, and Books says why.
+
+**See also:** [How to write your own tradition](help:guide-own-tradition)
 
 ## House Rules
 <!-- help: tab-content-house-rules -->
@@ -604,13 +612,22 @@ Clicking **In Play** takes them back to In Creation, once you agree, and opens t
 # How to write your own tradition
 <!-- help: guide-own-tradition -->
 
-Your character's magic comes from a tradition no book describes, and you want its name on their sheet.
+Your character's magic comes from a tradition no book describes. You can enter a quick name for one character alone, or write it in full in a Saga source so anyone in the saga can choose it.
+
+**Quick version (one character)**
 
 1. **Open the question.** For a magus of House Ex Miscellanea, click **Edit House** on the Concept step of the Creation Worksheet. For anyone else, click **Choose tradition** in **At a Glance** on their sheet.
 2. **Choose A tradition of my own…** and type its **Name**.
 3. **Choose what it gives.** A magus of House Ex Miscellanea picks the House's three: a minor Hermetic Virtue, a major non-Hermetic Virtue and a major Hermetic Flaw, all free (DE p. 46). Anyone else takes Virtues and Flaws on the Worksheet, at the normal cost.
 4. **Click Save.** The tradition has its own chapter on their sheet, with the Abilities those free Virtues give.
 
-The name is this character's alone. Someone else of the same tradition needs it typed on their own sheet.
+The quick name is this character's alone. Someone else of the same tradition needs it entered on their own sheet — or the storyguide can write the tradition in full so every character can pick it.
 
-**See also:** [Magical traditions](help:tradition-chapter), [House and status Virtue](help:creation-worksheet-house)
+**Full tradition (whole saga, storyguide)**
+
+1. **Start from the quick version or Saga Content.** Click **Write it in full** on the quick version to carry over the Name and any House picks and join that character on save, or open [Traditions](help:tab-content-traditions) in [Saga Content](help:saga-content) and click **Add**.
+2. **Fill in the tradition.** Choose a Saga source (if the saga has none yet, saving makes **House Rules (HR)** in play), then enter **Name**, optional **Page**, **Description** (with **Summary** past 750 characters), **Founder** and **History**.
+3. **Set House and required entries.** Fill all three House Ex Miscellanea pickers (with **May swap for similar** on the Major non-Hermetic Virtue if other Virtues may stand in) or leave all three blank for a tradition outside House Ex Miscellanea. Add any **Required entries** or **Suggested entries**, and use **Add a section…** for **Year founded**, **Culture** or **Favored Tribunals**.
+4. **Click Save.** From **Write it in full**, saving adds the tradition and joins that character to it in one step; **Cancel** returns to the quick version without creating a source. From **Traditions**, use **Edit** and **Delete** to update or remove Saga-source traditions later.
+
+**See also:** [Magical traditions](help:tradition-chapter), [Traditions](help:tab-content-traditions), [House and status Virtue](help:creation-worksheet-house)

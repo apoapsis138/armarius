@@ -67,6 +67,7 @@ from .sheet import (
     Summary,
 )
 from .starting_spells import AddSpellsForm, DeleteSpellForm
+from .tradition_form import AddTraditionForm, EditTraditionForm, WriteTraditionForm
 from .views import SECTIONS, character_sheet
 from .worksheet import (
     StepView,
@@ -95,6 +96,7 @@ __all__ = [
     "ActForm",
     "AddHouseRuleForm",
     "AddSpellsForm",
+    "AddTraditionForm",
     "Answer",
     "AnswerKind",
     "Asked",
@@ -109,6 +111,7 @@ __all__ = [
     "EditAbilityForm",
     "EditCharacteristicsForm",
     "EditHouseRuleForm",
+    "EditTraditionForm",
     "Entry",
     "Fact",
     "FormBaseline",
@@ -153,6 +156,7 @@ __all__ = [
     "TraditionView",
     "Typed",
     "WorksheetView",
+    "WriteTraditionForm",
     "XpColumn",
     "XpRow",
     "XpRows",

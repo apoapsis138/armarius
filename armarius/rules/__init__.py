@@ -110,6 +110,7 @@ from .ledger import (
     spends_of,
 )
 from .magical_traditions import (
+    SLOT_LABELS,
     belongs_to_tradition,
     character_tradition,
     check_tradition,
@@ -239,6 +240,7 @@ __all__ = [
     "OPTIONS",
     "PERSONALITY_CITATION",
     "SIZE_POINTS",
+    "SLOT_LABELS",
     "VIRTUE_AND_FLAW_CHECKS",
     "Access",
     "AccessReason",

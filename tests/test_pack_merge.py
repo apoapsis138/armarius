@@ -36,6 +36,7 @@ from armarius.commands import (
     EditSource,
     ReplaceSource,
     SaveHouseRule,
+    SeenEntry,
     SourceSnapshot,
     draft_of,
 )
@@ -92,7 +93,7 @@ def test_three_way_pack_update_covers_all_six_merge_cases(tmp_path: Path, path: 
                     actor=Desk(),
                     source_id=src_id,
                     entry_id="practice:reed_walker",
-                    instead_of=_entry(src, "practice:reed_walker").entry,
+                    instead_of=SeenEntry.of(_entry(src, "practice:reed_walker")),
                 ),
             ),
             Applied,

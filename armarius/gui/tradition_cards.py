@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..port import Act, Entry, SagaContentView, TraditionView
-from .acts import act_switch
+from .acts import act_switch, list_buttons
 from .cards import ClickableCard, as_written
 from .picks import Picks, Shown, mark_among
 from .places import at
@@ -47,7 +47,8 @@ class TraditionCards:
         cards = {key: self._card(view, picks) for key, view in self.views.items()}
         picks.listed(listed.key, mark_among(cards))
         shown = self._grid(cards) if cards else dim_line(listed.empty, p)
-        return scrolling_page(p, section(listed.title, p, shown))
+        buttons = list_buttons(listed, p, picks, self.ask, labels=listed.entry_acts)
+        return scrolling_page(p, section(listed.title, p, shown, buttons=buttons))
 
     def _grid(self, cards: dict[str, ClickableCard]) -> QWidget:
         """All of them in one grid, so the columns of every group line up."""
