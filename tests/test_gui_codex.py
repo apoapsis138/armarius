@@ -270,7 +270,9 @@ def _assert_creation_scroll_resets(
     bar.setRange(0, 200)
     bar.setValue(120)
     with monkeypatch.context() as patch:
-        patch.setattr("armarius.gui.window.character_worksheet", lambda *_a: None)
+        patch.setattr(
+            "armarius.gui.window.character_worksheet", lambda *_a, **_kw: None
+        )
         window.redraw(keep_place=True)
         QApplication.processEvents()
     after_codex = window.page().findChild(Codex)

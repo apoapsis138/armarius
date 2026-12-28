@@ -17,7 +17,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from conftest import new_saga, writer_on
+from conftest import assert_refused_unchanged, new_saga, writer_on
 
 from armarius.catalog import load_definitive_edition
 from armarius.commands import (
@@ -25,7 +25,6 @@ from armarius.commands import (
     DeclareLabSeasons,
     Desk,
     RecordsRead,
-    Refused,
     SetCreationXp,
     SwitchRule,
     TakeStartingSpells,
@@ -610,10 +609,7 @@ def test_mode_flip_specialty_and_out_of_range_guards(tmp_path: Path) -> None:
         )
         with SagaReader.open(path) as saga:
             before_refusal = saga.get(Character, "ch-tillitus")
-        refused = writer.submit(no_year_save.command).result(10)
-        assert isinstance(refused, Refused)
-        with SagaReader.open(path) as saga:
-            assert saga.get(Character, "ch-tillitus") == before_refusal
+        assert_refused_unchanged(writer, path, no_year_save.command)
         # SetCreationXp(all_years=True) with an explicit age is refused.
         bad_aged = SetCreationXp(
             actor=Desk(),
@@ -624,7 +620,7 @@ def test_mode_flip_specialty_and_out_of_range_guards(tmp_path: Path) -> None:
             age=28,
             all_years=True,
         )
-        assert isinstance(writer.submit(bad_aged).result(10), Refused)
+        assert_refused_unchanged(writer, path, bad_aged)
         # DeleteAbilityForm(by_year=True, age=None) refuses to open under lump sum.
         assert (
             _asked(
@@ -657,7 +653,7 @@ def test_mode_flip_specialty_and_out_of_range_guards(tmp_path: Path) -> None:
             age=None,
             all_years=True,
         )
-        assert isinstance(writer.submit(bad_lump).result(10), Refused)
+        assert_refused_unchanged(writer, path, bad_lump)
         del_undated = _asked(
             path,
             DeleteAbilityForm(
@@ -809,7 +805,7 @@ def test_closed_stage_lab_removal_long_span_and_carried_overspend(
             age=29,
             seasons=3,
         )
-        assert isinstance(writer.submit(raise_cmd).result(10), Refused)
+        assert_refused_unchanged(writer, comp_path, raise_cmd)
         assert isinstance(writer.submit(del_lab.command({})).result(10), Applied)
 
     # 2. 501-year span lists every year, and spends past the 2000-year cap still surface.

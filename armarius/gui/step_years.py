@@ -49,7 +49,7 @@ from .places import at
 from .plain_text import set_plain_tooltip
 from .points_strip import PointsStrip
 from .step_edits import TableActions
-from .step_lab_years import LabBoxBinder
+from .step_lab_years import LabBoxBinder, LabYearsSection
 from .style.paper import shade
 from .style.pieces import serif, text
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, M, S
@@ -360,8 +360,6 @@ class YearStrip(QWidget):
 
 def flush_year_labs(widget: QWidget) -> bool:
     """Commit any open lab-seasons edit inside `widget`; False if refused."""
-    from .step_lab_years import LabYearsSection
-
     if (years := widget.findChild(YearStrip)) is not None and not years.flush_lab():
         return False
     return not (
@@ -371,8 +369,6 @@ def flush_year_labs(widget: QWidget) -> bool:
 
 def transient_year_labs(widget: QWidget | None) -> dict[tuple[str, int], Edit[int]]:
     """Unsaved lab-seasons edits inside `widget`."""
-    from .step_lab_years import LabYearsSection
-
     if widget is None:
         return {}
     drafts: dict[tuple[str, int], Edit[int]] = {}
@@ -385,8 +381,6 @@ def transient_year_labs(widget: QWidget | None) -> dict[tuple[str, int], Edit[in
 
 def detach_year_labs(widget: QWidget) -> None:
     """Disable teardown focus saves on all lab-seasons boxes inside `widget`."""
-    from .step_lab_years import LabYearsSection
-
     for years in widget.findChildren(YearStrip):
         years.detach()
     for labs in widget.findChildren(LabYearsSection):

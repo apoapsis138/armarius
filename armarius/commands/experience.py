@@ -134,6 +134,24 @@ class SetCreationXp(CreationCommand):
         return words
 
 
+def _budget_paid_and_dated(
+    character: Character, budget: str, age: int | None, *, all_years: bool
+) -> tuple[Counter[tuple[str, str, str]], set[tuple[str, str, str]]]:
+    """Existing XP paid per row in `budget` (for `age` or every year) and the
+    rows that already carry a dated spend."""
+    paid = Counter[tuple[str, str, str]]()
+    dated = set[tuple[str, str, str]]()
+    for line in spends_of(character):
+        if line.budget != budget or line.buys == "spells":
+            continue
+        row = spend_row(character, line.buys, line.target, line.detail)
+        if line.age is not None:
+            dated.add(row)
+        if all_years or line.age == age:
+            paid[row] += line.amount
+    return paid, dated
+
+
 def _set_budget(
     context: RuleContext,
     budget: str,
@@ -152,16 +170,7 @@ def _set_budget(
         raise Refusal(
             f"{stage.label()} is spent year by year; open the step again to edit one year."
         )
-    paid = Counter[tuple[str, str, str]]()
-    dated = set[tuple[str, str, str]]()
-    for line in spends_of(character):
-        if line.budget != budget or line.buys == "spells":
-            continue
-        row = spend_row(character, line.buys, line.target, line.detail)
-        if line.age is not None:
-            dated.add(row)
-        if all_years or line.age == age:
-            paid[row] += line.amount
+    paid, dated = _budget_paid_and_dated(character, budget, age, all_years=all_years)
     unopened = unopened or _year_refused(context, stage, age)
     if unopened and not paid:
         raise Refusal(unopened)
