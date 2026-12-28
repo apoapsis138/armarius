@@ -4,7 +4,7 @@ status: accepted
 
 # A saga is one SQLite file, with its Pictures beside it
 
-Supersedes ADR 0004 and ADR 0005. Keeps ADR 0029.
+Supersedes ADR 0004, ADR 0005, ADR 0012 and ADR 0041. Keeps ADR 0029.
 
 A 5.x saga is one JSON file of flat record lists linked by id (ADR 0004), and every copy that saves it runs a three-way merge against what is on disk (ADR 0005). The merge exists because two processes, the desktop and the Remote seats listener, each hold the saga and each save it whole. Once one writer owns the saga (ADR 0048), nothing is left to merge, and a JSON file written whole gives no step of its own to a crash: a save is all of it or none.
 

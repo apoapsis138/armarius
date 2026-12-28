@@ -1,8 +1,11 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # Each More action is one registry entry
+
+Status: Superseded by [ADR 0051](0051-the-core-defines-the-port-the-desktop-draws.md):
+a page is handed its acts with its view, and `forms/more/` is gone.
 
 Every More and New action is one `MoreAction` record in `forms/more/`: its key, the letter and label its menu shows, its first step, what it changes (a `Refresh`), the one section it is offered in, whether a page offers it or draws it as a row's own button, where a page sets it out, and its rule for when it is offered (by the record on show, else by the section focus is in). The entries live in one module per area of the app (records, the saga, characters, covenants, the Region, conflicts and so on) beside the rules and steps they name, and `forms/more/registry.py` gathers them in `ORDER`, the order the menus and pages list them.
 

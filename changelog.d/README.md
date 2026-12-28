@@ -9,7 +9,8 @@ CHANGELOG.md's versions by hand, except in a release's final pass.
 ## Adding a fragment
 
 First search this folder for a fragment on the same behaviour. If there is
-one, edit it instead of adding another.
+one, edit it instead of adding another. On `summer`, never edit a 5.x
+fragment (docs/adr/0050): add one of your own.
 
 Name the file `<slug>.<feature>.md`:
 
