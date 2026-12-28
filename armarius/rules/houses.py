@@ -140,14 +140,15 @@ def _made_by(catalog: Catalog, pick: Pick, giver: str) -> Pick:
 
 def _given_by(catalog: Catalog, entry: EntryRef, giver: str) -> EntryRef:
     """`entry` as the House `giver` gives it: one that makes them of another
-    House names `giver` as the House they were created in."""
+    House names `giver` as the House they were created in, and one that makes
+    them of `giver` names none."""
     known = catalog.get(entry.id)
     if isinstance(known, VirtueOrFlaw):
         for fact in known.facts_of(CreatedAsAnotherHouse):
+            choices = tuple(c for c in entry.choices if c.blank != fact.chosen)
             if fact.house != giver:
-                rest = (each for each in entry.choices if each.blank != fact.chosen)
-                origin = Chosen(blank=fact.chosen, value=giver)
-                entry = replace(entry, choices=(*rest, origin))
+                choices = (*choices, Chosen(blank=fact.chosen, value=giver))
+            entry = replace(entry, choices=choices)
     return entry
 
 

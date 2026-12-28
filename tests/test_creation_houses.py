@@ -845,8 +845,10 @@ def test_a_criamon_magus_names_the_house_they_were_made_in(
 def guests_fixture(tmp_path: Path) -> Catalog:
     """The shipped catalog, with a House and a kind of Mythic Companion that
     give the Virtue outright, and another Virtue like it."""
-    origin = {"name": "house of origin", "kind": "house"}
+    origin = {"name": "thing", "kind": "house"}
     given = {"entries": [{"id": GUEST}]}
+    made_in = {"name": "created_as_another_house"}
+    slot = {"kind": "virtue", "size": "minor", "category": "hermetic"}
     entries: tuple[dict[str, Any], ...] = (
         {"id": "house_hosts", "kind": "house", "name": "Hosts", "grants": given},
         {"id": "vf_scholar", "kind": "virtue", "name": "Scholar"}
@@ -854,15 +856,11 @@ def guests_fixture(tmp_path: Path) -> Catalog:
         {"id": "kind_guest", "kind": "mythic_companion_kind", "name": "Guest"}
         | {"type_virtue": "vf_scholar"}
         | {"free": {"entries": [{"id": "vf_scholar"}, {"id": GUEST}]}},
-        {"id": "vf_of_tytalus", "kind": "virtue", "name": "Of Tytalus"}
-        | {"size": "minor", "category": "hermetic"}
-        | {"blanks": [origin | {"leaves_out": ["house_tytalus"], "or_none": "None."}]}
-        | {
-            "facts": [
-                {"name": "created_as_another_house", "house": "house_tytalus"}
-                | {"chosen": "house of origin"}
-            ]
-        },
+        {"id": "house_own", "kind": "house", "name": "Own"}
+        | {"grants": {"slots": [slot | {"key": "gift", "name": "Gift"}]}},
+        {"id": "vf_of_own", "name": "Of Own", **slot}
+        | {"blanks": [origin | {"leaves_out": ["house_own"], "or_none": "None."}]}
+        | {"facts": [made_in | {"house": "house_own", "chosen": "thing"}]},
     )
     return made_up_pack(tmp_path / "guests", *entries, base=load_definitive_edition())
 
@@ -925,10 +923,15 @@ def test_only_who_may_join_a_house_is_moved_to_one(path: Path, guests: Catalog):
         edit(writer, path, type="magus", mythic_kind=None, virtues_and_flaws=())
         ask(ChooseHouse, house="house_bjornaer")
         assert isinstance(ask(TakeVirtueOrFlaw, entry=ref(GUEST)), Applied)
-        second = ref("vf_of_tytalus")
-        assert_refused_unchanged(
-            writer, path, lambda: ask(TakeVirtueOrFlaw, entry=second)
-        )
+        second = partial(ask, TakeVirtueOrFlaw, entry=ref("vf_of_own"))
+        assert_refused_unchanged(writer, path, second)
+
+        # A House that makes them its own by one can't have another named.
+        drop(writer, path, GUEST, "house_bjornaer", actor=Desk())
+        own = partial(ask, ChooseHouse, house="house_own")
+        named = picked(("gift", "vf_of_own", "house_tytalus"))
+        assert_refused_unchanged(writer, path, partial(own, picks=named))
+        assert isinstance(own(picks=picked(("gift", "vf_of_own", ""))), Applied)
 
 
 def test_an_older_sagas_guest_stays_as_it_was_saved(path: Path, houses: Catalog):
