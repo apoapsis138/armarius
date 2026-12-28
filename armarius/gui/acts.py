@@ -3,19 +3,30 @@ in particular, and with the one chosen in it."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 
-from PySide6.QtWidgets import QPushButton, QWidget
+from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, Qt, QTimer
+from PySide6.QtGui import QKeyEvent
+from PySide6.QtWidgets import (
+    QApplication,
+    QMenu,
+    QPushButton,
+    QSpinBox,
+    QTableView,
+    QWidget,
+)
 
 from ..artwork import Concept
-from ..port import Act, SectionView
+from ..markup import escape
+from ..port import Act, Budget, SectionView
 from .cards import edit_button
 from .picks import Picks
-from .places import at
+from .places import at, typing_in_a_field
 from .plain_text import set_plain_tooltip
 from .sections import section
 from .themes import Palette
+from .widgets.ledgers import KEY, mark_key
 
 #: The icon of a button, by its label or the first word of it.
 _ICONS: Mapping[str, Concept] = {
@@ -52,12 +63,11 @@ def table_section(
     ask: Callable[[Act], object],
     *shown: QWidget,
     title: str = "",
-    but: Callable[[Act], bool] = lambda _: False,
 ) -> QWidget:
     """A section of a page: its heading, in place of which `title` may be
     said, with the buttons for what may be done there, over what is `shown`
     of it."""
-    buttons = list_buttons(listed, p, picks, ask, but, listed.entry_acts)
+    buttons = list_buttons(listed, p, picks, ask, listed.entry_acts)
     return section(title or listed.title, p, *shown, buttons=buttons)
 
 
@@ -66,23 +76,21 @@ def list_buttons(
     p: Palette,
     picks: Picks,
     ask: Callable[[Act], object],
-    but: Callable[[Act], bool] = lambda _: False,
     labels: tuple[str, ...] = (),
     within: QWidget | None = None,
 ) -> list[QPushButton]:
     """A button for each act of `listed`, then one for each label its entries'
     own acts have, which waits for one of them to be chosen, then one for each
-    of its `then`. An act `but` picks out has its button elsewhere. `within`
-    is what the buttons are put in, if those that wait are to be hidden until
-    then, and `labels` are those of buttons to have though no entry has such
-    an act."""
+    of its `then`. `within` is what the buttons are put in, if those that wait
+    are to be hidden until then, and `labels` are those of buttons to have
+    though no entry has such an act."""
     buttons = [
         act_button(act.label, p, partial(ask, act), listed.key, act.in_full)
         for act in listed.acts
     ]
     named = {entry.key: entry.cells[0] for entry in listed.entries}
     then = {act.label for act in listed.then}
-    own = (act.label for entry in listed.entries for act in entry.acts if not but(act))
+    own = (act.label for entry in listed.entries for act in entry.acts)
     for label in dict.fromkeys((*labels, *own)):
         if label not in then:
             acts = _own(listed, label)
@@ -154,3 +162,195 @@ def _waiting(
     choose("")
     picks.listed(section, choose)
     return button
+
+
+def build_row_menu(
+    parent: QWidget,
+    own: Sequence[Act],
+    add_acts: Sequence[tuple[str, Callable[[], object]]],
+    ask: Callable[[Act], object],
+) -> QMenu | None:
+    """Build a row context menu from the row's own `Act`s in port order, then
+    a separator when both sides are non-empty, then the table's Add acts.
+    Returns None when neither side has any action."""
+    if not own and not add_acts:
+        return None
+    menu = QMenu(parent)
+    menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+    for act in own:
+        action = menu.addAction(act.label)
+        action.triggered.connect(partial(_run_act, ask, act))
+    if own and add_acts:
+        menu.addSeparator()
+    for label, callback in add_acts:
+        action = menu.addAction(label)
+        action.triggered.connect(partial(_run_callback, callback))
+    return menu
+
+
+def _run_act(ask: Callable[[Act], object], act: Act, _checked: bool = False) -> None:
+    ask(act)
+
+
+def _run_callback(callback: Callable[[], object], _checked: bool = False) -> None:
+    callback()
+
+
+class _RowActions(QObject):
+    """Row context menu (right-click, Menu, Shift+F10) and Delete key on a
+    table, driven by each row's `Act`s and the table's Add acts."""
+
+    def __init__(
+        self,
+        view: QTableView,
+        row_acts: Mapping[str, Sequence[Act]],
+        add_acts: Sequence[tuple[str, Callable[[], object]]],
+        ask: Callable[[Act], object],
+        choose: Callable[[str], None],
+        spinboxes: Mapping[str, QSpinBox],
+    ) -> None:
+        super().__init__(view)
+        self._view = view
+        self._row_acts = row_acts
+        self._add_acts = tuple(add_acts)
+        self._ask = ask
+        self._choose = choose
+        view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        view.customContextMenuRequested.connect(self._on_table_menu)
+        view.installEventFilter(self)
+        for key, spin in spinboxes.items():
+            for widget in (spin, spin.lineEdit()):
+                widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+                widget.customContextMenuRequested.connect(
+                    partial(self._on_widget_menu, key, widget)
+                )
+
+    def _selected_index(self) -> QModelIndex:
+        index = self._view.currentIndex()
+        if not index.isValid() or not self._view.selectionModel().isSelected(index):
+            return QModelIndex()
+        return index
+
+    def _current_key(self) -> str:
+        index = self._selected_index()
+        if not index.isValid():
+            return ""
+        return str(index.siblingAtColumn(0).data(KEY) or "")
+
+    def _popup(self, key: str, global_pos: QPoint) -> None:
+        own = self._row_acts.get(key, ())
+        menu = build_row_menu(self._view, own, self._add_acts, self._ask)
+        if menu is not None:
+            menu.popup(global_pos)
+
+    def _on_table_menu(self, pos: QPoint) -> None:
+        index = self._view.indexAt(pos)
+        if index.isValid():
+            self._view.setCurrentIndex(index)
+            key = str(index.siblingAtColumn(0).data(KEY) or "")
+            if key:
+                self._choose(key)
+            self._popup(key, self._view.viewport().mapToGlobal(pos))
+            return
+        self._open_for_current()
+
+    def _on_widget_menu(self, key: str, widget: QWidget, pos: QPoint) -> None:
+        mark_key(self._view, key)
+        self._choose(key)
+        self._popup(key, widget.mapToGlobal(pos))
+
+    def _open_for_current(self) -> None:
+        index = self._selected_index()
+        if not index.isValid():
+            return
+        key = str(index.siblingAtColumn(0).data(KEY) or "")
+        if key:
+            self._choose(key)
+        rect = self._view.visualRect(index)
+        self._popup(key, self._view.viewport().mapToGlobal(rect.center()))
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if (
+            watched is not self._view
+            or not isinstance(event, QKeyEvent)
+            or event.type() != QEvent.Type.KeyPress
+        ):
+            return super().eventFilter(watched, event)
+        key, mods = event.key(), event.modifiers()
+        if key == Qt.Key.Key_Menu or (
+            key == Qt.Key.Key_F10 and bool(mods & Qt.KeyboardModifier.ShiftModifier)
+        ):
+            self._open_for_current()
+            return True
+        if key == Qt.Key.Key_Delete and mods == Qt.KeyboardModifier.NoModifier:
+            if typing_in_a_field():
+                return False
+            chosen = self._current_key()
+            delete = next(
+                (a for a in self._row_acts.get(chosen, ()) if a.intent == "take_off"),
+                None,
+            )
+            if delete is not None:
+                self._ask(delete)
+                return True
+        return super().eventFilter(watched, event)
+
+
+def wire_row_actions(
+    view: QTableView,
+    row_acts: Mapping[str, Sequence[Act]],
+    add_acts: Sequence[tuple[str, Callable[[], object]]],
+    ask: Callable[[Act], object],
+    choose: Callable[[str], None],
+    *,
+    spinboxes: Mapping[str, QSpinBox] | None = None,
+) -> None:
+    """Install row context menu (right-click, Menu, Shift+F10) and Delete key
+    on `view`, plus right-click row menu on any `spinboxes`."""
+    _RowActions(view, row_acts, add_acts, ask, choose, spinboxes or {})
+
+
+def points_line(budget: Budget) -> str:
+    """The points spent and left, in markup: what is left in bold, one that is
+    over marked, and each budget named where there is more than one."""
+    said: list[str] = []
+    for meter in budget.meters:
+        named = f"{escape(meter.label)} " if len(budget.meters) > 1 else ""
+        words = (
+            f"{named}{meter.spent} of {meter.total} {meter.unit}, "
+            f"[b]{meter.left_words}[/]"
+        )
+        said.append(f"[$text-error]✘ {words}[/]" if meter.over else words)
+    return f"[b]Points:[/] {' · '.join(said)}"
+
+
+class ReleaseWatcher(QObject):
+    """Fires a callback once the active mouse press releases, so a `FocusOut`
+    mid-click never replaces the pressed control before click delivery."""
+
+    def __init__(self, parent: QObject, on_release: Callable[[], None]) -> None:
+        super().__init__(parent)
+        self._on_release = on_release
+        self._installed = False
+
+    def arm(self) -> None:
+        if self._installed:
+            return
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            app.installEventFilter(self)
+            self._installed = True
+
+    def disarm(self) -> None:
+        if not self._installed:
+            return
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            app.removeEventFilter(self)
+        self._installed = False
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.MouseButtonRelease:
+            self.disarm()
+            QTimer.singleShot(0, self._on_release)
+        return False

@@ -844,7 +844,7 @@ def test_every_ported_page_of_the_fixture_saga_opens_and_its_act_is_asked(
     # The one still being made has points unspent, so they are asked about too.
     titles = ["Edit Character Info", "Edit Age"]
     titles += ["Add Virtues", "Add Flaws", "Edit Characteristics", "Native Language"]
-    titles += ["Add a Personality Trait", "Add a Reputation", "Move Jocosa to In Play?"]
+    titles += ["Move Jocosa to In Play?", "Add a Personality Trait", "Add a Reputation"]
     assert [title for on, title in asked if on == "Creation Worksheet"] == titles
     assert ("Leandro", "Gain or Lose in Play: Leandro") in asked
 

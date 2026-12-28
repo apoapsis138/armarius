@@ -71,6 +71,12 @@ class Picks:
         if self.chosen is not None and self.chosen.section == section:
             mark(self.chosen.key)
 
+    def clear_listed(self, section: str) -> None:
+        """Drop all mark callbacks registered for `section` before rebuilding it."""
+        self._marks.pop(section, None)
+        if self.chosen is not None and self.chosen.section == section:
+            self.chosen = None
+
     def chooser(self, section: str) -> Callable[[str], None]:
         """What a list of `section` calls with the key chosen in it."""
         return partial(self.choose, section)

@@ -59,13 +59,13 @@ from .sheet import (
 )
 from .views import SECTIONS, character_sheet
 from .worksheet import (
-    SaveBeforePlayForm,
     StepView,
     WorksheetView,
     character_worksheet,
 )
 from .xp_table import (
     Budget,
+    Edit,
     Phrase,
     Typed,
     XpColumn,
@@ -73,9 +73,8 @@ from .xp_table import (
     XpRows,
     XpTableSave,
     XpTableView,
-    renamed_rows,
+    xp_row_command,
     xp_table_add,
-    xp_table_command,
     xp_table_rows,
 )
 
@@ -93,6 +92,7 @@ __all__ = [
     "Confidence",
     "ConfirmPrompt",
     "DeleteAbilityForm",
+    "Edit",
     "EditAbilityForm",
     "EditCharacteristicsForm",
     "Entry",
@@ -121,7 +121,6 @@ __all__ = [
     "RemoveSourceForm",
     "SagaContentView",
     "SagaView",
-    "SaveBeforePlayForm",
     "ScoreEdits",
     "Section",
     "SectionSlot",
@@ -150,12 +149,11 @@ __all__ = [
     "printed_sheet",
     "read_picture",
     "reconcile",
-    "renamed_rows",
     "saga_content_view",
     "saga_view",
     "short_name",
     "switch_rule",
+    "xp_row_command",
     "xp_table_add",
-    "xp_table_command",
     "xp_table_rows",
 ]

@@ -116,8 +116,11 @@ unbounded cache on anything returning a `QPixmap` or `QImage`.
 Every change, from the desktop or a seat, is a Command: a frozen dataclass
 naming the change, who asks for it, and the version of each record it read.
 One single-writer executor applies each in one transaction, refusing it if
-a record it read has changed since, writes its Diary entry, then signals
-what changed (ADR 0048). Saved-seat persistence and seat admissions live on
+a record it read has changed since, writes its Diary entry (unless the Command
+class opts out with `writes_diary: ClassVar[bool] = False`, audited in
+`tests/test_disclosure_guard.py` for the six creation-ledger Commands, which
+still record storyguide actors in `storyguide_change` so Season Undo holds
+across restarts), then signals what changed (ADR 0048). Saved-seat persistence and seat admissions live on
 its `SeatWriter` collaborator (`SingleWriter.seats`, `armarius/commands/seats.py`),
 which shares the writer's transaction lock so revoking a seat waits for the
 open transaction and a revoked seat's queued Command never applies.
@@ -169,9 +172,8 @@ open transaction and a revoked seat's queued Command never applies.
 - **Every spend of what a character is made with is a saved fact, and every
   budget is worked out from them.** `SpendCreationXp` puts experience in an Art
   or an Ability, `TakeStartingSpell` adds a spell, each with a line in the
-  character's creation ledger, `SetCreationXp` saves a whole table of one
-  budget's Abilities at once, `SetAllCreationXp` those of several,
-  `RefundCreationXp` takes a line back, and `RenameAbility` changes what fills
+  character's creation ledger, `SetCreationXp` saves one budget's Ability
+  row edits, `RefundCreationXp` takes a line back, and `RenameAbility` changes what fills
   an Ability's blank, on it and on every line that paid for it
   (`armarius/rules/experience.py`, `armarius/rules/starting_spells.py`). Each
   budget is a `CreationStage` entry in the catalog, which says who it is for,
@@ -485,3 +487,10 @@ checked by screenshots until their checks are ported with the pages.
   go through `armarius/gui/plain_text.py` (`plain_label`, `rich_label` for
   trusted markup, `PlainLabel`/`RichLabel`, and `set_plain_tooltip`) so text
   with angle brackets renders literally (`tests/test_gui_plain_text.py`).
+- **Row menus follow the row's `Act`s.** On creation-step tables, right-clicking
+  a row (or pressing `Menu` or `Shift+F10`) selects it and opens a `QMenu`
+  built from that row's own `Act`s in port order, a separator when both sides
+  are non-empty, and the table's Add action(s), while text inputs keep their
+  standard editing menu. Section headings carry **Delete** (disabled until an
+  eligible row is chosen), and the `Delete` key invokes the chosen row's
+  delete `Act` whenever focus is not in a text or number field.

@@ -38,9 +38,9 @@ from .creation import (
 )
 from .description import keyed_reputations, told_apart, type_name
 from .entry_choices import Asking
-from .forms import Act, ActForm, Answer, Asked, FormRequest, Told
+from .forms import Act, ActForm, ActIntent, Answer, Asked, FormRequest, Told
 from .rolls import dice_line
-from .sheet import Entry, Group, SectionView
+from .sheet import Entry, SectionView
 
 #: What stands for no bad Reputation, as no content is only a space.
 NONE: Final = " "
@@ -520,8 +520,8 @@ def _added(amount: int) -> str:
 # --- What a page's viewer may do with them ---
 
 
-def _act(label: str, form: ActForm, name: str) -> Act:
-    return Act(label=label, form=form, in_full=f"{label} {name}")
+def _act(label: str, form: ActForm, name: str, *, intent: ActIntent = "change") -> Act:
+    return Act(label=label, form=form, in_full=f"{label} {name}", intent=intent)
 
 
 def _trait_acts(found: Subject, name: str) -> tuple[Act, ...]:
@@ -533,7 +533,12 @@ def _trait_acts(found: Subject, name: str) -> tuple[Act, ...]:
         return ()
     return (
         _act("Edit", TraitForm(character_id=id, trait=trait), name),
-        _act("Delete", DeleteTraitForm(character_id=id, trait=trait), name),
+        _act(
+            "Delete",
+            DeleteTraitForm(character_id=id, trait=trait),
+            name,
+            intent="take_off",
+        ),
     )
 
 
@@ -550,6 +555,7 @@ def _reputation_acts(found: Subject, key: str) -> tuple[Act, ...]:
             "Delete",
             DeleteReputationForm(character_id=id, reputation=held),
             held.content,
+            intent="take_off",
         ),
     )
 
@@ -622,42 +628,45 @@ def with_reputation_acts(found: Subject, listed: SectionView) -> SectionView:
     )
 
 
-def finishing_list(
+def finishing_sections(
     found: Subject, traits: Iterable[Entry], reputations: Iterable[Entry]
-) -> SectionView:
-    """Both in one list, as Finishing Touches has them. Nothing is rolled
-    there."""
+) -> tuple[SectionView, SectionView]:
+    """Personality Traits and Reputations as two sections on Finishing Touches,
+    each with its own table and heading acts. Nothing is rolled there."""
     id, runs = found.character.id, found.standing == "storyguide"
-    groups = {"Personality Traits": tuple(traits), "Reputations": tuple(reputations)}
-
-    def line(group: str, entry: Entry) -> Entry:
-        trait = group == "Personality Traits"
-        acts = _trait_acts if trait else _reputation_acts
-        return replace(
+    trait_entries = tuple(
+        replace(entry, acts=_trait_acts(found, entry.key)) for entry in traits
+    )
+    rep_entries = tuple(
+        replace(
             entry,
-            key=f"{group} {entry.key}",
-            cells=(f"{entry.cells[0]}: {entry.cells[1]}",),
-            group=group,
-            acts=acts(found, entry.key),
+            cells=(entry.cells[0], entry.cells[1]),
+            acts=_reputation_acts(found, entry.key),
         )
-
+        for entry in reputations
+    )
     add_trait = Act(label="Add a Personality Trait", form=TraitForm(character_id=id))
     add_reputation = Act(label="Add a Reputation", form=ReputationForm(character_id=id))
-    hint = "Add a Personality Trait"
-    if runs:
-        hint += " or Add a Reputation"
-    return SectionView(
-        key="finishing",
-        title="Personality Traits and Reputations",
-        columns=("Name",),
-        entries=tuple(
-            line(group, entry) for group, held in groups.items() for entry in held
-        ),
-        groups=tuple(
-            Group(key=name, title=name) for name, held in groups.items() if held
-        ),
-        empty=f"No Personality Traits or Reputations yet: {hint} puts the first here.",
+    traits_section = SectionView(
+        key="personality_traits",
+        title="Personality Traits",
+        columns=("Name", "Score"),
+        entries=trait_entries,
+        empty="No Personality Traits yet: Add a Personality Trait puts the first here.",
         acts=(add_trait,),
         entry_acts=("Edit", "Delete"),
-        then=(add_reputation,) if runs else (),
     )
+    reps_section = SectionView(
+        key="reputations",
+        title="Reputations",
+        columns=("Name", "Score"),
+        entries=rep_entries,
+        empty=(
+            "No Reputations yet: Add a Reputation puts the first here."
+            if runs
+            else "No Reputations yet."
+        ),
+        acts=(add_reputation,) if runs else (),
+        entry_acts=("Edit", "Delete") if runs else (),
+    )
+    return traits_section, reps_section

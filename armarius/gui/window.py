@@ -67,7 +67,6 @@ from .style.paper import Paper
 from .style.tokens import XS, M, S
 from .themes import Palette, liveries, remember_theme, saved_choice
 from .trail import draw_trail
-from .worksheet import WorksheetPage
 
 
 class MainWindow(QMainWindow):
@@ -165,40 +164,35 @@ class MainWindow(QMainWindow):
         elif not self.help.close() and len(self._trail) > 1:
             self._up_to(len(self._trail) - 2)
 
+    def current_page(self) -> QWidget:
+        """The underlying page behind Help, if Help is open."""
+        return self._page
+
+    def _go(
+        self, character: str | None, slot: str | None, making: bool = False
+    ) -> None:
+        self.changes.flush_page()
+        self._remember_chapter()
+        self._character, self._slot, self._making = character, slot, making
+        self.redraw_in_place(keep_place=False)
+
     def _up_to(self, level: int) -> None:
-        """Show the page `level` crumbs along the trail: the Saga list is 0,
-        which closes the saga, the saga's own page 1, and a character's sheet
-        2, under their Worksheet. The last is the page Help is over."""
         if level == len(self._trail) - 1 and self.help.close():
             return
-        self._remember_chapter()
-        self._slot, self._making = None, False
-        if level < 2:
-            self._character = None
         if level == 0:
+            self.changes.flush_page()
             self._close_saga()
             self.in_joined = False
-        self.redraw_in_place(keep_place=False)
+        self._go(self._character if level >= 2 else None, None)
 
     def open_character(self, character_id: str) -> None:
-        """Show the sheet of the open saga's character with that id."""
-        self._remember_chapter()
-        self._character, self._slot, self._making = character_id, None, False
-        self.redraw_in_place(keep_place=False)
+        self._go(character_id, None)
 
     def open_worksheet(self, character_id: str) -> None:
-        """Show the Creation Worksheet of the open saga's character with that
-        id; their sheet if they have none."""
-        self._remember_chapter()
-        self._character, self._slot, self._making = character_id, None, True
-        self.redraw_in_place(keep_place=False)
+        self._go(character_id, None, making=True)
 
     def open_page(self, key: str) -> None:
-        """Show, over the open saga, `SAGA_CONTENT` or the page a feature added
-        to `SHELL_PAGES` under `key`; the saga's own page if there is none."""
-        self._remember_chapter()
-        self._character, self._slot, self._making = None, key, False
-        self.redraw_in_place(keep_place=False)
+        self._go(None, key)
 
     def focusNextPrevChild(self, next: bool) -> bool:
         """Tab and Shift+Tab go through the page before the window's own
@@ -236,6 +230,7 @@ class MainWindow(QMainWindow):
         super().changeEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        self.changes.flush_page()
         self.steps.cancel()
         self._close_saga()
         joined.close_session(self)
@@ -246,6 +241,7 @@ class MainWindow(QMainWindow):
     def open_saga(self, path: Path) -> None:
         """Open the saga at `path` and show its page; if it can't be opened
         or its page can't be read, say why over the Saga list."""
+        self.changes.flush_page()
         self._close_saga()
         self.in_joined = False
         try:
@@ -276,9 +272,8 @@ class MainWindow(QMainWindow):
             self.open_saga(Path(chosen))
 
     def _saga_changed(self) -> None:
-        """Draw the page again. A step open over it is a window of its own,
-        so it keeps what is typed in it."""
-        self.redraw_in_place()
+        """Draw the page again, waiting while a row context menu is open."""
+        self.changes.on_saga_changed()
 
     def redraw_in_place(self, *, keep_place: bool = True) -> None:
         """Draw the page on show again, as far down as it was with
@@ -379,12 +374,10 @@ class MainWindow(QMainWindow):
                     acts = self.open_character, changes.ask_new, portrait
                     to_content = partial(self.open_page, SAGA_CONTENT)
                     return SagaPage(front, p, *acts, to_content)
-                tables = changes.evaluate_drafts(made, reader, catalog) if made else {}
+                tables = changes.evaluate_tables(made, reader, catalog, before)
             if made is not None:
                 self._head(made, made.name, "Creation Worksheet")
-                ask = partial(changes.ask_making, made)
-                drafts = changes.drafts(made.id, tables)
-                return WorksheetPage(made, p, ask, drafts, before)
+                return changes.worksheet_page(made, tables, before)
             assert sheet is not None
             self._head(sheet, sheet.name)
             asks = changes.switch_mode, changes.ask_act, changes.change_portrait
@@ -433,15 +426,19 @@ class MainWindow(QMainWindow):
         return self.saga.writer.catalog_for(self.saga.reader)
 
     def _show(self, page: QWidget, *, turned: bool = False) -> None:
-        """Put `page` in place of the one on show. The keyboard stays on what it
-        was on, unless the page is `turned`, or no longer has it."""
         lost = widgets.has_focus(self._page)
         place = widgets.Place() if turned else widgets.focused(self._page)
+        fallback = None if turned else self.changes.fallback_focus(place)
+        self.changes.detach_page()
         widgets.clear_layout(self.sheet_layout)
         self._page = page
         self.sheet_layout.addWidget(page)
-        if (turned or lost) and not widgets.refocus(page, place):
-            widgets.focus_rail(page)
+        if turned or lost:
+            found = widgets.refocus(page, place) or (
+                fallback is not None and widgets.refocus(page, fallback)
+            )
+            if not found:
+                widgets.focus_rail(page)
 
     def crumb_names(self) -> list[str]:
         """The trail's pages, the one on show last."""

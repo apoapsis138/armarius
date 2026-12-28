@@ -34,28 +34,30 @@ from ..port import (
     Meter,
     Passage,
     Phrase,
+    Picked,
     SectionView,
     StepView,
+    Typed,
     WorksheetView,
+    XpRow,
     XpRows,
 )
 from ..rules import Check, Mark
-from .acts import list_buttons, table_section
+from .acts import list_buttons, table_section, wire_row_actions
 from .cards import PageHeader, as_written, edit_button
 from .markup_html import MARK_COLOURS
 from .picks import Pick, Picks, Shown
-from .places import at
+from .places import Place, at
 from .plain_text import set_plain_tooltip
 from .sections import dim_line, fact_grid, link_line, section
 from .sheet_parts import TextBlock
-from .step_abilities import AbilitiesTable, Drafts, xp_entries
+from .step_abilities import AbilitiesTable, TableActions
 from .style.pieces import scrolling_page, serif, text
 from .style.tokens import HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .widgets import Codex
 from .widgets.inspector import Manner
 from .widgets.ledgers import mark_key, rows_model, rows_view
-from .xp_table import grouped_names
 
 
 class WorksheetPage(QWidget):
@@ -67,13 +69,14 @@ class WorksheetPage(QWidget):
         sheet: WorksheetView,
         p: Palette,
         ask: Callable[[Act], None],
-        drafts: Drafts,
+        actions: TableActions,
         before: QWidget | None = None,
     ) -> None:
         super().__init__()
-        self.sheet, self.p, self.ask, self.drafts = sheet, p, ask, drafts
+        self.sheet, self.p, self.ask, self.table_actions = sheet, p, ask, actions
         self.header = PageHeader(sheet.name, sheet.subtitle, p, "character")
         self.codex = Codex(p, sheet.summary)
+        self.codex.before_turn = self._flush_on_turn
         entries: dict[Pick, Entry] = {}
         shown: dict[str, Shown] = {}
         self._tables: dict[str, XpRows] = {}
@@ -88,7 +91,7 @@ class WorksheetPage(QWidget):
                         citation=fact.citation,
                         details=fact.details,
                     )
-            for listed in (*step.sections, *filter(None, (step.listed,))):
+            for listed in step.sections:
                 shown[listed.key] = Shown(manner=Manner(bold=True))
                 for entry in listed.entries:
                     entries[Pick(listed.key, entry.key)] = entry
@@ -96,7 +99,7 @@ class WorksheetPage(QWidget):
                 bought = Manner(bold=True, together=2, source="none", under=step.title)
                 shown[step.key] = Shown(manner=bought)
                 stage_id = step.table.stage_id
-                current = drafts.initial.get(stage_id) or step.table.initial_rows()
+                current = actions.initial.get(stage_id) or step.table.initial_rows()
                 self._tables[stage_id] = current
                 entries |= xp_entries(step.key, current.rows)
         self.picks = Picks(self.codex, entries, shown)
@@ -147,6 +150,56 @@ class WorksheetPage(QWidget):
     def _turn_to(self, title: str) -> None:
         self.codex.open_chapter(title)
 
+    def _active_table(self) -> AbilitiesTable | None:
+        current = self.codex.pages.currentWidget()
+        return None if current is None else current.findChild(AbilitiesTable)
+
+    def _flush_on_turn(self) -> None:
+        self.flush_edit()
+        table = self._active_table()
+        if table is None or not table.editing.added:
+            return
+        old = self.codex.pages.currentIndex()
+        if 0 <= old < len(self.sheet.steps):
+            step = self.sheet.steps[old]
+            if step.table is not None:
+                table.detach()
+                self.picks.clear_listed(step.key)
+                self._tables[step.table.stage_id] = step.table.initial_rows()
+                self.codex.rebuild_later(old, partial(self._step, step))
+
+    def fallback_focus(self, place: Place) -> Place | None:
+        table = self._active_table()
+        return None if table is None else table.fallback_place(place)
+
+    def flush_edit(self) -> bool:
+        """Commit any open in-place edit on the active step; False if refused."""
+        table = self._active_table()
+        return True if table is None else table.flush_all()
+
+    def transient_state(self) -> dict[str, Typed]:
+        """The active step's live edit and held 0-xp rows, to carry across an
+        in-place redraw on the same step."""
+        table = self._active_table()
+        if table is None:
+            return {}
+        if not (table.editing.xp or table.editing.specialties or table.editing.added):
+            return {}
+        return {table.table.stage_id: table.editing}
+
+    def hold_added(self, stage_id: str, picked: Picked) -> bool:
+        """Keep a newly picked 0-xp Ability on the active step if it matches."""
+        table = self._active_table()
+        if table is None or table.table.stage_id != stage_id:
+            return False
+        table.hold_added(picked)
+        return True
+
+    def detach(self) -> None:
+        """Disable teardown focus saves before this page is replaced."""
+        for table in self.findChildren(AbilitiesTable):
+            table.detach()
+
     def _step(self, step: StepView) -> QWidget:
         p = self.p
         points = BudgetView(p, self.picks.chooser(f"fact:{step.key}"))
@@ -166,10 +219,10 @@ class WorksheetPage(QWidget):
                     step.table,
                     current,
                     p,
-                    self.drafts,
+                    self.table_actions,
                     self.picks,
                     points.show_budget,
-                    self._remove,
+                    self.ask,
                 )
             )
             rows = xp_entries(step.key, current.rows)
@@ -180,35 +233,17 @@ class WorksheetPage(QWidget):
                 entries=tuple(rows.values()),
             )
             buttons += list_buttons(
-                paid, p, self.picks, self.ask, _takes_off, labels=("Edit…",)
+                paid, p, self.picks, self.ask, labels=("Edit…", "Delete")
             )
-        if (listed := step.listed) is not None:
-            buttons = self._listed_with(listed, parts) + buttons
         return scrolling_page(
             p,
             section(step.title, p, *parts, buttons=buttons),
             *(
-                table_section(
-                    each, p, self.picks, self.ask, self._listed(each), but=_takes_off
-                )
+                table_section(each, p, self.picks, self.ask, self._listed(each))
                 for each in step.sections
             ),
             section("Creation Checks", p, checks_view(step.checks, p)),
         )
-
-    def _listed_with(
-        self, listed: SectionView, parts: list[QWidget]
-    ) -> list[QPushButton]:
-        """Put what the step itself lists after its other `parts`; the buttons
-        for it."""
-        p, picks = self.p, self.picks
-        if listed.entries:
-            view = grouped_names(listed, p, picks.chooser(listed.key))
-            picks.listed(listed.key, partial(mark_key, view))
-            parts.append(at(view, listed.key))
-        else:
-            parts.append(dim_line(listed.empty, p))
-        return list_buttons(listed, p, picks, self.ask, labels=listed.entry_acts)
 
     def _act(self, step: StepView, act: Act) -> QPushButton:
         icon: Concept = "saga" if act.intent == "move_to_play" else "edit"
@@ -216,32 +251,24 @@ class WorksheetPage(QWidget):
         return at(button, step.key, act.label)
 
     def _listed(self, listed: SectionView) -> QWidget:
-        """A section of the step as a table, the last of its columns a number.
-        One that can be taken off ends in a × to do it."""
+        """A section of the step as a table, the last of its columns a number."""
+        if not listed.entries and listed.empty:
+            return dim_line(listed.empty, self.p)
         columns, numeric = listed.columns, {len(listed.columns) - 1}
-        removes = {
-            row: act
-            for row, entry in enumerate(listed.entries)
-            for act in entry.acts
-            if _takes_off(act)
-        }
         rows = [(entry.key, entry.cells) for entry in listed.entries]
-        model = rows_model((*columns, *([""] if removes else [])), rows, numeric)
-        view = rows_view(model, self.p, self.picks.chooser(listed.key), stretch=0)
-        for row, act in removes.items():
-            view.setIndexWidget(model.index(row, len(columns)), self._remove(act))
+        model = rows_model(columns, rows, numeric)
+        choose = self.picks.chooser(listed.key)
+        view = rows_view(model, self.p, choose, stretch=0)
         view.setAccessibleName(listed.title)
         self.picks.listed(listed.key, partial(mark_key, view))
+        wire_row_actions(
+            view,
+            {entry.key: entry.acts for entry in listed.entries},
+            [(act.label, partial(self.ask, act)) for act in listed.acts],
+            self.ask,
+            choose,
+        )
         return at(view, listed.key)
-
-    def _remove(self, act: Act) -> QPushButton:
-        button = QPushButton("×")
-        button.setCursor(Qt.CursorShape.PointingHandCursor)
-        words = act.in_full.replace("Delete", "Remove", 1)
-        button.setAccessibleName(words)
-        set_plain_tooltip(button, words)
-        button.clicked.connect(partial(self.ask, act))
-        return button
 
     def set_compact(self, compact: bool) -> None:
         """Take less height, for a short window."""
@@ -249,8 +276,14 @@ class WorksheetPage(QWidget):
         self.codex.set_compact(compact)
 
 
-def _takes_off(act: Act) -> bool:
-    return act.intent == "take_off"
+def xp_entries(step: str, rows: tuple[XpRow, ...]) -> dict[Pick, Entry]:
+    """Each row of a step's table, as the Inspector shows it."""
+    return {
+        Pick(step, row.key): Entry(
+            key=row.key, cells=(row.name,), details=row.details, acts=row.acts
+        )
+        for row in rows
+    }
 
 
 def step_mark(mark: Mark, p: Palette) -> QIcon:

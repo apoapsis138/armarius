@@ -12,15 +12,17 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
-from conftest import new_saga, writer_on
+from conftest import assert_refused_unchanged, new_saga, writer_on
 
 from armarius.commands import (
     LEFT_TO_HOST,
     PERMISSIONS,
+    AbilitySpend,
     Actor,
     AdvanceSeason,
     Applied,
     Change,
+    ChangeEvent,
     Command,
     Create,
     Desk,
@@ -33,7 +35,9 @@ from armarius.commands import (
     Rule,
     SagaCommand,
     Seat,
+    SetCreationXp,
     SingleWriter,
+    SpendCreationXp,
     UndoSeason,
     WholeSaga,
 )
@@ -741,3 +745,178 @@ def test_warning_excludes_deletions_made_during_the_advance_itself(
 
     assert isinstance(warning, NeedsConfirmation)
     assert warning.changed_records == ("cov-1",)
+
+
+def _set_xp(
+    writer: SingleWriter,
+    path: Path,
+    actor: Actor,
+    character_id: str,
+    amount: int,
+) -> Result:
+    with SagaReader.open(path) as saga:
+        ver = saga.get(Character, character_id).version
+    return writer.submit(
+        SetCreationXp(
+            actor=actor,
+            read=RecordsRead({character_id: ver}),
+            character_id=character_id,
+            budget="stage_childhood",
+            spends=(AbilitySpend(target="ab_awareness", amount=amount),),
+        )
+    ).result(10)
+
+
+def test_non_diary_storyguide_creation_spend_triggers_left_to_host_across_restart(
+    autumn: Path,
+):
+    """A host or second storyguide's non-Diary creation-xp edit after a season
+    advance leaves UndoSeason LEFT_TO_HOST for another storyguide seat even
+    after a writer restart, while the same seat's own non-Diary edit asks only
+    for confirmation and Undo clears the tracking table cleanly."""
+    with SagaStore.open(autumn) as store, store.write() as tx:
+        tx.put(
+            Character(
+                id="ch-make",
+                name="Jocosa",
+                play_state="In Creation",
+                owner="ana",
+                known=True,
+            )
+        )
+
+    # 1. Host desk non-Diary creation spend -> LEFT_TO_HOST for sg1 after restart.
+    with writer_on(autumn, permissions=_TEST_PERMISSIONS) as w1:
+        w1.admit("sg1", "storyguide")
+        assert isinstance(advance(w1, autumn, actor=Seat("sg1")), Applied)
+        with SagaReader.open(autumn) as saga:
+            advance_counter = saga.change_counter
+            diary_after_advance = saga.diary()
+        # Refused spend writes nothing and leaves no storyguide_change row.
+        with SagaReader.open(autumn) as saga:
+            ver = saga.get(Character, "ch-make").version
+        assert_refused_unchanged(
+            w1,
+            autumn,
+            lambda: w1.submit(
+                SpendCreationXp(
+                    actor=Desk(),
+                    read=RecordsRead({"ch-make": ver}),
+                    character_id="ch-make",
+                    budget="stage_childhood",
+                    target="ab_elsewhere",
+                    amount=5,
+                )
+            ).result(10),
+            reason="invalid",
+        )
+        # No-op SetCreationXp (0 when already 0) changes nothing.
+        noop = _set_xp(w1, autumn, Desk(), "ch-make", 0)
+        assert isinstance(noop, Applied) and noop.event is None
+        with SagaReader.open(autumn) as saga:
+            assert not saga.other_storyguide_changed_since(advance_counter, "sg1")
+
+        # Real host spend: writes no Diary entry, but persists storyguide_change.
+        applied = _set_xp(w1, autumn, Desk(), "ch-make", 10)
+        assert isinstance(applied, Applied) and applied.event is not None
+        with SagaReader.open(autumn) as saga:
+            assert saga.diary() == diary_after_advance
+
+    with writer_on(autumn, permissions=_TEST_PERMISSIONS) as w2:
+        w2.admit("sg1", "storyguide")
+        assert_refused_unchanged(
+            w2,
+            autumn,
+            lambda: w2.submit(UndoSeason(actor=Seat("sg1"))).result(10),
+            reason=LEFT_TO_HOST,
+            match="leave this undo to the host",
+        )
+        # Host can still confirm and undo, which clears storyguide_change.
+        warn = w2.submit(UndoSeason(actor=Desk())).result(10)
+        assert isinstance(warn, NeedsConfirmation)
+        assert warn.changed_records == ("ch-make",)
+        undone = w2.submit(
+            UndoSeason(actor=Desk(), confirm_at=warn.change_counter)
+        ).result(10)
+        assert isinstance(undone, Applied)
+
+    # 2. sg1's own non-Diary spend -> NeedsConfirmation (not LEFT_TO_HOST);
+    #    sg2's non-Diary spend -> LEFT_TO_HOST for sg1 across restart;
+    #    host Undo clears sg2's storyguide_change row cleanly.
+    with writer_on(autumn, permissions=_TEST_PERMISSIONS) as w3:
+        w3.admit("sg1", "storyguide")
+        w3.admit("sg2", "storyguide")
+        assert isinstance(advance(w3, autumn, actor=Seat("sg1")), Applied)
+        with SagaReader.open(autumn) as saga:
+            second_advance = saga.change_counter
+        assert isinstance(_set_xp(w3, autumn, Seat("sg1"), "ch-make", 15), Applied)
+        own_warn = w3.submit(UndoSeason(actor=Seat("sg1"))).result(10)
+        assert isinstance(own_warn, NeedsConfirmation)
+        assert own_warn.changed_records == ("ch-make",)
+        assert isinstance(_set_xp(w3, autumn, Seat("sg2"), "ch-make", 20), Applied)
+
+    with writer_on(autumn, permissions=_TEST_PERMISSIONS) as w4:
+        w4.admit("sg1", "storyguide")
+        assert_refused_unchanged(
+            w4,
+            autumn,
+            lambda: w4.submit(UndoSeason(actor=Seat("sg1"))).result(10),
+            reason=LEFT_TO_HOST,
+        )
+        host_warn = w4.submit(UndoSeason(actor=Desk())).result(10)
+        assert isinstance(host_warn, NeedsConfirmation)
+        assert isinstance(
+            w4.submit(
+                UndoSeason(actor=Desk(), confirm_at=host_warn.change_counter)
+            ).result(10),
+            Applied,
+        )
+        # Excluding the host's own Undo Diary entry (`actor == ""`), no
+        # storyguide_change row for sg2 remains after Undo.
+        with SagaReader.open(autumn) as saga:
+            assert not saga.other_storyguide_changed_since(second_advance, "")
+
+
+def test_non_diary_player_creation_spend_still_requires_undo_confirmation(
+    autumn: Path,
+):
+    """A player's post-advance creation-xp edit writes no Diary entry, still
+    emits a ChangeEvent, asks sg1 for confirmation (not LEFT_TO_HOST), and
+    restores cleanly when sg1 confirms Undo."""
+    with SagaStore.open(autumn) as store, store.write() as tx:
+        tx.put(
+            Character(
+                id="ch-make",
+                name="Jocosa",
+                play_state="In Creation",
+                owner="ana",
+                known=True,
+            )
+        )
+
+    with writer_on(autumn, permissions=_TEST_PERMISSIONS) as w:
+        events: list[ChangeEvent] = []
+        w.on_change(events.append)
+        w.admit("sg1", "storyguide")
+        w.admit("ana", "player")
+        assert isinstance(advance(w, autumn, actor=Seat("sg1")), Applied)
+        with SagaReader.open(autumn) as saga:
+            diary_after_advance = saga.diary()
+
+        events.clear()
+        applied = _set_xp(w, autumn, Seat("ana"), "ch-make", 15)
+        assert isinstance(applied, Applied) and applied.event is not None
+        assert len(events) == 1 and "ch-make" in events[0].records
+        with SagaReader.open(autumn) as saga:
+            assert saga.diary() == diary_after_advance
+
+        warn = w.submit(UndoSeason(actor=Seat("sg1"))).result(10)
+        assert isinstance(warn, NeedsConfirmation)
+        assert warn.changed_records == ("ch-make",)
+
+        undone = w.submit(
+            UndoSeason(actor=Seat("sg1"), confirm_at=warn.change_counter)
+        ).result(10)
+        assert isinstance(undone, Applied)
+        with SagaReader.open(autumn) as saga:
+            assert saga.get(Character, "ch-make").record.abilities == ()

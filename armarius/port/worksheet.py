@@ -6,9 +6,8 @@ Pattern: Read Model, as a sheet's view is.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
-from typing import Final
 
 from ..catalog import Catalog
 from ..rules import (
@@ -27,7 +26,6 @@ from ..rules import (
     has_apprenticeship,
     is_abandoned_apprentice,
     is_begun,
-    label_of,
     minor_flaws,
     points_held,
     shared_apprenticeship,
@@ -49,7 +47,7 @@ from .creation import (
     subject,
 )
 from .description import house_fact, origin_fact, personality_traits, reputations
-from .forms import Act, Asked, FormRequest
+from .forms import Act
 from .houses import still_to_come
 from .identity import concept_step_acts
 from .sheet import (
@@ -62,17 +60,12 @@ from .sheet import (
     Summary,
 )
 from .taking import SIDES, AddVirtuesForm, entry_acts
-from .traits import finishing_list
+from .traits import finishing_sections
 from .views import PAIRED, virtues_and_flaws
 from .xp_table import (
-    Changed,
     Phrase,
-    Typed,
-    Unsaved,
     XpTableView,
     budget_of,
-    save_all,
-    unsaved,
     xp_steps,
     xp_table_view,
 )
@@ -93,8 +86,6 @@ class StepView:
     #: What the other steps still have to say, before the last is taken.
     review: Passage | None = None
     sections: tuple[SectionView, ...] = ()
-    #: What the step itself lists, its buttons among the step's own.
-    listed: SectionView | None = None
     #: What the step's points are typed in, if they are.
     table: XpTableView | None = None
     acts: tuple[Act, ...] = ()
@@ -335,7 +326,7 @@ def _virtues_and_flaws(found: Subject) -> Iterator[SectionView]:
             title=side,
             columns=columns,
             entries=tuple(_priced(entry) for entry in entries if entry.group == kind),
-            entry_acts=("Edit…",),
+            entry_acts=("Edit…", "Delete"),
             acts=(
                 Act(
                     label=f"Add {side}…",
@@ -381,7 +372,7 @@ def _finishing(found: Subject, steps: tuple[StepView, ...]) -> StepView:
             ),
         ),
         review=Passage(title="Review", lines=review or ("every check passes",)),
-        listed=finishing_list(
+        sections=finishing_sections(
             found,
             personality_traits(found.viewed),
             reputations(found.viewed),
@@ -394,68 +385,3 @@ def _finishing(found: Subject, steps: tuple[StepView, ...]) -> StepView:
             ),
         ),
     )
-
-
-#: How many lines a list in a box has at most.
-_LISTED: Final = 10
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class SaveBeforePlayForm:
-    """Whether to save what is typed on a character's Worksheet before they
-    move to In Play, which drops it. It asks nothing if there is nothing to
-    save, and it only saves: moving them is for `MoveToPlayForm`."""
-
-    character_id: str
-    #: What is typed and not saved, by its step's key.
-    typed: Mapping[str, Typed]
-
-    def request(
-        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
-    ) -> FormRequest | None:
-        with saga.snapshot():
-            found = subject(saga, viewer, self.character_id, catalog)
-            if found is None or not (steps := unsaved(found, self.typed)):
-                return None
-            made = character_worksheet(saga, viewer, self.character_id, catalog)
-        if made is None:
-            return None
-        passages = (_unsaved_rows(found, steps), *_recap(made))
-        return FormRequest(
-            title=f"Move {called(found.seen)} to In Play?",
-            asks=lambda _: Asked(questions=(), passages=passages),
-            build=lambda _: save_all(found, steps),
-            confirm="Save and Move",
-            instead="Move Without Saving",
-        )
-
-
-def _unsaved_rows(found: Subject, steps: Unsaved) -> Passage:
-    def names(rows: tuple[Changed, ...]) -> str:
-        held = (row.ability for row in rows)
-        return ", ".join(
-            sorted(label_of(found.context, "abilities", a.id, a.detail) for a in held)
-        )
-
-    lines = (f"{stage.label()}: {names(rows)}" for stage, rows in steps)
-    return Passage(
-        title="☞ Not saved on the Worksheet",
-        lines=(*lines, "Moving to In Play drops them."),
-    )
-
-
-def _recap(made: WorksheetView) -> Iterator[Passage]:
-    """How creation stands as saved: what breaks a rule, then what is still to
-    do or advised."""
-    checks = [check for step in made.steps for check in step.checks]
-    for title, marks in (
-        ("Against the rules", ("✘",)),
-        ("Not yet done (fine)", ("○", "☞")),
-    ):
-        said = [
-            f"{check.mark} {check.step}" + (f": {check.words}" if check.words else "")
-            for check in checks
-            if check.mark in marks
-        ]
-        if said:
-            yield Passage(title=f"{title} ({len(said)})", lines=(*said[:_LISTED],))

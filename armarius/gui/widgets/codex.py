@@ -104,6 +104,8 @@ class Codex(QSplitter):
         #: A row whose builder failed during mouse press so release's `clicked`
         #: signal does not immediately re-run the same failing builder.
         self._skip_next_click: int | None = None
+        #: Optional hook run before turning to another chapter.
+        self.before_turn: Callable[[], None] | None = None
         self.rail.currentRowChanged.connect(self._turn_to)
         self.rail.clicked.connect(self._retry_clicked)
         self.setHandleWidth(1)
@@ -378,11 +380,22 @@ class Codex(QSplitter):
         if row in self._later and row == self.rail.currentRow():
             self._turn_to(row)
 
+    def rebuild_later(self, row: int, build: Callable[[], QWidget]) -> None:
+        """Discard the built chapter at `row` so turning back calls `build`."""
+        if (old := self.pages.widget(row)) is None:
+            return
+        self._later[row] = build
+        self.pages.insertWidget(row, QWidget())
+        self.pages.removeWidget(old)
+        old.deleteLater()
+
     def _turn_to(self, row: int) -> None:
         if self._held:
             # Only the place: the chapter is built when the page settles.
             self.pages.setCurrentIndex(row)
             return
+        if self.before_turn is not None:
+            self.before_turn()
 
         def turn() -> QWidget | None:
             try:

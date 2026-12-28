@@ -34,6 +34,7 @@ from armarius.commands import (
 )
 from armarius.port import (
     DeleteAbilityForm,
+    Edit,
     EditAbilityForm,
     EditCharacteristicsForm,
     FormRequest,
@@ -41,7 +42,6 @@ from armarius.port import (
     MoveToPlayForm,
     OneAbilityForm,
     Picked,
-    SaveBeforePlayForm,
     StepView,
     Told,
     Typed,
@@ -51,13 +51,11 @@ from armarius.port import (
     XpTableView,
     character_sheet,
     character_worksheet,
-    renamed_rows,
+    xp_row_command,
     xp_table_add,
-    xp_table_command,
     xp_table_rows,
 )
 from armarius.port.forms import ActForm, Answer
-from armarius.port.xp_table import Edit
 from armarius.records import (
     AbilityXp,
     Character,
@@ -158,20 +156,29 @@ def _table_rows(
     return result
 
 
-def _table_command(
+def _row_save(
     path: Path,
     viewer: Viewer,
     step: str,
-    typed: Typed,
+    key: str,
     *,
-    version: int | None = None,
+    xp: Edit[int] | None = None,
+    specialty: Edit[str] | None = None,
+    added: tuple[Picked, ...] = (),
     catalog: Catalog = CATALOG,
-) -> Command | None:
+) -> XpTableSave:
     with SagaReader.open(path) as saga:
-        pinned = saga.get(Character, "ch-nova").version if version is None else version
-        return xp_table_command(
-            saga, viewer, "ch-nova", step, catalog, typed, version=pinned
-        ).command
+        return xp_row_command(
+            saga,
+            viewer,
+            "ch-nova",
+            step,
+            catalog,
+            key=key,
+            xp=xp,
+            specialty=specialty,
+            added=added,
+        )
 
 
 def _table_add(
@@ -259,7 +266,10 @@ def _shows(path: Path, viewer: Viewer) -> None:
     assert (lore.xp, twin.xp, lore.total, twin.total) == (5, 0, 5, 5)
     # What the catalog has nothing for is listed, and can't be bought.
     assert not rows["ab_lost"].is_open and not rows["ab_lost"].is_known
-    assert _table_command(path, viewer, LATER, Typed()) is None
+    assert (
+        _row_save(path, viewer, LATER, "ab_awareness", xp=Edit(over=5, now=5))
+        == XpTableSave()
+    )
     # All of one taken back is none of it, not the other one's.
     emptied = _table_rows(
         path, viewer, LATER, Typed().with_xp("ab_area_lore Rhine", 5, 0)
@@ -293,9 +303,10 @@ def _offers(path: Path, viewer: Viewer) -> None:
 
 
 def _saves(path: Path, viewer: Viewer) -> None:
-    """What the table and the forms make is what the writer keeps."""
+    """What the table and the forms make is what the writer keeps, one row at a time."""
     # What is typed shows what saving it would make of it.
-    typed = Typed(added=(("ab_swim", ""), ("ab_area_lore", "Alps")))
+    added: tuple[Picked, ...] = (("ab_swim", ""), ("ab_area_lore", "Alps"))
+    typed = Typed(added=added)
     for key, over, xp in (
         ("ab_area_lore rhine", 0, 25),
         ("ab_awareness", 5, 0),
@@ -314,35 +325,76 @@ def _saves(path: Path, viewer: Viewer) -> None:
     # Its details are what is saved, whatever is typed.
     assert facts["Spent on it"] == "Early Childhood 10, Later Life 5"
 
-    # Typed on both steps, and not saved before the character changes.
-    late = Typed().with_xp("ab_awareness", 5, 3)
-    kept = Typed(added=(("ab_area_lore", "Alps"),))
-    kept = kept.with_xp("ab_area_lore alps", 0, 10)
-    kept = kept.with_specialty("ab_area_lore alps", "", "passes")
+    # Typing a Specialty on a held 0-xp row before xp stays held (no failing Command).
+    assert (
+        _row_save(
+            path,
+            viewer,
+            LATER,
+            "ab_swim",
+            specialty=Edit(over="", now="diving"),
+            added=(("ab_swim", ""),),
+        )
+        == XpTableSave()
+    )
 
-    save = _table_command(path, viewer, LATER, typed)
-    assert save is not None
     with writer_on(path) as writer:
         writer.admit("ana", "player")
-        assert isinstance(writer.submit(save).result(10), Applied)
-        again = writer.submit(save).result(10)
-        assert isinstance(again, Refused) and again.reason == "stale"
+        for key, xp_edit, spec_edit, row_added in (
+            ("ab_area_lore rhine", Edit(over=0, now=25), None, ()),
+            ("ab_awareness", Edit(over=5, now=0), None, ()),
+            (
+                "ab_swim",
+                Edit(over=0, now=5),
+                Edit(over="", now=" diving "),
+                (("ab_swim", ""),),
+            ),
+            (
+                "ab_area_lore alps",
+                Edit(over=0, now=5),
+                None,
+                (("ab_area_lore", "Alps"),),
+            ),
+        ):
+            prepared = _row_save(
+                path,
+                viewer,
+                LATER,
+                key,
+                xp=xp_edit,
+                specialty=spec_edit,
+                added=row_added,
+            )
+            assert prepared.command is not None and prepared.refused is None
+            assert isinstance(writer.submit(prepared.command).result(10), Applied)
+        # Re-submitting the last Command against the old version is stale.
+        assert prepared.command is not None
+        assert_refused_unchanged(writer, path, prepared.command, reason="stale")
         held = {(a.id, a.detail): a for a in _nova(path).abilities}
         assert held["ab_area_lore", "rhine"].xp == 30
         assert held["ab_area_lore", "Rhine"] == NOVA.abilities[2]
         assert held["ab_awareness", ""].xp == 10
         assert (held["ab_swim", ""].xp, held["ab_swim", ""].specialty) == (5, "diving")
 
-        # What was typed over something since saved isn't put back over it.
-        assert _table_command(path, viewer, LATER, late) is None
+        # Baseline conflict on the same value is refused as stale (never dropped silently).
+        stale_aw = _row_save(
+            path, viewer, LATER, "ab_awareness", xp=Edit(over=5, now=3)
+        )
+        assert stale_aw.command is None and stale_aw.refused is not None
+        assert stale_aw.refused.reason == "stale"
+        # A vanished / renamed row key is also refused as stale.
+        gone = _row_save(
+            path, viewer, LATER, "ab_area_lore gone", xp=Edit(over=5, now=10)
+        )
+        assert gone.command is None and gone.refused is not None
+        assert gone.refused.reason == "stale"
+        # Evaluating a stale Typed drops the stale edit and shows what is saved.
+        late = Typed().with_xp("ab_awareness", 5, 3)
         assert _shown_xp(path, viewer, LATER, late)["ab_awareness"] == 0
-        # Nor does it move to another row, once its own is gone.
-        gone = {"ab_area_lore alps": Edit(over=5, now=10)}
-        assert _table_command(path, viewer, LATER, Typed(xp=gone)) is None
-        held_once = {"ab_area_lore ALPS": Edit(over=0, now=15)}
-        gone_draft = Typed(added=(("ab_area_lore", "ALPS"),), xp=held_once)
-        assert _table_command(path, viewer, CHILDHOOD, gone_draft) is None
-        # The rest stays typed, under the name the Ability now has.
+        # An added row's key matches the Ability's saved casing once saved.
+        kept = Typed(added=(("ab_area_lore", "Alps"),))
+        kept = kept.with_xp("ab_area_lore alps", 0, 10)
+        kept = kept.with_specialty("ab_area_lore alps", "", "passes")
         alps = {
             row.key: row for row in _table_rows(path, viewer, CHILDHOOD, kept).rows
         }["ab_area_lore Alps"]
@@ -543,74 +595,6 @@ def test_moving_to_play_is_held_only_by_a_saga_that_enforces_the_rules(
     assert _nova(path).play_state == "In Creation"
 
 
-def test_what_is_typed_on_every_step_is_told_of_and_saved_before_play(
-    tmp_path: Path,
-) -> None:
-    # A Virtue no Flaw pays for breaks a rule.
-    virtues = (TakenEntry(id="vf_tough"),)
-    path = new_saga(tmp_path, replace(NOVA, virtues_and_flaws=virtues))
-    # Swim's Specialty is typed on the step before the one that gives it xp, and
-    # Awareness has its xp moved from one step to the other.
-    swim = Typed(added=(("ab_swim", ""),))
-    early = swim.with_specialty("ab_swim", "", "diving").with_xp("ab_awareness", 10, 0)
-    late = (
-        swim.with_xp("ab_swim", 0, 5)
-        .with_xp("ab_awareness", 5, 15)
-        .with_xp("ab_area_lore Rhine", 5, 0)
-    )
-
-    def form(typed: Mapping[str, Typed]) -> SaveBeforePlayForm:
-        return SaveBeforePlayForm(character_id="ch-nova", typed=typed)
-
-    # An Ability added with nothing typed for it is nothing to save.
-    for nothing in ({}, {LATER: swim}):
-        assert _asked(path, ANA, form(nothing)) is None
-    typed = {CHILDHOOD: early, LATER: late}
-    assert _asked(path, BEN, form(typed)) is None
-    request = _asked(path, ANA, form(typed))
-    assert request is not None
-    assert (request.title, request.instead, request.confirm) == (
-        "Move Nova to In Play?",
-        "Move Without Saving",
-        "Save and Move",
-    )
-    unsaved, *recap = request.asked().passages
-    assert unsaved.title == "☞ Not saved on the Worksheet"
-    assert unsaved.lines == (
-        "Early Childhood: Awareness, Swim",
-        "Later Life: Area Lore: Rhine, Awareness, Swim",
-        "Moving to In Play drops them.",
-    )
-    # The checks are of what is saved, at most ten of each kind.
-    made = _worksheet(path, ANA)
-    assert made is not None
-    marks = "".join(check.mark for step in made.steps for check in step.checks)
-    broken, undone = marks.count("✘"), marks.count("○") + marks.count("☞")
-    assert broken and undone
-    assert [(each.title, len(each.lines)) for each in recap] == [
-        (f"Against the rules ({broken})", min(broken, 10)),
-        (f"Not yet done (fine) ({undone})", min(undone, 10)),
-    ]
-
-    with writer_on(path) as writer:
-        writer.admit("ana", "player")
-        saved = writer.submit(request.command({})).result(10)
-        assert isinstance(saved, Applied), saved
-    nova = _nova(path)
-    held = {(each.id, each.detail): each for each in nova.abilities}
-    assert (held["ab_swim", ""].xp, held["ab_swim", ""].specialty) == (5, "diving")
-    assert held["ab_awareness", ""].xp == 15
-    assert ("ab_area_lore", "Rhine") not in held
-    assert held["ab_area_lore", "rhine"] == NOVA.abilities[3]
-    assert nova.creation_ledger == (
-        _spent(NATIVE, "ab_living_language", 75, "German"),
-        _spent(LATER, "ab_awareness", 15),
-        _spent(LATER, "ab_swim", 5),
-    )
-    assert nova.play_state == "In Creation"
-    assert _asked(path, ANA, form(typed)) is None
-
-
 @pytest.mark.parametrize("viewer", [DESKTOP, ANA], ids=["desk", "seat"])
 def test_an_ability_is_edited_and_deleted_from_its_row(
     tmp_path: Path, viewer: Viewer
@@ -645,23 +629,6 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
         "Delete Awareness?",
         "Nova loses Later Life's 5 xp in it. Early Childhood's 10 xp stays.",
     )
-    # Typed in the row, and in another, before it goes by its new name.
-    over = {
-        "ab_area_lore Rhine": Edit(over=5, now=15),
-        "ab_awareness": Edit(over=5, now=30),
-        "ab_swim": Edit(over=0, now=5),
-    }
-    typed = Typed(xp=over, added=(("ab_swim", ""), ("ab_area_lore", "RHINE")))
-    rhine, alps = ("ab_area_lore", "Rhine"), ("ab_area_lore", "Alps")
-    typed = typed.renamed(rhine, alps, ())
-    # On the other step both were added, before either was saved.
-    over = {
-        "ab_area_lore rhine": Edit(over=0, now=10),
-        "ab_area_lore alps": Edit(over=0, now=20),
-    }
-    early = Typed(xp=over, added=(("ab_area_lore", "RHINE"), alps)).renamed(
-        rhine, alps, ()
-    )
 
     with writer_on(path) as writer:
         writer.admit("ana", "player")
@@ -688,12 +655,6 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
             *NOVA.creation_ledger[:2],
             _spent(LATER, "ab_area_lore", 5, "Alps"),
         )
-        # Every other row typed in stays, and the one deleted is as saved.
-        xp = _shown_xp(path, viewer, LATER, typed)
-        assert xp["ab_area_lore Alps"] == 15 and xp["ab_swim"] == 5
-        assert (xp["ab_awareness"], xp["ab_area_lore rhine"]) == (0, 0)
-        xp = _shown_xp(path, viewer, CHILDHOOD, early)
-        assert xp["ab_area_lore Alps"] == 10 and "ab_area_lore alps" not in xp
         # The one still called rhine isn't the one the old row was about.
         for form in later["ab_area_lore Rhine"].values():
             assert _asked(path, viewer, form) is None
@@ -710,46 +671,13 @@ def test_an_ability_is_edited_and_deleted_from_its_row(
     assert _asked(path, BEN, EditAbilityForm(**_AWARENESS)) is None
 
 
-def test_a_rename_moves_only_what_was_typed_in_that_row(tmp_path: Path) -> None:
-    """The other of two that differ only in case keeps its own, whatever was
-    typed or added on the step."""
-    path = new_saga(tmp_path, NOVA)
-    renaming = RenameAbility(
-        actor=Desk(),
-        read=RecordsRead({"ch-nova": 1}),
-        character_id="ch-nova",
-        target="ab_area_lore",
-        detail="Rhine",
-        to="Alps",
-    )
-    lore = "ab_area_lore"
-    own, twin = Edit(over=5, now=15), Edit(over=0, now=30)
-    both = {f"{lore} Rhine": own, f"{lore} rhine": twin}
-    forests = {f"{lore} rhine": Edit(over="", now="forests")}
-    typed = {
-        "both": Typed(xp=both, specialties=forests, added=((lore, "RHINE"),)),
-        "twin": Typed(xp={f"{lore} rhine": twin}, added=((lore, "RHINE"),)),
-        "new": Typed(xp={f"{lore} rhine": twin}, added=((lore, "Alps"),)),
-    }
-    with writer_on(path) as writer:
-        assert isinstance(writer.submit(renaming).result(10), Applied)
-    with SagaReader.open(path) as saga:
-        moved = renamed_rows(renaming, typed, saga, DESKTOP, CATALOG)
-    kept = {f"{lore} rhine": twin}
-    assert {step: each.xp for step, each in moved.items()} == {
-        "both": {**kept, f"{lore} Alps": own},
-        "twin": kept,
-        "new": kept,
-    }
-    assert moved["both"].specialties == forests
-
-
-def test_stateless_xp_table_evaluates_drafts_prunes_stale_edits_and_pins_version(
+def test_stateless_xp_table_evaluates_drafts_prunes_stale_edits_and_saves_by_row(
     tmp_path: Path,
 ) -> None:
     """`XpTableView` holds pure view data; stateless host evaluators compute
-    rows, drop stale edits on `Typed`, validate `Typed` inputs, and refuse stale
-    or closed-step saves explicitly without emitting an invalid Command."""
+    rows, drop stale edits on `Typed`, validate `Typed` inputs, read version
+    afresh per row while detecting per-field baseline conflicts, and refuse
+    unpermitted/In-Play saves explicitly."""
     path = new_saga(tmp_path, NOVA)
     later = _step(path, ANA, LATER)
     assert isinstance(later.table, XpTableView)
@@ -791,20 +719,42 @@ def test_stateless_xp_table_evaluates_drafts_prunes_stale_edits_and_pins_version
     with SagaReader.open(path) as saga:
         assert xp_table_rows(saga, BEN, "ch-nova", LATER, CATALOG, draft) is None
         assert xp_table_add(saga, BEN, "ch-nova", LATER, CATALOG, draft) is None
-        denied = xp_table_command(
-            saga, BEN, "ch-nova", LATER, CATALOG, draft, version=1
+        denied = xp_row_command(
+            saga,
+            BEN,
+            "ch-nova",
+            LATER,
+            CATALOG,
+            key="ab_awareness",
+            xp=Edit(over=5, now=15),
         )
-        closed = xp_table_command(
-            saga, ANA, "ch-nova", "vf_warrior", CATALOG, draft, version=1
+        closed = xp_row_command(
+            saga,
+            ANA,
+            "ch-nova",
+            "vf_warrior",
+            CATALOG,
+            key="ab_awareness",
+            xp=Edit(over=5, now=15),
         )
-        empty = xp_table_command(
-            saga, BEN, "ch-nova", LATER, CATALOG, Typed(), version=1
+        empty = xp_row_command(
+            saga,
+            BEN,
+            "ch-nova",
+            LATER,
+            CATALOG,
+            key="ab_awareness",
+            xp=Edit(over=5, now=5),
         )
     assert denied == closed and denied.refused is not None and denied.command is None
     assert empty == XpTableSave()
 
-    # Another seat renames Nova (version 1 -> 2): saving against version 1
-    # returns an explicit stale refusal instead of an invalid Command.
+    # Another seat renames Nova (version 1 -> 2), leaving Awareness at 5:
+    # `xp_row_command` reads version 2 afresh and succeeds since the baseline matches.
+    _check_fresh_version_conflicts_and_held_rows(path)
+
+
+def _check_fresh_version_conflicts_and_held_rows(path: Path) -> None:
     with writer_on(path) as writer:
         writer.admit("ana", "player")
         renamed = Put(
@@ -815,26 +765,105 @@ def test_stateless_xp_table_evaluates_drafts_prunes_stale_edits_and_pins_version
         )
         assert isinstance(writer.submit(renamed).result(10), Applied)
         with SagaReader.open(path) as saga:
-            stale_save = xp_table_command(
-                saga, ANA, "ch-nova", LATER, CATALOG, draft, version=later.table.version
+            fresh_save = xp_row_command(
+                saga,
+                ANA,
+                "ch-nova",
+                LATER,
+                CATALOG,
+                key="ab_awareness",
+                xp=Edit(over=5, now=15),
             )
-            fresh_save = xp_table_command(
-                saga, ANA, "ch-nova", LATER, CATALOG, draft, version=2
-            )
-        assert stale_save.command is None and stale_save.refused is not None
-        assert stale_save.refused.reason == "stale"
         assert fresh_save.command is not None and fresh_save.refused is None
         assert isinstance(writer.submit(fresh_save.command).result(10), Applied)
 
-    # Another seat edits Awareness while an older draft edits Awareness over 5:
-    # evaluating the stale draft drops the stale edit, and saving against
-    # version 1 returns an explicit stale refusal.
-    stale_only = Typed().with_xp("ab_awareness", 5, 20)
-    with SagaReader.open(path) as saga:
-        pruned = xp_table_rows(saga, ANA, "ch-nova", LATER, CATALOG, stale_only)
-        stale_conflict = xp_table_command(
-            saga, ANA, "ch-nova", LATER, CATALOG, stale_only, version=1
-        )
-    assert pruned is not None and not pruned.typed.xp
-    assert stale_conflict.command is None and stale_conflict.refused is not None
-    assert stale_conflict.refused.reason == "stale"
+        # An xp conflict leaves a Specialty edit over its own baseline valid.
+        with SagaReader.open(path) as saga:
+            stale_conflict = xp_row_command(
+                saga,
+                ANA,
+                "ch-nova",
+                LATER,
+                CATALOG,
+                key="ab_awareness",
+                xp=Edit(over=5, now=20),
+            )
+            spec_save = xp_row_command(
+                saga,
+                ANA,
+                "ch-nova",
+                LATER,
+                CATALOG,
+                key="ab_awareness",
+                specialty=Edit(over="", now="alertness"),
+            )
+            pruned = xp_table_rows(
+                saga,
+                ANA,
+                "ch-nova",
+                LATER,
+                CATALOG,
+                Typed().with_xp("ab_awareness", 5, 20),
+            )
+        assert pruned is not None and not pruned.typed.xp
+        assert stale_conflict.command is None and stale_conflict.refused is not None
+        assert stale_conflict.refused.reason == "stale"
+        assert spec_save.command is not None and spec_save.refused is None
+        assert isinstance(writer.submit(spec_save.command).result(10), Applied)
+
+        # On a held 0-xp row, Specialty alone waits until xp > 0 is typed too.
+        added = (("ab_swim", ""),)
+        with SagaReader.open(path) as saga:
+            held_spec = xp_row_command(
+                saga,
+                ANA,
+                "ch-nova",
+                LATER,
+                CATALOG,
+                key="ab_swim",
+                specialty=Edit(over="", now="diving"),
+                added=added,
+            )
+            vanished = xp_row_command(
+                saga,
+                ANA,
+                "ch-nova",
+                LATER,
+                CATALOG,
+                key="ab_area_lore Danube",
+                xp=Edit(over=0, now=5),
+            )
+            with_xp = xp_row_command(
+                saga,
+                ANA,
+                "ch-nova",
+                LATER,
+                CATALOG,
+                key="ab_swim",
+                xp=Edit(over=0, now=5),
+                specialty=Edit(over="", now="diving"),
+                added=added,
+            )
+        assert held_spec == XpTableSave()
+        assert vanished.command is None and vanished.refused is not None
+        assert vanished.refused.reason == "stale"
+        assert with_xp.command is not None and with_xp.refused is None
+        assert isinstance(writer.submit(with_xp.command).result(10), Applied)
+
+        # Moving Nova to In Play refuses further row saves as invalid.
+        move = _asked(path, DESKTOP, MoveToPlayForm(character_id="ch-nova"))
+        assert move is not None
+        assert isinstance(writer.submit(move.command({})).result(10), Applied)
+        with SagaReader.open(path) as saga:
+            in_play = xp_row_command(
+                saga,
+                ANA,
+                "ch-nova",
+                LATER,
+                CATALOG,
+                key="ab_awareness",
+                xp=Edit(over=15, now=20),
+            )
+        assert in_play.command is None and in_play.refused is not None
+        assert in_play.refused.reason == "invalid"
+        assert "In Play" in in_play.refused.words

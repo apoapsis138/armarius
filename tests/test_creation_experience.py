@@ -63,7 +63,6 @@ from armarius.commands import (
     RefundCreationXp,
     Refused,
     Result,
-    SetAllCreationXp,
     SetCreationXp,
     SingleWriter,
     SpendCreationXp,
@@ -549,12 +548,7 @@ def test_what_a_spend_must_name_and_what_a_refund_leaves(
     now, _ = held(path)
     assert (now.abilities, now.creation_ledger) == ((given,), ())
     with SagaReader.open(path) as saga:
-        assert [entry.words for entry in saga.diary()][-2:] == [
-            "30 experience points were spent on Awareness from Early Childhood "
-            "for Darius.",
-            "30 experience points spent on Awareness went back to Early Childhood "
-            "for Darius.",
-        ]
+        assert not any("Awareness" in entry.words for entry in saga.diary())
 
     # What a storyguide has taken away since isn't taken twice, and a
     # specialty goes with the last of the experience.
@@ -627,9 +621,10 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
         (LATER, "ab_swim", 20),
     ]
     with SagaReader.open(path) as saga:
-        assert "The Early Childhood experience of Darius was set: Swim 5." in {
-            entry.words for entry in saga.diary()
-        }
+        assert not any(
+            "Early Childhood" in entry.words or "Swim" in entry.words
+            for entry in saga.diary()
+        )
 
     before = everything(path)
     first = row("ab_awareness", 1)
@@ -648,24 +643,21 @@ def test_a_table_sets_what_one_step_pays_for_or_nothing(
         assert isinstance(refused, Refused) and refused.reason == "invalid"
         assert words in refused.words and "elsewhere" not in refused.words
         assert everything(path) == before
-        steps = {NATIVE: (row(tongue, 60, "Greek"),), budget: (first, bad)}
-        assert send(writer, path, SetAllCreationXp, budgets=steps) == refused
-        assert everything(path) == before
     nothing = ask(CHILDHOOD)
     assert nothing == Refused("invalid", "No Ability was named.")
     assert everything(path) == before
 
-    # Several steps at once, each on what the one before it left.
-    steps = {
-        CHILDHOOD: (row("ab_swim", 0), row("ab_awareness", 0)),
-        LATER: (row("ab_swim", 0), row("ab_awareness", 5, words="Alertness")),
-    }
-    assert isinstance(send(writer, path, SetAllCreationXp, budgets=steps), Applied)
+    # One step after another, each on what the one before it left.
+    for budget, spends in (
+        (CHILDHOOD, (row("ab_swim", 0), row("ab_awareness", 0))),
+        (LATER, (row("ab_swim", 0), row("ab_awareness", 5, words="Alertness"))),
+    ):
+        assert isinstance(ask(budget, *spends), Applied)
     now, _ = held(path)
     assert now.abilities == (
         AbilityXp(id=tongue, detail="Greek", xp=75),
-        AbilityXp(id="ab_awareness", xp=5, specialty="Alertness"),
         replace(swim, xp=5),
+        AbilityXp(id="ab_awareness", xp=5, specialty="Alertness"),
     )
 
 
@@ -690,22 +682,16 @@ def test_an_ability_saved_in_two_cases_has_a_row_for_each(
         assert isinstance(asked, Applied)
         return held(path)[0].abilities
 
-    def move(*amounts: tuple[str, int, str]) -> object:
-        """Set what each budget pays for in one Ability, in turn."""
-        steps = {
-            budget: (AbilitySpend(target=tongue, amount=amount, detail=detail),)
-            for budget, amount, detail in amounts
-        }
-        moved = send(writer, path, SetAllCreationXp, budgets=steps)
+    def step(budget: str, amount: int, detail: str) -> object:
+        spends = (AbilitySpend(target=tongue, amount=amount, detail=detail),)
+        moved = send(writer, path, SetCreationXp, budget=budget, spends=spends)
         assert isinstance(moved, Applied)
         return held(path)[0].abilities
 
     assert ask((0, "greek")) == (first, second)
-    # Emptied by one step, it still is the one the next step names, in a third
-    # case too, which goes to whichever was listed first.
-    moved = (replace(first, xp=10), second)
-    assert move((NATIVE, 0, "Greek"), (LATER, 10, "GREEK")) == moved
-    assert move((LATER, 0, "Greek"), (NATIVE, 75, "Greek")) == (first, second)
+    # Named in a third case, it goes to whichever was listed first.
+    assert step(LATER, 10, "GREEK") == (replace(first, xp=85), second)
+    assert step(LATER, 0, "Greek") == (first, second)
     assert ask((0, "Greek"), (5, "greek")) == (replace(second, xp=15),)
 
 
