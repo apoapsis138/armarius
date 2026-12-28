@@ -377,7 +377,7 @@ The page's header counts the steps marked ✔ as done.
 
 **Rules broken** names each step with a rule broken. Click a name to go to that step. While nothing is chosen, the Inspector names the **Next step**. Choose a Virtue, a Flaw or an Ability to read its details there.
 
-The full steps of a magus's training come with later versions; see [Apprentices](help:creation-worksheet-apprentices) for current and abandoned apprentices.
+See [Apprentices](help:creation-worksheet-apprentices) for current and abandoned apprentices.
 
 ### House and status Virtue
 <!-- help: creation-worksheet-house -->
