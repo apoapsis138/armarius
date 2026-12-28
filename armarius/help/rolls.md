@@ -11,12 +11,15 @@ A roll is a die and everything added to it. Each part has a line of its own, wit
 - **The Gift** adds one line, whoever it is with (see [The Gift](help:the-gift)).
 - **Offensive to** and **Unbearable to** each take 3 from a roll with the beings they name, demons included. A Parma Magica doesn't stop either.
 - **Alluring to** adds 3 to Communication and Presence with the beings it names. A Parma Magica keeps Alluring to Magical Beings from working on whoever it protects.
-- **Feral Scent** takes 1 from a roll with anyone.
+- **Feral Scent**, **Manifest Sin** and **Weak Personality** each take 1 from a roll with anyone.
+- **Brutal Artist** takes 3 from a roll with someone of House Jerbiton.
 - **Familiarity with the Fae** adds 2 to a roll with faeries.
 
 **What a character counts as.** The book says that these beings include characters associated with a realm through a Supernatural Virtue or Flaw. So a character with Faerie Blood counts as a faerie, and one with Demonic Blood as a demon. One with a tie to two realms counts as both, and one with none is a mundane human. A Supernatural Virtue or Flaw is of the Magic realm unless the book or you say otherwise.
 
 **Hermetic magi.** The book says that Alluring to Magical Beings can affect Hermetic magi, that the Parma Magica protects against it, and that Might and other general Magic Resistance do not hinder it (p. 69). It doesn't say which magi. Armarius reads it as every character with The Gift and Hermetic training, and counts them for this Virtue alone.
+
+**Weak Personality.** The book says that Weak Personality takes 1 from most social rolls, "or worse (at the storyguide's discretion)" (p. 153). Armarius takes 1 from every roll with someone, and leaves anything worse to the storyguide.
 
 **What you may not read stays hidden.** If a line would tell a player something about the other character that is kept from them, it is left out of their roll and its total. The storyguide's roll has every line.
 

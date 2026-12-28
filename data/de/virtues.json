@@ -2122,11 +2122,18 @@
             "most": 13
           },
           "words": "They should be a child, younger than 14."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only with the troupe's approval."
         }
       ],
       "not_applied": [
         {
-          "effect": "The master's orders, and the troupe's approval",
+          "effect": "The master's orders",
           "at_table": "The storyguide judges what they may do."
         }
       ]
@@ -2965,10 +2972,22 @@
           "target": "ab_artes_liberales"
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Artes Liberales above 1 would be rare",
-          "at_table": "The storyguide judges what they may do."
+          "strength": "should",
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "score",
+              "any_of": [
+                {
+                  "id": "ab_artes_liberales",
+                  "score": 2
+                }
+              ]
+            }
+          },
+          "words": "It would be rare for them to have more than 1 in Artes Liberales."
         }
       ]
     },
@@ -3430,10 +3449,30 @@
           "target": "abtype_academic"
         }
       ],
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Wealthy and Poor are unlikely to be right for them",
-          "at_table": "The storyguide judges what they may do."
+          "strength": "should",
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_wealthy",
+              "least": 1
+            }
+          },
+          "words": "The Wealthy Virtue is unlikely to be right for them."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_poor",
+              "least": 1
+            }
+          },
+          "words": "The Poor Flaw is unlikely to be right for them."
         }
       ]
     },
@@ -3476,7 +3515,7 @@
             "type": "table_reputation_local",
             "bad": false,
             "score": 2,
-            "content": "Rosh Beth Din"
+            "content": "Rosh Beth Din, across their country"
           }
         ]
       },
@@ -3548,13 +3587,7 @@
             "id": "ab_theology_judaism"
           }
         ]
-      },
-      "not_applied": [
-        {
-          "effect": "The Reputation holds across their country, and contacts in any Jewish community with a yeshivah",
-          "at_table": "The storyguide judges what they may do."
-        }
-      ]
+      }
     },
     {
       "id": "vf_senior_bard",
@@ -4846,6 +4879,13 @@
             }
           },
           "words": "A Lone Redcap can't be a Redcap with ties to a Mercer House as well."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Another Social Status must be a mundane one that leaves them free to work as a Redcap."
         }
       ],
       "not_applied": [
@@ -4853,10 +4893,6 @@
           "effect": "Two seasons a year spent serving the Order, three if Poor and one if Wealthy",
           "moment": "Play a season",
           "rules": "Experience, advancement, and seasonal activities"
-        },
-        {
-          "effect": "Only beside a mundane status that leaves them free to work as a Redcap",
-          "at_table": "The storyguide judges what they may do."
         }
       ]
     },
@@ -5425,11 +5461,30 @@
             "kind": "at_table"
           },
           "words": "A parish priest can't be Poor."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "holds",
+                "entry": "vf_major_vow",
+                "least": 1
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_minor_vow",
+                "least": 1
+              }
+            ]
+          },
+          "words": "A priest of the western Church would normally take the Minor Vow Flaw, for their vow of celibacy."
         }
       ],
       "not_applied": [
         {
-          "effect": "The Vow a western priest would normally take, and canon law",
+          "effect": "The protection of canon law",
           "at_table": "The storyguide judges what they may do."
         }
       ]
@@ -6375,7 +6430,7 @@
       ],
       "not_applied": [
         {
-          "effect": "Not for an Ability that is never rolled, such as Parma Magica or Penetration, or for any other the troupe excepts",
+          "effect": "Any other Ability the troupe excepts",
           "at_table": "The troupe judges it."
         }
       ]
@@ -6915,12 +6970,6 @@
           },
           "words": "A character who has Magical Air needs the Gentle Gift, or to be Inoffensive to Magical Beings, to take it."
         }
-      ],
-      "not_applied": [
-        {
-          "effect": "The beings trust or obey them, but for one a Parma Magica protects",
-          "at_table": "The storyguide judges it."
-        }
       ]
     },
     {
@@ -7337,10 +7386,15 @@
         {
           "effect": "Fair warning of what meets the condition",
           "at_table": "The storyguide gives it."
-        },
+        }
+      ],
+      "requires": [
         {
-          "effect": "Whether it may be taken",
-          "at_table": "The troupe judges it."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only with the agreement of the storyguide or troupe."
         }
       ]
     },
@@ -8073,10 +8127,28 @@
           }
         ]
       },
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Only for a grog, one of the covenfolk, or someone very close to the Order",
-          "at_table": "The troupe judges it."
+          "strength": "should",
+          "condition": {
+            "kind": "any_of",
+            "conditions": [
+              {
+                "kind": "character_type",
+                "type": "grog"
+              },
+              {
+                "kind": "character_type",
+                "type": "magus"
+              },
+              {
+                "kind": "holds",
+                "entry": "vf_covenfolk",
+                "least": 1
+              }
+            ]
+          },
+          "words": "Only for a grog, one of the covenfolk, or someone who has been exceptionally close to the Order of Hermes."
         }
       ]
     },
@@ -9492,7 +9564,7 @@
             "type": "table_reputation_ecclesiastical",
             "bad": false,
             "score": 4,
-            "content": "Templar Prestige"
+            "content": "Templar Prestige, among the Templars"
           }
         ]
       },
@@ -9549,12 +9621,6 @@
             ]
           },
           "words": "Templar Prestige is only for a member of the Templars."
-        }
-      ],
-      "not_applied": [
-        {
-          "effect": "The Reputation holds only among the Templars",
-          "at_table": "The storyguide judges it."
         }
       ]
     },

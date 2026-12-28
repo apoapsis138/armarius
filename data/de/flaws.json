@@ -331,10 +331,15 @@
         {
           "effect": "Fewer Labor Points outside that aura",
           "at_table": "It is for the trading rules of City & Guild, which the app doesn't have yet."
-        },
+        }
+      ],
+      "requires": [
         {
-          "effect": "Whether that aura limits them enough",
-          "at_table": "The troupe judges it."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Not for an aura that wouldn't limit them."
         }
       ]
     },

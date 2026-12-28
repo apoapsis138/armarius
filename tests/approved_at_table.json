@@ -28,6 +28,10 @@
     "The Reputation holds only among their previous faith, and their new one may distrust them"
   ],
   [
+    "vf_apprentice",
+    "The master's orders"
+  ],
+  [
     "vf_archieunuch",
     "A ruler's authority, a residence, servants and subordinates"
   ],
@@ -94,6 +98,10 @@
   [
     "vf_brother_sergeant",
     "Vows of obedience, poverty and chastity"
+  ],
+  [
+    "vf_brutal_artist",
+    "Restricted involvement in the leagues"
   ],
   [
     "vf_busybody",
@@ -340,6 +348,10 @@
     "Giving others a Reputation, and having one as a gossip"
   ],
   [
+    "vf_greater_benediction",
+    "What the blessing does"
+  ],
+  [
     "vf_greater_malediction",
     "What the curse does"
   ],
@@ -396,6 +408,10 @@
     "The alarm it causes others"
   ],
   [
+    "vf_jack_of_all_trades",
+    "Any other Ability the troupe excepts"
+  ],
+  [
     "vf_journeyman",
     "Work in town for a master, under the guild's supervision"
   ],
@@ -414,6 +430,10 @@
   [
     "vf_latent_magic_ability",
     "What the ability is, and when it appears"
+  ],
+  [
+    "vf_lesser_benediction",
+    "What the blessing does"
   ],
   [
     "vf_lesser_malediction",
@@ -812,6 +832,10 @@
     "Carrying messages, mail and money for a university nation"
   ],
   [
+    "vf_oath_of_fealty",
+    "When they are called on to keep their oath"
+  ],
+  [
     "vf_outcast",
     "How normal society rejects them"
   ],
@@ -866,6 +890,10 @@
   [
     "vf_poor_memory",
     "When they can't recall it"
+  ],
+  [
+    "vf_priest",
+    "The protection of canon law"
   ],
   [
     "vf_primitive_equipment",
@@ -962,6 +990,10 @@
   [
     "vf_strong_faerie_blood",
     "Spinnen Blood: fiber made into cloth by a touch"
+  ],
+  [
+    "vf_stuck_in_your_ways",
+    "The lower of the Ability and their Lore of the new covenant on stress rolls for a Profession, or an Ability about the covenant"
   ],
   [
     "vf_sufi",
@@ -1110,6 +1142,10 @@
   [
     "vf_weak_personality",
     "How others take someone who feels strongly about nothing"
+  ],
+  [
+    "vf_weak_personality",
+    "Worse than –1, where the storyguide says so"
   ],
   [
     "vf_weak_willed",

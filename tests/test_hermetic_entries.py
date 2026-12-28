@@ -278,10 +278,8 @@ def test_hermetic_reputations_creation_xp_and_ability_modifiers(
         lines, _ = collect_modifiers(of(_taken(flaw_id)), "ability", "ab_finesse")
         assert [(line.amount, line.citation.page) for line in lines] == [(-3, page)]
 
-    # Brutal Artist (-3 social with Jerbiton magi, p. 121) and
     # Susceptibility to Infernal Power (-1 all rolls when ill, p. 146).
     for flaw_id, claim, amount, page in (
-        ("vf_brutal_artist", "social_with_jerbiton_magi", -3, 121),
         ("vf_susceptibility_to_infernal_power", "ill_from_infernal_aura", -1, 146),
     ):
         bearer = replace(

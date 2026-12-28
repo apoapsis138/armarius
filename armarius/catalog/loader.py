@@ -17,7 +17,7 @@ from typing import Final
 from .. import DATA_DIR
 from ..records import parse_catalog_id
 from .abilities import Ability, AbilityTypeEntry
-from .conditions import MayEnter, leaves, states_named
+from .conditions import BarsPositiveReputation, MayEnter, leaves, states_named
 from .contents import Catalog, PackInfo
 from .effects import InCircumstance, OtherPersonIs
 from .entries import ArtEntry
@@ -104,6 +104,15 @@ def _check_virtues_and_flaws(
                 raise CatalogError(
                     f"{rel}: entry {entry.id!r} gives a Reputation of a type "
                     f"no table has, {given.type!r}."
+                )
+        for bars in entry.facts_of(BarsPositiveReputation):
+            if (
+                bars.of_type is not None
+                and catalog.table(bars.of_type, measures="reputation_type") is None
+            ):
+                raise CatalogError(
+                    f"{rel}: entry {entry.id!r} bars a Reputation of a type no table "
+                    f"has, {bars.of_type!r}."
                 )
         for index, ref in enumerate(
             entry.must_spend.abilities if entry.must_spend else ()

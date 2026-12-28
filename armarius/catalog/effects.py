@@ -127,6 +127,7 @@ SAID_BY_WITH: Final = frozenset(
         "influencing_animals",
         "influencing_faeries",
         "influencing_magical_beings",
+        "social_with_jerbiton_magi",
     }
 )
 
@@ -148,8 +149,8 @@ class InCircumstance(Authored):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class OtherPersonIs(Authored):
-    """True on a roll made with another person, or with a being of kind `is_a`
-    alone (DE p. 139)."""
+    """True on a roll made with another person, or only with a being of kind
+    `is_a` (DE p. 139) or a member of `of_house` (DE p. 121)."""
 
     kind: ClassVar[Literal["other_person"]] = "other_person"
     is_a: BeingKind | None = None
@@ -158,10 +159,17 @@ class OtherPersonIs(Authored):
     or_trained_in: Tradition | None = None
     #: Whether a Parma Magica of theirs protects them from it (DE p. 69).
     parma_protects: bool = False
+    #: The id of the one House it is for, in place of an `is_a`.
+    of_house: str | None = None
 
     def __post_init__(self) -> None:
         if self.or_trained_in and self.is_a is None:
             raise BadField("it is for anyone without an is_a", "or_trained_in")
+        if self.of_house is not None:
+            with naming("of_house"):
+                check_catalog_id(self.of_house, "House id")
+                if self.is_a:
+                    raise ValueError("it is for a kind of being or a House, not both")
 
 
 #: When a `Modifier` counts.

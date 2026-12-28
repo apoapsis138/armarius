@@ -105,6 +105,7 @@ def other_person(context: RuleContext) -> OtherPerson:
         has_the_gift=gifted,
         trained_in=training,
         covenant_id=context.character.covenant_id,
+        house=context.character.house,
         protections=tuple(protections),
         has_parma=parma is not None,
     )

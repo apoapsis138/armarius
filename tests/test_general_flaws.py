@@ -11,7 +11,14 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from conftest import INFO, Falls, assert_refused_unchanged, writer_on
+from conftest import (
+    INFO,
+    Falls,
+    assert_refused_unchanged,
+    new_saga,
+    saga_snapshot,
+    writer_on,
+)
 from creation_kit import (
     CHILDHOOD,
     LATER,
@@ -45,6 +52,7 @@ from armarius.commands import (
     SpendCreationXp,
     TakeVirtueOrFlaw,
 )
+from armarius.port.creation import checks_of as creation_checks
 from armarius.port.rolls import dice_line
 from armarius.port.taking import asked_of
 from armarius.records import (
@@ -603,3 +611,80 @@ def test_each_flaw_does_what_it_says():
         [given] = held_reputations(whoever(one))
         assert given.bad
         assert (given.content, given.type, given.line.amount) == told
+
+
+def test_an_independent_craftsman_has_a_personality_flaw():
+    """DE p. 134, against the two of p. 63 and the only one of p. 153."""
+    two = tuple(map(flaw, ("fickle_nature", "minor_avaricious")))
+    craftsman = flaw("independent_craftsman")
+
+    def said(*holds: TakenEntry) -> str:
+        checks = creation_checks(whoever(*holds), "virtues")
+        return " ".join(check.words for check in checks)
+
+    assert "more than two Personality Flaws" in said(craftsman, *two)
+    assert "Personality Flaws" not in said(*two)
+    assert "no other Personality Flaw" in said(craftsman, flaw("weak_personality"))
+
+
+@pytest.mark.parametrize("ability", ["ab_parma_magica", "ab_penetration"])
+def test_asking_to_roll_what_nobody_rolls_throws_nothing(
+    path: Path, writer: SingleWriter, ability: str
+):
+    """DE p. 87."""
+    edit(writer, path, abilities=(AbilityXp(id=ability, xp=5),))
+    roll = partial(
+        send,
+        writer,
+        path,
+        RollAbility,
+        actor=Desk(),
+        place=MUNDANE,
+        mode="simple",
+        ability_id=ability,
+        characteristic="stamina",
+    )
+    assert_refused_unchanged(writer, path, roll, match="is never rolled")
+
+
+def test_a_saga_that_holds_a_barred_pair_opens_unchanged_and_marked(tmp_path: Path):
+    """DE pp. 94, 128."""
+    pair = (flaw("magister_in_medicina"), flaw("failed_student"))
+    path = new_saga(tmp_path, replace(MAKING, virtues_and_flaws=pair))
+    before = saga_snapshot(path)
+    with writer_on(path) as writer:
+        writer.admit("ana", "player")
+        marked = [each.words for each in checks_of(writer, path) if each.mark == "✘"]
+    assert any("can't be a Magister in Medicina" in words for words in marked)
+    assert saga_snapshot(path) == before
+
+
+def test_enfeebled_closes_what_takes_physical_exertion():
+    """DE p. 127, which names Martial Abilities alone: the other four are how the
+    app reads "any other skills involving physical exertion"."""
+    names = {
+        "ab_athletics": "Athletics",
+        "ab_brawl": "Brawl",
+        "ab_ride": "Ride",
+        "ab_swim": "Swim",
+        "ab_single_weapon": "Single Weapon",
+        "ab_awareness": "",
+    }
+
+    def closed(*holds: TakenEntry) -> dict[str, str]:
+        context = whoever(flaw("warrior"), *holds)
+        said: dict[str, str] = {}
+        for key in names:
+            ability = SHIPPED.get(key)
+            assert isinstance(ability, Ability)
+            access = ability_access(context, ability, "in_play", "")
+            if not access.allowed:
+                said[key] = access.words
+        return said
+
+    assert closed() == {}
+    assert closed(flaw("enfeebled")) == {
+        key: f"Enfeebled keeps them from learning {name}."
+        for key, name in names.items()
+        if name
+    }

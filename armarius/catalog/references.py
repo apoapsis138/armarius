@@ -12,6 +12,7 @@ from .asking import HasScore, Holds
 from .conditions import (
     AbilityFact,
     Asked,
+    BarsPositiveReputation,
     Closes,
     Fact,
     HasFact,
@@ -23,7 +24,7 @@ from .conditions import (
     leaves,
 )
 from .creation import CreationStage
-from .effects import TARGETS, AmountModifier, Answer
+from .effects import TARGETS, AmountModifier, Answer, OtherPersonIs
 from .entries import Culture, House, MythicCompanionKind
 from .grants import Grants
 from .reading import CatalogError
@@ -84,6 +85,14 @@ def _modifier_references(entry: CatalogEntry) -> Iterable[EntryReference]:
         return ()
     refs: list[EntryReference] = []
     for index, mod in enumerate(entry.modifiers):
+        if isinstance(mod.when, OtherPersonIs) and mod.when.of_house:
+            refs.append(
+                EntryReference(
+                    where=f"modifiers.{index}.when.of_house",
+                    target_id=mod.when.of_house,
+                    expected_kind=House,
+                )
+            )
         if not isinstance(mod, AmountModifier):
             continue
         if mod.total in STAGE_TOTALS and mod.target is not None:
@@ -320,7 +329,20 @@ def _house_references(entry: CatalogEntry) -> Iterable[EntryReference]:
 def _fact_references(
     where: str, fact: Fact, *, may_await: bool = False
 ) -> Iterable[EntryReference]:
-    """What a fact opens, closes or botches, and the stages it names."""
+    """What a fact opens, closes or botches, the stages it names, and the type of
+    Reputation it bars and the House it bars it in."""
+    if isinstance(fact, BarsPositiveReputation):
+        for field, target, kind in (
+            ("of_type", fact.of_type, CitedTable),
+            ("in_house", fact.in_house, House),
+        ):
+            if target:
+                yield EntryReference(
+                    where=f"{where}.{field}",
+                    target_id=target,
+                    expected_kind=kind,
+                    may_await=may_await,
+                )
     if not isinstance(fact, AbilityFact):
         return
     field, stage = (

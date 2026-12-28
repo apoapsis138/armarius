@@ -1,0 +1,1 @@
+**A roll with Parma Magica or Penetration is now refused.** Before, either could be rolled like any other Ability. Now the roll is refused, with its reason and page, since neither is ever rolled (DE p. 87).

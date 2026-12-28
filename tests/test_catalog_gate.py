@@ -492,52 +492,25 @@ RESCUE_MOMENT: MomentName = "Make a magus"
 #: Baseline `(entry_id, effect)` pairs currently kept at the table (includes
 #: provisional rows awaiting final triage sign-off).
 APPROVED_AT_TABLE_FILE = Path(__file__).parent / "approved_at_table.json"
-PINNED_APPROVED_AT_TABLE = 281
+PINNED_APPROVED_AT_TABLE = 290
 
 #: Mechanical `at_table` rows scheduled to be wired before Moment 2 closes.
 #: Lower `MAX_RESCUING_IN_MOMENT_2` as entries are wired, and empty the set
 #: before raising `COMPLETED_MOMENT_COUNT` past Moment 2.
-MAX_RESCUING_IN_MOMENT_2 = 63
+MAX_RESCUING_IN_MOMENT_2 = 20
 RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
     {
-        ("vf_apprentice", "The master's orders, and the troupe's approval"),
         ("vf_lasiq", "A band of up to six fida'is, and the status they pretend to"),
-        ("vf_lupus_the_wolf", "Artes Liberales above 1 would be rare"),
-        ("vf_religious", "Wealthy and Poor are unlikely to be right for them"),
-        (
-            "vf_rosh_beth_din",
-            "The Reputation holds across their country, and contacts in any Jewish "
-            "community with a yeshivah",
-        ),
         (
             "vf_turb_trained",
             "Another dead language, where the magi speak one in place of Latin",
         ),
         ("vf_fidai", "The sect's missions, and the status they pretend to"),
         ("vf_fidai", "Far from home, they should have a Story Flaw for their mission"),
-        (
-            "vf_lone_redcap",
-            "Only beside a mundane status that leaves them free to work as a Redcap",
-        ),
-        ("vf_priest", "The Vow a western priest would normally take, and canon law"),
-        (
-            "vf_jack_of_all_trades",
-            "Not for an Ability that is never rolled, such as Parma Magica or "
-            "Penetration, or for any other the troupe excepts",
-        ),
         ("vf_academic_concentration", "Taking it for Philosophiae"),
-        (
-            "vf_alluring_to_beings",
-            "The beings trust or obey them, but for one a Parma Magica protects",
-        ),
-        ("vf_death_prophecy", "Whether it may be taken"),
         (
             "vf_educated_hebrew",
             "Some of the points for Arabic, if they are from Iberia or the East",
-        ),
-        (
-            "vf_hermetic_experience",
-            "Only for a grog, one of the covenfolk, or someone very close to the Order",
         ),
         (
             "vf_magical_mount",
@@ -554,49 +527,6 @@ RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
             "vf_schooled_in_crime",
             "The points for any other Ability related to thievery",
         ),
-        ("vf_templar_prestige", "The Reputation holds only among the Templars"),
-        ("vf_necessary_aura", "Whether that aura limits them enough"),
-        ("vf_blind", "What they can't do without sight, such as reading"),
-        (
-            "vf_careless_with_ability",
-            "The Ability should be one that is important to them",
-        ),
-        (
-            "vf_deaf",
-            "What they can't do without hearing, such as understand speech",
-        ),
-        (
-            "vf_enfeebled",
-            "Any other Ability that takes physical exertion is closed to them too",
-        ),
-        (
-            "vf_enfeebled",
-            "They are helpless when rapid movement is needed, and can't make long hikes",
-        ),
-        (
-            "vf_failed_student",
-            "It may not be the faculty of a Social Status they passed for",
-        ),
-        (
-            "vf_feral_upbringing",
-            "Later beginning Abilities only if they could be learned in the wilds",
-        ),
-        (
-            "vf_independent_craftsman",
-            "It is a Personality Flaw if the rules of City & Guild aren't used",
-        ),
-        ("vf_missing_ear", "They can't tell where a sound comes from"),
-        ("vf_mute", "They can't speak, only gesture and grunt"),
-        ("vf_no_hands", "They can't do what needs hands"),
-        (
-            "vf_primitive_equipment",
-            "Only for a character whose profession relies on equipment",
-        ),
-        (
-            "vf_stuck_in_your_ways",
-            "The lower of the Ability and their Lore of the new covenant on stress "
-            "rolls for a Profession, or an Ability about the covenant",
-        ),
         ("vf_warped_senses", "Any other oversensitivity of the same sort"),
         (
             "vf_guest_of_house_criamon",
@@ -604,38 +534,13 @@ RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
             "rules",
         ),
         (
-            "vf_vulnerable_magic",
-            "May not duplicate a Restriction or Necessary Condition with the same or "
-            "an equivalent condition",
-        ),
-        ("vf_weak_personality", "-1 or worse in most social situations"),
-        (
-            "vf_black_sheep",
-            "Only those who respect their family know of the Reputation",
-        ),
-        ("vf_oath_of_fealty", "When they are called on to keep their oath"),
-        ("vf_tragic_life", "A sinful Personality Trait"),
-        ("vf_major_vow", "Whether it is a vow to do something, as it must be"),
-        ("vf_demonic_blood", "No children of their own, and so none as Dependents"),
-        ("vf_feather_messenger", "Only for someone who can take the form of a bird"),
-        (
             "vf_focus_power",
             "The realm it belongs to, and powers from another book's system",
-        ),
-        (
-            "vf_frightful_presence",
-            "The Reputation is only among those it has affected",
-        ),
-        ("vf_greater_benediction", "What the blessing does"),
-        (
-            "vf_greater_immunity",
-            "No immunity to aging, which is the Unaging Virtue",
         ),
         (
             "vf_greater_power",
             "The realm it belongs to, and powers from another book's system",
         ),
-        ("vf_lesser_benediction", "What the blessing does"),
         (
             "vf_lesser_power",
             "The realm it belongs to, and powers from another book's system",
@@ -652,29 +557,7 @@ RESCUING_IN_MOMENT_2: frozenset[tuple[str, str]] = frozenset(
             "vf_spiritual_pact",
             "A spirit of another realm, or a group of spirits",
         ),
-        (
-            "vf_flawed_powers",
-            "A Major Hermetic Flaw, such as a Restriction, that limits their "
-            "Supernatural Virtues",
-        ),
-        (
-            "vf_form_monstrosity",
-            "The troupe's approval, for a character who is basically human",
-        ),
-        (
-            "vf_major_false_power",
-            "The Flaw lost by repentance and absolution, and the Virtue with it",
-        ),
-        (
-            "vf_minor_false_power",
-            "The Flaw lost by repentance and absolution, and the Virtue with it",
-        ),
         ("vf_prohibition", "What they must obey, and the curse if they don't"),
-        (
-            "vf_restricted_power",
-            "The ceremony, targets or circumstances that power needs",
-        ),
-        ("vf_viaticarus", "The Outcast Flaw, if their community knows"),
         ("vf_warped_by_magic", "Warping from another realm"),
     }
 )

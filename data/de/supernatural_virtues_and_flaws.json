@@ -437,6 +437,18 @@
             "least": 1
           },
           "words": "They should have a Story Flaw for the attention Hell pays them."
+        },
+        {
+          "strength": "should",
+          "condition": {
+            "kind": "not",
+            "condition": {
+              "kind": "holds",
+              "entry": "vf_dependent",
+              "least": 1
+            }
+          },
+          "words": "Their Dependent can't be a child of their own."
         }
       ],
       "not_applied": [
@@ -464,10 +476,6 @@
           "effect": "No need to eat or drink",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
-        },
-        {
-          "effect": "No children of their own, and so none as Dependents",
-          "at_table": "The troupe sees that none is."
         },
         {
           "effect": "Aging two years for every year that passes, without showing it",
@@ -749,11 +757,16 @@
       "verified": true,
       "text": "This Virtue is only available to a character who can take the form of a bird (which may be her natural form). She can painlessly separate a feather from her body, and use it to write as a quill, controlling its movements telepathically while it remains within sight. The quill doesn't need ink; it provides it magically. After she finishes writing, the character can reattach the feather if in bird form. The quality of the character as a scribe does not differ between human and bird forms. The character can also pull off feathers in bird form, turn into a human, and still mentally control the dropped feathers. This Virtue is particularly associated with a north African magical tradition called the Daughters of Four Fathers (see *Between Sand & Sea*, page 107).",
       "summary": "Only for a character who can take the form of a bird, which may be their natural form. They can painlessly take a feather from their body and write with it as a quill, moving it by thought while it stays within sight. It needs no ink, as it provides its own by magic. When they finish, they can put the feather back if they are in bird form. They write as well in bird form as in human form. They can also pull off feathers as a bird, turn into a human and still control the dropped feathers. It is particularly associated with the Daughters of Four Fathers, a north African magical tradition (Between Sand & Sea, p. 107).",
-      "not_applied": [
+      "requires": [
         {
-          "effect": "Only for someone who can take the form of a bird",
-          "at_table": "The troupe sees that none is."
-        },
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "Only for someone who can take the form of a bird."
+        }
+      ],
+      "not_applied": [
         {
           "effect": "A feather that writes as they will it, within their sight",
           "at_table": "The storyguide judges what they may do."
@@ -989,7 +1002,7 @@
             "type": "table_reputation_local",
             "bad": false,
             "score": 2,
-            "content": "{reputation}",
+            "content": "{reputation}, among those they have affected",
             "if_chosen": {
               "blank": "kind of reputation",
               "value": "good"
@@ -999,7 +1012,7 @@
             "type": "table_reputation_local",
             "bad": true,
             "score": 2,
-            "content": "{reputation}",
+            "content": "{reputation}, among those they have affected",
             "if_chosen": {
               "blank": "kind of reputation",
               "value": "bad"
@@ -1017,10 +1030,6 @@
           "effect": "Its Penetration of 0",
           "moment": "Roll at the table",
           "rules": "Penetration and resistance"
-        },
-        {
-          "effect": "The Reputation is only among those it has affected",
-          "at_table": "The storyguide judges it."
         }
       ]
     },
@@ -1093,10 +1102,15 @@
           "effect": "Complete immunity to that hazard, mundane or magical",
           "moment": "Roll at the table",
           "rules": "Combat and harm"
-        },
+        }
+      ],
+      "requires": [
         {
-          "effect": "No immunity to aging, which is the Unaging Virtue",
-          "at_table": "The troupe sees that none is."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "It can't be immunity to aging. Take the Unaging Virtue instead."
         }
       ]
     },
@@ -3182,7 +3196,8 @@
       "not_applied": [
         {
           "effect": "A Major Hermetic Flaw, such as a Restriction, that limits their Supernatural Virtues",
-          "at_table": "The troupe makes up what it does."
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
         }
       ]
     },
@@ -3230,10 +3245,15 @@
           "effect": "A pawn of Muto vis in their corpse",
           "moment": "Play a season",
           "rules": "Arts, the Gift, and vis"
-        },
+        }
+      ],
+      "requires": [
         {
-          "effect": "The troupe's approval, for a character who is basically human",
-          "at_table": "The troupe judges it."
+          "strength": "should",
+          "condition": {
+            "kind": "at_table"
+          },
+          "words": "A character who is basically human needs the troupe's approval."
         }
       ]
     },
@@ -3446,7 +3466,8 @@
         },
         {
           "effect": "The Flaw lost by repentance and absolution, and the Virtue with it",
-          "at_table": "The storyguide says when, and they are dropped."
+          "moment": "Familiars and creatures",
+          "rules": "Realms"
         },
         {
           "effect": "An infernalist's sacrifices and ceremonies",
@@ -3486,12 +3507,16 @@
       "verified": true,
       "text": "A sin or crime this character has committed in the past stains his spirit and is manifest to those who can perceive things hidden to mortal senses. Characters with Second Sight, Sense Holiness & Unholiness, or similar Supernatural Powers or Abilities perceive the sin through one or more senses.\n\nThe manifestation of the sin or crime should be chosen by you and the storyguide together, and should always be appropriate to the sin or crime in question. For instance, the perpetrator of a violent crime may appear to have blood on his hands, or be accompanied by the sobbing of his victim, while lustful sins may be seen to play across the sinner's leering face.\n\nIn addition, the character suffer a –1 penalty to all social interaction rolls or totals as the intangible aura of their past sins affects those with whom they interact.\n\nWhile his spirit is tainted and the manifestation will always be with him, he may spend a Faith Point, including Faith Points gained from taking Holy Communion and from relics, to banish the manifestation for Sun duration. While banished, the sin cannot be perceived and the social penalty is also suspended.\n\nThis Flaw originates from either the Divine or the Infernal Realm, as a mark of punishment, penitence, or temptation.",
       "summary": "A past sin or crime stains their spirit. Characters with Second Sight, Sense Holiness & Unholiness or similar powers perceive it through one or more senses, in a form that suits it and that the player and storyguide choose together, such as blood on the hands or a victim's sobbing. They also take –1 to all social interaction rolls or totals. They may spend a Faith Point, including one from Holy Communion or a relic, to banish it for Sun duration, during which it can't be perceived and the penalty is suspended. It comes from either the Divine or the Infernal Realm, as a mark of punishment, penitence or temptation.",
-      "not_applied": [
+      "modifiers": [
         {
-          "effect": "–1 to social interaction rolls and totals",
-          "moment": "Make a magus",
-          "rules": "Arts, the Gift, and vis"
-        },
+          "total": "every_roll",
+          "amount": -1,
+          "when": {
+            "kind": "other_person"
+          }
+        }
+      ],
+      "not_applied": [
         {
           "effect": "What those with Second Sight or the like perceive",
           "at_table": "The storyguide judges it."
@@ -3565,7 +3590,8 @@
         },
         {
           "effect": "The Flaw lost by repentance and absolution, and the Virtue with it",
-          "at_table": "The storyguide says when, and they are dropped."
+          "moment": "Familiars and creatures",
+          "rules": "Realms"
         },
         {
           "effect": "An infernalist's sacrifices and ceremonies",
@@ -3843,7 +3869,8 @@
       "not_applied": [
         {
           "effect": "The ceremony, targets or circumstances that power needs",
-          "at_table": "The troupe makes up what it does."
+          "moment": "Familiars and creatures",
+          "rules": "Creatures"
         },
         {
           "effect": "Only for someone with a power, and once for each they have",
@@ -4058,10 +4085,17 @@
           "effect": "Folk wards, and magical wards against Corpus or Mentem Might, that they can't cross uninvited",
           "moment": "Roll at the table",
           "rules": "Penetration and resistance"
-        },
+        }
+      ],
+      "requires": [
         {
-          "effect": "The Outcast Flaw, if their community knows",
-          "at_table": "The storyguide judges it."
+          "strength": "should",
+          "condition": {
+            "kind": "holds",
+            "entry": "vf_outcast",
+            "least": 1
+          },
+          "words": "If their community knows what they are, they should take the Outcast Flaw."
         }
       ]
     },

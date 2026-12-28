@@ -325,6 +325,28 @@ def test_modifier_target_detail_and_cross_reference_pass(tmp_path: Path) -> None
             "or_trained_in",
         ),
         (
+            "a kind of being and a House",
+            {
+                "total": "every_roll",
+                "amount": 1,
+                "when": {
+                    "kind": "other_person",
+                    "is_a": "faeries",
+                    "of_house": "house_jerbiton",
+                },
+            },
+            "not both",
+        ),
+        (
+            "a House that is none",
+            {
+                "total": "every_roll",
+                "amount": 1,
+                "when": {"kind": "other_person", "of_house": "vf_pack_bad"},
+            },
+            "when.of_house names unknown",
+        ),
+        (
             "botch_dice amount past bound",
             {
                 "total": "ability",

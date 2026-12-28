@@ -351,7 +351,8 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
     tmp_path: Path,
 ) -> None:
     """Magic Items is only for a Redcap (DE p. 92), a Bard should be Educated in
-    it, 20 or older and in Ireland (DE p. 71), no one but a magus is a Hermetic Magus (DE p. 85), and no two
+    it, 20 or older, and in Ireland, which nothing says once they are in play
+    (DE p. 71), no one but a magus is a Hermetic Magus (DE p. 85), and no two
     Social Statuses go together unless one says so (DE p. 63), and an Ability
     Block closes only what they could have learned (DE p. 119). What is gained
     in play answers to no rule of creation."""
@@ -414,7 +415,6 @@ def test_a_virtue_or_flaw_says_what_the_book_does_and_what_is_wrong_with_it(
                     mark="☞",
                     words="They should be no younger than 20. Their age isn't known.",
                 ),
-                Remark(mark="☞", words="Only in Ireland."),
                 Remark(
                     mark="✘",
                     words=f"{apart}Bard and Hermetic Magus, Bard and Minor Outsider.",

@@ -54,7 +54,7 @@ from ..catalog import (
 )
 from ..records import CHARACTERISTICS, AbilityKey, Chosen, TakenEntry, is_whole_number
 from .breakdown import Line, RatioLine, entry_line
-from .context import RuleContext
+from .context import OtherPerson, RuleContext
 
 #: How a condition stands: it is so; only something they have yet to take
 #: would make it so; something the catalog lacks may make it so; or what they
@@ -79,11 +79,9 @@ def standing(condition: Condition | Asked | Part, context: RuleContext) -> Stand
         case InCircumstance(circumstance=circumstance):
             claimed = circumstance in context.claimed_circumstances
             return "met" if claimed else "lacking"
-        case OtherPersonIs(is_a=kind, or_trained_in=art, parma_protects=blocked):
+        case OtherPersonIs():
             other = context.other
-            deals = other is not None and (kind is None or other.is_a(kind, art))
-            safe = other is not None and blocked and other.kept_by_parma
-            return "met" if deals and not safe else "lacking"
+            return "met" if other and _is_for(condition, other) else "lacking"
         case IsOfType(type=wanted):
             return "met" if context.character.type == wanted else "broken"
         case IsOfHouse(house=house):
@@ -104,6 +102,15 @@ def standing(condition: Condition | Asked | Part, context: RuleContext) -> Stand
             return made_of(condition, context, lambda part: standing(part, context))
         case HasScore() | WasAnswered():
             raise ValueError("only what an entry requires asks that")
+
+
+def _is_for(condition: OtherPersonIs, other: OtherPerson) -> bool:
+    kind, house = condition.is_a, condition.of_house
+    if kind and not other.is_a(kind, condition.or_trained_in):
+        return False
+    if house and not other.is_of_house(house):
+        return False
+    return not (condition.parma_protects and other.kept_by_parma)
 
 
 def made_of(
