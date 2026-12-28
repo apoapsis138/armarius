@@ -23,7 +23,9 @@ from .shapes import NAME_BLANK, CatalogEntry
 from .virtues import VirtueOrFlaw
 
 #: Entry kinds eligible as user-authored/movable House rules.
-HOUSE_RULE_KINDS: Final = frozenset({"virtue", "flaw", "ability", "spell"})
+HOUSE_RULE_KINDS: Final = frozenset(
+    {"virtue", "flaw", "ability", "spell", "magical_tradition"}
+)
 
 #: How a conflict between an in-app edit and a pack update is resolved.
 ConflictChoice = Literal["saga", "pack"]
@@ -64,6 +66,14 @@ _FIELD_LABELS: Final[Mapping[str, str]] = {
     "creation_xp": "Creation XP",
     "most_copies": "Copy limit",
     "most_alike": "Same-choice limit",
+    "founder": "Founder",
+    "history": "History",
+    "year_founded": "Year founded",
+    "culture": "Culture",
+    "favored_tribunals": "Favored Tribunals",
+    "house_gifts": "House entries",
+    "required": "Required entries",
+    "suggested": "Suggested entries",
 }
 _SKIP_DIFF_KEYS: Final = frozenset({"id", "verified"})
 _MAX_DIFF_CHARS: Final = 80

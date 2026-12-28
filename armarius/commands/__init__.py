@@ -54,6 +54,7 @@ from .house_rules import (
     MoveHouseRules,
     MovingEntry,
     SaveHouseRule,
+    SaveTraditionAndJoin,
     SpellDraft,
     draft_of,
     draft_rules_changed,
@@ -80,6 +81,11 @@ from .taking import (
     DropVirtueOrFlaw,
     Take,
     TakeVirtueOrFlaw,
+)
+from .tradition_drafts import (
+    TraditionDraft,
+    TraditionGiftDraft,
+    unexposed_tradition_parts,
 )
 from .virtue_drafts import (
     AUTHORED_BLANK_KINDS,
@@ -167,6 +173,7 @@ __all__ = [
     "Rule",
     "SagaCommand",
     "SaveHouseRule",
+    "SaveTraditionAndJoin",
     "Seat",
     "SeatWriter",
     "SetCreationXp",
@@ -183,6 +190,8 @@ __all__ = [
     "TakeStartingSpell",
     "TakeStartingSpells",
     "TakeVirtueOrFlaw",
+    "TraditionDraft",
+    "TraditionGiftDraft",
     "UndoSeason",
     "VirtueFlawDraft",
     "WholeSaga",
@@ -191,5 +200,6 @@ __all__ = [
     "draft_of",
     "draft_rules_changed",
     "store_error_refusal",
+    "unexposed_tradition_parts",
     "unexposed_virtue_parts",
 ]
