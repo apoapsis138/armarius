@@ -31,6 +31,7 @@ from ..records import (
 from ..rules import (
     NO_AURA,
     RuleContext,
+    check_abandoned_age,
     check_apprenticeship,
     fact_targets,
     is_of_the_order,
@@ -195,15 +196,19 @@ def _refuse_a_sigil_outside_the_order(
         )
 
 
-def _refuse_a_future_apprenticeship(
+def _refuse_bad_apprenticeship_ages(
     new: Character, saved: Character | None, change: Change
 ) -> None:
     """Refuse an edit whose dates start an apprenticeship after the saga's
-    year. Dates saved already may stay, marked while In Creation."""
-    dates = attrgetter("year_of_birth", "apprenticed_at")
+    year, or set an abandoned age before apprenticeship or in the future. Dates
+    saved already may stay, marked while In Creation."""
+    dates = attrgetter("year_of_birth", "apprenticed_at", "abandoned_at")
     if saved and dates(new) == dates(saved):
         return
-    if check := check_apprenticeship(_for_rules(new, change)):
+    context = _for_rules(new, change)
+    if check := check_apprenticeship(context):
+        raise Refusal(check.words)
+    if check := check_abandoned_age(context):
         raise Refusal(check.words)
 
 
@@ -280,7 +285,7 @@ class Create(Command):
             _refuse_wrong_abilities(kept, None, change.catalog)
             _refuse_unoffered_states(kept, None, change)
             _refuse_a_sigil_outside_the_order(kept, None, change)
-            _refuse_a_future_apprenticeship(kept, None, change)
+            _refuse_bad_apprenticeship_ages(kept, None, change)
         change.write.create(kept)
         return self.words
 
@@ -319,7 +324,7 @@ class Put(Command):
             _refuse_wrong_abilities(kept, saved, change.catalog)
             _refuse_unoffered_states(kept, saved, change)
             _refuse_a_sigil_outside_the_order(kept, saved, change)
-            _refuse_a_future_apprenticeship(kept, saved, change)
+            _refuse_bad_apprenticeship_ages(kept, saved, change)
         change.write.put(kept)
         return self.words
 

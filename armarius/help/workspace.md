@@ -246,7 +246,7 @@ The window says what each change would do before you save it.
 # The Character sheet: Hermetic Magic
 <!-- help: tab-hermetic -->
 
-A magus's magical chapter: their fifteen Magical Arts, their Casting Scores and their Known Spells. Characters who are not magi do not have this chapter.
+The magical chapter for any character whose Hermetic Arts are open: their fifteen Magical Arts, their Casting Scores and their Known Spells. Magi, current apprentices and abandoned apprentices have this chapter, as does anyone who already holds Art experience or spells; a Gifted character whose Arts have not been opened does not (DE pp. 70, 119, 270–271).
 
 ### Magical Arts
 <!-- help: section-arts -->
@@ -377,14 +377,14 @@ The page's header counts the steps marked ✔ as done.
 
 **Rules broken** names each step with a rule broken. Click a name to go to that step. While nothing is chosen, the Inspector names the **Next step**. Choose a Virtue, a Flaw or an Ability to read its details there.
 
-The steps of a magus's training come with later versions.
+The full steps of a magus's training come with later versions; see [Apprentices](help:creation-worksheet-apprentices) for current and abandoned apprentices.
 
 ### House and status Virtue
 <!-- help: creation-worksheet-house -->
 
 The Concept step also has **Edit type** and **Edit Age**. The steps follow the type. What an earlier type's steps recorded is kept, but no longer counts. **Edit Age** asks for nothing but their age, and shows the year of birth it gives.
 
-Anyone with an apprenticeship ahead of them also has **Edit Age of Apprenticeship** there. Leave it empty if you haven't decided. The years of creation that end or begin at an apprenticeship aren't counted until it is set.
+Anyone with an apprenticeship ahead of them also has **Edit Age of Apprenticeship** there (an [Abandoned Apprentice](help:creation-worksheet-apprentices) sets both apprenticeship ages on the Apprenticeship step instead). Leave it empty if you haven't decided. The years of creation that end or begin at an apprenticeship aren't counted until it is set.
 
 **Edit House**, on the Concept step, lists the Houses you can join, with each House's Prima or Primus, domus magna and summary, and **Read in full** for the whole book text. Choosing a House with options to pick opens a second window for those choices. Its free Virtue and any Ability it gives are added when you save. If the character had already paid for that Virtue, it becomes the free one and its points come back. Leaving a House takes off what it gave. The window says all of this before you save.
 
@@ -424,6 +424,17 @@ Early Childhood and Later Life show the character's Abilities as one table. A ro
 An Ability should have a specialty, so the last experience step lists those without one. Spell Mastery takes none.
 
 What you type and don't save stays while you visit other steps and pages, until you close the saga.
+
+### Apprentices
+<!-- help: creation-worksheet-apprentices -->
+
+A character holding **Apprentice** (DE p. 70) or **Abandoned Apprentice** (DE p. 119) with **The Gift** gets an **Apprenticeship** step on the Creation Worksheet showing their prorated apprenticeship experience and starting spell levels.
+
+Because a full Hermetic apprenticeship spans 15 years for 240 experience points and 120 spell levels (DE pp. 49–50), the app infers an equal per-year share for each full year served: **16 experience points** and **8 spell levels** a year, with 0 in the first year and a cap at 15 years. **Skilled Parens** (DE p. 108) and **Weak Parens** (DE p. 152) are shared by the year in the same way (**±4 experience points** and **±2 spell levels** a year). Unlike a magus, an apprentice has no minimum Abilities to meet during creation.
+
+For a current **Apprentice**, years served run from their **Age of Apprenticeship** (set on the Concept step) to their current age, and Later Life stops when apprenticeship begins.
+
+For an **Abandoned Apprentice**, **Edit Age of Apprenticeship** and **Edit Age Abandoned At** appear on the Apprenticeship step. Years served run from apprenticeship to the age they were abandoned at, and **Later Life** resumes at 15 experience points a year afterwards. An abandoned apprentice who knows **Parma Magica** receives **☞** advice that they must join the Order or be slain (DE p. 119); it never stops creation from finishing.
 
 ### Personality Traits and Reputations on the Worksheet
 <!-- help: creation-worksheet-traits -->

@@ -130,22 +130,33 @@ from armarius.store import SagaReader
         (ANA, replace(SEEN, owner=""), 1, "not permitted"),
         (SG, replace(POOLED, owner="ana"), 1, "applied"),
         (SG, replace(BENS, owner=TROUPE), 1, "applied"),
-        # In Play, type, year_of_birth and apprenticed_at are closed to a
-        # player's plain edit; In Creation they are open to the player, and a
-        # storyguide may change them in either state.
+        # In Play, type, year_of_birth, apprenticed_at and abandoned_at are
+        # closed to a player's plain edit; In Creation they are open to the
+        # player, and a storyguide may change them in either state.
         (ANA, replace(SEEN, type="magus"), 1, "invalid"),
         (ANA, replace(SEEN, year_of_birth=1190), 1, "invalid"),
         (ANA, replace(SEEN, apprenticed_at=10), 1, "invalid"),
+        (ANA, replace(SEEN, abandoned_at=15), 1, "invalid"),
         (
             ANA,
-            replace(MAKING, type="companion", year_of_birth=1190, apprenticed_at=10),
+            replace(
+                MAKING,
+                type="companion",
+                year_of_birth=1190,
+                apprenticed_at=10,
+                abandoned_at=17,
+            ),
             1,
             "applied",
         ),
         (
             SG,
             replace(
-                BENS, type="Mythic Companion", year_of_birth=1190, apprenticed_at=10
+                BENS,
+                type="Mythic Companion",
+                year_of_birth=1190,
+                apprenticed_at=10,
+                abandoned_at=17,
             ),
             1,
             "applied",
@@ -246,8 +257,10 @@ from armarius.store import SagaReader
         (SG, replace(MAKING, play_state="In Play"), 1, "invalid"),
         (ANA, replace(BENS, type="grog"), 1, "not permitted"),
         (ANA, replace(BENS, year_of_birth=1210), 1, "not permitted"),
+        (ANA, replace(BENS, abandoned_at=15), 1, "not permitted"),
         (OTHER_SG, replace(BENS, type="grog"), 1, "not permitted"),
         (OTHER_SG, replace(BENS, year_of_birth=1210), 1, "not permitted"),
+        (OTHER_SG, replace(BENS, abandoned_at=15), 1, "not permitted"),
         # Put only changes a record the saga has; version 0 never creates.
         (ANA, replace(NEW, owner="ana"), 0, "not permitted"),
         (ANA, replace(NEW, owner="ben"), 0, "not permitted"),
@@ -303,6 +316,7 @@ def test_who_may_put_which_record(
                     "type",
                     "year_of_birth",
                     "apprenticed_at",
+                    "abandoned_at",
                     "stamina",
                 ),
                 *("play_state", "house", "virtues_and_flaws", "abilities", "arts"),

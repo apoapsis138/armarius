@@ -25,15 +25,18 @@ from ..rules import (
     count,
     flaw_points,
     has_apprenticeship,
+    is_abandoned_apprentice,
     is_begun,
     label_of,
     minor_flaws,
     points_held,
+    shared_apprenticeship,
     virtue_points,
     worst,
 )
 from ..seats import Viewer
 from ..store import SagaReads
+from .biography import AbandonedAgeForm, ApprenticeshipAgeForm, may_write
 from .creation import (
     EditCharacteristicsForm,
     Meter,
@@ -223,8 +226,10 @@ def _experience(found: Subject) -> Iterator[StepView]:
     context, character = found.context, found.character
     checks, steps = checks_of(context, "experience"), xp_steps(found.viewed)
     # Until these are known a step may have no points to spend.
-    ages_set = age(context) is not None and (
-        character.apprenticed_at is not None or not has_apprenticeship(context)
+    ages_set = (
+        age(context) is not None
+        and (character.apprenticed_at is not None or not has_apprenticeship(context))
+        and (character.abandoned_at is not None or not is_abandoned_apprentice(context))
     )
     for step in steps:
         ids = {stage.id for stage in step.stages}
@@ -239,6 +244,32 @@ def _experience(found: Subject) -> Iterator[StepView]:
                 replace(each, mark="☞") if each.unspent and each.mark == "○" else each
                 for each in mine
             ]
+        acts: list[Act] = []
+        if beside:
+            acts.append(
+                Act(
+                    label=beside.label(),
+                    form=OneAbilityForm(
+                        character_id=found.character.id, stage=beside.id
+                    ),
+                )
+            )
+        shared = shared_apprenticeship(context, step.stage)
+        if shared is not None and shared.share == "abandoned":
+            if may_write(found, "apprenticed_at"):
+                acts.append(
+                    Act(
+                        label="Edit Age of Apprenticeship",
+                        form=ApprenticeshipAgeForm(character_id=found.character.id),
+                    )
+                )
+            if may_write(found, "abandoned_at"):
+                acts.append(
+                    Act(
+                        label="Edit Age Abandoned At",
+                        form=AbandonedAgeForm(character_id=found.character.id),
+                    )
+                )
         yield StepView(
             key=step.stage.id,
             title=step.stage.label(),
@@ -248,16 +279,7 @@ def _experience(found: Subject) -> Iterator[StepView]:
             facts=budget.facts,
             phrases=budget.phrases,
             table=xp_table_view(found, step) if step.is_typed else None,
-            acts=(
-                Act(
-                    label=beside.label(),
-                    form=OneAbilityForm(
-                        character_id=found.character.id, stage=beside.id
-                    ),
-                ),
-            )
-            if beside
-            else (),
+            acts=tuple(acts),
         )
 
 
@@ -270,7 +292,7 @@ def _concept(context: SeenContext) -> Iterator[Fact]:
     years, born = age(context.rules), character.year_of_birth
     known = years is not None
     yield Fact(label="Age", value=f"{years} (born {born})" if known else "(set Age)")
-    if has_apprenticeship(context.rules):
+    if has_apprenticeship(context.rules) and not is_abandoned_apprentice(context.rules):
         begun = character.apprenticed_at
         said = "(not set)" if begun is None else str(begun)
         yield Fact(label="Age of Apprenticeship", value=said)

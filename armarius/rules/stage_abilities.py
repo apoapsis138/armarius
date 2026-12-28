@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import replace
 
-from ..catalog import Citation, CreationStage, ScoreOf, StageAdvice
+from ..catalog import Ability, Citation, CreationStage, ScoreOf, StageAdvice
 from ..records import AbilityKey, AbilityXp
 from .abilities import ABILITY_STEP
 from .context import RuleContext
@@ -22,6 +22,7 @@ from .ledger import (
     spends_from,
 )
 from .scores import score_from_xp, xp_for_score
+from .stage_years import shared_apprenticeship
 
 
 def check_stage_abilities(
@@ -30,7 +31,22 @@ def check_stage_abilities(
     """Whether they have the least the stage asks for, and what it advises.
     Nothing that adds to a score in use counts, nor what the years after the
     stage bought, and too much of an Ability is only what the stage's own
-    experience bought."""
+    experience bought. A prorated apprentice skips a magus's minimums and
+    advice; an abandoned apprentice who knows Parma Magica receives advice
+    citing DE p. 119."""
+    if (shared := shared_apprenticeship(context, stage)) is not None:
+        if stage.years:
+            known = {held.id for held in context.character.abilities if held.xp}
+            for advice in shared.entry.advise_if_known:
+                ability = context.catalog.get(advice.ability)
+                if advice.ability in known and isinstance(ability, Ability):
+                    yield Check(
+                        step=ability.name,
+                        mark="☞",
+                        words=advice.words,
+                        citation=shared.entry.citation,
+                    )
+        return
     character = as_they_were(context, stage, None)
     when = BEFORE_LATER if character != context.character else ""
     then = replace(context, character=character)

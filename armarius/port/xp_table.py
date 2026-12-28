@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, replace
+from fractions import Fraction
 
 from ..catalog import Ability, Catalog, CreationStage
 from ..commands import (
@@ -23,6 +24,7 @@ from ..commands import (
 from ..records import AbilityXp, check_catalog_id, check_int
 from ..rules import (
     RuleContext,
+    SharedApprenticeship,
     ability_access,
     ability_held,
     ability_key,
@@ -38,7 +40,9 @@ from ..rules import (
     interrupting,
     is_theirs,
     label_of,
+    prorated_rate,
     set_xp,
+    shared_apprenticeship,
     spends_of,
     yearly_xp,
     years_given,
@@ -87,10 +91,16 @@ class XpStep:
     #: The stage, open to the character, that all goes into one Ability this
     #: one can't be spent on, and is seen to on the same step.
     beside: CreationStage | None = None
+    #: Stages earned during this one's years, shown beside it on the same step.
+    during: tuple[CreationStage, ...] = ()
 
     @property
     def stages(self) -> tuple[CreationStage, ...]:
-        return (self.beside, self.stage) if self.beside else (self.stage,)
+        return (
+            *((self.beside,) if self.beside else ()),
+            self.stage,
+            *self.during,
+        )
 
     @property
     def is_typed(self) -> bool:
@@ -116,18 +126,92 @@ def xp_steps(context: SeenContext) -> tuple[XpStep, ...]:
         if (before := stages.get(stage.apart_from or ""))
         and goes_into_one(context.catalog, before)
     }
-    folded_in = {before.id for before in beside.values()}
+    during: dict[str, list[CreationStage]] = {}
+    for stage in stages.values():
+        if (
+            stage.during
+            and (parent := stages.get(stage.during)) is not None
+            and shared_apprenticeship(rules, parent) is not None
+            and not (stage.buys == ("abilities",) and not stage.follows)
+        ):
+            during.setdefault(stage.during, []).append(stage)
+    folded_in = {before.id for before in beside.values()} | {
+        child.id for children in during.values() for child in children
+    }
     return tuple(
-        XpStep(stage=stage, beside=beside.get(stage.id))
+        XpStep(
+            stage=stage,
+            beside=beside.get(stage.id),
+            during=tuple(during.get(stage.id, ())),
+        )
         for stage in stages.values()
         if stage.id not in folded_in
     )
 
 
+def _during_meter(context: RuleContext, child: CreationStage) -> Meter:
+    meter = stage_meter(context, child)
+    if child.buys == ("spells",):
+        return replace(meter, label="Spell levels", unit="levels")
+    return meter
+
+
+def _format_rate(rate: Fraction) -> str:
+    if rate.denominator == 1:
+        return str(rate.numerator)
+    whole, rem = divmod(rate.numerator, rate.denominator)
+    return f"{whole} {rem}/{rate.denominator}" if whole else f"{rem}/{rate.denominator}"
+
+
+def _shared_facts(
+    context: RuleContext,
+    stage: CreationStage,
+    during: tuple[CreationStage, ...],
+    shared: SharedApprenticeship,
+) -> tuple[Fact, ...]:
+    facts: list[Fact] = []
+    if shared.share == "abandoned":
+        begun = context.character.apprenticed_at
+        abandoned = context.character.abandoned_at
+        facts.append(
+            Fact(
+                label="Age of Apprenticeship",
+                value="(not set)" if begun is None else str(begun),
+            )
+        )
+        facts.append(
+            Fact(
+                label="Age Abandoned At",
+                value="(not set)" if abandoned is None else str(abandoned),
+            )
+        )
+    if shared.served is None or shared.begun is None or shared.ended is None:
+        served_words = "(not set)"
+    else:
+        rates = [f"{_format_rate(prorated_rate(context, stage, shared))} xp"]
+        for child in during:
+            rate = _format_rate(prorated_rate(context, child, shared))
+            unit = "spell levels" if child.buys == ("spells",) else "xp"
+            rates.append(f"{rate} {unit}")
+        served_words = (
+            f"{count(shared.served, 'year')}, ages {shared.begun} to "
+            f"{shared.ended}: {' and '.join(rates)} a year"
+        )
+    facts.append(Fact(label="Years served", value=served_words))
+    return tuple(facts)
+
+
 def budget_of(context: RuleContext, step: XpStep) -> Budget:
     stage, own = step.stage, stage_meter(context, step.stage)
+    extra_meters = tuple(_during_meter(context, child) for child in step.during)
+    shared = shared_apprenticeship(context, stage)
+    shared_facts = _shared_facts(context, stage, step.during, shared) if shared else ()
     if step.beside is None:
-        return Budget(meters=(own,), phrases=(*_years(context, stage, own),))
+        return Budget(
+            meters=(own, *extra_meters),
+            facts=shared_facts,
+            phrases=(*_years(context, stage, own),),
+        )
     one, beside = step.beside, stage_meter(context, step.beside)
     into = " and ".join(
         f"{line.detail or bought_label(context, line)} ({line.amount} xp)"
@@ -137,10 +221,11 @@ def budget_of(context: RuleContext, step: XpStep) -> Budget:
     # "Early Childhood" beside its native language is "Other childhood xp".
     label = f"Other {stage.label().split()[-1].lower()} xp"
     return Budget(
-        meters=(beside, replace(own, label=label)),
+        meters=(beside, replace(own, label=label), *extra_meters),
         facts=(
             Fact(label=one.label(), value=into or "(not set)"),
             Fact(label=label, value=f"{own.spent} of {own.total}"),
+            *shared_facts,
         ),
         phrases=(*_years(context, stage, own),),
     )
@@ -155,6 +240,8 @@ def _years(context: RuleContext, stage: CreationStage, own: Meter) -> list[Phras
     years, _ = years_given(context, stage)
     if years and not stage.follows:
         ends = ending(context, stage)
+        if ends is not None and years.last != context.character.apprenticed_at:
+            ends = None
         if ends is None and years.last == context.character.apprenticed_at:
             ends = interrupting(context, stage)
         until = ends.label().lower() if ends else "now"

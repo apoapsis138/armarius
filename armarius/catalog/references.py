@@ -61,6 +61,12 @@ class EntryReference:
     #: Whether a creation stage must give its points a year at a time from an
     #: age, so that another can break into its years.
     counts_from_an_age: bool = False
+    #: Whether a creation stage must take a fixed number of years, so that
+    #: another can share or run during its years.
+    takes_years: bool = False
+    #: Whether a creation stage must give no `yearly_xp` (a shared opener
+    #: prorates a fixed budget and does not count yearly points).
+    no_yearly_xp: bool = False
 
     @property
     def expected(self) -> str:
@@ -128,11 +134,13 @@ def _stage_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             target_id=stage,
             expected_kind=CreationStage,
             counts_from_an_age=where == "interrupts",
+            takes_years=where == "during",
         )
         for where, stage in (
             ("until", entry.until),
             ("follows", entry.follows),
             ("interrupts", entry.interrupts),
+            ("during", entry.during),
         )
         if stage
     ]
@@ -325,8 +333,11 @@ def _fact_references(
         )
     if fact.target is None:
         return
+    takes_years = isinstance(fact, Opens) and fact.share is not None
     expected: tuple[type[CatalogEntry], ...] = (Ability,)
-    if not fact.detail and not isinstance(fact, ZeroAlwaysBotches):
+    if takes_years:
+        expected = (CreationStage,)
+    elif not fact.detail and not isinstance(fact, ZeroAlwaysBotches):
         expected += (AbilityTypeEntry, AbilityGroup)
         if isinstance(fact, Opens) and not fact.stage and not fact.most_score:
             expected += (House, MythicCompanionKind, CreationStage)
@@ -336,6 +347,8 @@ def _fact_references(
         expected_kind=expected,
         detail=fact.detail,
         may_await=may_await,
+        takes_years=takes_years,
+        no_yearly_xp=takes_years,
     )
 
 
@@ -352,6 +365,12 @@ def _opening_references(entry: CatalogEntry) -> Iterable[EntryReference]:
             where=f"replaces_stages.{index}",
             target_id=stage,
             expected_kind=CreationStage,
+        )
+    for index, advice in enumerate(entry.advise_if_known):
+        yield EntryReference(
+            where=f"advise_if_known.{index}.ability",
+            target_id=advice.ability,
+            expected_kind=Ability,
         )
 
 
@@ -528,6 +547,25 @@ def check_references(
                         f"{where_source}: entry {entry.id!r} {ref.where} names "
                         f"{found.id!r}, which doesn't give points for each year "
                         "from an age."
+                    )
+                if (
+                    ref.takes_years
+                    and isinstance(found, CreationStage)
+                    and not found.years
+                ):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} names "
+                        f"{found.id!r}, which takes no set number of years."
+                    )
+                if (
+                    ref.no_yearly_xp
+                    and isinstance(found, CreationStage)
+                    and found.yearly_xp
+                ):
+                    raise CatalogError(
+                        f"{where_source}: entry {entry.id!r} {ref.where} names "
+                        f"{found.id!r}, which doesn't give a fixed budget over "
+                        "a set number of years."
                     )
                 if ref.needs_detail and found.has_blank and not ref.detail:
                     raise CatalogError(

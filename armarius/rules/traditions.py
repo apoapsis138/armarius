@@ -53,3 +53,24 @@ TRADITIONS: Mapping[Tradition, MayWork] = {"hermetic_magic": _hermetic}
 def hindrance(context: RuleContext, tradition: Tradition) -> Hindrance | None:
     """What stops them working that tradition's magic; None if nothing does."""
     return TRADITIONS[tradition](context)
+
+
+def hermetic_arts_open(context: RuleContext) -> bool:
+    """Whether the character's Hermetic Arts are open (DE pp. 270-271).
+
+    True for a magus, for a character with The Gift and Hermetic training
+    (Hermetic Magus, Apprentice, Abandoned Apprentice), or for anyone already
+    holding Hermetic Art experience or spells. An unopened Gifted companion
+    returns False.
+    """
+    character = context.character
+    if (
+        character.type == "magus"
+        or any(art.xp for art in character.arts)
+        or bool(character.spells)
+    ):
+        return True
+    if not has_the_gift(context):
+        return False
+    taught = (fact.target for *_, fact in facts_in_force(context, TrainedIn))
+    return "hermetic_magic" in taught

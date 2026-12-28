@@ -193,6 +193,19 @@ class StageAdvice(Authored):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class KnownAdvice(Authored):
+    """Advice raised on a shared creation stage when a holder of this entry
+    knows `ability` (DE p. 119)."""
+
+    ability: str
+    words: str
+
+    def __post_init__(self) -> None:
+        check_catalog_id(self.ability, "ability")
+        check_non_blank(self.words, "words")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class LabWork(Authored):
     """What a season of lab work takes from a year's points, and the vis a
     year of it may use, with its own page."""
@@ -235,6 +248,9 @@ class CreationStage(CatalogEntry):
     #: The stage whose years stop for this one's and go on after them, for
     #: whoever this one is open to.
     interrupts: str | None = None
+    #: The multi-year stage during which this stage's points are earned, so a
+    #: prorated share of that stage prorates this one by the same years.
+    during: str | None = None
     lab_work: LabWork | None = None
     #: Ids of the only Abilities it may be spent on; empty for any.
     abilities: tuple[str, ...] = ()
@@ -277,14 +293,26 @@ class CreationStage(CatalogEntry):
             raise ValueError("a creation stage needs an Ability type")
         if self.only_if_opened and self.character_types:
             raise ValueError("a stage only an entry opens is for no type")
-        for other in (self.apart_from, self.until, self.follows, self.interrupts):
+        for other in (
+            self.apart_from,
+            self.until,
+            self.follows,
+            self.interrupts,
+            self.during,
+        ):
             if other is not None:
                 check_catalog_id(other, "stage id")
                 if other == self.id:
                     raise ValueError("a creation stage can't name itself")
-        others = self.xp or self.after_age or self.until or self.interrupts
+        others = (
+            self.xp or self.after_age or self.until or self.interrupts or self.during
+        )
         if self.follows and others:
             raise ValueError("a stage that follows another gives only yearly_xp")
+        if self.during and self.years:
+            raise ValueError("a stage earned during another takes no years of its own")
+        if self.during and self.yearly_xp:
+            raise ValueError("a stage earned during another gives no yearly_xp")
         if self.interrupts and not self.years:
             raise ValueError("a stage that interrupts another takes some years")
         if self.lab_work and not (self.follows and self.lab_ability):

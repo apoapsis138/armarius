@@ -262,5 +262,11 @@ TABLE_MEASURES: Final[Mapping[TableMeasure, TableMeasureSpec]] = MappingProxyTyp
 )
 
 
+#: How an entry opens a multi-year creation stage as a prorated share:
+#: `ongoing` counts from apprenticeship to current age; `abandoned` counts to
+#: `abandoned_at` and resumes Later Life afterwards (DE pp. 70, 119).
+StageShare = Literal["ongoing", "abandoned"]
+
+
 #: What a condition may ask that a Virtue or Flaw gives.
 GiftKind = Literal["personality_trait", "bad_reputation"]

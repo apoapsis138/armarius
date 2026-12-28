@@ -206,6 +206,7 @@ FIELDS: Table = {
             "mythic_kind": Field("anyone", closed=_always),
             "year_of_birth": Field("anyone", change="player", closed=_in_play),
             "apprenticed_at": Field("anyone", change="player", closed=_in_play),
+            "abandoned_at": Field("anyone", change="player", closed=_in_play),
             "play_state": Field(
                 "anyone", change="player", closed=_always, starts=("In Creation",)
             ),

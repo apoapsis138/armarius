@@ -61,12 +61,14 @@ from .creation import (
 from .creation_limits import creation_ability_cap, halvings
 from .dice import DieSource, SeededDice, SystemDice
 from .experience import (
+    check_abandoned_age,
     check_aging_rolls,
     check_apprenticeship,
     check_experience,
     creation_stages,
     experience_left,
     has_apprenticeship,
+    prorated_rate,
     refund_xp,
     rename_ability,
     renameable,
@@ -153,11 +155,14 @@ from .rolls import (
 )
 from .scores import ART_STEP, round_down, round_up, score_progress
 from .stage_years import (
+    SharedApprenticeship,
     declare_lab_seasons,
     ending,
     interrupting,
+    is_abandoned_apprentice,
     is_open_to,
     is_theirs,
+    shared_apprenticeship,
     year_left,
     yearly_vis,
     yearly_xp,
@@ -179,7 +184,7 @@ from .taking import (
 )
 from .the_gift import gift_line, other_person
 from .totals import soak_total
-from .traditions import Hindrance, hindrance
+from .traditions import Hindrance, hermetic_arts_open, hindrance
 from .virtue_points import (
     SIZE_POINTS,
     VIRTUE_AND_FLAW_CHECKS,
@@ -228,6 +233,7 @@ __all__ = [
     "RuleContext",
     "RuleKey",
     "SeededDice",
+    "SharedApprenticeship",
     "SystemDice",
     "TimeOfLife",
     "ability_access",
@@ -253,6 +259,7 @@ __all__ = [
     "characteristic_points",
     "characteristic_roll",
     "characteristic_total",
+    "check_abandoned_age",
     "check_aging_rolls",
     "check_apprenticeship",
     "check_characteristics",
@@ -299,10 +306,12 @@ __all__ = [
     "held_copy",
     "held_reputations",
     "held_traits",
+    "hermetic_arts_open",
     "hindrance",
     "in_points",
     "interrupting",
     "is_a",
+    "is_abandoned_apprentice",
     "is_begun",
     "is_free_from_kind",
     "is_from_creation",
@@ -328,6 +337,7 @@ __all__ = [
     "other_person",
     "personality_roll",
     "points_held",
+    "prorated_rate",
     "raise_confidence_score",
     "refund_xp",
     "remove_grants",
@@ -345,6 +355,7 @@ __all__ = [
     "round_up",
     "score_progress",
     "set_xp",
+    "shared_apprenticeship",
     "short_arts",
     "size_total",
     "soak_total",

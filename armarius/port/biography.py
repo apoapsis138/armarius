@@ -12,7 +12,13 @@ from typing import Final, get_args
 from ..catalog import Catalog
 from ..commands import Put
 from ..records import Character, Handedness
-from ..rules import age, check_apprenticeship, has_apprenticeship
+from ..rules import (
+    age,
+    check_abandoned_age,
+    check_apprenticeship,
+    has_apprenticeship,
+    is_abandoned_apprentice,
+)
 from ..seats import FIELDS, Viewer
 from ..seats.fields import reaches
 from ..store import SagaReads
@@ -108,7 +114,7 @@ def _born(found: Subject, asking: Asking) -> int | None:
     asking.questions.append(asked.question)
     asking.wrong(asked.problem)
     if asked.year_of_birth != who.year_of_birth:
-        _refuse_future(found, asking, replace(who, year_of_birth=asked.year_of_birth))
+        _refuse_bad_ages(found, asking, replace(who, year_of_birth=asked.year_of_birth))
     return asked.year_of_birth
 
 
@@ -279,7 +285,7 @@ class ApprenticeshipAgeForm:
                 begun = who.apprenticed_at
             made = replace(who, apprenticed_at=begun)
             if begun != who.apprenticed_at:
-                _refuse_future(found, asking, made)
+                _refuse_bad_ages(found, asking, made)
             return asking, made
 
         def asks(given: Mapping[str, Answer]) -> Asked:
@@ -291,6 +297,53 @@ class ApprenticeshipAgeForm:
             asks=asks,
             build=lambda answers: _keeping(
                 found, answered(answers)[1], "Age of Apprenticeship"
+            ),
+            confirm="Save",
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AbandonedAgeForm:
+    """The age an abandoned apprentice was abandoned at, asked only while
+    an abandoned apprenticeship stage is open."""
+
+    character_id: str
+
+    def request(
+        self, saga: SagaReads, viewer: Viewer, catalog: Catalog
+    ) -> FormRequest | None:
+        found = subject(saga, viewer, self.character_id, catalog)
+        if (
+            found is None
+            or not may_write(found, "abandoned_at")
+            or not is_abandoned_apprentice(found.context)
+        ):
+            return None
+        who = found.character
+
+        def answered(given: Mapping[str, Answer]) -> tuple[Asking, Character]:
+            asking = Asking(found.context, given)
+            label = "Age Abandoned At"
+            abandoned = whole_number(
+                asking, "abandoned_at", label, who.abandoned_at, "Unknown"
+            )
+            if abandoned is not None and abandoned < 0:
+                asking.wrong(f"{label} is a whole number, or nothing.")
+                abandoned = who.abandoned_at
+            made = replace(who, abandoned_at=abandoned)
+            if abandoned != who.abandoned_at:
+                _refuse_bad_ages(found, asking, made)
+            return asking, made
+
+        def asks(given: Mapping[str, Answer]) -> Asked:
+            asking, _ = answered(given)
+            return Asked(questions=tuple(asking.questions), problem=asking.problem)
+
+        return FormRequest(
+            title="Edit Age Abandoned At",
+            asks=asks,
+            build=lambda answers: _keeping(
+                found, answered(answers)[1], "Age Abandoned At"
             ),
             confirm="Save",
         )
@@ -328,8 +381,11 @@ class NotesForm:
         )
 
 
-def _refuse_future(found: Subject, asking: Asking, made: Character) -> None:
-    if check := check_apprenticeship(replace(found.context, character=made)):
+def _refuse_bad_ages(found: Subject, asking: Asking, made: Character) -> None:
+    rules = replace(found.context, character=made)
+    if check := check_apprenticeship(rules):
+        asking.wrong(check.words)
+    if check := check_abandoned_age(rules):
         asking.wrong(check.words)
 
 

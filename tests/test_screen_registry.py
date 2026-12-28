@@ -26,7 +26,7 @@ KINDS = {"page": 18, "tab": 219, "dialog": 169}
 #: place may start waiting, so the sum never rises.
 WAITING = {
     "1": 0,
-    "2": 14,
+    "2": 13,
     "3": 34,
     "4": 17,
     "5": 20,
@@ -54,7 +54,7 @@ VERBS = 1520
 #: Waiting parts for each moment, lowered as WAITING is.
 WAITING_PARTS = {
     "1": 0,
-    "2": 82,
+    "2": 80,
     "3": 90,
     "4": 56,
     "5": 146,

@@ -6,7 +6,14 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 
-from ..catalog import Ability, CreationStage, GivenStage
+from ..catalog import (
+    Ability,
+    CreationStage,
+    GivenStage,
+    Opens,
+    StageShare,
+    VirtueOrFlaw,
+)
 from ..records import Character, LabSeasons, check_int
 from .breakdown import Breakdown, Line
 from .characteristics import age
@@ -14,9 +21,27 @@ from .context import RuleContext
 from .creation import Check, Mark
 from .creation_limits import halvings
 from .ledger import count, lab_seasons, spend_lines, spends_from
-from .modifiers import collect_modifiers, held_entries, is_opened
+from .modifiers import collect_modifiers, facts_in_force, held_entries, is_opened
 from .options import is_on
 from .starting_spells import score_in_use
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SharedApprenticeship:
+    """A character's prorated share of an apprenticeship stage (DE pp. 49-50,
+    70, 119)."""
+
+    share: StageShare
+    #: The stage whose years are shared (itself, or `stage.during`).
+    parent: CreationStage
+    #: The Virtue or Flaw opening this stage as a shared apprenticeship.
+    entry: VirtueOrFlaw
+    #: Years served (0..parent.years), or None while a required age is missing.
+    served: int | None
+    #: Start and end ages of the served span, when `served is not None`.
+    begun: int | None = None
+    ended: int | None = None
+    notes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,7 +53,15 @@ class Years:
     runs: tuple[range, ...] = ()
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "runs", tuple(run for run in self.runs if run))
+        merged: list[range] = []
+        for run in self.runs:
+            if not run:
+                continue
+            if merged and merged[-1].stop == run.start:
+                merged[-1] = range(merged[-1].start, run.stop)
+            else:
+                merged.append(run)
+        object.__setattr__(self, "runs", tuple(merged))
 
     def __bool__(self) -> bool:
         return bool(self.runs)
@@ -95,10 +128,122 @@ def interrupting(context: RuleContext, stage: CreationStage) -> CreationStage | 
     return max(found, key=lambda each: each.years, default=None)
 
 
+def shared_apprenticeship(
+    context: RuleContext, stage: CreationStage
+) -> SharedApprenticeship | None:
+    """How `stage` is shared by years served for a current or abandoned
+    apprentice; None when the character takes the full stage (such as a magus
+    or a holder of a full opener) or holds no shared opener."""
+    if isinstance(stage, GivenStage) or context.character.type in stage.character_types:
+        return None
+    parent = _stage(context, stage.during) if stage.during else stage
+    if parent is None or not parent.years:
+        return None
+    if context.character.type in parent.character_types:
+        return None
+    openers: list[tuple[VirtueOrFlaw, StageShare | None]] = [
+        (entry, fact.share)
+        for entry, _, fact in facts_in_force(context, Opens)
+        if fact.target == parent.id
+    ]
+    if not openers or any(share is None for _, share in openers):
+        return None
+    shared_only: list[tuple[VirtueOrFlaw, StageShare]] = [
+        (entry, share) for entry, share in openers if share is not None
+    ]
+    abandoned = next((pair for pair in shared_only if pair[1] == "abandoned"), None)
+    entry, share = abandoned if abandoned is not None else shared_only[0]
+    return _served_span(context, parent, entry, share)
+
+
+def _served_span(
+    context: RuleContext,
+    parent: CreationStage,
+    entry: VirtueOrFlaw,
+    share: StageShare,
+) -> SharedApprenticeship:
+    def missing(note: str) -> SharedApprenticeship:
+        return SharedApprenticeship(
+            share=share, parent=parent, entry=entry, served=None, notes=(note,)
+        )
+
+    begun = context.character.apprenticed_at
+    label = parent.label()
+    reached = age(context)
+    if reached is None:
+        return missing(
+            f"Their age isn't known, so no years of {label} are counted. "
+            "Their year of birth gives it."
+        )
+    if begun is None:
+        return missing(
+            f"The age they began {label} at isn't known, so no years of {label} "
+            "are counted."
+        )
+    if share == "ongoing":
+        end = reached
+    else:
+        abandoned = context.character.abandoned_at
+        if abandoned is None:
+            return missing(
+                f"The age they were abandoned at isn't known, so no years of "
+                f"{label} are counted."
+            )
+        end = min(abandoned, reached)
+    served = min(max(0, end - begun), parent.years)
+    return SharedApprenticeship(
+        share=share,
+        parent=parent,
+        entry=entry,
+        served=served,
+        begun=begun,
+        ended=begun + served,
+    )
+
+
+def is_abandoned_apprentice(context: RuleContext) -> bool:
+    """Whether a held entry opens a multi-year apprenticeship stage as an
+    abandoned apprenticeship."""
+    return any(
+        (shared := shared_apprenticeship(context, stage)) is not None
+        and shared.share == "abandoned"
+        for stage in context.catalog.creation_stages
+        if stage.years
+    )
+
+
 def ending(context: RuleContext, stage: CreationStage) -> CreationStage | None:
     """The stage open to them that this one's years end at, if one does."""
     ends = _stage(context, stage.until)
     return ends if ends and is_open_to(context, ends) else None
+
+
+def _interrupted_years(
+    context: RuleContext,
+    first: int,
+    reached: int,
+    begun: int,
+    ends: CreationStage | None,
+    break_for: CreationStage | None,
+) -> tuple[Years, tuple[str, ...]]:
+    until = range(first, min(reached, begun) + 1)
+    if ends is not None:
+        shared = shared_apprenticeship(context, ends)
+        if shared is not None and shared.share == "abandoned":
+            abandoned = context.character.abandoned_at
+            if abandoned is None:
+                note = (
+                    "The age they were abandoned at isn't known, so no year "
+                    f"after {ends.label()} is counted."
+                )
+                return Years((until,)), (note,)
+            again = max(first, begun + 1, abandoned + 1)
+            return Years((until, range(again, reached + 1))), ()
+        return Years((until,)), ()
+    if break_for is None:
+        return Years((until,)), ()
+    again = max(first, begun + break_for.years + 1)
+    return Years((until, range(again, reached + 1))), ()
 
 
 def years_given(
@@ -135,11 +280,7 @@ def years_given(
         if before:
             first = begun + before.years + 1
         else:
-            until = range(first, min(reached, begun) + 1)
-            if ends or break_for is None:
-                return Years((until,)), ()
-            again = max(first, begun + break_for.years + 1)
-            return Years((until, range(again, reached + 1))), ()
+            return _interrupted_years(context, first, reached, begun, ends, break_for)
     return Years((range(first, reached + 1),)), ()
 
 

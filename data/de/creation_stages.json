@@ -159,6 +159,7 @@
         "spells"
       ],
       "xp": 120,
+      "during": "stage_apprenticeship",
       "lab_ability": "ab_magic_theory",
       "lab_specialty": "inventing spells",
       "book": "Ars Magica Fifth Edition: Definitive Edition",

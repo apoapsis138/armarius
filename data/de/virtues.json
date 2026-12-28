@@ -2092,6 +2092,15 @@
         {
           "name": "trained_in",
           "target": "hermetic_magic"
+        },
+        {
+          "name": "opens",
+          "target": "stage_apprenticeship",
+          "share": "ongoing"
+        },
+        {
+          "name": "opens",
+          "target": "stage_starting_spells"
         }
       ],
       "requires": [
