@@ -213,40 +213,56 @@ def entry_of(kept: SourceEntry) -> CatalogEntry:
     return entry
 
 
+def entry_references(
+    sources: Collection[SagaSource], catalog: Catalog
+) -> tuple[dict[str, list[SourceEntry]], set[str]]:
+    """In one pass over `sources`, return `(used_by_target, self_refs)` where
+    `used_by_target[target_id]` lists other entries naming `target_id` (even
+    unreadable ones via raw JSON strings) and `self_refs` holds ids of entries
+    that reference themselves."""
+    read = {source.id: _read_cached(source, catalog) for source in sources}
+    known = _known_by(catalog, read)
+    by_id = {kept.id: kept for source in sources for kept in source.entries}
+    used_by: dict[str, list[SourceEntry]] = {}
+    self_refs: set[str] = set()
+    for source in sources:
+        readable = {entry.id: entry for _, entry in read[source.id].entries}
+        for kept in source.entries:
+            parsed = readable.get(kept.id)
+            if parsed is not None:
+                refs = _ids_used((parsed,), known)
+                if kept.id in refs:
+                    self_refs.add(kept.id)
+                for target in refs:
+                    if target != kept.id and target in by_id:
+                        used_by.setdefault(target, []).append(kept)
+            else:
+                for token in set(_words_in(entry_fields(kept.entry))):
+                    if token != kept.id and token in by_id:
+                        used_by.setdefault(token, []).append(kept)
+    return used_by, self_refs
+
+
 def entries_using(
     entry_id: str, sources: Collection[SagaSource], catalog: Catalog
 ) -> tuple[SourceEntry, ...]:
     """The other entries of `sources`, in play or not, that name `entry_id`. One
     that can't be read does if any words in it are that id."""
-    read = {source.id: _read(source) for source in sources}
-    known = _known_by(catalog, read)
-    using = {
-        entry.id
-        for each in read.values()
-        for _, entry in each.entries
-        if entry.id != entry_id and entry_id in _ids_used((entry,), known)
-    }
-    for source in sources:
-        readable = {entry.id for _, entry in read[source.id].entries}
-        using |= {
-            kept.id
-            for kept in source.entries
-            if kept.id not in readable | {entry_id}
-            and entry_id in _words_in(entry_fields(kept.entry))
-        }
-    return tuple(e for source in sources for e in source.entries if e.id in using)
+    used_by, _ = entry_references(sources, catalog)
+    return tuple(used_by.get(entry_id, ()))
 
 
-def uses_self(
-    kept: SourceEntry, sources: Collection[SagaSource], catalog: Catalog
-) -> bool:
-    """Whether `kept` references its own id in any catalog reference field."""
-    try:
-        parsed = entry_of(kept)
-    except CatalogError:
-        return False
-    read = {source.id: _read(source) for source in sources}
-    return kept.id in _ids_used((parsed,), _known_by(catalog, read))
+def _read_cached(source: SagaSource, catalog: Catalog) -> _Read:
+    if source.prefix in catalog.packs:
+        entries: list[Labelled] = []
+        for kept in source.entries:
+            loaded = catalog.entries.get(kept.id)
+            if loaded is not None:
+                entries.append((": ".join(titled(kept)), loaded))
+            else:
+                return _read(source)
+        return _Read(tuple(entries), "")
+    return _read(source)
 
 
 def _words_in(value: object) -> Iterator[str]:

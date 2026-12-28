@@ -31,8 +31,8 @@ and neither is a link: an entry outlives the records it names.
 rules, each as the JSON a pack's file has. They are no records: nothing links
 to them, and a character's catalog ids outlive them. `delivered` is the entry
 as its Content pack had it, whatever is done to `entry` later, or NULL for
-one that is the saga's alone. `deleted_ids` names, as JSON, the entries a pack
-delivered that the saga deleted.
+one that is the saga's alone. `deleted_ids` names, as JSON, the entries a pack delivered that the saga
+deleted or moved to another source.
 
 `storyguide_change` keeps the change counter and actor of storyguide changes
 that write no Diary entry (creation-ledger spends and Ability renames), so

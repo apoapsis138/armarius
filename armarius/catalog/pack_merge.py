@@ -22,6 +22,9 @@ from .references import given_by
 from .shapes import NAME_BLANK, CatalogEntry
 from .virtues import VirtueOrFlaw
 
+#: Entry kinds eligible as user-authored/movable House rules.
+HOUSE_RULE_KINDS: Final = frozenset({"virtue", "flaw", "ability", "spell"})
+
 #: How a conflict between an in-app edit and a pack update is resolved.
 ConflictChoice = Literal["saga", "pack"]
 CONFLICT_CHOICES: Final[tuple[ConflictChoice, ...]] = get_args(ConflictChoice)
@@ -101,8 +104,9 @@ class Replacement:
     #: Had `delivered` set, absent from incoming pack -> stays in saga with
     #: `delivered = None`.
     gone_from_pack: tuple[SourceEntry, ...]
-    #: Local-only (`delivered is None`), absent from pack -> untouched.
-    local_kept: tuple[SourceEntry, ...]
+    #: Edited in saga to match the pack's update -> keeps entry, advances
+    #: `delivered`.
+    matched: tuple[SourceEntry, ...]
     #: Local-only entries whose id collides with an incoming pack entry.
     collisions: tuple[SourceEntry, ...]
     #: Held entries whose chosen incoming copy no longer fits what a character
@@ -119,6 +123,34 @@ def entry_fields(entry: str) -> dict[str, object]:
     except ValueError, RecursionError:
         return {}
     return cast("dict[str, object]", raw) if isinstance(raw, dict) else {}
+
+
+def is_house_rule(entry: SourceEntry) -> bool:
+    """Whether `entry` is a Virtue, Flaw, Ability, or Spell."""
+    return entry_fields(entry.entry).get("kind") in HOUSE_RULE_KINDS
+
+
+def book_follows(fields: Mapping[str, object], source_title: str) -> bool:
+    """Whether `fields['book']` cites `source_title`, ignoring outer spaces."""
+    book = fields.get("book")
+    return isinstance(book, str) and book.strip() == source_title.strip()
+
+
+def with_book(entry: SourceEntry, was_title: str, now_title: str) -> SourceEntry:
+    """`entry` citing `now_title` if its `book` follows `was_title`. One that
+    can't be decoded or re-encoded is returned unchanged."""
+    if was_title == now_title:
+        return entry
+    fields = entry_fields(entry.entry)
+    if not fields or not book_follows(fields, was_title):
+        return entry
+    try:
+        encoded = json.dumps(
+            {**fields, "book": now_title}, ensure_ascii=False, allow_nan=False
+        )
+    except ValueError, RecursionError:
+        return entry
+    return replace(entry, entry=encoded)
 
 
 def titled(entry: SourceEntry) -> tuple[str, str]:
@@ -170,7 +202,7 @@ def replacement(
     kept_edited: list[SourceEntry] = []
     conflicts: list[Conflict] = []
     gone_from_pack: list[SourceEntry] = []
-    local_kept: list[SourceEntry] = []
+    matched: list[SourceEntry] = []
     collisions: list[SourceEntry] = []
     unfit: list[SourceEntry] = []
     merged: list[SourceEntry] = []
@@ -182,8 +214,6 @@ def replacement(
         if current.delivered is None:
             if inc is not None:
                 collisions.append(current)
-            else:
-                local_kept.append(current)
             merged.append(current)
             continue
         if inc is None:
@@ -197,6 +227,8 @@ def replacement(
             updated.append(outcome.entry)
         elif outcome.bucket == "kept_edited":
             kept_edited.append(current)
+        elif outcome.bucket == "matched":
+            matched.append(outcome.entry)
         elif outcome.conflict is not None:
             conflicts.append(outcome.conflict)
         if outcome.unfit is not None:
@@ -220,7 +252,7 @@ def replacement(
         conflicts=tuple(conflicts),
         stayed_deleted=tuple(stayed_deleted),
         gone_from_pack=tuple(gone_from_pack),
-        local_kept=tuple(local_kept),
+        matched=tuple(matched),
         collisions=tuple(collisions),
         unfit=tuple(unfit),
         entries=tuple(merged),
@@ -230,9 +262,19 @@ def replacement(
 @dataclass(frozen=True, slots=True)
 class _TrackedResult:
     entry: SourceEntry
-    bucket: Literal["unchanged", "updated", "kept_edited", "conflict"]
+    bucket: Literal["unchanged", "updated", "kept_edited", "matched", "conflict"]
     conflict: Conflict | None = None
     unfit: SourceEntry | None = None
+
+
+def _unfit_if_held(
+    current: SourceEntry,
+    taken: SourceEntry,
+    held: Mapping[str, Collection[Copies]],
+) -> SourceEntry | None:
+    if current.id in held and not _fits(current, taken, held[current.id]):
+        return taken
+    return None
 
 
 def _merge_tracked(
@@ -246,8 +288,8 @@ def _merge_tracked(
     saga_obj = entry_fields(current.entry)
     deliv_obj = entry_fields(current.delivered)
     pack_obj = entry_fields(incoming.entry)
-    followed = _book_follows(saga_obj, source_title)
-    saga_edited = not _same_entry(saga_obj, deliv_obj, source_title, followed)
+    followed = book_follows(saga_obj, source_title)
+    saga_edited = not _same_entry(saga_obj, deliv_obj, followed)
     pack_changed = not _same_json(
         pack_obj, deliv_obj, incoming.entry, current.delivered
     )
@@ -255,40 +297,34 @@ def _merge_tracked(
         if not pack_changed:
             return _TrackedResult(entry=current, bucket="unchanged")
         taken = _with_carried_book(incoming, source_title, followed)
-        bad = (
-            taken
-            if current.id in held and not _fits(current, taken, held[current.id])
-            else None
-        )
-        return _TrackedResult(entry=taken, bucket="updated", unfit=bad)
-    if not pack_changed:
-        return _TrackedResult(entry=current, bucket="kept_edited")
-    if _same_entry(saga_obj, pack_obj, source_title, followed):
         return _TrackedResult(
-            entry=replace(current, delivered=incoming.entry), bucket="unchanged"
+            entry=taken, bucket="updated", unfit=_unfit_if_held(current, taken, held)
+        )
+    if not _pack_meaningfully_changed(
+        pack_obj, deliv_obj, incoming.entry, current.delivered, followed
+    ):
+        return _TrackedResult(
+            entry=replace(current, delivered=incoming.entry), bucket="kept_edited"
+        )
+    if _same_entry(saga_obj, pack_obj, followed, skip_ignored=True):
+        return _TrackedResult(
+            entry=replace(current, delivered=incoming.entry), bucket="matched"
         )
     diffs = _field_diffs(saga_obj, pack_obj, followed)
     conflict = Conflict(saga=current, pack=incoming, diffs=diffs)
     if choices.get(current.id, "saga") == "pack":
         taken = _with_carried_book(incoming, source_title, followed)
-        bad = (
-            taken
-            if current.id in held and not _fits(current, taken, held[current.id])
-            else None
-        )
         return _TrackedResult(
-            entry=taken, bucket="conflict", conflict=conflict, unfit=bad
+            entry=taken,
+            bucket="conflict",
+            conflict=conflict,
+            unfit=_unfit_if_held(current, taken, held),
         )
     return _TrackedResult(
         entry=replace(current, delivered=incoming.entry),
         bucket="conflict",
         conflict=conflict,
     )
-
-
-def _book_follows(saga_obj: Mapping[str, object], source_title: str) -> bool:
-    book = saga_obj.get("book")
-    return isinstance(book, str) and book.strip() == source_title.strip()
 
 
 def _same_json(
@@ -299,19 +335,45 @@ def _same_json(
     return raw_l == raw_r
 
 
+def _stripped(
+    obj: Mapping[str, object], *, drop_book: bool, drop_ignored: bool
+) -> dict[str, object]:
+    skip: set[str] = set(_SKIP_DIFF_KEYS) if drop_ignored else set()
+    if drop_book:
+        skip.add("book")
+    return {k: v for k, v in obj.items() if k not in skip}
+
+
+def _pack_meaningfully_changed(
+    pack_obj: Mapping[str, object],
+    deliv_obj: Mapping[str, object],
+    raw_pack: str,
+    raw_deliv: str,
+    followed: bool,
+) -> bool:
+    """Whether the pack changed any field beyond `verified` and (when the saga
+    entry carries `source.title`) `book`."""
+    if not pack_obj or not deliv_obj:
+        return raw_pack != raw_deliv
+    return _stripped(pack_obj, drop_book=followed, drop_ignored=True) != _stripped(
+        deliv_obj, drop_book=followed, drop_ignored=True
+    )
+
+
 def _same_entry(
     saga_obj: Mapping[str, object],
     other_obj: Mapping[str, object],
-    source_title: str,
     followed: bool,
+    *,
+    skip_ignored: bool = False,
 ) -> bool:
     """Whether `saga_obj` matches `other_obj`, ignoring a `book`-only
-    difference where `saga_obj["book"]` follows `source_title`."""
+    difference when `followed` is true and optionally ignoring `_SKIP_DIFF_KEYS`."""
     if not saga_obj or not other_obj:
         return False
-    if saga_obj == other_obj:
-        return True
-    return followed and {**saga_obj, "book": other_obj.get("book")} == other_obj
+    return _stripped(
+        saga_obj, drop_book=followed, drop_ignored=skip_ignored
+    ) == _stripped(other_obj, drop_book=followed, drop_ignored=skip_ignored)
 
 
 def _with_carried_book(
@@ -322,7 +384,7 @@ def _with_carried_book(
     """Return `incoming` carrying `source_title` onto `book` whenever the prior
     entry followed `source_title`."""
     pack_obj = entry_fields(incoming.entry)
-    if not followed or not pack_obj or _book_follows(pack_obj, source_title):
+    if not followed or not pack_obj or book_follows(pack_obj, source_title):
         return incoming
     carried = json.dumps(
         {**pack_obj, "book": source_title}, ensure_ascii=False, allow_nan=False
@@ -346,35 +408,70 @@ def _field_diffs(
             continue
         left, right = saga_obj.get(key), pack_obj.get(key)
         if left != right:
+            saga_text, pack_text = _diff_pair(left, right)
             diffs.append(
                 FieldDiff(
                     field=_FIELD_LABELS.get(key, key.replace("_", " ").capitalize()),
-                    saga=_brief_value(left),
-                    pack=_brief_value(right),
+                    saga=saga_text,
+                    pack=pack_text,
                 )
             )
     return tuple(diffs)
 
 
-def _brief_value(value: object) -> str:
+def _full_diff_text(value: object) -> tuple[str, bool]:
+    """Return `(rendered, quoted)` for `value` before any length windowing."""
     if value is None:
-        return "(none)"
+        return "(none)", False
     if isinstance(value, bool):
-        return "Yes" if value else "No"
+        return ("Yes" if value else "No"), False
     if isinstance(value, str):
-        compact = " ".join(value.split())
-        if len(compact) > _MAX_DIFF_CHARS:
-            compact = compact[: _MAX_DIFF_CHARS - 1].rstrip() + "…"
-        return f'"{compact}"'
+        return " ".join(value.split()), True
     if isinstance(value, list):
         items = cast("list[object]", value)
         if all(isinstance(x, str) for x in items):
-            joined = ", ".join(cast("list[str]", items)) or "(none)"
-            return f'"{joined}"' if items else joined
-    text = json.dumps(value, ensure_ascii=False)
-    if len(text) > _MAX_DIFF_CHARS:
-        return text[: _MAX_DIFF_CHARS - 1].rstrip() + "…"
-    return text
+            joined = ", ".join(cast("list[str]", items))
+            return (joined, True) if items else ("(none)", False)
+    return json.dumps(value, ensure_ascii=False), False
+
+
+def _excerpt_from(text: str, diff_at: int, *, quoted: bool) -> str:
+    if len(text) <= _MAX_DIFF_CHARS:
+        return f'"{text}"' if quoted else text
+    context = 20
+    start = 0 if diff_at <= _MAX_DIFF_CHARS - context else max(0, diff_at - context)
+    if start > 0:
+        space = text.find(" ", start, min(diff_at, start + 12))
+        if space != -1:
+            start = space + 1
+    budget = _MAX_DIFF_CHARS - (1 if start > 0 else 0)
+    end = start + budget
+    if end < len(text):
+        snippet = text[start : end - 1].rstrip() + "…"
+    else:
+        snippet = text[start:]
+    if start > 0:
+        snippet = "…" + snippet
+    return f'"{snippet}"' if quoted else snippet
+
+
+def _diff_pair(left: object, right: object) -> tuple[str, str]:
+    """Format two differing values so long shared prefixes window around their
+    first difference instead of rendering identically."""
+    left_raw, left_q = _full_diff_text(left)
+    right_raw, right_q = _full_diff_text(right)
+    first_diff = next(
+        (
+            i
+            for i, (a, b) in enumerate(zip(left_raw, right_raw, strict=False))
+            if a != b
+        ),
+        min(len(left_raw), len(right_raw)),
+    )
+    return (
+        _excerpt_from(left_raw, first_diff, quoted=left_q),
+        _excerpt_from(right_raw, first_diff, quoted=right_q),
+    )
 
 
 def _required_shape(grants: Grants) -> object:

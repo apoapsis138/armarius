@@ -50,6 +50,7 @@ from armarius.commands import (
     DropVirtueOrFlaw,
     EditSource,
     MoveHouseRules,
+    MovingEntry,
     NeedsConfirmation,
     Put,
     RecordsRead,
@@ -59,6 +60,7 @@ from armarius.commands import (
     Result,
     SaveHouseRule,
     Seat,
+    SourceSnapshot,
     SwitchSource,
     UndoSeason,
     WholeSaga,
@@ -244,9 +246,7 @@ def test_an_entry_deleted_in_the_saga_stays_deleted_on_pack_update(
     asked = ReplaceSource(
         actor=Desk(),
         source_id=was.id,
-        instead_of=was.entries,
-        instead_of_deleted=was.deleted_ids,
-        instead_of_title=was.title,
+        instead_of=SourceSnapshot.of(was),
         entries=newer,
     )
     with writer_on(path) as writer:
@@ -404,15 +404,13 @@ def test_a_pack_brought_in_again_keeps_what_a_character_has(tmp_path: Path, path
                 ReplaceSource(
                     actor=Desk(),
                     source_id=source,
-                    instead_of=seen,
-                    instead_of_deleted=(),
-                    instead_of_title="Practice Pack",
+                    instead_of=SourceSnapshot.of(seen_src),
                     entries=source_entries(read),
                 ),
             )
 
         with SagaReader.open(path) as saga:
-            seen = saga.saga_sources()[0].entries
+            seen_src = saga.saga_sources()[0]
 
         before = played(writer, path)
         for name, wrong in {
@@ -489,9 +487,7 @@ def test_a_disabled_source_is_replaced_only_by_what_could_be_put_in_play(
                 ReplaceSource(
                     actor=Desk(),
                     source_id=source,
-                    instead_of=had[0].entries,
-                    instead_of_deleted=had[0].deleted_ids,
-                    instead_of_title=had[0].title,
+                    instead_of=SourceSnapshot.of(had[0]),
                     entries=source_entries(read),
                 ),
             )
@@ -726,16 +722,25 @@ def test_only_a_storyguide_changes_the_sagas_sources(
             ReplaceSource(
                 actor=ana,
                 source_id=source,
-                instead_of=had,
-                instead_of_deleted=(),
-                instead_of_title="Two" if role == "storyguide" else "Practice Pack",
+                instead_of=SourceSnapshot(
+                    entries=had,
+                    deleted_ids=(),
+                    abbreviation="P2" if role == "storyguide" else "PP",
+                    title="Two" if role == "storyguide" else "Practice Pack",
+                ),
                 entries=(),
             ),
             MoveHouseRules(
                 actor=ana,
                 to_source_id="other",
                 instead_of_dest=("HR", True),
-                moving=((source, "practice:marsh_born", had[0].entry),),
+                moving=(
+                    MovingEntry(
+                        from_source_id=source,
+                        entry_id="practice:marsh_born",
+                        instead_of=had[0].entry,
+                    ),
+                ),
             ),
             RemoveSource(actor=ana, source_id=source),
             AddSource(
@@ -757,7 +762,13 @@ def test_only_a_storyguide_changes_the_sagas_sources(
                     asked,
                     to_source_id=dest.id,
                     instead_of_dest=(dest.title, dest.in_play),
-                    moving=((source, marsh.id, marsh.entry),),
+                    moving=(
+                        MovingEntry(
+                            from_source_id=source,
+                            entry_id=marsh.id,
+                            instead_of=marsh.entry,
+                        ),
+                    ),
                 )
             done = answer(writer, asked)
             assert isinstance(done, Applied) == (role == "storyguide")
@@ -822,7 +833,7 @@ def test_source_holder_queries_and_refusal_line_cap(tmp_path: Path, path: Path):
     with writer_on(path) as writer:
         src_id = bring_in(writer, pack(tmp_path, MARSH_BORN))
         with SagaReader.open(path) as saga:
-            saved_entries = saga.saga_sources()[-1].entries
+            saved_src = saga.saga_sources()[-1]
         removed = assert_refused_unchanged(
             writer, path, RemoveSource(actor=Desk(), source_id=src_id), reason="invalid"
         )
@@ -836,9 +847,7 @@ def test_source_holder_queries_and_refusal_line_cap(tmp_path: Path, path: Path):
             ReplaceSource(
                 actor=Desk(),
                 source_id=src_id,
-                instead_of=saved_entries,
-                instead_of_deleted=(),
-                instead_of_title="Practice Pack",
+                instead_of=SourceSnapshot.of(saved_src),
                 entries=source_entries(unfit_pack),
             ),
             reason="invalid",

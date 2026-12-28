@@ -28,6 +28,7 @@ from ..catalog import (
     entry_of,
     holder,
     holders,
+    is_house_rule,
     titled,
     told_of,
 )
@@ -37,6 +38,7 @@ from ..commands import (
     DeleteHouseRule,
     Draft,
     MoveHouseRules,
+    MovingEntry,
     SaveHouseRule,
     SpellDraft,
     VirtueFlawDraft,
@@ -1052,7 +1054,11 @@ class MoveHouseRulesForm:
             dest = by_source[str(answers["dest"])]
             ticks = cast("tuple[Ticked, ...]", answers["entries"])
             moving = tuple(
-                (by_entry[t.value][0].id, t.value, by_entry[t.value][1].entry)
+                MovingEntry(
+                    from_source_id=by_entry[t.value][0].id,
+                    entry_id=t.value,
+                    instead_of=by_entry[t.value][1].entry,
+                )
                 for t in ticks
             )
             return MoveHouseRules(
@@ -1081,9 +1087,9 @@ def _movable_rows(
     rows: list[tuple[int, str, SagaSource, SourceEntry, str, str, Summary | None]] = []
     for source in sources:
         for kept in source.entries:
-            title, name = titled(kept)
-            if title not in KINDS:
+            if not is_house_rule(kept):
                 continue
+            title, name = titled(kept)
             view = _view(source, kept, held[source.id], catalog, runs=False)
             rows.append(
                 (

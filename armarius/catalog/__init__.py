@@ -128,14 +128,18 @@ from .holdings import (
 from .loader import DATA_DE, load_catalog, load_definitive_edition, load_pack
 from .pack_merge import (
     CONFLICT_CHOICES,
+    HOUSE_RULE_KINDS,
     Conflict,
     ConflictChoice,
     Copies,
     FieldDiff,
     Replacement,
+    book_follows,
     collision_message,
+    is_house_rule,
     replacement,
     titled,
+    with_book,
 )
 from .packs import (
     DEFAULT_PACK_LIMITS,
@@ -167,6 +171,7 @@ from .sources import (
     catalog_problem,
     entries_using,
     entry_of,
+    entry_references,
     lacking,
     problem_beside,
     problem_if_played,
@@ -175,7 +180,6 @@ from .sources import (
     source_entries,
     used_by,
     users_of,
-    uses_self,
 )
 from .tables import CitedTable, TableRow
 from .virtues import (
@@ -227,6 +231,7 @@ __all__ = [
     "FACTS",
     "FIELD_ROLES",
     "HIDDEN_HOLDER",
+    "HOUSE_RULE_KINDS",
     "HOUSE_SLOT_KEYS",
     "LONG_TEXT",
     "MAX_PACK_NAME_LENGTH",
@@ -377,6 +382,7 @@ __all__ = [
     "ZeroAlwaysBotches",
     "abbreviation_problem",
     "art_kind",
+    "book_follows",
     "bulleted",
     "catalog_ids",
     "catalog_problem",
@@ -389,6 +395,7 @@ __all__ = [
     "entries_named",
     "entries_using",
     "entry_of",
+    "entry_references",
     "fill_blank",
     "folded",
     "folded_choice",
@@ -398,6 +405,7 @@ __all__ = [
     "holders",
     "houses_named",
     "is_among",
+    "is_house_rule",
     "lacking",
     "leaves",
     "load_catalog",
@@ -417,5 +425,5 @@ __all__ = [
     "unfit_message",
     "used_by",
     "users_of",
-    "uses_self",
+    "with_book",
 ]

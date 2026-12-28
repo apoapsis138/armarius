@@ -309,8 +309,13 @@ class DeleteHouseRule(SourceCommand):
         return f"{name} was deleted from {source.title}."
 
 
-#: The entry titles (from `titled`) that MoveHouseRules may move.
-_MOVABLE_TITLES: Final = frozenset({"Virtue", "Flaw", "Ability", "Spell"})
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MovingEntry:
+    """One House rule chosen to move, with the entry JSON its caller saw."""
+
+    from_source_id: str
+    entry_id: str
+    instead_of: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -322,8 +327,7 @@ class MoveHouseRules(SourceCommand):
     #: Destination's `(title, in_play)` as whoever asked saw it, so a concurrent
     #: rename or disable asks them to look it over again.
     instead_of_dest: tuple[str, bool]
-    #: Each rule to move: `(from_source_id, entry_id, instead_of_entry_json)`.
-    moving: tuple[tuple[str, str, str], ...]
+    moving: tuple[MovingEntry, ...]
 
     def apply(self, change: Change) -> str:
         if not self.moving:
@@ -345,25 +349,25 @@ class MoveHouseRules(SourceCommand):
 
 
 def _resolve_moving(
-    moving: tuple[tuple[str, str, str], ...],
+    moving: tuple[MovingEntry, ...],
     sources: tuple[SagaSource, ...],
     dest: SagaSource,
 ) -> list[tuple[SagaSource, SourceEntry]]:
     seen_ids: set[str] = set()
     chosen: list[tuple[SagaSource, SourceEntry]] = []
-    for from_id, entry_id, instead_of in moving:
-        if entry_id in seen_ids:
+    for item in moving:
+        if item.entry_id in seen_ids:
             raise Refusal("Choose each House rule once.")
-        seen_ids.add(entry_id)
-        src = called(sources, from_id)
+        seen_ids.add(item.entry_id)
+        src = called(sources, item.from_source_id)
         if src.id == dest.id:
             raise Refusal(f"{dest.title} already has that House rule.")
-        kept = next((e for e in src.entries if e.id == entry_id), None)
+        kept = next((e for e in src.entries if e.id == item.entry_id), None)
         if kept is None:
             raise Refusal("The saga no longer has that House rule.")
-        _refuse_if_changed(kept, instead_of)
-        kind, name = catalog_queries.titled(kept)
-        if kind not in _MOVABLE_TITLES:
+        _refuse_if_changed(kept, item.instead_of)
+        _, name = catalog_queries.titled(kept)
+        if not catalog_queries.is_house_rule(kept):
             raise Refusal(f"{name} can't be moved here.")
         if _parsed(kept) is None:
             raise Refusal(
@@ -379,22 +383,28 @@ def _check_movable(
     sources: tuple[SagaSource, ...],
     change: Change,
 ) -> None:
-    for src, kept in chosen:
+    used_by, self_refs = catalog_queries.entry_references(sources, change.catalog)
+    held_by_entry: dict[str, list[tuple[Character, tuple[SourceEntry, ...]]]] = {}
+    for src_id in dict.fromkeys(src.id for src, _ in chosen):
+        src = called(sources, src_id)
+        for who, having in held_from(src, change):
+            for entry in having:
+                held_by_entry.setdefault(entry.id, []).append((who, (entry,)))
+    for _, kept in chosen:
         kind, name = catalog_queries.titled(kept)
-        alone = replace(src, entries=(kept,), deleted_ids=())
-        if names := _told(held_from(alone, change), change):
+        if names := _told(held_by_entry.get(kept.id, ()), change):
             raise Refusal(
                 f"{name} can't be moved while a character has it.\n\n"
                 f"{catalog_queries.bulleted(names)}\n\nTake it off them first."
             )
-        if using := catalog_queries.entries_using(kept.id, sources, change.catalog):
+        if using := used_by.get(kept.id):
             lines = [": ".join(catalog_queries.titled(each)) for each in using]
             raise Refusal(
                 f"The {kind} {name} can't be moved while another entry uses it."
                 f"\n\n{catalog_queries.bulleted(lines)}\n\n"
                 "Change or delete that one first."
             )
-        if catalog_queries.uses_self(kept, sources, change.catalog):
+        if kept.id in self_refs:
             raise Refusal(
                 f"The {kind} {name} can't be moved while it refers to itself.\n\n"
                 "Change it first."
@@ -440,8 +450,7 @@ def _reprefixed_entry(
 ) -> SourceEntry:
     fields = cast("Written", json.loads(kept.entry))
     updated: Written = {**fields, "id": new_id}
-    book = fields.get("book")
-    if isinstance(book, str) and book.strip() == old_title.strip():
+    if catalog_queries.book_follows(fields, old_title):
         updated["book"] = new_title
     encoded = json.dumps(updated, ensure_ascii=False, allow_nan=False)
     return SourceEntry(id=new_id, entry=encoded, delivered=None)

@@ -45,6 +45,7 @@ from ..commands import (
     EditSource,
     RemoveSource,
     ReplaceSource,
+    SourceSnapshot,
     SwitchSource,
 )
 from ..records import Character, SagaSource, SourceEntry
@@ -456,6 +457,20 @@ class PackForm:
             ),
         )
 
+    def _replace_command(
+        self,
+        source: SagaSource,
+        viewer: Viewer,
+        choices: tuple[tuple[str, ConflictChoice], ...] = (),
+    ) -> ReplaceSource:
+        return ReplaceSource(
+            actor=actor_for(viewer),
+            source_id=source.id,
+            instead_of=SourceSnapshot.of(source),
+            entries=self.entries,
+            choices=choices,
+        )
+
     def _instead_of(
         self, source: SagaSource, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest:
@@ -467,14 +482,7 @@ class PackForm:
                 f"This saga already has {source.title}. Untouched House rules take "
                 "the pack's updates; your edits stay."
             )
-            command = ReplaceSource(
-                actor=actor_for(viewer),
-                source_id=source.id,
-                instead_of=source.entries,
-                instead_of_deleted=source.deleted_ids,
-                instead_of_title=source.title,
-                entries=self.entries,
-            )
+            command = self._replace_command(source, viewer)
             return FormRequest(
                 title=f"Replace {source.title}?",
                 asks=lambda _: Asked(questions=(), says=intro, passages=passages),
@@ -500,15 +508,7 @@ class PackForm:
                 )
                 for conflict in now.conflicts
             )
-            return ReplaceSource(
-                actor=actor_for(viewer),
-                source_id=source.id,
-                instead_of=source.entries,
-                instead_of_deleted=source.deleted_ids,
-                instead_of_title=source.title,
-                entries=self.entries,
-                choices=picks,
-            )
+            return self._replace_command(source, viewer, picks)
 
         return FormRequest(
             title=f"Replace {source.title}?",
@@ -567,6 +567,7 @@ def _change_passages(
         ("Updated", "", tuple(was.get(e.id, e) for e in now.updated)),
         ("New", "", now.added),
         ("Kept as edited in this saga", "", now.kept_edited),
+        ("Already matches pack", "", now.matched),
         ("Stayed deleted", "", now.stayed_deleted),
         ("Gone from pack", " (stays in this saga as your own):", now.gone_from_pack),
     )
@@ -593,8 +594,6 @@ def bring_in(
         entries = source_entries(pack)
     except CatalogError as error:
         return _not_added(where, str(error))
-    if not entries:
-        return _not_added(where, "It holds no House rules.")
     with saga.snapshot():
         why = _nothing_to_add(pack.info.name, entries, saga, viewer, played_by())
     if why:
@@ -627,11 +626,13 @@ def _nothing_to_add(
         entries=entries,
     )
     others: list[SagaSource] = []
+    matched_source = False
     has_conflicts = False
     for source in saga.saga_sources():
         if source.prefix != name:
             others.append(source)
             continue
+        matched_source = True
         held = holders(everyone(saga), source, catalog)
         now = replacement(source, entries, copies_held(held))
         if why := collision_message(source, now.collisions):
@@ -645,6 +646,7 @@ def _nothing_to_add(
             or now.added
             or now.conflicts
             or now.gone_from_pack
+            or now.matched
             or now.entries != source.entries
         )
         if not changed:
@@ -654,6 +656,8 @@ def _nothing_to_add(
                     "It would change nothing. Stayed deleted:\n"
                     f"{bulleted([*map(_line, now.stayed_deleted)])}"
                 )
+    if not matched_source and not entries:
+        return "It holds no House rules."
     if has_conflicts:
         return ""
     return problem_beside(coming, others, catalog) or already

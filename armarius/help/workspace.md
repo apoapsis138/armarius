@@ -117,7 +117,14 @@ A Saga source is a set of House rules that goes in or out of play at once, such 
 
 **The app works out** whether the pack can be read and played by. If not, it says why and the saga is left as it was. The saga keeps its own copy, so changing the pack's folder later changes nothing here.
 
-**Import the same pack again** to bring in a newer copy. Untouched House rules take the pack's updates (keeping the source's title if you renamed it), and any rule you edited stays as you wrote it when the pack didn't change it. When both you and the pack changed the same rule, the box lists what differs field by field and lets you choose **Keep saga's** (the default) or **Take pack's**; either way, the same conflict isn't asked again. New rules are added unless you deleted or moved them out (**Stayed deleted**), rules no longer in the pack stay in the saga as your own (**Gone from pack**), and local rules stay untouched unless a new pack rule has the same id (which is refused). Taking a pack copy that would no longer fit what a character has is refused too.
+**Import the same pack again** to bring in a newer copy. The app merges each rule against the copy the pack last delivered:
+
+- **Updated:** untouched rules take the pack's changes, keeping the source's title if you renamed it.
+- **Kept as edited:** rules you edited stay as you wrote them when the pack didn't change them.
+- **Conflicts:** rules changed in both places show what differs field by field and let you pick **Keep saga's** (the default) or **Take pack's**; either way, the same conflict isn't asked again.
+- **New** and **Stayed deleted:** new rules are added unless you deleted or moved them out.
+- **Gone from pack:** rules removed from the pack stay in the saga as your own.
+- **Refused updates:** local rules with the same id as a new pack rule, or a pack copy that no longer fits what a character holds, stop the import without changing the saga.
 
 **The switch** puts a source in play or disables it. Use the **Left** and **Right** arrow keys when it has the keyboard. A disabled source's entries aren't offered. A character who has one keeps it, marked **Out of play**: it has no effect, though a Virtue or Flaw still counts its points. A source can't be disabled while another in play uses its entries.
 

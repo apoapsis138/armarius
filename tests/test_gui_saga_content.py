@@ -1014,8 +1014,15 @@ def _resolve_pack_conflicts(box: QDialog) -> None:
     assert box.height() <= TALLEST
     scroll = box.findChild(QScrollArea)
     inner = None if scroll is None else scroll.widget()
-    assert inner is not None and inner.isAncestorOf(box.says)
+    assert scroll is not None and inner is not None and inner.isAncestorOf(box.says)
     assert not inner.isAncestorOf(box.error)
+    QApplication.processEvents()
+    vbar = scroll.verticalScrollBar()
+    assert vbar.maximum() > 0
+    vbar.setValue(vbar.maximum())
+    QApplication.processEvents()
+    bottom = box.says.mapTo(scroll.viewport(), box.says.rect().bottomLeft()).y()
+    assert bottom <= scroll.viewport().height()
     shown = "\n".join(plain(box))
     assert "Stayed deleted" in shown and "Ability: Fen Lore" in shown
     assert "Conflicts" in shown
@@ -1067,7 +1074,11 @@ def test_a_pack_conflict_dialog_scrolls_and_resolves_keep_or_take(
             kept = by_id[eid]
             parsed = catalog.entries[eid]
             assert isinstance(parsed, VirtueOrFlaw)
-            draft = replace(draft_of(parsed), text=local_text)
+            draft = replace(
+                draft_of(parsed),
+                text=local_text,
+                summary=f"Saga summary for {parsed.name} on the fen.",
+            )
             assert isinstance(
                 answer(
                     writer,
@@ -1104,14 +1115,27 @@ def test_a_pack_conflict_dialog_scrolls_and_resolves_keep_or_take(
     content(window, path)
     newer = pack(
         sagas / "conflicts",
-        {**MARSH_BORN, "text": "Pack v2 Marsh-Born."},
+        {
+            **MARSH_BORN,
+            "text": "Pack v2 Marsh-Born with a longer description.",
+            "summary": "Pack v2 Marsh-Born summary.",
+        },
         {
             **OFTEN,
-            "text": "Pack v2 Restless.",
+            "text": "Pack v2 Restless with a longer description.",
+            "summary": "Pack v2 Restless summary.",
             "grants": {"abilities": [{"id": "practice:fen_lore"}]},
         },
-        {**peat, "text": "Pack v2 Peat Walker."},
-        {**reed, "text": "Pack v2 Reed Singer."},
+        {
+            **peat,
+            "text": "Pack v2 Peat Walker.",
+            "summary": "Pack v2 Peat Walker summary.",
+        },
+        {
+            **reed,
+            "text": "Pack v2 Reed Singer with a longer description.",
+            "summary": "Pack v2 Reed Singer summary.",
+        },
         FEN_LORE,
     )
 
@@ -1126,7 +1150,6 @@ def test_a_pack_conflict_dialog_scrolls_and_resolves_keep_or_take(
     assert "practice:fen_lore" not in after
     assert "practice:ab_night_lore" in after
 
-    # Local ID collision shows the Pack not imported notice.
     clash = pack(
         sagas / "clash",
         {**MARSH_BORN, "text": "Pack v2 Marsh-Born."},

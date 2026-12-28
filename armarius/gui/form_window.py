@@ -139,6 +139,7 @@ class FormWindow[Built = Command, Done = Applied](Window):
         if self._listing:
             self._scrolls = None
             self.column.addLayout(self.grid, 1)
+            self.column.addSpacing(M)
             self.says.setAlignment(Qt.AlignmentFlag.AlignTop)
             foot = QScrollArea()
             foot.setWidgetResizable(True)

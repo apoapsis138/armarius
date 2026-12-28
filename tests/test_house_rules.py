@@ -46,6 +46,7 @@ from armarius.commands import (
     SaveHouseRule,
     Seat,
     SingleWriter,
+    SourceSnapshot,
     SpellDraft,
     SwitchSource,
     VirtueFlawDraft,
@@ -816,9 +817,7 @@ def test_a_pack_update_keeps_house_rules_written_or_changed_here(
         replacing = ReplaceSource(
             actor=Desk(),
             source_id=source_id,
-            instead_of=source.entries,
-            instead_of_deleted=source.deleted_ids,
-            instead_of_title=source.title,
+            instead_of=SourceSnapshot.of(source),
             entries=source_entries(read_pack(folder)),
         )
         assert isinstance(answer(writer, replacing), Applied)

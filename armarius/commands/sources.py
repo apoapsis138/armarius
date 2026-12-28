@@ -3,12 +3,10 @@ it brought is put in or out of play."""
 
 from __future__ import annotations
 
-import json
 import re
 import unicodedata
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field, replace
-from typing import cast
 
 from .. import catalog as catalog_queries
 from ..catalog import CONFLICT_CHOICES, ConflictChoice, MagicalTradition
@@ -158,7 +156,8 @@ class EditSource(SourceCommand):
             abbreviation=abbreviation,
             title=title,
             entries=tuple(
-                _citing(entry, source.title, title) for entry in source.entries
+                catalog_queries.with_book(entry, source.title, title)
+                for entry in source.entries
             ),
         )
         if edited != source:
@@ -169,20 +168,24 @@ class EditSource(SourceCommand):
         )
 
 
-def _citing(entry: SourceEntry, was: str, now: str) -> SourceEntry:
-    """`entry` citing the book `now` if it cites `was`, whatever spaces are
-    around it. One that can't be read or written again is left as it is: the
-    checks give no reason against it while the books have a pack of its name."""
-    try:
-        raw: object = json.loads(entry.entry)
-        fields = cast("dict[str, object]", raw) if isinstance(raw, dict) else {}
-        book = fields.get("book")
-        if was == now or not isinstance(book, str) or book.strip() != was.strip():
-            return entry
-        text = json.dumps({**fields, "book": now}, ensure_ascii=False, allow_nan=False)
-    except ValueError, RecursionError:
-        return entry
-    return replace(entry, entry=text)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SourceSnapshot:
+    """The parts of a Saga source whose concurrent edit makes a queued
+    `ReplaceSource` stale."""
+
+    entries: tuple[SourceEntry, ...]
+    deleted_ids: tuple[str, ...]
+    abbreviation: str
+    title: str
+
+    @classmethod
+    def of(cls, source: SagaSource) -> SourceSnapshot:
+        return cls(
+            entries=source.entries,
+            deleted_ids=source.deleted_ids,
+            abbreviation=source.abbreviation,
+            title=source.title,
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -217,11 +220,9 @@ class ReplaceSource(SourceCommand):
     from the pack stay as local rules, and local-only entries stay untouched."""
 
     source_id: str
-    #: The source's entries, deleted ids, and title as whoever asked saw them,
-    #: for them to be asked again if any have changed.
-    instead_of: tuple[SourceEntry, ...]
-    instead_of_deleted: tuple[str, ...]
-    instead_of_title: str
+    #: The source's state as whoever asked saw it, so any concurrent edit asks
+    #: them to look it over again.
+    instead_of: SourceSnapshot
     entries: tuple[SourceEntry, ...]
     #: Per-conflict choices, each `(entry_id, "saga" | "pack")`.
     choices: tuple[tuple[str, ConflictChoice], ...] = ()
@@ -229,11 +230,7 @@ class ReplaceSource(SourceCommand):
     def apply(self, change: Change) -> str:
         sources = change.saga.saga_sources()
         source = called(sources, self.source_id)
-        if (source.entries, source.deleted_ids, source.title) != (
-            self.instead_of,
-            self.instead_of_deleted,
-            self.instead_of_title,
-        ):
+        if SourceSnapshot.of(source) != self.instead_of:
             raise Refusal(f"{source.title} has changed since. Look it over again.")
         _check_incoming_entries(source, self.entries)
         choice_map = _validated_choices(self.choices)

@@ -31,6 +31,7 @@ from armarius.commands import (
     Desk,
     RecordsRead,
     ReplaceSource,
+    SourceSnapshot,
     SwitchSource,
     TakeVirtueOrFlaw,
 )
@@ -212,9 +213,7 @@ def test_or_minors_mix_house_overlap_and_entry_order_lock(tmp_path: Path) -> Non
                 actor=Desk(),
                 source_id=source_id,
                 entries=source_entries(read_pack(bad_dir)),
-                instead_of=cur_src.entries,
-                instead_of_deleted=cur_src.deleted_ids,
-                instead_of_title=cur_src.title,
+                instead_of=SourceSnapshot.of(cur_src),
             ),
             reason="invalid",
         )
