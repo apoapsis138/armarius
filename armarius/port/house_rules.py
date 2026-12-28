@@ -26,6 +26,7 @@ from ..catalog import (
     VirtueOrFlaw,
     bulleted,
     entries_using,
+    entry_fields,
     entry_of,
     holder,
     holders,
@@ -41,6 +42,7 @@ from ..commands import (
     MoveHouseRules,
     MovingEntry,
     SaveHouseRule,
+    SeenEntry,
     SpellDraft,
     VirtueFlawDraft,
     draft_of,
@@ -63,6 +65,7 @@ from ..records import (
 from ..rules import SIZE_POINTS, count, short_arts
 from ..seats import Viewer, can_read, readable
 from ..store import SagaReads
+from .description import tradition_summary
 from .entry_choices import joined, types_of
 from .forms import (
     Act,
@@ -678,7 +681,7 @@ def _ticking(value: str) -> FormRequest[Ticked]:
     )
 
 
-def _box_request[Built](
+def box_request[Built](
     title: str,
     asks: Callable[[Box], Built | None],
     said: Callable[[Box], Asked],
@@ -749,7 +752,7 @@ class AddHouseRuleForm:
             "Rules (HR), in play."
         )
         said = Asked(questions=(), says="" if sources else says)
-        return _box_request("Add a House Rule", asks, lambda _: said, tick=tick)
+        return box_request("Add a House Rule", asks, lambda _: said, tick=tick)
 
 
 def _propagation(*, is_virtue: bool) -> str:
@@ -759,6 +762,40 @@ def _propagation(*, is_virtue: bool) -> str:
         "rewriting their sheets. If their choices no longer fit, characters "
         "In Creation will show a ✘ until updated; characters In Play keep "
         "what they have."
+    )
+
+
+def confirm_held_edit(
+    saga: SagaReads,
+    viewer: Viewer,
+    catalog: Catalog,
+    *,
+    source_id: str,
+    entry_id: str,
+    name: str,
+    fallback_names: tuple[str, ...],
+    command: SaveHouseRule,
+    body: Callable[[tuple[str, ...]], str],
+) -> FormRequest | None:
+    """Refresh held-member disclosure under a snapshot, stamp `confirm_at`, and
+    build the 'Save anyway' confirmation request."""
+    if viewer.role != "storyguide":
+        return None
+    names = fallback_names
+    with saga.snapshot():
+        confirm_at = saga.change_counter
+        source = own_source(saga.saga_sources(), viewer, source_id)
+        kept = kept_entry(source, entry_id)
+        if source is not None and kept is not None:
+            alone = replace(source, entries=(kept,), deleted_ids=())
+            live = holders(everyone(saga), alone, catalog)
+            if live:
+                names = told_of(live, lambda who: can_read(viewer, who), holder)
+    return agreeing(
+        f"Save changes to {name}?",
+        body(names),
+        replace(command, confirm_at=confirm_at),
+        "Save anyway",
     )
 
 
@@ -777,28 +814,20 @@ class ConfirmHouseRuleEdit:
     def request(
         self, saga: SagaReads, viewer: Viewer, catalog: Catalog
     ) -> FormRequest | None:
-        if viewer.role != "storyguide":
-            return None
-        names = self.names
-        with saga.snapshot():
-            confirm_at = saga.change_counter
-            source = own_source(saga.saga_sources(), viewer, self.source_id)
-            kept = _kept(source, self.entry_id)
-            if source is not None and kept is not None:
-                alone = replace(source, entries=(kept,), deleted_ids=())
-                live = holders(everyone(saga), alone, catalog)
-                if live:
-                    names = told_of(live, lambda who: can_read(viewer, who), holder)
-        says = (
-            f"Characters already have {self.name}:\n\n"
-            f"{bulleted(names)}\n\n"
-            f"{_propagation(is_virtue=self.is_virtue)}"
-        )
-        return agreeing(
-            f"Save changes to {self.name}?",
-            says,
-            replace(self.command, confirm_at=confirm_at),
-            "Save anyway",
+        return confirm_held_edit(
+            saga,
+            viewer,
+            catalog,
+            source_id=self.source_id,
+            entry_id=self.entry_id,
+            name=self.name,
+            fallback_names=self.names,
+            command=self.command,
+            body=lambda names: (
+                f"Characters already have {self.name}:\n\n"
+                f"{bulleted(names)}\n\n"
+                f"{_propagation(is_virtue=self.is_virtue)}"
+            ),
         )
 
 
@@ -826,7 +855,7 @@ class EditHouseRuleForm:
         with saga.snapshot():
             sources = saga.saga_sources()
             source = own_source(sources, viewer, self.source_id)
-            kept = _kept(source, self.entry_id)
+            kept = kept_entry(source, self.entry_id)
             if source is None or kept is None:
                 return None
             alone = replace(source, entries=(kept,), deleted_ids=())
@@ -904,7 +933,7 @@ class EditHouseRuleForm:
                 return virtue_tick(given, key, value, catalog, was)
             return _ticking(value)
 
-        return _box_request(heading, asks, said, tick=tick)
+        return box_request(heading, asks, said, tick=tick)
 
 
 def _unasked(ability: Ability, box: Box) -> Iterator[str]:
@@ -941,7 +970,7 @@ class DeleteHouseRuleForm:
         with saga.snapshot():
             sources = saga.saga_sources()
             source = own_source(sources, viewer, self.source_id)
-            kept = _kept(source, self.entry_id)
+            kept = kept_entry(source, self.entry_id)
             if source is None or kept is None:
                 return None
             alone = replace(source, entries=(kept,), deleted_ids=())
@@ -949,12 +978,12 @@ class DeleteHouseRuleForm:
                 kept.id, sources, catalog
             )
         _, name = titled(kept)
-        kind, _ = titled(kept)
+        is_tradition = entry_fields(kept.entry).get("kind") == "magical_tradition"
         title, says = f"Delete {name}", ""
         if not in_use:
             nobody = (
                 "No character belongs to it."
-                if kind == "Magical Tradition"
+                if is_tradition
                 else "No character has it."
             )
             title, says = f"{title}?", f"{name} leaves this saga. {nobody}"
@@ -962,13 +991,12 @@ class DeleteHouseRuleForm:
             actor=actor_for(viewer),
             source_id=source.id,
             entry_id=kept.id,
-            instead_of=kept.entry,
-            was_delivered=kept.delivered is not None,
+            instead_of=SeenEntry.of(kept),
         )
         return agreeing(title, says, command, "Delete")
 
 
-def _kept(source: SagaSource | None, entry_id: str) -> SourceEntry | None:
+def kept_entry(source: SagaSource | None, entry_id: str) -> SourceEntry | None:
     entries = source.entries if source else ()
     return next((each for each in entries if each.id == entry_id), None)
 
@@ -1073,8 +1101,7 @@ class MoveHouseRulesForm:
                 MovingEntry(
                     from_source_id=by_entry[t.value][0].id,
                     entry_id=t.value,
-                    instead_of=by_entry[t.value][1].entry,
-                    was_delivered=by_entry[t.value][1].delivered is not None,
+                    instead_of=SeenEntry.of(by_entry[t.value][1]),
                 )
                 for t in ticks
             )
@@ -1101,8 +1128,6 @@ def _movable_rows(
 ) -> list[tuple[SagaSource, SourceEntry, str, str, Summary | None]]:
     """Movable House rules and saga traditions across `sources`, in chapter
     sort order, paired with their disclosure-safe Inspector summary."""
-    from .description import tradition_summary
-
     rows: list[tuple[int, str, SagaSource, SourceEntry, str, str, Summary | None]] = []
     for source in sources:
         for kept in source.entries:

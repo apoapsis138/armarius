@@ -291,6 +291,19 @@ class SaveHouseRule(SourceCommand):
         return f"{_named(now)} was updated in {source.title}."
 
 
+@dataclass(frozen=True, slots=True)
+class SeenEntry:
+    """The entry JSON and pack-delivered state a caller saw before deleting or
+    moving it, so neither can change concurrently unnoticed."""
+
+    entry: str
+    delivered: bool
+
+    @classmethod
+    def of(cls, kept: SourceEntry) -> SeenEntry:
+        return cls(entry=kept.entry, delivered=kept.delivered is not None)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DeleteHouseRule(SourceCommand):
     """Take one House rule out of its source. Its Content pack's own copy of it
@@ -298,20 +311,20 @@ class DeleteHouseRule(SourceCommand):
 
     source_id: str
     entry_id: str
-    #: The entry as whoever asked saw it. One changed since, or written anew
-    #: under the same id, isn't the one they agreed to delete.
-    instead_of: str
-    #: Whether the entry was still tracked as pack-delivered when the caller
-    #: read it; None skips the check.
-    was_delivered: bool | None = None
+    #: The entry JSON and pack-delivered state whoever asked saw. One changed
+    #: since, or written anew under the same id, isn't what they agreed to delete.
+    instead_of: SeenEntry
 
     def apply(self, change: Change) -> str:
         source, gone = _found(change, self.source_id, self.entry_id)
         name = _named(gone)
-        _refuse_if_changed(gone, self.instead_of, self.was_delivered)
+        _refuse_if_seen_changed(gone, self.instead_of)
         alone = replace(source, entries=(gone,), deleted_ids=())
         if names := _told(held_from(alone, change), change):
-            if catalog_queries.titled(gone)[0] == "Magical Tradition":
+            if (
+                catalog_queries.entry_fields(gone.entry).get("kind")
+                == "magical_tradition"
+            ):
                 raise Refusal(
                     f"{name} can't be deleted while a character belongs to it.\n\n"
                     f"{catalog_queries.bulleted(names)}\n\nHave them leave it first."
@@ -362,10 +375,10 @@ class SaveTraditionAndJoin(Command):
     #: Empty for a saga with no source, which then has `House Rules (HR)` made.
     source_id: str
     draft: TraditionDraft
-    #: Set when invoked from Edit House so House membership and tradition join
-    #: land together; None when invoked from Choose Tradition.
+    #: Set to also join a House; None leaves the character's House alone.
     with_house: JoinHouse | None = None
-    #: Manual House slot picks when the new tradition defines no `house_gifts`.
+    #: Manual House slot picks when the tradition defines no `house_gifts`, or
+    #: realm/grant details matching the tradition's own `house_gifts` entries.
     house_picks: tuple[Pick, ...] = ()
 
     def apply(self, change: Change) -> str:
@@ -395,10 +408,15 @@ class SaveTraditionAndJoin(Command):
         if not isinstance(tradition, MagicalTradition):
             raise Refusal("That tradition couldn't be put in play.")
         if tradition.house_gifts and self.house_picks:
-            raise Refusal(
-                "House slot picks apply only when the tradition defines no "
-                "House entries of its own."
-            )
+            by_slot = {gift.slot: gift.entry for gift in tradition.house_gifts}
+            if any(
+                pick.choice not in by_slot or pick.entry != by_slot[pick.choice]
+                for pick in self.house_picks
+            ):
+                raise Refusal(
+                    "House slot picks apply only when the tradition defines no "
+                    "House entries of its own."
+                )
         context = read_character(change.saga, new_catalog, self.read, self.character_id)
         try:
             if self.with_house is not None:
@@ -453,12 +471,11 @@ class SaveTraditionAndJoin(Command):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MovingEntry:
-    """One House rule chosen to move, with the entry JSON its caller saw."""
+    """One House rule chosen to move, with the entry state its caller saw."""
 
     from_source_id: str
     entry_id: str
-    instead_of: str
-    was_delivered: bool | None = None
+    instead_of: SeenEntry
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -520,7 +537,7 @@ def _resolve_moving(
         kept = next((e for e in src.entries if e.id == item.entry_id), None)
         if kept is None:
             raise Refusal("The saga no longer has that House rule.")
-        _refuse_if_changed(kept, item.instead_of, item.was_delivered)
+        _refuse_if_seen_changed(kept, item.instead_of)
         _, name = catalog_queries.titled(kept)
         if not catalog_queries.is_house_rule(kept):
             raise Refusal(f"{name} can't be moved here.")
@@ -683,12 +700,13 @@ def _named(entry: SourceEntry) -> str:
     return catalog_queries.titled(entry)[1]
 
 
-def _refuse_if_changed(
-    entry: SourceEntry, instead_of: str, was_delivered: bool | None = None
-) -> None:
-    if entry.entry != instead_of or (
-        was_delivered is not None and (entry.delivered is not None) != was_delivered
-    ):
+def _refuse_if_changed(entry: SourceEntry, instead_of: str) -> None:
+    if entry.entry != instead_of:
+        raise Refusal(f"{_named(entry)} has changed since. Look it over again.")
+
+
+def _refuse_if_seen_changed(entry: SourceEntry, seen: SeenEntry) -> None:
+    if entry.entry != seen.entry or (entry.delivered is not None) != seen.delivered:
         raise Refusal(f"{_named(entry)} has changed since. Look it over again.")
 
 

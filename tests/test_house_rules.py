@@ -45,6 +45,7 @@ from armarius.commands import (
     ReplaceSource,
     SaveHouseRule,
     Seat,
+    SeenEntry,
     SingleWriter,
     SourceSnapshot,
     SpellDraft,
@@ -140,7 +141,7 @@ def delete(path: Path, entry_id: str) -> DeleteHouseRule:
         actor=Desk(),
         source_id=source.id,
         entry_id=entry_id,
-        instead_of=kept(source, entry_id).entry,
+        instead_of=SeenEntry.of(kept(source, entry_id)),
     )
 
 

@@ -40,6 +40,7 @@ from armarius.commands import (
     ReplaceSource,
     SaveHouseRule,
     Seat,
+    SeenEntry,
     SourceSnapshot,
     SwitchSource,
     UndoSeason,
@@ -129,12 +130,12 @@ def test_move_house_rules_reprefixes_tracks_deleted_ids_and_undoes_atomically(
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id=fen.id,
-                        instead_of=fen.entry,
+                        instead_of=SeenEntry.of(fen),
                     ),
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id=night.id,
-                        instead_of=night.entry,
+                        instead_of=SeenEntry.of(night),
                     ),
                 ),
             ),
@@ -236,12 +237,12 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id=restless.id,
-                        instead_of=restless.entry,
+                        instead_of=SeenEntry.of(restless),
                     ),
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id=marsh_entry.id,
-                        instead_of=marsh_entry.entry,
+                        instead_of=SeenEntry.of(marsh_entry),
                     ),
                 ),
             ),
@@ -261,12 +262,12 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id=restless.id,
-                        instead_of=restless.entry,
+                        instead_of=SeenEntry.of(restless),
                     ),
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id=fen.id,
-                        instead_of=fen.entry,
+                        instead_of=SeenEntry.of(fen),
                     ),
                 ),
             ),
@@ -284,7 +285,7 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id=restless.id,
-                        instead_of=restless.entry,
+                        instead_of=SeenEntry.of(restless),
                     ),
                 ),
             ),
@@ -334,12 +335,14 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id="practice:ab_shared_slug",
-                        instead_of=_entry(pp_now, "practice:ab_shared_slug").entry,
+                        instead_of=SeenEntry.of(
+                            _entry(pp_now, "practice:ab_shared_slug")
+                        ),
                     ),
                     MovingEntry(
                         from_source_id=hv_id,
                         entry_id="hv:ab_shared_slug",
-                        instead_of=_entry(hv_now, "hv:ab_shared_slug").entry,
+                        instead_of=SeenEntry.of(_entry(hv_now, "hv:ab_shared_slug")),
                     ),
                 ),
             ),
@@ -357,7 +360,7 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id=fen_house.id,
-                        instead_of=fen_house.entry,
+                        instead_of=SeenEntry.of(fen_house),
                     ),
                 ),
             ),
@@ -375,7 +378,7 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id=restless.id,
-                        instead_of='{"stale": true}',
+                        instead_of=SeenEntry(entry='{"stale": true}', delivered=True),
                     ),
                 ),
             ),
@@ -392,7 +395,7 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id=restless.id,
-                        instead_of=restless.entry,
+                        instead_of=SeenEntry.of(restless),
                     ),
                 ),
             ),
@@ -411,7 +414,7 @@ def test_move_house_rules_refuses_held_referenced_colliding_and_stale_atomically
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id=restless.id,
-                        instead_of=restless.entry,
+                        instead_of=SeenEntry.of(restless),
                     ),
                 ),
             ),
@@ -463,7 +466,7 @@ def test_bring_in_opens_conflict_box_when_take_packs_is_needed_and_move_refuses_
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id="practice:self_ref",
-                        instead_of=_entry(pp, "practice:self_ref").entry,
+                        instead_of=SeenEntry.of(_entry(pp, "practice:self_ref")),
                     ),
                 ),
             ),
@@ -562,7 +565,7 @@ def test_move_drops_destination_deleted_id_and_refuses_unreadable_overlong_and_u
                     actor=Desk(),
                     source_id=hr_id,
                     entry_id="hr:fen_lore",
-                    instead_of=_entry(hr_before, "hr:fen_lore").entry,
+                    instead_of=SeenEntry.of(_entry(hr_before, "hr:fen_lore")),
                 ),
             ),
             Applied,
@@ -581,7 +584,7 @@ def test_move_drops_destination_deleted_id_and_refuses_unreadable_overlong_and_u
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id=f"practice:{long_slug}",
-                        instead_of=_entry(pp, f"practice:{long_slug}").entry,
+                        instead_of=SeenEntry.of(_entry(pp, f"practice:{long_slug}")),
                     ),
                 ),
             ),
@@ -600,7 +603,7 @@ def test_move_drops_destination_deleted_id_and_refuses_unreadable_overlong_and_u
                     MovingEntry(
                         from_source_id=dis_id,
                         entry_id="disabled_src:needs_fen",
-                        instead_of=_entry(dis, "disabled_src:needs_fen").entry,
+                        instead_of=SeenEntry.of(_entry(dis, "disabled_src:needs_fen")),
                     ),
                 ),
             ),
@@ -618,7 +621,7 @@ def test_move_drops_destination_deleted_id_and_refuses_unreadable_overlong_and_u
                         MovingEntry(
                             from_source_id=pp_id,
                             entry_id="practice:fen_lore",
-                            instead_of=_entry(pp, "practice:fen_lore").entry,
+                            instead_of=SeenEntry.of(_entry(pp, "practice:fen_lore")),
                         ),
                     ),
                 ),
@@ -643,7 +646,7 @@ def test_move_drops_destination_deleted_id_and_refuses_unreadable_overlong_and_u
                     MovingEntry(
                         from_source_id=pp_id,
                         entry_id="practice:marsh_born",
-                        instead_of=_entry(pp_dmg, "practice:marsh_born").entry,
+                        instead_of=SeenEntry.of(_entry(pp_dmg, "practice:marsh_born")),
                     ),
                 ),
             ),

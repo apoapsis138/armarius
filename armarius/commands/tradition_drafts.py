@@ -1,8 +1,7 @@
 """Magical tradition drafts for Saga source forms and round-trip JSON merging.
 
 Pattern: Data Transfer Object (`TraditionDraft` and `TraditionGiftDraft`)
-paired with plain merge functions so unexposed pack-authored fields survive
-edits untouched.
+paired with plain merge functions that preserve fields the form does not edit.
 """
 
 from __future__ import annotations
@@ -91,11 +90,17 @@ def unexposed_tradition_parts(entry: MagicalTradition) -> tuple[str, ...]:
     return tuple(parts)
 
 
+def _gifts_by_slot(
+    gifts: tuple[TraditionGiftDraft, ...],
+) -> dict[HouseSlotKey, TraditionGiftDraft]:
+    return {gift.slot: gift for gift in gifts}
+
+
 def tradition_rules_changed(before: TraditionDraft, now: TraditionDraft) -> bool:
     """Whether `now` changes House-three or required entries rather than name,
     prose, metadata, or optional suggested entries alone."""
     return (
-        before.house_gifts != now.house_gifts
+        _gifts_by_slot(before.house_gifts) != _gifts_by_slot(now.house_gifts)
         or before.required_entries != now.required_entries
     )
 
@@ -106,7 +111,12 @@ def _write_entry_ref(ref: EntryRef) -> Written:
         out["detail"] = ref.detail
     if ref.choices:
         out["choices"] = [
-            {"blank": choice.blank, "value": choice.value} for choice in ref.choices
+            {
+                "blank": choice.blank,
+                "value": choice.value,
+                **({"detail": choice.detail} if choice.detail else {}),
+            }
+            for choice in ref.choices
         ]
     return out
 
@@ -118,13 +128,14 @@ def _write_house_gift(gift: TraditionGiftDraft) -> Written:
     return out
 
 
-_TEXT_FIELDS = (
-    "founder",
-    "history",
-    "year_founded",
-    "culture",
-    "favored_tribunals",
-)
+def _text_pairs(draft: TraditionDraft) -> tuple[tuple[str, str], ...]:
+    return (
+        ("founder", draft.founder),
+        ("history", draft.history),
+        ("year_founded", draft.year_founded),
+        ("culture", draft.culture),
+        ("favored_tribunals", draft.favored_tribunals),
+    )
 
 
 def tradition_fields(draft: TraditionDraft) -> Written:
@@ -138,8 +149,8 @@ def tradition_fields(draft: TraditionDraft) -> Written:
     short = draft.summary.strip() if len(said) > LONG_TEXT else ""
     if short:
         fields["summary"] = short
-    for key in _TEXT_FIELDS:
-        if value := getattr(draft, key).strip():
+    for key, raw in _text_pairs(draft):
+        if value := raw.strip():
             fields[key] = value
     if draft.house_gifts:
         fields["house_gifts"] = [_write_house_gift(g) for g in draft.house_gifts]
@@ -159,11 +170,9 @@ def merge_tradition_json(
 ) -> Written | None:
     """Merge changed fields from `now` onto `stored`, preserving unexposed
     pack-authored fields untouched. Returns None when nothing changed."""
-    if now == before:
-        return None
     fields: Written = dict(stored)
     _merge_scalars(fields, before, now)
-    if now.house_gifts != before.house_gifts:
+    if _gifts_by_slot(now.house_gifts) != _gifts_by_slot(before.house_gifts):
         if now.house_gifts:
             fields["house_gifts"] = [_write_house_gift(g) for g in now.house_gifts]
         else:
@@ -203,9 +212,11 @@ def _merge_scalars(
             fields["summary"] = short
         else:
             fields.pop("summary", None)
-    for key in _TEXT_FIELDS:
-        value = getattr(now, key).strip()
-        if value != getattr(before, key).strip():
+    for (key, now_raw), (_, before_raw) in zip(
+        _text_pairs(now), _text_pairs(before), strict=True
+    ):
+        value = now_raw.strip()
+        if value != before_raw.strip():
             if value:
                 fields[key] = value
             else:

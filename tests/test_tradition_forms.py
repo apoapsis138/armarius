@@ -6,11 +6,20 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
 
 import pytest
 from conftest import assert_refused_unchanged, writer_on
-from sources_kit import CITED, MARSH_BORN, answer, bring_in, damage, pack, played
+from sources_kit import (
+    MARSH_BORN,
+    PACK_TRADITION,
+    answer,
+    bring_in,
+    damage,
+    pack,
+    played,
+    put_magi,
+    set_tradition,
+)
 
 from armarius.catalog import (
     LONG_TEXT,
@@ -38,6 +47,7 @@ from armarius.commands import (
     SaveHouseRule,
     SaveTraditionAndJoin,
     Seat,
+    SeenEntry,
     SingleWriter,
     SourceSnapshot,
     SwitchSource,
@@ -47,6 +57,7 @@ from armarius.commands import (
     UndoSeason,
     WholeSaga,
     draft_of,
+    draft_rules_changed,
     unexposed_tradition_parts,
 )
 from armarius.records import Character, Chosen, SagaSource, SourceEntry
@@ -96,37 +107,6 @@ MIST_WALKERS = TraditionDraft(
     founder="Unknown",
 )
 
-PACK_TRADITION: dict[str, Any] = {
-    **CITED,
-    "id": "practice:pack_wardens",
-    "kind": "magical_tradition",
-    "name": "Pack Wardens",
-    "text": "Wilderness binders from a Content pack.",
-    "founder": "Aldous",
-    "history": "Old pact.",
-    "house_gifts": [
-        {"slot": "minor_virtue", "entry": {"id": "vf_subtle_magic"}},
-        {"slot": "major_virtue", "entry": {"id": "vf_summon_animals"}},
-        {"slot": "major_flaw", "entry": {"id": "vf_study_requirement"}},
-    ],
-    "required": {
-        "entries": [{"id": "vf_animal_ken"}],
-        "slots": [
-            {
-                "key": "focus",
-                "name": "Minor Magical Focus",
-                "kind": "virtue",
-                "size": "minor",
-                "category": "hermetic",
-                "entry": "vf_minor_magical_focus",
-                "about": "hounds",
-            }
-        ],
-        "abilities": [{"id": "ab_animal_handling"}],
-    },
-    "suggested": [{"id": "vf_second_sight"}],
-}
-
 
 def _sources(path: Path) -> tuple[SagaSource, ...]:
     with SagaReader.open(path) as saga:
@@ -163,54 +143,6 @@ def _edit(
 def _counter(path: Path) -> int:
     with SagaReader.open(path) as saga:
         return saga.change_counter
-
-
-def _put_magi(path: Path) -> None:
-    magi = (
-        Character(
-            id="ch-ana",
-            name="Ana",
-            owner="ana",
-            type="magus",
-            play_state="In Creation",
-            known=True,
-            year_of_birth=1195,
-        ),
-        Character(
-            id="ch-ben",
-            name="Ben",
-            owner="ben",
-            type="magus",
-            play_state="In Play",
-            known=True,
-            year_of_birth=1195,
-        ),
-        Character(
-            id="ch-hidden",
-            name="Secret Magus",
-            type="magus",
-            play_state="In Creation",
-            known=False,
-            storyguide_id="other_sg",
-            year_of_birth=1195,
-        ),
-    )
-    with SagaStore.open(path) as saga, saga.write() as tx:
-        for magus in magi:
-            tx.put(magus)
-
-
-def _set_tradition(path: Path, tradition_id: str | None, *cids: str) -> None:
-    with SagaStore.open(path) as saga, saga.write() as tx:
-        for cid in cids:
-            ch = saga.get(Character, cid).record
-            tx.put(
-                replace(
-                    ch,
-                    house="house_ex_miscellanea" if tradition_id else ch.house,
-                    tradition_id=tradition_id,
-                )
-            )
 
 
 def _version(path: Path, cid: str) -> int:
@@ -275,6 +207,25 @@ def test_tradition_authoring_atomic_hr_source_unpaged_citation_and_validation(
         assert non_house.house_gifts == ()
         assert draft_of(non_house) == MIST_WALKERS
 
+        regional = replace(
+            MIST_WALKERS,
+            name="Rhine Wardens",
+            required_entries=(
+                EntryRef(
+                    id="vf_careless_with_ability",
+                    choices=(
+                        Chosen(blank="ability", value="ab_area_lore", detail="Rhine"),
+                    ),
+                ),
+            ),
+        )
+        _save(writer, regional, source.id)
+        cat_r = played(writer, path)
+        rhine = cat_r.get("house_rules:tradition_rhine_wardens")
+        assert isinstance(rhine, MagicalTradition)
+        assert rhine.required.entries[0].choices[0].detail == "Rhine"
+        cat_r.check_choices(rhine.required.entries[0])
+
 
 def test_tradition_edit_keeps_id_on_rename_clears_summary_and_preserves_unexposed_pack_fields(
     tmp_path: Path, path: Path
@@ -282,7 +233,7 @@ def test_tradition_edit_keeps_id_on_rename_clears_summary_and_preserves_unexpose
     """Renaming keeps permanent id and member links; shortening text <= 750
     clears summary; editing a pack-authored tradition preserves unexposed
     required slots/abilities untouched; stale or unreadable edits refuse."""
-    _put_magi(path)
+    put_magi(path)
     with writer_on(path) as writer:
         src_id = bring_in(writer, pack(tmp_path, PACK_TRADITION))
         trad = played(writer, path).get("practice:pack_wardens")
@@ -365,7 +316,7 @@ def test_held_tradition_warn_then_apply_and_disclosure_safe_member_refusals(
     'A character another storyguide runs'. Confirmed edits apply without
     rewriting existing members' sheets, mark In Creation members ✘, leave In
     Play members untouched, and give new members the updated entries."""
-    _put_magi(path)
+    put_magi(path)
     with writer_on(path) as writer:
         _save(writer, FEN_WARDENS)
         trad_id = _sources(path)[0].entries[0].id
@@ -383,7 +334,7 @@ def test_held_tradition_warn_then_apply_and_disclosure_safe_member_refusals(
             Applied,
         )
 
-    _set_tradition(path, trad_id, "ch-ben", "ch-hidden")
+    set_tradition(path, trad_id, "ch-ben", "ch-hidden")
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(
             Character(
@@ -404,10 +355,19 @@ def test_held_tradition_warn_then_apply_and_disclosure_safe_member_refusals(
             founder="Aeldred the Elder",
             history="Updated chronicle.",
             culture="East Anglian Fens",
+            house_gifts=tuple(reversed(FEN_WARDENS_GIFTS)),
             suggested=(EntryRef(id="vf_second_sight"), EntryRef(id="vf_keen_vision")),
         )
+        assert not draft_rules_changed(FEN_WARDENS, prose_only)
+        before_gifts = json.loads(_entry(_sources(path)[0], trad_id).entry)[
+            "house_gifts"
+        ]
         assert isinstance(
             answer(writer, _edit(_sources(path)[0], trad_id, prose_only)), Applied
+        )
+        assert (
+            json.loads(_entry(_sources(path)[0], trad_id).entry)["house_gifts"]
+            == before_gifts
         )
 
         changed_rules = replace(
@@ -460,7 +420,6 @@ def test_held_tradition_warn_then_apply_and_disclosure_safe_member_refusals(
         assert "New Magus" in stale_refused.words
         assert "Secret Magus" not in stale_refused.words
 
-        # Leave tradition on ch-new so we also test fresh join after the confirmed edit.
         assert isinstance(
             answer(
                 writer,
@@ -519,7 +478,7 @@ def test_tradition_delete_refuses_members_disclosure_safely_tracks_deleted_ids_a
     pack-delivered tradition records its id in deleted_ids and removes its id
     from SagaInfo.unoffered_traditions; removing a source also counts
     tradition members."""
-    _put_magi(path)
+    put_magi(path)
     with writer_on(path) as writer:
         src_id = bring_in(writer, pack(tmp_path, PACK_TRADITION, MARSH_BORN))
         trad_id = "practice:pack_wardens"
@@ -533,12 +492,15 @@ def test_tradition_delete_refuses_members_disclosure_safely_tracks_deleted_ids_a
         with SagaReader.open(path) as saga:
             assert not is_tradition_offered(saga.info(), trad_id)
 
-    _set_tradition(path, trad_id, "ch-ana", "ch-hidden")
+    set_tradition(path, trad_id, "ch-ana", "ch-hidden")
     with writer_on(path) as writer:
         kept = _entry(_sources(path)[0], trad_id)
         for cmd in (
             DeleteHouseRule(
-                actor=Desk(), source_id=src_id, entry_id=trad_id, instead_of=kept.entry
+                actor=Desk(),
+                source_id=src_id,
+                entry_id=trad_id,
+                instead_of=SeenEntry.of(kept),
             ),
             RemoveSource(actor=Desk(), source_id=src_id),
         ):
@@ -547,10 +509,9 @@ def test_tradition_delete_refuses_members_disclosure_safely_tracks_deleted_ids_a
             assert "A character another storyguide runs" in refused.words
             assert "Secret Magus" not in refused.words
 
-    _set_tradition(path, None, "ch-ana", "ch-hidden")
+    set_tradition(path, None, "ch-ana", "ch-hidden")
     with writer_on(path) as writer:
         kept = _entry(_sources(path)[0], trad_id)
-        # Mismatched was_delivered refuses as stale without deleting.
         assert_refused_unchanged(
             writer,
             path,
@@ -558,8 +519,7 @@ def test_tradition_delete_refuses_members_disclosure_safely_tracks_deleted_ids_a
                 actor=Desk(),
                 source_id=src_id,
                 entry_id=trad_id,
-                instead_of=kept.entry,
-                was_delivered=False,
+                instead_of=SeenEntry(entry=kept.entry, delivered=False),
             ),
             match="Look it over again",
         )
@@ -569,8 +529,7 @@ def test_tradition_delete_refuses_members_disclosure_safely_tracks_deleted_ids_a
                 actor=Desk(),
                 source_id=src_id,
                 entry_id=trad_id,
-                instead_of=kept.entry,
-                was_delivered=True,
+                instead_of=SeenEntry.of(kept),
             ),
         )
         assert isinstance(done, Applied), done
@@ -588,7 +547,7 @@ def test_move_tradition_reprefixes_carries_unoffered_state_refuses_members_and_u
     carries switched-off state in SagaInfo.unoffered_traditions from old id to
     new id, reverses atomically on Season Undo, and refuses moving a held
     tradition disclosure-safely."""
-    _put_magi(path)
+    put_magi(path)
     with writer_on(path) as writer:
         pp_id = bring_in(writer, pack(tmp_path, PACK_TRADITION, MARSH_BORN))
         assert isinstance(
@@ -624,7 +583,7 @@ def test_move_tradition_reprefixes_carries_unoffered_state_refuses_members_and_u
             instead_of_dest=("Our House Rules", True),
             moving=(
                 MovingEntry(
-                    from_source_id=pp_id, entry_id=old_id, instead_of=kept.entry
+                    from_source_id=pp_id, entry_id=old_id, instead_of=SeenEntry.of(kept)
                 ),
             ),
         )
@@ -648,7 +607,7 @@ def test_move_tradition_reprefixes_carries_unoffered_state_refuses_members_and_u
             assert old_id in saga.info().unoffered_traditions
             assert new_id not in saga.info().unoffered_traditions
 
-    _set_tradition(path, old_id, "ch-ana", "ch-hidden")
+    set_tradition(path, old_id, "ch-ana", "ch-hidden")
     with writer_on(path) as writer:
         refused = assert_refused_unchanged(writer, path, move_cmd)
         assert "Ana" in refused.words
@@ -663,7 +622,7 @@ def test_three_way_pack_update_handles_magical_tradition_edits_conflicts_and_unf
     unchanged, surfaces readable tradition field diffs on conflicts, applies
     unheld 'pack' choices, and refuses unfit 'pack' choices on held traditions
     disclosure-safely."""
-    _put_magi(path)
+    put_magi(path)
     with writer_on(path) as writer:
         src_id = bring_in(writer, pack(tmp_path, PACK_TRADITION))
         trad_id = "practice:pack_wardens"
@@ -716,7 +675,7 @@ def test_three_way_pack_update_handles_magical_tradition_edits_conflicts_and_unf
         after = played(writer, path).get(trad_id)
         assert isinstance(after, MagicalTradition) and after.founder == "Saga Founder"
 
-    _set_tradition(path, trad_id, "ch-ana", "ch-hidden")
+    set_tradition(path, trad_id, "ch-ana", "ch-hidden")
     with writer_on(path) as writer:
         v3_trad = {
             **v2_trad,
@@ -751,7 +710,7 @@ def test_save_tradition_and_join_atomic_house_and_outsider_and_rollback(
     the tradition, and joins the character (clearing tradition_name) for both
     Edit House and Choose Tradition flows; any stale read, disabled source, or
     invalid draft rolls back both source creation and character changes."""
-    _put_magi(path)
+    put_magi(path)
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(
             replace(saga.get(Character, "ch-ana").record, tradition_name="Fen-Wardens")
@@ -882,6 +841,43 @@ def test_save_tradition_and_join_atomic_house_and_outsider_and_rollback(
             "house_rules:tradition_mist_walkers",
             "",
         )
+        realm_draft = replace(
+            FEN_WARDENS,
+            name="Faerie Wardens",
+            house_gifts=(
+                FEN_WARDENS_GIFTS[0],
+                TraditionGiftDraft(
+                    slot="major_virtue", entry=EntryRef(id="vf_entrancement")
+                ),
+                FEN_WARDENS_GIFTS[2],
+            ),
+        )
+        realm_done = answer(
+            writer,
+            SaveTraditionAndJoin(
+                actor=Desk(),
+                read=RecordsRead({"ch-ana": _version(path, "ch-ana")}),
+                character_id="ch-ana",
+                source_id=hr.id,
+                draft=realm_draft,
+                with_house=JoinHouse(house="house_ex_miscellanea"),
+                house_picks=(
+                    Pick(
+                        choice="major_virtue",
+                        entry=EntryRef(id="vf_entrancement"),
+                        realm="faerie",
+                    ),
+                ),
+            ),
+        )
+        assert isinstance(realm_done, Applied), realm_done
+        with SagaReader.open(path) as saga:
+            entrancement = next(
+                t
+                for t in saga.get(Character, "ch-ana").record.virtues_and_flaws
+                if t.id == "vf_entrancement"
+            )
+        assert entrancement.realm == "faerie"
 
 
 def test_only_permitted_storyguide_may_author_edit_delete_move_or_join_tradition(
@@ -891,7 +887,7 @@ def test_only_permitted_storyguide_may_author_edit_delete_move_or_join_tradition
     another storyguide cannot SaveTraditionAndJoin on a character they do not
     run (known or hidden, refused identically to an absent character); and no
     wire message carries these Commands."""
-    _put_magi(path)
+    put_magi(path)
     with SagaStore.open(path) as saga, saga.write() as tx:
         tx.put(
             Character(
@@ -932,7 +928,7 @@ def test_only_permitted_storyguide_may_author_edit_delete_move_or_join_tradition
                 actor=Seat("ana"),
                 source_id=hr.id,
                 entry_id=kept.id,
-                instead_of=kept.entry,
+                instead_of=SeenEntry.of(kept),
             ),
             MoveHouseRules(
                 actor=Seat("ana"),
@@ -940,7 +936,9 @@ def test_only_permitted_storyguide_may_author_edit_delete_move_or_join_tradition
                 instead_of_dest=(hr2.title, hr2.in_play),
                 moving=(
                     MovingEntry(
-                        from_source_id=hr.id, entry_id=kept.id, instead_of=kept.entry
+                        from_source_id=hr.id,
+                        entry_id=kept.id,
+                        instead_of=SeenEntry.of(kept),
                     ),
                 ),
             ),
@@ -980,8 +978,22 @@ def test_only_permitted_storyguide_may_author_edit_delete_move_or_join_tradition
             sg1_join("ch-other-known", _version(path, "ch-other-known")),
             reason="not permitted",
         )
+        # Role change or revocation while SaveTraditionAndJoin waits refuses cleanly.
+        wrong_role = writer.submit(
+            sg1_join("ch-ana", _version(path, "ch-ana")), expected_role="player"
+        ).result(10)
+        assert wrong_role.reason == "stale"
+        wrong_adm = writer.submit(
+            sg1_join("ch-ana", _version(path, "ch-ana")), expected_admission=999
+        ).result(10)
+        assert wrong_adm.reason == "revoked"
 
-    for msg_type in ("save_house_rule", "save_tradition_and_join", "delete_house_rule"):
+    for msg_type in (
+        "save_house_rule",
+        "save_tradition_and_join",
+        "delete_house_rule",
+        "move_house_rules",
+    ):
         with pytest.raises(WireProtocolError):
             decode_client_message(
                 json.dumps({"type": msg_type, "request_id": "r1"}).encode("utf-8")

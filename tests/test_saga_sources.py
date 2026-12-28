@@ -60,6 +60,7 @@ from armarius.commands import (
     Result,
     SaveHouseRule,
     Seat,
+    SeenEntry,
     SourceSnapshot,
     SwitchSource,
     UndoSeason,
@@ -708,7 +709,7 @@ def test_only_a_storyguide_changes_the_sagas_sources(
                 actor=ana,
                 source_id=source,
                 entry_id="practice:ab_night_lore",
-                instead_of="",
+                instead_of=SeenEntry(entry="", delivered=False),
             ),
             AddEmptySource(actor=ana, abbreviation="HR", title=""),
             EditSource(
@@ -738,7 +739,7 @@ def test_only_a_storyguide_changes_the_sagas_sources(
                     MovingEntry(
                         from_source_id=source,
                         entry_id="practice:marsh_born",
-                        instead_of=had[0].entry,
+                        instead_of=SeenEntry.of(had[0]),
                     ),
                 ),
             ),
@@ -749,8 +750,8 @@ def test_only_a_storyguide_changes_the_sagas_sources(
         ):
             if isinstance(asked, DeleteHouseRule) and role == "storyguide":
                 with SagaReader.open(path) as saga:
-                    written = saga.saga_sources()[0].entries[-1].entry
-                asked = replace(asked, instead_of=written)
+                    written = saga.saga_sources()[0].entries[-1]
+                asked = replace(asked, instead_of=SeenEntry.of(written))
             if isinstance(asked, MoveHouseRules) and role == "storyguide":
                 with SagaReader.open(path) as saga:
                     all_sources = saga.saga_sources()
@@ -766,7 +767,7 @@ def test_only_a_storyguide_changes_the_sagas_sources(
                         MovingEntry(
                             from_source_id=source,
                             entry_id=marsh.id,
-                            instead_of=marsh.entry,
+                            instead_of=SeenEntry.of(marsh),
                         ),
                     ),
                 )

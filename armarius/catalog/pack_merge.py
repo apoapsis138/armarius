@@ -136,7 +136,7 @@ def entry_fields(entry: str) -> dict[str, object]:
 
 
 def is_house_rule(entry: SourceEntry) -> bool:
-    """Whether `entry` is a Virtue, Flaw, Ability, or Spell."""
+    """Whether `entry` is a Virtue, Flaw, Ability, Spell, or Magical Tradition."""
     kind = entry_fields(entry.entry).get("kind")
     return isinstance(kind, str) and kind in HOUSE_RULE_KINDS
 

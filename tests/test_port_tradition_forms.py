@@ -4,12 +4,19 @@ quick-to-full 'Write it in full' handoff, and moving saga traditions."""
 from __future__ import annotations
 
 import json
-from dataclasses import replace
 from pathlib import Path
-from typing import Any
 
 from conftest import writer_on
-from sources_kit import CITED, answer, bring_in, damage, pack, played
+from sources_kit import (
+    PACK_TRADITION,
+    answer,
+    bring_in,
+    damage,
+    pack,
+    played,
+    put_magi,
+    set_tradition,
+)
 
 from armarius import port
 from armarius.catalog import LONG_TEXT, load_definitive_edition
@@ -27,78 +34,8 @@ from armarius.port.houses import EditHouseForm
 from armarius.port.tradition_choices import OWN
 from armarius.port.tradition_form import ConfirmTraditionEdit
 from armarius.port.traditions import ChooseTraditionForm
-from armarius.records import Character
 from armarius.seats import DESKTOP, Viewer
-from armarius.store import SagaReader, SagaStore
-
-PACK_TRADITION: dict[str, Any] = {
-    **CITED,
-    "id": "practice:pack_wardens",
-    "kind": "magical_tradition",
-    "name": "Pack Wardens",
-    "text": "Wilderness binders from a Content pack.",
-    "founder": "Aldous",
-    "history": "Old pact.",
-    "house_gifts": [
-        {"slot": "minor_virtue", "entry": {"id": "vf_subtle_magic"}},
-        {"slot": "major_virtue", "entry": {"id": "vf_summon_animals"}},
-        {"slot": "major_flaw", "entry": {"id": "vf_study_requirement"}},
-    ],
-    "required": {
-        "entries": [{"id": "vf_animal_ken"}],
-        "slots": [
-            {
-                "key": "focus",
-                "name": "Minor Magical Focus",
-                "kind": "virtue",
-                "size": "minor",
-                "category": "hermetic",
-                "entry": "vf_minor_magical_focus",
-                "about": "hounds",
-            }
-        ],
-        "abilities": [{"id": "ab_animal_handling"}],
-    },
-    "suggested": [{"id": "vf_second_sight"}],
-}
-
-
-def _put_magi(path: Path) -> None:
-    with SagaStore.open(path) as saga, saga.write() as tx:
-        tx.put(
-            Character(
-                id="ch-ana",
-                name="Ana",
-                owner="ana",
-                type="magus",
-                play_state="In Creation",
-                known=True,
-                year_of_birth=1195,
-            )
-        )
-        tx.put(
-            Character(
-                id="ch-hidden",
-                name="Secret Magus",
-                type="magus",
-                play_state="In Creation",
-                known=False,
-                storyguide_id="other_sg",
-                year_of_birth=1195,
-            )
-        )
-
-
-def _set_tradition(path: Path, trad_id: str, *char_ids: str) -> None:
-    with SagaStore.open(path) as saga, saga.write() as tx:
-        for cid in char_ids:
-            tx.put(
-                replace(
-                    saga.get(Character, cid).record,
-                    house="house_ex_miscellanea",
-                    tradition_id=trad_id,
-                )
-            )
+from armarius.store import SagaReader
 
 
 def test_full_tradition_form_progressive_sections_house_pickers_and_long_summary(
@@ -177,12 +114,12 @@ def test_edit_tradition_form_warns_only_on_rule_change_and_notes_unexposed_field
     form naming readable members + 'A character another storyguide runs' when
     House/Required entries change on a held tradition, notes unexposed pack
     fields, and refuses unreadable traditions immediately."""
-    _put_magi(path)
+    put_magi(path)
     with writer_on(path) as writer:
         src_id = bring_in(writer, pack(tmp_path, PACK_TRADITION))
         cat = played(writer, path)
     trad_id = "practice:pack_wardens"
-    _set_tradition(path, trad_id, "ch-ana", "ch-hidden")
+    set_tradition(path, trad_id, "ch-ana", "ch-hidden")
 
     with SagaReader.open(path) as saga:
         req = port.EditTraditionForm(source_id=src_id, entry_id=trad_id).request(
@@ -229,7 +166,7 @@ def test_quick_to_full_handoff_form_prefills_and_hidden_from_players(
     """EditHouseForm and ChooseTraditionForm expose storyguide-only 'Write it
     in full' aside when A tradition of my own… is picked, prefilling Name and
     House picks into WriteTraditionForm; players never see it."""
-    _put_magi(path)
+    put_magi(path)
     catalog = load_definitive_edition()
     with SagaReader.open(path) as saga:
         sg_house = EditHouseForm(character_id="ch-ana").request(saga, DESKTOP, catalog)
@@ -318,4 +255,4 @@ def test_move_house_rules_form_includes_saga_traditions(
         }
     )
     assert isinstance(cmd, MoveHouseRules)
-    assert cmd.moving[0].was_delivered is True
+    assert cmd.moving[0].instead_of.delivered is True
