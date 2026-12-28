@@ -3388,6 +3388,12 @@
       "facts": [
         {
           "name": "no_untrained_use"
+        },
+        {
+          "name": "closes",
+          "chosen": "five abilities",
+          "creation_only": true,
+          "all_but_chosen": true
         }
       ],
       "not_applied": [

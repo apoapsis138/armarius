@@ -225,7 +225,9 @@ FIELD_ROLES: Final[Mapping[type[Kept | Authored], Mapping[str, FieldRole]]] = (
             ),
             FeltAs: _f(nested=_FACT, plain="manner amount to"),
             Opens: _f("target stage", _FACT, "detail most_score share"),
-            Closes: _f("target apart_from", _FACT, "detail chosen creation_only"),
+            Closes: _f(
+                "target apart_from", _FACT, "detail chosen creation_only all_but_chosen"
+            ),
             ZeroAlwaysBotches: _f("target", _FACT, "detail chosen"),
             IsOfType: _f(plain="type"),
             HasFact: _f(nested="fact"),

@@ -15,7 +15,7 @@ from ..catalog import (
     VirtueOrFlaw,
     is_among,
 )
-from ..records import AbilityKey, TakenEntry
+from ..records import AbilityKey, AbilityXp, TakenEntry
 from .abilities import ABILITY_STEP
 from .context import RuleContext
 from .ledger import spends_from
@@ -112,7 +112,7 @@ def closer(
         (
             _said_by(context, entry, taken)
             for entry, taken, fact in facts_in_force(context, Closes)
-            if is_of(context, fact, ability, detail)
+            if _closes(context, entry, taken, fact, ability, detail)
             and not (in_play and fact.creation_only)
             and not (leaving_out and taken.copy_id == leaving_out)
             and not _learned_apart(
@@ -121,6 +121,36 @@ def closer(
         ),
         None,
     )
+
+
+def _closes(
+    context: RuleContext,
+    entry: VirtueOrFlaw,
+    taken: TakenEntry,
+    fact: Closes,
+    ability: Ability,
+    detail: str,
+) -> bool:
+    """Whether the `fact` of that copy of `entry` closes that kind of the
+    Ability."""
+    if not fact.all_but_chosen:
+        return is_of(context, fact, ability, detail)
+    asked = AbilityKey(ability.id, detail)
+    return not any(
+        AbilityKey(each.value, each.detail).matches(asked)
+        for each in context.catalog.all_aimed_at(entry, taken, fact.chosen)
+    ) and not (
+        ability.type == "supernatural"
+        and any(
+            held.key.matches(asked) and _is_from_a_virtue(context, held)
+            for held in context.character.abilities
+        )
+    )
+
+
+def _is_from_a_virtue(context: RuleContext, held: AbilityXp) -> bool:
+    givers = (context.catalog.get(grant.by) for grant in held.grants)
+    return any(isinstance(e, VirtueOrFlaw) and e.kind == "virtue" for e in givers)
 
 
 def _learned_apart(
@@ -151,7 +181,8 @@ def _learned_apart(
 
 
 def kinds_named(context: RuleContext, ability: Ability) -> set[str]:
-    """Each kind of the Ability that something they hold opens by name."""
+    """Each kind of the Ability that something they hold opens, or leaves open,
+    by name."""
     named = {
         fact.detail
         for *_, fact in facts_in_force(context, Opens)
@@ -162,6 +193,13 @@ def kinds_named(context: RuleContext, ability: Ability) -> set[str]:
         for entry, _ in held_entries(context)[0]
         for ref in (entry.must_spend.abilities if entry.must_spend else ())
         if ref.id == ability.id
+    }
+    named |= {
+        each.detail
+        for entry, taken, fact in facts_in_force(context, Closes)
+        if fact.all_but_chosen
+        for each in context.catalog.all_aimed_at(entry, taken, fact.chosen)
+        if each.value == ability.id
     }
     return named - {""}
 

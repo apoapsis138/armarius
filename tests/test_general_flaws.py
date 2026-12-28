@@ -30,6 +30,7 @@ from rules_kit import MUNDANE
 
 from armarius.catalog import (
     Ability,
+    CreationStage,
     EntryRef,
     VirtueOrFlaw,
     load_definitive_edition,
@@ -50,6 +51,7 @@ from armarius.records import (
     Characteristic,
     Chosen,
     CreationSpend,
+    Grant,
     TakenEntry,
 )
 from armarius.remote.protocol import RollSummary
@@ -449,6 +451,32 @@ def test_restricted_learning_names_five_abilities(path: Path, writer: SingleWrit
     most = "They can choose no more than five Abilities."
     assert_refused_unchanged(writer, path, six, match=most)
     assert isinstance(take(writer, path, picking(*FIVE[:4])), Applied)
+
+
+def test_restricted_learning_closes_all_but_the_five_until_play():
+    """DE p. 143: but for the Supernatural Abilities their Virtues give."""
+    gift = Grant(by="vf_animal_ken", reason="given", book="Ars Magica", page=70)
+    given = AbilityXp(id="ab_animal_ken", xp=5, granted_xp=5, grants=(gift,))
+    rhine = Chosen(blank="five abilities", value="ab_area_lore", detail="Rhine")
+    four = picking(*FIVE[:4])
+    context = whoever(
+        replace(four, choices=(*four.choices, rhine)), TakenEntry(id="vf_animal_ken")
+    )
+    context = replace(context, character=replace(context.character, abilities=(given,)))
+    later = SHIPPED.get(LATER)
+    assert isinstance(later, CreationStage)
+
+    def may(ability: str, detail: str | None = "", *, in_play: bool = False) -> bool:
+        asked = SHIPPED.get(ability)
+        assert isinstance(asked, Ability)
+        at = "in_play" if in_play else later
+        return ability_access(context, asked, at, detail).allowed
+
+    assert may(BRAWL) and may("ab_animal_ken")
+    assert may("ab_area_lore", "rhine") and may("ab_area_lore", None)
+    assert not may("ab_area_lore", "Provence") and not may("ab_charm")
+    assert may("ab_charm", in_play=True)
+    assert not check_closed_abilities(context)
 
 
 def test_restricted_learning_lets_them_use_no_ability_without_a_score():

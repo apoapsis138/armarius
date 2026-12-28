@@ -594,6 +594,10 @@ def test_the_type_house_and_realm_of_an_ability_say_who_learns_it(
             "use 'chosen' or 'target', not both",
         ),
         (
+            _virtue("vf_x", _closes("ab_swim", all_but_chosen=True)),
+            "all_but_chosen: Value error, it needs a 'chosen' blank",
+        ),
+        (
             _virtue("vf_x", _closes("ab_swim", apart_from="ab_swim")),
             "facts.0.apart_from names unknown",
         ),

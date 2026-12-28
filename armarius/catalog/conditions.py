@@ -284,10 +284,15 @@ class Closes(FactOfBlank):
     #: The creation stage that still teaches an Ability it closes. What was
     #: learned there stays open.
     apart_from: str | None = None
+    #: Whether it closes every Ability but those `chosen`, and the Supernatural
+    #: ones their Virtues give them.
+    all_but_chosen: bool = False
 
     def __post_init__(self) -> None:
         if self.apart_from is not None:
             check_catalog_id(self.apart_from, "apart_from")
+        if self.all_but_chosen and not self.chosen:
+            raise BadField("it needs a 'chosen' blank", "all_but_chosen")
         FactOfBlank.__post_init__(self)
 
 
@@ -339,6 +344,7 @@ _NOT_OF_ALL: Final[Mapping[str, tuple[object, str, str]]] = MappingProxyType(
         "stage": (None, "str", "takes no stage"),
         "creation_only": (False, "bool", "is never for creation only"),
         "apart_from": (None, "str", "is apart from no stage"),
+        "all_but_chosen": (False, "bool", "is never of all but some"),
         "most_score": (None, "int", "takes no most_score"),
         "share": (None, "str", "takes no share"),
         "target": (None, "str", "takes no target"),

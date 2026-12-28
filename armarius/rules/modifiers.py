@@ -237,14 +237,15 @@ def facts_in_force[F: Fact](
 ) -> Iterator[tuple[VirtueOrFlaw, TakenEntry, F]]:
     """Each fact of that shape that a Virtue or Flaw they hold makes so now,
     after which of them does. One about what fills a blank is a fact for each
-    of its answers."""
+    of its answers, but one about all else is a single fact."""
     for entry, taken in held_entries(context)[0]:
         for fact in entry.facts_of(shape):
             if not entry.was_chosen(fact.if_chosen, taken):
                 continue
             if not matches(fact.when, context):
                 continue
-            if not isinstance(fact, FactOfBlank) or not fact.chosen:
+            all_else = isinstance(fact, Closes) and fact.all_but_chosen
+            if all_else or not isinstance(fact, FactOfBlank) or not fact.chosen:
                 yield entry, taken, fact
                 continue
             for each in context.catalog.all_aimed_at(entry, taken, fact.chosen):
