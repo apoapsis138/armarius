@@ -3,22 +3,23 @@ creation checks (DE pp. 46, 83, 203, 243-246)."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from dataclasses import replace
 from typing import Final
 
 from ..catalog import (
     DE_BOOK,
     HOUSE_SLOT_KEYS,
+    TRADITION_HOUSE_SLOTS,
     Catalog,
     Citation,
     EntryRef,
+    Held,
     House,
     HouseSlotKey,
     MagicalTradition,
-    OpenSlot,
-    PickOne,
-    RequiredFlaw,
+    ScoreOf,
+    TraditionGift,
     VirtueOrFlaw,
 )
 from ..records import (
@@ -26,27 +27,25 @@ from ..records import (
     Character,
     Grant,
     SagaInfo,
-    TakenEntry,
 )
 from .context import RuleContext
 from .creation import Check, Mark, worst
 from .grants import (
+    CheckedPicks,
     Gift,
     Pick,
     all_given,
     check_picks,
-    compared,
-    fits_slot,
     give,
     holds_a_stray,
-    how_answered,
+    how_gifts_stand,
     why_unchecked,
 )
 from .houses import join_house, take_and_settle_house
-from .modifiers import created_house, held_entries, other_house
+from .modifiers import created_house, other_house
+from .stage_abilities import meets
 from .taking import (
     as_created,
-    limit_reached,
     release_grants,
     remove_grants,
     with_copy_ids,
@@ -154,35 +153,42 @@ def gives_a_tradition(context: RuleContext, giver: House | None) -> bool:
     return bool(giver and giver.has_traditions) and _allowance_joins_house(context)
 
 
-def similar_entries(catalog: Catalog, gift: EntryRef) -> tuple[VirtueOrFlaw, ...]:
+def similar_entries(catalog: Catalog, gift: TraditionGift) -> tuple[VirtueOrFlaw, ...]:
     """What may take the place of `gift` where a tradition says "or similar",
     in one of the ways it may be taken, for the troupe to judge (DE p. 245)."""
-    known = catalog.get(gift.id)
-    if not isinstance(known, VirtueOrFlaw):
-        return ()
     return tuple(
         entry
         for entry in catalog.entries.values()
         if isinstance(entry, VirtueOrFlaw)
-        and entry.id != gift.id
+        and entry.id != gift.entry.id
         and not entry.grants.choices
-        and (entry.kind, entry.size) == (known.kind, known.size)
-        and known.category in entry.all_categories
+        and _is_similar(catalog, gift, entry)
+    )
+
+
+def _is_similar(
+    catalog: Catalog, gift: TraditionGift, entry: VirtueOrFlaw, held: Held | None = None
+) -> bool:
+    """Whether `entry` is of the kind, size and a type of what `gift` gives, and
+    of the sort its House slot takes (DE p. 46): as `held`, or as it may be."""
+    default = catalog.get(gift.entry.id)
+    if not isinstance(default, VirtueOrFlaw):
+        return False
+    types = entry.categories(held) if held else entry.all_categories
+    return (
+        (entry.kind, entry.size) == (default.kind, default.size)
+        and not set(types).isdisjoint(default.categories(gift.entry))
+        and entry.fits_slot(TRADITION_HOUSE_SLOTS[gift.slot], held)
     )
 
 
 def _is_similar_entry(
-    catalog: Catalog, default_ref: EntryRef, chosen_ref: EntryRef
+    catalog: Catalog, gift: TraditionGift, chosen_ref: EntryRef
 ) -> bool:
-    """Whether `chosen_ref` matches `default_ref`'s kind, size, and category."""
-    default = catalog.get(default_ref.id)
+    """Whether `chosen_ref`, as it is chosen, may take the place of `gift`."""
     chosen = catalog.get(chosen_ref.id)
-    if not (isinstance(default, VirtueOrFlaw) and isinstance(chosen, VirtueOrFlaw)):
-        return False
-    return (
-        chosen.kind == default.kind
-        and chosen.size == default.size
-        and default.category in chosen.categories(chosen_ref)
+    return isinstance(chosen, VirtueOrFlaw) and _is_similar(
+        catalog, gift, chosen, chosen_ref
     )
 
 
@@ -217,11 +223,12 @@ def resolve_house_picks(
                 "Only an entry marked 'or similar' can be swapped for another."
             )
         catalog.check_choices(override.entry)
-        if not _is_similar_entry(catalog, gift.entry, override.entry):
+        if not _is_similar_entry(catalog, gift, override.entry):
             default = catalog.get(gift.entry.id)
             if isinstance(default, VirtueOrFlaw):
                 size = default.size.capitalize()
-                cat = default.category.replace("_", " ").title()
+                of_slot = TRADITION_HOUSE_SLOTS[gift.slot].category
+                cat = (of_slot or default.category).replace("_", " ").title()
                 kind = default.kind.capitalize()
                 raise ValueError(f"Only a {size} {cat} {kind} can take its place.")
             raise ValueError("That Virtue or Flaw cannot take its place.")
@@ -232,21 +239,23 @@ def resolve_house_picks(
     return tuple(resolved)
 
 
-def _tradition_mark(tradition: MagicalTradition) -> Grant:
-    return Grant(
+def _required_gift(tradition: MagicalTradition) -> Gift:
+    """What joining has them take: all it requires but a score in an Ability,
+    which they pay for themselves."""
+    mark = Grant(
         by=tradition.id,
         by_tradition=True,
         reason=f"required by {tradition.label()}",
         book=tradition.citation.book,
         page=tradition.citation.page,
     )
+    return Gift(grants=replace(tradition.required, abilities=()), mark=mark)
 
 
 def _strip_before_house(
     context: RuleContext,
     tradition: MagicalTradition,
-    gifts: tuple[Gift, ...],
-    required_picks: tuple[Pick, ...],
+    required: CheckedPicks,
     house_picks: tuple[Pick, ...],
 ) -> Character:
     """Remove old `by_tradition` grants that will not stay before `join_house`
@@ -261,7 +270,7 @@ def _strip_before_house(
         for t in before.virtues_and_flaws
         if t.grant and t.grant.by_tradition and context.catalog.get(t.id) is not None
     ]
-    for given in all_given(context.catalog, gifts, required_picks):
+    for given in all_given(context.catalog, required.gifts, required.picks):
         if given.entry.id in house_ids:
             continue
         if (again := given.held_in(context.catalog, goes)) is not None:
@@ -297,7 +306,7 @@ def _existing_house_picks(
         gift = by_slot.get(grant.choice)
         if gift is not None and (
             ref == gift.entry
-            or (gift.or_similar and _is_similar_entry(catalog, gift.entry, ref))
+            or (gift.or_similar and _is_similar_entry(catalog, gift, ref))
         ):
             carried.append(Pick(choice=grant.choice, entry=ref, realm=taken.realm))
     return tuple(carried)
@@ -348,7 +357,7 @@ def _is_offered_by_tradition(
     if entry.id in {ref.id for ref in entries_of_tradition(tradition)}:
         return True
     return any(
-        gift.or_similar and _is_similar_entry(catalog, gift.entry, entry)
+        gift.or_similar and _is_similar_entry(catalog, gift, entry)
         for gift in tradition.house_gifts
     )
 
@@ -408,21 +417,17 @@ def _apply_house_and_tradition(
         if tradition.house_gifts
         else house_picks
     )
-    gifts = (Gift(grants=tradition.required, mark=_tradition_mark(tradition)),)
-    check_picks(context.catalog, "tradition", gifts, required_picks)
-    character = _strip_before_house(context, tradition, gifts, required_picks, resolved)
+    checked = check_picks(
+        context.catalog, "tradition", (_required_gift(tradition),), required_picks
+    )
+    character = _strip_before_house(context, tradition, checked, resolved)
     if rejoin_house or tradition.house_gifts or house_picks:
         character = join_house(
             replace(context, character=character), house, resolved, origin
         )
     character = replace(character, tradition_id=tradition.id, tradition_name="")
     character = give(
-        replace(context, character=character),
-        gifts,
-        required_picks,
-        _by_tradition,
-        keep_existing=True,
-        take=take_and_settle_house,
+        replace(context, character=character), checked, take=take_and_settle_house
     )
     return _apply_suggested(replace(context, character=character), tradition, suggested)
 
@@ -622,11 +627,18 @@ def check_tradition(context: RuleContext) -> Check | None:
             return _check(_STRAY, tradition=tradition)
         return _check(("✔", ""), tradition=tradition)
     parts = [("✔", "")]
-    gifts = (Gift(grants=tradition.required, mark=_tradition_mark(tradition)),)
+    gifts = (_required_gift(tradition),)
     if holds_a_stray(context, gifts, _by_tradition):
         parts.append(_STRAY)
     parts.extend(_check_house_gifts(context, tradition))
-    parts.extend(_check_required(context, tradition))
+    created = as_created(context)
+    parts.extend(how_gifts_stand(created, "tradition", gifts))
+    least = (
+        ScoreOf(id=ref.id, detail=ref.detail, score=1)
+        for ref in tradition.required.abilities
+    )
+    if not all(meets(created, need) for need in least):
+        parts.append(("✘", "An Ability the tradition requires is missing."))
     return _check(*parts, tradition=tradition)
 
 
@@ -653,9 +665,7 @@ def _check_house_gifts(
             continue
         if catalog.ref_of(taken) == gift.entry:
             continue
-        if gift.or_similar and _is_similar_entry(
-            catalog, gift.entry, catalog.ref_of(taken)
-        ):
+        if gift.or_similar and _is_similar_entry(catalog, gift, catalog.ref_of(taken)):
             yield (
                 "☞",
                 f"{slot_name}: the troupe judges whether {catalog.label(taken)} "
@@ -667,108 +677,6 @@ def _check_house_gifts(
                 "✘",
                 f"{slot_name}: {tradition.label()} calls for {expected}.",
             )
-
-
-def _check_required(
-    context: RuleContext, tradition: MagicalTradition
-) -> Iterator[tuple[Mark, str]]:
-    """Verify every required entry of `tradition` is held — whether marked
-    `by_tradition` or already bought by the player."""
-    created = as_created(replace(context, character=with_copy_ids(context.character)))
-    catalog = created.catalog
-    held, _ = held_entries(created)
-    counted_taken = [
-        taken for _, taken in held if not (taken.grant and taken.grant.by_house)
-    ]
-    missing: list[EntryRef] = []
-    for ref in tradition.required.entries:
-        if not any(catalog.are_alike(taken, ref) for taken in counted_taken):
-            missing.append(ref)
-    for flaw in tradition.required.flaws:
-        if not _choice_matches(flaw, held, catalog):
-            missing.append(flaw.entry)
-    for ref in missing:
-        if limit := limit_reached(created, ref):
-            yield (
-                "✘",
-                f"The tradition requires {catalog.label(ref)}, which can be taken "
-                f"{limit}, and what they have leaves no room for it.",
-            )
-        else:
-            yield (
-                "✘",
-                f"Required by {tradition.label()}: {catalog.label(ref)} is missing.",
-            )
-    abilities = {compared(a) for a in created.character.abilities}
-    if not abilities.issuperset(map(compared, tradition.required.abilities)):
-        yield "✘", "An Ability the tradition requires is missing."
-    for choice in tradition.required.choices:
-        matches = _choice_matches(choice, held, catalog)
-        yield from how_answered(choice, matches, catalog)
-
-
-def _choice_matches(
-    choice: PickOne | OpenSlot | RequiredFlaw,
-    held: Iterable[tuple[VirtueOrFlaw, TakenEntry]],
-    catalog: Catalog,
-) -> list[TakenEntry]:
-    """Held copies answering `choice`: those marked `by_tradition` for it, or
-    any non-House copy that fits it (so pre-existing paid copies satisfy it)."""
-    marked = [
-        taken
-        for _, taken in held
-        if taken.grant and taken.grant.by_tradition and taken.grant.choice == choice.key
-    ]
-    eligible = [
-        (entry, taken)
-        for entry, taken in held
-        if not (taken.grant and taken.grant.by_house)
-    ]
-    if marked:
-        if (
-            isinstance(choice, OpenSlot)
-            and choice.or_minors > 1
-            and len(marked) < choice.or_minors
-            and not any(
-                entry.size == choice.size
-                for entry, taken in eligible
-                if taken in marked
-            )
-        ):
-            extra = [
-                taken
-                for entry, taken in eligible
-                if taken not in marked
-                and entry.size != choice.size
-                and fits_slot(choice, entry, taken)
-            ]
-            return [*marked, *extra[: choice.or_minors - len(marked)]]
-        return marked
-    if isinstance(choice, OpenSlot):
-        exact = [
-            taken
-            for entry, taken in eligible
-            if fits_slot(choice, entry, taken) and entry.size == choice.size
-        ]
-        if exact:
-            return exact[:1]
-        minors = [taken for entry, taken in eligible if fits_slot(choice, entry, taken)]
-        limit = max(1, choice.or_minors)
-        return minors[:limit]
-    if isinstance(choice, PickOne):
-        return [
-            taken
-            for _, taken in eligible
-            if any(catalog.are_alike(taken, opt) for opt in choice.options)
-        ][:1]
-    direct = [taken for _, taken in eligible if catalog.are_alike(taken, choice.entry)]
-    if direct:
-        return direct[:1]
-    if choice.substitute:
-        return [taken for entry, taken in eligible if fits_slot(choice, entry, taken)][
-            :1
-        ]
-    return []
 
 
 def _check(
