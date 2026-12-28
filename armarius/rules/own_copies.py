@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 from itertools import combinations
 from typing import Final
 
@@ -75,33 +76,31 @@ def share_out(
 
     lacks = {i: slot.or_minors - len(answers[slot.key]) for i, slot in slots.items()}
 
+    def fit(want: _Want) -> dict[int, int]:
+        """Each copy that fits it, with what that costs: 0, or less for a Flaw
+        met by itself."""
+        need = needs[want[0]]
+        meets = partial(_meets, catalog, need, part=want[1] > 0)
+        return {
+            at: -int(isinstance(need, RequiredFlaw) and meets(copy, direct=True))
+            for at, copy in enumerate(free)
+            if meets(copy, direct=False)
+        }
+
     def match(split: Collection[int]) -> dict[_Want, int]:
         """The copy each want has, with those slots met by Minor ones. A slot
         some are kept for already is met in no other way."""
         begun = {index for index, slot in slots.items() if answers[slot.key]}
-        alone = [i for i in range(len(needs)) if i not in begun and i not in split]
-        alone.sort(key=lambda index: not isinstance(needs[index], RequiredFlaw))
+        alone = [(i, 0) for i in range(len(needs)) if i not in begun and i not in split]
         groups = [[(i, part) for part in range(1, lacks[i] + 1)] for i in split]
-        groups += [[(index, 0)] for index in alone]
+        fits = {want: fit(want) for group in (alone, *groups) for want in group}
         found: dict[_Want, int] = {}
-
-        def fit(want: _Want, direct: bool) -> list[int]:
-            need, part = needs[want[0]], want[1] > 0
-            fitting = (
-                _meets(catalog, need, copy, part, direct=direct) for copy in free
-            )
-            return [at for at, fits_it in enumerate(fitting) if fits_it]
-
-        wants = [want for group in groups for want in group]
-        # No substitutes, then only for what isn't met yet, and then for any.
-        for loose in range(3):
-            fits = {
-                want: fit(want, loose < (2 if want in found else 1)) for want in wants
-            }
-            for group in groups:
-                trial = dict(found)
-                if all(want in trial or _find_one(want, fits, trial) for want in group):
-                    found = trial
+        for group in groups:
+            trial = dict(found)
+            if all(_find_one([want], fits, trial) for want in group):
+                found = trial
+        while _find_one([want for want in alone if want not in found], fits, found):
+            pass
         return found
 
     def worth(split: Collection[int]) -> tuple[int, int, int]:
@@ -188,27 +187,32 @@ def _meets(
 
 
 def _find_one(
-    want: _Want, fits: Mapping[_Want, list[int]], found: dict[_Want, int]
+    wants: Sequence[_Want],
+    fits: Mapping[_Want, Mapping[int, int]],
+    found: dict[_Want, int],
 ) -> bool:
-    """Whether a copy for `want` can be added to `found`, which it then is,
-    others moving to another that fits them where that is what frees one."""
+    """Whether a copy for one of `wants` can be added to `found`, which it then
+    is, others moving to another that fits them where that is what frees one. It
+    is done in the way that costs least."""
     has = {at: each for each, at in found.items()}
+    costs: dict[int, int] = {}
     reached: dict[int, _Want] = {}
-    line = deque([want])
+    line = deque((want, 0) for want in wants)
     while line:
-        asking = line.popleft()
-        for at in fits[asking]:
-            if at in reached:
+        asking, so_far = line.popleft()
+        for at, cost in fits[asking].items():
+            if at in costs and costs[at] <= so_far + cost:
                 continue
-            reached[at] = asking
+            costs[at], reached[at] = so_far + cost, asking
             if at in has:
-                line.append(has[at])
-                continue
-            following: int | None = at
-            while following is not None:
-                taker = reached[following]
-                before = found.get(taker)
-                found[taker] = following
-                following = before
-            return True
-    return False
+                line.append((has[at], costs[at] - fits[has[at]][at]))
+    unused = costs.keys() - has.keys()
+    following = min(unused, key=lambda at: (costs[at], at), default=None)
+    if following is None:
+        return False
+    while following is not None:
+        taker = reached[following]
+        before = found.get(taker)
+        found[taker] = following
+        following = before
+    return True

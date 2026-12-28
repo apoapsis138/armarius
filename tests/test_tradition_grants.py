@@ -25,6 +25,7 @@ from armarius.catalog import (
     EntryRef,
     Grants,
     MagicalTradition,
+    OutOfPlay,
     load_definitive_edition,
 )
 from armarius.commands import (
@@ -341,7 +342,54 @@ def test_a_marked_copy_that_does_not_fit_leaves_the_rest_alone(tmp_path: Path) -
     assert (found.mark, found.words) == ("✘", "first: Tough isn't one.")
 
 
+@pytest.mark.parametrize(
+    ("gone", "mark", "words"),
+    [
+        ("vf_lost", "☞", "first: what they hold isn't in the catalog."),
+        ("old:vf_lost", "☞", "first: what they hold isn't in the catalog."),
+        (
+            "vf_tough",
+            "✘",
+            "The tradition requires Tough, which can be taken only once, and what "
+            "they have leaves no room for it.",
+        ),
+    ],
+    ids=["not in the catalog", "out of play", "one too many"],
+)
+def test_what_a_choice_took_that_no_longer_counts_is_told(
+    tmp_path: Path, gone: str, mark: str, words: str
+) -> None:
+    """Unless something else they hold meets the choice."""
+    lost = gone != "vf_tough"
+    slot = _slot("first", kind="flaw" if lost else "virtue")
+    required = {"entries": [{"id": "vf_tough"}], "slots": [slot]}
+    catalog = _fen(tmp_path, required=required)
+    known = catalog.get("vf_visions")
+    assert known is not None
+    old = OutOfPlay(
+        source_id="old",
+        prefix="old",
+        title="Old",
+        entries={"old:vf_lost": replace(known, id="old:vf_lost")},
+    )
+    catalog = replace(catalog, out_of_play=(old,))
+    tough = _holding("vf_tough").virtues_and_flaws
+    chosen = TakenEntry(id=gone, grant=replace(BY_FEN, choice="first"))
+    holds = replace(MEMBER, virtues_and_flaws=(*tough, chosen))
+    found = _stands(catalog, holds)
+    assert (found.mark, found.words) == (mark, words)
+
+    other = TakenEntry(id="vf_visions" if lost else "vf_quiet_magic")
+    met = replace(holds, virtues_and_flaws=(*tough, other, chosen))
+    assert _stands(catalog, met).mark == "✔"
+
+
 SLANDER_AND_EVIL = ["vf_curse_of_slander", "vf_tainted_with_evil"]
+VISIONS_DWARF_OR_TOUGH = {
+    "key": "pick",
+    "name": "pick",
+    "options": [{"id": "vf_visions"}, {"id": "vf_dwarf"}, {"id": "vf_tough"}],
+}
 TWO_BY_NAME = [
     _flaw("weak", "vf_weak_characteristics"),
     _flaw("clumsy", "vf_clumsy_magic"),
@@ -399,17 +447,7 @@ TWO_BY_NAME = [
         # Only the second Flaw needs a substitute, whatever the pick takes.
         (
             {
-                "picks": [
-                    {
-                        "key": "pick",
-                        "name": "pick",
-                        "options": [
-                            {"id": "vf_visions"},
-                            {"id": "vf_dwarf"},
-                            {"id": "vf_tough"},
-                        ],
-                    }
-                ],
+                "picks": [VISIONS_DWARF_OR_TOUGH],
                 "slots": [_slot("virtue")],
                 "flaws": [
                     {**_flaw("first", "vf_dwarf"), "size": "major"},
@@ -426,8 +464,39 @@ TWO_BY_NAME = [
             ],
             ["second"],
         ),
+        # The slot needs the second Flaw's own, and the first keeps its own.
+        (
+            {
+                "picks": [VISIONS_DWARF_OR_TOUGH],
+                "slots": [
+                    _slot("general", kind="flaw", category="general"),
+                    _slot("virtue"),
+                ],
+                "flaws": [
+                    _flaw("second", "vf_small_frame"),
+                    {**_flaw("first", "vf_dwarf"), "size": "major"},
+                ],
+            },
+            {},
+            [
+                "vf_small_frame",
+                "vf_dwarf",
+                "vf_major_ambitious",
+                "vf_visions",
+                "vf_tough",
+                "vf_quiet_magic",
+            ],
+            ["second"],
+        ),
     ],
-    ids=["begun or two Flaws", "begun or two others", "by itself", "many", "pick"],
+    ids=[
+        "begun or two Flaws",
+        "begun or two others",
+        "by itself",
+        "many",
+        "pick",
+        "pick and a slot",
+    ],
 )
 def test_slots_that_take_minor_ones_leave_most_requirements_met(
     tmp_path: Path,
@@ -549,6 +618,32 @@ def test_a_flaw_required_by_name_is_not_picked_for_another_choice(
     context = _context(catalog, replace(MEMBER, virtues_and_flaws=taken))
     with pytest.raises(ValueError, match="can't take that again"):
         choose_tradition(context, fen, picks=picks)
+
+
+def test_choosing_again_with_the_same_picks_changes_nothing(tmp_path: Path) -> None:
+    """What the House gives leaves no room for the one required outright, and the
+    pick, which is for another Form, isn't what stands in its way."""
+
+    def extractor(form: str) -> dict[str, Any]:
+        chosen = [{"blank": "form", "value": form}]
+        return {"id": "vf_extractor_of_form_vis", "choices": chosen}
+
+    required = {"entries": [extractor("ignem")], "slots": [_slot("any")]}
+    catalog = _fen(tmp_path, required=required)
+    fen = catalog.get("fen")
+    assert isinstance(fen, MagicalTradition)
+    ignem = fen.required.entries[0]
+    aquam = replace(ignem, choices=(replace(ignem.choices[0], value="aquam"),))
+    from_house = Grant(by=EX_MISC, by_house=True, reason="House", book="House")
+    houses = TakenEntry(id=ignem.id, choices=ignem.choices, grant=from_house)
+    holds = replace(MEMBER, virtues_and_flaws=(houses,))
+    picks = (Pick(choice="any", entry=aquam),)
+    once = choose_tradition(_context(catalog, holds), fen, picks=picks)
+    assert [taken.choices for taken in once.virtues_and_flaws] == [
+        ignem.choices,
+        aquam.choices,
+    ]
+    assert choose_tradition(_context(catalog, once), fen, picks=picks) == once
 
 
 def test_picks_nothing_has_checked_cannot_be_given() -> None:

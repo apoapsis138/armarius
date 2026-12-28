@@ -408,6 +408,7 @@ def give(
     before = with_copy_ids(context.character)
     new: list[Given] = []
     stays: list[Given] = []
+    picked: set[str] = set()
     same_givers = {_giver(gift.mark) for gift in gifts}
     goes = [
         t
@@ -425,6 +426,8 @@ def give(
             new.append(given)
         else:
             stays.append(given)
+            if policy.keeps_held and not given.outright:
+                picked.add(again.copy_id)
             goes.remove(again)
             before = _with_realms_of(
                 context.catalog, before, again.copy_id, given.realm, given.gives
@@ -437,10 +440,7 @@ def give(
         ),
         copy_ids={taken.copy_id for taken in goes},
     )
-    picked: set[str] = set()
     if policy.keeps_held:
-        # What is given outright can't be left out for one of these.
-        picked = {given.entry.id for given in stays if not given.outright}
         own = [
             taken
             for taken in character.virtues_and_flaws
@@ -470,10 +470,11 @@ def give(
         else:
             roomy = _with_room(context, character, given, (*stays, *new))
             now = replace(context, character=roomy)
-            if (
-                given.outright
-                and given.entry.id not in picked
-                and limit_reached(now, given.entry)
+            # It isn't left out for want of the room that a pick has.
+            others = [t for t in roomy.virtues_and_flaws if t.copy_id not in picked]
+            unpicked = replace(roomy, virtues_and_flaws=tuple(others))
+            if given.outright and limit_reached(
+                replace(context, character=unpicked), given.entry
             ):
                 continue
             character = take(now, given.entry, given.gives, given.mark, given.realm)
@@ -702,7 +703,7 @@ def how_gifts_stand(
     answers: dict[str, list[TakenEntry]] = {}
     for gift in gifts:
         met = (
-            _met_by_held(catalog, gift, held)
+            _met_by_held(catalog, gift, held, given)
             if policy.keeps_held
             else _met_by_mark(catalog, gift, given, past_limit)
         )
@@ -738,7 +739,7 @@ def how_gifts_stand(
     for gift in gifts:
         for choice in gift.grants.choices:
             of_it = answers[choice.key]
-            beyond = [taken for taken in of_it if taken.copy_id in past_limit]
+            beyond = [t for t in of_it if t.copy_id in past_limit and catalog.get(t.id)]
             for mark, words in how_answered(choice, of_it, catalog):
                 if mark != "✘" and beyond:
                     mark, words = "✘", no_room(catalog.ref_of(beyond[0]))
@@ -765,10 +766,14 @@ def _met_by_mark(
 
 
 def _met_by_held(
-    catalog: Catalog, gift: Gift, held: list[tuple[VirtueOrFlaw, TakenEntry]]
+    catalog: Catalog,
+    gift: Gift,
+    held: list[tuple[VirtueOrFlaw, TakenEntry]],
+    given: list[TakenEntry],
 ) -> Met:
     """What of `gift` they have, by what they hold: what is marked as answering
-    a choice answers that one, and nothing a House gave them answers any."""
+    a choice answers that one, and nothing a House gave them answers any. A
+    choice nothing answers has those of `given` marked for it, which don't count."""
     marked: dict[str, list[TakenEntry]] = {}
     free: list[tuple[VirtueOrFlaw, TakenEntry]] = []
     for entry, taken in held:
@@ -777,7 +782,14 @@ def _met_by_held(
             marked.setdefault(grant.choice, []).append(taken)
         elif not (grant and grant.by_house):
             free.append((entry, taken))
-    return share_out(catalog, gift.grants, marked, free)
+    met = share_out(catalog, gift.grants, marked, free)
+    by_mark = _met_by_mark(catalog, gift, given, set()).answers
+    missing = list(met.missing)
+    for flaw in gift.grants.flaws:
+        if not met.answers[flaw.key] and by_mark[flaw.key]:
+            missing.remove(flaw.entry)
+    answers = {key: of_it or by_mark[key] for key, of_it in met.answers.items()}
+    return Met(missing=tuple(missing), answers=answers)
 
 
 def _from(gifts: tuple[Gift, ...], grant: Grant) -> bool:
