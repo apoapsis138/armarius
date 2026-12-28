@@ -1,0 +1,1 @@
+**A Traditions chapter on Saga Content.** It has a card for every magical tradition in the saga, the book's and those of its Saga sources. The Inspector shows what each gives and requires, and its members. The storyguide can switch one out of play, so nobody new can choose it, while its members keep it.

@@ -8,6 +8,7 @@ import json
 import re
 from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -35,9 +36,11 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
     QFileDialog,
+    QGraphicsOpacityEffect,
     QWidget,
 )
 from sources_kit import (
+    CITED,
     FEN_LORE,
     MARSH_BORN,
     damage,
@@ -61,10 +64,22 @@ from armarius.store import SagaReader
 
 __all__ = ["app_fixture", "sagas_fixture", "window_fixture"]
 
+ANA = Viewer("ana", "player")
 INFO = SagaInfo(name="Matrix", year=1220, season="Spring")
 MARSH = TakenEntry(id="practice:marsh_born", copy_id="m")
 ALYS = Character(id="alys", name="Alys", known=True, virtues_and_flaws=(MARSH,))
 GUNNAR = Character(id="gunnar", name="Gunnar", virtues_and_flaws=(MARSH,))
+HILD = Character(
+    id="hild", name="Hild", known=True, tradition_id="tradition_beast_masters"
+)
+WULF = replace(HILD, id="wulf", name="Wulf", known=False)
+FROST = {
+    **CITED,
+    "id": "winter:readers",
+    "kind": "magical_tradition",
+    "name": "Frost-Readers",
+    "text": "Seers who read the coming year in the ice.",
+}
 OFTEN = {**MARSH_BORN, "id": "practice:restless", "name": "Restless", "kind": "flaw"}
 WARDEN = {
     **MARSH_BORN,
@@ -420,22 +435,24 @@ def test_a_source_that_does_not_pass_says_so_and_how_to_mend_it(
     assert titles == ["Edit Practice Pack"] and sources(path) == before
 
 
+def as_ana(window: MainWindow, path: Path) -> tuple[SagaContentPage, list[object]]:
+    """The page as a player has it, and what is tried on it. `window` has the
+    saga open."""
+    tried = list[object]()
+    with SagaReader.open(path) as saga:
+        view = saga_content_view(saga, ANA, window.loaded_catalog())
+    bring_in = partial(tried.append, "Import Pack")
+    return SagaContentPage(view, window.palette_, tried.append, bring_in), tried
+
+
 def test_a_player_sees_the_sources_and_changes_none(window: MainWindow, sagas: Path):
     """Nor who has something from them, of whom they may not know."""
     path = made(sagas, ALYS, GUNNAR)
     practice(path, sagas)
-    ana, tried = Viewer("ana", "player"), list[object]()
     window.open_saga(path)
-    assert window.saga is not None
+    shown, tried = as_ana(window, path)
     with SagaReader.open(path) as saga:
-        catalog = window.loaded_catalog()
-        shown = SagaContentPage(
-            saga_content_view(saga, ana, catalog),
-            window.palette_,
-            tried.append,
-            lambda: tried.append("Import Pack"),
-        )
-        front = saga_view(saga, ana, catalog)
+        front = saga_view(saga, ANA, window.loaded_catalog())
     assert (front.runs, front.saga_sources) == (False, "1 of 1 in play")
     assert shown.codex.open_chapter("Books")
     assert not buttons_of(shown, "saga_sources")
@@ -446,6 +463,99 @@ def test_a_player_sees_the_sources_and_changes_none(window: MainWindow, sagas: P
     said = "\n".join(words(shown.codex.inspector))
     assert "Alys: Marsh-Born" in said and "1 character" in said
     assert "Gunnar" not in said and "another" not in said
+    assert not tried
+
+
+def traditions(window: MainWindow, sagas: Path) -> Path:
+    """Open the chapter, on a saga with one tradition of its own."""
+    path = made(sagas, HILD, WULF)
+    winter = pack(sagas, FROST, name="winter")
+    with_sources(path, sagas, ("WR", "The Winter Road", winter))
+    click_rail(content(window, path).codex, "Traditions")
+    return path
+
+
+def unoffered(path: Path) -> tuple[str, ...]:
+    with SagaReader.open(path) as saga:
+        return saga.info().unoffered_traditions
+
+
+def faded(widget: QWidget) -> bool:
+    return isinstance(widget.graphicsEffect(), QGraphicsOpacityEffect)
+
+
+@pytest.mark.shows("tab/content/Traditions")
+@pytest.mark.shows("tab/content/Traditions | Traditions > Tradition cards and switches")
+@pytest.mark.shows("tab/content/Traditions | Traditions > Switch in the Inspector")
+@pytest.mark.shows(
+    "tab/content/Traditions | "
+    "Inspector: Beast Masters, Tempestaria and Nemthengacha cards"
+)
+def test_a_tradition_is_switched_off_on_its_card_and_on_in_the_inspector(
+    window: MainWindow, sagas: Path
+):
+    path = traditions(window, sagas)
+    shown = words(page(window))
+    assert "Traditions (4 of 4 in play)" in shown
+    assert {"Ars Magica Definitive Edition", "The Winter Road"} <= {*shown}
+    for name in ("Tempestaria", "Nemthengacha", "Beast Masters"):
+        said = choose(window, name)
+        assert "In play." in said and "House Ex Miscellanea gives" in said
+    assert "Members" in said and "Hild" in said and "Wulf" in said
+    assert "Minor Magical Focus (" in said
+
+    flip(window, "Beast Masters")
+    assert unoffered(path) == ("tradition_beast_masters",)
+    one = card(page(window), "Beast Masters")
+    assert faded(one) and "Out of play" in words(one)
+    assert "Traditions (3 of 4 in play)" in words(page(window))
+    assert "Out of play. Its members keep it." in inspected(window)
+
+    switch = page(window).codex.inspector.action
+    assert isinstance(switch, StateSwitch) and not faded(switch)
+    QTest.keyClick(switch, Qt.Key.Key_Right)
+    QApplication.processEvents()
+    assert not unoffered(path)
+    assert not faded(card(page(window), "Beast Masters"))
+    assert "In play." in inspected(window)
+
+
+def test_a_tradition_of_a_source_out_of_play_has_a_switch_that_says_why(
+    window: MainWindow, sagas: Path
+):
+    path = traditions(window, sagas)
+    click_rail(page(window).codex, "Books")
+    flip(window, "The Winter Road")
+    click_rail(page(window).codex, "Traditions")
+    one = card(page(window), "Frost-Readers")
+    [switch] = one.findChildren(StateSwitch)
+    assert faded(one) and switch.read_only
+    assert "Put The Winter Road in play on Books first." in switch.toolTip()
+    said = choose(window, "Frost-Readers")
+    assert "Out of play, because The Winter Road is disabled." in said
+    beside = page(window).codex.inspector.action
+    assert isinstance(beside, StateSwitch) and beside.read_only and faded(beside)
+
+    damage(path, "winter:readers", {**FROST, "founder": 7})
+    click_rail(content(window, path).codex, "Traditions")
+    one = card(page(window), "Frost-Readers")
+    assert UNFIT in words(one) and not faded(one)
+
+
+def test_a_player_sees_the_traditions_and_switches_none(
+    window: MainWindow, sagas: Path
+):
+    path = traditions(window, sagas)
+    shown, tried = as_ana(window, path)
+    assert shown.codex.open_chapter("Traditions")
+    assert not buttons_of(shown, "traditions")
+    one = card(shown, "Beast Masters")
+    [switch] = one.findChildren(StateSwitch)
+    QTest.mouseClick(switch, Qt.MouseButton.LeftButton)  # on to the card
+    beside = shown.codex.inspector.action
+    assert isinstance(beside, StateSwitch) and beside.read_only and switch.read_only
+    said = "\n".join(words(shown.codex.inspector))
+    assert "(1):" in said and "Hild" in said and "Wulf" not in said
     assert not tried
 
 
@@ -553,7 +663,7 @@ def test_a_player_reads_the_house_rules_and_changes_none(
     tried = list[object]()
     window.open_saga(path)
     with SagaReader.open(path) as saga:
-        view = saga_content_view(saga, Viewer("ana", "player"), window.loaded_catalog())
+        view = saga_content_view(saga, ANA, window.loaded_catalog())
     shown = SagaContentPage(view, window.palette_, tried.append, lambda: None)
     assert shown.codex.open_chapter("House Rules")
     assert not buttons_of(shown, "house_rules")

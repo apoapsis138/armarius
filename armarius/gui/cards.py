@@ -14,6 +14,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QFrame,
+    QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -195,6 +196,16 @@ def symbol_label(path: Path, p: Palette, size: int = 36) -> QLabel:
     label = plain_label()
     label.setPixmap(pictures.pixmap(path, p["heading"], size, 2.0))
     return label
+
+
+#: How much shows of something out of play.
+FADED = 0.45
+
+
+def fade(widget: QWidget) -> None:
+    faded = QGraphicsOpacityEffect(widget)
+    faded.setOpacity(FADED)
+    widget.setGraphicsEffect(faded)
 
 
 def as_written(label: QLabel) -> QLabel:

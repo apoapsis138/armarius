@@ -44,6 +44,7 @@ CHAPTER_TOPICS: dict[type[QWidget], dict[str, str]] = {
     },
     SagaContentPage: {
         "Books": "tab-content-books",
+        "Traditions": "tab-content-traditions",
         "House Rules": "tab-content-house-rules",
     },
     CharacterSheet: {

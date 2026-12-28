@@ -1,6 +1,7 @@
 """The Saga Content page: the saga's own sources as cards, each with the switch
 that puts it in play, and the buttons that make one, bring one in, edit one and
-take one out; and the House rules in all of them, as cards too."""
+take one out; the magical traditions (`tradition_cards.py`); and the House rules
+in all of them, as cards too."""
 
 from __future__ import annotations
 
@@ -9,12 +10,12 @@ from functools import partial
 from typing import Final
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QGraphicsOpacityEffect, QHBoxLayout, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from ..port import Act, HouseRuleView, RuleKind, SagaContentView, SourceView
 from ..port.description import OUT_OF_PLAY
 from .acts import act_button, list_buttons
-from .cards import ClickableCard, PageHeader, as_written
+from .cards import ClickableCard, PageHeader, as_written, fade
 from .picks import Pick, Picks, mark_among
 from .places import at
 from .season_panel import SeasonPanel
@@ -22,6 +23,7 @@ from .sections import dim_line, section
 from .style.pieces import badge, card_grid, scrolling_page, serif, text, tier_badge
 from .style.tokens import HEADING, HINT, LABEL, XS, L, M, S
 from .themes import Palette
+from .tradition_cards import TraditionCards
 from .widgets import Codex
 from .widgets.switches import StateSwitch
 
@@ -36,8 +38,6 @@ RULE_TONES: Final[Mapping[RuleKind, tuple[str, str]]] = {
     "ability": ("mark", "label"),
     "spell": ("mark", "label"),
 }
-#: How much shows of the card of something out of play.
-FADED = 0.45
 
 
 class SagaContentPage(QWidget):
@@ -52,7 +52,7 @@ class SagaContentPage(QWidget):
         bring_in: Callable[[], None],
         before: QWidget | None = None,
     ) -> None:
-        """`ask` makes a change a source or House rule was handed, and
+        """`ask` makes a change something on the page was handed, and
         `bring_in` has a Content pack copied into the saga."""
         super().__init__()
         self.view, self.p = view, p
@@ -61,13 +61,16 @@ class SagaContentPage(QWidget):
         self.codex.set_foot(SeasonPanel(view.season, view.year, p))
         entries = {
             Pick(listed.key, entry.key): entry
-            for listed in (view.listed, view.listed_rules)
+            for listed in (view.listed, view.listed_traditions, view.listed_rules)
             for entry in listed.entries
         }
-        self.picks = Picks(self.codex, entries, {})
+        traditions = TraditionCards(view, p, ask)
+        shown = {view.listed_traditions.key: traditions.shown}
+        self.picks = Picks(self.codex, entries, shown)
         if isinstance(before, SagaContentPage) and before.picks.chosen is not None:
             self.picks.choose(*before.picks.chosen, quietly=True)
         self.codex.add("Books", "abilities", self._books)
+        self.codex.add("Traditions", "spells", lambda: traditions.chapter(self.picks))
         self.codex.add("House Rules", "virtues_and_flaws", self._house_rules)
 
         header = PageHeader(view.summary.title, view.subtitle, p, "abilities")
@@ -124,7 +127,7 @@ class SagaContentPage(QWidget):
                 card.column.addWidget(line)
         card.column.addStretch(1)
         if not source.in_play and not source.problem:
-            _fade(card)
+            fade(card)
         card.clicked = partial(self.picks.choose, key, source.entry.key)
         return at(card, key, source.entry.key)
 
@@ -164,7 +167,7 @@ class SagaContentPage(QWidget):
         card.column.addStretch(1)
         card.setAccessibleName(". ".join(said))
         if not rule.in_play and not rule.problem:
-            _fade(card)
+            fade(card)
         key = self.view.listed_rules.key
         card.clicked = partial(self.picks.choose, key, rule.entry.key)
         return at(card, key, rule.entry.key)
@@ -180,9 +183,3 @@ class SagaContentPage(QWidget):
         switch = StateSwitch([*TONES], state, TONES, self.p, on_pick)
         switch.setAccessibleName(f"{source.title}: {state}")
         return at(switch, self.view.listed.key, source.entry.key, "switch")
-
-
-def _fade(card: ClickableCard) -> None:
-    faded = QGraphicsOpacityEffect(card)
-    faded.setOpacity(FADED)
-    card.setGraphicsEffect(faded)
